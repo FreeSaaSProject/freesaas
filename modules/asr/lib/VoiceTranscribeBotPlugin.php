@@ -4,6 +4,9 @@ declare(strict_types=1);
 /** Staff bot: accept voice/audio → queue → Mac/Whisper worker → reply or EventBus consumer. */
 final class VoiceTranscribeBotPlugin
 {
+    /** Max attachment download. Telegram stays at the Bot API ceiling (~20 MB) and is not affected. */
+    private const MAX_DOWNLOAD_BYTES = 300 * 1024 * 1024;
+    private const MAX_DOWNLOAD_SEC = 600;
     public static function register(): void
     {
         if (!ModuleManager::isEnabled('bots') || !class_exists('BotPlugins', false)) {
@@ -208,7 +211,9 @@ final class VoiceTranscribeBotPlugin
                 'media_kind' => $isVideo ? 'video' : 'audio',
             ];
             $ext = self::extFromMime($mime, $isVideo ? 'mp4' : 'ogg');
-            $dl = BotClient::downloadUrlToTemp($url, $ext);
+            // Telegram getFile stops at 20 MB. Max gives a direct URL, so a long video can come through.
+            @set_time_limit(self::MAX_DOWNLOAD_SEC + 30);
+            $dl = BotClient::downloadUrlToTemp($url, $ext, self::MAX_DOWNLOAD_BYTES, self::MAX_DOWNLOAD_SEC);
             if (!$dl['ok']) {
                 return self::failed(self::failReason((string)($dl['error'] ?? '')), $meta);
             }

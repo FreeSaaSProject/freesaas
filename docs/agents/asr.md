@@ -63,7 +63,7 @@ Processing jobs the edge host no longer holds go back to pending on the next syn
 
 Consumer pattern: bot plugin with `BotChatState` → `VoiceTranscribeBotPlugin::enqueueFromPath(..., ['consumer_module' => '<id>', …])` → listener checks `job.consumer_module` (see wellness `FitFoodBotPlugin`, medcard `MedcardAudioBotPlugin`). Medical use: cabin path proposes via `docs.instance.propose` / `audio_llm`; messenger-only path is [`medcard-audio.md`](medcard-audio.md) (never reply clinical text into the chat).
 
-Download failures are answered in the chat (`too_large` — messenger bot file limit ~20 MB, `download_failed`).
+Download failures are answered in the chat (`too_large`, `download_failed`). Telegram Bot API `getFile` refuses anything over 20 MB. Max attachments are fetched by URL up to 300 MB (`VoiceTranscribeBotPlugin`); the temp file is deleted after the job.
 
 ### Retention
 

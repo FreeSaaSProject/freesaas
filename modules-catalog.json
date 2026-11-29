@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-11-29T20:47:03+00:00",
+    "generated_at": "2026-11-29T21:12:57+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -124,7 +124,7 @@
         },
         {
             "id": "asr",
-            "version": "1.0.4",
+            "version": "1.0.6",
             "type": "product",
             "name": {
                 "en": "ASR / speech recognition",
@@ -780,7 +780,7 @@
         },
         {
             "id": "bots",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Messenger bots",

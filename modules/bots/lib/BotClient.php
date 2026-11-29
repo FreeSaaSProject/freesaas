@@ -531,7 +531,7 @@ final class BotClient
      *
      * @return array{ok:bool,path:string,ext:string,error:string}
      */
-    public static function downloadUrlToTemp(string $url, string $preferExt = 'ogg'): array
+    public static function downloadUrlToTemp(string $url, string $preferExt = 'ogg', int $maxBytes = 0, int $timeout = 120): array
     {
         $url = trim($url);
         if ($url === '') {
@@ -548,8 +548,8 @@ final class BotClient
         }
         $dest = $tmp . '.' . $ext;
         @unlink($tmp);
-        // Voice attachments: 25 MiB cap.
-        $dl = SafeHttp::downloadToFile($url, $dest, 25 * 1024 * 1024, 120, 3);
+        $cap = $maxBytes > 0 ? $maxBytes : 25 * 1024 * 1024;
+        $dl = SafeHttp::downloadToFile($url, $dest, $cap, max(30, $timeout), 3);
         if (!$dl['ok']) {
             @unlink($dest);
             return ['ok' => false, 'path' => '', 'ext' => '', 'error' => $dl['error']];
