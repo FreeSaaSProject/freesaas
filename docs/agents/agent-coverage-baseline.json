@@ -51,6 +51,7 @@
             "ops": [
                 "asr.voice.worker",
                 "asr.voice_queue",
+                "asr.voice_queue_purge",
                 "asr.voice_queue_requeue"
             ],
             "uncovered_routes": [
@@ -936,11 +937,11 @@
                 "fp_berd.agent.articles",
                 "fp_berd.agent.be",
                 "fp_berd.agent.funds",
+                "fp_berd.agent.history",
                 "fp_berd.agent.income",
                 "fp_berd.agent.loans",
                 "fp_berd.agent.loans.cancel",
                 "fp_berd.agent.month_plan",
-                "fp_berd.agent.scenarios",
                 "fp_berd.agent.seed_demo",
                 "fp_berd.agent.seed_funds",
                 "fp_berd.agent.settings",
@@ -952,24 +953,20 @@
                 "fp_berd.articles.list",
                 "fp_berd.articles.save",
                 "fp_berd.be",
+                "fp_berd.history",
                 "fp_berd.income",
                 "fp_berd.income.save",
                 "fp_berd.loans.cancel",
                 "fp_berd.loans.list",
                 "fp_berd.plan.edit.get",
                 "fp_berd.plan.edit.save",
-                "fp_berd.plan.save",
-                "fp_berd.scenarios.get",
-                "fp_berd.scenarios.list",
-                "fp_berd.scenarios.save",
                 "fp_berd.settings.get",
                 "fp_berd.settings.save",
-                "fp_berd.status",
-                "fp_berd.weeks.get",
-                "fp_berd.weeks.list",
-                "fp_berd.weeks.save"
+                "fp_berd.status"
             ],
-            "uncovered_routes": [],
+            "uncovered_routes": [
+                "/fp-berd/weeks"
+            ],
             "uncovered_actions": [
                 "autofill",
                 "save_cell"

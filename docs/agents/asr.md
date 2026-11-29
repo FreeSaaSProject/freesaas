@@ -34,6 +34,9 @@ Session auth; `?format=json` or `Accept: application/json`. See `module.json` �
 | `asr.voice.worker` | GET | `/asr/voice-transcribe/worker` |
 | `asr.voice_queue` | GET | `/agent/asr/voice-queue` (agent_token; `?job=<id>`) — counts, newest jobs, `last_dispatch` (why push did/did not send), `base_url_set` |
 | `asr.voice_queue_requeue` | POST | `/agent/asr/voice-queue/requeue` (agent_token; `confirm=1`, `job=<id>` or `all=1`) |
+| `asr.voice_queue_purge` | POST | `/agent/asr/voice-queue/purge` (agent_token; `confirm=1`, `job=<id>` or `all=1`; `done=1` also clears history) — deletes jobs + media, no chat reply |
+
+Max webhooks have no `update_id`; `bots` dedups `message_created` by message `mid`, so a redelivery (slow large-video download) does not enqueue the same file twice.
 
 ```bash
 curl -sS -b jar.txt 'https://example/asr/voice-transcribe/worker?format=json'

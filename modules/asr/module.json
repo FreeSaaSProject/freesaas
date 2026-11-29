@@ -2,7 +2,7 @@
     "id": "asr",
     "name": "asr.module.name",
     "description": "asr.module.description",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -24,7 +24,8 @@
             "/audio/voice-transcribe/worker",
             "/audio/voice-transcribe/file",
             "/agent/asr/voice-queue",
-            "/agent/asr/voice-queue/requeue"
+            "/agent/asr/voice-queue/requeue",
+            "/agent/asr/voice-queue/purge"
         ]
     },
     "agent": {
@@ -54,6 +55,15 @@
                 "assistant": false,
                 "side_effect": "write",
                 "description": "Agent-token: return processing voice jobs to pending; body confirm=1, job=<id> or all=1"
+            },
+            {
+                "id": "asr.voice_queue_purge",
+                "method": "POST",
+                "path": "/agent/asr/voice-queue/purge",
+                "permission": "public",
+                "assistant": false,
+                "side_effect": "write",
+                "description": "Agent-token: delete voice jobs and media without chat reply; body confirm=1, job=<id> or all=1, done=1 also clears history"
             }
         ]
     },

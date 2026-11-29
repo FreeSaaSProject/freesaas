@@ -9,6 +9,29 @@ final class BotWebhookUpdatesRepository
         return Database::tableExists('base_bot_webhook_updates');
     }
 
+    /**
+     * Stable dedup key for a Max update. Max updates carry no update_id, so a redelivery after a slow
+     * handler (e.g. a large video download) would run twice. Key = hash of the new message's mid.
+     * 0 = not dedupable.
+     *
+     * @param array<string,mixed> $update
+     */
+    public static function maxUpdateKey(array $update): int
+    {
+        $type = (string)($update['update_type'] ?? $update['type'] ?? '');
+        if ($type !== 'message_created') {
+            return 0;
+        }
+        $msg = is_array($update['message'] ?? null) ? $update['message']
+            : (is_array($update['payload'] ?? null) ? $update['payload'] : []);
+        $mid = trim((string)($msg['body']['mid'] ?? $msg['mid'] ?? ''));
+        if ($mid === '') {
+            return 0;
+        }
+
+        return max(1, (int)hexdec(substr(sha1('max:message_created:' . $mid), 0, 15)));
+    }
+
     /** @return bool true if this update should be processed (first seen) */
     public static function claim(string $platform, string $channel, int $updateId): bool
     {

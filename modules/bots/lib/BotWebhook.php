@@ -49,6 +49,11 @@ final class BotWebhook
         }
 
         $updateId = (int)($update['update_id'] ?? $update['updateId'] ?? 0);
+        if ($updateId < 1 && $platform === 'max') {
+            $updateId = BotWebhookUpdatesRepository::maxUpdateKey($update);
+        }
+        // Heavy handlers (media download) must finish even if the platform drops the connection.
+        @ignore_user_abort(true);
         if ($updateId > 0 && !BotWebhookUpdatesRepository::claim($platform, $channel, $updateId)) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => true, 'deduped' => true]);

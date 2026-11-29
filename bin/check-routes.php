@@ -167,6 +167,7 @@ $allowed = [
     '/agent/audio_pipeline/media-probe' => ['methods' => ['POST'], 'why' => 'agent_token media probe sync (confirm=1)'],
     '/agent/asr/voice-queue' => ['methods' => ['GET'], 'why' => 'agent_token voice queue diagnose'],
     '/agent/asr/voice-queue/requeue' => ['methods' => ['POST'], 'why' => 'agent_token voice queue requeue (confirm=1)'],
+    '/agent/asr/voice-queue/purge' => ['methods' => ['POST'], 'why' => 'agent_token voice queue purge jobs+media (confirm=1)'],
     '/agent/edge-hosts' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token edge workers host registry (confirm=1 on POST)'],
     '/agent/audio_dicts/scripts' => ['methods' => ['GET'], 'why' => 'agent_token audio scripts list'],
     '/agent/audio_dicts/script' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token audio script get/save'],

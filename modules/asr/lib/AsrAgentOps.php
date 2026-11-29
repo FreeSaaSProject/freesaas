@@ -13,9 +13,14 @@ final class AsrAgentOps
             'description' => 'Return processing voice jobs to pending (confirm=1); job=<id> or all=1',
             'body' => ['confirm', 'job', 'all'],
         ]);
+        AgentOps::registerModuleOp('POST', '/agent/asr/voice-queue/purge', 'asr.voice_queue_purge', [self::class, 'purge'], [
+            'description' => 'Delete voice jobs + media without replying to chat (confirm=1); job=<id> or all=1; done=1 also clears history',
+            'body' => ['confirm', 'job', 'all', 'done'],
+        ]);
         $routes = [
             '/agent/asr/voice-queue' => ['GET'],
             '/agent/asr/voice-queue/requeue' => ['POST'],
+            '/agent/asr/voice-queue/purge' => ['POST'],
         ];
         foreach ($routes as $path => $methods) {
             ModuleManager::registerRoute($path, [
@@ -61,5 +66,25 @@ final class AsrAgentOps
             return ['ok' => false, 'error' => 'job=<id> or all=1 required', 'http' => 400];
         }
         return ['ok' => true, 'requeued' => VoiceTranscribeQueue::requeueStale(0)];
+    }
+
+    /** @return array<string,mixed> */
+    public static function purge(): array
+    {
+        $in = AgentOps::requestInput();
+        $c = $in['confirm'] ?? null;
+        if (!($c === true || $c === 1 || $c === '1')) {
+            return ['ok' => false, 'error' => 'confirm=1 required', 'http' => 400];
+        }
+        $jobId = trim((string)($in['job'] ?? ''));
+        if ($jobId === '' && empty($in['all'])) {
+            return ['ok' => false, 'error' => 'job=<id> or all=1 required', 'http' => 400];
+        }
+        $states = ['pending', 'processing'];
+        if (!empty($in['done'])) {
+            $states[] = 'done';
+        }
+
+        return ['ok' => true, 'purged' => VoiceTranscribeQueue::purge($states, $jobId)];
     }
 }

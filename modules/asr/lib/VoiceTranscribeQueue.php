@@ -446,6 +446,53 @@ final class VoiceTranscribeQueue
         return ['done' => $done, 'audio' => $audio];
     }
 
+    /**
+     * Drop voice jobs without replying to the chat (duplicates, junk): job files + media.
+     *
+     * @param list<string> $states any of pending|processing|done
+     * @return array{pending:int,processing:int,done:int,audio:int}
+     */
+    public static function purge(array $states, string $jobId = ''): array
+    {
+        $out = ['pending' => 0, 'processing' => 0, 'done' => 0, 'audio' => 0];
+        $base = self::baseDir();
+        $jobId = preg_replace('/[^a-zA-Z0-9_\-]/', '', $jobId) ?: '';
+        foreach (['pending', 'processing', 'done'] as $state) {
+            if (!in_array($state, $states, true)) {
+                continue;
+            }
+            $files = $jobId !== ''
+                ? [self::jobPath($state, $jobId)]
+                : (glob($base . '/' . $state . '/*.json') ?: []);
+            foreach ($files as $file) {
+                if (!is_file($file)) {
+                    continue;
+                }
+                $job = self::load($state, basename($file, '.json'));
+                if ($job !== null) {
+                    self::cleanupAudio($job);
+                }
+                if (@unlink($file)) {
+                    $out[$state]++;
+                }
+            }
+        }
+        $live = [];
+        foreach (['pending', 'processing'] as $state) {
+            foreach (glob($base . '/' . $state . '/*.json') ?: [] as $file) {
+                $live[basename($file, '.json')] = true;
+            }
+        }
+        foreach (glob($base . '/audio/*') ?: [] as $file) {
+            $id = (string)pathinfo($file, PATHINFO_FILENAME);
+            if (!isset($live[$id]) && ($jobId === '' || $id === $jobId) && @unlink($file)) {
+                $out['audio']++;
+            }
+        }
+
+        return $out;
+    }
+
     /** Seconds a bot-triggered dispatch keeps polling the worker for the result after the webhook reply. */
     public static function followSec(): int
     {
