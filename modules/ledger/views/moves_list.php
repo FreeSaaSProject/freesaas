@@ -5,6 +5,10 @@ declare(strict_types=1);
 /** @var string $q */
 /** @var int $accountId */
 /** @var int $typeId */
+/** @var string $typeIds comma list of DPS type ids (a group of articles), '' = no group filter */
+/** @var int $direction 1 income, -1 expense, 0 all */
+/** @var string $dateFrom YYYY-MM-DD or '' */
+/** @var string $dateTo YYYY-MM-DD or '' */
 /** @var int $year */
 /** @var int $month */
 /** @var int $paymentId */
@@ -99,10 +103,30 @@ $dateSortTh = static function (string $key, string $label) use ($sort, $dir, $pa
 <?php endif; ?>
 <?php if ($reconError !== ''): ?><div class="flash flash-warn"><?= e($reconError) ?></div><?php endif; ?>
 
-<form class="filters" method="get" action="<?= e($path) ?>" data-auto-filter>
+<?php
+$typeSel = array_flip(array_filter(array_map('intval', explode(',', (string)$typeIds)), static function (int $id): bool {
+    return $id > 0;
+}));
+$typeNames = [];
+foreach ($types as $tid => $tname) {
+    if (isset($typeSel[(int)$tid])) {
+        $typeNames[] = (string)$tname;
+    }
+}
+$typeSummary = count($typeSel) === 0
+    ? t('ledger.moves.filter_all')
+    : (count($typeSel) <= 2 && count($typeNames) === count($typeSel)
+        ? implode(', ', $typeNames)
+        : t('ledger.moves.filter_type_n', ['n' => count($typeSel)]));
+$filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !== 0 || $dateFrom !== '' || $dateTo !== ''
+    || $year > 0 || $month > 0 || $paymentId > 0 || $supplierId > 0 || $promise > 0 || !empty($bankReview));
+?>
+<form class="filters ledger-filters" method="get" action="<?= e($path) ?>" data-auto-filter>
   <?= ListQuery::sortHiddenInputs($sort, $dir, (int)$perPage) ?>
-  <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('ledger.moves.search') ?>" data-filter-debounce>
-  <label><?= te('ledger.moves.filter_account') ?>
+  <div class="lf lf-search">
+    <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('ledger.moves.search') ?>" data-filter-debounce>
+  </div>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_account') ?></span>
     <select name="account_id">
       <option value="0"><?= te('ledger.moves.filter_all') ?></option>
       <?php foreach ($accounts as $aid => $aname): ?>
@@ -110,15 +134,40 @@ $dateSortTh = static function (string $key, string $label) use ($sort, $dir, $pa
       <?php endforeach; ?>
     </select>
   </label>
-  <label><?= te('ledger.moves.filter_type') ?>
-    <select name="type_id">
+  <div class="lf lf-types"><span class="lf-t"><?= te('ledger.moves.filter_type') ?></span>
+    <details class="ledger-multi" data-ledger-multi
+             data-label-all="<?= te('ledger.moves.filter_all') ?>"
+             data-label-n="<?= te('ledger.moves.filter_type_n', ['n' => '{n}']) ?>">
+      <summary><span class="ledger-multi-label"><?= e($typeSummary) ?></span></summary>
+      <div class="ledger-multi-panel">
+        <button type="button" class="btn-secondary btn-sm" data-multi-clear><?= te('ledger.moves.filter_type_clear') ?></button>
+        <?php foreach ($types as $tid => $tname): ?>
+          <label class="ledger-multi-opt">
+            <input type="checkbox" name="type_ids[]" value="<?= (int)$tid ?>"<?= isset($typeSel[(int)$tid]) ? ' checked' : '' ?>
+                   data-name="<?= e((string)$tname) ?>">
+            <span><?= e((string)$tname) ?></span>
+          </label>
+        <?php endforeach; ?>
+        <?php foreach (array_keys($typeSel) as $tid): if (!isset($types[$tid])): ?>
+          <input type="hidden" name="type_ids[]" value="<?= (int)$tid ?>">
+        <?php endif; endforeach; ?>
+      </div>
+    </details>
+  </div>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_direction') ?></span>
+    <select name="direction">
       <option value="0"><?= te('ledger.moves.filter_all') ?></option>
-      <?php foreach ($types as $tid => $tname): ?>
-        <option value="<?= (int)$tid ?>"<?= (int)$typeId === (int)$tid ? ' selected' : '' ?>><?= e($tname) ?></option>
-      <?php endforeach; ?>
+      <option value="1"<?= (int)$direction === 1 ? ' selected' : '' ?>><?= te('ledger.moves.filter_direction_in') ?></option>
+      <option value="-1"<?= (int)$direction === -1 ? ' selected' : '' ?>><?= te('ledger.moves.filter_direction_out') ?></option>
     </select>
   </label>
-  <label><?= te('ledger.moves.filter_year') ?>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_date_from') ?></span>
+    <input type="date" name="date_from" value="<?= e((string)$dateFrom) ?>" data-no-date-tools>
+  </label>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_date_to') ?></span>
+    <input type="date" name="date_to" value="<?= e((string)$dateTo) ?>" data-no-date-tools>
+  </label>
+  <label class="lf lf-narrow"><span class="lf-t"><?= te('ledger.moves.filter_year') ?></span>
     <select name="year">
       <option value="0"><?= te('ledger.moves.filter_all') ?></option>
       <?php foreach ($years as $y): ?>
@@ -126,7 +175,7 @@ $dateSortTh = static function (string $key, string $label) use ($sort, $dir, $pa
       <?php endforeach; ?>
     </select>
   </label>
-  <label><?= te('ledger.moves.filter_month') ?>
+  <label class="lf lf-narrow"><span class="lf-t"><?= te('ledger.moves.filter_month') ?></span>
     <select name="month">
       <option value="0">—</option>
       <?php for ($m = 1; $m <= 12; $m++): ?>
@@ -134,12 +183,12 @@ $dateSortTh = static function (string $key, string $label) use ($sort, $dir, $pa
       <?php endfor; ?>
     </select>
   </label>
-  <label><?= te('ledger.moves.filter_payment') ?>
+  <label class="lf lf-narrow"><span class="lf-t"><?= te('ledger.moves.filter_payment') ?></span>
     <input type="text" name="payment_id" inputmode="numeric" pattern="[0-9]*" autocomplete="off"
            value="<?= $paymentId > 0 ? (int)$paymentId : '' ?>">
   </label>
   <?php if ($suppliers): ?>
-  <label><?= te('ledger.moves.filter_supplier') ?>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_supplier') ?></span>
     <select name="supplier_id">
       <option value="0"><?= te('ledger.moves.filter_all') ?></option>
       <?php foreach ($suppliers as $sid => $sname): ?>
@@ -148,7 +197,7 @@ $dateSortTh = static function (string $key, string $label) use ($sort, $dir, $pa
     </select>
   </label>
   <?php endif; ?>
-  <label><?= te('ledger.moves.filter_promise') ?>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_promise') ?></span>
     <select name="promise">
       <option value="0"><?= te('ledger.moves.filter_promise_all') ?></option>
       <option value="1"<?= (int)$promise === 1 ? ' selected' : '' ?>><?= te('ledger.moves.filter_promise_open') ?></option>
@@ -160,7 +209,7 @@ $dateSortTh = static function (string $key, string $label) use ($sort, $dir, $pa
     $bankReviewCount = (int)($bankReviewCount ?? 0);
     $bankReview = (int)($bankReview ?? 0);
     ?>
-  <label><?= te('ledger.moves.filter_bank_review') ?>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_bank_review') ?></span>
     <?php if ($bankReviewCount > 0): ?>
     <select name="bank_review">
       <option value="0"><?= te('ledger.moves.filter_bank_review_all') ?></option>
@@ -173,6 +222,9 @@ $dateSortTh = static function (string $key, string $label) use ($sort, $dir, $pa
     <span class="muted ledger-bank-review-empty"><?= te('ledger.moves.filter_bank_review_none') ?></span>
     <?php endif; ?>
   </label>
+  <?php endif; ?>
+  <?php if ($filtersActive): ?>
+  <div class="lf lf-reset"><a class="btn-secondary" href="<?= e($path) ?>"><?= te('ledger.moves.filter_reset') ?></a></div>
   <?php endif; ?>
 </form>
 

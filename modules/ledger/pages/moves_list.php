@@ -4,11 +4,31 @@ declare(strict_types=1);
 $wantsJson = AgentHttp::wantsJson();
 $q = trim((string)($_GET['q'] ?? ''));
 $accountId = (int)($_GET['account_id'] ?? 0);
-$typeId = (int)($_GET['type_id'] ?? 0);
 $year = (int)($_GET['year'] ?? 0);
 $month = (int)($_GET['month'] ?? 0);
 $paymentId = (int)($_GET['payment_id'] ?? ($_GET['payment'] ?? 0));
 $supplierId = (int)($_GET['supplier_id'] ?? 0);
+// Several types at once: checkboxes `type_ids[]`, a comma list «5,7» (links, agents) and the legacy single `type_id`
+// all fold into one set. The direction (1 income / -1 expense) and an inclusive date range.
+$typeRaw = $_GET['type_ids'] ?? '';
+$typeParts = is_array($typeRaw) ? $typeRaw : explode(',', trim((string)$typeRaw));
+$typeParts[] = (string)(int)($_GET['type_id'] ?? 0);
+$typeList = array_values(array_unique(array_filter(
+    array_map('intval', $typeParts),
+    static function (int $id): bool {
+        return $id > 0;
+    }
+)));
+sort($typeList);
+$typeIds = implode(',', $typeList);
+// One chosen type also pre-fills «Add».
+$typeId = count($typeList) === 1 ? $typeList[0] : 0;
+$direction = (int)($_GET['direction'] ?? 0);
+$direction = $direction > 0 ? 1 : ($direction < 0 ? -1 : 0);
+$dateFrom = (string)($_GET['date_from'] ?? '');
+$dateFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) ? $dateFrom : '';
+$dateTo = (string)($_GET['date_to'] ?? '');
+$dateTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) ? $dateTo : '';
 $promise = (int)($_GET['promise'] ?? 0);
 if (!in_array($promise, [0, 1, 2, 3], true)) {
     $promise = 0;
@@ -34,7 +54,10 @@ $lq = ListQuery::resolve([
 $filters = array_merge([
     'q' => $q,
     'account_id' => $accountId > 0 ? (string)$accountId : '',
-    'type_id' => $typeId > 0 ? (string)$typeId : '',
+    'type_ids' => $typeIds,
+    'direction' => $direction !== 0 ? (string)$direction : '',
+    'date_from' => $dateFrom,
+    'date_to' => $dateTo,
     'year' => $year > 0 ? (string)$year : '',
     'month' => $month > 0 ? (string)$month : '',
     'payment_id' => $paymentId > 0 ? (string)$paymentId : '',
@@ -137,7 +160,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string)($_POST['recon_acti
 $listOpts = [
     'q' => $q,
     'account_id' => $accountId,
-    'type_id' => $typeId,
+    'type_ids' => $typeIds,
+    'direction' => $direction,
+    'date_from' => $dateFrom,
+    'date_to' => $dateTo,
     'year' => $year,
     'month' => $month,
     'payment_id' => $paymentId,
@@ -321,6 +347,10 @@ if ($wantsJson) {
             'q' => $q,
             'account_id' => $accountId,
             'type_id' => $typeId,
+            'type_ids' => $typeIds,
+            'direction' => $direction,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
             'year' => $year,
             'month' => $month,
             'payment_id' => $paymentId,
@@ -353,6 +383,10 @@ View::render('moves_list', [
     'q' => $q,
     'accountId' => $accountId,
     'typeId' => $typeId,
+    'typeIds' => $typeIds,
+    'direction' => $direction,
+    'dateFrom' => $dateFrom,
+    'dateTo' => $dateTo,
     'year' => $year,
     'month' => $month,
     'paymentId' => $paymentId,

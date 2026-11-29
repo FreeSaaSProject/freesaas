@@ -69,6 +69,19 @@ def valid_source_url(url: Any) -> bool:
 	return p.scheme in ("http", "https") and bool(p.hostname) and p.username is None and p.password is None
 
 
+# Messenger voice/video jobs (file_name /voice/<id>.<ext>): whisper-server reads only
+# these containers natively; everything else (ogg/opus, mp4, mov, webm …) goes through ffmpeg first.
+VOICE_PREFIX = "/voice/"
+VOICE_NATIVE_EXTS = frozenset({".wav", ".mp3", ".flac"})
+
+
+def needs_audio_extract(file_name: Any) -> bool:
+	"""True for messenger media that must be re-encoded to mono 16 kHz mp3 before Whisper."""
+	if not isinstance(file_name, str) or not file_name.startswith(VOICE_PREFIX):
+		return False
+	return Path(file_name).suffix.lower() not in VOICE_NATIVE_EXTS
+
+
 class PushStore:
 	def __init__(self, path: Path, capacity: int = 50, max_unacked: int = 2000):
 		self.path = Path(path)

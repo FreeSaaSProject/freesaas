@@ -6,6 +6,10 @@ declare(strict_types=1);
 /** @var int $idCert */
 /** @var int $idEvent */
 /** @var int $idOrder */
+/** @var string $reason one of $reasons or '' */
+/** @var list<string> $reasons */
+/** @var string $dateFrom YYYY-MM-DD or '' */
+/** @var string $dateTo YYYY-MM-DD or '' */
 /** @var bool $canUndo */
 /** @var array<string,mixed>|null $flash */
 /** @var string $sort */
@@ -34,6 +38,20 @@ $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filter
   <label><?= te('certificates.ledger.col_order') ?>
     <input type="number" min="0" name="id_order" value="<?= $idOrder > 0 ? (int)$idOrder : '' ?>">
   </label>
+  <label><?= te('certificates.ledger.col_reason') ?>
+    <select name="reason">
+      <option value=""><?= te('certificates.ledger.reason_all') ?></option>
+      <?php foreach ($reasons as $r): ?>
+        <option value="<?= e($r) ?>"<?= $reason === $r ? ' selected' : '' ?>><?= te('certificates.ledger.reason.' . $r) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </label>
+  <label><?= te('certificates.ledger.filter_from') ?>
+    <input type="date" name="date_from" value="<?= e($dateFrom) ?>">
+  </label>
+  <label><?= te('certificates.ledger.filter_to') ?>
+    <input type="date" name="date_to" value="<?= e($dateTo) ?>">
+  </label>
 </form>
 
 <?= $pager ?>
@@ -61,7 +79,7 @@ $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filter
         <td><a href="/certificates/<?= (int)$row['id_cert'] ?>/edit">#<?= (int)$row['id_cert'] ?></a></td>
         <td><?= (int)$row['direction'] > 0 ? te('certificates.ledger.credit') : te('certificates.ledger.debit') ?></td>
         <td><?= e(number_format((float)$row['amount'], 2, '.', ' ')) ?></td>
-        <td><?= e((string)$row['reason']) ?></td>
+        <td><?= in_array((string)$row['reason'], $reasons, true) ? te('certificates.ledger.reason.' . (string)$row['reason']) : e((string)$row['reason']) ?></td>
         <td><?= (int)$row['id_event'] > 0 ? (int)$row['id_event'] : '—' ?></td>
         <td><?= (int)$row['id_order'] > 0 ? (int)$row['id_order'] : '—' ?></td>
         <td>

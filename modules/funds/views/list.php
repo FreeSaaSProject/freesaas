@@ -10,6 +10,8 @@ declare(strict_types=1);
 /** @var array|null $bulkFlash */
 /** @var array{ok:bool,message:string}|null $accrualFlash */
 /** @var list<array<string,mixed>> $accrualRows */
+/** @var array<int,array{class:string,badge_html:string,title:string}> $rowFlags */
+$rowFlags = $rowFlags ?? [];
 $path = '/funds'; $listId = 'funds';
 $colSpan = 4 + BulkActions::colSpanExtra($listId);
 $grandTotal = 0.0;
@@ -82,19 +84,20 @@ foreach ($tree as $node) {
 <thead><tr><?= BulkActions::th($listId) ?><th>ID</th><th><?= te('funds.col.name') ?></th><th><?= te('funds.col.type') ?></th><th class="num"><?= te('funds.col.balance') ?></th></tr></thead>
 <tbody>
 <?php foreach ($tree as $node): ?>
-<tr class="<?= $node['is_group'] ? 'funds-group-row' : '' ?><?= (!$node['is_group'] && (int)$node['type'] === 2 && (float)$node['balance'] < -0.005) ? ' funds-row-negative' : '' ?>">
+<tr class="<?= $node['is_group'] ? 'funds-group-row' : '' ?><?= (!$node['is_group'] && (int)$node['type'] === 2 && (float)$node['balance'] < -0.005) ? ' funds-row-negative' : '' ?><?= !empty($rowFlags[(int)$node['id']]['class']) ? ' ' . e($rowFlags[(int)$node['id']]['class']) : '' ?>">
   <?= BulkActions::td($listId, (int)$node['id']) ?>
   <td class="muted"><?php if ($canEdit): ?><a href="/funds/<?= (int)$node['id'] ?>/edit"><?= (int)$node['id'] ?></a><?php else: ?><?= (int)$node['id'] ?><?php endif; ?></td>
   <td><a href="/funds/<?= (int)$node['id'] ?>"><?= e((string)$node['name']) ?></a>
+    <?= (string)($rowFlags[(int)$node['id']]['badge_html'] ?? '') ?>
     <?php if ($node['is_group']): ?> <span class="muted funds-count"><?= te('funds.list.children', ['n' => count($node['children'])]) ?></span><?php endif; ?></td>
   <td class="muted"><?= e(FundsRepository::typeLabel((int)$node['type'])) ?></td>
   <td class="num"><?= e(FundMovementsRepository::fmt((float)$node['balance'])) ?></td>
 </tr>
 <?php foreach ($node['children'] as $c): ?>
-<tr class="funds-child-row<?= ((int)$c['type'] === 2 && (float)$c['balance'] < -0.005) ? ' funds-row-negative' : '' ?>">
+<tr class="funds-child-row<?= ((int)$c['type'] === 2 && (float)$c['balance'] < -0.005) ? ' funds-row-negative' : '' ?><?= !empty($rowFlags[(int)$c['id']]['class']) ? ' ' . e($rowFlags[(int)$c['id']]['class']) : '' ?>">
   <?= BulkActions::td($listId, (int)$c['id']) ?>
   <td class="muted"><?php if ($canEdit): ?><a href="/funds/<?= (int)$c['id'] ?>/edit"><?= (int)$c['id'] ?></a><?php else: ?><?= (int)$c['id'] ?><?php endif; ?></td>
-  <td class="funds-name"><a href="/funds/<?= (int)$c['id'] ?>"><?= e((string)$c['name']) ?></a></td>
+  <td class="funds-name"><a href="/funds/<?= (int)$c['id'] ?>"><?= e((string)$c['name']) ?></a><?= (string)($rowFlags[(int)$c['id']]['badge_html'] ?? '') ?></td>
   <td class="muted"><?= e(FundsRepository::typeLabel((int)$c['type'])) ?></td>
   <td class="num"><?= e(FundMovementsRepository::fmt((float)$c['balance'])) ?></td>
 </tr>

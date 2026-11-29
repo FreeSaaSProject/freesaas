@@ -56,4 +56,30 @@
 .liquid-assets-edit label span { display: block; margin-bottom: 0.25rem; }
 .liquid-assets-edit input[type="password"],
 .liquid-assets-edit select { width: 100%; max-width: 420px; }
+.la-depo-editor {
+  grid-column: 1 / -1;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 10px;
+  padding: 0.5rem 1rem 0.75rem;
+}
+.la-depo-editor[hidden],
+.la-depo-prev[hidden] { display: none !important; }
+.la-depo-editor > summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+.la-depo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+.la-depo-actions,
+.la-depo-prev {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

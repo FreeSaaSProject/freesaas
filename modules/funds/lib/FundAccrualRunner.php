@@ -108,9 +108,11 @@ final class FundAccrualRunner
     }
 
     /**
-     * @param array{from?:int,to?:int,rule_id?:int,dry_run?:bool,include_open?:bool,now?:int} $opts
+     * @param array{from?:int,to?:int,rule_id?:int,rule_ids?:list<int>,skip_rule_ids?:list<int>,cap_end?:int,dry_run?:bool,include_open?:bool,now?:int} $opts
      *   from/to: unix range of periods to (re)calculate; default now-40d .. now.
      *   include_open: also accrue the not yet finished current period (provisional).
+     *   rule_ids: only these rules; skip_rule_ids: never these (cron leaves manual-only rules to their owner).
+     *   cap_end: income after this unix time (exclusive) is not counted; a period reaching beyond it is provisional.
      * @return array{ok:bool,dry_run:bool,from:int,to:int,created:int,updated:int,unchanged:int,deleted:int,skipped:int,rows:list<array<string,mixed>>}
      */
     public static function run(array $opts = []): array
@@ -124,6 +126,13 @@ final class FundAccrualRunner
         $dry = !empty($opts['dry_run']);
         $includeOpen = !empty($opts['include_open']);
         $ruleId = (int)($opts['rule_id'] ?? 0);
+        $onlyIds = array_values(array_filter(array_map('intval', (array)($opts['rule_ids'] ?? [])), static function (int $i): bool {
+            return $i > 0;
+        }));
+        $skipIds = array_values(array_filter(array_map('intval', (array)($opts['skip_rule_ids'] ?? [])), static function (int $i): bool {
+            return $i > 0;
+        }));
+        $capEnd = (int)($opts['cap_end'] ?? 0);
         $res = [
             'ok' => true, 'dry_run' => $dry, 'from' => $from, 'to' => $to,
             'created' => 0, 'updated' => 0, 'unchanged' => 0, 'deleted' => 0, 'skipped' => 0, 'rows' => [],
@@ -138,14 +147,23 @@ final class FundAccrualRunner
             $pdo->beginTransaction();
         }
         try {
-            foreach (FundRulesRepository::list(['enabled' => 1]) as $rule) {
-                if ($ruleId > 0 && (int)$rule['id'] !== $ruleId) {
-                    continue;
+            FundMovementsRepository::quiet(static function () use ($ruleId, $onlyIds, $skipIds, $capEnd, $from, $to, $now, $includeOpen, $dry, &$res): void {
+                foreach (FundRulesRepository::list(['enabled' => 1]) as $rule) {
+                    $rid = (int)$rule['id'];
+                    if ($ruleId > 0 && $rid !== $ruleId) {
+                        continue;
+                    }
+                    if ($onlyIds !== [] && !in_array($rid, $onlyIds, true)) {
+                        continue;
+                    }
+                    if (in_array($rid, $skipIds, true)) {
+                        continue;
+                    }
+                    foreach (self::periodsFor($rule, $from, $to) as $p) {
+                        $res['rows'][] = self::applyPeriod($rule, $p, $now, $includeOpen, $dry, $res, $capEnd);
+                    }
                 }
-                foreach (self::periodsFor($rule, $from, $to) as $p) {
-                    $res['rows'][] = self::applyPeriod($rule, $p, $now, $includeOpen, $dry, $res);
-                }
-            }
+            });
             if ($ownTx) {
                 $pdo->commit();
             }
@@ -155,7 +173,41 @@ final class FundAccrualRunner
             }
             throw $e;
         }
+        if (!$dry) {
+            self::announceApplied($res);
+        }
         return $res;
+    }
+
+    /**
+     * Generic extension point: `funds.accrual.applied` {from, to, fund_ids[], created, updated, deleted}
+     * after a real (non dry-run) run, once per run instead of one event per movement.
+     *
+     * @param array<string,mixed> $res
+     */
+    private static function announceApplied(array $res): void
+    {
+        $fundIds = [];
+        foreach ((array)$res['rows'] as $row) {
+            if (in_array((string)$row['action'], ['created', 'updated', 'deleted'], true)) {
+                $fundIds[(int)$row['fund_id']] = (int)$row['fund_id'];
+            }
+        }
+        if ($fundIds === []) {
+            return;
+        }
+        try {
+            EventBus::emit('funds.accrual.applied', [
+                'from' => (int)$res['from'],
+                'to' => (int)$res['to'],
+                'fund_ids' => array_values($fundIds),
+                'created' => (int)$res['created'],
+                'updated' => (int)$res['updated'],
+                'deleted' => (int)$res['deleted'],
+            ]);
+        } catch (Throwable $e) {
+            error_log('funds.accrual.applied: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -164,7 +216,7 @@ final class FundAccrualRunner
      * @param array<string,mixed> $res counters, updated by reference
      * @return array<string,mixed>
      */
-    private static function applyPeriod(array $rule, array $p, int $now, bool $includeOpen, bool $dry, array &$res): array
+    private static function applyPeriod(array $rule, array $p, int $now, bool $includeOpen, bool $dry, array &$res, int $capEnd = 0): array
     {
         $row = [
             'rule_id' => (int)$rule['id'],
@@ -177,12 +229,18 @@ final class FundAccrualRunner
             'action' => 'skipped_open',
             'movement_id' => 0,
         ];
-        $open = $p['end'] > $now;
+        $baseEnd = $capEnd > 0 ? min($p['end'], $capEnd) : $p['end'];
+        $open = $p['end'] > $now || $baseEnd < $p['end'];
         if ($open && !$includeOpen) {
             $res['skipped']++;
             return $row;
         }
-        $base = $rule['kind'] === 'percent' ? self::baseAmount($rule, $p['start'], $p['end']) : 0.0;
+        if ($capEnd > 0 && $p['start'] >= $capEnd) {
+            $res['skipped']++;
+            $row['action'] = 'skipped_after_cap';
+            return $row;
+        }
+        $base = $rule['kind'] === 'percent' ? self::baseAmount($rule, $p['start'], $baseEnd) : 0.0;
         $amount = $rule['kind'] === 'percent'
             ? round($base * (float)$rule['percent'] / 100, 2)
             : round((float)$rule['fixed_sum'], 2);
@@ -212,7 +270,7 @@ final class FundAccrualRunner
             return $row;
         }
 
-        $dt = $open ? min($p['end'] - 1, $now) : $p['end'] - 1;
+        $dt = $open ? min($p['end'] - 1, $now, $baseEnd - 1) : $p['end'] - 1;
         $name = mb_substr(
             t('funds.accrue.name', [
                 'rule' => (string)($rule['name'] !== '' ? $rule['name'] : ('#' . $rule['id'])),

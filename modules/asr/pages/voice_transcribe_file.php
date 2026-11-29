@@ -40,6 +40,16 @@ if ($ext === 'ogg' || $ext === 'oga') {
     $mime = 'audio/wav';
 } elseif ($ext === 'm4a') {
     $mime = 'audio/mp4';
+} elseif ($ext === 'opus') {
+    $mime = 'audio/opus';
+} elseif ($ext === 'mp4') {
+    $mime = 'video/mp4';
+} elseif ($ext === 'mov') {
+    $mime = 'video/quicktime';
+} elseif ($ext === 'webm') {
+    $mime = 'video/webm';
+} elseif ($ext === 'mkv') {
+    $mime = 'video/x-matroska';
 }
 header('Content-Type: ' . $mime);
 header('Content-Length: ' . (string)filesize($abs));

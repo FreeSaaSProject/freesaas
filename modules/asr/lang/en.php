@@ -8,7 +8,7 @@ return [
     'asr.perm.view' => 'ASR (status)',
     'asr.bot.voice.help' => '🎙️ Voice transcription
 
-Send a voice or audio message in this chat — it will be queued for Whisper and the text will come back here.
+Send a voice message, audio or video (round video too) in this chat — it will be queued for Whisper and the text will come back here with MM:SS timecodes, one line per phrase.
 
 Worker: GET/POST /asr/voice-transcribe/worker (X-Audio-Token).',
     'asr.bot.voice.accepted' => 'Voice accepted. Transcribing… Job: {id}',

@@ -227,11 +227,77 @@
     window.location.href = '/ledger/moves/new' + (qs ? '?' + qs : '');
   }
 
+  // Live hints under the sum field: subscribers of ledger.moves.preview (e.g. fund overdraft) render HTML.
+  function bindPreview(form) {
+    var box = form.querySelector('[data-ledger-preview]');
+    if (!box) {
+      return;
+    }
+    var timer = null;
+    var seq = 0;
+    function val(name) {
+      var el = form.querySelector('[name="' + name + '"]');
+      return el ? String(el.value || '') : '';
+    }
+    function dir() {
+      var checked = form.querySelector('input[name="direction"]:checked');
+      return checked ? String(checked.value) : '';
+    }
+    function run() {
+      var mine = ++seq;
+      var q = new URLSearchParams({
+        id: box.getAttribute('data-move-id') || '0',
+        type_id: val('type_id'),
+        account_id: val('account_id'),
+        direction: dir(),
+        summ: val('summ'),
+        dt: val('dt')
+      });
+      fetch((box.getAttribute('data-url') || '/ledger/moves/preview') + '?' + q.toString(), {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      }).then(function (r) {
+        return r.json();
+      }).then(function (data) {
+        if (mine !== seq || !data) {
+          return;
+        }
+        var html = String(data.html || '');
+        box.innerHTML = html;
+        if (html === '') {
+          box.setAttribute('hidden', 'hidden');
+        } else {
+          box.removeAttribute('hidden');
+        }
+      }).catch(function () {});
+    }
+    function schedule() {
+      if (timer) {
+        window.clearTimeout(timer);
+      }
+      timer = window.setTimeout(run, 250);
+    }
+    form.addEventListener('input', function (e) {
+      var n = e.target && e.target.name;
+      if (n === 'summ' || n === 'dt' || n === 'account_id' || n === 'type_id') {
+        schedule();
+      }
+    });
+    form.addEventListener('change', function (e) {
+      var n = e.target && e.target.name;
+      if (n === 'direction' || n === 'type_id' || n === 'account_id' || n === 'summ' || n === 'dt') {
+        schedule();
+      }
+    });
+    schedule();
+  }
+
   function bindMoveForm(form) {
     if (!form || form.getAttribute('data-ledger-bound') === '1') {
       return;
     }
     form.setAttribute('data-ledger-bound', '1');
+    bindPreview(form);
     var typeSel = form.querySelector('[data-ledger-type-select]');
     if (!typeSel) {
       return;
@@ -310,4 +376,64 @@
   } else {
     init();
   }
+})();
+
+// DPS type multi-select in the list filters: summary label follows the ticks, the list reloads once the panel closes.
+(function () {
+  document.querySelectorAll('details[data-ledger-multi]').forEach(function (box) {
+    var form = box.closest('form');
+    var label = box.querySelector('.ledger-multi-label');
+    var boxes = function () {
+      return Array.prototype.slice.call(box.querySelectorAll('input[type="checkbox"]'));
+    };
+    var dirty = false;
+
+    function refresh() {
+      var on = boxes().filter(function (c) { return c.checked; });
+      var text;
+      if (on.length === 0) {
+        text = box.getAttribute('data-label-all') || '';
+      } else if (on.length <= 2) {
+        text = on.map(function (c) { return c.getAttribute('data-name') || ''; }).join(', ');
+      } else {
+        text = (box.getAttribute('data-label-n') || '{n}').replace('{n}', String(on.length));
+      }
+      if (label) { label.textContent = text; }
+    }
+
+    function submit() {
+      if (!form || !dirty) { return; }
+      dirty = false;
+      if (window.FreesaasNav) { window.FreesaasNav.start(); }
+      requestAnimationFrame(function () { form.submit(); });
+    }
+
+    box.addEventListener('change', function (e) {
+      if (e.target && e.target.type === 'checkbox') {
+        dirty = true;
+        refresh();
+      }
+    });
+    var clear = box.querySelector('[data-multi-clear]');
+    if (clear) {
+      clear.addEventListener('click', function () {
+        boxes().forEach(function (c) { c.checked = false; });
+        dirty = true;
+        refresh();
+      });
+    }
+    box.addEventListener('toggle', function () {
+      if (!box.open) { submit(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (box.open && !box.contains(e.target)) { box.open = false; }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && box.open) { box.open = false; }
+    });
+    // Enter inside the form or leaving the page with ticks applied must not lose them.
+    if (form) {
+      form.addEventListener('submit', function () { dirty = false; });
+    }
+  });
 })();

@@ -22,6 +22,64 @@ final class FundMovementsRepository
     public const SRC_DPS = 2;
     public const SRC_TRANSFER = 3;
 
+    /** @var int >0 while movement events are suppressed (batch writers emit one summary event instead). */
+    private static $quiet = 0;
+
+    /**
+     * Run $fn without per-movement `funds.movement.recorded` events (accrual runner, backfill).
+     *
+     * @template T
+     * @param callable():T $fn
+     * @return T
+     */
+    public static function quiet(callable $fn)
+    {
+        self::$quiet++;
+        try {
+            return $fn();
+        } finally {
+            self::$quiet--;
+        }
+    }
+
+    /**
+     * Announce an already written movement (for writers that had to link it elsewhere first,
+     * e.g. the ledger DPS link of an auto CAPUSE, so subscribers can resolve the DPS).
+     */
+    public static function announceById(int $id, string $action = 'create'): void
+    {
+        $m = self::find($id);
+        if ($m !== null) {
+            self::announce($action, $m);
+        }
+    }
+
+    /**
+     * Generic extension point: `funds.movement.recorded` {id, fund_id, type_id, direction, summ, src, action}.
+     * action = create|update|delete. Subscribers must never throw into the writer.
+     *
+     * @param array<string,mixed> $m
+     */
+    private static function announce(string $action, array $m): void
+    {
+        if (self::$quiet > 0) {
+            return;
+        }
+        try {
+            EventBus::emit('funds.movement.recorded', [
+                'action' => $action,
+                'id' => (int)($m['id'] ?? 0),
+                'fund_id' => (int)($m['fund_id'] ?? 0),
+                'type_id' => (int)($m['type_id'] ?? 0),
+                'direction' => (int)($m['direction'] ?? 0),
+                'summ' => round((float)($m['summ'] ?? 0), 2),
+                'src' => (int)($m['src'] ?? 0),
+            ]);
+        } catch (Throwable $e) {
+            error_log('funds.movement.recorded: ' . $e->getMessage());
+        }
+    }
+
     /** @return array<int,int> type => direction */
     public static function typeDirections(): array
     {
@@ -400,7 +458,16 @@ final class FundMovementsRepository
             . implode(', ', array_fill(0, count($cols), '?')) . ')'
         );
         $st->execute($params);
-        return (int)Database::pdo()->lastInsertId();
+        $newId = (int)Database::pdo()->lastInsertId();
+        self::announce('create', [
+            'id' => $newId,
+            'fund_id' => $data['fund_id'],
+            'type_id' => $data['type_id'],
+            'direction' => $data['direction'],
+            'summ' => $data['summ'],
+            'src' => (int)($data['src'] ?? self::SRC_MANUAL),
+        ]);
+        return $newId;
     }
 
     /** @param array<string,mixed> $data */
@@ -420,6 +487,15 @@ final class FundMovementsRepository
             $data['name'], $data['descr'], $data['dt_amort_start'], $data['amort_months'],
             Auth::userId(), time(), $id,
         ]);
+        $cur = self::find($id);
+        self::announce('update', [
+            'id' => $id,
+            'fund_id' => $data['fund_id'],
+            'type_id' => $data['type_id'],
+            'direction' => $data['direction'],
+            'summ' => $data['summ'],
+            'src' => (int)($cur['src'] ?? 0),
+        ]);
     }
 
     /** @param list<int> $ids @return int */
@@ -432,8 +508,20 @@ final class FundMovementsRepository
             return 0;
         }
         $ph = implode(',', array_fill(0, count($ids), '?'));
+        $gone = [];
+        if (self::$quiet < 1) {
+            $stSel = Database::pdo()->prepare(
+                "SELECT ID AS id, ID_FUND AS fund_id, ID_TYPE AS type_id, DIRECTION AS direction, SUMM AS summ, SRC AS src
+                 FROM base_fund_movements WHERE ID IN ($ph)"
+            );
+            $stSel->execute($ids);
+            $gone = $stSel->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        }
         $st = Database::pdo()->prepare("DELETE FROM base_fund_movements WHERE ID IN ($ph)");
         $st->execute($ids);
+        foreach ($gone as $m) {
+            self::announce('delete', $m);
+        }
         return $st->rowCount();
     }
 

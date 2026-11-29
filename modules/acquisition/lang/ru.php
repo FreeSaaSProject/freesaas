@@ -33,6 +33,8 @@ return [
     'acquisition.calls.title' => 'Обращения',
     'acquisition.calls.new' => 'Новое обращение',
     'acquisition.calls.unmarked' => 'Неразмеченные',
+    'acquisition.calls.filter_from' => 'С даты',
+    'acquisition.calls.filter_to' => 'По дату',
     'acquisition.calls.col.dt' => 'Когда',
     'acquisition.calls.col.phone' => 'Телефон',
     'acquisition.calls.col.kind' => 'Тип клиента',

@@ -70,6 +70,7 @@ return [
     'funds.view.col.running' => 'Running total',
     'funds.view.col.sources' => 'Sources',
     'funds.view.amort_months' => '(amort. {n} mo.)',
+    'funds.view.rule_ref' => 'Rule',
     'funds.view.src.cap' => 'SC: {sum}',
     'funds.view.src.fund' => 'F: {sum}',
     'funds.view.src.infl' => 'RV: {sum}',

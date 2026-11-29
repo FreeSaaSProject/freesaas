@@ -29,7 +29,7 @@ Owned exclusively by `certificates` (`module.json` → `tables`).
 ## Human UI
 
 - `/certificates` — list / create / edit
-- `/certificates/ledger` — journal; superadmin can undo a spend row
+- `/certificates/ledger` — journal (filters `id_cert`, `id_event`, `id_order`, `reason`, `date_from`, `date_to`); superadmin can undo a spend row
 - Calendar event edit — certificate section when module on + `EVT_SERT`
 - Storefront `/cart` — CODE block via `sites.cart.prepare`; apply/reset POST `/certificates/cart/apply|reset`
 - Client profile — bought / active counts

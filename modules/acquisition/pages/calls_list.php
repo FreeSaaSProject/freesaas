@@ -5,13 +5,20 @@ $wantsJson = AgentHttp::wantsJson();
 $unmarked = !empty($_GET['unmarked']) ? 1 : 0;
 $q = trim((string)($_GET['q'] ?? ''));
 $result = isset($_GET['result']) && $_GET['result'] !== '' ? (int)$_GET['result'] : -1;
+// Period: an inclusive date range; the old single `day` stays as a one-day range.
+$isDate = static function (string $v): bool {
+    return (bool)preg_match('/^\d{4}-\d{2}-\d{2}$/', $v);
+};
 $day = trim((string)($_GET['day'] ?? ''));
-$dayStart = 0;
-$dayEnd = 0;
-if ($day !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
-    $dayStart = (int)strtotime($day . ' 00:00:00');
-    $dayEnd = (int)strtotime($day . ' 23:59:59');
+$dateFrom = trim((string)($_GET['date_from'] ?? ''));
+$dateTo = trim((string)($_GET['date_to'] ?? ''));
+if ($isDate($day) && $dateFrom === '' && $dateTo === '') {
+    $dateFrom = $dateTo = $day;
 }
+$dateFrom = $isDate($dateFrom) ? $dateFrom : '';
+$dateTo = $isDate($dateTo) ? $dateTo : '';
+$dayStart = $dateFrom !== '' ? (int)strtotime($dateFrom . ' 00:00:00') : 0;
+$dayEnd = $dateTo !== '' ? (int)strtotime($dateTo . ' 23:59:59') : 0;
 
 $lq = ListQuery::resolve([
     'list_id' => 'acquisition_calls',
@@ -38,7 +45,8 @@ $filters = [
     'q' => $q,
     'unmarked' => $unmarked ? '1' : '',
     'result' => $result >= 0 ? (string)$result : '',
-    'day' => $day,
+    'date_from' => $dateFrom,
+    'date_to' => $dateTo,
 ];
 
 if ($wantsJson) {
@@ -65,7 +73,8 @@ View::render('calls_list', [
     'q' => $q,
     'unmarked' => $unmarked,
     'result' => $result,
-    'day' => $day,
+    'dateFrom' => $dateFrom,
+    'dateTo' => $dateTo,
     'resultLabels' => CallsRepository::resultLabels(),
     'kindLabels' => CallsRepository::kindLabels(),
     'canEdit' => Auth::can('acquisition.edit'),

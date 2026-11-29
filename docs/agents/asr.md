@@ -67,7 +67,16 @@ Download failures are answered in the chat (`too_large` — messenger bot file l
 
 ### Retention
 
-Cron `asr.voice_retention` (daily 04:20): drops `done/*.json` and orphan `audio/*` older than `[asr] voice_retention_days` (default 7) and requeues stale processing jobs. Voice may contain medical data — keep the window short.
+Cron `asr.voice_retention` (daily 04:20): requeues stale processing jobs, fails `pending` jobs nobody took within `[asr] voice_pending_ttl_sec` (default 24 h; error `expired`, media deleted), drops `done/*.json` older than `[asr] voice_retention_days` (default 7) and orphan `audio/*` (no live job) older than 1 day. Voice may contain medical data — keep the window short.
+
+### Video and timecodes
+
+- The staff voice bot (`VoiceTranscribeBotPlugin`) also accepts Telegram `video` / `video_note` and Max `video`; the job gets `media_kind=video`. `extractAudioResult($ctx, $raw, true)` opts in (default `false` keeps other consumers voice-only).
+- On the edge host the whisper plugin re-encodes every `/voice/<id>.<ext>` job that is not wav/mp3/flac (ogg/opus, mp4, mov, webm …) to mono 16 kHz mp3 with ffmpeg inside the job's temp directory, which is removed after the job (also on errors). The server-side video file is deleted by `VoiceTranscribeQueue::complete()` unless a consumer sets `audio_taken`.
+- Default chat reply is one cue per line `MM:SS text` (`[asr] voice_reply_timecodes`). With 2+ speakers it reads `MM:SS S1: text`, `S2: …` by first appearance.
+- Speakers come from the asr_dia pipeline (Nemotron3 turns + whisper-server ASR, no staff profiles) run inside the whisper push worker for `/voice/*` jobs (`workers/plugins/whisper/voice_diarize.py`). `FREESAAS_VOICE_DIARIZE=0` in the worker environment switches it off. Any failure falls back to the plain whisper transcript.
+- Single-speaker audio gets no labels: a speaker with under 2 s of talk is folded into a neighbour, and only 2+ remaining speakers produce `S*` labels.
+- `text` is the plain transcript and keeps `S1:` prefixes when labels exist; `text_raw` keeps the whisper timecodes.
 
 ## Notes
 

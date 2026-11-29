@@ -41,6 +41,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && Auth::can('funds.edit'))
 
 BulkActions::tryHandle('funds', '/funds', $filters);
 $tree = FundsRepository::tree($q);
+$flagIds = [];
+foreach ($tree as $node) {
+    $flagIds[] = (int)$node['id'];
+    foreach ($node['children'] as $c) {
+        $flagIds[] = (int)$c['id'];
+    }
+}
+$rowFlags = FundsRepository::rowFlags($flagIds);
 
 if ($wantsJson) {
     $result = FundsRepository::list(['q' => $q, 'limit' => ListQuery::sqlLimit($lq), 'offset' => $lq['offset'], 'order' => $lq['order_sql']]);
@@ -49,6 +57,7 @@ if ($wantsJson) {
         'total' => $result['total'],
         'items' => $result['items'],
         'tree' => $tree,
+        'row_flags' => $rowFlags === [] ? new stdClass() : $rowFlags,
         'leaf_options' => FundsRepository::leafOptions(),
         'names' => FundsRepository::names(),
         'filters' => ['q' => $q],
@@ -62,7 +71,7 @@ if ($wantsJson) {
 View::render('list', [
     'title' => t('funds.menu.list'),
     'breadcrumbs' => Breadcrumbs::withHome([['label' => t('funds.menu.list'), 'current' => true]]),
-    'tree' => $tree, 'q' => $q, 'canEdit' => Auth::can('funds.edit'),
+    'tree' => $tree, 'rowFlags' => $rowFlags, 'q' => $q, 'canEdit' => Auth::can('funds.edit'),
     'sort' => $lq['sort'], 'dir' => $lq['dir'], 'perPage' => $lq['per_page'],
     'filters' => $filters, 'bulkFlash' => BulkActions::consumeFlash(),
     'accrualFlash' => $accrualFlash, 'accrualRows' => $accrualRows,

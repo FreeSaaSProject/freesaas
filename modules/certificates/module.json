@@ -2,7 +2,7 @@
     "id": "certificates",
     "name": "certificates.module.name",
     "description": "certificates.module.description",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -92,7 +92,7 @@
                 "method": "GET",
                 "path": "/certificates/ledger",
                 "permission": "certificates.ledger",
-                "description": "List ledger rows; filters: id_cert, id_event, id_order"
+                "description": "List ledger rows; filters: id_cert, id_event, id_order, reason (issue|spend|expire|adjust|undo), date_from, date_to (YYYY-MM-DD, inclusive)"
             },
             {
                 "id": "certificates.quote",

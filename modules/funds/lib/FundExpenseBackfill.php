@@ -73,7 +73,10 @@ final class FundExpenseBackfill
             $byFund[$fid]['n']++;
             $byFund[$fid]['summ'] = round($byFund[$fid]['summ'] + $amount, 2);
             if (!$dry) {
-                FundsLedgerHooks::applyForMove((int)$r['ID']);
+                // Historical expenses never trigger per-movement extension hooks (e.g. overdraft loans).
+                FundMovementsRepository::quiet(static function () use ($r): void {
+                    FundsLedgerHooks::applyForMove((int)$r['ID']);
+                });
             }
         }
         return [

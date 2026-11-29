@@ -1550,8 +1550,31 @@ def process_push_job(job: Dict[str, Any]) -> bool:
 			)
 			return True
 		set_activity("transcribe", tl("activity.transcribe", name=base_name))
+		# Messenger voice/video: cut audio with ffmpeg inside tmpdir (removed with the directory,
+		# also on errors) instead of letting whisper-server fail first on opus / mp4 / mov.
+		asr_path = tmp_path
+		from push_store import needs_audio_extract
+		if needs_audio_extract(filename):
+			try:
+				asr_path = convert_audio_to_mp3(tmp_path)
+				log(f"🎞️ push: аудио извлечено ffmpeg → {asr_path.name}")
+			except Exception as e:
+				log("⚠️ push: ffmpeg extract не удался, пробуем исходный файл:", e)
+				asr_path = tmp_path
+		# Messenger voice: asr_dia turns + whisper-server ASR; S1/S2 only when 2+ speakers are found.
+		# Any failure falls through to the plain whisper path below (never worse than before).
+		if filename.startswith("/voice/"):
+			from voice_diarize import transcribe_diarized
+			try:
+				labelled = transcribe_diarized(asr_path)
+			except Exception as e:
+				log("⚠️ push: диаризация голосового не удалась, обычная транскрипция:", e)
+				labelled = None
+			if labelled:
+				push_deliver_for(job_id)(filename, labelled, playtime, volume)
+				return True
 		try:
-			done = run_file(tmp_path, filename, playtime, volume, deliver=push_deliver_for(job_id))
+			done = run_file(asr_path, filename, playtime, volume, deliver=push_deliver_for(job_id))
 		except WhisperServerDown:
 			PUSH_STORE.requeue(job_id)
 			raise

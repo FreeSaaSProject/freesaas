@@ -61,11 +61,18 @@ Cron::register('asr.voice_retention', [
     'daily_at' => '04:20',
     'handler' => static function (): array {
         $requeued = VoiceTranscribeQueue::requeueStale();
+        $expired = VoiceTranscribeQueue::expireStalePending();
         $purged = VoiceTranscribeQueue::purgeOld();
         return [
             'ok' => true,
-            'processed' => $purged['done'] + $purged['audio'] + $requeued,
-            'message' => sprintf('done=%d audio=%d requeued=%d', $purged['done'], $purged['audio'], $requeued),
+            'processed' => $purged['done'] + $purged['audio'] + $requeued + $expired,
+            'message' => sprintf(
+                'done=%d audio=%d requeued=%d expired=%d',
+                $purged['done'],
+                $purged['audio'],
+                $requeued,
+                $expired
+            ),
         ];
     },
 ]);

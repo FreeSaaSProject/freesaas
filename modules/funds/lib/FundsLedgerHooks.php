@@ -95,8 +95,12 @@ final class FundsLedgerHooks
             FundMovementsRepository::update($fmId, $data);
             return;
         }
-        $newId = FundMovementsRepository::create($data);
+        // Link first, announce after: subscribers of funds.movement.recorded can then resolve the DPS.
+        $newId = FundMovementsRepository::quiet(static function () use ($data): int {
+            return FundMovementsRepository::create($data);
+        });
         LedgerMovesRepository::setFundMovement($moveId, $newId);
+        FundMovementsRepository::announceById($newId, 'create');
     }
 
     /** @param mixed $payload @return mixed */

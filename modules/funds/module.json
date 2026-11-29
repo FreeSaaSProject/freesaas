@@ -2,7 +2,7 @@
     "id": "funds",
     "name": "funds.module.name",
     "description": "funds.module.description",
-    "version": "1.2.1",
+    "version": "1.3.1",
     "type": "product",
     "catalog": {
         "categories": [
@@ -531,7 +531,13 @@
             "ledger.moves.deleted",
             "core.notices.collect"
         ],
-        "publish": []
+        "publish": [
+            "funds.movement.recorded",
+            "funds.accrual.applied",
+            "funds.cron.accrue.skip_rules",
+            "funds.view.sections",
+            "funds.rows.flags"
+        ]
     },
     "setup": {
         "steps": [

@@ -10,6 +10,9 @@ final class VoiceTranscribeQueue
 {
     private const DEFAULT_STALE_TTL_SEC = 10800;
     private const DEFAULT_RETENTION_DAYS = 7;
+    private const DEFAULT_PENDING_TTL_SEC = 86400;
+    /** Media without a pending/processing job is garbage after this long. */
+    private const ORPHAN_AUDIO_TTL_SEC = 86400;
 
     public static function baseDir(): string
     {
@@ -239,6 +242,48 @@ final class VoiceTranscribeQueue
     }
 
     /**
+     * Chat-friendly transcript: one cue per line as "MM:SS text".
+     * The worker puts "S1: " / "S2: " after the timecode only when the diarizer found 2+ speakers;
+     * such a prefix is kept as is, single-speaker cues have none.
+     */
+    public static function formatTimecoded(string $raw): string
+    {
+        $lines = [];
+        foreach (preg_split('/\R/u', $raw) ?: [] as $line) {
+            if (preg_match('/^\s*\[(\d+):(\d{2})->\d+:\d{2}\]\s*(?:(S\d{1,2}):\s*)?(.*?)\s*$/u', $line, $m) !== 1) {
+                continue;
+            }
+            $text = trim($m[4]);
+            if ($text === '') {
+                continue;
+            }
+            $tc = sprintf('%02d:%02d', (int)$m[1], (int)$m[2]);
+            $speaker = $m[3] ?? '';
+            $lines[] = $speaker !== '' ? $tc . ' ' . $speaker . ': ' . $text : $tc . ' ' . $text;
+        }
+        return implode("\n", $lines);
+    }
+
+    /** [asr] voice_reply_timecodes (default on): default chat reply keeps cue timecodes. */
+    public static function replyTimecodes(): bool
+    {
+        $v = strtolower(trim((string)Config::get('asr', 'voice_reply_timecodes', '1')));
+        return !in_array($v, ['0', 'false', 'off', 'no', ''], true);
+    }
+
+    /** Body of the default chat reply: timecoded cues when the worker sent them, else plain text. */
+    public static function replyBody(string $plain, string $raw): string
+    {
+        if (self::replyTimecodes()) {
+            $tc = self::formatTimecoded($raw);
+            if ($tc !== '') {
+                return $tc;
+            }
+        }
+        return $plain;
+    }
+
+    /**
      * Interpret a whisper worker result: cue lines = transcript; text without cues = worker error marker.
      *
      * @return array{text:string,error:string}
@@ -330,14 +375,54 @@ final class VoiceTranscribeQueue
         return max(1, $n > 0 ? $n : self::DEFAULT_RETENTION_DAYS);
     }
 
+    /** [asr] voice_pending_ttl_sec: pending job nobody picked up is failed, its audio/video removed. */
+    public static function pendingTtl(): int
+    {
+        $n = (int)Config::get('asr', 'voice_pending_ttl_sec', self::DEFAULT_PENDING_TTL_SEC);
+        return max(600, $n > 0 ? $n : self::DEFAULT_PENDING_TTL_SEC);
+    }
+
     /**
-     * Delete done/*.json and orphan audio older than retention (voice may hold medical data).
+     * Fail pending jobs older than the TTL (no worker took them) so their media never lingers.
+     * Goes through complete(): chat gets an error reply, audio is deleted unless a consumer took it.
+     */
+    public static function expireStalePending(?int $ttlSec = null): int
+    {
+        $cut = time() - ($ttlSec ?? self::pendingTtl());
+        $n = 0;
+        foreach (glob(self::baseDir() . '/pending/*.json') ?: [] as $file) {
+            $jobId = basename($file, '.json');
+            $job = self::load('pending', $jobId);
+            if ($job === null) {
+                continue;
+            }
+            $created = (int)($job['created_at'] ?? 0);
+            if ($created < 1) {
+                $created = (int)@filemtime($file);
+            }
+            if ($created >= $cut) {
+                continue;
+            }
+            $res = self::complete($jobId, (string)($job['job_token'] ?? ''), '', 'expired');
+            if (!$res['ok']) {
+                self::delete('pending', $jobId);
+                self::cleanupAudio($job);
+            }
+            $n++;
+        }
+        return $n;
+    }
+
+    /**
+     * Delete done/*.json older than retention and orphan audio/video (no live job) older than a day
+     * (voice may hold medical data).
      *
      * @return array{done:int,audio:int}
      */
     public static function purgeOld(?int $days = null): array
     {
         $cut = time() - 86400 * ($days ?? self::retentionDays());
+        $audioCut = time() - min(86400 * ($days ?? self::retentionDays()), self::ORPHAN_AUDIO_TTL_SEC);
         $base = self::baseDir();
         $done = 0;
         foreach (glob($base . '/done/*.json') ?: [] as $file) {
@@ -354,7 +439,7 @@ final class VoiceTranscribeQueue
         $audio = 0;
         foreach (glob($base . '/audio/*') ?: [] as $file) {
             $id = (string)pathinfo($file, PATHINFO_FILENAME);
-            if (!isset($live[$id]) && (int)@filemtime($file) < $cut && @unlink($file)) {
+            if (!isset($live[$id]) && (int)@filemtime($file) < $audioCut && @unlink($file)) {
                 $audio++;
             }
         }

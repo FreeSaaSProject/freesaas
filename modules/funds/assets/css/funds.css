@@ -9,3 +9,7 @@
 .funds-pill-negative { background: color-mix(in srgb, var(--danger, #c00) 18%, transparent); color: var(--danger, #c00); }
 .funds-dps-section { margin-top: 1.5rem; }
 .funds-sources-total { margin-top: 0.5rem; }
+/* Generic highlight from `funds.rows.flags` subscribers (e.g. a fund that lent money and is owed it back). */
+.funds-table tr.funds-row-alert td { background: color-mix(in srgb, var(--danger, #c00) 12%, transparent); }
+.funds-table tr.funds-row-alert td a { color: var(--danger, #c00); font-weight: 600; }
+h1.funds-title-alert { color: var(--danger, #c00); }

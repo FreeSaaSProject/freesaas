@@ -64,7 +64,7 @@ Sums (`summ`, recon `bank_balance`) accept clipboard forms like `1 203 323,23`.
 
 ### Filters on `/ledger/moves`
 
-`q`, `account_id`, `type_id`, `year`, `month`, `payment_id`, `supplier_id`, `promise` (`1` open / `2` done / `3` overdue).
+`q`, `account_id`, `type_id`, `type_ids` (several types: comma list `5,7` or `type_ids[]=5&type_ids[]=7`; the UI filter is a checkbox dropdown; legacy `type_id` is merged in), `direction` (`1` income / `-1` expense), `date_from` / `date_to` (inclusive `YYYY-MM-DD`), `year`, `month`, `payment_id`, `supplier_id`, `promise` (`1` open / `2` done / `3` overdue).
 
 With `account_id`, JSON includes `balance`, `recon_today`, `recs_by_move_id`, `orphan_recs`.
 
@@ -83,6 +83,7 @@ Ledger does not know about other modules; they plug in via EventBus:
 | `ledger.types.meta` | `{meta: {typeId: row}}` | Add derived keys to type metadata (form gating, JSON) |
 | `ledger.moves.form.fields` | `{id, row, type, type_meta, html[]}` | Extra fields inside the move form. Wrap them in `data-ledger-requires-meta="<key>"` to show only when the selected type has `meta[key] > 0` (inputs inside are disabled otherwise) |
 | `ledger.moves.validate` | `{data, type, post, move_id, existing, error}` | Validate before save; set `error` to reject (400 in JSON). Only `fund_movement_id` in `data` is writable |
+| `ledger.moves.preview` | `{id, existing, type, data{account_id,type_id,direction,summ,dt}, html[], warnings[]}` | Live, side-effect-free hints for the typed move (`GET /ledger/moves/preview`, called by the form JS on input). Subscribers append HTML chunks (escape yourself) and/or warnings; never block here (use `ledger.moves.validate` to reject) |
 | `ledger.moves.edit.sections` | `{id, row, type, html[], data{}}` | Sections under the form; `data.<module>` is returned to agents as `extensions.<module>` in `ledger.moves.get` |
 | `ledger.moves.badges` | `{ids, type_by_move, by_id}` | Chips in list / edit header |
 

@@ -77,7 +77,9 @@ Cron::register('funds.accrue', [
     'label' => 'funds.cron.accrue',
     'daily_at' => '03:30',
     'handler' => static function (): array {
-        $r = FundAccrualRunner::run([]);
+        // Rules owned by another module's manual workflow (e.g. a plan with an «accrue» button) are skipped.
+        $skip = EventBus::emit('funds.cron.accrue.skip_rules', ['rule_ids' => []]);
+        $r = FundAccrualRunner::run(['skip_rule_ids' => array_values(array_map('intval', (array)($skip['rule_ids'] ?? [])))]);
         return [
             'ok' => !empty($r['ok']),
             'processed' => (int)$r['created'] + (int)$r['updated'] + (int)$r['deleted'],

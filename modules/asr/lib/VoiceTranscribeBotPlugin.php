@@ -49,7 +49,8 @@ final class VoiceTranscribeBotPlugin
                     return null;
                 }
                 $raw = is_array($ctx['raw'] ?? null) ? $ctx['raw'] : [];
-                $extracted = self::extractAudioResult($ctx, $raw);
+                // Video (incl. round video notes): the edge worker cuts the audio track with ffmpeg.
+                $extracted = self::extractAudioResult($ctx, $raw, true);
                 if ($extracted === null) {
                     return null;
                 }
@@ -119,11 +120,14 @@ final class VoiceTranscribeBotPlugin
      * null = message has no audio attachment; ok=false = audio present but not downloadable
      * (error: too_large | download_failed).
      *
+     * $allowVideo also accepts Telegram video / video_note and Max video attachments (media_kind=video);
+     * consumers that only want voice keep the default false.
+     *
      * @param array<string,mixed> $ctx
      * @param array<string,mixed> $raw
-     * @return array{ok:bool,path:string,ext:string,error:string,message_date:int,duration:int}|null
+     * @return array{ok:bool,path:string,ext:string,error:string,message_date:int,duration:int,media_kind:string}|null
      */
-    public static function extractAudioResult(array $ctx, array $raw): ?array
+    public static function extractAudioResult(array $ctx, array $raw, bool $allowVideo = false): ?array
     {
         $platform = (string)($ctx['platform'] ?? 'telegram');
         $token = (string)($ctx['token'] ?? '');
@@ -131,26 +135,32 @@ final class VoiceTranscribeBotPlugin
             $voice = is_array($raw['voice'] ?? null) ? $raw['voice'] : null;
             $audio = is_array($raw['audio'] ?? null) ? $raw['audio'] : null;
             $document = is_array($raw['document'] ?? null) ? $raw['document'] : null;
-            $att = $voice ?? $audio ?? $document;
+            $video = null;
+            if ($allowVideo) {
+                $video = is_array($raw['video'] ?? null)
+                    ? $raw['video']
+                    : (is_array($raw['video_note'] ?? null) ? $raw['video_note'] : null);
+            }
+            $att = $voice ?? $audio ?? $video ?? $document;
             if ($att === null) {
                 return null;
             }
             $fileId = (string)($att['file_id'] ?? '');
             $mime = (string)($att['mime_type'] ?? '');
-            if ($document !== null && $voice === null && $audio === null
+            if ($document !== null && $voice === null && $audio === null && $video === null
                 && preg_match('#^(image/|text/|application/pdf)#', $mime) === 1) {
                 return null;
             }
             if ($fileId === '' || $token === '') {
                 return null;
             }
+            $isVideo = ($att === $video) || strpos(strtolower($mime), 'video/') === 0;
             $meta = [
                 'message_date' => (int)($raw['date'] ?? 0),
                 'duration' => (int)($att['duration'] ?? 0),
+                'media_kind' => $isVideo ? 'video' : 'audio',
             ];
-            $prefer = $mime !== '' && strpos($mime, '/') !== false
-                ? substr($mime, strpos($mime, '/') + 1)
-                : 'ogg';
+            $prefer = self::extFromMime($mime, $isVideo ? 'mp4' : 'ogg');
             $dl = BotClient::downloadTelegramFile($token, $fileId, $prefer);
             if (!$dl['ok']) {
                 return self::failed(self::failReason((string)($dl['error'] ?? '')), $meta);
@@ -174,7 +184,9 @@ final class VoiceTranscribeBotPlugin
             }
             $type = strtolower((string)($att['type'] ?? ''));
             $payload = is_array($att['payload'] ?? null) ? $att['payload'] : [];
-            $maybeAudio = in_array($type, ['audio', 'voice'], true) || strpos($type, 'audio') !== false || $type === 'file';
+            $typeIsVideo = $allowVideo && strpos($type, 'video') !== false;
+            $maybeAudio = in_array($type, ['audio', 'voice'], true) || strpos($type, 'audio') !== false
+                || $type === 'file' || $typeIsVideo;
             if (!$maybeAudio) {
                 continue;
             }
@@ -188,15 +200,14 @@ final class VoiceTranscribeBotPlugin
             if ($url === '') {
                 continue;
             }
+            $mime = (string)($payload['mime_type'] ?? $payload['content_type'] ?? '');
+            $isVideo = $typeIsVideo || ($allowVideo && strpos(strtolower($mime), 'video/') === 0);
             $meta = [
                 'message_date' => $ts,
                 'duration' => (int)($payload['duration'] ?? $att['duration'] ?? 0),
+                'media_kind' => $isVideo ? 'video' : 'audio',
             ];
-            $ext = 'ogg';
-            $mime = (string)($payload['mime_type'] ?? $payload['content_type'] ?? '');
-            if ($mime !== '' && strpos($mime, '/') !== false) {
-                $ext = substr($mime, strpos($mime, '/') + 1);
-            }
+            $ext = self::extFromMime($mime, $isVideo ? 'mp4' : 'ogg');
             $dl = BotClient::downloadUrlToTemp($url, $ext);
             if (!$dl['ok']) {
                 return self::failed(self::failReason((string)($dl['error'] ?? '')), $meta);
@@ -210,7 +221,7 @@ final class VoiceTranscribeBotPlugin
      * Job extra from extractAudioResult (message time + duration for later import into base_records).
      *
      * @param array<string,mixed> $extracted
-     * @return array<string,int>
+     * @return array<string,int|string>
      */
     public static function metaExtra(array $extracted): array
     {
@@ -220,7 +231,31 @@ final class VoiceTranscribeBotPlugin
                 $out[$k] = (int)$extracted[$k];
             }
         }
+        if (($extracted['media_kind'] ?? '') === 'video') {
+            $out['media_kind'] = 'video';
+        }
         return $out;
+    }
+
+    /** MIME subtype → file extension (ffmpeg probes content; the extension only drives worker routing). */
+    private static function extFromMime(string $mime, string $default): string
+    {
+        $mime = strtolower(trim($mime));
+        if ($mime === '' || strpos($mime, '/') === false) {
+            return $default;
+        }
+        $sub = substr($mime, strpos($mime, '/') + 1);
+        $sub = trim((string)explode(';', $sub)[0]);
+        $map = [
+            'quicktime' => 'mov',
+            'x-matroska' => 'mkv',
+            'x-msvideo' => 'avi',
+            'x-m4a' => 'm4a',
+            'mpeg' => $default === 'mp4' ? 'mp4' : 'mp3',
+        ];
+        $ext = $map[$sub] ?? $sub;
+        $ext = preg_replace('/[^a-z0-9]/', '', $ext) ?: $default;
+        return $ext !== '' ? $ext : $default;
     }
 
     private static function failReason(string $error): string
@@ -235,8 +270,8 @@ final class VoiceTranscribeBotPlugin
     }
 
     /**
-     * @param array{message_date:int,duration:int} $meta
-     * @return array{ok:bool,path:string,ext:string,error:string,message_date:int,duration:int}
+     * @param array{message_date:int,duration:int,media_kind?:string} $meta
+     * @return array{ok:bool,path:string,ext:string,error:string,message_date:int,duration:int,media_kind?:string}
      */
     private static function failed(string $reason, array $meta): array
     {
@@ -294,7 +329,8 @@ final class VoiceTranscribeBotPlugin
             BotClient::sendMessage($platform, $token, $chatId, t('asr.bot.voice.empty', ['id' => $jobId]));
             return $payload;
         }
-        $body = t('asr.bot.voice.result', ['id' => $jobId]) . "\n\n" . $text;
+        $body = t('asr.bot.voice.result', ['id' => $jobId]) . "\n\n"
+            . VoiceTranscribeQueue::replyBody($text, $textRaw !== '' ? $textRaw : $text);
         BotClient::sendMessage($platform, $token, $chatId, $body);
         return $payload;
     }

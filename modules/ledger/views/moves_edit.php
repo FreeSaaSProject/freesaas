@@ -195,6 +195,8 @@ $postedTransferAccountTo = $convertOpen ? (int)($_POST['transfer_account_to'] ??
     </label>
   </div>
 
+  <div class="ledger-move-preview" data-ledger-preview data-url="/ledger/moves/preview" data-move-id="<?= $isNew ? 0 : (int)($row['id'] ?? 0) ?>" aria-live="polite" hidden></div>
+
   <div class="page-actions">
     <button class="btn-primary" type="submit" name="action" value="save" data-ledger-save<?= $hasType ? '' : ' hidden' ?>><?= te('core.common.save') ?></button>
     <p class="muted" data-ledger-type-hint<?= $hasType ? ' hidden' : '' ?>><?= te('ledger.moves.type_pick_hint') ?></p>

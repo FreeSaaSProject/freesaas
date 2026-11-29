@@ -63,9 +63,30 @@ foreach ($movements as $m) {
     }
 }
 
+$rowFlags = FundsRepository::rowFlags([$id]);
+$fundFlags = $rowFlags[$id] ?? ['class' => '', 'badge_html' => '', 'title' => ''];
+// Generic extension point: sections under the fund header (html[]), data.<module> → extensions.<module> for agents.
+$sectionsPayload = EventBus::emit('funds.view.sections', [
+    'fund' => $fund,
+    'id' => $id,
+    'is_group' => $isGroup,
+    'balance' => $balance,
+    'html' => [],
+    'data' => [],
+]);
+$extraSectionsHtml = '';
+foreach ((array)($sectionsPayload['html'] ?? []) as $chunk) {
+    if (is_string($chunk) && $chunk !== '') {
+        $extraSectionsHtml .= $chunk;
+    }
+}
+$extensions = is_array($sectionsPayload['data'] ?? null) ? $sectionsPayload['data'] : [];
+
 if ($wantsJson) {
     AgentHttp::emit([
         'ok' => true,
+        'extensions' => $extensions === [] ? new stdClass() : $extensions,
+        'flags' => $fundFlags,
         'fund' => $fund + [
             'balance' => $balance,
             'is_group' => $isGroup,
@@ -109,4 +130,6 @@ View::render('view', [
     'mismatchCount' => $mismatchCount,
     'canEdit' => Auth::can('funds.edit'),
     'canLedger' => Auth::can('ledger.edit'),
+    'fundFlags' => $fundFlags,
+    'extraSectionsHtml' => $extraSectionsHtml,
 ], 'layout', 'funds');

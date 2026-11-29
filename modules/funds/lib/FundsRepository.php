@@ -298,4 +298,35 @@ final class FundsRepository
         $label = t($key);
         return $label !== $key ? $label : (string)$type;
     }
+
+    /**
+     * Generic extension point `funds.rows.flags`: other modules may mark funds in lists and on the fund card
+     * (e.g. highlight). Payload in {ids[], by_id[]}; subscriber sets by_id[fundId] = {class, badge_html, title}.
+     * `badge_html` must already be escaped by the subscriber.
+     *
+     * @param list<int> $ids
+     * @return array<int,array{class:string,badge_html:string,title:string}>
+     */
+    public static function rowFlags(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static function (int $id): bool {
+            return $id > 0;
+        })));
+        if ($ids === []) {
+            return [];
+        }
+        $payload = EventBus::emit('funds.rows.flags', ['ids' => $ids, 'by_id' => []]);
+        $out = [];
+        foreach ((array)($payload['by_id'] ?? []) as $id => $f) {
+            if (!is_array($f)) {
+                continue;
+            }
+            $out[(int)$id] = [
+                'class' => trim((string)preg_replace('/[^A-Za-z0-9_ -]/', '', (string)($f['class'] ?? ''))),
+                'badge_html' => (string)($f['badge_html'] ?? ''),
+                'title' => (string)($f['title'] ?? ''),
+            ];
+        }
+        return $out;
+    }
 }

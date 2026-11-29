@@ -2,7 +2,7 @@
     "id": "acquisition",
     "name": "acquisition.module.name",
     "description": "acquisition.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -65,7 +65,7 @@
                 "method": "GET",
                 "path": "/acquisition/calls",
                 "permission": "acquisition.view",
-                "description": "List inquiries/calls; filters: unmarked, q, result, day"
+                "description": "List inquiries/calls; filters: unmarked, q, result, date_from, date_to (YYYY-MM-DD, inclusive; day = one day)"
             },
             {
                 "id": "acquisition.calls.get",

@@ -8,10 +8,16 @@ require_once __DIR__ . '/lib/BrokerSnapshotsRepository.php';
 require_once __DIR__ . '/lib/TinvestSyncService.php';
 require_once __DIR__ . '/lib/LiquidAssetsReport.php';
 require_once __DIR__ . '/lib/LiquidAssetsLongJob.php';
+require_once __DIR__ . '/lib/LiquidAssetsLedgerHooks.php';
 
 Assets::register('liquid_assets', [
     'css' => ['liquid_assets.css'],
+    'js' => ['liquid_assets.js'],
 ]);
+
+if (ModuleManager::isEnabled('ledger')) {
+    LiquidAssetsLedgerHooks::register();
+}
 
 LongJob::register(LiquidAssetsLongJob::TYPE_TINVEST_SYNC, [
     'module' => 'liquid_assets',

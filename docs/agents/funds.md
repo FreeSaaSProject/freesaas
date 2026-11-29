@@ -135,6 +135,20 @@ curl -sS -b jar.txt 'https://example/fund-movements/new?format=json&dps=345'
 
 Rule JSON: `{fund_id, name, kind: "percent"|"fixed", percent, fixed_sum, period: "week"|"month", base_mode: "all_income"|"types", base_types: [int], dt_from, dt_to, enabled: bool, note}`.
 
+## Extension points (EventBus)
+
+Generic hooks other modules use to extend funds without funds knowing about them:
+
+| Event | Payload | Use |
+|-------|---------|-----|
+| `funds.movement.recorded` | `{action: create\|update\|delete, id, fund_id, type_id, direction, summ, src}` | After every movement write. Not emitted per row by the accrual runner and the DPS backfill (`FundMovementsRepository::quiet`) — those emit one summary event instead |
+| `funds.accrual.applied` | `{from, to, fund_ids[], created, updated, deleted}` | Once after a real accrual run (not dry run) |
+| `funds.cron.accrue.skip_rules` | `{rule_ids[]}` | Daily cron accrual skips these rules (manual-only rules of another module). `FundAccrualRunner::run` also takes `rule_ids`, `skip_rule_ids`, `cap_end` (income after it is not counted; the period stays provisional) |
+| `funds.view.sections` | `{fund, id, is_group, balance, html[], data{}}` | HTML sections under the fund header on `/funds/{id}`; `data.<module>` is returned to agents as `extensions.<module>` |
+| `funds.rows.flags` | `{ids[], by_id{}}` → `by_id[fundId] = {class, badge_html, title}` | Highlight a fund in the tree and on its card (`funds-row-alert` / `funds-title-alert` classes exist); `badge_html` must be pre-escaped |
+
+Listeners must `return $payload` and never throw into the writer.
+
 ## Verify
 
 `php bin/check-funds-agent.php` (also part of `php bin/smoke.php`): runs the ops above in-process on throwaway fixtures, checks partial type update, ledger without funds listeners, and that `modules/ledger` has no funds classes/tables.

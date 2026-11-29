@@ -55,6 +55,16 @@ curl -sS -b jar.txt 'https://example/liquid-assets?format=json'
 curl -sS -b jar.txt 'https://example/liquid-assets/accounts?format=json'
 ```
 
+## Deposit tags in DPS
+
+Deposits are read from ledger moves on accounts whose name contains «ДЕПО» / «DEPO». Terms live in the move `descr` as a tag:
+
+```
+[депо:open_sum|income|rate%|dd.mm.yyyy_open|dd.mm.yyyy_close]
+```
+
+Legacy `[депо:sum|rate%|dd.mm.yyyy_close]` is still parsed. The DPS edit form (`/ledger/moves/{id}/edit`) shows a «Deposit terms» block for deposit accounts (hook `ledger.moves.form.fields`): fields are prefilled from the current tag, «Insert» rewrites the tag in `descr`, new moves offer reuse of tags from previous moves of the same account. Agents write the tag directly into `descr` via `ledger.moves.update` / create.
+
 ## Notes
 
 - Requires `ledger`; soft `funds` for REVAL.

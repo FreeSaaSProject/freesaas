@@ -7,6 +7,19 @@ $q = trim((string)($_GET['q'] ?? ''));
 $idCert = (int)($_GET['id_cert'] ?? 0);
 $idEvent = (int)($_GET['id_event'] ?? 0);
 $idOrder = (int)($_GET['id_order'] ?? 0);
+$reasons = [
+    CertificateLedgerRepository::REASON_ISSUE,
+    CertificateLedgerRepository::REASON_SPEND,
+    CertificateLedgerRepository::REASON_EXPIRE,
+    CertificateLedgerRepository::REASON_ADJUST,
+    CertificateLedgerRepository::REASON_UNDO,
+];
+$reason = (string)($_GET['reason'] ?? '');
+$reason = in_array($reason, $reasons, true) ? $reason : '';
+$dateFrom = (string)($_GET['date_from'] ?? '');
+$dateFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) ? $dateFrom : '';
+$dateTo = (string)($_GET['date_to'] ?? '');
+$dateTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) ? $dateTo : '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['undo_id'])) {
     if (!Auth::capability('SUPERADMIN_ACCESS')) {
@@ -51,6 +64,9 @@ $filters = array_merge([
     'id_cert' => $idCert > 0 ? (string)$idCert : '',
     'id_event' => $idEvent > 0 ? (string)$idEvent : '',
     'id_order' => $idOrder > 0 ? (string)$idOrder : '',
+    'reason' => $reason,
+    'date_from' => $dateFrom,
+    'date_to' => $dateTo,
 ], $lq['query']);
 if (!empty($lq['show_all'])) {
     $filters['page'] = 'all';
@@ -61,6 +77,9 @@ $result = CertificateLedgerRepository::list([
     'id_cert' => $idCert,
     'id_event' => $idEvent,
     'id_order' => $idOrder,
+    'reason' => $reason,
+    'date_from' => $dateFrom,
+    'date_to' => $dateTo,
     'limit' => ListQuery::sqlLimit($lq),
     'offset' => $lq['offset'],
     'order' => $lq['order_sql'],
@@ -76,6 +95,9 @@ if ($wantsJson) {
             'id_cert' => $idCert,
             'id_event' => $idEvent,
             'id_order' => $idOrder,
+            'reason' => $reason,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
         ],
     ]);
     return;
@@ -93,6 +115,10 @@ View::render('ledger', [
     'idCert' => $idCert,
     'idEvent' => $idEvent,
     'idOrder' => $idOrder,
+    'reason' => $reason,
+    'reasons' => $reasons,
+    'dateFrom' => $dateFrom,
+    'dateTo' => $dateTo,
     'canUndo' => Auth::capability('SUPERADMIN_ACCESS'),
     'flash' => flash_take(),
     'sort' => $lq['sort'],

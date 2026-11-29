@@ -393,7 +393,7 @@ final class LedgerMovesRepository
     }
 
     /**
-     * @param array{q?:string,account_id?:int,type_id?:int,year?:int,month?:int,payment_id?:int,supplier_id?:int,include_deleted?:bool} $opts
+     * @param array{q?:string,account_id?:int,type_id?:int,type_ids?:string|list<int>,direction?:int,date_from?:string,date_to?:string,year?:int,month?:int,payment_id?:int,supplier_id?:int,include_deleted?:bool} $opts
      * @return array{where:string,params:list<mixed>}
      */
     private static function buildListWhere(array $opts): array
@@ -418,6 +418,35 @@ final class LedgerMovesRepository
         if ($typeId > 0) {
             $where[] = 'm.ID_TYPE = ?';
             $params[] = $typeId;
+        }
+        // Several types at once (a group of cost articles): «5,7,9» or a list of ids.
+        $typeIds = $opts['type_ids'] ?? [];
+        if (is_string($typeIds)) {
+            $typeIds = explode(',', $typeIds);
+        }
+        $typeIds = array_values(array_unique(array_filter(array_map('intval', (array)$typeIds), static function (int $id): bool {
+            return $id > 0;
+        })));
+        if ($typeIds !== []) {
+            $where[] = 'm.ID_TYPE IN (' . implode(',', array_fill(0, count($typeIds), '?')) . ')';
+            array_push($params, ...$typeIds);
+        }
+        // Income (1) or expense (-1) only.
+        $direction = (int)($opts['direction'] ?? 0);
+        if ($direction !== 0) {
+            $where[] = 'm.DIRECTION = ?';
+            $params[] = $direction > 0 ? 1 : -1;
+        }
+        // Dates are inclusive, local midnight to 23:59:59 (YYYY-MM-DD).
+        $dateFrom = (string)($opts['date_from'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+            $where[] = 'm.DT >= ?';
+            $params[] = (int)strtotime($dateFrom . ' 00:00:00');
+        }
+        $dateTo = (string)($opts['date_to'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+            $where[] = 'm.DT <= ?';
+            $params[] = (int)strtotime($dateTo . ' 23:59:59');
         }
         $year = (int)($opts['year'] ?? 0);
         $month = (int)($opts['month'] ?? 0);

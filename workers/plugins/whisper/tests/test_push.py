@@ -14,7 +14,7 @@ sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(REPO))
 
 import push_server  # noqa: E402
-from push_store import PushStore, valid_file_name, valid_source_url  # noqa: E402
+from push_store import PushStore, needs_audio_extract, valid_file_name, valid_source_url  # noqa: E402
 from workers.core.gateway.local_api import LocalRequest  # noqa: E402
 
 
@@ -40,6 +40,15 @@ class StoreTest(unittest.TestCase):
 		self.assertTrue(valid_file_name("/a/b.mp3"))
 		for bad in ("a/b.mp3", "/a/../b.mp3", "https://x/y.mp3", "/a\\b", "/a\nb", ""):
 			self.assertFalse(valid_file_name(bad), bad)
+
+	def test_voice_media_needs_ffmpeg_extract(self) -> None:
+		for name in ("/voice/" + "a" * 32 + ext for ext in (".ogg", ".oga", ".opus", ".mp4", ".mov", ".webm", ".m4a")):
+			self.assertTrue(needs_audio_extract(name), name)
+		for name in ("/voice/x.mp3", "/voice/x.WAV", "/voice/x.flac"):
+			self.assertFalse(needs_audio_extract(name), name)
+		# Cabin recordings and junk must never be re-encoded by this path.
+		for name in ("/audioParsed/2026/11/19/EM_X.mp3", "/audioParsed/EM_X.ogg", "", None):
+			self.assertFalse(needs_audio_extract(name), str(name))
 
 	def test_source_url_validation(self) -> None:
 		self.assertTrue(valid_source_url("https://files.example/a/b.mp3"))

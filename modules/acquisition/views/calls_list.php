@@ -5,7 +5,8 @@ declare(strict_types=1);
 /** @var string $q */
 /** @var int $unmarked */
 /** @var int $result */
-/** @var string $day */
+/** @var string $dateFrom YYYY-MM-DD or '' */
+/** @var string $dateTo YYYY-MM-DD or '' */
 /** @var array<int,string> $resultLabels */
 /** @var array<int,string> $kindLabels */
 /** @var bool $canEdit */
@@ -34,7 +35,8 @@ $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filter
 <form class="filters" method="get" action="<?= e($path) ?>" data-auto-filter>
   <?= ListQuery::sortHiddenInputs($sort, $dir, (int)$perPage) ?>
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('acquisition.calls.col.phone') ?>" data-filter-debounce>
-  <input type="date" name="day" value="<?= e($day) ?>">
+  <input type="date" name="date_from" value="<?= e($dateFrom) ?>" title="<?= te('acquisition.calls.filter_from') ?>" aria-label="<?= te('acquisition.calls.filter_from') ?>">
+  <input type="date" name="date_to" value="<?= e($dateTo) ?>" title="<?= te('acquisition.calls.filter_to') ?>" aria-label="<?= te('acquisition.calls.filter_to') ?>">
   <select name="result">
     <option value=""><?= te('acquisition.calls.col.result') ?></option>
     <?php foreach ($resultLabels as $rid => $lab): ?>

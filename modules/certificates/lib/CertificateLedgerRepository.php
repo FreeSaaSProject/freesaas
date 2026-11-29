@@ -32,7 +32,7 @@ final class CertificateLedgerRepository
     /**
      * @param array{
      *   q?:string,id_cert?:int,id_event?:int,id_order?:int,id_client?:int,
-     *   reason?:string,limit?:int,offset?:int,order?:string
+     *   reason?:string,date_from?:string,date_to?:string,limit?:int,offset?:int,order?:string
      * } $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
@@ -64,6 +64,17 @@ final class CertificateLedgerRepository
         if ($reason !== '') {
             $where[] = 'l.REASON = ?';
             $params[] = $reason;
+        }
+        // Inclusive local dates (YYYY-MM-DD).
+        $dateFrom = (string)($opts['date_from'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+            $where[] = 'l.DT_CREATE >= ?';
+            $params[] = (int)strtotime($dateFrom . ' 00:00:00');
+        }
+        $dateTo = (string)($opts['date_to'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+            $where[] = 'l.DT_CREATE <= ?';
+            $params[] = (int)strtotime($dateTo . ' 23:59:59');
         }
         $sqlWhere = implode(' AND ', $where);
         $stc = $pdo->prepare("SELECT COUNT(*) FROM base_certificate_ledger l WHERE $sqlWhere");

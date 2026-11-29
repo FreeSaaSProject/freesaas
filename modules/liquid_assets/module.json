@@ -2,7 +2,7 @@
     "id": "liquid_assets",
     "name": "liquid_assets.module.name",
     "description": "liquid_assets.module.description",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "type": "product",
     "catalog": {
         "categories": [
@@ -194,7 +194,9 @@
     ],
     "migrators": [],
     "hooks": {
-        "subscribe": [],
+        "subscribe": [
+            "ledger.moves.form.fields"
+        ],
         "publish": []
     },
     "setup": {

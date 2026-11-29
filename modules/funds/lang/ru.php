@@ -70,6 +70,7 @@ return [
     'funds.view.col.running' => 'Накопительно',
     'funds.view.col.sources' => 'Источники',
     'funds.view.amort_months' => '(аморт. {n} мес.)',
+    'funds.view.rule_ref' => 'Правило',
     'funds.view.src.cap' => 'СА: {sum}',
     'funds.view.src.fund' => 'Ф: {sum}',
     'funds.view.src.infl' => 'ПОС: {sum}',

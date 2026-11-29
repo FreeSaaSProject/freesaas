@@ -13,15 +13,29 @@ declare(strict_types=1);
 /** @var bool $canEdit */
 /** @var bool $canLedger */
 /** @var array{type:string,message:string}|null $flash */
+/** @var array{class:string,badge_html:string,title:string} $fundFlags */
+/** @var string $extraSectionsHtml */
+$fundFlags = $fundFlags ?? ['class' => '', 'badge_html' => '', 'title' => ''];
 $fid = (int)$fund['id'];
 $fmt = static function (float $v): string {
     return FundMovementsRepository::fmt($v);
 };
+/** «35.52%, Неделя» / «120 000, Месяц» — the rule that produced an accrual. */
+$ruleLabel = static function (array $rule) use ($fmt): string {
+    $what = $rule['kind'] === 'percent'
+        ? rtrim(rtrim(number_format((float)$rule['percent'], 3, '.', ''), '0'), '.') . '%'
+        : $fmt((float)$rule['fixed_sum']);
+    return $what . ', ' . t('funds.rules.period.' . $rule['period']);
+};
+$ruleById = [];
+foreach ((array)($rules ?? []) as $rule) {
+    $ruleById[(int)$rule['id']] = $rule;
+}
 ?>
 <section class="page-head">
   <div class="page-head-row">
     <div>
-      <h1><?= e((string)$fund['name']) ?></h1>
+      <h1<?= $fundFlags['class'] !== '' ? ' class="' . e($fundFlags['class']) . '"' : '' ?>><?= e((string)$fund['name']) ?><?= $fundFlags['badge_html'] ?></h1>
       <p class="muted">
         <?= e(FundsRepository::typeLabel((int)$fund['type'])) ?>
         <?php if ($parent !== null): ?> · <?= te('funds.col.parent') ?>: <a href="/funds/<?= (int)$parent['id'] ?>"><?= e((string)$parent['name']) ?></a><?php endif; ?>
@@ -32,14 +46,12 @@ $fmt = static function (float $v): string {
         <?php endif; ?>
       </p>
       <?php if (!empty($rules)): ?>
-        <p class="muted">
-          <?= te('funds.menu.rules') ?>:
+        <details class="muted funds-rules-fold">
+          <summary><?= te('funds.menu.rules') ?>: <?= count($rules) ?></summary>
           <?php foreach ($rules as $i => $rule): ?>
-            <?= $i > 0 ? ', ' : '' ?><a href="/funds/rules/<?= (int)$rule['id'] ?>/edit"<?= empty($rule['enabled']) ? ' class="muted"' : '' ?>><?= $rule['kind'] === 'percent'
-                ? e(rtrim(rtrim(number_format((float)$rule['percent'], 3, '.', ''), '0'), '.')) . '%'
-                : e($fmt((float)$rule['fixed_sum'])) ?>, <?= te('funds.rules.period.' . $rule['period']) ?></a>
+            <?= $i > 0 ? ', ' : '' ?><a href="/funds/rules/<?= (int)$rule['id'] ?>/edit"<?= empty($rule['enabled']) ? ' class="muted"' : '' ?>><?= e($ruleLabel($rule)) ?></a>
           <?php endforeach; ?>
-        </p>
+        </details>
       <?php endif; ?>
     </div>
     <div class="page-actions">
@@ -61,6 +73,8 @@ $fmt = static function (float $v): string {
 <?php if (!empty($flash)): ?>
   <div class="flash <?= ($flash['type'] ?? '') === 'ok' ? 'flash-ok' : 'flash-warn' ?>"><?= e((string)$flash['message']) ?></div>
 <?php endif; ?>
+
+<?= $extraSectionsHtml ?? '' ?>
 
 <?php if ($isGroup): ?>
 <div class="table-wrap"><table class="data funds-table">
@@ -98,7 +112,11 @@ $fmt = static function (float $v): string {
   <td class="muted"><?php if ($canEdit): ?><a href="/fund-movements/<?= (int)$m['id'] ?>/edit"><?= (int)$m['id'] ?></a><?php else: ?><?= (int)$m['id'] ?><?php endif; ?></td>
   <td><?= (int)$m['dt_amort_start'] > 0 ? e(date('d.m.Y', (int)$m['dt_amort_start'])) : '—' ?></td>
   <td><span class="pill funds-type-<?= (int)$m['type_id'] ?>"><?= e(FundMovementsRepository::typeLabel((int)$m['type_id'])) ?></span></td>
-  <td><?= e((string)$m['name']) ?><?php if ((int)$m['amort_months'] > 0): ?> <span class="muted"><?= te('funds.view.amort_months', ['n' => (int)$m['amort_months']]) ?></span><?php endif; ?></td>
+  <td><?= e((string)$m['name']) ?><?php if ((int)$m['amort_months'] > 0): ?> <span class="muted"><?= te('funds.view.amort_months', ['n' => (int)$m['amort_months']]) ?></span><?php endif; ?>
+    <?php if ((int)($m['rule_id'] ?? 0) > 0 && isset($ruleById[(int)$m['rule_id']])): $mr = $ruleById[(int)$m['rule_id']]; ?>
+      <br><a class="muted funds-rule-ref<?= empty($mr['enabled']) ? ' is-off' : '' ?>" href="/funds/rules/<?= (int)$mr['id'] ?>/edit"><?= te('funds.view.rule_ref') ?>: <?= e($ruleLabel($mr)) ?></a>
+    <?php endif; ?>
+  </td>
   <td class="num"><?= money_signed_html((float)$m['summ'], (int)$m['direction'], false) ?></td>
   <td class="num"><?= e($fmt((float)$m['running'])) ?></td>
   <td class="muted">

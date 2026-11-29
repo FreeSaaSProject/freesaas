@@ -404,3 +404,129 @@ a.ledger-supplier-badge:hover {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Live hints from ledger.moves.preview subscribers (e.g. fund overdraft / loan). */
+.ledger-move-form .ledger-move-preview {
+  grid-column: 1 / -1;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--warn, #d9a400);
+  background: rgba(217, 164, 0, 0.08);
+  font-size: 0.92em;
+}
+.ledger-move-form .ledger-move-preview .ledger-preview-line + .ledger-preview-line {
+  margin-top: 0.25rem;
+}
+.ledger-move-form .ledger-move-preview .is-blocking {
+  color: var(--danger, #c0392b);
+  font-weight: 600;
+}
+
+/* Filters: labelled grid instead of a ragged flex row. */
+.filters.ledger-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.6rem 0.75rem;
+  align-items: end;
+}
+.ledger-filters .lf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  margin: 0;
+}
+.ledger-filters .lf-t {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.ledger-filters .lf input,
+.ledger-filters .lf select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
+}
+.ledger-filters .lf-search {
+  grid-column: span 2;
+}
+.ledger-filters .lf-search input[type="search"] {
+  min-width: 0;
+}
+.ledger-filters .lf-types {
+  grid-column: span 2;
+}
+.ledger-filters .lf-reset {
+  justify-content: flex-end;
+}
+@media (max-width: 560px) {
+  .filters.ledger-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ledger-filters .lf-search,
+  .ledger-filters .lf-types { grid-column: 1 / -1; }
+}
+
+/* Multi-select of DPS types (checkbox list in a dropdown panel). */
+.ledger-multi {
+  position: relative;
+}
+.ledger-multi > summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--bg-input);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 0.5rem 2rem 0.5rem 0.65rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+}
+.ledger-multi > summary::-webkit-details-marker { display: none; }
+.ledger-multi > summary::after {
+  content: "▾";
+  position: absolute;
+  right: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.ledger-multi[open] > summary { border-color: var(--accent, #5b8def); }
+.ledger-multi-label { display: block; overflow: hidden; text-overflow: ellipsis; }
+.ledger-multi-panel {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  top: calc(100% + 4px);
+  min-width: 100%;
+  width: max-content;
+  max-width: min(26rem, 90vw);
+  max-height: 22rem;
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg1, var(--bg-elev));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.ledger-multi-panel > button { align-self: flex-start; margin-bottom: 0.3rem; }
+.ledger-multi-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.ledger-multi-opt:hover { background: var(--bg-input); }
+.ledger-filters .ledger-multi-opt input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  min-width: 1rem;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+}

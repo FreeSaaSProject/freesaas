@@ -33,6 +33,8 @@ return [
     'acquisition.calls.title' => 'Inquiries',
     'acquisition.calls.new' => 'New inquiry',
     'acquisition.calls.unmarked' => 'Unmarked',
+    'acquisition.calls.filter_from' => 'From date',
+    'acquisition.calls.filter_to' => 'To date',
     'acquisition.calls.col.dt' => 'When',
     'acquisition.calls.col.phone' => 'Phone',
     'acquisition.calls.col.kind' => 'Client type',
