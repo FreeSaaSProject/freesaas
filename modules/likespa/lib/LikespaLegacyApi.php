@@ -537,7 +537,7 @@ final class LikespaLegacyApi
             return 'bookable';
         }
         $reason = (string)($avail['empty_reason'] ?? '');
-        if ($reason === 'no_shifts' || $reason === 'none_can_do') {
+        if ($reason === 'no_shifts' || $reason === 'none_can_do' || $reason === 'branch_unassigned') {
             return 'no_masters';
         }
         return 'no_time_slots';

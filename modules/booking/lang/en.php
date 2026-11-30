@@ -73,6 +73,7 @@ return [
     'booking.new.slots_title' => 'Who can do it and is free',
     'booking.new.no_operators' => 'No shifts / free slots for this date.',
     'booking.new.empty_no_shifts' => 'No shifts on this date.',
+    'booking.new.empty_branch_unassigned' => 'This date has shifts that are not attached to a branch. Attach them in Branches → Readiness; until then booking into a branch is unavailable.',
     'booking.new.empty_none_can_do' => 'Staff are on shift, but nobody performs this service (rates matrix / restrictions / hidden). Pick another date or service.',
     'booking.new.empty_no_slots' => 'Eligible specialists are on shift, but no free slots remain today.',
     'booking.new.pick_products' => 'Check services and click “Show specialists and slots”.',

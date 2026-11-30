@@ -303,8 +303,7 @@ if (
                 }
             }
         }
-        $ts = time() + max(1800, $lead + 300);
-        return $ts - ($ts % 300);
+        return 0; // no real slot for this lead (e.g. late evening, shift almost over)
     };
 
     foreach (
@@ -315,6 +314,10 @@ if (
     ) {
         try {
             $dt = $pickSlot($lead);
+            if ($dt < 1) {
+                $assert(true, 'SKIP ' . $source . ' book (no free slot today with lead=' . $lead . 's)');
+                continue;
+            }
             $order = BookingBook::createOrder([
                 'phone' => $clientPhone,
                 'client_id' => $clientId,
@@ -371,7 +374,17 @@ if (
                 break;
             }
         }
-        $assert($anyThin, 'api get_personnel-style thinning works');
+        $anyRaw = false;
+        foreach ($avApi['operators'] as $op) {
+            if (($op['slots'] ?? []) !== []) {
+                $anyRaw = true;
+                break;
+            }
+        }
+        $assert(
+            $anyThin || !$anyRaw,
+            $anyRaw ? 'api get_personnel-style thinning works' : 'SKIP api personnel thinning (no slots today with lead=' . $leadApi . 's)'
+        );
     } catch (Throwable $e) {
         $assert(false, 'api personnel thinning: ' . $e->getMessage());
     }

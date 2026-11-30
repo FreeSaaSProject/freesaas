@@ -195,7 +195,8 @@ final class BookingAvailability
         $reason = '';
         if ($operatorsOut === []) {
             if ($shiftsOnDay < 1) {
-                $reason = 'no_shifts';
+                // Branch scope hides shifts with ID_BRANCH = 0: say so instead of a silent "no shifts".
+                $reason = ($branchId > 0 && self::hasUnassignedShifts($dayStart)) ? 'branch_unassigned' : 'no_shifts';
             } elseif ($eligibleCount < 1) {
                 $reason = 'none_can_do';
             } else {
@@ -214,6 +215,20 @@ final class BookingAvailability
             'eligible_on_day' => $eligibleCount,
             'empty_reason' => $reason,
         ];
+    }
+
+    /** True when the day has shifts not attached to any branch (instance not yet migrated to branches). */
+    private static function hasUnassignedShifts(int $dayStart): bool
+    {
+        if (!class_exists(WorkweeksRepository::class, false)) {
+            return false;
+        }
+        foreach (WorkweeksRepository::listForDay($dayStart) as $shift) {
+            if ((int)($shift['id_operator'] ?? 0) > 0 && (int)($shift['id_branch'] ?? 0) === 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static function parseDayStart(string $dateYmd): ?int

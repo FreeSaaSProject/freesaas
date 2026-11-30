@@ -73,6 +73,7 @@ return [
     'booking.new.slots_title' => '谁能做且有空',
     'booking.new.no_operators' => '该日期没有班次 / 空闲时段。',
     'booking.new.empty_no_shifts' => '该日期没有班次。',
+    'booking.new.empty_branch_unassigned' => '该日期存在未归属分店的班次。请在“分店 → 就绪检查”中归属；在此之前无法向分店预约。',
     'booking.new.empty_none_can_do' => '有员工上班，但无人提供此服务（费率矩阵 / 限制 / 已隐藏）。请选择其他日期或服务。',
     'booking.new.empty_no_slots' => '符合条件的专家在上班，但今天已无空闲时段。',
     'booking.new.pick_products' => '勾选服务，然后点击「显示专家和时段」。',

@@ -106,6 +106,8 @@ $phone = $phone ?? '';
     <?php if ($availOps === []): ?>
       <?php if ($emptyReason === 'no_shifts'): ?>
         <p class="flash flash-warn"><?= te('booking.new.empty_no_shifts') ?></p>
+      <?php elseif ($emptyReason === 'branch_unassigned'): ?>
+        <p class="flash flash-warn"><?= te('booking.new.empty_branch_unassigned') ?></p>
       <?php elseif ($emptyReason === 'none_can_do'): ?>
         <p class="flash flash-warn"><?= te('booking.new.empty_none_can_do') ?></p>
       <?php else: ?>

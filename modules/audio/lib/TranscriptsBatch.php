@@ -14,6 +14,10 @@ declare(strict_types=1);
  *    (next_offset, next_line_from) and next_offset stays on that record until its last line is out.
  * Context records are delivered whole or listed in context_omitted (fetch them with ids=<id>, line_from=1).
  * Any record can be read fully with ids=<id> and the line cursor.
+ *
+ * include_instances=1 / dict_ids=[…] add `marks` to every item: dictionary key hits (base_records_instances)
+ * for exactly the delivered lines, in delivered-text coordinates (see TranscriptMarks). Marks are part of the
+ * byte budget, so a slice with marks holds fewer lines; the legend of dictionary names is top-level `dicts`.
  */
 final class TranscriptsBatch
 {
@@ -107,9 +111,46 @@ final class TranscriptsBatch
         $trash = RecordsRepository::trashPhrases();
         /** @var array<int,list<string>> $clean record id => cleaned transcript lines */
         $clean = [];
+        /** @var array<int,list<int>> $keptOrig record id => source line number of every cleaned line */
+        $keptOrig = [];
         foreach ($corrected as $id => $text) {
             $f = TranscriptGarbage::filterTranscription((string)$text, $trash);
             $clean[(int)$id] = $f['text'] === '' ? [] : explode("\n", $f['text']);
+            $keptOrig[(int)$id] = $f['kept_orig_lines'];
+        }
+
+        // Key hits per delivered line (opt-in), plus the legend of the dictionaries that occur.
+        /** @var array<int,array<int,list<array<string,mixed>>>>|null $marks */
+        $marks = null;
+        $legend = [];
+        $legendSize = 0;
+        if ($p['include_instances']) {
+            $marks = [];
+            $dictSet = null;
+            if ($p['dict_ids'] !== []) {
+                $dictSet = array_fill_keys($p['dict_ids'], true);
+            }
+            $instByRec = [];
+            foreach (RecordsRepository::instancesForRecords($ids) as $inst) {
+                $instByRec[(int)$inst['id_record']][] = $inst;
+            }
+            $dictMeta = RecordsRepository::dictMetaMap();
+            foreach ($ids as $id) {
+                $marks[$id] = TranscriptMarks::forRecord(
+                    $raw[$id],
+                    $instByRec[$id] ?? [],
+                    $keptOrig[$id] ?? [],
+                    $dictSet
+                );
+                foreach ($marks[$id] as $lineMarks) {
+                    foreach ($lineMarks as $m) {
+                        $d = (int)$m['dict'];
+                        $legend[$d] = (string)($dictMeta[$d]['name'] ?? '');
+                    }
+                }
+            }
+            ksort($legend);
+            $legendSize = strlen((string)json_encode($legend === [] ? new stdClass() : $legend, self::JSON_FLAGS)) + 12;
         }
 
         $reviews = RecordsReviewsRepository::mapByRecordIds($ids);
@@ -127,7 +168,7 @@ final class TranscriptsBatch
 
         // 4) Emit units (context records, then the selected one) until the byte budget is spent.
         $maxBytes = $p['max_bytes'];
-        $budget = $maxBytes - self::ENVELOPE_RESERVE;
+        $budget = $maxBytes - self::ENVELOPE_RESERVE - $legendSize;
         $used = 0;
         $items = [];
         $emitted = [];
@@ -141,7 +182,8 @@ final class TranscriptsBatch
             $startLine = $idx === 0 ? $p['line_from'] : 1;
             $selLines = $clean[$rid] ?? [];
             $selMeta = self::meta($row, false, $reviews, $names, count($selLines));
-            $selFull = self::slice($selMeta, $selLines, $startLine, PHP_INT_MAX);
+            $selMarks = $marks === null ? null : ($marks[$rid] ?? []);
+            $selFull = self::slice($selMeta, $selLines, $startLine, PHP_INT_MAX, $selMarks);
             $selSize = self::sizeOf($selFull);
 
             $ctx = [];
@@ -155,7 +197,8 @@ final class TranscriptsBatch
                         self::meta($c['row'], true, $reviews, $names, count($cLines)),
                         $cLines,
                         1,
-                        PHP_INT_MAX
+                        PHP_INT_MAX,
+                        $marks === null ? null : ($marks[$c['id']] ?? [])
                     );
                     $ctx[] = ['id' => (int)$c['id'], 'item' => $cItem, 'size' => self::sizeOf($cItem)];
                 }
@@ -199,7 +242,7 @@ final class TranscriptsBatch
                 $emitted[$c['id']] = true;
                 $used += $c['size'];
             }
-            $sel = self::fitSelected($selMeta, $selLines, $startLine, $budget - $used);
+            $sel = self::fitSelected($selMeta, $selLines, $startLine, $budget - $used, $selMarks);
             $items[] = $sel;
             $emitted[$rid] = true;
             $used += self::sizeOf($sel);
@@ -238,6 +281,9 @@ final class TranscriptsBatch
             'missing_ids' => $missing,
             'items' => $items,
         ];
+        if ($marks !== null) {
+            $out['dicts'] = $legend === [] ? new stdClass() : $legend;
+        }
         if ($partial !== null) {
             $out['hint'] = 'Record ' . (int)$partial['id'] . ' is partial (lines ' . (int)$partial['line_from'] . '-'
                 . (int)$partial['line_to'] . ' of ' . (int)$partial['lines'] . '). Call again with the same arguments, '
@@ -255,7 +301,7 @@ final class TranscriptsBatch
      *   ids:list<int>, date:string, year:int, month:int, day:int,
      *   range_from:int, range_to:int, admin:int, unassigned:int, badge:int,
      *   review:string, disabled:int, search:string, context_before:int,
-     *   limit:int, offset:int, line_from:int, max_bytes:int, error:string
+     *   limit:int, offset:int, line_from:int, max_bytes:int, include_instances:bool, dict_ids:list<int>, error:string
      * }
      */
     private static function parse(array $in): array
@@ -265,6 +311,7 @@ final class TranscriptsBatch
             'range_from' => 0, 'range_to' => 0, 'admin' => 0, 'unassigned' => 0, 'badge' => 0,
             'review' => '', 'disabled' => 0, 'search' => '', 'context_before' => 0,
             'limit' => self::LIMIT_DEFAULT, 'offset' => 0, 'line_from' => 1, 'max_bytes' => self::BYTES_DEFAULT,
+            'include_instances' => false, 'dict_ids' => [],
             'error' => '',
         ];
 
@@ -342,6 +389,24 @@ final class TranscriptsBatch
         $out['offset'] = max(0, (int)($in['offset'] ?? 0));
         $out['line_from'] = max(1, (int)($in['line_from'] ?? 1));
         $out['max_bytes'] = max(self::BYTES_MIN, min(self::BYTES_MAX, (int)($in['max_bytes'] ?? self::BYTES_DEFAULT)));
+
+        $rawDicts = $in['dict_ids'] ?? [];
+        if (is_string($rawDicts)) {
+            $rawDicts = preg_split('/[\s,;]+/', trim($rawDicts)) ?: [];
+        }
+        if (is_array($rawDicts)) {
+            $seenDict = [];
+            foreach ($rawDicts as $v) {
+                $d = (int)$v;
+                if ($d > 0) {
+                    $seenDict[$d] = $d;
+                }
+            }
+            $out['dict_ids'] = array_values($seenDict);
+        }
+        $flag = $in['include_instances'] ?? false;
+        $out['include_instances'] = $out['dict_ids'] !== []
+            || (is_string($flag) ? in_array(strtolower(trim($flag)), ['1', 'true', 'yes', 'on'], true) : !empty($flag));
 
         if ($out['ids'] === [] && $out['date'] === '' && $out['review'] === '') {
             $out['error'] = t('audio.transcripts.err.selector');
@@ -472,9 +537,10 @@ final class TranscriptsBatch
      *
      * @param array<string,mixed> $meta
      * @param list<string> $lines
+     * @param array<int,list<array<string,mixed>>>|null $marks delivered line => key hits; null = not requested
      * @return array<string,mixed>
      */
-    private static function slice(array $meta, array $lines, int $from, int $count): array
+    private static function slice(array $meta, array $lines, int $from, int $count, ?array $marks = null): array
     {
         $total = count($lines);
         $from = max(1, $from);
@@ -488,6 +554,15 @@ final class TranscriptsBatch
             $item['next_line_from'] = $to + 1;
         }
         $item['transcription'] = implode("\n", $seg);
+        if ($marks !== null) {
+            $list = [];
+            for ($n = $from; $n <= $to; $n++) {
+                foreach ($marks[$n] ?? [] as $m) {
+                    $list[] = ['line' => $n] + $m;
+                }
+            }
+            $item['marks'] = $list;
+        }
         return $item;
     }
 
@@ -497,25 +572,26 @@ final class TranscriptsBatch
      *
      * @param array<string,mixed> $meta
      * @param list<string> $lines
+     * @param array<int,list<array<string,mixed>>>|null $marks
      * @return array<string,mixed>
      */
-    private static function fitSelected(array $meta, array $lines, int $from, int $room): array
+    private static function fitSelected(array $meta, array $lines, int $from, int $room, ?array $marks = null): array
     {
         $remaining = max(0, count($lines) - (max(1, $from) - 1));
         if ($remaining === 0) {
-            return self::slice($meta, $lines, $from, 0);
+            return self::slice($meta, $lines, $from, 0, $marks);
         }
         $lo = 1;
         $hi = $remaining;
         while ($lo < $hi) {
             $mid = intdiv($lo + $hi + 1, 2);
-            if (self::sizeOf(self::slice($meta, $lines, $from, $mid)) <= $room) {
+            if (self::sizeOf(self::slice($meta, $lines, $from, $mid, $marks)) <= $room) {
                 $lo = $mid;
             } else {
                 $hi = $mid - 1;
             }
         }
-        return self::slice($meta, $lines, $from, $lo);
+        return self::slice($meta, $lines, $from, $lo, $marks);
     }
 
     /** @param array<string,mixed> $item */

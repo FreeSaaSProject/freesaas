@@ -14,6 +14,7 @@ require_once __DIR__ . '/lib/RecordsReviewsRepository.php';
 require_once __DIR__ . '/lib/TranscriptGarbage.php';
 require_once __DIR__ . '/lib/TranscriptCorrector.php';
 require_once __DIR__ . '/lib/TranscriptHighlighter.php';
+require_once __DIR__ . '/lib/TranscriptMarks.php';
 require_once __DIR__ . '/lib/TranscriptsBatch.php';
 require_once __DIR__ . '/lib/ActivitySummary.php';
 require_once __DIR__ . '/lib/AudioBiContrib.php';

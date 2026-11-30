@@ -2,7 +2,7 @@
     "id": "audio",
     "name": "audio.module.name",
     "description": "audio.module.description",
-    "version": "1.2.1",
+    "version": "1.3.0",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -259,7 +259,7 @@
                 "path": "/audio/transcripts",
                 "permission": "audio.view",
                 "side_effect": "read",
-                "description": "Batch cleaned transcripts (lines like [MM:SS->MM:SS]text, timecodes relative to dt_recorded) for many records in one call. Select by ids (max 200) or by date (+ time_from/time_to HH:MM, admin, badge, review=pending|marked, disabled, search). Add context_before=N to include up to N preceding records of the same admin (or badge when unassigned) on the same day, flagged context=true. Two independent completeness signals: (1) selection: next_offset is null only when every selected record was delivered completely; (2) transcript: each item has complete (true/false), line_from, line_to and lines (total). A long record is delivered in slices of whole lines: when next_offset is not null, call again with the same arguments, offset=next_offset and line_from=next_line_from (null = omit/1). Context records come whole or are listed in context_omitted: read those with ids=<id> (add line_from to continue). Any single record can always be read fully with ids=<id> and the line cursor. Prefer this over repeated audio.get.",
+                "description": "Batch cleaned transcripts (lines like [MM:SS->MM:SS]text, timecodes relative to dt_recorded) for many records in one call. Select by ids (max 200) or by date (+ time_from/time_to HH:MM, admin, badge, review=pending|marked, disabled, search). Add context_before=N to include up to N preceding records of the same admin (or badge when unassigned) on the same day, flagged context=true. Two independent completeness signals: (1) selection: next_offset is null only when every selected record was delivered completely; (2) transcript: each item has complete (true/false), line_from, line_to and lines (total). A long record is delivered in slices of whole lines: when next_offset is not null, call again with the same arguments, offset=next_offset and line_from=next_line_from (null = omit/1). Context records come whole or are listed in context_omitted: read those with ids=<id> (add line_from to continue). Any single record can always be read fully with ids=<id> and the line cursor. Dictionary markup: include_instances=1 (or dict_ids, which implies it) adds items[].marks[] = key hits of exactly the delivered lines {line (1-based, same numbering as line_from/line_to), key_id, key (dictionary key NAME incl. patterns), dict (dictionary id), text (the highlighted fragment of the delivered line), from/to (character offsets in the line text after the closing bracket), orig (raw ASR fragment, only when an approved ASR correction replaced it)} plus top-level dicts{dictionary id: name}; marks count toward the byte budget, so slices hold fewer lines. Overlapping keys may share a span (the UI shows the first). Prefer this over repeated audio.get.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -322,6 +322,17 @@
                         "line_from": {
                             "type": "integer",
                             "description": "1-based first transcript line for the first record of the page (use next_line_from from the previous response; default 1). Context is not repeated when it is above 1"
+                        },
+                        "include_instances": {
+                            "type": "integer",
+                            "description": "1 = return dictionary key hits (marks) with every item, for the delivered lines only; default 0"
+                        },
+                        "dict_ids": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            },
+                            "description": "Only marks of these dictionaries (array or CSV); implies include_instances=1. ASR corrections of other dictionaries are still applied to the text"
                         },
                         "max_bytes": {
                             "type": "integer",

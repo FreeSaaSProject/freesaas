@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-11-30T18:39:03+00:00",
+    "generated_at": "2026-11-30T19:10:58+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -240,7 +240,7 @@
         },
         {
             "id": "audio",
-            "version": "1.2.1",
+            "version": "1.3.0",
             "type": "product",
             "name": {
                 "en": "Audio analytics",
@@ -737,7 +737,7 @@
         },
         {
             "id": "booking",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "type": "product",
             "name": {
                 "en": "Booking",
@@ -1687,7 +1687,7 @@
         },
         {
             "id": "likespa",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "LikeSpa",

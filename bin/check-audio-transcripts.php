@@ -645,5 +645,210 @@ $tiny = $activityAll(['date' => $date, 'detail' => 'hours', 'max_bytes' => '4000
 $ids2 = array_map(static fn (array $e): int => (int)$e['id_admin'], $tiny['employees']);
 $assert(count($ids2) === count(array_unique($ids2)) && count($ids2) === count($exp), 'activity: tiny budget pages all ' . count($exp) . ' employees without gaps or repeats');
 
+// ---- 4) include_instances / dict_ids: key marks in delivered-line coordinates ----
+/**
+ * Read records through the cursor (ids mode) and collect lines + marks per record.
+ *
+ * @param list<int> $ids
+ * @param array<string,string> $extra
+ * @return array{lines:array<int,list<string>>,marks:array<int,list<array<string,mixed>>>,issues:list<string>,legend:array<int,string>,pages:int,leak:bool}
+ */
+function readMarks(array $ids, int $maxBytes, array $extra): array
+{
+    $lines = [];
+    $marks = [];
+    $issues = [];
+    $legend = [];
+    $leak = false;
+    $offset = 0;
+    $lineFrom = 1;
+    $pages = 0;
+    do {
+        $res = TranscriptsBatch::run($extra + [
+            'ids' => implode(',', $ids), 'limit' => '10', 'max_bytes' => (string)$maxBytes,
+            'offset' => (string)$offset, 'line_from' => (string)$lineFrom,
+        ]);
+        $pages++;
+        if (empty($res['ok'])) {
+            $issues[] = 'run failed: ' . (string)($res['error'] ?? '');
+            break;
+        }
+        $include = !empty($extra['include_instances']) || !empty($extra['dict_ids']);
+        if (!$include && (isset($res['dicts']) || array_filter($res['items'], static fn (array $it): bool => isset($it['marks'])) !== [])) {
+            $leak = true;
+        }
+        foreach ((array)($res['dicts'] ?? []) as $k => $v) {
+            $legend[(int)$k] = (string)$v;
+        }
+        $oneLine = false;
+        foreach ($res['items'] as $it) {
+            $id = (int)$it['id'];
+            $seg = splitLines((string)$it['transcription']);
+            $oneLine = count($seg) <= 1;
+            foreach ($seg as $l) {
+                $lines[$id][] = $l;
+            }
+            foreach ((array)($it['marks'] ?? []) as $m) {
+                if ((int)$m['line'] < (int)$it['line_from'] || (int)$m['line'] > (int)$it['line_to']) {
+                    $issues[] = "mark of record $id on line {$m['line']} is outside the delivered slice {$it['line_from']}-{$it['line_to']}";
+                }
+                $marks[$id][] = $m;
+            }
+        }
+        if ((int)$res['bytes'] > (int)$res['max_bytes'] && !$oneLine && count($res['items']) > 1) {
+            $issues[] = "page $pages over budget ({$res['bytes']} > {$res['max_bytes']})";
+        }
+        $offset = $res['next_offset'];
+        $lineFrom = (int)($res['next_line_from'] ?? 1);
+    } while ($offset !== null && $pages < 3000);
+    if ($offset !== null) {
+        $issues[] = 'cursor did not finish';
+    }
+    return ['lines' => $lines, 'marks' => $marks, 'issues' => $issues, 'legend' => $legend, 'pages' => $pages, 'leak' => $leak];
+}
+
+/**
+ * Independent expectation: "line:key_id" per mark for one record (delivered line numbering).
+ *
+ * @param array<int,bool>|null $dictSet
+ * @return list<string>
+ */
+function expectedMarkKeys(int $id, ?array $dictSet): array
+{
+    $pdo = Database::pdo();
+    $raw = (string)$pdo->query('SELECT TRANSCRIPTION FROM base_records WHERE ID=' . $id)->fetchColumn();
+    $f = TranscriptGarbage::filterTranscription(TranscriptCorrector::forRecord($id, $raw), RecordsRepository::trashPhrases());
+    $clean = [];
+    foreach ($f['kept_orig_lines'] as $i => $orig) {
+        $clean[(int)$orig] = $i + 1;
+    }
+    $parts = explode('[', $raw);
+    array_shift($parts);
+    $out = [];
+    $st = $pdo->query(
+        'SELECT i.STRING_NUM, i.STRING_POSITION, i.LENGTH, i.ID_KEY, k.NAME, k.ID_DICTONARY
+         FROM base_records_instances i LEFT JOIN base_records_keys k ON k.ID = i.ID_KEY WHERE i.ID_RECORD = ' . $id
+    );
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+        $n = (int)$r['STRING_NUM'];
+        if (!isset($clean[$n])) {
+            continue;
+        }
+        if ($dictSet !== null && !isset($dictSet[(int)$r['ID_DICTONARY']])) {
+            continue;
+        }
+        $chunk = (string)($parts[$n - 1] ?? '');
+        $text = strpos($chunk, ']') === false ? '' : rtrim((string)explode(']', $chunk, 2)[1], "\r\n");
+        $lenText = mb_strlen($text, 'UTF-8');
+        $pos = (int)$r['STRING_POSITION'];
+        $len = (int)$r['LENGTH'] > 0 ? (int)$r['LENGTH'] : mb_strlen((string)$r['NAME'], 'UTF-8');
+        if ($len < 1 || $pos >= $lenText) {
+            continue;
+        }
+        $start = mb_substr($text, $pos, 1, 'UTF-8') === ' ' ? $pos + 1 : $pos;
+        if ($start >= min($lenText, $start + $len)) {
+            continue;
+        }
+        $out[] = $clean[$n] . ':' . (int)$r['ID_KEY'];
+    }
+    sort($out);
+    return $out;
+}
+
+$markIds = [];
+$cand = [];
+foreach ($dayRows as $r) {
+    $cand[(int)$r['id']] = true;
+}
+if ($cand !== []) {
+    $in = implode(',', array_keys($cand));
+    $st = $pdo->query("SELECT ID_RECORD, COUNT(*) c FROM base_records_instances WHERE ID_RECORD IN ($in) GROUP BY ID_RECORD ORDER BY c DESC LIMIT 6");
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+        $markIds[(int)$r['ID_RECORD']] = true;
+    }
+}
+// Records with an approved ASR correction exercise the offset shift.
+if (Database::columnExists('base_records_keys', 'REPLACE_STATE')) {
+    $st = $pdo->query(
+        "SELECT DISTINCT i.ID_RECORD FROM base_records_instances i JOIN base_records_keys k ON k.ID = i.ID_KEY
+         WHERE k.REPLACE_STATE = 'approved' AND k.ID_REPLACE > 0 ORDER BY i.ID_RECORD DESC LIMIT 3"
+    );
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $v) {
+        $markIds[(int)$v] = true;
+    }
+}
+$markIds = array_keys($markIds);
+if ($markIds === []) {
+    echo "NOTE no records with key instances: marks checks skipped\n";
+} else {
+    $anyFix = false;
+    foreach ([['label' => 'all dictionaries', 'extra' => ['include_instances' => '1'], 'dicts' => null],
+              ['label' => 'dict_ids filter', 'extra' => [], 'dicts' => 'auto']] as $cfg) {
+        $dictSet = null;
+        $extra = $cfg['extra'];
+        if ($cfg['dicts'] === 'auto') {
+            // The dictionary with the most hits among the sample records.
+            $cnt = [];
+            foreach ($markIds as $mid) {
+                foreach (expectedMarkKeys($mid, null) as $k) {
+                    $kid = (int)explode(':', $k)[1];
+                    $d = (int)$pdo->query('SELECT ID_DICTONARY FROM base_records_keys WHERE ID = ' . $kid)->fetchColumn();
+                    $cnt[$d] = ($cnt[$d] ?? 0) + 1;
+                }
+            }
+            arsort($cnt);
+            $top = (int)array_key_first($cnt);
+            $dictSet = [$top => true];
+            $extra = ['dict_ids' => (string)$top];
+        }
+        foreach ([12000, 4000] as $mb) {
+            $label = "marks ({$cfg['label']}) max_bytes=$mb";
+            $r = readMarks($markIds, $mb, $extra);
+            $assert($r['issues'] === [], "$label: marks stay inside delivered slices and the budget, over {$r['pages']} page(s)" . ($r['issues'] ? ' - ' . implode('; ', array_slice($r['issues'], 0, 3)) : ''));
+            $bad = [];
+            $diff = [];
+            $total = 0;
+            foreach ($markIds as $mid) {
+                $got = [];
+                foreach ($r['marks'][$mid] ?? [] as $m) {
+                    $got[] = $m['line'] . ':' . $m['key_id'];
+                    $total++;
+                    $l = (string)(($r['lines'][$mid] ?? [])[(int)$m['line'] - 1] ?? '');
+                    $txt = preg_match('/^\[[^\]]*\](.*)$/su', $l, $mm) === 1 ? $mm[1] : '';
+                    if (mb_substr($txt, (int)$m['from'], (int)$m['to'] - (int)$m['from'], 'UTF-8') !== $m['text']) {
+                        $bad[] = "$mid line {$m['line']} key {$m['key_id']}";
+                    }
+                    if ($dictSet !== null && !isset($dictSet[(int)$m['dict']])) {
+                        $bad[] = "$mid dict {$m['dict']} outside dict_ids";
+                    }
+                    if (isset($m['orig'])) {
+                        $anyFix = true;
+                    }
+                }
+                sort($got);
+                if ($got !== expectedMarkKeys($mid, $dictSet)) {
+                    $diff[] = "record $mid: " . count($got) . ' marks, expected ' . count(expectedMarkKeys($mid, $dictSet));
+                }
+                $exp2 = expectedLines($mid);
+                if (($r['lines'][$mid] ?? []) !== $exp2) {
+                    $diff[] = "record $mid: lines differ from audio.get";
+                }
+            }
+            $assert($bad === [], "$label: every mark text equals its span in the delivered line ($total marks)" . ($bad ? ' - ' . implode('; ', array_slice($bad, 0, 3)) : ''));
+            $assert($diff === [], "$label: marks per line / key equal independent SQL for " . count($markIds) . ' records' . ($diff ? ' - ' . implode('; ', array_slice($diff, 0, 3)) : ''));
+            $legendOk = true;
+            foreach ($r['marks'] as $ms) {
+                foreach ($ms as $m) {
+                    $legendOk = $legendOk && isset($r['legend'][(int)$m['dict']]);
+                }
+            }
+            $assert($legendOk, "$label: dicts legend covers every mark dictionary");
+        }
+    }
+    echo $anyFix ? "NOTE ASR-corrected marks were exercised\n" : "NOTE no ASR-corrected marks in the sample\n";
+    $off = readMarks($markIds, 12000, []);
+    $assert(!$off['leak'] && $off['marks'] === [] && $off['issues'] === [], 'marks: without include_instances / dict_ids there are no marks and no dicts legend');
+}
+
 echo $failed === 0 ? "ALL OK\n" : "FAILED: $failed\n";
 exit($failed === 0 ? 0 : 1);
