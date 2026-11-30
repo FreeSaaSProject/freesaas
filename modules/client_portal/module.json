@@ -2,7 +2,7 @@
     "id": "client_portal",
     "name": "client_portal.module.name",
     "description": "client_portal.module.description",
-    "version": "0.1.7",
+    "version": "0.1.8",
     "type": "product",
     "runtime": "both",
     "catalog": {

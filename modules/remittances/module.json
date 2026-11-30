@@ -2,7 +2,7 @@
     "id": "remittances",
     "name": "remittances.module.name",
     "description": "remittances.module.description",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "type": "product",
     "catalog": {
         "categories": [

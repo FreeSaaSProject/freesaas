@@ -2,7 +2,7 @@
     "id": "assistant_groups",
     "name": "assistant_groups.module.name",
     "description": "assistant_groups.module.description",
-    "version": "1.0.24",
+    "version": "1.0.25",
     "type": "product",
     "catalog": {
         "categories": [

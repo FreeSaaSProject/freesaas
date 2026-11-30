@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "type": "product",
     "runtime": "both",
     "requires": {

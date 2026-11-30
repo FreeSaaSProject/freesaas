@@ -2,7 +2,7 @@
 
 Human-facing document: what the project is, how the code is structured, how to work with it, and how to add modules.
 
-**Language:** English (canonical). Russian: [`GUIDE.ru.md`](GUIDE.ru.md).
+**Language:** English (canonical). Russian: [`GUIDE.ru.md`](GUIDE.ru.md). Chinese: [`GUIDE.zh.md`](GUIDE.zh.md).
 
 For AI agents see [`AGENTS.md`](../AGENTS.md) at the repo root. Agent-native readiness audit and platform/module requirements: [`agent-native-audit.md`](agent-native-audit.md). Operation runbooks: [`agents/`](agents/).
 

@@ -245,12 +245,20 @@ final class I18n
 
         $base = $catalogs['ru'] ?? reset($catalogs);
         $baseLoc = isset($catalogs['ru']) ? 'ru' : (string)array_key_first($catalogs);
+        [$owners, $fallback] = self::localeCoverage($baseLoc, $locales);
         $onlyIn = [];
         foreach ($catalogs as $loc => $keys) {
             if ($loc === $baseLoc) {
                 continue;
             }
-            $onlyBase = array_values(array_diff(array_keys($base), array_keys($keys)));
+            $skip = $fallback[$loc] ?? [];
+            $onlyBase = [];
+            foreach (array_keys($base) as $k) {
+                // Modules without lang/{loc}.php fall back to the base catalog at runtime (ensureLoaded).
+                if (!isset($keys[$k]) && !isset($skip[$owners[$k] ?? ''])) {
+                    $onlyBase[] = $k;
+                }
+            }
             $onlyLoc = array_values(array_diff(array_keys($keys), array_keys($base)));
             if ($onlyBase !== []) {
                 $onlyIn[$baseLoc . '_not_' . $loc] = $onlyBase;
@@ -263,11 +271,17 @@ final class I18n
         $used = self::scanUsedTranslationKeys();
         $missingUsed = [];
         foreach ($catalogs as $loc => $keys) {
+            $skip = $fallback[$loc] ?? [];
             $miss = [];
             foreach ($used as $k => $file) {
-                if (!isset($keys[$k])) {
-                    $miss[$k] = $file;
+                if (isset($keys[$k])) {
+                    continue;
                 }
+                $owner = $owners[$k] ?? self::moduleIdFromPath($file);
+                if ($owner !== '' && isset($skip[$owner])) {
+                    continue;
+                }
+                $miss[$k] = $file;
             }
             if ($miss !== []) {
                 $missingUsed[$loc] = $miss;
@@ -298,6 +312,9 @@ final class I18n
             }
             foreach ($check as $k) {
                 foreach ($catalogs as $loc => $keys) {
+                    if (isset($fallback[$loc][(string)$id])) {
+                        continue;
+                    }
                     if (!isset($keys[$k])) {
                         $modMissing[] = ['module' => (string)$id, 'locale' => $loc, 'key' => $k];
                     }
@@ -305,15 +322,64 @@ final class I18n
             }
         }
 
+        $fallbackOut = [];
+        foreach ($fallback as $loc => $ids) {
+            $fallbackOut[$loc] = array_keys($ids);
+            sort($fallbackOut[$loc]);
+        }
+
         $ok = $onlyIn === [] && $missingUsed === [] && $modMissing === [];
         return [
             'ok' => $ok,
             'locales' => array_keys($catalogs),
             'totals' => $totals,
+            'fallback_modules' => $fallbackOut,
             'only_in' => $onlyIn,
             'missing_used' => $missingUsed,
             'module_json_missing' => $modMissing,
         ];
+    }
+
+    /**
+     * Ownership of base-locale keys and per-locale module fallback.
+     * A module with lang/{base}.php but no lang/{loc}.php is not translated for {loc}:
+     * runtime falls back to the base catalog for its keys, so it is reported, not failed.
+     *
+     * @param list<string> $locales
+     * @return array{0: array<string, string>, 1: array<string, array<string, true>>}
+     *         [key => module id ('' = platform app/lang), loc => [module id => true]]
+     */
+    private static function localeCoverage(string $baseLoc, array $locales): array
+    {
+        $owners = [];
+        $fallback = [];
+        foreach (ModuleManager::all() as $id => $meta) {
+            $id = (string)$id;
+            $dir = isset($meta['_dir']) ? (string)$meta['_dir'] : base_path('modules/' . $id);
+            $baseFile = $dir . '/lang/' . $baseLoc . '.php';
+            if (!is_file($baseFile)) {
+                continue;
+            }
+            $data = include $baseFile;
+            if (is_array($data)) {
+                foreach (array_keys($data) as $k) {
+                    if (is_string($k)) {
+                        $owners[$k] = $id;
+                    }
+                }
+            }
+            foreach ($locales as $loc) {
+                if ($loc !== $baseLoc && !is_file($dir . '/lang/' . $loc . '.php')) {
+                    $fallback[$loc][$id] = true;
+                }
+            }
+        }
+        return [$owners, $fallback];
+    }
+
+    private static function moduleIdFromPath(string $file): string
+    {
+        return preg_match('#/modules/([^/]+)/#', $file, $m) === 1 ? $m[1] : '';
     }
 
     /**
@@ -461,14 +527,19 @@ final class I18n
             return '';
         }
         $loc = self::$locale;
+        // zh shares the ISO-style dates with en (Chinese UI conventionally uses Y-m-d).
+        $iso = $loc === 'en' || $loc === 'zh';
         if ($style === 'datetime') {
-            return $loc === 'en' ? date('Y-m-d H:i', $ts) : date('d.m.Y H:i', $ts);
+            return $iso ? date('Y-m-d H:i', $ts) : date('d.m.Y H:i', $ts);
         }
         if ($style === 'daymonth') {
             // EN includes year so compact chips (Due + created) stay one format, not "Oct 26 2026-10-23".
-            return $loc === 'en' ? date('M j, Y', $ts) : date('d.m', $ts);
+            if ($loc === 'en') {
+                return date('M j, Y', $ts);
+            }
+            return $loc === 'zh' ? date('Y-m-d', $ts) : date('d.m', $ts);
         }
-        return $loc === 'en' ? date('Y-m-d', $ts) : date('d.m.Y', $ts);
+        return $iso ? date('Y-m-d', $ts) : date('d.m.Y', $ts);
     }
 
     private static function ensureLoaded(): void

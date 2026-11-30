@@ -2,7 +2,7 @@
     "id": "audio_phrases",
     "name": "audio_phrases.module.name",
     "description": "audio_phrases.module.description",
-    "version": "0.1.21",
+    "version": "0.1.22",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",

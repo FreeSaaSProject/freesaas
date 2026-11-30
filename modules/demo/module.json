@@ -2,7 +2,7 @@
     "id": "demo",
     "name": "demo.module.name",
     "description": "demo.module.description",
-    "version": "1.0.16",
+    "version": "1.0.17",
     "type": "product",
     "catalog": {
         "categories": [

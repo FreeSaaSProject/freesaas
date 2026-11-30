@@ -2,7 +2,7 @@
     "id": "video",
     "name": "video.module.name",
     "description": "video.module.description",
-    "version": "0.5.2",
+    "version": "0.5.3",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",

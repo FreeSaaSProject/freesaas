@@ -1,5 +1,7 @@
 # FreeSaaS
 
+**English** · [Русский](README.ru.md) · [中文](README.zh.md)
+
 **Open-source, self-hosted business operating system that AI agents install, configure and operate.**
 
 Clients, booking, finance, warehouse, documents, audio and video analytics in one place. Your server, your data, no subscription plans. In real business since 2014, with 86,000+ clients in one database.

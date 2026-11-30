@@ -2,7 +2,7 @@
     "id": "notify",
     "name": "notify.module.name",
     "description": "notify.module.description",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "type": "product",
     "runtime": "both",
     "requires": {

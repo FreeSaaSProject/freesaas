@@ -21,6 +21,11 @@ $lines[] = 'locales: ' . implode(', ', $report['locales'] ?? []);
 foreach ($report['totals'] ?? [] as $l => $n) {
     $lines[] = "total {$l}={$n}";
 }
+foreach ($report['fallback_modules'] ?? [] as $l => $ids) {
+    if ($ids !== []) {
+        $lines[] = "fallback to ru for {$l} (no lang/{$l}.php): " . implode(', ', $ids);
+    }
+}
 foreach ($report['only_in'] ?? [] as $label => $keys) {
     $lines[] = "{$label}: " . count($keys);
     foreach (array_slice($keys, 0, 40) as $k) {
