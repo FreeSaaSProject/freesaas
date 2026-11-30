@@ -228,7 +228,7 @@ final class CalendarRewardOverlay
         }
         StaffReportRunner::setLogSink($log);
         StaffReportRunner::resetLog();
-        $run = StaffReportRunner::runDay($date, 0);
+        $run = StaffReportRunner::runDay($date, max(0, (int)($payload['employee_id'] ?? 0)));
         StaffReportRunner::setLogSink(null);
         $payload['staff_reports'] = $run;
         if ($log && isset($run['stats'])) {

@@ -156,6 +156,8 @@ final class CalendarHooks
             'day_start' => $dayStart,
             'day_end' => $dayEnd,
             'admin_ids' => $adminIds,
+            // >0 = agent Re-® for one employee: subscribers that support it limit day artifacts to that user.
+            'employee_id' => max(0, (int)($ctx['employee_id'] ?? 0)),
             'log' => $ctx['log'] ?? null,
             // Opt-in: phrase harvest is ~2–3s/day and is not part of oper recordParser3.
             'run_phrases' => !empty($ctx['run_phrases']),

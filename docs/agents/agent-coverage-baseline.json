@@ -276,6 +276,8 @@
             "ops": [
                 "audio_reports.agent.day_report",
                 "audio_reports.calendar.day",
+                "audio_reports.day.reparse",
+                "audio_reports.day.reparse_full",
                 "audio_reports.day_report",
                 "audio_reports.summaries.get",
                 "audio_reports.summaries.list",

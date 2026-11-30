@@ -495,4 +495,9 @@ return [
     'audio_reports.setup.step.config_help' => '打开设置并填写必需的值（令牌、端点）。',
     'audio_reports.setup.ask.config' => '打开设置并填写必需的值（令牌、端点）。',
     'audio_reports.setup.choice.open' => '打开设置',
+    'audio_reports.reparse.err.pipeline' => 'audio_pipeline 模块不可用。',
+    'audio_reports.reparse.err.date' => '需要参数 date=YYYY-MM-DD。',
+    'audio_reports.reparse.err.busy' => '重新解析正在运行，请稍后重试。',
+    'audio_reports.reparse.err.method' => '需要 POST。',
+    'audio_reports.reparse.hint_partial' => '关键词解析尚未完成（剩余 {n} 条记录）。请使用相同的 date/admin 并加 reset=0 再次调用；解析完成后才会收集脚本并生成日报。',
 ];

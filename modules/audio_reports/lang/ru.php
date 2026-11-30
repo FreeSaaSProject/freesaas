@@ -495,4 +495,9 @@ return [
     'audio_reports.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'audio_reports.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'audio_reports.setup.choice.open' => 'Открыть настройки',
+    'audio_reports.reparse.err.pipeline' => 'Модуль audio_pipeline недоступен.',
+    'audio_reports.reparse.err.date' => 'Нужен параметр date=YYYY-MM-DD.',
+    'audio_reports.reparse.err.busy' => 'Пересчёт или stem уже выполняется — повторите позже.',
+    'audio_reports.reparse.err.method' => 'Нужен POST.',
+    'audio_reports.reparse.hint_partial' => 'Разбор ключей не завершён (осталось записей: {n}). Повторите вызов с теми же date/admin и reset=0; сборка скриптов и отчёты выполнятся после завершения.',
 ];

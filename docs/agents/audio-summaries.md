@@ -14,6 +14,19 @@ Procedure bind (when `match_procedures`): procedure-first ± `procedure_buffer_s
 | `audio_reports.summaries.get` | GET | `/audio/summaries/{id}` | `audio_reports.view` |
 | `audio_reports.summaries.save` | POST | `/audio/summaries/new` or `/audio/summaries/{id}` | `audio_reports.edit` |
 | `audio_reports.summaries.work` | POST (month/propose/preview/save); GET unused for month | `/audio/summaries/work` | view; edit for propose/preview/save |
+| `audio_reports.day.reparse` | POST | `/audio/calendar/reparse/recount` | `audio_reports.edit` |
+| `audio_reports.day.reparse_full` | POST | `/audio/calendar/reparse/full` | `audio_reports.edit` |
+
+## Shift recount (calendar Re-®) for agents
+
+Two tools over one implementation (`DayReparse`), both without re-transcribing audio. Params: `date` (required), `admin` (0/omitted = whole day), `reset` (default 1), `time_budget_sec` (30..180, default 90).
+
+- **`audio_reports.day.reparse` (recount only):** reset the day's key hits and collections → re-detect dictionary keys in stored transcripts → rebuild script collections as of day end → coverage disabling. Does **not** touch staff reports or bonuses. Use after editing dictionary keys when you only want fresh hits / collections.
+- **`audio_reports.day.reparse_full` (full Re-®):** the same, then the post-reparse events: staff day reports regenerated and bonuses accrued (`staff_reports`), phrase harvest (`audio_phrases`), `poll_speech` fill. With `admin` the staff reports are limited to that employee. Reports and bonuses for the day are rewritten — confirm with the user first; staff_reports refuses a day that is still today or in the future.
+
+Response: `ok`, `status` (`done` | `partial` | `busy` | `error`), `reset{records,instances,collections}`, `stem{batches,pending_before,processed,skipped,pending_after}`, `collect{admins,processed,collections,message}`, `disabled_outside_coverage`, `events.staff_reports{stats,rewarded,employees[]}` (full mode; `null` when `staff_reports` is off), `errors[]`, `seconds`. `partial` means key re-detection is not finished within the budget: call again with the same arguments and `reset=0` until `done` (collect and events run only then). `busy` (HTTP 423) = another stem/reparse holds the lock.
+
+Typical enrichment loop: add keys (`audio_dicts.agent.key_save`) → `audio_reports.day.reparse` for one employee → compare `audio.activity.summary` / `audio_reports.day_report` → when satisfied, `audio_reports.day.reparse_full` to refresh the report and bonuses. The platform-token twin `audio_pipeline.day_reparse` (`/agent/*`) stays for ops/repair and does not run the events.
 
 Ask for JSON with `?format=json` or `Accept: application/json`.
 

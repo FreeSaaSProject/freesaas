@@ -2,7 +2,7 @@
     "id": "audio_reports",
     "name": "audio_reports.module.name",
     "description": "audio_reports.module.description",
-    "version": "1.0.20",
+    "version": "1.1.0",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -47,6 +47,8 @@
             "/audio/calendar",
             "/audio/calendar/day-report",
             "/audio/calendar/reparse",
+            "/audio/calendar/reparse/recount",
+            "/audio/calendar/reparse/full",
             "/audio/collections",
             "/audio/collections/{id}",
             "/audio/summaries",
@@ -118,6 +120,72 @@
                         "admin",
                         "date"
                     ]
+                }
+            },
+            {
+                "id": "audio_reports.day.reparse",
+                "method": "POST",
+                "path": "/audio/calendar/reparse/recount",
+                "permission": "audio_reports.edit",
+                "side_effect": "write",
+                "description": "Recount a shift without re-transcribing audio (the calendar Re-® button minus its after-effects): reset the day's dictionary key hits and collections, re-detect keys in the stored transcripts, rebuild script collections as of day end, re-apply coverage disabling. Does NOT regenerate staff day reports and does NOT accrue bonuses; use audio_reports.day.reparse_full for that. Returns status done|partial|error, reset{records,instances,collections}, stem{batches,pending_before,processed,skipped,pending_after}, collect{admins,processed,collections,message}, errors[]. When status=partial stem work is left: call again with the same date/admin and reset=0 until status=done. Busy lock returns status=busy (HTTP 423). Check the result afterwards with audio_reports.day_report and audio.activity.summary.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "date": {
+                            "type": "string",
+                            "description": "Shift day YYYY-MM-DD (required)"
+                        },
+                        "admin": {
+                            "type": "integer",
+                            "description": "Employee user id; omit or 0 for every employee of the day"
+                        },
+                        "reset": {
+                            "type": "integer",
+                            "description": "1 (default) = wipe key hits and collections of the day first. Use 0 to continue after status=partial"
+                        },
+                        "time_budget_sec": {
+                            "type": "integer",
+                            "description": "Wall-time budget of one call for the key re-detection step, 30..180 (default 90)"
+                        }
+                    },
+                    "required": [
+                        "date"
+                    ],
+                    "additionalProperties": false
+                }
+            },
+            {
+                "id": "audio_reports.day.reparse_full",
+                "method": "POST",
+                "path": "/audio/calendar/reparse/full",
+                "permission": "audio_reports.edit",
+                "side_effect": "write",
+                "description": "Full Re-® for a shift, same as the calendar button: everything audio_reports.day.reparse does, then the post-reparse events: staff day reports are regenerated and bonuses accrued (staff_reports), phrase harvest (audio_phrases) and poll_speech fill run. With admin the staff reports are limited to that employee. Reports and bonuses for the day are rewritten, so confirm with the user first. Returns the same fields plus events.staff_reports{stats{ok,skipped,error},rewarded,employees[{employee_id,status,reason,reward_granted}]}; events run only after stem finished (status=done). status=partial: repeat with reset=0 until done. Errors, including a same-day/future day refused by staff_reports, are listed in errors[] with ok=false.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "date": {
+                            "type": "string",
+                            "description": "Shift day YYYY-MM-DD (required)"
+                        },
+                        "admin": {
+                            "type": "integer",
+                            "description": "Employee user id; omit or 0 for every employee of the day"
+                        },
+                        "reset": {
+                            "type": "integer",
+                            "description": "1 (default) = wipe key hits and collections of the day first. Use 0 to continue after status=partial"
+                        },
+                        "time_budget_sec": {
+                            "type": "integer",
+                            "description": "Wall-time budget of one call for the key re-detection step, 30..180 (default 90)"
+                        }
+                    },
+                    "required": [
+                        "date"
+                    ],
+                    "additionalProperties": false
                 }
             },
             {

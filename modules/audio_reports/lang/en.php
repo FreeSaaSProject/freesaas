@@ -495,4 +495,9 @@ return [
     'audio_reports.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'audio_reports.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'audio_reports.setup.choice.open' => 'Open settings',
+    'audio_reports.reparse.err.pipeline' => 'Audio pipeline module is not available.',
+    'audio_reports.reparse.err.date' => 'date=YYYY-MM-DD is required.',
+    'audio_reports.reparse.err.busy' => 'A stem/reparse job is already running — try again shortly.',
+    'audio_reports.reparse.err.method' => 'POST required.',
+    'audio_reports.reparse.hint_partial' => 'Stem work is not finished ({n} record(s) left). Call again with the same date/admin and reset=0 to continue; collect and day reports run after stem completes.',
 ];

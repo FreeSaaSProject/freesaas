@@ -83,7 +83,7 @@ After definition changes, **reparse the day** (below). Stem/collect do not auto-
 | GET | `/agent/audio_pipeline/instances` | **Instances** for admin+date; `record=`, `key=`; includes `by_key` histogram |
 | GET | `/agent/audio_pipeline/collections` | Collections for admin+date; `script=` filter; `datas_count`; `id_script_version` pin |
 | GET | `/agent/audio_pipeline/collection?id=` | One collection + `collections_datas` hits (part/key names); `id_script_version` |
-| POST | `/agent/audio_pipeline/day-reparse` | Reset+stem+collect for **one admin+day**; scripts **as-of day end**; `{admin,date,confirm:1}` optional `reset=0`, `time_budget_sec` (30–300, default 180) |
+| POST | `/agent/audio_pipeline/day-reparse` | Reset+stem+collect for **one admin+day**; scripts **as-of day end**; `{admin,date,confirm:1}` optional `reset=0`, `time_budget_sec` (30–300, default 180). Recount only — no staff reports/bonuses, no coverage disabling; for the button-equivalent via session/MCP use `audio_reports.day.reparse` / `audio_reports.day.reparse_full` ([audio-summaries.md](audio-summaries.md)) |
 
 ```bash
 # Who hit which keys that day?

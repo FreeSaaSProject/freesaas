@@ -16,6 +16,7 @@ require_once __DIR__ . '/lib/DayRatingReport.php';
 require_once __DIR__ . '/lib/DayQualityMetrics.php';
 require_once __DIR__ . '/lib/DayQualityReport.php';
 require_once __DIR__ . '/lib/ReparseCost.php';
+require_once __DIR__ . '/lib/DayReparse.php';
 require_once __DIR__ . '/lib/AudioReportsBiContrib.php';
 require_once __DIR__ . '/lib/AudioReportsAgentOps.php';
 
@@ -61,6 +62,21 @@ foreach ($pages as $path => $def) {
         $route['capability'] = (string)$def['capability'];
     }
     ModuleManager::registerRoute($path, $route);
+}
+
+// Agent twins of the calendar Re-® button (JSON, POST): recount only / recount + day reports and bonuses.
+foreach ([
+    '/audio/calendar/reparse/recount' => DayReparse::MODE_RECOUNT,
+    '/audio/calendar/reparse/full' => DayReparse::MODE_FULL,
+] as $path => $mode) {
+    ModuleManager::registerRoute($path, [
+        'module' => 'audio_reports',
+        'methods' => ['POST'],
+        'permission' => 'audio_reports.edit',
+        'handler' => static function () use ($mode): void {
+            DayReparse::respond($mode);
+        },
+    ]);
 }
 
 BulkActions::register('audio_collections', 'delete', [
