@@ -44,7 +44,21 @@ if (is_string($rawProducts)) {
 }
 $productIds = array_values(array_unique($productIds));
 
-$productOptions = BookingCatalog::listServices(500);
+$branchId = 0;
+if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+    if (isset($_POST['branch_id']) && $_POST['branch_id'] !== '') {
+        $branchId = max(0, (int)$_POST['branch_id']);
+    } elseif (isset($_GET['branch_id']) && $_GET['branch_id'] !== '') {
+        $branchId = max(0, (int)$_GET['branch_id']);
+    } else {
+        $branchId = BranchContext::defaultForWrite(false);
+    }
+    if ($branchId > 0 && !BranchContext::canAccessBranch($branchId)) {
+        $branchId = BranchContext::defaultForWrite(false);
+    }
+}
+
+$productOptions = BookingCatalog::listServices(500, $branchId > 0 ? $branchId : null);
 $productGroups = BookingCatalog::groupByCategory($productOptions);
 
 $availability = null;
@@ -53,7 +67,12 @@ if ($productIds !== []) {
         $availability = BookingAvailability::forDay(
             $date,
             $productIds,
-            $operatorId > 0 ? $operatorId : null
+            $operatorId > 0 ? $operatorId : null,
+            null,
+            false,
+            null,
+            null,
+            $branchId > 0 ? ['branch_id' => $branchId] : []
         );
         foreach ($availability['operators'] as $i => $op) {
             $slots = BookingSlots::filterListSlots(array_map('intval', $op['slots'] ?? []));
@@ -80,6 +99,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && (string)($_POST['action'
             'operator_id' => $operatorId,
             'dt_start' => $dtStart,
             'comment' => $comment,
+            'branch_id' => $branchId,
             'source' => 'staff',
         ]);
         if ($wantsJson) {
@@ -126,6 +146,7 @@ View::render('new', [
     'date' => $date,
     'hourHint' => $hourHint,
     'operatorId' => $operatorId,
+    'branchId' => $branchId,
     'productIds' => $productIds,
     'productGroups' => $productGroups,
     'phone' => $phone,

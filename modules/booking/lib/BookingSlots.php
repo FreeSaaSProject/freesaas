@@ -290,12 +290,19 @@ final class BookingSlots
             }
 
             if ($procLimits > 0 && $usedTimes !== []) {
+                $optBranchId = isset($opts['branch_id']) ? (int)$opts['branch_id'] : 0;
                 $limitsFound = 0;
                 foreach ($usedTimes as $umtAid => $umtData) {
                     if ((int)$umtAid === $adminId) {
                         continue;
                     }
                     foreach ($umtData as $EVENT_DATA) {
+                        if ($optBranchId > 0) {
+                            $evBranch = (int)($EVENT_DATA['ID_BRANCH'] ?? 0);
+                            if ($evBranch > 0 && $evBranch !== $optBranchId) {
+                                continue;
+                            }
+                        }
                         $evStart = (int)($EVENT_DATA['DTSTART'] ?? 0);
                         $evEnd = (int)($EVENT_DATA['DTEND'] ?? 0);
                         if ($evStart < 1 || $evEnd <= $evStart) {
@@ -335,7 +342,10 @@ final class BookingSlots
                     $productIds[] = $pid;
                 }
             }
-            $reqs = ResourceBooking::requirementsForProducts($productIds);
+            $reqs = ResourceBooking::requirementsForProducts(
+                $productIds,
+                isset($opts['branch_id']) ? (int)$opts['branch_id'] : 0
+            );
             if ($reqs !== []) {
                 $ex = ResourceBooking::excludeFrom(
                     isset($opts['exclude_order_id']) ? (int)$opts['exclude_order_id'] : null,

@@ -3,12 +3,51 @@ declare(strict_types=1);
 
 final class EventsRepository
 {
+    private static function hasBranchCol(): bool
+    {
+        return class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_events');
+    }
+
+    private static function resolveWriteBranchId(?int $requested, int $operatorId, int $dtStart, bool $isBlock): int
+    {
+        if (!self::hasBranchCol() || !class_exists('BranchContext', false) || !BranchContext::isActive()) {
+            return max(0, (int)($requested ?? 0));
+        }
+        if ($requested !== null && $requested > 0) {
+            BranchContext::assertBranchAccess($requested);
+            return $requested;
+        }
+        $cur = BranchContext::currentBranchId();
+        if ($cur > 0) {
+            return $cur;
+        }
+        if ($operatorId > 0 && $dtStart > 0 && class_exists('WorkweeksRepository', false)) {
+            $dayStart = (int)strtotime(date('Y-m-d 00:00:00', $dtStart));
+            $shift = WorkweeksRepository::findByDayOperator($dayStart, $operatorId);
+            $sb = (int)($shift['id_branch'] ?? 0);
+            if ($sb > 0 && BranchContext::canAccessBranch($sb)) {
+                return $sb;
+            }
+        }
+        if ($operatorId > 0 && class_exists('StaffBranchesRepository', false)) {
+            $opBranches = StaffBranchesRepository::branchIdsForUser($operatorId);
+            if (count($opBranches) === 1 && BranchContext::canAccessBranch((int)$opBranches[0])) {
+                return (int)$opBranches[0];
+            }
+        }
+        $def = BranchContext::defaultForWrite(false);
+        if ($def > 0) {
+            return $def;
+        }
+        return BranchContext::requireWriteBranch(0);
+    }
+
     /**
      * Events whose DTSTART falls in half-open [scanStart, scanEnd).
      *
      * @return list<array<string,mixed>>
      */
-    public static function listForDayRange(int $scanStart, int $scanEnd, ?int $staffId = null): array
+    public static function listForDayRange(int $scanStart, int $scanEnd, ?int $staffId = null, ?int $branchId = null): array
     {
         if (!Database::tableExists('base_events') || $scanEnd <= $scanStart) {
             return [];
@@ -19,6 +58,11 @@ final class EventsRepository
         if ($staffId !== null && $staffId > 0) {
             $where .= ' AND e.ID_OPERATOR = ?';
             $params[] = $staffId;
+        }
+        $hasBranch = self::hasBranchCol();
+        if ($branchId !== null && $branchId > 0 && $hasBranch) {
+            $where .= ' AND e.ID_BRANCH = ?';
+            $params[] = $branchId;
         }
 
         $joins = '';
@@ -33,13 +77,14 @@ final class EventsRepository
         } else {
             $extra .= ', NULL AS operator_name';
         }
+        $branchCol = $hasBranch ? 'e.ID_BRANCH AS id_branch,' : '0 AS id_branch,';
 
         $st = $pdo->prepare(
             "SELECT e.ID AS id, e.ID_OPERATOR AS id_operator, e.ID_OPERATOR_CREATE AS id_operator_create,
                     e.ID_USER AS id_user,
                     e.DTCREATE AS dtcreate, e.DTSTART AS dtstart, e.DTEND AS dtend, e.DTUPDATE AS dtupdate,
                     e.DESCR AS descr, e.PHONE AS phone, e.NAME AS name,
-                    e.IS_BLOCK AS is_block, e.ENABLED AS enabled,
+                    e.IS_BLOCK AS is_block, e.ENABLED AS enabled, $branchCol
                     $extra
              FROM base_events e
              $joins
@@ -59,13 +104,14 @@ final class EventsRepository
         if ($id < 1 || !Database::tableExists('base_events')) {
             return null;
         }
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_OPERATOR AS id_operator, ID_OPERATOR_CREATE AS id_operator_create,
+            "SELECT ID AS id, ID_OPERATOR AS id_operator, ID_OPERATOR_CREATE AS id_operator_create,
                     ID_USER AS id_user,
                     DTCREATE AS dtcreate, DTSTART AS dtstart, DTEND AS dtend, DTUPDATE AS dtupdate,
                     DESCR AS descr, PHONE AS phone, NAME AS name,
-                    IS_BLOCK AS is_block, ENABLED AS enabled
-             FROM base_events WHERE ID = ? LIMIT 1'
+                    IS_BLOCK AS is_block, ENABLED AS enabled$branchCol
+             FROM base_events WHERE ID = ? LIMIT 1"
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -131,6 +177,15 @@ final class EventsRepository
         if ($staffId > 0) {
             $sql .= ' AND ID_OPERATOR = ?';
             $params[] = $staffId;
+        }
+        if (self::hasBranchCol() && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $bf = BranchContext::sqlFilter('ID_BRANCH', null, false);
+            if ($bf['sql'] !== '') {
+                $sql .= ' AND ' . $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
         }
         $st = Database::pdo()->prepare($sql);
         $st->execute($params);
@@ -226,7 +281,7 @@ final class EventsRepository
             // Moving the start keeps the stored duration.
             $post['dtend'] = self::tsToLocal($newStart > 0 && $oldEnd > $oldStart ? $newStart + ($oldEnd - $oldStart) : $oldEnd);
         }
-        foreach (['id_operator', 'id_user'] as $k) {
+        foreach (['id_operator', 'id_user', 'id_branch'] as $k) {
             if (!$has($k)) {
                 $post[$k] = (string)(int)($row[$k] ?? 0);
             }
@@ -346,9 +401,15 @@ final class EventsRepository
             $qtyMap[$gid] = (int)$it['qty'];
         }
 
+        $branchReq = array_key_exists('id_branch', $post) && $post['id_branch'] !== '' && $post['id_branch'] !== null
+            ? (int)$post['id_branch']
+            : null;
+        $idBranch = self::resolveWriteBranchId($branchReq, $idOperator, $dtStart, (bool)$isBlock);
+
         return [
             'id_operator' => $idOperator,
             'id_user' => $idUser,
+            'id_branch' => $idBranch,
             'dtstart' => $dtStart,
             'dtend' => $dtEnd,
             'items' => $items,
@@ -613,26 +674,51 @@ final class EventsRepository
 
         $now = time();
         $isBlock = !empty($data['is_block']) ? 1 : 0;
-        $st = Database::pdo()->prepare(
-            'INSERT INTO base_events
-             (ID_OPERATOR, ID_OPERATOR_CREATE, ID_USER, DTCREATE, DTSTART, DTEND, DTUPDATE,
-              DESCR, PHONE, NAME, IS_BLOCK, ENABLED)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $st->execute([
-            $data['id_operator'],
-            Auth::userId(),
-            $data['id_user'] ?? 0,
-            $now,
-            $data['dtstart'],
-            $data['dtend'],
-            $now,
-            $data['descr'] ?? '',
-            $data['phone'] ?? '',
-            $data['name'] ?? '',
-            $isBlock,
-            $isBlock ? 0 : 1,
-        ]);
+        $idBranch = (int)($data['id_branch'] ?? 0);
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_events
+                 (ID_OPERATOR, ID_OPERATOR_CREATE, ID_USER, DTCREATE, DTSTART, DTEND, DTUPDATE,
+                  DESCR, PHONE, NAME, IS_BLOCK, ENABLED, ID_BRANCH)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $data['id_operator'],
+                Auth::userId(),
+                $data['id_user'] ?? 0,
+                $now,
+                $data['dtstart'],
+                $data['dtend'],
+                $now,
+                $data['descr'] ?? '',
+                $data['phone'] ?? '',
+                $data['name'] ?? '',
+                $isBlock,
+                $isBlock ? 0 : 1,
+                $idBranch,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_events
+                 (ID_OPERATOR, ID_OPERATOR_CREATE, ID_USER, DTCREATE, DTSTART, DTEND, DTUPDATE,
+                  DESCR, PHONE, NAME, IS_BLOCK, ENABLED)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $data['id_operator'],
+                Auth::userId(),
+                $data['id_user'] ?? 0,
+                $now,
+                $data['dtstart'],
+                $data['dtend'],
+                $now,
+                $data['descr'] ?? '',
+                $data['phone'] ?? '',
+                $data['name'] ?? '',
+                $isBlock,
+                $isBlock ? 0 : 1,
+            ]);
+        }
         $id = (int)Database::pdo()->lastInsertId();
 
         $items = is_array($data['items'] ?? null) ? $data['items'] : [];
@@ -648,6 +734,7 @@ final class EventsRepository
                 'dtend' => (int)$data['dtend'],
                 'is_block' => $isBlock,
                 'enabled' => $isBlock ? 0 : 1,
+                'id_branch' => $idBranch,
             ], $isBlock ? [] : $items);
         }
         return $id;
@@ -668,6 +755,12 @@ final class EventsRepository
 
         if (!CalendarViewScope::canSeeEvent($old)) {
             throw new InvalidArgumentException(t('calendar.err.scope_forbidden'));
+        }
+        if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $oldBranch = (int)($old['id_branch'] ?? 0);
+            if ($oldBranch > 0) {
+                BranchContext::assertBranchAccess($oldBranch);
+            }
         }
         self::assertScopeAllowsGoods($data, $old);
         self::assertModeAllowsWrite($data, $old);
@@ -692,25 +785,51 @@ final class EventsRepository
 
         $now = time();
         $isBlock = !empty($data['is_block']) ? 1 : 0;
-        $st = Database::pdo()->prepare(
-            'UPDATE base_events SET
-             ID_OPERATOR = ?, ID_USER = ?, DTSTART = ?, DTEND = ?, DTUPDATE = ?,
-             DESCR = ?, PHONE = ?, NAME = ?, IS_BLOCK = ?, ENABLED = ?
-             WHERE ID = ?'
-        );
-        $st->execute([
-            $data['id_operator'],
-            $data['id_user'] ?? 0,
-            $data['dtstart'],
-            $data['dtend'],
-            $now,
-            $data['descr'] ?? '',
-            $data['phone'] ?? '',
-            $data['name'] ?? '',
-            $isBlock,
-            $isBlock ? 0 : 1,
-            $id,
-        ]);
+        $idBranch = array_key_exists('id_branch', $data)
+            ? (int)$data['id_branch']
+            : (int)($old['id_branch'] ?? 0);
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_events SET
+                 ID_OPERATOR = ?, ID_USER = ?, DTSTART = ?, DTEND = ?, DTUPDATE = ?,
+                 DESCR = ?, PHONE = ?, NAME = ?, IS_BLOCK = ?, ENABLED = ?, ID_BRANCH = ?
+                 WHERE ID = ?'
+            );
+            $st->execute([
+                $data['id_operator'],
+                $data['id_user'] ?? 0,
+                $data['dtstart'],
+                $data['dtend'],
+                $now,
+                $data['descr'] ?? '',
+                $data['phone'] ?? '',
+                $data['name'] ?? '',
+                $isBlock,
+                $isBlock ? 0 : 1,
+                $idBranch,
+                $id,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_events SET
+                 ID_OPERATOR = ?, ID_USER = ?, DTSTART = ?, DTEND = ?, DTUPDATE = ?,
+                 DESCR = ?, PHONE = ?, NAME = ?, IS_BLOCK = ?, ENABLED = ?
+                 WHERE ID = ?'
+            );
+            $st->execute([
+                $data['id_operator'],
+                $data['id_user'] ?? 0,
+                $data['dtstart'],
+                $data['dtend'],
+                $now,
+                $data['descr'] ?? '',
+                $data['phone'] ?? '',
+                $data['name'] ?? '',
+                $isBlock,
+                $isBlock ? 0 : 1,
+                $id,
+            ]);
+        }
 
         $items = is_array($data['items'] ?? null) ? $data['items'] : [];
         EventItemsRepository::replaceItems($id, $isBlock ? [] : $items);
@@ -731,6 +850,7 @@ final class EventsRepository
                 'dtend' => (int)$data['dtend'],
                 'is_block' => $isBlock,
                 'enabled' => $isBlock ? 0 : 1,
+                'id_branch' => $idBranch,
             ], $isBlock ? [] : $items);
         }
     }
@@ -820,7 +940,13 @@ final class EventsRepository
             return;
         }
         $ex = ResourceBooking::excludeFrom(null, null, $excludeEventId > 0 ? $excludeEventId : null);
-        ResourceBooking::assertWindow($productIds, $dtStart, $dtEnd, $ex !== [] ? $ex : null);
+        ResourceBooking::assertWindow(
+            $productIds,
+            $dtStart,
+            $dtEnd,
+            $ex !== [] ? $ex : null,
+            (int)($data['id_branch'] ?? 0)
+        );
     }
 
     /**
@@ -918,6 +1044,7 @@ final class EventsRepository
         $row['id_operator'] = (int)($row['id_operator'] ?? 0);
         $row['id_operator_create'] = (int)($row['id_operator_create'] ?? 0);
         $row['id_user'] = (int)($row['id_user'] ?? 0);
+        $row['id_branch'] = (int)($row['id_branch'] ?? 0);
         $row['dtstart'] = (int)($row['dtstart'] ?? 0);
         $row['dtend'] = (int)($row['dtend'] ?? 0);
         $row['is_block'] = (int)($row['is_block'] ?? 0);

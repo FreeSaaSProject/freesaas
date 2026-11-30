@@ -18,12 +18,12 @@ final class ResourceBooking
      * @param list<int> $productIds
      * @return list<array{resource_id:int,qty_needed:int,qty:int,name:string,enabled:int}>
      */
-    public static function requirementsForProducts(array $productIds): array
+    public static function requirementsForProducts(array $productIds, int $branchId = 0): array
     {
         if (!self::ready()) {
             return [];
         }
-        return ProductResourcesRepository::requirementsForProducts($productIds);
+        return ProductResourcesRepository::requirementsForProducts($productIds, $branchId);
     }
 
     /**
@@ -88,12 +88,12 @@ final class ResourceBooking
      * @param array{order?:int,event?:int,procedure?:int|list<int>}|null $exclude
      * @throws InvalidArgumentException
      */
-    public static function assertWindow(array $productIds, int $dtStart, int $dtEnd, ?array $exclude = null): void
+    public static function assertWindow(array $productIds, int $dtStart, int $dtEnd, ?array $exclude = null, int $branchId = 0): void
     {
         if (!self::ready() || $dtStart < 1 || $dtEnd <= $dtStart) {
             return;
         }
-        $reqs = self::requirementsForProducts($productIds);
+        $reqs = self::requirementsForProducts($productIds, $branchId);
         if ($reqs === []) {
             return;
         }
@@ -120,7 +120,7 @@ final class ResourceBooking
      *
      * @param list<int> $productIds
      */
-    public static function sync(string $source, int $sourceId, array $productIds, int $dtStart, int $dtEnd): void
+    public static function sync(string $source, int $sourceId, array $productIds, int $dtStart, int $dtEnd, int $branchId = 0): void
     {
         if (!self::ready() || $sourceId < 1) {
             return;
@@ -129,7 +129,7 @@ final class ResourceBooking
         if ($dtStart < 1 || $dtEnd <= $dtStart) {
             return;
         }
-        $reqs = self::requirementsForProducts($productIds);
+        $reqs = self::requirementsForProducts($productIds, $branchId);
         if ($reqs === []) {
             return;
         }
@@ -236,7 +236,8 @@ final class ResourceBooking
             $id,
             $productIds,
             $dtStart,
-            $dtStart + $duration
+            $dtStart + $duration,
+            (int)($order['id_branch'] ?? 0)
         );
     }
 
@@ -264,7 +265,14 @@ final class ResourceBooking
             self::release(ResourceAllocationsRepository::SOURCE_EVENT, $id);
             return;
         }
-        self::sync(ResourceAllocationsRepository::SOURCE_EVENT, $id, $productIds, $dtStart, $dtEnd);
+        self::sync(
+            ResourceAllocationsRepository::SOURCE_EVENT,
+            $id,
+            $productIds,
+            $dtStart,
+            $dtEnd,
+            (int)($event['id_branch'] ?? 0)
+        );
     }
 
     /**
@@ -295,7 +303,8 @@ final class ResourceBooking
             $id,
             [$productId],
             $dtStart,
-            $dtEnd
+            $dtEnd,
+            (int)($procedure['id_branch'] ?? 0)
         );
     }
 

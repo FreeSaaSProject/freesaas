@@ -7,14 +7,33 @@ $id = (int)(Router::param('id') ?? 0);
 $isNew = $id < 1;
 $canSeeOthers = VacationsRepository::canSeeOthers();
 
+// Manual edit is for managers (oper parity); staff self-serve via /vacations/book.
+if (!$canSeeOthers) {
+    if ($wantsJson) {
+        AgentHttp::error(t('vacations.err.forbidden_edit'), 403);
+        return;
+    }
+    http_response_code(403);
+    View::render('error', [
+        'title' => t('vacations.err.forbidden_edit'),
+        'message' => t('vacations.err.forbidden_edit'),
+    ]);
+    return;
+}
+
+$defaultType = (int)($_GET['id_type'] ?? 1);
+if (!in_array($defaultType, VacationsRepository::TYPES, true)) {
+    $defaultType = 1;
+}
+
 $row = [
-    'user_id' => $canSeeOthers ? (int)($_GET['user_id'] ?? Auth::userId()) : Auth::userId(),
-    'id_type' => (int)($_GET['id_type'] ?? 3),
+    'user_id' => (int)($_GET['user_id'] ?? Auth::userId()),
+    'id_type' => $defaultType,
     'dt_start' => time(),
-    'dt_end' => time() + 14 * 86400,
+    'dt_end' => time() + 13 * 86400,
     'descr' => '',
-    'direction' => 1,
-    'days_paid' => 14,
+    'direction' => -1,
+    'days_paid' => 0,
     'days_unpaid' => 0,
     'show_user' => 1,
     'sign_req' => 1,
@@ -37,18 +56,6 @@ if (!$isNew) {
         ]);
         return;
     }
-    if (!$canSeeOthers && (int)$found['user_id'] !== Auth::userId()) {
-        if ($wantsJson) {
-            AgentHttp::error(t('vacations.err.forbidden'), 403);
-            return;
-        }
-        http_response_code(403);
-        View::render('error', [
-            'title' => t('vacations.err.forbidden'),
-            'message' => t('vacations.err.forbidden'),
-        ]);
-        return;
-    }
     $row = $found;
 }
 
@@ -66,9 +73,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     try {
         if (!$isNew && $wantsJson) {
             $_POST = VacationsRepository::patchPost($_POST, $row);
-        }
-        if (!$canSeeOthers) {
-            $_POST['user_id'] = (string)Auth::userId();
         }
         $data = VacationsRepository::dataFromPost($_POST, $isNew ? null : $row);
         if ($isNew) {
@@ -129,10 +133,7 @@ $canSelfSign = !$isNew
     && (int)$row['sign_req'] === 1
     && (int)$row['user_sign'] < 1;
 
-$periodTypes = [3, 1];
-if ($canSeeOthers) {
-    $periodTypes[] = 2;
-}
+$periodTypes = VacationsRepository::TYPES;
 
 if ($wantsJson) {
     AgentHttp::emit([

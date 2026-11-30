@@ -60,7 +60,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_resources` / `base_product_resources` / `base_resource_allocations` | resources | Shared bookable capacity; product requirements; order/event/procedure occupancy |
 | `base_workweeks` | workweeks | Shifts |
 | `base_procent_history` | rates | Specialist pay rates |
-| `base_staff_plans` | rates | Month plan ₽, norm ₽/hour, bonus tiers JSON |
+| `base_staff_plans` | rates | Month plan ₽, norm ₽/hour, bonus tiers JSON; `SOURCE` (`manual\|budget`) is owned by rates — `budget` writes sums only via the `budget.income.saved` event |
 | `base_procedures*` | procedures | Types + journal + `base_procedure_restores` schema; restore UI/settlement in likespa |
 | `base_media_attachments` / `base_media_requirements` | media | Image attachments by owner table+id; photo requirements on type/product scopes |
 | `base_payments` | payments | Staff settlements |
@@ -83,6 +83,11 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_remittance_agreements` / `base_remittance_batches` | remittances | Agency remittance contracts + per-move reconcile batches (UI on `/ledger/moves`) |
 | `base_funds` / `base_fund_movements` | funds | Funds tree + movements (incl. ACCRUE / transfers) |
 | `base_fund_rules` / `base_fund_type_map` | funds | Accrual rules; ledger type → fund map |
+| `base_budget_articles` | budget | Budget articles (code, kind, section, behavior, ledger `ID_TYPE`, scope) |
+| `base_budget_plans` / `base_budget_plan_lines` | budget | Month plan per `(PERIOD_YM, ID_BRANCH)` + lines per article (`MODE` pct/amount, `PCT`, `AMOUNT`) |
+| `base_budget_plan_revisions` | budget | Plan change history (`LINES_JSON`, `HAD_FLOWS`) per month and branch |
+| `base_budget_income_plans` | budget | Income plan header per `(GRAIN month\|week, PERIOD_YM, WEEK_START, ID_BRANCH)` + `NOTE`; the month is the source of truth, weeks are its day shares |
+| `base_budget_income_plan_lines` | budget | Income plan lines per `METRIC_ID` (registry metric or `staff:*` / `sg:{user}:{good}` / `good:*` / `cat:*`): `PLAN_VALUE`, `PLAN_COUNT`, `PLAN_AMOUNT` |
 | `base_tinvest_accounts` / `base_broker_snapshots` / `base_broker_positions` | liquid_assets | T-Invest bindings + broker portfolio snapshots |
 | `base_bank_connections` / `base_bank_account_links` / `base_bank_tx_map` | banks | Bank OAuth connections, account links, statement→move map |
 | — (read models) | finance / procents | Reports over ledger/rates/procedures |
@@ -119,6 +124,8 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_fitlogs` | wellness | Workout log (strict `ID_USER`) |
 | `base_backup_runs`, `base_backup_changes` | backups | Backup run journal + CDC change log for hourly increments |
 | `base_demo_stand` | demo | Demo stand marker (single row); seed/wipe refuse to run without it |
+| `base_branches`, `base_staff_branches`, `base_branch_products` | branches | Multi-branch locations (`ID_BRANCH` = 0 shared/network, `>0` branch), staff ↔ branch ACL, per-branch product state/price overrides |
+| `ID_BRANCH` on `base_workweeks`, `base_events`, `base_orders`, `base_procedures`, `base_tables`, `base_resources`, `base_cabinets`, `base_stocks`, `base_accounts`, `base_site_hosts`, `base_calls` + `base_admin_statuses.BRANCHES_ALL` | branches (ALTER + UI) | Additive branch scoping columns (`DEFAULT 0`) and role flag; not in `branches` `tables[]` |
 
 Session keys: `user_id`, `login`, `user_name`, `permissions`, `status_id`, `status_flags`.
 

@@ -38,13 +38,19 @@ final class ProductResourcesRepository
      * @param list<int> $productIds
      * @return list<array{resource_id:int,qty_needed:int,qty:int,name:string,enabled:int}>
      */
-    public static function requirementsForProducts(array $productIds): array
+    public static function requirementsForProducts(array $productIds, int $branchId = 0): array
     {
         $productIds = array_values(array_filter(array_map('intval', $productIds), static fn (int $id): bool => $id > 0));
         if ($productIds === [] || !self::tableReady() || !Database::tableExists('base_resources')) {
             return [];
         }
         $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+        $params = $productIds;
+        $branchSql = '';
+        if ($branchId > 0 && class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_resources')) {
+            $branchSql = ' AND (r.ID_BRANCH = 0 OR r.ID_BRANCH = ?)';
+            $params[] = $branchId;
+        }
         $st = Database::pdo()->prepare(
             "SELECT pr.ID_RESOURCE AS resource_id,
                     SUM(pr.QTY_NEEDED) AS qty_needed,
@@ -53,10 +59,10 @@ final class ProductResourcesRepository
                     r.ENABLED AS enabled
              FROM base_product_resources pr
              INNER JOIN base_resources r ON r.ID = pr.ID_RESOURCE
-             WHERE pr.ID_PRODUCT IN ($placeholders) AND r.ENABLED = 1
+             WHERE pr.ID_PRODUCT IN ($placeholders) AND r.ENABLED = 1$branchSql
              GROUP BY pr.ID_RESOURCE, r.QTY, r.NAME, r.ENABLED"
         );
-        $st->execute($productIds);
+        $st->execute($params);
         $out = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
             $rid = (int)($row['resource_id'] ?? 0);

@@ -65,6 +65,19 @@ EventBus::on('assistant.system.hints', static function ($payload) {
     return $payload;
 });
 
+// Soft integration with `budget`: month plan sums per specialist come from the income plan.
+EventBus::on('budget.income.saved', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $ym = trim((string)($payload['ym'] ?? ''));
+    $byStaffAll = $payload['by_staff_all'] ?? null;
+    if ($ym !== '' && is_array($byStaffAll)) {
+        StaffPlansRepository::applyBudget($ym, $byStaffAll);
+    }
+    return $payload;
+});
+
 BulkActions::register('rates', 'delete', [
     'label' => 'core.bulk.delete',
     'permission' => 'rates.delete',

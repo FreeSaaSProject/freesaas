@@ -9,7 +9,7 @@ final class BookingCatalog
     /**
      * @return list<array<string,mixed>>
      */
-    public static function listServices(int $limit = 500): array
+    public static function listServices(int $limit = 500, ?int $branchId = null): array
     {
         if (!class_exists(ProductsRepository::class, false)) {
             return [];
@@ -36,7 +36,25 @@ final class BookingCatalog
             }
             $out[] = $p;
         }
+        $effBranch = self::effectiveBranchId($branchId);
+        if ($effBranch > 0 && class_exists('BranchCatalog', false)) {
+            $out = BranchCatalog::filterProducts($out, $effBranch);
+        }
         return $out;
+    }
+
+    private static function effectiveBranchId(?int $branchId): int
+    {
+        if ($branchId !== null) {
+            return max(0, $branchId);
+        }
+        if (!class_exists('BranchContext', false) || !BranchContext::isActive()) {
+            return 0;
+        }
+        if (class_exists('AppRuntime', false) && !AppRuntime::isAdmin()) {
+            return BranchContext::storefrontBranchId();
+        }
+        return BranchContext::currentBranchId();
     }
 
     /**
@@ -69,9 +87,10 @@ final class BookingCatalog
      * @param list<int> $keepProductIds
      * @return list<array<string,mixed>>
      */
-    public static function listServicesForOperator(int $operatorId, int $dayStart, array $keepProductIds = [], int $limit = 500): array
+    public static function listServicesForOperator(int $operatorId, int $dayStart, array $keepProductIds = [], int $limit = 500, ?int $branchId = null): array
     {
-        $all = self::listServices($limit);
+        $all = self::listServices($limit, $branchId);
+        $effBranch = self::effectiveBranchId($branchId);
         $keep = [];
         foreach ($keepProductIds as $kid) {
             $kid = (int)$kid;
@@ -117,7 +136,9 @@ final class BookingCatalog
             if ($full === null) {
                 continue;
             }
-            $price = (float)($full['price3'] ?? 0);
+            $price = ($effBranch > 0 && class_exists('BranchCatalog', false))
+                ? BranchCatalog::effectivePrice($full, $effBranch, 'price3')
+                : (float)($full['price3'] ?? 0);
             if ($price <= 0) {
                 $price = (float)($full['price'] ?? 0);
             }

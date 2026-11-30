@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/VacationsConfig.php';
 require_once __DIR__ . '/lib/VacationsNotifyProvider.php';
 require_once __DIR__ . '/lib/VacationsGroupNotify.php';
 require_once __DIR__ . '/lib/VacationsBiContrib.php';
+require_once __DIR__ . '/lib/VacationsWizard.php';
 
 VacationsNotifyProvider::register();
 
@@ -58,8 +59,16 @@ EventBus::on('assistant.write.preview', static function ($payload) {
     return $payload;
 });
 
+Assets::register('vacations', [
+    'css' => ['vacations.css'],
+    'js' => ['vacations.js'],
+]);
+
 $pages = [
     '/vacations' => ['permission' => 'vacations.view', 'methods' => ['GET', 'POST'], 'file' => 'list.php'],
+    '/vacations/book' => ['permission' => 'vacations.view', 'methods' => ['GET', 'POST'], 'file' => 'book.php'],
+    '/vacations/{id}/withdraw' => ['permission' => 'vacations.view', 'methods' => ['POST'], 'file' => 'withdraw.php'],
+    '/vacations/{id}/sign' => ['permission' => 'vacations.view', 'methods' => ['POST'], 'file' => 'sign.php'],
     '/vacations/new' => ['permission' => 'vacations.edit', 'methods' => ['GET', 'POST'], 'file' => 'edit.php'],
     '/vacations/{id}/edit' => ['permission' => 'vacations.edit', 'methods' => ['GET', 'POST'], 'file' => 'edit.php'],
     '/vacations/settings' => [
@@ -102,6 +111,72 @@ BulkActions::register('vacations', 'sign', [
         return ['done' => VacationsRepository::signByIds($ids), 'skipped' => []];
     },
 ]);
+
+// Calendar day footer: who is on paid leave that day (oper "О: …").
+EventBus::on('calendar.day.stats', static function ($payload) {
+    if (!is_array($payload) || !Auth::check() || !Database::tableExists('base_vacations')) {
+        return $payload;
+    }
+    $days = is_array($payload['days'] ?? null) ? $payload['days'] : [];
+    if ($days === []) {
+        return $payload;
+    }
+    $ctx = is_array($payload['context'] ?? null) ? $payload['context'] : [];
+    $myOnly = !empty($ctx['my_only']);
+    $manager = VacationsRepository::canSeeOthers();
+    $minTs = 0;
+    $maxTs = 0;
+    foreach ($days as $day) {
+        if (!is_array($day) || (int)($day['ts_start'] ?? 0) < 1) {
+            continue;
+        }
+        $minTs = $minTs === 0 ? (int)$day['ts_start'] : min($minTs, (int)$day['ts_start']);
+        $maxTs = max($maxTs, (int)($day['ts_end'] ?? $day['ts_start'] + 86400));
+    }
+    if ($minTs < 1) {
+        return $payload;
+    }
+    $rows = VacationsRepository::onLeaveBetween($minTs, $maxTs, $myOnly ? Auth::userId() : null, $manager);
+    if ($rows === []) {
+        return $payload;
+    }
+    foreach ($days as $date => $day) {
+        if (!is_array($day)) {
+            continue;
+        }
+        $from = (int)($day['ts_start'] ?? 0);
+        $to = (int)($day['ts_end'] ?? 0);
+        if ($from < 1 || $to <= $from) {
+            continue;
+        }
+        $staffFilter = isset($day['staff_filter']) ? (int)$day['staff_filter'] : 0;
+        $ids = [];
+        foreach ($rows as $r) {
+            if ($r['dt_start'] < $to && $r['dt_end'] >= $from
+                && ($staffFilter < 1 || $r['user_id'] === $staffFilter)
+                && !in_array($r['user_id'], $ids, true)
+            ) {
+                $ids[] = $r['user_id'];
+            }
+        }
+        if ($ids === []) {
+            continue;
+        }
+        $sections = is_array($day['sections'] ?? null) ? $day['sections'] : [];
+        $sections[] = [
+            'id' => 'vacations.on_leave',
+            'module' => 'vacations',
+            'order' => 45,
+            'html' => View::capture('_day_stats_leave', [
+                'names' => UsersRepository::acronymsList($ids),
+            ], 'vacations'),
+            'data' => ['user_ids' => $ids],
+        ];
+        $day['sections'] = $sections;
+        $payload['days'][$date] = $day;
+    }
+    return $payload;
+});
 
 EventBus::on('core.notices.collect', static function ($notices) {
     if (!is_array($notices)) {

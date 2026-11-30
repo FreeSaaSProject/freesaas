@@ -2,7 +2,7 @@
     "id": "funds",
     "name": "funds.module.name",
     "description": "funds.module.description",
-    "version": "1.3.2",
+    "version": "1.4.2",
     "type": "product",
     "catalog": {
         "categories": [
@@ -51,6 +51,7 @@
             "/funds/type-map",
             "/funds/statement",
             "/funds/transfer",
+            "/funds/settings",
             "/fund-movements",
             "/fund-movements/new",
             "/fund-movements/{id}/edit",
@@ -60,6 +61,7 @@
             "/agent/funds/rules",
             "/agent/funds/rules/delete",
             "/agent/funds/rules/toggle",
+            "/agent/funds/settings",
             "/agent/funds/statement",
             "/agent/funds/status",
             "/agent/funds/transfer",
@@ -218,7 +220,7 @@
                 "method": "POST",
                 "path": "/funds/{id}/edit",
                 "permission": "funds.delete",
-                "description": "Delete a fund: POST action=delete on the edit route (blocked while movements/children exist)"
+                "description": "Delete a fund: POST action=delete on the edit route; 409 with the reason when a funds.delete.check subscriber refuses (agent delete must be allowed for the key)"
             },
             {
                 "id": "funds.statement",
@@ -358,6 +360,30 @@
                 }
             },
             {
+                "id": "funds.settings.get",
+                "method": "GET",
+                "path": "/funds/settings",
+                "permission": "funds.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Funds settings from cfg/modules/funds.ini: overdraft_mode=allow|warn|block (default allow; warn shows the fund balance and shortfall on the DPS form, block rejects an expense DPS that overdraws its fund unless a funds.overdraft subscriber handles it). Token twin: GET /agent/funds/settings"
+            },
+            {
+                "id": "funds.settings.save",
+                "method": "POST",
+                "path": "/funds/settings",
+                "permission": "funds.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Save funds settings; only keys present in the body change. Body: overdraft_mode=allow|warn|block. Token twin: POST /agent/funds/settings",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "overdraft_mode": {"type": "string", "enum": ["allow", "warn", "block"]}
+                    }
+                }
+            },
+            {
                 "id": "funds.token.status",
                 "method": "GET",
                 "path": "/agent/funds/status",
@@ -370,6 +396,22 @@
                 "path": "/agent/funds/tree",
                 "permission": "public",
                 "description": "Agent-token: fund tree with balances, negative flag, rules per leaf; query fund_type"
+            },
+            {
+                "id": "funds.token.settings.get",
+                "method": "GET",
+                "path": "/agent/funds/settings",
+                "permission": "public",
+                "description": "Agent-token: funds settings (overdraft_mode)"
+            },
+            {
+                "id": "funds.token.settings.save",
+                "method": "POST",
+                "path": "/agent/funds/settings",
+                "permission": "public",
+                "description": "Agent-token: save funds settings (overdraft_mode=allow|warn|block)",
+                "side_effect": "write",
+                "assistant": false
             },
             {
                 "id": "funds.token.rules",
@@ -510,6 +552,16 @@
             "icon": "⚙️",
             "title": "funds.menu.rules",
             "kind": "crud"
+        },
+        {
+            "group": "core.menu.group.finance",
+            "kind": "settings",
+            "num": 52,
+            "path": "/funds/settings",
+            "icon": "🛠️",
+            "title": "funds.menu.settings",
+            "permission": "funds.edit",
+            "capability": "SUPERADMIN_ACCESS"
         }
     ],
     "configSchema": [],
@@ -525,18 +577,23 @@
             "ledger.types.meta",
             "ledger.moves.form.fields",
             "ledger.moves.validate",
+            "ledger.moves.preview",
             "ledger.moves.edit.sections",
             "ledger.moves.badges",
             "ledger.moves.saved",
             "ledger.moves.deleted",
-            "core.notices.collect"
+            "core.notices.collect",
+            "core.bulk.check_item"
         ],
         "publish": [
             "funds.movement.recorded",
             "funds.accrual.applied",
             "funds.cron.accrue.skip_rules",
             "funds.view.sections",
-            "funds.rows.flags"
+            "funds.rows.flags",
+            "funds.overdraft",
+            "funds.delete.check",
+            "funds.deleted"
         ]
     },
     "setup": {

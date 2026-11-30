@@ -91,4 +91,7 @@ return [
     'rates.plans.err.period' => 'Месяц в формате YYYY-MM',
     'rates.plans.err.not_found' => 'План не найден',
     'rates.plans.confirm_delete' => 'Удалить этот план?',
+    'rates.plans.from_budget' => 'рассчитывается из плана дохода',
+    'rates.plans.budget_link' => 'План дохода',
+    'rates.plans.source.budget' => 'из плана дохода',
 ];

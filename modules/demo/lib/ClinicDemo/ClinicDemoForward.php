@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/ClinicDemoPlan.php';
 require_once __DIR__ . '/ClinicDemoManifest.php';
 require_once __DIR__ . '/ClinicDemoRng.php';
+require_once __DIR__ . '/ClinicDemoMoney.php';
 
 /**
  * Forward stage: planned visits for 09–18.11 and website-style requests with
@@ -49,6 +50,7 @@ final class ClinicDemoForward
         $anchor = ClinicDemoPlan::anchorTs();
         $created = 0;
         $completed = 0;
+        $completedIds = [];
         $plannedByStaff = [];
         for ($day = $from; $day <= $to; $day = (int)strtotime('+1 day', $day)) {
             $dow = (int)date('N', $day);
@@ -109,6 +111,7 @@ final class ClinicDemoForward
                             }
                             $this->m->add('events', $eventId);
                             $this->m->add('procedures_event', $eventId);
+                            $completedIds[] = $eventId;
                             $completed++;
                         } else {
                             $this->m->add('events_forward', $eventId);
@@ -123,8 +126,18 @@ final class ClinicDemoForward
             }
         }
 
+        $revenueToday = 0.0;
+        if ($completedIds !== []) {
+            $revenueToday = (float)$pdo->query(
+                'SELECT COALESCE(SUM(SUMM), 0) FROM base_procedures WHERE ENABLED = 1 AND ID_EVENT_PARENT IN ('
+                . implode(',', array_map('intval', $completedIds)) . ')'
+            )->fetchColumn();
+            (new ClinicDemoMoney($this->m))->postDayRevenue($anchor - 60, $revenueToday);
+        }
+
         $orders = $this->seedOrders($byId, $staff, $products);
-        return ['events' => $created, 'completed_today' => $completed, 'orders' => $orders, 'by_staff' => $plannedByStaff];
+        return ['events' => $created, 'completed_today' => $completed, 'revenue_today' => $revenueToday,
+            'orders' => $orders, 'by_staff' => $plannedByStaff];
     }
 
     /**

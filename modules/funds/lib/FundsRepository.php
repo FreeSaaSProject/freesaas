@@ -276,20 +276,71 @@ final class FundsRepository
         self::$rowsCache = null;
     }
 
-    /** @param list<int> $ids @return int */
-    public static function deleteByIds(array $ids): int
+    /**
+     * Generic extension point `funds.delete.check`: payload {ids[], error}; a subscriber that depends on these
+     * funds sets `error` (translated text) to refuse the deletion. Edit screen and bulk delete reach it through
+     * `core.bulk.check_item` (list `funds`, action `delete`).
+     *
+     * @param list<int> $ids
+     */
+    public static function deleteBlockReason(array $ids): string
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static function (int $id): bool {
-            return $id > 0;
-        })));
+        $ids = self::normalizeIds($ids);
+        if ($ids === []) {
+            return '';
+        }
+        $payload = EventBus::emit('funds.delete.check', ['ids' => $ids, 'error' => '']);
+        return is_array($payload) ? trim((string)($payload['error'] ?? '')) : '';
+    }
+
+    /**
+     * Deletes funds after `funds.delete.check`, then emits `funds.deleted` {ids[], funds[] (rows as find()), context}
+     * so subscribers drop their own data about those funds.
+     *
+     * @param list<int> $ids
+     * @throws RuntimeException when a `funds.delete.check` subscriber refuses
+     */
+    public static function deleteByIds(array $ids, string $context = 'code'): int
+    {
+        $ids = self::normalizeIds($ids);
         if ($ids === []) {
             return 0;
+        }
+        $reason = self::deleteBlockReason($ids);
+        if ($reason !== '') {
+            throw new RuntimeException($reason);
+        }
+        $rows = [];
+        foreach ($ids as $id) {
+            $row = self::find($id);
+            if ($row !== null) {
+                $rows[] = $row;
+            }
         }
         $ph = implode(',', array_fill(0, count($ids), '?'));
         $st = Database::pdo()->prepare("DELETE FROM base_funds WHERE ID IN ($ph)");
         $st->execute($ids);
         self::$rowsCache = null;
-        return $st->rowCount();
+        $n = $st->rowCount();
+        if ($rows !== []) {
+            EventBus::emit('funds.deleted', [
+                'ids' => array_map(static fn(array $r): int => (int)$r['id'], $rows),
+                'funds' => $rows,
+                'context' => $context,
+            ]);
+        }
+        return $n;
+    }
+
+    /**
+     * @param list<mixed> $ids
+     * @return list<int>
+     */
+    private static function normalizeIds(array $ids): array
+    {
+        return array_values(array_unique(array_filter(array_map('intval', $ids), static function (int $id): bool {
+            return $id > 0;
+        })));
     }
 
     public static function typeLabel(int $type): string

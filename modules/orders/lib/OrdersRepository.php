@@ -117,6 +117,7 @@ final class OrdersRepository
             ? ', u.name AS staff_name, u.login AS staff_login'
             : ', NULL AS staff_name, NULL AS staff_login';
 
+        $branchSelect = self::hasBranchCol() ? ', o.ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $sql = "SELECT o.ID AS id, o.UID AS uid, o.DT_CREATE AS dt_create,
                        o.DT_UPDATE_BY_USER AS dt_update, o.DT_SAVE AS dt_save,
                        o.DT_EVENT_NEW AS dt_event, o.ID_USER AS id_user,
@@ -126,7 +127,7 @@ final class OrdersRepository
                        o.SUMM AS summ, o.SUMM_REAL AS summ_real,
                        o.ID_PROMOCODE AS id_promocode, o.TEXT_PROMOCODE AS text_promocode,
                        o.FREE_TICKET AS free_ticket, o.COMMENT AS comment
-                       $clientSelect $staffSelect
+                       $branchSelect $clientSelect $staffSelect
                 FROM base_orders o
                 $joinClient
                 $joinStaff
@@ -175,6 +176,7 @@ final class OrdersRepository
                     o.SUMM AS summ, o.SUMM_REAL AS summ_real,
                     o.ID_PROMOCODE AS id_promocode, o.TEXT_PROMOCODE AS text_promocode,
                     o.FREE_TICKET AS free_ticket
+                    " . (self::hasBranchCol() ? ', o.ID_BRANCH AS id_branch' : ', 0 AS id_branch') . "
                     " . (Database::columnExists('base_orders', 'SOURCE') ? ', o.SOURCE AS source' : ', NULL AS source') . "
                     $clientSelect $staffSelect
              FROM base_orders o
@@ -376,12 +378,24 @@ final class OrdersRepository
             $comment = trim($comment . ' ' . implode('; ', $audit));
         }
 
+        $branchSql = '';
+        $branchParam = null;
+        if (self::hasBranchCol() && array_key_exists('id_branch', $data)) {
+            $b = max(0, (int)$data['id_branch']);
+            if ($b > 0 && class_exists('BranchContext', false) && BranchContext::isActive()) {
+                BranchContext::assertBranchAccess($b);
+            }
+            $branchSql = ', ID_BRANCH = ?';
+            $branchParam = $b;
+        }
+
         $merged = array_merge($data, [
             'status' => $status,
             'id_cosmetolog' => $newCosm,
             'dt_event' => $dtEvent,
             'summ' => $summ,
             'summ_real' => $summReal,
+            'id_branch' => $branchParam !== null ? $branchParam : (int)($prev['id_branch'] ?? 0),
         ]);
         if (class_exists(BookingValidate::class, false)) {
             BookingValidate::assertOrderUpdate($id, $prev, $merged, $cartLines);
@@ -393,7 +407,7 @@ final class OrdersRepository
                 COMMENT = ?, FREE_TICKET = ?, DT_EVENT_NEW = ?,
                 SUMM = ?, SUMM_REAL = ?,
                 ID_PROMOCODE = ?, TEXT_PROMOCODE = ?
-                ' . $cartSql . '
+                ' . $cartSql . $branchSql . '
              WHERE ID = ?'
         );
         $params = [
@@ -412,6 +426,9 @@ final class OrdersRepository
         ];
         foreach ($cartParams as $cp) {
             $params[] = $cp;
+        }
+        if ($branchParam !== null) {
+            $params[] = $branchParam;
         }
         $params[] = $id;
         $st->execute($params);
@@ -780,6 +797,16 @@ final class OrdersRepository
             $placeholders .= ', ?';
             $vals[] = $source !== '' ? mb_substr($source, 0, 32) : null;
         }
+        if (self::hasBranchCol()) {
+            $idBranch = self::resolveCreateBranchId(
+                isset($data['id_branch']) ? (int)$data['id_branch'] : null,
+                max(0, (int)($data['id_cosmetolog'] ?? 0)),
+                max(0, (int)($data['dt_event'] ?? $now))
+            );
+            $cols .= ', ID_BRANCH';
+            $placeholders .= ', ?';
+            $vals[] = $idBranch;
+        }
         $st = Database::pdo()->prepare(
             'INSERT INTO base_orders (' . $cols . ') VALUES (' . $placeholders . ')'
         );
@@ -984,12 +1011,13 @@ final class OrdersRepository
             $where .= ' AND ID_COSMETOLOG = ?';
             $params[] = $staffId;
         }
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
             "SELECT ID AS id, UID AS uid, DT_EVENT_NEW AS dt_event, ID_USER AS id_user,
                     ID_COSMETOLOG AS id_cosmetolog, ID_EVENT_USE AS id_event_use,
                     PHONE AS phone, STATUS AS status, CART AS cart,
                     SUMM_REAL AS summ_real, FREE_TICKET AS free_ticket,
-                    ID_PROMOCODE AS id_promocode, TEXT_PROMOCODE AS text_promocode
+                    ID_PROMOCODE AS id_promocode, TEXT_PROMOCODE AS text_promocode$branchCol
              FROM base_orders
              WHERE $where
              ORDER BY ID ASC"
@@ -1028,10 +1056,19 @@ final class OrdersRepository
         $out = [];
         $endToday = DemoMode::dayEnd();
         $in = self::newStatusInSql();
+        $branchWhere = '';
+        $branchParams = [];
+        if (self::hasBranchCol() && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $bf = BranchContext::sqlFilter('ID_BRANCH', null, false);
+            if ($bf['sql'] !== '') {
+                $branchWhere = ' AND ' . $bf['sql'];
+                $branchParams = $bf['params'];
+            }
+        }
 
         $today = self::countRaw(
-            "STATUS IN ($in) AND DT_EVENT_NEW < ?",
-            [$endToday]
+            "STATUS IN ($in) AND DT_EVENT_NEW < ?" . $branchWhere,
+            array_merge([$endToday], $branchParams)
         );
         if ($today > 0) {
             $out[] = [
@@ -1042,7 +1079,7 @@ final class OrdersRepository
             ];
         }
 
-        $allNew = self::countRaw("STATUS IN ($in)", []);
+        $allNew = self::countRaw("STATUS IN ($in)" . $branchWhere, $branchParams);
         if ($allNew > 0) {
             $out[] = [
                 'short' => t('orders.notice.future_short', ['n' => $allNew]),
@@ -1126,6 +1163,18 @@ final class OrdersRepository
         if ($ft === '0' || $ft === '1') {
             $parts[] = 'o.FREE_TICKET = ?';
             $params[] = (int)$ft;
+        }
+        if (self::hasBranchCol() && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $reqBranch = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+                ? (int)$opts['branch_id']
+                : null;
+            $bf = BranchContext::sqlFilter('o.ID_BRANCH', $reqBranch, false);
+            if ($bf['sql'] !== '') {
+                $parts[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
         }
 
         return [implode(' AND ', $parts), $params];
@@ -1433,6 +1482,53 @@ final class OrdersRepository
         return ['done' => $done, 'skipped' => $skipped];
     }
 
+    private static function hasBranchCol(): bool
+    {
+        return class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_orders');
+    }
+
+    private static function resolveCreateBranchId(?int $requested, int $operatorId, int $dtEvent): int
+    {
+        if (!self::hasBranchCol()) {
+            return 0;
+        }
+        if ($requested !== null && $requested > 0) {
+            if (!AppRuntime::isStorefront() && class_exists('BranchContext', false) && BranchContext::isActive()) {
+                BranchContext::assertBranchAccess($requested);
+            }
+            return $requested;
+        }
+        if (AppRuntime::isStorefront() && class_exists('BranchContext', false)) {
+            $sb = BranchContext::storefrontBranchId();
+            if ($sb > 0) {
+                return $sb;
+            }
+        }
+        if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $cur = BranchContext::currentBranchId();
+            if ($cur > 0) {
+                return $cur;
+            }
+            if ($operatorId > 0 && $dtEvent > 0 && class_exists('WorkweeksRepository', false)) {
+                $dayStart = (int)strtotime(date('Y-m-d 00:00:00', $dtEvent));
+                $shift = WorkweeksRepository::findByDayOperator($dayStart, $operatorId);
+                $shBranch = (int)($shift['id_branch'] ?? 0);
+                if ($shBranch > 0) {
+                    return $shBranch;
+                }
+            }
+            if ($operatorId > 0 && class_exists('StaffBranchesRepository', false)) {
+                $opBranches = StaffBranchesRepository::branchIdsForUser($operatorId);
+                if (count($opBranches) === 1) {
+                    return (int)$opBranches[0];
+                }
+            }
+            $def = BranchContext::defaultForWrite(false);
+            return AppRuntime::isStorefront() ? $def : BranchContext::requireWriteBranch($def);
+        }
+        return 0;
+    }
+
     private static function newStatusInSql(): string
     {
         return "'" . implode("','", self::NEW_STATUSES) . "'";
@@ -1443,7 +1539,7 @@ final class OrdersRepository
     {
         foreach ([
             'id', 'id_user', 'id_cosmetolog', 'id_event_use', 'id_sert',
-            'id_promocode', 'dt_create', 'dt_update', 'dt_save', 'dt_event',
+            'id_promocode', 'id_branch', 'dt_create', 'dt_update', 'dt_save', 'dt_event',
             'free_ticket', 'client_row_id',
         ] as $k) {
             if (array_key_exists($k, $row)) {

@@ -179,6 +179,7 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `units` | Units of measure (`base_units`) |
 | `suppliers` | Suppliers (`base_suppliers`) |
 | `cabinets` | Rooms (`base_cabinets`); used by stocks `ID_CABINET` and staff `skin` |
+| `branches` | Multi-branch network locations (`base_branches`, `base_staff_branches`, `base_branch_products`): `ID_BRANCH = 0` shared/network vs `>0` branch across shifts, calendar, booking, sites, stocks, ledger, BI; rail switcher + `BRANCHES_ALL`; beta — [`docs/agents/branches.md`](docs/agents/branches.md) |
 | `tables` | Massage tables (`base_tables`); optional — without it `ID_TABLE` defaults to `1` |
 | `resources` | Shared bookable capacity (`base_resources*`); bind on catalog products; booking/calendar/procedures respect qty; alpha — [`docs/agents/resources.md`](docs/agents/resources.md) |
 | `workweeks` | Day shifts (`base_workweeks`); menu under Team; embedded in calendar day |
@@ -224,13 +225,14 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `payments` | Staff settlements (`base_payments`); contracts pay CTA; auto-DPS when `ledger` on |
 | `bonuses` | Client loyalty ledger (`base_bonus_moves`) + event settle (allocate/apply); EventBus on calendar event edit |
 | `certificates` | Gift certificates and abonements with a money ledger (`base_certificates`, `base_certificate_ledger`); calendar apply + storefront redeem; requires `clients` + `catalog` + `procedures` — [`docs/agents/certificates.md`](docs/agents/certificates.md) |
-| `vacations` | Leave register (`base_vacations`) + sign workflow |
+| `vacations` | Leave register (`base_vacations`) + self-service date wizard `/vacations/book` + sign workflow; Payroll rail; calendar «О:» marker |
 | `ledger` | Accounts + move types + DPS (cash-flow moves) + transfers + reconciliations (`base_accounts*`) |
 | `backups` | Scheduled DB+files → FTP/FTPS (`base_backup_runs`); CDC hourly incr (`base_backup_changes`); encrypt optional; restore wizard; warm standby — [`docs/agents/backups.md`](docs/agents/backups.md) [`docs/agents/standby.md`](docs/agents/standby.md) |
 | `updates` | Self-update UI `/updates` + settings (`cfg/updates.ini`): core, private modules and themes; engine is `UpdateEngine` in `app/` — [`docs/agents/update.md`](docs/agents/update.md) |
 | `recons` | Day board of account reconciliations (`tables: []`, uses ledger `base_account_reconciliations`); `/recons/day` |
 | `remittances` | Agency/acquiring remittance agreements; parse DPS purpose; badges on `/ledger/moves`; expected via EventBus (likespa `spa_ops`); beta |
 | `funds` | Fund tree + CAPUSE/REFUND movements + accumulating funding: accrual rules, DPS-type auto expenses, transfers, statement, overdraft (`base_funds*`, `base_fund_*`); `/agent/funds/*`; requires `ledger` — [`docs/agents/funds.md`](docs/agents/funds.md) |
+| `budget` | Monthly budget: articles bound to ledger move types, plans as % / amount of target revenue per month and branch (`base_budget_*`), plan-vs-fact sheet, break-even, spend analytics + scenarios; income planning `/budget/income` (metric registry, specialist × service plan vs fact by month / weeks, autofill; `base_budget_income_*`; feeds `rates` plan sums via `budget.income.saved`); branch-aware (soft `branches`); hooks `budget.*` for overlay packs; `/agent/budget/*`; requires `ledger`; alpha — [`docs/agents/budget.md`](docs/agents/budget.md) |
 | `finance` | Balance/ODDS report (no inflation, no amort schedule); soft `funds` for FUND_MATRIX |
 | `liquid_assets` | Liquid assets report + T-Invest accounts/sync (broker snapshots); requires `ledger`; soft `funds` for REVAL; disableable |
 | `wellness` | Personal food / workout / weight / wellbeing diary (`base_fit_*`, `base_healths_*`); strictly per-author data, no `SUPERADMIN_ACCESS` bypass; soft `asr` + `bots` — [`docs/agents/wellness.md`](docs/agents/wellness.md) |

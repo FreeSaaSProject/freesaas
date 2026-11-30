@@ -147,7 +147,15 @@ final class FinanceBalanceRepository
             return $empty;
         }
 
-        $accounts = self::loadAccounts();
+        $branchId = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null && $opts['branch_id'] !== ''
+            ? (int)$opts['branch_id']
+            : null;
+        if ($branchId !== null && $branchId > 0 && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            BranchContext::assertBranchAccess($branchId);
+        }
+        $accounts = self::loadAccounts($branchId);
+        $filterByBranchAccounts = ($branchId !== null)
+            || (class_exists('BranchContext', false) && BranchContext::isActive() && !BranchContext::canViewAll());
         $typesIns = self::loadMoveTypes(1);
         $typesOuts = self::loadMoveTypes(-1);
         $hasFunds = ModuleManager::isEnabled('funds')
@@ -188,6 +196,9 @@ final class FinanceBalanceRepository
             }
             $typeId = (int)$row['ID_TYPE'];
             $accountId = (int)$row['ID_ACCOUNT'];
+            if ($filterByBranchAccounts && !isset($accounts[$accountId])) {
+                continue;
+            }
             $linked = (int)$row['ID_MOVEMENT_LINKED'];
             $fundMoveId = (int)$row['ID_FUND_MOVEMENT'];
             $direction = (int)$row['DIRECTION'];
@@ -752,12 +763,37 @@ final class FinanceBalanceRepository
     }
 
     /** @return array<int,array{id:int,name:string,id_type:int}> */
-    private static function loadAccounts(): array
+    private static function loadAccounts(?int $branchId = null): array
     {
+        $where = ['1=1'];
+        $params = [];
+        if (class_exists('BranchesSchema', false)
+            && BranchesSchema::hasBranchColumn('base_accounts')
+            && class_exists('BranchContext', false)
+            && BranchContext::isActive()
+        ) {
+            if ($branchId !== null) {
+                if ($branchId === 0) {
+                    $where[] = 'ID_BRANCH = 0';
+                } elseif ($branchId > 0) {
+                    BranchContext::assertBranchAccess($branchId);
+                    $where[] = 'ID_BRANCH = ?';
+                    $params[] = $branchId;
+                }
+            } elseif (!BranchContext::canViewAll()) {
+                $bf = BranchContext::sqlFilter('ID_BRANCH', null, false);
+                if ($bf['sql'] !== '') {
+                    $where[] = $bf['sql'];
+                    $params = $bf['params'];
+                }
+            }
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ID, NAME, ID_TYPE FROM base_accounts WHERE ' . implode(' AND ', $where) . ' ORDER BY NAME ASC'
+        );
+        $st->execute($params);
         $out = [];
-        foreach (Database::pdo()->query(
-            'SELECT ID, NAME, ID_TYPE FROM base_accounts ORDER BY NAME ASC'
-        )->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
             $out[(int)$r['ID']] = [
                 'id' => (int)$r['ID'],
                 'name' => (string)$r['NAME'],

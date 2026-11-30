@@ -11,7 +11,8 @@ require_once __DIR__ . '/ClinicDemoForward.php';
 require_once __DIR__ . '/ClinicDemoAudio.php';
 require_once __DIR__ . '/ClinicDemoFeed.php';
 require_once __DIR__ . '/ClinicDemoShowcase.php';
-require_once __DIR__ . '/ClinicDemoFpPack.php';
+require_once __DIR__ . '/ClinicDemoAcquisition.php';
+require_once __DIR__ . '/ClinicDemoBudget.php';
 
 /**
  * Orchestrator: DemoStand safety, stage dispatch, manifest lifecycle, cleanup.
@@ -24,7 +25,8 @@ final class ClinicDemo
     ];
 
     private const STAGES = [
-        'structure', 'clinical', 'money', 'forward', 'docs', 'audio', 'feed', 'showcase', 'fp_pack',
+        'structure', 'clinical', 'money', 'prehistory', 'forward', 'docs', 'audio', 'feed', 'showcase',
+        'acquisition', 'budget',
     ];
 
     private const STAGE_MODULES = [
@@ -33,8 +35,9 @@ final class ClinicDemo
         'docs' => ['docs'],
         'audio' => ['audio', 'audio_dicts'],
         'showcase' => ['docs'],
-        // Soft: stage runs anyway and skips missing modules inside ClinicDemoFpPack.
-        'fp_pack' => [],
+        'acquisition' => ['acquisition'],
+        // Soft: rates staff plans and the budget part each skip inside ClinicDemoBudget when off.
+        'budget' => [],
     ];
 
     private ClinicDemoManifest $manifest;
@@ -212,7 +215,7 @@ final class ClinicDemo
         if ($should('clinical')) {
             $clinical = new ClinicDemoClinical($this->manifest);
             $stats = $clinical->run([
-                'clients' => (int)($opts['clients'] ?? 760),
+                'clients' => (int)($opts['clients'] ?? ClinicDemoPlan::CLINICAL_POOL),
                 'days' => (int)($opts['days'] ?? 0),
                 'products' => $ctx['products'] ?? [],
                 'staff' => $ctx['staff'] ?? [],
@@ -228,6 +231,19 @@ final class ClinicDemo
             $money = new ClinicDemoMoney($this->manifest);
             $result['stages']['money'] = $money->run();
             $mark('money');
+            $this->manifest->save();
+        }
+
+        if ($should('prehistory')) {
+            $ledger = (new ClinicDemoMoney($this->manifest))->seedPreHistory();
+            $this->manifest->save();
+            $clinical = new ClinicDemoClinical($this->manifest);
+            $result['stages']['prehistory'] = [
+                'ledger' => $ledger,
+                'clinical' => $clinical->seedPreHistory(),
+                'certificates' => $clinical->seedCertificates(),
+            ];
+            $mark('prehistory');
             $this->manifest->save();
         }
 
@@ -266,10 +282,15 @@ final class ClinicDemo
             $this->manifest->save();
         }
 
-        if ($should('fp_pack')) {
-            $fp = new ClinicDemoFpPack($this->manifest);
-            $result['stages']['fp_pack'] = $fp->run();
-            $mark('fp_pack');
+        if ($should('acquisition')) {
+            $result['stages']['acquisition'] = (new ClinicDemoAcquisition($this->manifest))->run();
+            $mark('acquisition');
+            $this->manifest->save();
+        }
+
+        if ($should('budget')) {
+            $result['stages']['budget'] = (new ClinicDemoBudget($this->manifest))->run();
+            $mark('budget');
             $this->manifest->save();
         }
 
@@ -294,6 +315,7 @@ final class ClinicDemo
             'base_procedure_types', 'base_cabinets', 'base_workweeks', 'base_events', 'base_event_items',
             'base_procedures', 'base_orders', 'base_account_moves', 'base_payments', 'base_doc_instances',
             'base_records', 'base_records_instances', 'base_news', 'base_comments',
+            'base_calls', 'base_certificates', 'base_staff_plans', 'base_budget_plans', 'base_budget_income_plans',
         ] as $table) {
             if (!Database::tableExists($table)) {
                 continue;
@@ -408,28 +430,49 @@ final class ClinicDemo
                 $deleted[$table] = true;
             }
         }
+        $budgetPlans = $this->manifest->ids('budget_plans');
+        if ($budgetPlans !== [] && Database::tableExists('base_budget_plan_lines')) {
+            $del('DELETE FROM base_budget_plan_lines WHERE ID_PLAN IN (' . $in($budgetPlans) . ')');
+        }
+        $budgetMonths = array_values(array_filter((array)$this->manifest->get('budget.months', []), static function ($ym): bool {
+            return is_string($ym) && preg_match('/^\d{4}-\d{2}$/', $ym) === 1;
+        }));
+        if ($budgetMonths !== [] && Database::tableExists('base_budget_plan_revisions')) {
+            $del('DELETE FROM base_budget_plan_revisions WHERE ID_BRANCH = 0 AND PERIOD_YM IN ('
+                . implode(',', array_map([$pdo, 'quote'], $budgetMonths)) . ')');
+            $deleted['base_budget_plan_revisions'] = true;
+        }
+        $incomePlans = $this->manifest->ids('budget_income_plans');
+        if ($incomePlans !== [] && Database::tableExists('base_budget_income_plan_lines')) {
+            $del('DELETE FROM base_budget_income_plan_lines WHERE ID_PLAN IN (' . $in($incomePlans) . ')');
+        }
+        $certificates = $this->manifest->ids('certificates');
+        if ($certificates !== [] && Database::tableExists('base_certificate_ledger')) {
+            $del('DELETE FROM base_certificate_ledger WHERE ID_CERT IN (' . $in($certificates) . ')');
+        }
         foreach ([
+            'budget_income_plans' => 'base_budget_income_plans',
+            'budget_plans' => 'base_budget_plans',
+            'budget_articles' => 'base_budget_articles',
+            'certificates' => 'base_certificates',
             'calls' => 'base_calls',
             'promo_sources' => 'base_promo_sources',
             'staff_plans' => 'base_staff_plans',
-            // Optional private FP overlay — tables may be absent on stock demomed.
-            'fp_berd_weeks' => 'base_fp_berd_week_envelopes',
-            'fp_berd_scenarios' => 'base_fp_berd_scenarios',
-            'fp_berd_articles' => 'base_fp_berd_articles',
         ] as $bucket => $table) {
             $ids = $this->manifest->ids($bucket);
             if ($ids === [] || !Database::tableExists($table)) {
                 continue;
             }
-            if ($bucket === 'fp_berd_scenarios'
-                && Database::tableExists('base_fp_berd_scenario_lines')) {
-                $del('DELETE FROM base_fp_berd_scenario_lines WHERE ID_SCENARIO IN (' . $in($ids) . ')');
-            }
             $del('DELETE FROM ' . $table . ' WHERE ID IN (' . $in($ids) . ')');
             $deleted[$table] = true;
         }
         if (Database::tableExists('base_calls')) {
-            $del("DELETE FROM base_calls WHERE CHANNEL = 'clinic_demo'");
+            $del("DELETE FROM base_calls WHERE CHANNEL = " . $pdo->quote(ClinicDemoAcquisition::CHANNEL));
+        }
+        $seededUsers = $this->manifest->ids('users');
+        if ($seededUsers !== [] && Database::tableExists('base_staff_plans')) {
+            // budget.income.saved may have added plan rows for seeded staff outside the manifest.
+            $del('DELETE FROM base_staff_plans WHERE ID_OPERATOR IN (' . $in($seededUsers) . ')');
         }
 
         foreach (['base_records_instances', 'base_records_collections_datas'] as $t) {

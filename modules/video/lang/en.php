@@ -245,7 +245,7 @@ return [
     'video.rules.monitor_help' => 'Dense sampling per monitoring tick: frames every N seconds (0 = defaults: 48 frames every 6 s when oper absence rules exist, otherwise one frame per tick).',
     'video.rules.monitor_samples' => 'Frames per tick',
     'video.rules.monitor_interval' => 'Seconds between frames',
-    'video.rules.duty_help' => 'Roles whose on-shift staff (workweeks) is responsible for absence alerts — the person who can appeal. Empty = alerts are not attributed to anyone.',
+    'video.rules.duty_help' => 'Roles whose on-shift staff (workweeks) is responsible for absence alerts — the person who can appeal. Empty = alerts are not attributed to anyone. With several people on shift the role listed first wins, then the shorter shift; via the agent the priority is the order of ids in duty_status_ids.',
     'video.rules.msg.absent_oper' => 'No {class} at the post for {minutes} min (average guests: {guests}).',
     'video.rules.msg.present' => 'Control: {class} detected ({count}).',
     'video.rules.msg.absent' => 'Control: no {class} in frame for {ticks} tick(s).',

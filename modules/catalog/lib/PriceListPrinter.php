@@ -39,6 +39,13 @@ final class PriceListPrinter
     public static function optionsFromRequest(array $get): array
     {
         $hostId = max(0, (int)($get['host'] ?? 0));
+        $branchId = array_key_exists('branch', $get)
+            ? max(0, (int)$get['branch'])
+            : (
+                $hostId < 1 && !isset($get['roots']) && class_exists('BranchContext', false) && BranchContext::isActive()
+                    ? BranchContext::currentBranchId()
+                    : 0
+            );
         $title = trim((string)($get['title'] ?? ''));
         $rootsRaw = $get['roots'] ?? '';
         if (is_array($rootsRaw)) {
@@ -52,6 +59,21 @@ final class PriceListPrinter
             $roots = array_values(array_unique($roots));
         } else {
             $roots = self::parseIdList((string)$rootsRaw);
+        }
+
+        if ($branchId > 0 && class_exists('BranchesRepository', false)) {
+            $branchRow = BranchesRepository::find($branchId);
+            if ($branchRow !== null) {
+                if ($roots === [] && !empty($branchRow['catalog_root_ids']) && is_array($branchRow['catalog_root_ids'])) {
+                    $roots = array_values(array_unique(array_map('intval', $branchRow['catalog_root_ids'])));
+                }
+                if ($title === '' && trim((string)($branchRow['name'] ?? '')) !== '') {
+                    $title = trim((string)$branchRow['name']);
+                }
+                if (!array_key_exists('main', $get) && !empty($branchRow['price_field'])) {
+                    $get['main'] = (string)$branchRow['price_field'];
+                }
+            }
         }
 
         if ($hostId > 0 && ($roots === [] || $title === '')) {
@@ -107,6 +129,7 @@ final class PriceListPrinter
             'title' => $title !== '' ? mb_substr($title, 0, 200) : t('catalog.prices.default_title'),
             'roots' => $roots,
             'host_id' => $hostId,
+            'branch_id' => $branchId,
             'kind' => $kind,
             'main_col' => $main,
             'strike_col' => $strike,
@@ -135,14 +158,43 @@ final class PriceListPrinter
                 require_once $sitesLib;
             }
         }
-        if (!ModuleManager::isEnabled('sites') || !class_exists('SiteHostsRepository', false)) {
-            return [];
-        }
-        if (!method_exists('SiteHostsRepository', 'list')) {
-            return [];
+        $out = [];
+        if (class_exists('BranchContext', false) && BranchContext::isActive() && class_exists('BranchesRepository', false)) {
+            foreach (BranchesRepository::all(true) as $bRow) {
+                $bid = (int)($bRow['id'] ?? 0);
+                if ($bid < 1 || !BranchContext::canAccessBranch($bid, false)) {
+                    continue;
+                }
+                $bTitle = trim((string)($bRow['name'] ?? ('#' . $bid)));
+                $bRoots = is_array($bRow['catalog_root_ids'] ?? null)
+                    ? array_values(array_unique(array_map('intval', $bRow['catalog_root_ids'])))
+                    : [];
+                $bParams = [
+                    'branch' => $bid,
+                    'title' => $bTitle,
+                    'main' => (string)($bRow['price_field'] ?? 'price'),
+                ];
+                if ($bRoots !== []) {
+                    $bParams['roots'] = implode(',', $bRoots);
+                }
+                $out[] = [
+                    'id' => 0,
+                    'branch_id' => $bid,
+                    'label' => $bTitle,
+                    'title' => $bTitle,
+                    'roots' => $bRoots,
+                    'href' => '/catalog/prices/print?' . http_build_query($bParams),
+                ];
+            }
         }
 
-        $out = [];
+        if (!ModuleManager::isEnabled('sites') || !class_exists('SiteHostsRepository', false)) {
+            return $out;
+        }
+        if (!method_exists('SiteHostsRepository', 'list')) {
+            return $out;
+        }
+
         $items = SiteHostsRepository::list([
             'enabled' => '1',
             'order' => 'is_default DESC, num ASC, host ASC',
@@ -213,11 +265,12 @@ final class PriceListPrinter
         foreach ($opts['hidden'] ?? [] as $hid) {
             $hidden[(int)$hid] = true;
         }
-        $byCat = self::loadProductsByCategory($allowed, $typeFilter, $hidden);
+        $branchId = (int)($opts['branch_id'] ?? 0);
+        $mainCol = (string)($opts['main_col'] ?? 'price');
+        $byCat = self::loadProductsByCategory($allowed, $typeFilter, $hidden, $branchId, $mainCol);
 
         $numLeftMax = (int)($opts['num_left_max'] ?? 50);
         $numRightMin = (int)($opts['num_right_min'] ?? 51);
-        $mainCol = (string)($opts['main_col'] ?? 'price');
         $strikeCol = (string)($opts['strike_col'] ?? 'none');
         $showDiscount = !empty($opts['show_discount']);
 
@@ -269,6 +322,7 @@ final class PriceListPrinter
             'title' => (string)($merged['title'] ?? ''),
             'roots' => implode(',', array_map('intval', $merged['roots'] ?? [])),
             'host' => (int)($merged['host_id'] ?? 0),
+            'branch' => (int)($merged['branch_id'] ?? 0),
             'kind' => (int)($merged['kind'] ?? self::KIND_ALL),
             'main' => (string)($merged['main_col'] ?? 'price'),
             'strike' => (string)($merged['strike_col'] ?? 'none'),
@@ -289,9 +343,12 @@ final class PriceListPrinter
         if (is_array($hidden) && $hidden !== []) {
             $params['hidden'] = implode(',', array_map('intval', $hidden));
         }
-        // Drop empty host/roots noise
+        // Drop empty host/branch/roots noise
         if ((int)$params['host'] < 1) {
             unset($params['host']);
+        }
+        if ((int)$params['branch'] < 1) {
+            unset($params['branch']);
         }
         if ($params['roots'] === '') {
             unset($params['roots']);
@@ -409,8 +466,13 @@ final class PriceListPrinter
      * @param array<int,true> $hidden
      * @return array<int,list<array<string,mixed>>>
      */
-    private static function loadProductsByCategory(?array $allowed, ?array $typeFilter, array $hidden): array
-    {
+    private static function loadProductsByCategory(
+        ?array $allowed,
+        ?array $typeFilter,
+        array $hidden,
+        int $branchId = 0,
+        string $mainCol = 'price'
+    ): array {
         if (!Database::tableExists('base_products')) {
             return [];
         }
@@ -429,10 +491,14 @@ final class PriceListPrinter
             }
         }
 
+        $useBranchCatalog = $branchId > 0 && class_exists('BranchCatalog', false) && class_exists('BranchContext', false) && BranchContext::isActive();
         $byCat = [];
         foreach ($rows as $r) {
             $id = (int)$r['id'];
             if (isset($hidden[$id])) {
+                continue;
+            }
+            if ($useBranchCatalog && !BranchCatalog::isProductAllowed($r, $branchId)) {
                 continue;
             }
             $catId = (int)$r['category'];
@@ -447,7 +513,7 @@ final class PriceListPrinter
             }
             $namePrice = trim((string)($r['name_price'] ?? ''));
             $label = $namePrice !== '' ? $namePrice : (string)$r['name'];
-            $byCat[$catId][] = [
+            $item = [
                 'id' => $id,
                 'label' => $label,
                 'description' => (string)($r['description'] ?? ''),
@@ -457,6 +523,13 @@ final class PriceListPrinter
                 'price4' => (float)$r['price4'],
                 'price5' => (float)$r['price5'],
             ];
+            if ($useBranchCatalog && in_array($mainCol, self::PRICE_COLS, true)) {
+                $eff = BranchCatalog::effectivePrice($r, $branchId, $mainCol);
+                if ($eff > 0) {
+                    $item[$mainCol] = $eff;
+                }
+            }
+            $byCat[$catId][] = $item;
         }
         return $byCat;
     }

@@ -9,12 +9,24 @@ require_once __DIR__ . '/lib/FundTypeMapRepository.php';
 require_once __DIR__ . '/lib/FundAccrualRunner.php';
 require_once __DIR__ . '/lib/FundTransferService.php';
 require_once __DIR__ . '/lib/FundsStatement.php';
+require_once __DIR__ . '/lib/FundsOverdraft.php';
 require_once __DIR__ . '/lib/FundsLedgerHooks.php';
 require_once __DIR__ . '/lib/FundExpenseBackfill.php';
 require_once __DIR__ . '/lib/FundsAgentOps.php';
 
 Assets::register('funds', [
     'css' => ['funds.css'],
+]);
+
+// Module settings (cfg/modules/funds.ini): director-only, like other product settings screens.
+ModuleManager::registerRoute('/funds/settings', [
+    'module' => 'funds',
+    'methods' => ['GET', 'POST'],
+    'permission' => 'funds.edit',
+    'capability' => 'SUPERADMIN_ACCESS',
+    'handler' => static function (): void {
+        require base_path('modules/funds/pages/settings.php');
+    },
 ]);
 
 $pages = [
@@ -48,9 +60,25 @@ BulkActions::register('funds', 'delete', [
     'permission' => 'funds.delete',
     'confirm' => 'core.bulk.confirm_delete',
     'run' => static function (array $ids, array $params): array {
-        return ['done' => FundsRepository::deleteByIds($ids), 'skipped' => []];
+        try {
+            return ['done' => FundsRepository::deleteByIds($ids, 'ui'), 'skipped' => []];
+        } catch (RuntimeException $e) {
+            return ['done' => 0, 'skipped' => [], 'error' => $e->getMessage()];
+        }
     },
 ]);
+EventBus::on('core.bulk.check_item', static function ($payload) {
+    if (!is_array($payload) || !empty($payload['blocked'])
+        || ($payload['list_id'] ?? '') !== 'funds' || ($payload['action'] ?? '') !== 'delete') {
+        return $payload;
+    }
+    $reason = FundsRepository::deleteBlockReason([(int)($payload['id'] ?? 0)]);
+    if ($reason !== '') {
+        $payload['blocked'] = true;
+        $payload['reason'] = $reason;
+    }
+    return $payload;
+});
 BulkActions::register('fund_movements', 'delete', [
     'label' => 'core.bulk.delete',
     'permission' => 'funds.delete',

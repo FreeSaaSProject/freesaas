@@ -119,17 +119,44 @@ final class Acts2OutRepository
     /** @param array<string,mixed> $post */
     public static function dataFromPost(array $post): array
     {
+        $idEvent = max(0, (int)($post['id_event'] ?? 0));
+        $idProc = max(0, (int)($post['id_proc'] ?? 0));
         $idStock = (int)($post['id_stock'] ?? 0);
+        if ($idStock < 1 && class_exists('StocksRepository', false)) {
+            $idStock = (int)(StocksRepository::defaultForStaff(
+                null,
+                self::resolveBranchForRef($idProc, $idEvent)
+            ) ?? 0);
+        }
         if ($idStock < 1) {
             throw new InvalidArgumentException(t('stickers.err.stock_required'));
         }
         return [
             'id_stock' => $idStock,
             'descr' => mb_substr(trim((string)($post['descr'] ?? '')), 0, 2000),
-            'id_event' => max(0, (int)($post['id_event'] ?? 0)),
-            'id_proc' => max(0, (int)($post['id_proc'] ?? 0)),
+            'id_event' => $idEvent,
+            'id_proc' => $idProc,
             'id_good' => max(0, (int)($post['id_good'] ?? 0)),
         ];
+    }
+
+    public static function resolveBranchForRef(int $idProc = 0, int $idEvent = 0): int
+    {
+        if ($idProc > 0 && class_exists('ProceduresRepository', false)) {
+            $p = ProceduresRepository::find($idProc);
+            if ($p && (int)($p['id_branch'] ?? 0) > 0) {
+                return (int)$p['id_branch'];
+            }
+        }
+        if ($idEvent > 0 && class_exists('EventsRepository', false)) {
+            $ev = EventsRepository::find($idEvent);
+            if ($ev && (int)($ev['id_branch'] ?? 0) > 0) {
+                return (int)$ev['id_branch'];
+            }
+        }
+        return class_exists('BranchContext', false) && BranchContext::isActive()
+            ? BranchContext::currentBranchId()
+            : 0;
     }
 
     /** @param array<string,mixed> $data */

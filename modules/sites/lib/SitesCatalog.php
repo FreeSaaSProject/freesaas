@@ -4,6 +4,14 @@ declare(strict_types=1);
 /** Storefront catalog helpers (categories + product visibility per host root). */
 final class SitesCatalog
 {
+    private static function activeBranchId(): int
+    {
+        if (!class_exists('BranchContext', false) || !BranchContext::isActive()) {
+            return 0;
+        }
+        return BranchContext::storefrontBranchId();
+    }
+
     /** @return list<int>|null null = no folder restriction */
     public static function allowedCategoryIds(): ?array
     {
@@ -11,19 +19,30 @@ final class SitesCatalog
         if (class_exists(SitesHostContext::class)) {
             $roots = SitesHostContext::catalogRootIds();
         }
-        if ($roots === [] || !class_exists(CategoriesRepository::class)) {
-            return null;
-        }
-        $allowed = [];
-        foreach ($roots as $root) {
-            foreach (CategoriesRepository::descendantIds($root) as $cid) {
-                $cid = (int)$cid;
-                if ($cid > 0 && !in_array($cid, $allowed, true)) {
-                    $allowed[] = $cid;
+        $hostAllowed = null;
+        if ($roots !== [] && class_exists(CategoriesRepository::class)) {
+            $hostAllowed = [];
+            foreach ($roots as $root) {
+                foreach (CategoriesRepository::descendantIds($root) as $cid) {
+                    $cid = (int)$cid;
+                    if ($cid > 0 && !in_array($cid, $hostAllowed, true)) {
+                        $hostAllowed[] = $cid;
+                    }
                 }
             }
         }
-        return $allowed;
+        $branchId = self::activeBranchId();
+        $branchSet = ($branchId > 0 && class_exists('BranchCatalog', false))
+            ? BranchCatalog::allowedCategorySet($branchId)
+            : null;
+        if ($branchSet === null) {
+            return $hostAllowed;
+        }
+        $branchAllowed = array_map('intval', array_keys($branchSet));
+        if ($hostAllowed === null) {
+            return $branchAllowed;
+        }
+        return array_values(array_intersect($hostAllowed, $branchAllowed));
     }
 
     /**
@@ -74,7 +93,13 @@ final class SitesCatalog
         if ($cat > 0 && $allowed !== null && !in_array($cat, $allowed, true)) {
             return ['items' => [], 'total' => 0];
         }
-        return ProductsRepository::listForStorefront($opts);
+        $res = ProductsRepository::listForStorefront($opts);
+        $branchId = self::activeBranchId();
+        if ($branchId > 0 && class_exists('BranchCatalog', false)) {
+            $items = BranchCatalog::filterProducts($res['items'] ?? [], $branchId);
+            return ['items' => $items, 'total' => count($items)];
+        }
+        return $res;
     }
 
     public static function isProductVisible(?array $product): bool
@@ -82,7 +107,14 @@ final class SitesCatalog
         if (!class_exists(ProductsRepository::class)) {
             return false;
         }
-        return ProductsRepository::isStorefrontVisible($product, self::allowedCategoryIds());
+        if (!ProductsRepository::isStorefrontVisible($product, self::allowedCategoryIds())) {
+            return false;
+        }
+        $branchId = self::activeBranchId();
+        if ($branchId > 0 && is_array($product) && class_exists('BranchCatalog', false)) {
+            return BranchCatalog::isProductAllowed($product, $branchId);
+        }
+        return true;
     }
 
     public static function categoryAllowed(int $categoryId): bool
@@ -106,6 +138,17 @@ final class SitesCatalog
      */
     public static function onlinePrice(array $product): array
     {
+        $branchId = self::activeBranchId();
+        if ($branchId > 0 && class_exists('BranchCatalog', false)) {
+            $eff = BranchCatalog::effectivePrice($product, $branchId, 'price3');
+            if ($eff > 0) {
+                $orig = (float)($product['price2'] ?? $product['price'] ?? $eff);
+                if ($orig < $eff) {
+                    $orig = $eff;
+                }
+                return ['price' => $eff, 'original' => $orig];
+            }
+        }
         $price = (float)($product['price'] ?? 0);
         $original = (float)($product['price2'] ?? 0);
         $price3 = (float)($product['price3'] ?? 0);

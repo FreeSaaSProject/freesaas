@@ -49,6 +49,15 @@ final class BookingAvailability
             throw new InvalidArgumentException(t('booking.err.products'));
         }
 
+        $branchId = isset($opts['branch_id']) ? max(0, (int)$opts['branch_id']) : self::defaultBranchId();
+        if ($branchId > 0 && class_exists('BranchCatalog', false)) {
+            foreach ($productIds as $pid) {
+                if (!BranchCatalog::isProductAllowed($pid, $branchId)) {
+                    throw new InvalidArgumentException(t('branches.err.product_disabled'));
+                }
+            }
+        }
+
         $products = self::loadProducts($productIds);
         if ($products === []) {
             throw new InvalidArgumentException(t('booking.err.products'));
@@ -57,8 +66,8 @@ final class BookingAvailability
         $lead = $leadSec !== null ? max(0, min(7200, $leadSec)) : BookingSlots::defaultLeadSec();
 
         $dayEnd = (int)mktime(23, 59, 59, (int)date('n', $dayStart), (int)date('j', $dayStart), (int)date('Y', $dayStart));
-        [$workHourStart, $workMinuteStart] = self::workDayStart();
-        [$workHourEnd, $workMinuteEnd] = self::workDayEnd();
+        [$workHourStart, $workMinuteStart] = self::workDayStart($branchId);
+        [$workHourEnd, $workMinuteEnd] = self::workDayEnd($branchId);
         $rangeStart = (int)mktime(
             $workHourStart,
             $workMinuteStart,
@@ -91,7 +100,7 @@ final class BookingAvailability
 
         $used = BookingOccupancy::build($dayStart, $dayEnd + 1, $excludeOrderId, $excludeProcedureId);
         $shifts = class_exists(WorkweeksRepository::class, false)
-            ? WorkweeksRepository::listForDay($dayStart)
+            ? WorkweeksRepository::listForDay($dayStart, $branchId > 0 ? $branchId : null)
             : [];
 
         $shiftsOnDay = 0;
@@ -142,6 +151,7 @@ final class BookingAvailability
                     'exclude_order_id' => $excludeOrderId,
                     'exclude_procedure_id' => $excludeProcedureId,
                     'exclude_event_id' => isset($opts['exclude_event_id']) ? (int)$opts['exclude_event_id'] : null,
+                    'branch_id' => $branchId,
                 ]
             );
             $slots = array_values($check['timeSlots']);
@@ -285,14 +295,33 @@ final class BookingAvailability
         return $out;
     }
 
+    private static function defaultBranchId(): int
+    {
+        if (!class_exists('BranchContext', false)) {
+            return 0;
+        }
+        if (AppRuntime::isStorefront()) {
+            return BranchContext::storefrontBranchId();
+        }
+        if (BranchContext::isActive()) {
+            return BranchContext::currentBranchId();
+        }
+        return 0;
+    }
+
     /**
-     * Salon window from cfg/modules/calendar.ini [calendar] (calendar settings UI); read via
-     * Config so booking works even when the calendar module is disabled.
+     * Salon window from base_branches (if branch override set) or cfg/modules/calendar.ini [calendar].
      *
      * @return array{0:int,1:int} hour, minute
      */
-    public static function workDayStart(): array
+    public static function workDayStart(int $branchId = 0): array
     {
+        if ($branchId > 0 && class_exists('BranchesRepository', false)) {
+            $bh = BranchesRepository::workHours($branchId);
+            if ($bh !== null) {
+                return [(int)$bh['hour_start'], (int)$bh['minute_start']];
+            }
+        }
         return [
             max(0, min(23, (int)Config::get('calendar', 'hour_start', 10))),
             max(0, min(59, (int)Config::get('calendar', 'minute_start', 0))),
@@ -300,8 +329,14 @@ final class BookingAvailability
     }
 
     /** @return array{0:int,1:int} hour, minute */
-    public static function workDayEnd(): array
+    public static function workDayEnd(int $branchId = 0): array
     {
+        if ($branchId > 0 && class_exists('BranchesRepository', false)) {
+            $bh = BranchesRepository::workHours($branchId);
+            if ($bh !== null) {
+                return [(int)$bh['hour_end'], (int)$bh['minute_end']];
+            }
+        }
         return [
             max(0, min(23, (int)Config::get('calendar', 'hour_end', 22))),
             max(0, min(59, (int)Config::get('calendar', 'minute_end', 0))),

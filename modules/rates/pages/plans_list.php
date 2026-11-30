@@ -30,6 +30,8 @@ if (class_exists('UsersRepository', false)) {
     }
 }
 
+$budgetOn = ModuleManager::isEnabled('budget');
+
 if ($wantsJson) {
     AgentHttp::emit([
         'ok' => true,
@@ -52,6 +54,7 @@ View::render('plans_list', [
     'operatorId' => $operatorId,
     'periodYm' => $periodYm,
     'staff' => $staff,
+    'budgetOn' => $budgetOn,
     'canEdit' => Auth::can('rates.edit'),
     'sort' => $lq['sort'],
     'dir' => $lq['dir'],

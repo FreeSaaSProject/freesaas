@@ -1,0 +1,236 @@
+{
+    "id": "branches",
+    "name": "branches.module.name",
+    "description": "branches.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "both",
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "catalog": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "calendar": ">=1.0.0",
+        "booking": ">=1.0.0",
+        "orders": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "resources": ">=0.1.0",
+        "tables": ">=1.0.0",
+        "sites": ">=1.0.0",
+        "stocks": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "recons": ">=1.0.0",
+        "finance": ">=1.0.0",
+        "bi": ">=1.0.0",
+        "acquisition": ">=0.1.0"
+    },
+    "provides": [
+        "branches.list",
+        "branches.context",
+        "branches.catalog"
+    ],
+    "migrations": "migrations/",
+    "permissions": [
+        {
+            "id": "branches.view",
+            "label": "branches.perm.view"
+        },
+        {
+            "id": "branches.edit",
+            "label": "branches.perm.edit"
+        },
+        {
+            "id": "branches.delete",
+            "label": "branches.perm.delete"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/branches",
+            "/branches/new",
+            "/branches/{id}/edit",
+            "/branches/{id}/catalog",
+            "/branches/readiness",
+            "/branches/switch"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/branches.md",
+        "ops": [
+            {
+                "id": "branches.list",
+                "method": "GET",
+                "path": "/branches",
+                "permission": "branches.view",
+                "description": "List branches; filters: q, enabled"
+            },
+            {
+                "id": "branches.get",
+                "method": "GET",
+                "path": "/branches/{id}/edit",
+                "permission": "branches.edit",
+                "description": "One branch edit payload (hours, catalog_root_ids, price_field); new at /branches/new"
+            },
+            {
+                "id": "branches.create",
+                "method": "POST",
+                "path": "/branches/new",
+                "permission": "branches.edit",
+                "side_effect": "write",
+                "description": "Create branch: name, code, address, tel, hour_start, minute_start, hour_end, minute_end, catalog_root_ids[], price_field, enabled, num"
+            },
+            {
+                "id": "branches.update",
+                "method": "POST",
+                "path": "/branches/{id}/edit",
+                "permission": "branches.edit",
+                "side_effect": "write",
+                "description": "Update branch settings"
+            },
+            {
+                "id": "branches.delete",
+                "method": "POST",
+                "path": "/branches/{id}/edit",
+                "permission": "branches.delete",
+                "side_effect": "write",
+                "description": "Delete branch when unused; POST action=delete"
+            },
+            {
+                "id": "branches.catalog.get",
+                "method": "GET",
+                "path": "/branches/{id}/catalog",
+                "permission": "branches.edit",
+                "description": "Per-branch service availability and price overrides matrix"
+            },
+            {
+                "id": "branches.catalog.save",
+                "method": "POST",
+                "path": "/branches/{id}/catalog",
+                "permission": "branches.edit",
+                "side_effect": "write",
+                "description": "Save branch product overrides: action=save|reset"
+            },
+            {
+                "id": "branches.context.get",
+                "method": "GET",
+                "path": "/branches/switch",
+                "permission": "",
+                "description": "Current active branch context and allowed branches for the session"
+            },
+            {
+                "id": "branches.context.switch",
+                "method": "POST",
+                "path": "/branches/switch",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Switch active session branch_id (0 = all branches when allowed)"
+            },
+            {
+                "id": "branches.readiness",
+                "method": "GET",
+                "path": "/branches/readiness",
+                "permission": "branches.edit",
+                "description": "Readiness report: records with ID_BRANCH=0 per entity (required vs shared), operators without branch access"
+            },
+            {
+                "id": "branches.readiness.assign",
+                "method": "POST",
+                "path": "/branches/readiness",
+                "permission": "branches.edit",
+                "side_effect": "write",
+                "description": "LongJob (client must pump ticks): action=job_start with target_branch_id, scopes[], by_staff=1, dry_run=1 (preview counts, no writes) → job.id; then action=job_tick job_id=… until status done (result.steps/total); action=job_cancel job_id=…"
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "core.menu.group.dictionaries",
+            "num": 3,
+            "kind": "crud",
+            "path": "/branches",
+            "icon": "🏢",
+            "title": "branches.menu.list",
+            "permission": "branches.view"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_branches",
+        "base_staff_branches",
+        "base_branch_products"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "core.bulk.check_item",
+            "core.layout.gate",
+            "core.layout.rail",
+            "core.user_edit.sections",
+            "core.user_edit.save",
+            "core.user_edit.profile",
+            "catalog.product_edit.sections",
+            "catalog.product_edit.save",
+            "sites.host_edit.sections",
+            "sites.host_edit.save",
+            "sites.cart.booking",
+            "sites.cart.prepare",
+            "sites.checkout.before",
+            "booking.book.before",
+            "core.notices.collect",
+            "ledger.moves.list.toolbar",
+            "ledger.moves.validate",
+            "ledger.accounts.badges",
+            "ledger.moves.badges",
+            "bi.datasets",
+            "bi.recipes"
+        ],
+        "publish": []
+    },
+    "bulkActions": [
+        {
+            "list_id": "branches",
+            "action": "delete"
+        }
+    ],
+    "catalog": {
+        "categories": [
+            "dictionaries",
+            "booking",
+            "finance"
+        ],
+        "maturity": "beta",
+        "tags": [
+            "dictionary",
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "setup": {
+        "steps": [
+            {
+                "id": "branches",
+                "title": "branches.setup.step.branches",
+                "description": "branches.setup.step.branches_help",
+                "href": "/branches",
+                "ask_user": "branches.setup.ask.branches",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "branches.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": [
+                    "mark_done"
+                ]
+            }
+        ]
+    }
+}

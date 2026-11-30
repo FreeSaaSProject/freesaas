@@ -91,4 +91,7 @@ return [
     'rates.plans.err.period' => 'Month must be YYYY-MM',
     'rates.plans.err.not_found' => 'Plan not found',
     'rates.plans.confirm_delete' => 'Delete this plan?',
+    'rates.plans.from_budget' => 'calculated from the income plan',
+    'rates.plans.budget_link' => 'Income plan',
+    'rates.plans.source.budget' => 'from income plan',
 ];

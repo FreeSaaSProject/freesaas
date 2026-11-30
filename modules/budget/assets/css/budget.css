@@ -1,0 +1,398 @@
+/* Budget sheets (plan/fact), plan form and settings */
+.bud-history-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  max-width: 100%;
+}
+.bud-history-nav > form {
+  display: inline-flex;
+  margin: 0;
+}
+.bud-history-nav > a.btn-secondary {
+  padding: 0.4rem 0.9rem;
+  line-height: 1;
+}
+.bud-history-nav .is-active {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px #3a6ea5;
+}
+.bud-month-pick {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0.35rem;
+}
+.bud-month-pick input[type="month"] {
+  font-weight: 600;
+}
+.bud-branch-pick {
+  margin-left: 0.5rem;
+}
+.bud-sheet {
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+.bud-sheet .bud-sep {
+  border-left: 2px solid #8a8a8a;
+}
+.bud-sheet tr.bud-row-bold > td {
+  font-weight: 600;
+}
+.bud-sheet tr.bud-row-section > td {
+  background: #f0f0f0;
+  font-weight: 600;
+}
+.bud-sheet tr.bud-row-revenue > td,
+.bud-sheet tr.bud-row-derived > td {
+  background: #e8f2fb;
+}
+.bud-sheet tr.bud-row-net > td {
+  background: #fce8ef;
+}
+.bud-sheet tr.bud-row-total > td {
+  background: #f7f7f7;
+}
+.bud-sheet tr.bud-row-unallocated > td {
+  background: #fff6e5;
+}
+.bud-notice a {
+  margin-left: 0.5rem;
+}
+.bud-tbu {
+  margin: 0.5rem 0 1rem;
+  padding: 0.65rem 0.9rem;
+  background: #eef4fb;
+  border-left: 4px solid #3a6ea5;
+}
+.bud-tbu-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.85em;
+  color: #3a6ea5;
+  margin-right: 0.35rem;
+}
+.bud-tbu-value {
+  font-size: 1.35em;
+  margin-right: 0.5rem;
+}
+.bud-tbu-cmp {
+  margin-top: 0.35rem;
+}
+.bud-pct.bud-band-ok {
+  color: #1a7a3a;
+  font-weight: 600;
+}
+.bud-pct.bud-band-bad {
+  color: #b00020;
+  font-weight: 600;
+}
+
+/* Plan form: one value input per line, % or amount by the line mode */
+.bud-plan-lines .bud-pct-input,
+.bud-plan-lines .bud-amount-input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bud-plan-lines tr[data-mode="pct"] .bud-amount-input,
+.bud-plan-lines tr[data-mode="amount"] .bud-pct-input {
+  display: none;
+}
+
+/* Plan history: one table, fact stacked over plan.
+   The article name and the fact/plan column stay put while the periods scroll. */
+.data.bud-history-table {
+  --bud-name-w: 15rem;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.bud-history-table .bud-hname,
+.bud-history-table .bud-hname-pair {
+  position: sticky;
+  z-index: 2;
+  background: var(--bg1, #fff);
+}
+.bud-history-table .bud-hname {
+  left: 0;
+  width: var(--bud-name-w);
+  min-width: var(--bud-name-w);
+  max-width: var(--bud-name-w);
+  box-shadow: inset -1px 0 0 var(--line, #ddd);
+}
+.bud-history-table .bud-hname-pair {
+  left: var(--bud-name-w);
+  box-shadow: inset -1px 0 0 var(--line, #ddd);
+}
+.bud-history-table thead .bud-hname,
+.bud-history-table thead .bud-hname-pair {
+  z-index: 4;
+}
+.bud-history-table th.bud-hlabels,
+.bud-history-table td.bud-hlabels {
+  width: 1.6rem;
+  min-width: 1.6rem;
+  text-align: center;
+  font-weight: 600;
+}
+.bud-history-table .bud-hlabels span[title] {
+  cursor: help;
+}
+.bud-history-table .bud-hlabels span,
+.bud-history-table .bud-hcell span {
+  display: block;
+}
+.bud-history-table td.bud-hcell {
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.bud-history-table .bud-hplan {
+  font-size: 0.85em;
+}
+.bud-history-table .bud-hstate {
+  display: block;
+  font-size: 0.72em;
+  font-weight: 400;
+}
+.bud-history-table th .bud-hweeks {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.12rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+.bud-history-table tr.bud-row-meta > td {
+  border-top: 1px solid #ddd;
+  font-size: 0.9em;
+}
+.bud-history-table td.bud-hbtn .btn-secondary {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.1;
+}
+th.bud-hcur {
+  box-shadow: inset 0 -3px 0 #3a6ea5;
+}
+/* The column that adds up the period (month in the weeks view, year in the year view) */
+.bud-history-table th.bud-htotal,
+.bud-history-table td.bud-htotal {
+  background-image: linear-gradient(rgba(58, 110, 165, 0.14), rgba(58, 110, 165, 0.14));
+  border-left: 2px solid #3a6ea5;
+  border-right: 2px solid #3a6ea5;
+  font-weight: 600;
+}
+.bud-history-table th.bud-htotal {
+  box-shadow: inset 0 -3px 0 #3a6ea5;
+}
+
+/* Month / weeks matrix: money next to the share, deviation column on the fact line */
+.bud-history-table .bud-hcell span.bud-hmoney {
+  display: inline;
+  margin-left: 0.4rem;
+  font-size: 0.85em;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.bud-history-table td.bud-hdev {
+  font-weight: 600;
+}
+
+/* Settings: one card per article (two wrapped lines of labeled fields) */
+.bud-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+}
+.bud-art-section {
+  margin: 1rem 0 0.35rem;
+  font-size: 0.95rem;
+}
+.bud-art-card {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 0.5rem 0.7rem;
+  margin-bottom: 0.45rem;
+}
+.bud-art-card.bud-row-error {
+  background: #fdecee;
+}
+.bud-art-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem 0.9rem;
+}
+.bud-art-line + .bud-art-line {
+  margin-top: 0.4rem;
+}
+.bud-art-card .bud-f {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  color: #666;
+}
+.bud-art-card .bud-f-grow {
+  flex: 1 1 14rem;
+}
+.bud-art-card .bud-f-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+.bud-art-card select,
+.bud-art-card input:not([type="checkbox"]) {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.2rem 0.35rem;
+  font-size: 0.85rem;
+  color: initial;
+}
+.bud-art-card .bud-f-grow input {
+  width: 100%;
+}
+.bud-art-card .bud-sort-input {
+  width: 4.5rem;
+}
+
+/* Income planning: click-to-edit plan cells, specialist × service rows, autofill, bridge */
+.bud-income-table .num,
+.bud-income-weeks .num,
+.bud-income-bridge .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.bud-plan-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 5.5rem;
+}
+.bud-plan-display {
+  appearance: none;
+  background: #f3f7fb;
+  border: 1px dashed #3a6ea5;
+  border-radius: 3px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  padding: 0.1rem 0.25rem;
+  text-align: right;
+}
+.bud-plan-display:hover,
+.bud-plan-display:focus {
+  background: #e4eef8;
+  border-color: #2a5a8a;
+  border-style: solid;
+  outline: none;
+}
+/* same box as the editable button, so the numbers of a column share one right edge */
+.bud-plan-static {
+  display: inline-block;
+  min-width: 5.5rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bud-plan-input {
+  display: none;
+  width: 7.5rem;
+  max-width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding: 0.15rem 0.35rem;
+}
+.bud-plan-cell.is-editing .bud-plan-display {
+  display: none;
+}
+.bud-plan-cell.is-editing .bud-plan-input {
+  display: inline-block;
+}
+.bud-plan-cell.is-saving {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.bud-income-count {
+  display: inline-block;
+  margin-left: 0.5rem;
+  white-space: nowrap;
+}
+.bud-staff-meta {
+  font-size: 0.85em;
+  font-weight: normal;
+  white-space: nowrap;
+}
+.bud-sheet tr.bud-row-staff > td {
+  font-weight: 600;
+  background: #f5f7fa;
+}
+.bud-sheet td.bud-sg-name {
+  padding-left: 1.25rem;
+  font-weight: 400;
+}
+.bud-sheet tr.bud-row-agg > td {
+  color: #555;
+}
+.bud-income-weeks th.bud-hcur {
+  box-shadow: inset 0 -3px 0 #3a6ea5;
+}
+.bud-income-bridge {
+  margin: 1rem 0 1.5rem;
+}
+.bud-income-bridge table.data {
+  max-width: 28rem;
+}
+.bud-income-autofill {
+  margin: 1rem 0 1.25rem;
+  padding: 0.75rem 0.9rem;
+  background: #f7f9fc;
+  border-left: 3px solid #3a6ea5;
+}
+.bud-income-autofill-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+.bud-income-uplift {
+  width: 5rem;
+}
+.bud-income-reasons ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+.bud-income-note input {
+  width: 100%;
+  max-width: 40rem;
+}
+.bud-income-purge {
+  margin-top: 1.5rem;
+}
+.bud-income-link a {
+  margin-left: 0.5rem;
+}
+/* Income plan status of a planned month on the sheet */
+.bud-income-badge {
+  display: inline-block;
+  margin-top: 0.15rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bud-income-badge-ok {
+  color: #1a7a3a;
+  background: #e6f4ea;
+}
+.bud-income-badge-missing,
+.bud-income-badge-diff {
+  color: #8a5300;
+  background: #fff1d6;
+}

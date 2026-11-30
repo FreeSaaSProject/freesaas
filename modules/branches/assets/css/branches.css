@@ -1,0 +1,55 @@
+.rail-branch-switcher {
+  padding: 0.5rem 0.75rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.35rem;
+}
+.rail-branch-switcher form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+.rail-branch-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.rail-branch-select {
+  width: 100%;
+  font-size: 0.85rem;
+  padding: 0.32rem 0.45rem;
+  border-radius: 6px;
+}
+.branch-badge-shared {
+  opacity: 0.65;
+}
+
+.branch-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+  margin-left: 0.25rem;
+}
+.branch-matrix-table input[type="number"],
+.branch-matrix-table input[type="text"] {
+  max-width: 120px;
+}
+.branch-roots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.35rem 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.branch-badge-warn {
+  background: var(--warn-bg, #fff4d6);
+  border-color: var(--warn, #e0a800);
+}

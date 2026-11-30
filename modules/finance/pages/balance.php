@@ -25,7 +25,20 @@ if ($yoyYears > 8) {
     $yoyYears = 8;
 }
 
+$branchId = isset($_GET['branch_id']) && (string)$_GET['branch_id'] !== ''
+    ? (int)$_GET['branch_id']
+    : null;
+if ($branchId === null && class_exists('BranchContext', false) && BranchContext::isActive()) {
+    $curB = BranchContext::currentBranchId();
+    if ($curB > 0) {
+        $branchId = $curB;
+    }
+}
+
 $opts = [];
+if ($branchId !== null) {
+    $opts['branch_id'] = $branchId;
+}
 if ($yoy) {
     $opts['yoy'] = true;
     $opts['yoy_mode'] = $yoyMode;
@@ -51,6 +64,7 @@ if ($wantsJson) {
             'yoyAsOf' => $yoyAsOf,
             'yoyChartView' => $yoyChartView,
             'yoyYears' => $yoyYears,
+            'branch_id' => $branchId,
         ],
     ]);
     return;
@@ -62,6 +76,7 @@ View::render('balance', [
         ['label' => t('finance.menu.balance'), 'current' => true],
     ]),
     'main_flush' => true,
+    'branchId' => $branchId,
     'year' => (int)$report['year'],
     'years' => $report['years'],
     'yStart' => (int)$report['y_start'],

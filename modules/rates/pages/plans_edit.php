@@ -13,6 +13,7 @@ $row = $isNew ? [
     'bonus_tiers' => [],
     'bonus_tiers_raw' => "[]",
     'note' => '',
+    'source' => StaffPlansRepository::SOURCE_MANUAL,
 ] : StaffPlansRepository::find($id);
 
 if (!$isNew && $row === null) {
@@ -26,6 +27,7 @@ if (!$isNew && $row === null) {
 
 $message = '';
 $error = '';
+$budgetLocked = StaffPlansRepository::isBudgetLocked($isNew ? null : $row);
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string)($_POST['action'] ?? 'save');
@@ -50,14 +52,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $id = StaffPlansRepository::save($isNew ? null : $id, $post);
         $isNew = false;
         $row = StaffPlansRepository::find($id);
+        $budgetLocked = StaffPlansRepository::isBudgetLocked($row);
         $message = t('rates.plans.saved');
         if ($wantsJson) {
-            AgentHttp::emit(['ok' => true, 'id' => $id, 'item' => $row]);
+            AgentHttp::emit(['ok' => true, 'id' => $id, 'item' => $row, 'budget_locked' => $budgetLocked]);
             return;
         }
         redirect('/rates/plans/' . $id . '/edit');
     } catch (Throwable $e) {
         $error = $e->getMessage();
+        if ($budgetLocked) {
+            unset($post['plan_sum']);
+        }
         $row = array_merge(is_array($row) ? $row : [], $post);
         $row['bonus_tiers_raw'] = (string)($post['bonus_tiers'] ?? '');
         if ($wantsJson) {
@@ -75,7 +81,13 @@ if (class_exists('UsersRepository', false)) {
 }
 
 if ($wantsJson) {
-    AgentHttp::emit(['ok' => true, 'is_new' => $isNew, 'item' => $row, 'staff' => $staff]);
+    AgentHttp::emit([
+        'ok' => true,
+        'is_new' => $isNew,
+        'item' => $row,
+        'budget_locked' => $budgetLocked,
+        'staff' => $staff,
+    ]);
     return;
 }
 
@@ -89,6 +101,7 @@ View::render('plans_edit', [
     'isNew' => $isNew,
     'row' => is_array($row) ? $row : [],
     'staff' => $staff,
+    'budgetLocked' => $budgetLocked,
     'message' => $message,
     'error' => $error,
 ], 'layout', 'rates');

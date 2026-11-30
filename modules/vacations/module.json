@@ -2,7 +2,7 @@
     "id": "vacations",
     "name": "vacations.module.name",
     "description": "vacations.module.description",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -35,7 +35,10 @@
         "pages": [
             "/vacations",
             "/vacations/new",
+            "/vacations/book",
             "/vacations/{id}/edit",
+            "/vacations/{id}/sign",
+            "/vacations/{id}/withdraw",
             "/vacations/settings"
         ]
     },
@@ -47,21 +50,75 @@
                 "method": "GET",
                 "path": "/vacations",
                 "permission": "vacations.view",
-                "description": "List leave records; filters: q (description), user_id (resolve staff via core.users.list first), sign, id_type, direction, year, month (year=all for every year). Dates dt_start/dt_end are unix seconds. Scoped to self when not privileged"
+                "description": "List leave records (id_type 1 paid, 2 unpaid; unpaid is manager-only); filters: q (description), user_id (resolve staff via core.users.list first), sign, id_type, direction, year, month (year=all for every year). Dates dt_start/dt_end are unix seconds. Scoped to self when not privileged; includes balance {limit, planned, left} for the staff member in focus"
             },
             {
                 "id": "vacations.get",
                 "method": "GET",
                 "path": "/vacations/{id}/edit",
                 "permission": "vacations.edit",
-                "description": "Leave edit payload; includes staff dictionary when privileged"
+                "description": "Leave edit payload with staff dictionary (manager only)"
             },
             {
                 "id": "vacations.create",
                 "method": "POST",
                 "path": "/vacations/new",
                 "permission": "vacations.edit",
-                "description": "Create leave request"
+                "description": "Create leave record (manager only; staff use vacations.book)"
+            },
+            {
+                "id": "vacations.slots",
+                "method": "GET",
+                "path": "/vacations/book",
+                "permission": "vacations.view",
+                "description": "Vacation wizard: free windows to book (year, optional user_id for managers, len = window days, any value from the returned lengths (min..max with the remainder rule)), remaining paid days, blocked intervals (holidays and same-role colleagues)"
+            },
+            {
+                "id": "vacations.book",
+                "method": "POST",
+                "path": "/vacations/book",
+                "permission": "vacations.view",
+                "side_effect": "write",
+                "description": "Book a wizard window as a paid-leave request awaiting signature: slot=YYYY-MM-DD_YYYY-MM-DD from vacations.slots (same year/user_id/len). Staff book for themselves",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "slot": {
+                            "type": "string",
+                            "description": "Window from vacations.slots, YYYY-MM-DD_YYYY-MM-DD"
+                        },
+                        "year": {
+                            "type": "integer"
+                        },
+                        "user_id": {
+                            "type": "integer",
+                            "description": "Managers only"
+                        },
+                        "len": {
+                            "type": "integer",
+                            "description": "Window length in days of the slot (from vacations.slots lengths)"
+                        }
+                    },
+                    "required": [
+                        "slot"
+                    ]
+                }
+            },
+            {
+                "id": "vacations.sign",
+                "method": "POST",
+                "path": "/vacations/{id}/sign",
+                "permission": "vacations.view",
+                "side_effect": "write",
+                "description": "Sign a leave record that requires a signature: staff sign their own, managers any"
+            },
+            {
+                "id": "vacations.withdraw",
+                "method": "POST",
+                "path": "/vacations/{id}/withdraw",
+                "permission": "vacations.view",
+                "side_effect": "write",
+                "description": "Withdraw (delete) your own unsigned paid-leave request"
             },
             {
                 "id": "vacations.update",
@@ -89,7 +146,7 @@
                         },
                         "id_type": {
                             "type": "integer",
-                            "description": "1 paid, 2 unpaid, 3 working period"
+                            "description": "1 paid, 2 unpaid"
                         }
                     },
                     "required": [
@@ -120,15 +177,15 @@
     ],
     "menu": [
         {
-            "group": "core.menu.group.team",
-            "num": 4,
+            "group": "core.menu.group.accounting",
+            "num": 17,
             "path": "/vacations",
             "icon": "🏖️",
             "title": "vacations.menu.list"
         },
         {
-            "group": "core.menu.group.team",
-            "num": 5,
+            "group": "core.menu.group.accounting",
+            "num": 91,
             "path": "/vacations/settings",
             "icon": "⚙️",
             "title": "vacations.menu.settings",
@@ -143,6 +200,7 @@
     "hooks": {
         "subscribe": [
             "core.notices.collect",
+            "calendar.day.stats",
             "bi.datasets",
             "assistant.write.preview",
             "notify.catalog"
@@ -164,7 +222,7 @@
     ],
     "catalog": {
         "categories": [
-            "team"
+            "accounting"
         ],
         "maturity": "release",
         "tags": [],

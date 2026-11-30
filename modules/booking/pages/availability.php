@@ -18,12 +18,25 @@ if ($rawIds !== '') {
     }
 }
 $operatorId = isset($_GET['operator_id']) ? (int)$_GET['operator_id'] : 0;
+$availOpts = [];
+if (isset($_GET['branch_id']) && $_GET['branch_id'] !== '') {
+    $reqBranch = max(0, (int)$_GET['branch_id']);
+    if ($reqBranch > 0 && class_exists('BranchContext', false) && BranchContext::isActive()) {
+        BranchContext::assertBranchAccess($reqBranch);
+    }
+    $availOpts['branch_id'] = $reqBranch;
+}
 
 try {
     $data = BookingAvailability::forDay(
         $date,
         $productIds,
-        $operatorId > 0 ? $operatorId : null
+        $operatorId > 0 ? $operatorId : null,
+        null,
+        false,
+        null,
+        null,
+        $availOpts
     );
 } catch (InvalidArgumentException $e) {
     if ($wantsJson) {

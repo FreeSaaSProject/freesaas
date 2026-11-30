@@ -196,7 +196,7 @@ final class VideoAgentOps
             }
             $postId = VideoPostsRepository::save($postId, [
                 'name' => $postName !== '' ? $postName : (string)($existing['NAME'] ?? 'Post'),
-                'enabled' => !isset($body['enabled']) || !empty($body['enabled']),
+                'enabled' => isset($body['enabled']) ? !empty($body['enabled']) : ($existing === null || !empty($existing['ENABLED'])),
                 'model_id' => (int)($body['model_id'] ?? ($existing['MODEL_ID'] ?? 0)),
                 'settings' => $settings,
             ]);
@@ -205,11 +205,15 @@ final class VideoAgentOps
         $weights = trim((string)($body['weights_path'] ?? ''));
         $modelId = (int)($body['model_id'] ?? 0);
         if ($weights !== '' || $modelId > 0) {
-            $name = trim((string)($body['model_name'] ?? 'spa-detect'));
+            // Existing model: omitted name/weights/classes keep their stored values (never reset to defaults).
+            $curModel = $modelId > 0 ? VideoModelsRepository::find($modelId) : null;
+            $name = trim((string)($body['model_name'] ?? ($curModel['NAME'] ?? 'spa-detect')));
             if ($name === '') {
                 $name = 'spa-detect';
             }
-            $classesRaw = $body['classes'] ?? ['guest', 'admin'];
+            $classesRaw = $body['classes'] ?? ($curModel !== null
+                ? (json_decode((string)($curModel['CLASSES_JSON'] ?? ''), true) ?: ['guest', 'admin'])
+                : ['guest', 'admin']);
             if (is_string($classesRaw)) {
                 $classes = VideoColors::fromTextarea($classesRaw);
             } elseif (is_array($classesRaw)) {
@@ -249,13 +253,16 @@ final class VideoAgentOps
         $rtsp = trim((string)($body['rtsp_url'] ?? ''));
         $cameraId = (int)($body['camera_id'] ?? 0);
         if ($rtsp !== '' || $cameraId > 0) {
+            $cam = $cameraId > 0 ? VideoCamerasRepository::find($cameraId) : null;
+            if ($modelId <= 0 && $cam !== null) {
+                $modelId = (int)($cam['MODEL_ID'] ?? 0);
+            }
             if ($modelId <= 0) {
                 $models = VideoModelsRepository::listAll();
                 $modelId = $models !== [] ? (int)$models[0]['ID'] : 0;
             }
-            if ($rtsp === '' && $cameraId > 0) {
-                $cam = VideoCamerasRepository::find($cameraId);
-                $rtsp = $cam ? (string)($cam['RTSP_URL'] ?? '') : '';
+            if ($rtsp === '' && $cam !== null) {
+                $rtsp = (string)($cam['RTSP_URL'] ?? '');
             }
             if ($rtsp === '') {
                 return ['ok' => false, 'error' => 'rtsp_url required for camera'];
@@ -279,15 +286,15 @@ final class VideoAgentOps
                 $settings = VideoRules::mergeFromPost($body, $settings);
             }
             $cameraId = VideoCamerasRepository::save($cameraId, [
-                'name' => trim((string)($body['camera_name'] ?? 'Cam')) ?: 'Cam',
+                'name' => trim((string)($body['camera_name'] ?? ($camExisting['NAME'] ?? 'Cam'))) ?: 'Cam',
                 'rtsp_url' => $rtsp,
-                'mode' => (string)($body['mode'] ?? 'monitoring'),
+                'mode' => (string)($body['mode'] ?? ($camExisting['MODE'] ?? 'monitoring')),
                 'model_id' => $modelId,
                 'post_id' => $postId > 0 ? $postId : (int)($camExisting['POST_ID'] ?? 0),
-                'enabled' => !isset($body['enabled']) || !empty($body['enabled']),
-                'conf_threshold' => (float)($body['conf_threshold'] ?? 0.25),
-                'iou_threshold' => (float)($body['iou_threshold'] ?? 0.45),
-                'interval_sec' => (int)($body['interval_sec'] ?? 30),
+                'enabled' => isset($body['enabled']) ? !empty($body['enabled']) : ($camExisting === null || !empty($camExisting['ENABLED'])),
+                'conf_threshold' => (float)($body['conf_threshold'] ?? ($camExisting['CONF_THRESHOLD'] ?? 0.25)),
+                'iou_threshold' => (float)($body['iou_threshold'] ?? ($camExisting['IOU_THRESHOLD'] ?? 0.45)),
+                'interval_sec' => (int)($body['interval_sec'] ?? ($camExisting['INTERVAL_SEC'] ?? 30)),
                 'settings' => $settings,
             ]);
         }

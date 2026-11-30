@@ -85,6 +85,9 @@ final class ReconsDayBoard
             }
         }
         foreach (array_keys($byAccount) as $aid) {
+            if (!isset($accountMap[$aid]) && class_exists('BranchContext', false) && BranchContext::isActive()) {
+                continue;
+            }
             $ids[$aid] = true;
         }
 

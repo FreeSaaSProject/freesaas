@@ -19,8 +19,13 @@ final class ResourcesRepository
         return Database::tableExists('base_resources');
     }
 
+    private static function hasBranchCol(): bool
+    {
+        return class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_resources');
+    }
+
     /**
-     * @param array{q?:string,enabled?:int|null,order?:string,limit?:int,offset?:int} $opts
+     * @param array{q?:string,enabled?:int|null,branch_id?:int|null,order?:string,limit?:int,offset?:int} $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -43,6 +48,19 @@ final class ResourcesRepository
             $where[] = 'ENABLED = ?';
             $params[] = !empty($opts['enabled']) ? 1 : 0;
         }
+        $hasBranch = self::hasBranchCol();
+        if ($hasBranch && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $reqBranch = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+                ? (int)$opts['branch_id']
+                : null;
+            $bf = BranchContext::sqlFilter('ID_BRANCH', $reqBranch, false);
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
+        }
         $sqlWhere = implode(' AND ', $where);
         $stc = $pdo->prepare("SELECT COUNT(*) FROM base_resources WHERE $sqlWhere");
         $stc->execute($params);
@@ -54,8 +72,9 @@ final class ResourcesRepository
         }
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
+        $branchCol = $hasBranch ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $sql = "SELECT ID AS id, DT AS dt, NAME AS name, NOTES AS notes,
-                       QTY AS qty, ENABLED AS enabled
+                       QTY AS qty, ENABLED AS enabled$branchCol
                 FROM base_resources WHERE $sqlWhere ORDER BY $order";
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
@@ -70,10 +89,11 @@ final class ResourcesRepository
         if ($id < 1 || !self::tableReady()) {
             return null;
         }
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, DT AS dt, NAME AS name, NOTES AS notes,
-                    QTY AS qty, ENABLED AS enabled
-             FROM base_resources WHERE ID = ? LIMIT 1'
+            "SELECT ID AS id, DT AS dt, NAME AS name, NOTES AS notes,
+                    QTY AS qty, ENABLED AS enabled$branchCol
+             FROM base_resources WHERE ID = ? LIMIT 1"
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -91,9 +111,10 @@ final class ResourcesRepository
             return [];
         }
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
             "SELECT ID AS id, DT AS dt, NAME AS name, NOTES AS notes,
-                    QTY AS qty, ENABLED AS enabled
+                    QTY AS qty, ENABLED AS enabled$branchCol
              FROM base_resources WHERE ID IN ($placeholders)"
         );
         $st->execute($ids);
@@ -124,17 +145,45 @@ final class ResourcesRepository
         if ($qty > 9999) {
             $qty = 9999;
         }
+        $idBranch = 0;
+        if (self::hasBranchCol()) {
+            $idBranch = array_key_exists('id_branch', $post)
+                ? max(0, (int)$post['id_branch'])
+                : ((class_exists('BranchContext', false) && BranchContext::isActive()) ? BranchContext::defaultForWrite(false) : 0);
+            if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+                $idBranch = BranchContext::requireWriteBranch($idBranch);
+                if ($idBranch > 0) {
+                    BranchContext::assertBranchAccess($idBranch);
+                }
+            }
+        }
         return [
             'name' => $name,
             'notes' => mb_substr(trim((string)($post['notes'] ?? '')), 0, 255),
             'qty' => $qty,
             'enabled' => !empty($post['enabled']) ? 1 : 0,
+            'id_branch' => $idBranch,
         ];
     }
 
     /** @param array<string,mixed> $data */
     public static function create(array $data): int
     {
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_resources (DT, NAME, NOTES, QTY, ENABLED, ID_BRANCH)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                time(),
+                $data['name'],
+                $data['notes'],
+                $data['qty'],
+                $data['enabled'],
+                (int)($data['id_branch'] ?? 0),
+            ]);
+            return (int)Database::pdo()->lastInsertId();
+        }
         $st = Database::pdo()->prepare(
             'INSERT INTO base_resources (DT, NAME, NOTES, QTY, ENABLED)
              VALUES (?, ?, ?, ?, ?)'
@@ -154,6 +203,21 @@ final class ResourcesRepository
     {
         if ($id < 1) {
             throw new InvalidArgumentException('Invalid resource id');
+        }
+        if (self::hasBranchCol() && array_key_exists('id_branch', $data)) {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_resources SET NAME = ?, NOTES = ?, QTY = ?, ENABLED = ?, ID_BRANCH = ?
+                 WHERE ID = ?'
+            );
+            $st->execute([
+                $data['name'],
+                $data['notes'],
+                $data['qty'],
+                $data['enabled'],
+                (int)$data['id_branch'],
+                $id,
+            ]);
+            return;
         }
         $st = Database::pdo()->prepare(
             'UPDATE base_resources SET NAME = ?, NOTES = ?, QTY = ?, ENABLED = ?

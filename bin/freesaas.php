@@ -336,13 +336,15 @@ function freesaas_cmd_demo(string $sub, array $args, array $opts): void
                 'profile' => (string)($opts['profile'] ?? Config::get('demo', 'profile', 'spa')),
                 'reset' => !empty($opts['reset']),
                 'force' => !empty($opts['force']),
-                'clients' => (int)($opts['clients'] ?? 760),
                 'days' => (int)($opts['days'] ?? 0),
                 'audio_days' => (int)($opts['audio-days'] ?? $opts['audio_days'] ?? 0),
                 'anchor' => isset($opts['anchor']) && is_string($opts['anchor']) ? (string)$opts['anchor'] : '',
             ];
             if ($only !== []) {
                 $seedOpts['only'] = $only;
+            }
+            if (isset($opts['clients']) && (int)$opts['clients'] > 0) {
+                $seedOpts['clients'] = (int)$opts['clients'];
             }
             freesaas_emit_ops(DemoSeed::run($seedOpts));
             return;

@@ -3,6 +3,19 @@ declare(strict_types=1);
 
 final class LedgerAccountsRepository
 {
+    private static function hasBranchCol(): bool
+    {
+        return class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_accounts');
+    }
+
+    private static function anyBranchAssigned(): bool
+    {
+        if (!self::hasBranchCol() || !Database::tableExists('base_accounts')) {
+            return false;
+        }
+        return (int)Database::pdo()->query('SELECT COUNT(*) FROM base_accounts WHERE ID_BRANCH > 0')->fetchColumn() > 0;
+    }
+
     /** @return array<string,string> */
     public static function listSortMap(): array
     {
@@ -15,7 +28,7 @@ final class LedgerAccountsRepository
     }
 
     /**
-     * @param array{q?:string,order?:string,limit?:int,offset?:int} $opts
+     * @param array{q?:string,branch_id?:int|null,order?:string,limit?:int,offset?:int} $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -33,6 +46,20 @@ final class LedgerAccountsRepository
             $params[] = '%' . $q . '%';
             $params[] = $q;
         }
+        $hasBranch = self::hasBranchCol();
+        if ($hasBranch && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $reqBranch = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+                ? (int)$opts['branch_id']
+                : null;
+            $incZero = !self::anyBranchAssigned();
+            $bf = BranchContext::sqlFilter('ID_BRANCH', $reqBranch, $incZero);
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
+        }
         $sqlWhere = implode(' AND ', $where);
         $stc = $pdo->prepare("SELECT COUNT(*) FROM base_accounts WHERE $sqlWhere");
         $stc->execute($params);
@@ -40,8 +67,9 @@ final class LedgerAccountsRepository
         $order = trim((string)($opts['order'] ?? '')) ?: 'NAME ASC';
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
+        $branchCol = $hasBranch ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $sql = "SELECT ID AS id, NAME AS name, DESCR AS descr, DT AS dt,
-                       ENABLED AS enabled, ID_TYPE AS id_type
+                       ENABLED AS enabled, ID_TYPE AS id_type$branchCol
                 FROM base_accounts WHERE $sqlWhere ORDER BY $order";
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
@@ -52,18 +80,28 @@ final class LedgerAccountsRepository
     }
 
     /** @return array<int,string> */
-    public static function names(bool $enabledOnly = false): array
+    public static function names(bool $enabledOnly = false, bool $includeSharedForTransfer = false): array
     {
         if (!Database::tableExists('base_accounts')) {
             return [];
         }
-        $sql = 'SELECT ID, NAME FROM base_accounts';
+        $where = ['1=1'];
+        $params = [];
         if ($enabledOnly) {
-            $sql .= ' WHERE ENABLED > 0';
+            $where[] = 'ENABLED > 0';
         }
-        $sql .= ' ORDER BY NAME ASC';
+        if (self::hasBranchCol() && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $incZero = $includeSharedForTransfer || !self::anyBranchAssigned();
+            $bf = BranchContext::sqlFilter('ID_BRANCH', null, $incZero);
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                $params = $bf['params'];
+            }
+        }
+        $st = Database::pdo()->prepare('SELECT ID, NAME FROM base_accounts WHERE ' . implode(' AND ', $where) . ' ORDER BY NAME ASC');
+        $st->execute($params);
         $out = [];
-        foreach (Database::pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
             $out[(int)$r['ID']] = (string)$r['NAME'];
         }
         return $out;
@@ -74,10 +112,11 @@ final class LedgerAccountsRepository
         if ($id < 1 || !Database::tableExists('base_accounts')) {
             return null;
         }
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, NAME AS name, DESCR AS descr, DT AS dt,
-                    ENABLED AS enabled, ID_TYPE AS id_type
-             FROM base_accounts WHERE ID = ? LIMIT 1'
+            "SELECT ID AS id, NAME AS name, DESCR AS descr, DT AS dt,
+                    ENABLED AS enabled, ID_TYPE AS id_type$branchCol
+             FROM base_accounts WHERE ID = ? LIMIT 1"
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -98,11 +137,21 @@ final class LedgerAccountsRepository
         if (!in_array($idType, [1, 2], true)) {
             $idType = 2;
         }
+        $idBranch = 0;
+        if (self::hasBranchCol()) {
+            $idBranch = array_key_exists('id_branch', $post)
+                ? max(0, (int)$post['id_branch'])
+                : ((class_exists('BranchContext', false) && BranchContext::isActive()) ? BranchContext::defaultForWrite(true) : 0);
+            if ($idBranch > 0 && class_exists('BranchContext', false) && BranchContext::isActive()) {
+                BranchContext::assertBranchAccess($idBranch);
+            }
+        }
         return [
             'name' => $name,
             'descr' => trim((string)($post['descr'] ?? '')),
             'enabled' => !empty($post['enabled']) ? 1 : 0,
             'id_type' => $idType,
+            'id_branch' => $idBranch,
             'dt' => time(),
         ];
     }
@@ -110,6 +159,20 @@ final class LedgerAccountsRepository
     /** @param array<string,mixed> $data */
     public static function create(array $data): int
     {
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_accounts (NAME, DESCR, DT, ENABLED, ID_TYPE, ID_BRANCH) VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $data['name'],
+                $data['descr'],
+                $data['dt'],
+                $data['enabled'],
+                $data['id_type'],
+                (int)($data['id_branch'] ?? 0),
+            ]);
+            return (int)Database::pdo()->lastInsertId();
+        }
         $st = Database::pdo()->prepare(
             'INSERT INTO base_accounts (NAME, DESCR, DT, ENABLED, ID_TYPE) VALUES (?, ?, ?, ?, ?)'
         );
@@ -120,6 +183,13 @@ final class LedgerAccountsRepository
     /** @param array<string,mixed> $data */
     public static function update(int $id, array $data): void
     {
+        if (self::hasBranchCol() && array_key_exists('id_branch', $data)) {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_accounts SET NAME = ?, DESCR = ?, ENABLED = ?, ID_TYPE = ?, ID_BRANCH = ? WHERE ID = ?'
+            );
+            $st->execute([$data['name'], $data['descr'], $data['enabled'], $data['id_type'], (int)$data['id_branch'], $id]);
+            return;
+        }
         $st = Database::pdo()->prepare(
             'UPDATE base_accounts SET NAME = ?, DESCR = ?, ENABLED = ?, ID_TYPE = ? WHERE ID = ?'
         );

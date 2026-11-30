@@ -139,9 +139,27 @@ php bin/freesaas.php demo seed --locale=en --reset --format=json
 php bin/freesaas.php demo seed --profile=clinic --locale=ru --reset --format=json
 ```
 
-Spa profile fills cabinets, catalog, clients, staff, calendar, ledger/finance, audio demo, rates/procents, etc. Clinic profile runs staged `ClinicDemo` (structure → clinical → money → forward → docs → audio → feed → showcase → `fp_pack`). `feed` fills the home feed (articles, tickets with threads, personal messages, likes, favorites; creates ticket statuses 1/2/3/99 if missing); `--only=feed --force` replaces only its own rows. `--reset` clears prior demo domain rows (spa wipe tables / clinic manifest clean). Domain dates follow `DemoMode::now()` (wall clock, or `frozen_at` when set).
+Spa profile fills cabinets, catalog, clients, staff, calendar, ledger/finance, audio demo, rates/procents, etc. Clinic profile runs staged `ClinicDemo` (structure → clinical → money → prehistory → forward → docs → audio → feed → showcase → acquisition → budget). `feed` fills the home feed (articles, tickets with threads, personal messages, likes, favorites; creates ticket statuses 1/2/3/99 if missing); `--only=feed --force` replaces only its own rows. `--reset` clears the domain tables (both profiles; the clinic profile also removes the staff and roles recorded in its manifest), so a rebuilt stand carries no rows of earlier seeders. Domain dates follow `DemoMode::now()` (wall clock, or `frozen_at` when set).
 
-Soft stage `fp_pack`: when `acquisition` / `rates` are enabled — promo sources, 40–80 calls by history month, staff plans, and a ROMI DPS with `ID_SOURCE`. An optional private FP overlay module (if present on the instance) may add articles/scenarios/week envelopes; if absent, the stage skips that part and still finishes. Stock demomed without any overlay must seed cleanly.
+Clinic stages after the ~69-day clinical window:
+
+- `prehistory` — from January 1 of the anchor year up to the clinical window: daily revenue DPS (weekday weights × seasonality × ramp to the clinical run-rate), monthly expenses by the budget article profile (rent, ads, consumables, payroll, IT, training, other, equipment, owner draw), then patients and procedures whose monthly sum matches that revenue (±1 %), with growing returning patients and «veterans» (clinical patients whose first visit moves earlier). With `certificates` on: 2–4 gift certificates per month, ~55 % redeemed in 1–2 spends.
+- `acquisition` (needs `acquisition`) — promo sources, a «booked» inquiry before every patient's first visit in the same month plus lost inquiries at 50–70 % conversion (leads ≥ new clients every month), first-touch source on clients, `ID_SOURCE` on ads moves for ROMI.
+- `budget` (soft) — with `rates`: specialist month plans (norm, bonus tiers) for every month of the year. With `budget`: articles on the demo move types, a month plan for January–December (target = actual revenue for past months, run-rate for the current one, seasonality for the future; variable articles in % of target, fixed and below-the-line in ₽), and income plans via `BudgetIncomeAutofill::seedToTarget`, which turn the rates plan sums into `SOURCE=budget`. Month bounds follow budget `month_basis`.
+
+Revenue scale (acceptance: every month with data ≥ 3 000 000 ₽ of services and of revenue DPS, every budget target ≥ 3 000 000 ₽, also for 4-week months under `month_basis=weeks`). The run-rate comes from the clinical window; everything earlier is derived from it, so the levers are volume, not prices (the price list and the boost-month indexation stay):
+
+| Lever (`ClinicDemoPlan`) | Value | Effect |
+|---|---|---|
+| `SLOTS_PER_SHIFT` | therapists 13 / 11, cardio 10, neuro 10, ultrasound 12, cosmetology 10, nurses 8 | doctors book ~70 % of the 09–18 shift instead of a quarter to a half of it |
+| `roster()` | therapist A Mon–Thu, cardio and ultrasound Mon–Fri, neuro Tue–Sat | more doctor shifts per week (workweeks follow the roster) |
+| `CLINICAL_POOL` | 2 200 patients (`--clients=N` overrides) | the clinical window does not run out of patients for repeat visits |
+| `PREHISTORY_RAMP` | 0.85 | January starts at 85 % of the clinical run-rate (× `SEASON`), so the summer dip and 4-week months stay above the floor |
+| `budgetArticles()` / `finance()` | fixed articles ~2.3× (payroll admin 450k, rent 320k, IT 50k, training 35k, other 120k; equipment 100k, owner draw 280k), salaries and clinical-month expenses scaled to match | variable shares unchanged (ads 5 %, specialists 31 %, supplies 4 %); break-even ≈ 2.3 M ₽ stays below the target, operating margin stays ~25–30 % |
+
+Result on an anchor of 2026-11-30: ~1 500–1 800 procedures and ~1 000–1 600 patients per month, January–November 3.4–5.6 M ₽ per month (weakest month: February). The current month's target is its run-rate once a week of it has passed, otherwise the seasonal projection from the last full month. Visits that the forward stage completes on the anchor day also get their revenue DPS, so services and DPS of the anchor month match.
+
+Check the funnel/budget layer on a seeded clinic stand: `php bin/check-funnel-seed.php` (skips when demo, budget or the manifest are absent).
 
 `bin/demo-restore.example.sh` (host crontab calling `demo seed`) remains as a CLI fallback; with `cron_token` + `demo.reseed` it is not needed.
 
@@ -149,7 +167,7 @@ Soft stage `fp_pack`: when `acquisition` / `rates` are enabled — promo sources
 
 On for a spa product tour: `demo`, `core`, `comments`, `clients`, `catalog`, `calendar`, `workweeks`, `cabinets`, `procedures`, `orders`, `ledger`, `finance`, `funds`, `rates`, `procents`, `payments`, `vacations`, `stocks`, `stickers`, `units`, `suppliers`, `updates` (CLI apply), plus whatever audio/BI pack you show.
 
-Clinic profile additionally wants: `docs`, `audio` + `audio_dicts` (+ soft `audio_pipeline`), `payments`, `rates`.
+Clinic profile additionally wants: `docs`, `audio` + `audio_dicts` (+ soft `audio_pipeline`), `payments`, `rates`; for the funnel and budget story also `acquisition`, `certificates`, `budget`.
 
 Public spa: force **off** `llm`, `assistant`, `client_mcp`, `bots`, `terminals`, `asr`, `banks`, `yclients`, `clientics`, `sites` (or accept cart writes), `likespa` legacy APIs, `booking` if you do not want public books.
 

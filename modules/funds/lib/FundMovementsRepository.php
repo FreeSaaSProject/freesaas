@@ -42,6 +42,12 @@ final class FundMovementsRepository
         }
     }
 
+    /** True inside a batch writer (accrual runner, DPS backfill) — per-movement extension events are suppressed. */
+    public static function isQuiet(): bool
+    {
+        return self::$quiet > 0;
+    }
+
     /**
      * Announce an already written movement (for writers that had to link it elsewhere first,
      * e.g. the ledger DPS link of an auto CAPUSE, so subscribers can resolve the DPS).

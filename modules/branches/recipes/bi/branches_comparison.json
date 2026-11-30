@@ -1,0 +1,239 @@
+{
+  "v": 1,
+  "id": "branches_comparison",
+  "title": "Branches comparison (revenue, shifts, cash flow)",
+  "requires": ["branches", "procedures_by_branch"],
+  "queries": [
+    {
+      "as": "procs_raw",
+      "from": "procedures_by_branch",
+      "where": [
+        {"field": "enabled", "op": "=", "value": 1}
+      ],
+      "select": [
+        {"field": "id_branch", "as": "branch_id"},
+        {"field": "summ", "as": "summ"},
+        {"field": "id", "as": "proc_id"},
+        {"field": "id_user", "as": "client_id"}
+      ],
+      "limit": 100000
+    },
+    {
+      "as": "branches_dict",
+      "from": "branches",
+      "select": [
+        {"field": "id", "as": "branch_id"},
+        {"field": "name", "as": "branch_raw_name"}
+      ],
+      "limit": 1000
+    },
+    {
+      "as": "shifts_raw",
+      "when": {"dataset": "workweeks_by_branch"},
+      "from": "workweeks_by_branch",
+      "select": [
+        {"field": "id_branch", "as": "branch_id"},
+        {"field": "id", "as": "shift_id"}
+      ],
+      "limit": 100000
+    },
+    {
+      "as": "moves_raw",
+      "when": {"dataset": "account_moves_by_branch"},
+      "from": "account_moves_by_branch",
+      "join": [
+        {
+          "dataset": "accounts_by_branch",
+          "left": "account_id",
+          "right": "id",
+          "as": "acc",
+          "select": [
+            {"field": "id_branch", "as": "branch_id"}
+          ]
+        }
+      ],
+      "where": [
+        {"field": "deleted", "op": "=", "value": 0}
+      ],
+      "select": [
+        {"field": "summ", "as": "summ"},
+        {"field": "direction", "as": "direction"},
+        {"field": "id", "as": "move_id"}
+      ],
+      "limit": 100000
+    }
+  ],
+  "derive": [
+    {
+      "as": "procs_by_branch",
+      "from": "procs_raw",
+      "group_by": ["branch_id"],
+      "aggs": [
+        {"op": "sum", "field": "summ", "as": "revenue"},
+        {"op": "count", "field": "proc_id", "as": "procedures_count"},
+        {"op": "count_distinct", "field": "client_id", "as": "clients_count"}
+      ],
+      "compute_after": [
+        {
+          "as": "avg_check",
+          "expr": {
+            "if": [
+              {"gt": [{"field": "procedures_count"}, 0]},
+              {"round": [{"div": [{"field": "revenue"}, {"field": "procedures_count"}]}, 2]},
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "shifts_by_branch",
+      "when": {"dataset": "workweeks_by_branch"},
+      "from": "shifts_raw",
+      "group_by": ["branch_id"],
+      "aggs": [
+        {"op": "count", "field": "shift_id", "as": "shifts_count"}
+      ]
+    },
+    {
+      "as": "procs_with_shifts",
+      "when": {"dataset": "workweeks_by_branch"},
+      "from": "procs_by_branch",
+      "join_frame": {
+        "frame": "shifts_by_branch",
+        "type": "left",
+        "left": "branch_id",
+        "right": "branch_id"
+      }
+    },
+    {
+      "as": "branch_revenue_rows",
+      "from": "procs_by_branch",
+      "join_frame": {
+        "frame": "branches_dict",
+        "type": "left",
+        "left": "branch_id",
+        "right": "branch_id"
+      },
+      "select": "*",
+      "compute": [
+        {
+          "as": "branch_name",
+          "expr": {
+            "if": [
+              {"eq": [{"field": "branch_id"}, 0]},
+              {"lit": "Общие расходы / УК (ID=0)"},
+              {"coalesce": [{"field": "branch_raw_name"}, {"concat": [{"lit": "#"}, {"field": "branch_id"}]}]}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "moves_typed",
+      "when": {"dataset": "account_moves_by_branch"},
+      "from": "moves_raw",
+      "select": "*",
+      "compute": [
+        {
+          "as": "inflow",
+          "expr": {
+            "if": [
+              {"eq": [{"field": "direction"}, 1]},
+              {"field": "summ"},
+              0
+            ]
+          }
+        },
+        {
+          "as": "outflow",
+          "expr": {
+            "if": [
+              {"neq": [{"field": "direction"}, 1]},
+              {"field": "summ"},
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "cashflow_by_branch",
+      "when": {"dataset": "account_moves_by_branch"},
+      "from": "moves_typed",
+      "group_by": ["branch_id"],
+      "aggs": [
+        {"op": "sum", "field": "inflow", "as": "dps_in"},
+        {"op": "sum", "field": "outflow", "as": "dps_out"}
+      ],
+      "compute_after": [
+        {
+          "as": "dps_margin",
+          "expr": {"round": [{"sub": [{"field": "dps_in"}, {"field": "dps_out"}]}, 2]}
+        }
+      ]
+    },
+    {
+      "as": "cashflow_rows",
+      "when": {"dataset": "account_moves_by_branch"},
+      "from": "cashflow_by_branch",
+      "join_frame": {
+        "frame": "branches_dict",
+        "type": "left",
+        "left": "branch_id",
+        "right": "branch_id"
+      },
+      "select": "*",
+      "compute": [
+        {
+          "as": "branch_name",
+          "expr": {
+            "if": [
+              {"eq": [{"field": "branch_id"}, 0]},
+              {"lit": "Общие расходы / УК (ID=0)"},
+              {"coalesce": [{"field": "branch_raw_name"}, {"concat": [{"lit": "#"}, {"field": "branch_id"}]}]}
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "table",
+      "title": "Services revenue & average check by branch",
+      "from": "branch_revenue_rows",
+      "columns": [
+        {"id": "branch_id", "label": "ID"},
+        {"id": "branch_name", "label": "Branch / Contour"},
+        {"id": "procedures_count", "label": "Procedures"},
+        {"id": "clients_count", "label": "Clients"},
+        {"id": "avg_check", "label": "Avg check"},
+        {"id": "revenue", "label": "Revenue"}
+      ]
+    },
+    {
+      "type": "table",
+      "when": {"dataset": "workweeks_by_branch"},
+      "title": "Shifts scheduled by branch",
+      "from": "shifts_by_branch",
+      "columns": [
+        {"id": "branch_id", "label": "Branch ID"},
+        {"id": "shifts_count", "label": "Shifts"}
+      ]
+    },
+    {
+      "type": "table",
+      "when": {"dataset": "account_moves_by_branch"},
+      "title": "Cash flow (DPS income, expense, margin) incl. Network / HQ (ID=0)",
+      "from": "cashflow_rows",
+      "columns": [
+        {"id": "branch_id", "label": "ID"},
+        {"id": "branch_name", "label": "Branch / Contour"},
+        {"id": "dps_in", "label": "DPS Inflow"},
+        {"id": "dps_out", "label": "DPS Outflow"},
+        {"id": "dps_margin", "label": "Net Margin"}
+      ]
+    }
+  ]
+}

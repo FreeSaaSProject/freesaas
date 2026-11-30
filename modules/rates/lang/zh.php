@@ -91,4 +91,7 @@ return [
     'rates.plans.err.period' => '月份格式必须为 YYYY-MM',
     'rates.plans.err.not_found' => '未找到计划',
     'rates.plans.confirm_delete' => '删除此计划？',
+    'rates.plans.from_budget' => '由收入计划自动计算',
+    'rates.plans.budget_link' => '收入计划',
+    'rates.plans.source.budget' => '来自收入计划',
 ];

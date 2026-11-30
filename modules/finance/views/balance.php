@@ -53,8 +53,13 @@ $cellLinks = $cellLinks ?? [];
 $yoyChartPayload = (isset($yoyChartPayload) && is_array($yoyChartPayload)) ? $yoyChartPayload : null;
 $yoyYearsPayload = (isset($yoyYearsPayload) && is_array($yoyYearsPayload)) ? $yoyYearsPayload : null;
 
-$qsBase = static function (array $extra = []) use ($year, $select, $showZeros, $yoy, $yoyMode, $yoyAsOf, $yoyChartView, $yoyYears): string {
+$branchId = isset($branchId) && $branchId !== null ? (int)$branchId : null;
+
+$qsBase = static function (array $extra = []) use ($year, $select, $showZeros, $yoy, $yoyMode, $yoyAsOf, $yoyChartView, $yoyYears, $branchId): string {
     $q = [];
+    if ($branchId !== null && !array_key_exists('branch_id', $extra)) {
+        $q['branch_id'] = $branchId;
+    }
     if ($yoy) {
         $q['yoy'] = 1;
         $q['yoyMode'] = $yoyMode;
@@ -221,6 +226,30 @@ $nextYear = $year > 0 ? $year + 1 : 0;
     <?php endif; ?>
     <span class="sep">|</span>
     <a href="<?= e($qsBase(['yoy' => 1, 'yoyMode' => 'ytd', 'year' => null])) ?>"><?= te('finance.yoy.entry') ?></a>
+  <?php endif; ?>
+  <?php if (class_exists('BranchContext', false) && BranchContext::isActive() && BranchContext::canViewAll()): ?>
+    <span class="sep">|</span>
+    <form class="finance-yoy-form" method="get" action="/finance/balance" style="display:inline-flex;align-items:center;gap:0.35rem">
+      <?php if ($year > 0): ?><input type="hidden" name="year" value="<?= (int)$year ?>"><?php endif; ?>
+      <?php if ($showZeros): ?><input type="hidden" name="show_zeros" value="1"><?php endif; ?>
+      <?php if ($select > 0): ?><input type="hidden" name="select" value="<?= (int)$select ?>"><?php endif; ?>
+      <?php if ($yoy): ?>
+        <input type="hidden" name="yoy" value="1">
+        <input type="hidden" name="yoyMode" value="<?= e($yoyMode) ?>">
+        <input type="hidden" name="yoyAsOf" value="<?= e($yoyAsOf) ?>">
+        <input type="hidden" name="yoyChartView" value="<?= e($yoyChartView) ?>">
+        <input type="hidden" name="yoyYears" value="<?= (int)$yoyYears ?>">
+      <?php endif; ?>
+      <label><?= te('branches.field.branch') ?>:
+        <select name="branch_id" onchange="this.form.submit()">
+          <option value=""<?= $branchId === null ? ' selected' : '' ?>><?= te('branches.field.filter_all') ?></option>
+          <option value="0"<?= $branchId === 0 ? ' selected' : '' ?>><?= te('branches.switcher.shared') ?></option>
+          <?php foreach (BranchContext::pickerOptions(false) as $bid => $blabel): ?>
+            <option value="<?= (int)$bid ?>"<?= $branchId === (int)$bid ? ' selected' : '' ?>><?= e($blabel) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+    </form>
   <?php endif; ?>
   <span class="sep">|</span>
   <?php if ($showZeros): ?>

@@ -15,9 +15,37 @@ final class VacationsRepository
         ];
     }
 
+    /** Leave kinds in use: 1 paid, 2 unpaid (manager only). */
+    public const TYPES = [1, 2];
+
+    /** @var array<int,int>|null user id => role (status) id */
+    private static $roleMap = null;
+
     public static function canSeeOthers(): bool
     {
         return Auth::capability('CAN_SEE_SUM_OTHERS') || AgentHttp::readScopeUnrestricted();
+    }
+
+    /** @return list<int> */
+    public static function allowedTypes(): array
+    {
+        return self::canSeeOthers() ? self::TYPES : [1];
+    }
+
+    /**
+     * @param mixed $types
+     * @return list<int>
+     */
+    private static function cleanTypes($types): array
+    {
+        $out = [];
+        foreach ((array)$types as $t) {
+            $n = (int)$t;
+            if (in_array($n, self::TYPES, true) && !in_array($n, $out, true)) {
+                $out[] = $n;
+            }
+        }
+        return $out !== [] ? $out : self::TYPES;
     }
 
     /**
@@ -113,10 +141,13 @@ final class VacationsRepository
         } elseif ($sign === 2) {
             $where[] = 'v.SIGN_REQ = 1 AND v.ID_USER_SIGN > 0';
         }
+        $types = self::cleanTypes($opts['types'] ?? self::TYPES);
         $idType = (int)($opts['id_type'] ?? 0);
-        if (in_array($idType, [1, 2, 3], true)) {
+        if (in_array($idType, $types, true)) {
             $where[] = 'v.ID_TYPE = ?';
             $params[] = $idType;
+        } else {
+            $where[] = 'v.ID_TYPE IN (' . implode(',', $types) . ')';
         }
         $direction = (int)($opts['direction'] ?? 0);
         if ($direction === 1) {
@@ -195,23 +226,8 @@ final class VacationsRepository
         if (!empty($opts['show_user_only'])) {
             $where[] = 'v.SHOW_USER = 1';
         }
-        $types = $opts['types'] ?? null;
-        if (is_array($types) && $types !== []) {
-            $clean = [];
-            foreach ($types as $t) {
-                $n = (int)$t;
-                if (in_array($n, [1, 2, 3], true) && !in_array($n, $clean, true)) {
-                    $clean[] = $n;
-                }
-            }
-            if ($clean !== []) {
-                $ph = implode(',', array_fill(0, count($clean), '?'));
-                $where[] = "v.ID_TYPE IN ($ph)";
-                foreach ($clean as $n) {
-                    $params[] = $n;
-                }
-            }
-        }
+        $clean = self::cleanTypes($opts['types'] ?? self::TYPES);
+        $where[] = 'v.ID_TYPE IN (' . implode(',', $clean) . ')';
 
         $sqlWhere = implode(' AND ', $where);
         $limit = max(0, min(500, (int)($opts['limit'] ?? 200)));
@@ -265,9 +281,9 @@ final class VacationsRepository
         if ($userId < 1) {
             throw new InvalidArgumentException(t('vacations.err.user_required'));
         }
-        $idType = (int)($post['id_type'] ?? 3);
-        if (!in_array($idType, [1, 2, 3], true)) {
-            $idType = 3;
+        $idType = (int)($post['id_type'] ?? 1);
+        if (!in_array($idType, self::TYPES, true)) {
+            throw new InvalidArgumentException(t('vacations.err.type'));
         }
         $dtStart = self::parseDate((string)($post['dt_start'] ?? ''));
         $dtEnd = self::parseDate((string)($post['dt_end'] ?? ''));
@@ -398,9 +414,39 @@ final class VacationsRepository
             return 0;
         }
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $st = Database::pdo()->prepare("DELETE FROM base_vacations WHERE ID IN ($placeholders)");
+        $sql = "DELETE FROM base_vacations WHERE ID IN ($placeholders)";
+        if (!self::canSeeOthers()) {
+            // Staff may only withdraw their own unsigned paid-leave request.
+            $sql .= ' AND ID_TYPE = 1 AND SIGN_REQ = 1 AND ID_USER_SIGN = 0';
+        }
+        $st = Database::pdo()->prepare($sql);
         $st->execute($ids);
         return $st->rowCount();
+    }
+
+    /** Whether the current staff member may withdraw this row (own, unsigned, paid request). */
+    public static function canWithdraw(array $row): bool
+    {
+        return (int)($row['user_id'] ?? 0) === Auth::userId()
+            && Auth::userId() > 0
+            && (int)($row['id_type'] ?? 0) === 1
+            && (int)($row['sign_req'] ?? 0) === 1
+            && (int)($row['user_sign'] ?? 0) < 1;
+    }
+
+    /** Withdraw (delete) own unsigned request; managers use delete. */
+    public static function withdraw(int $id): bool
+    {
+        $row = self::find($id);
+        if (!$row || !self::canWithdraw($row)) {
+            return false;
+        }
+        $st = Database::pdo()->prepare(
+            'DELETE FROM base_vacations WHERE ID = ? AND ID_USER = ? AND ID_TYPE = 1
+             AND SIGN_REQ = 1 AND ID_USER_SIGN = 0'
+        );
+        $st->execute([$id, Auth::userId()]);
+        return $st->rowCount() > 0;
     }
 
     /**
@@ -413,18 +459,216 @@ final class VacationsRepository
         if ($ids === [] || !Database::tableExists('base_vacations')) {
             return 0;
         }
-        $signer = Auth::userId();
-        if ($signer < 1) {
+        if (Auth::userId() < 1) {
             return 0;
         }
+        // Shared table with oper: ID_USER_SIGN holds the signing unix time.
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $params = array_merge([$signer], $ids);
+        $params = array_merge([time()], $ids);
         $st = Database::pdo()->prepare(
             "UPDATE base_vacations SET ID_USER_SIGN = ?
              WHERE ID IN ($placeholders) AND SIGN_REQ = 1 AND ID_USER_SIGN = 0"
         );
         $st->execute($params);
         return $st->rowCount();
+    }
+
+    /**
+     * Role (status) id per enabled staff member. Colleagues = same role (oper: name_enabled).
+     *
+     * @return array<int,int>
+     */
+    public static function roleMap(): array
+    {
+        if (self::$roleMap === null) {
+            self::$roleMap = [];
+            foreach (UsersRepository::listEnabledStaff() as $u) {
+                self::$roleMap[(int)$u['id']] = (int)$u['status_id'];
+            }
+        }
+        return self::$roleMap;
+    }
+
+    /**
+     * Staff who share a role with $userId (includes $userId).
+     *
+     * @return list<int>
+     */
+    public static function colleagueIds(int $userId): array
+    {
+        $map = self::roleMap();
+        if (!isset($map[$userId])) {
+            return [$userId];
+        }
+        $role = $map[$userId];
+        $out = [];
+        foreach ($map as $uid => $r) {
+            if ($r === $role) {
+                $out[] = (int)$uid;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Paid-leave rows of same-role colleagues that overlap each given row (one query).
+     *
+     * @param list<array<string,mixed>> $rows
+     * @return array<int,list<array<string,mixed>>> row id => overlapping rows
+     */
+    public static function intersectionsFor(array $rows): array
+    {
+        $paid = [];
+        foreach ($rows as $r) {
+            if ((int)$r['id_type'] === 1 && (int)$r['dt_start'] > 0) {
+                $paid[] = $r;
+            }
+        }
+        if ($paid === [] || !Database::tableExists('base_vacations')) {
+            return [];
+        }
+        $from = min(array_map(static function (array $r): int {
+            return (int)$r['dt_start'];
+        }, $paid));
+        $to = max(array_map(static function (array $r): int {
+            return (int)$r['dt_end'];
+        }, $paid));
+        $st = Database::pdo()->prepare(
+            'SELECT ID AS id, ID_USER AS user_id, DT_START AS dt_start, DT_END AS dt_end
+             FROM base_vacations WHERE ID_TYPE = 1 AND DT_START <= ? AND DT_END >= ?'
+        );
+        $st->execute([$to, $from]);
+        $pool = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $p) {
+            $pool[] = [
+                'id' => (int)$p['id'],
+                'user_id' => (int)$p['user_id'],
+                'dt_start' => (int)$p['dt_start'],
+                'dt_end' => (int)$p['dt_end'],
+            ];
+        }
+        $map = self::roleMap();
+        $out = [];
+        foreach ($paid as $r) {
+            $role = $map[(int)$r['user_id']] ?? null;
+            $hits = [];
+            foreach ($pool as $p) {
+                if ($p['id'] === (int)$r['id']
+                    || $p['dt_start'] > (int)$r['dt_end'] || $p['dt_end'] < (int)$r['dt_start']
+                    || !isset($map[$p['user_id']]) || $map[$p['user_id']] !== $role
+                ) {
+                    continue;
+                }
+                $hits[] = $p;
+            }
+            if ($hits !== []) {
+                $out[(int)$r['id']] = $hits;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Remaining paid days of the year: limit + sum(direction * days) of paid rows starting in that year.
+     */
+    public static function leaveLeft(int $userId, int $year, int $limit): int
+    {
+        if ($userId < 1 || $year < 1 || !Database::tableExists('base_vacations')) {
+            return $limit;
+        }
+        $from = (int)mktime(0, 0, 0, 1, 1, $year);
+        $to = (int)mktime(0, 0, 0, 1, 1, $year + 1);
+        $st = Database::pdo()->prepare(
+            'SELECT COALESCE(SUM(CAST(DIRECTION AS SIGNED) * CAST(DAYS_LONG AS SIGNED)), 0) FROM base_vacations
+             WHERE ID_USER = ? AND ID_TYPE = 1 AND DT_START >= ? AND DT_START < ?'
+        );
+        $st->execute([$userId, $from, $to]);
+        return $limit + (int)$st->fetchColumn();
+    }
+
+    /**
+     * Annual balance for display/agents; null when no staff member is in focus.
+     *
+     * @return array{user_id:int,year:int,limit:int,planned:int,left:int}|null
+     */
+    public static function balanceFor(int $userId, int $year = 0): ?array
+    {
+        if ($userId < 1) {
+            return null;
+        }
+        $year = $year > 0 ? $year : (int)date('Y');
+        $limit = VacationsConfig::annualLimit();
+        $left = self::leaveLeft($userId, $year, $limit);
+        return [
+            'user_id' => $userId,
+            'year' => $year,
+            'limit' => $limit,
+            'planned' => $limit - $left,
+            'left' => max(0, $left),
+        ];
+    }
+
+    /**
+     * Paid leave rows covering any day in [fromTs, toTs).
+     *
+     * @return list<array{id:int,user_id:int,dt_start:int,dt_end:int,show_user:int}>
+     */
+    public static function onLeaveBetween(int $fromTs, int $toTs, ?int $onlyUserId = null, bool $includeHidden = false): array
+    {
+        if ($fromTs < 1 || $toTs <= $fromTs || !Database::tableExists('base_vacations')) {
+            return [];
+        }
+        $sql = 'SELECT ID AS id, ID_USER AS user_id, DT_START AS dt_start, DT_END AS dt_end, SHOW_USER AS show_user
+                FROM base_vacations WHERE ID_TYPE = 1 AND DT_START < ? AND DT_END >= ?';
+        $params = [$toTs, $fromTs];
+        if ($onlyUserId !== null && $onlyUserId > 0) {
+            $sql .= ' AND ID_USER = ?';
+            $params[] = $onlyUserId;
+        }
+        if (!$includeHidden) {
+            $sql .= ' AND SHOW_USER = 1';
+        }
+        $sql .= ' ORDER BY DT_START ASC, ID ASC LIMIT 500';
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $out[] = [
+                'id' => (int)$r['id'],
+                'user_id' => (int)$r['user_id'],
+                'dt_start' => (int)$r['dt_start'],
+                'dt_end' => (int)$r['dt_end'],
+                'show_user' => (int)$r['show_user'],
+            ];
+        }
+        return $out;
+    }
+
+    public static function hasOverlapFor(int $userId, int $idType, int $dtStart, int $dtEnd): bool
+    {
+        return self::hasOverlap($userId, $idType, $dtStart, $dtEnd, 0);
+    }
+
+    /** Create a request from staff/wizard (paid, awaiting signature). */
+    public static function createRequest(int $userId, int $dtStart, int $dtEnd, int $operatorId): int
+    {
+        $days = (int)round(($dtEnd - $dtStart) / 86400) + 1;
+        return self::create([
+            'operator_id' => $operatorId,
+            'user_id' => $userId,
+            'user_sign' => 0,
+            'sign_req' => 1,
+            'dt_create' => time(),
+            'dt_start' => $dtStart,
+            'dt_end' => $dtEnd,
+            'descr' => t('vacations.wizard.request_descr'),
+            'days_long' => max(1, $days),
+            'days_paid' => max(1, $days),
+            'days_unpaid' => 0,
+            'id_type' => 1,
+            'direction' => -1,
+            'show_user' => 1,
+        ]);
     }
 
     public static function typeLabel(int $type): string
@@ -457,7 +701,8 @@ final class VacationsRepository
         if (!Database::tableExists('base_vacations')) {
             return 0;
         }
-        $sql = 'SELECT COUNT(*) FROM base_vacations WHERE SIGN_REQ = 1 AND ID_USER_SIGN = 0';
+        $sql = 'SELECT COUNT(*) FROM base_vacations WHERE SIGN_REQ = 1 AND ID_USER_SIGN = 0'
+            . ' AND ID_TYPE IN (' . implode(',', self::TYPES) . ')';
         $params = [];
         if ($userId !== null && $userId > 0) {
             $sql .= ' AND ID_USER = ?';
@@ -518,10 +763,8 @@ final class VacationsRepository
     {
         $sql = 'SELECT COUNT(*) FROM base_vacations
                 WHERE ID_USER = ? AND ID_TYPE = ?
-                  AND ((DT_START <= ? AND DT_END > ?)
-                    OR (DT_START < ? AND DT_END >= ?)
-                    OR (DT_START > ? AND DT_END < ?))';
-        $params = [$userId, $idType, $dtStart, $dtStart, $dtEnd, $dtEnd, $dtStart, $dtEnd];
+                  AND DT_START <= ? AND DT_END >= ?';
+        $params = [$userId, $idType, $dtEnd, $dtStart];
         if ($excludeId > 0) {
             $sql .= ' AND ID <> ?';
             $params[] = $excludeId;

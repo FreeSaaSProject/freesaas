@@ -414,6 +414,22 @@ final class LedgerMovesRepository
             $where[] = 'm.ID_ACCOUNT = ?';
             $params[] = $accountId;
         }
+        if (Database::tableExists('base_accounts')
+            && class_exists('BranchesSchema', false)
+            && BranchesSchema::hasBranchColumn('base_accounts')
+            && class_exists('BranchContext', false)
+            && BranchContext::isActive()
+        ) {
+            $anyAssigned = (int)Database::pdo()->query('SELECT COUNT(*) FROM base_accounts WHERE ID_BRANCH > 0')->fetchColumn() > 0;
+            $reqBranch = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+                ? (int)$opts['branch_id']
+                : null;
+            $bf = BranchContext::sqlFilter('a_br.ID_BRANCH', $reqBranch, !$anyAssigned);
+            if ($bf['sql'] !== '') {
+                $where[] = 'EXISTS (SELECT 1 FROM base_accounts a_br WHERE a_br.ID = m.ID_ACCOUNT AND ' . $bf['sql'] . ')';
+                array_push($params, ...$bf['params']);
+            }
+        }
         $typeId = (int)($opts['type_id'] ?? 0);
         if ($typeId > 0) {
             $where[] = 'm.ID_TYPE = ?';
@@ -1427,12 +1443,24 @@ final class LedgerMovesRepository
             return 0;
         }
         $ph = implode(',', array_fill(0, count($ids), '?'));
-        $params = array_merge([$unconfirmed ? 1 : 0], $ids);
-        $st = Database::pdo()->prepare(
-            "UPDATE base_account_moves SET UNCONFIRMED = ? WHERE ID IN ($ph) AND DELETED = 0"
+        $flag = $unconfirmed ? 1 : 0;
+        // Only rows whose flag really changes: listeners (funds CAPUSE, budget caches) get one event per move.
+        $sel = Database::pdo()->prepare(
+            "SELECT ID FROM base_account_moves WHERE ID IN ($ph) AND DELETED = 0 AND UNCONFIRMED <> ?"
         );
-        $st->execute($params);
-        return $st->rowCount();
+        $sel->execute(array_merge($ids, [$flag]));
+        $changed = array_map('intval', $sel->fetchAll(PDO::FETCH_COLUMN) ?: []);
+        if ($changed === []) {
+            return 0;
+        }
+        $ph2 = implode(',', array_fill(0, count($changed), '?'));
+        $st = Database::pdo()->prepare("UPDATE base_account_moves SET UNCONFIRMED = ? WHERE ID IN ($ph2) AND DELETED = 0");
+        $st->execute(array_merge([$flag], $changed));
+        $n = $st->rowCount();
+        foreach ($changed as $id) {
+            EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => false, 'source' => 'unconfirmed']);
+        }
+        return $n;
     }
 
     /**

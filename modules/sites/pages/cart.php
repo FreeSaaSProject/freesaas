@@ -68,6 +68,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guest_phone_clear']))
     redirect('/cart');
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sites_branch_select'])) {
+    if (class_exists('BranchContext', false)) {
+        BranchContext::setStorefrontBranchId(max(0, (int)($_POST['branch_id'] ?? 0)));
+    }
+    redirect('/cart');
+}
+
 if ($ajax && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $snap = SitesCart::snapshot();
     // Restored mobile tabs keep stale HTML tokens after the session cookie is gone.

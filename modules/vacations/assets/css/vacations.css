@@ -1,0 +1,74 @@
+.vac-balance {
+  font-weight: 600;
+}
+
+.vac-len {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 14rem;
+}
+
+.vac-len input[type="range"] {
+  width: 100%;
+  min-height: 1.6rem;
+  cursor: pointer;
+}
+
+.vac-book-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+}
+
+.vac-book-form h2 {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.vac-confirm {
+  max-width: 26rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border, #888);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.vac-confirm::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.vac-confirm-dates {
+  margin: 0.8rem 0 1rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.vac-closed {
+  padding-left: 1.1rem;
+  line-height: 1.6;
+}
+
+.vac-intersect {
+  margin-top: 0.25rem;
+  font-size: 0.85em;
+}
+
+.vac-intersect.is-conflict {
+  color: var(--danger, #c0392b);
+}
+
+.vac-intersect.is-clear {
+  color: var(--ok, #2e8b57);
+}
+
+.vac-now {
+  color: var(--danger, #c0392b);
+  font-weight: 700;
+}
+
+.vac-cal-leave {
+  opacity: 0.75;
+}

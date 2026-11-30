@@ -81,11 +81,15 @@ if (!$isNew) {
         }
     }
     $forceBlock = CalendarConfig::isBlocksMode() || !empty($_GET['block']);
+    $defaultBranch = (class_exists('BranchContext', false) && BranchContext::isActive())
+        ? BranchContext::defaultForWrite(false)
+        : 0;
     $row = [
         'dtstart' => $startTs,
         'dtend' => $startTs + 3600,
         'id_operator' => $defaultOp,
         'id_user' => 0,
+        'id_branch' => $defaultBranch,
         'content_ids' => [],
         'content_price_map' => [],
         'content_qty_map' => [],

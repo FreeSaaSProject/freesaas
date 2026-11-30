@@ -158,6 +158,7 @@ if ($wantsJson) {
         'to_id' => $pairIds['to_id'],
         'transfer_types' => $transferTypes,
         'accounts' => LedgerAccountsRepository::names(true),
+        'accounts_to' => LedgerAccountsRepository::names(true, true),
         'dt_value' => $dtValue,
     ]);
     return;
@@ -178,6 +179,7 @@ View::render('transfers_edit', [
     'fromId' => (int)$pairIds['from_id'],
     'toId' => (int)$pairIds['to_id'],
     'accounts' => LedgerAccountsRepository::names(true),
+    'accountsTo' => LedgerAccountsRepository::names(true, true),
     'transferTypes' => $transferTypes,
     'dtValue' => $dtValue,
     'message' => $message,

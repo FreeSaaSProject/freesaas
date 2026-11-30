@@ -1,0 +1,397 @@
+{
+    "id": "budget",
+    "name": "budget.module.name",
+    "description": "budget.module.description",
+    "version": "0.2.0",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "finance"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "report",
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "ledger": ">=1.1.0"
+    },
+    "optionalRequires": {
+        "branches": ">=0.1.0",
+        "acquisition": ">=0.1.0",
+        "procedures": ">=1.0.0",
+        "certificates": ">=0.1.0",
+        "bonuses": ">=0.1.0",
+        "rates": ">=1.0.0",
+        "cabinets": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "vacations": ">=1.0.0",
+        "calendar": ">=1.0.0",
+        "funds": ">=1.3.0"
+    },
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "permissions": [
+        {
+            "id": "budget.view",
+            "label": "budget.perm.view"
+        },
+        {
+            "id": "budget.edit",
+            "label": "budget.perm.edit"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/budget",
+            "/budget/be",
+            "/budget/history",
+            "/budget/analytics",
+            "/budget/income",
+            "/budget/plan/edit",
+            "/budget/articles",
+            "/budget/articles/new",
+            "/budget/articles/{id}/edit",
+            "/budget/articles/{id}/delete",
+            "/budget/settings",
+            "/agent/budget/status",
+            "/agent/budget/articles",
+            "/agent/budget/articles/delete",
+            "/agent/budget/history",
+            "/agent/budget/be",
+            "/agent/budget/plan",
+            "/agent/budget/analytics",
+            "/agent/budget/settings",
+            "/agent/budget/income"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/budget.md",
+        "ops": [
+            {
+                "id": "budget.sheet",
+                "method": "GET",
+                "path": "/budget",
+                "permission": "budget.view",
+                "description": "Budget plan/fact sheet, one screen with three scales: year by month (?mode=year&year=), month (?ym=&mode=month), weeks (?ym=&mode=weeks); optional branch=<id>|all when branches are active. JSON adds be, month_plan, month_sheet, week_sheet, matrix and extension blocks (data/meta/totals)"
+            },
+            {
+                "id": "budget.history",
+                "method": "GET",
+                "path": "/budget/history",
+                "permission": "budget.view",
+                "description": "Accepted plans of the year with plan/fact per month and article, revisions and lock state (?year=YYYY&branch=)"
+            },
+            {
+                "id": "budget.analytics",
+                "method": "GET",
+                "path": "/budget/analytics",
+                "permission": "budget.view",
+                "description": "JSON: average monthly spend per budget article and the three plan variants pess/base/opt (?window=r12|year|all&branch=); the UI shows it as a reference on /budget/plan/edit"
+            },
+            {
+                "id": "budget.income.get",
+                "method": "GET",
+                "path": "/budget/income",
+                "permission": "budget.view",
+                "description": "Income plan of a month (?ym=YYYY-MM&branch=<id>|all, mode=month default): plan, plan_lines{metric_id:{plan_amount,plan_count,plan_value}}, facts (metrics, bridge, staff, staff_goods, goods), metrics registry (only the planned metrics), disabled_metrics[{id,label,reason}] (what the income planning settings switched off: off|mode|requires; their stored lines stay hidden), income_settings, link (check against the budget target revenue: ok|missing|diff|none), can_write, notices"
+            },
+            {
+                "id": "budget.income.weeks",
+                "method": "GET",
+                "path": "/budget/income",
+                "permission": "budget.view",
+                "description": "Income plan by weeks (?ym=&mode=weeks&week=Y-m-d&branch=): matrix{weeks, metric_rows, staff_rows, good_rows} with per-week plan/fact cells, plan_lines of the selected week, link"
+            },
+            {
+                "id": "budget.income.save",
+                "method": "POST",
+                "path": "/budget/income",
+                "permission": "budget.edit",
+                "side_effect": "write",
+                "description": "Save the month income plan of one level (branch 0 or a branch id, not all): action=save|purge; save body: ym, branch, lines{metric_id:{plan_amount,plan_count}} merged over the saved month (merge=0 replaces it), note; derived totals (services, staff:*, good:*) are rebuilt from the specialist × service lines sg:{user}:{good}; purge drops the month with its weeks. Saving publishes budget.income.saved (rates plan sums)"
+            },
+            {
+                "id": "budget.income.cell",
+                "method": "POST",
+                "path": "/budget/income",
+                "permission": "budget.edit",
+                "side_effect": "write",
+                "description": "Set one plan cell: action=save_cell, ym, branch, metric_id, field=amount|count, value; mode=weeks&week=Y-m-d edits that week of the plan month ym (with month_basis=calendar a border week has a clipped copy per month; the month becomes the sum of its weeks), otherwise the month (open weeks are redistributed). Derived metrics and switched-off metrics are refused (with income_staff_detail=total the specialist row staff:{id} is editable)"
+            },
+            {
+                "id": "budget.income.autofill",
+                "method": "POST",
+                "path": "/budget/income",
+                "permission": "budget.edit",
+                "side_effect": "write",
+                "description": "Fill the month income plan from a past month: action=autofill, ym, branch, base=prev_month|prev_year, uplift_pct, empty_only=1|0 (keep filled lines); facts are cut by the schedule capacity of each specialist (shifts, vacations); returns filled, skipped, reasons[]"
+            },
+            {
+                "id": "budget.plan.get",
+                "method": "GET",
+                "path": "/budget/plan/edit",
+                "permission": "budget.edit",
+                "description": "Month plan form payload: per article mode pct|amount, percent and amount, guard (locked / needs_confirm / flows), variants, revisions (?ym=&branch=&variant=pess|base|opt&window=)"
+            },
+            {
+                "id": "budget.plan.save",
+                "method": "POST",
+                "path": "/budget/plan/edit",
+                "permission": "budget.edit",
+                "side_effect": "write",
+                "description": "Save the month plan; body: ym, branch, mode[article_id]=pct|amount, pct[article_id], amount[article_id], variant, target, note, confirm=1 when money already moved in the current month"
+            },
+            {
+                "id": "budget.articles.list",
+                "method": "GET",
+                "path": "/budget/articles",
+                "permission": "budget.view",
+                "description": "List budget articles with their DPS type, section, behavior, marketing flag and scope"
+            },
+            {
+                "id": "budget.articles.get",
+                "method": "GET",
+                "path": "/budget/articles/{id}/edit",
+                "permission": "budget.edit",
+                "description": "Article edit payload; new at /budget/articles/new"
+            },
+            {
+                "id": "budget.articles.save",
+                "method": "POST",
+                "path": "/budget/articles/new",
+                "permission": "budget.edit",
+                "side_effect": "write",
+                "description": "Create/update an article; body: code, name, kind, section, type_id, behavior, flag_mkt, scope, sort, enabled; also POST /budget/articles/{id}/edit"
+            },
+            {
+                "id": "budget.articles.delete",
+                "method": "POST",
+                "path": "/budget/articles/{id}/delete",
+                "permission": "budget.edit",
+                "side_effect": "write",
+                "description": "Delete an article with its plan lines (plan revisions keep their JSON as history). Response: ok, article, usage{lines,months,locked_lines,locked_months}. Refused with 409 + alternative=disable when the article has lines in locked (past) plan months, or when a budget.article.deleted / core.bulk.check_item subscriber objects; JSON needs app.agent_allow_delete=1"
+            },
+            {
+                "id": "budget.be",
+                "method": "GET",
+                "path": "/budget/be",
+                "permission": "budget.view",
+                "description": "Month/week plan-fact (?ym=&mode=month|weeks&branch=), plan target level, break-even from the plan, deviations"
+            },
+            {
+                "id": "budget.settings.get",
+                "method": "GET",
+                "path": "/budget/settings",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Budget settings (variant shift, analytics window, tolerances, plan input, week split, month basis, type rollup, cost plan base, revenue source, break-even options, income planning: income_metrics_off / income_staff_detail / income_goods_detail), income_metrics (every registered income metric with enabled + off_reason) and all articles (director only)"
+            },
+            {
+                "id": "budget.settings.save",
+                "method": "POST",
+                "path": "/budget/settings",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save settings and article bindings (director only); body: variant_shift_pct, analytics_window, tolerance_warn_pct, tolerance_crit_pct, tolerance_abs_floor, plan_input, week_split, month_basis, type_rollup, cost_plan_base, revenue_source, unallocated_row, be_exclude_kinds[], be_target_profit, income_staff_detail, income_goods_detail, income_metrics_off[] (agents) or income_metrics_form=1 + income_metrics_on[] (form: unchecked = off), art[article_id|0][code,name,kind,section,type_id,behavior,flag_mkt,scope,sort,enabled]"
+            },
+            {
+                "id": "budget.agent.status",
+                "method": "GET",
+                "path": "/agent/budget/status",
+                "permission": "public",
+                "description": "agent_token: budget diagnose (articles, planned months, break-even, issues)"
+            },
+            {
+                "id": "budget.agent.articles",
+                "method": "GET",
+                "path": "/agent/budget/articles",
+                "permission": "public",
+                "description": "agent_token: list articles; POST same path to save"
+            },
+            {
+                "id": "budget.agent.articles.save",
+                "method": "POST",
+                "path": "/agent/budget/articles",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "agent_token: create/update an article; body id (0 = new), code, name, kind, section, type_id, behavior, flag_mkt, scope, sort, enabled"
+            },
+            {
+                "id": "budget.agent.articles.delete",
+                "method": "POST",
+                "path": "/agent/budget/articles/delete",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "agent_token: delete an article with its plan lines; body id. 409 + alternative=disable when it has lines in locked past months (disable it via budget.agent.articles.save enabled=0); needs app.agent_allow_delete=1"
+            },
+            {
+                "id": "budget.agent.history",
+                "method": "GET",
+                "path": "/agent/budget/history",
+                "permission": "public",
+                "description": "agent_token: accepted plans of the year with plan/fact per month and article, revisions, lock state (?year=YYYY&branch=)"
+            },
+            {
+                "id": "budget.agent.be",
+                "method": "GET",
+                "path": "/agent/budget/be",
+                "permission": "public",
+                "description": "agent_token: sheets + month plan + target revenue + break-even (?ym=&branch=)"
+            },
+            {
+                "id": "budget.agent.plan",
+                "method": "GET",
+                "path": "/agent/budget/plan",
+                "permission": "public",
+                "description": "agent_token: month plan (per article mode pct|amount, percent, amount) + guard (?ym=&branch=); POST same path to save"
+            },
+            {
+                "id": "budget.agent.plan.save",
+                "method": "POST",
+                "path": "/agent/budget/plan",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "agent_token: save a month plan; body ym, branch, lines{article_id:{mode,pct,amount}} or pct{article_id:percent}, target, variant, note, confirm; or copy_from=YYYY-MM"
+            },
+            {
+                "id": "budget.agent.analytics",
+                "method": "GET",
+                "path": "/agent/budget/analytics",
+                "permission": "public",
+                "description": "agent_token: spend distribution and three variants (?window=r12|year|all&branch=)"
+            },
+            {
+                "id": "budget.agent.settings",
+                "method": "GET",
+                "path": "/agent/budget/settings",
+                "permission": "public",
+                "description": "agent_token: budget settings (+ income_metrics registry with enabled/off_reason)"
+            },
+            {
+                "id": "budget.agent.settings.save",
+                "method": "POST",
+                "path": "/agent/budget/settings",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "agent_token: save budget settings; body any of the settings keys"
+            },
+            {
+                "id": "budget.agent.income",
+                "method": "GET",
+                "path": "/agent/budget/income",
+                "permission": "public",
+                "description": "agent_token: income plan of a month (?ym=&branch_id=): plan lines, facts, metrics registry, link to the budget target; mode=weeks[&week=] → week matrix"
+            },
+            {
+                "id": "budget.agent.income.save",
+                "method": "POST",
+                "path": "/agent/budget/income",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "agent_token: write the income plan of one level; body ym, branch_id and one of lines{metric_id:{plan_amount,plan_count}} [+ note, merge=0 to replace] | metric_id + plan_amount [+ plan_count, mode=weeks&week=] | autofill=1 [base, uplift_pct, empty_only] | purge=1"
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "core.menu.group.finance",
+            "num": 34,
+            "path": "/budget",
+            "icon": "📒",
+            "title": "budget.menu.sheet",
+            "kind": "work"
+        },
+        {
+            "group": "core.menu.group.finance",
+            "num": 35,
+            "path": "/budget/income",
+            "icon": "📈",
+            "title": "budget.menu.income",
+            "kind": "work"
+        },
+        {
+            "group": "core.menu.group.finance",
+            "num": 36,
+            "path": "/budget/settings",
+            "icon": "⚙️",
+            "title": "budget.menu.settings",
+            "kind": "settings",
+            "capability": "SUPERADMIN_ACCESS"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_budget_articles",
+        "base_budget_plans",
+        "base_budget_plan_lines",
+        "base_budget_plan_revisions",
+        "base_budget_income_plans",
+        "base_budget_income_plan_lines"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "ledger.moves.badges",
+            "core.bulk.check_item"
+        ],
+        "publish": [
+            "budget.settings.resolve",
+            "budget.plan.saving",
+            "budget.plan.saved",
+            "budget.plan.flows",
+            "budget.sheet.layout",
+            "budget.sheet.cells",
+            "budget.sheet.blocks",
+            "budget.be.classify",
+            "budget.revenue.base",
+            "budget.article.saved",
+            "budget.article.deleted",
+            "budget.article.fields",
+            "budget.settings.sections",
+            "budget.settings.save",
+            "budget.agent.payload",
+            "budget.income.metrics",
+            "budget.income.saved",
+            "budget.fact.links"
+        ]
+    },
+    "bulkActions": [
+        {
+            "list_id": "budget_articles",
+            "action": "delete"
+        }
+    ],
+    "setup": {
+        "steps": [
+            {
+                "id": "bind_articles",
+                "title": "budget.setup.step.bind",
+                "description": "budget.setup.step.bind_help",
+                "href": "/budget/settings#articles",
+                "ask_user": "budget.setup.ask.bind",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "budget.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": [
+                    "mark_done"
+                ]
+            }
+        ]
+    }
+}

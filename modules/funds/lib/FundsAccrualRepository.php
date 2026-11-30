@@ -302,11 +302,12 @@ final class FundsAccrualRepository
         }
         $monthStart = mktime(0, 0, 0, (int)date('n'), 1) ?: 0;
         $monthEnd = mktime(0, 0, 0, (int)date('n') + 1, 1) ?: 0;
+        $confirmed = Database::columnExists('base_account_moves', 'UNCONFIRMED') ? ' AND UNCONFIRMED = 0' : '';
         $ph = implode(',', array_fill(0, count($payers), '?'));
         $params = array_merge($payers, [$monthStart, $monthEnd]);
         $st = $pdo->prepare(
             "SELECT COALESCE(SUM(SUMM), 0) FROM base_account_moves
-             WHERE ID_TYPE IN ($ph) AND DT >= ? AND DT < ? AND DELETED = 0"
+             WHERE ID_TYPE IN ($ph) AND DT >= ? AND DT < ? AND DELETED = 0$confirmed"
         );
         $st->execute($params);
         $cashIn = (float)$st->fetchColumn();
@@ -318,7 +319,7 @@ final class FundsAccrualRepository
             $params2 = array_merge($discounters, [$monthStart, $monthEnd]);
             $st2 = $pdo->prepare(
                 "SELECT COALESCE(SUM(SUMM), 0) FROM base_account_moves
-                 WHERE ID_TYPE IN ($ph2) AND DT >= ? AND DT < ? AND DELETED = 0"
+                 WHERE ID_TYPE IN ($ph2) AND DT >= ? AND DT < ? AND DELETED = 0$confirmed"
             );
             $st2->execute($params2);
             $discount = (float)$st2->fetchColumn();

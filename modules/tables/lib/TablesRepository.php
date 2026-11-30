@@ -21,6 +21,11 @@ final class TablesRepository
         return ModuleManager::isEnabled('tables') && Database::tableExists('base_tables');
     }
 
+    private static function hasBranchCol(): bool
+    {
+        return class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_tables');
+    }
+
     /**
      * When tables module is off, station id defaults to 1.
      */
@@ -33,7 +38,7 @@ final class TablesRepository
     }
 
     /**
-     * @param array{q?:string,enabled?:string|null,order?:string,limit?:int,offset?:int} $opts
+     * @param array{q?:string,enabled?:string|null,branch_id?:int|null,order?:string,limit?:int,offset?:int} $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -54,6 +59,19 @@ final class TablesRepository
             $where[] = 'ENABLED = ?';
             $params[] = (int)$opts['enabled'];
         }
+        $hasBranch = self::hasBranchCol();
+        if ($hasBranch && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $reqBranch = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+                ? (int)$opts['branch_id']
+                : null;
+            $bf = BranchContext::sqlFilter('ID_BRANCH', $reqBranch, false);
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
+        }
         $sqlWhere = implode(' AND ', $where);
         $stc = $pdo->prepare("SELECT COUNT(*) FROM base_tables WHERE $sqlWhere");
         $stc->execute($params);
@@ -61,9 +79,10 @@ final class TablesRepository
         $order = trim((string)($opts['order'] ?? '')) ?: 'NAME ASC';
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
+        $branchCol = $hasBranch ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $sql = "SELECT ID AS id, DT_CREATE AS dt_create, ID_OPERATOR_CREATE AS id_operator_create,
                        PROC_TYPES AS proc_types, PROCS AS procs, NAME AS name,
-                       ENABLED AS enabled, GENDER AS gender
+                       ENABLED AS enabled, GENDER AS gender$branchCol
                 FROM base_tables WHERE $sqlWhere ORDER BY $order";
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
@@ -98,9 +117,16 @@ final class TablesRepository
      *
      * @return array{plain:array<int,string>,html:array<int,string>}
      */
-    public static function labelMaps(bool $enabledOnly = true): array
+    public static function labelMaps(bool $enabledOnly = true, ?int $branchId = null): array
     {
-        $key = $enabledOnly ? '1' : '0';
+        $effBranch = $branchId;
+        if ($effBranch === null && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $cur = BranchContext::currentBranchId();
+            if ($cur > 0) {
+                $effBranch = $cur;
+            }
+        }
+        $key = ($enabledOnly ? '1' : '0') . '|' . ($effBranch !== null ? (string)$effBranch : 'all');
         if (isset(self::$labelMapsCache[$key])) {
             return self::$labelMapsCache[$key];
         }
@@ -108,14 +134,25 @@ final class TablesRepository
         if (!Database::tableExists('base_tables')) {
             return self::$labelMapsCache[$key] = $empty;
         }
-        $sql = 'SELECT ID, NAME FROM base_tables';
+        $where = [];
+        $params = [];
         if ($enabledOnly) {
-            $sql .= ' WHERE ENABLED > 0';
+            $where[] = 'ENABLED > 0';
+        }
+        if ($effBranch !== null && $effBranch > 0 && self::hasBranchCol()) {
+            $where[] = 'ID_BRANCH = ?';
+            $params[] = $effBranch;
+        }
+        $sql = 'SELECT ID, NAME FROM base_tables';
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
         }
         $sql .= ' ORDER BY NAME ASC';
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
         $plain = [];
         $html = [];
-        foreach (Database::pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
             $id = (int)$r['ID'];
             $raw = (string)$r['NAME'];
             $p = self::plainLabel($raw);
@@ -127,9 +164,9 @@ final class TablesRepository
     }
 
     /** @return array<int,string> plain labels (safe for &lt;option&gt;) */
-    public static function names(bool $enabledOnly = true): array
+    public static function names(bool $enabledOnly = true, ?int $branchId = null): array
     {
-        return self::labelMaps($enabledOnly)['plain'];
+        return self::labelMaps($enabledOnly, $branchId)['plain'];
     }
 
     public static function find(int $id): ?array
@@ -137,11 +174,12 @@ final class TablesRepository
         if ($id < 1 || !Database::tableExists('base_tables')) {
             return null;
         }
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, DT_CREATE AS dt_create, ID_OPERATOR_CREATE AS id_operator_create,
+            "SELECT ID AS id, DT_CREATE AS dt_create, ID_OPERATOR_CREATE AS id_operator_create,
                     PROC_TYPES AS proc_types, PROCS AS procs, NAME AS name,
-                    ENABLED AS enabled, GENDER AS gender
-             FROM base_tables WHERE ID = ? LIMIT 1'
+                    ENABLED AS enabled, GENDER AS gender$branchCol
+             FROM base_tables WHERE ID = ? LIMIT 1"
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -200,38 +238,85 @@ final class TablesRepository
         if (!is_array($genders)) {
             $genders = [];
         }
+        $idBranch = 0;
+        if (self::hasBranchCol()) {
+            $idBranch = array_key_exists('id_branch', $post)
+                ? max(0, (int)$post['id_branch'])
+                : ((class_exists('BranchContext', false) && BranchContext::isActive()) ? BranchContext::defaultForWrite(false) : 0);
+            if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+                $idBranch = BranchContext::requireWriteBranch($idBranch);
+                if ($idBranch > 0) {
+                    BranchContext::assertBranchAccess($idBranch);
+                }
+            }
+        }
         return [
             'name' => mb_substr($name, 0, 255),
             'enabled' => !empty($post['enabled']) ? 1 : 0,
             'proc_types' => self::joinIds($procTypes),
             'gender' => self::joinIds($genders),
             'procs' => '0',
+            'id_branch' => $idBranch,
         ];
     }
 
     /** @param array<string,mixed> $data */
     public static function create(array $data, int $userId): int
     {
-        $st = Database::pdo()->prepare(
-            'INSERT INTO base_tables
-             (DT_CREATE, ID_OPERATOR_CREATE, PROC_TYPES, PROCS, NAME, ENABLED, GENDER)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
-        );
-        $st->execute([
-            time(),
-            $userId,
-            $data['proc_types'],
-            $data['procs'],
-            $data['name'],
-            $data['enabled'],
-            $data['gender'],
-        ]);
+        self::$labelMapsCache = [];
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_tables
+                 (DT_CREATE, ID_OPERATOR_CREATE, PROC_TYPES, PROCS, NAME, ENABLED, GENDER, ID_BRANCH)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                time(),
+                $userId,
+                $data['proc_types'],
+                $data['procs'],
+                $data['name'],
+                $data['enabled'],
+                $data['gender'],
+                (int)($data['id_branch'] ?? 0),
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_tables
+                 (DT_CREATE, ID_OPERATOR_CREATE, PROC_TYPES, PROCS, NAME, ENABLED, GENDER)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                time(),
+                $userId,
+                $data['proc_types'],
+                $data['procs'],
+                $data['name'],
+                $data['enabled'],
+                $data['gender'],
+            ]);
+        }
         return (int)Database::pdo()->lastInsertId();
     }
 
     /** @param array<string,mixed> $data */
     public static function update(int $id, array $data): void
     {
+        self::$labelMapsCache = [];
+        if (self::hasBranchCol() && array_key_exists('id_branch', $data)) {
+            Database::pdo()->prepare(
+                'UPDATE base_tables SET PROC_TYPES = ?, PROCS = ?, NAME = ?, ENABLED = ?, GENDER = ?, ID_BRANCH = ? WHERE ID = ?'
+            )->execute([
+                $data['proc_types'],
+                $data['procs'],
+                $data['name'],
+                $data['enabled'],
+                $data['gender'],
+                (int)$data['id_branch'],
+                $id,
+            ]);
+            return;
+        }
         Database::pdo()->prepare(
             'UPDATE base_tables SET PROC_TYPES = ?, PROCS = ?, NAME = ?, ENABLED = ?, GENDER = ? WHERE ID = ?'
         )->execute([

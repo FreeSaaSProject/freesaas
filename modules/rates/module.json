@@ -2,7 +2,7 @@
     "id": "rates",
     "name": "rates.module.name",
     "description": "rates.module.description",
-    "version": "1.1.2",
+    "version": "1.2.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -10,7 +10,8 @@
         "procedures": ">=1.0.0"
     },
     "optionalRequires": {
-        "audio": ">=1.0.0"
+        "audio": ">=1.0.0",
+        "budget": ">=0.1.0"
     },
     "provides": [
         "rates.list"
@@ -107,14 +108,14 @@
                 "method": "GET",
                 "path": "/rates/plans",
                 "permission": "rates.view",
-                "description": "List staff month plans / hour norms / bonus tiers; filters: operator_id, period_ym"
+                "description": "List staff month plans / hour norms / bonus tiers (each item has source manual|budget); filters: operator_id, period_ym"
             },
             {
                 "id": "rates.plans.get",
                 "method": "GET",
                 "path": "/rates/plans/{id}/edit",
                 "permission": "rates.view",
-                "description": "Staff plan edit payload; new at /rates/plans/new"
+                "description": "Staff plan edit payload (includes source manual|budget and budget_locked); new at /rates/plans/new"
             },
             {
                 "id": "rates.plans.save",
@@ -122,7 +123,7 @@
                 "path": "/rates/plans/new",
                 "permission": "rates.edit",
                 "side_effect": "write",
-                "description": "Create/update staff plan; also POST /rates/plans/{id}/edit; action=delete"
+                "description": "Create/update staff plan; also POST /rates/plans/{id}/edit; action=delete. plan_sum is ignored when source=budget and the budget module is enabled; saving otherwise sets source=manual"
             }
         ]
     },
@@ -182,7 +183,8 @@
     "hooks": {
         "subscribe": [
             "assistant.write.preview",
-            "assistant.system.hints"
+            "assistant.system.hints",
+            "budget.income.saved"
         ],
         "publish": []
     },

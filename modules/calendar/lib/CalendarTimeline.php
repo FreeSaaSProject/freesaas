@@ -34,6 +34,23 @@ final class CalendarTimeline
      */
     private static function resolveHours(): array
     {
+        if (class_exists('BranchContext', false) && BranchContext::isActive() && class_exists('BranchesRepository', false)) {
+            $curBranch = BranchContext::currentBranchId();
+            if ($curBranch > 0) {
+                $bh = BranchesRepository::workHours($curBranch);
+                if ($bh !== null) {
+                    $bs = max(0, min(23, (int)$bh['hour_start']));
+                    $be = max(0, min(23, (int)$bh['hour_end']));
+                    if ((int)($bh['minute_end'] ?? 0) > 0 && $be < 23) {
+                        $be++;
+                    }
+                    if ($be < $bs) {
+                        $be = $bs;
+                    }
+                    return ['start' => $bs, 'end' => $be];
+                }
+            }
+        }
         if (self::$hoursCache !== null) {
             return [
                 'start' => (int)self::$hoursCache['start'],
@@ -830,7 +847,35 @@ final class CalendarTimeline
      *
      * @return list<array<string,mixed>>
      */
-    public static function advanceOrdersForRange(int $dayStart, int $dayEnd, ?int $staffId = null): array
+    /**
+     * Filter board rows (events / procedures / orders / shifts) by BranchContext ACL + ?branch= override.
+     *
+     * @param list<array<string,mixed>> $rows
+     * @return list<array<string,mixed>>
+     */
+    public static function filterRowsByBranch(array $rows, ?int $explicitBranchId = null): array
+    {
+        if (!class_exists('BranchContext', false) || !BranchContext::isActive()) {
+            return $rows;
+        }
+        $target = BranchContext::resolveRequestBranchId($explicitBranchId);
+        $out = [];
+        foreach ($rows as $row) {
+            $rb = (int)($row['id_branch'] ?? 0);
+            if ($target !== null && $target > 0) {
+                if ($rb === $target) {
+                    $out[] = $row;
+                }
+                continue;
+            }
+            if ($rb === 0 || BranchContext::canAccessBranch($rb)) {
+                $out[] = $row;
+            }
+        }
+        return $out;
+    }
+
+    public static function advanceOrdersForRange(int $dayStart, int $dayEnd, ?int $staffId = null, ?int $branchId = null): array
     {
         if (!class_exists(OrdersRepository::class, false) || !Database::tableExists('base_orders')) {
             return [];
@@ -842,6 +887,12 @@ final class CalendarTimeline
             $status = (string)($row['status'] ?? '');
             if (!isset($allow[$status])) {
                 continue;
+            }
+            if ($branchId !== null && $branchId > 0) {
+                $rb = (int)($row['id_branch'] ?? 0);
+                if ($rb !== 0 && $rb !== $branchId) {
+                    continue;
+                }
             }
             $out[] = $row;
         }

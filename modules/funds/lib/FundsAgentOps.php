@@ -73,7 +73,16 @@ final class FundsAgentOps
             'query' => ['fund_id', 'type_id', 'year', 'month', 'limit', 'offset'],
         ]);
 
+        AgentOps::registerModuleOp($g, '/agent/funds/settings', 'funds.agent.settings', [self::class, 'settingsGet'], [
+            'description' => 'Funds settings from cfg/modules/funds.ini: overdraft_mode=allow|warn|block (default allow)',
+        ]);
+        AgentOps::registerModuleOp($p, '/agent/funds/settings', 'funds.agent.settings.save', [self::class, 'settingsSave'], [
+            'description' => 'Save funds settings; only keys present in the body change. Body: overdraft_mode=allow|warn|block',
+            'body' => ['overdraft_mode'],
+        ]);
+
         $routes = [
+            '/agent/funds/settings' => ['GET', 'POST'],
             '/agent/funds/status' => ['GET'],
             '/agent/funds/tree' => ['GET'],
             '/agent/funds/rules' => ['GET', 'POST'],
@@ -330,6 +339,28 @@ final class FundsAgentOps
             AgentHttp::rethrowIfCapture($e);
             return self::bad($e->getMessage(), 500);
         }
+    }
+
+    /** @return array<string,mixed> */
+    public static function settingsGet(): array
+    {
+        return ['ok' => true, 'settings' => FundsOverdraft::formValues(), 'http' => 200];
+    }
+
+    /**
+     * @param array<string,mixed>|null $in
+     * @return array<string,mixed>
+     */
+    public static function settingsSave(?array $in = null): array
+    {
+        $in = $in ?? AgentOps::requestInput();
+        try {
+            FundsOverdraft::saveFromPost($in);
+        } catch (Throwable $e) {
+            AgentHttp::rethrowIfCapture($e);
+            return self::bad($e->getMessage());
+        }
+        return array_merge(self::settingsGet(), ['message' => 'saved']);
     }
 
     /** @return array<string,mixed> */

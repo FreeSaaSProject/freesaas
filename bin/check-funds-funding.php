@@ -56,7 +56,7 @@ $cleanup = static function () use (&$created, $pdo): void {
 };
 
 try {
-    Auth::runAs($uid, static function () use ($assert, &$created, $pdo): void {
+    $scenario = static function () use ($assert, &$created, $pdo): void {
         $accountId = LedgerAccountsRepository::create(LedgerAccountsRepository::dataFromPost([
             'name' => 'zz funding chk', 'enabled' => 1,
         ]));
@@ -184,6 +184,11 @@ try {
         $assert(!empty($s['ok']) && isset($s['rows']), 'agent statement handler returns rows');
         $sv = FundsAgentOps::rulesSave(['fund_id' => $a, 'kind' => 'percent', 'percent' => 150], 0);
         $assert(empty($sv['ok']) && (int)($sv['http'] ?? 0) === 400, 'agent rules save: percent > 100 → 400');
+    };
+    // Measures funds alone: overdraft policy subscribers (covered by check-funds-overdraft.php) could otherwise
+    // cover a shortfall and change the balances asserted above.
+    EventBus::without(['funds.overdraft'], static function () use ($uid, $scenario): void {
+        Auth::runAs($uid, $scenario);
     });
 } catch (Throwable $e) {
     $assert(false, 'exception: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());

@@ -37,6 +37,21 @@ $phone = $phone ?? '';
     <label><?= te('booking.new.date') ?>
       <input type="date" name="date" value="<?= e($date) ?>" required>
     </label>
+    <?php if (class_exists('BranchContext', false) && BranchContext::isActive()): ?>
+      <?php $bkBranchOpts = BranchContext::pickerOptions(false, (int)($branchId ?? 0)); ?>
+      <?php if (count($bkBranchOpts) > 1 || (int)($branchId ?? 0) < 1): ?>
+        <label><?= te('branches.field.branch') ?>
+          <select name="branch_id">
+            <option value="0"><?= te('branches.picker.auto_or_choose') ?></option>
+            <?php foreach ($bkBranchOpts as $bid => $blabel): ?>
+              <option value="<?= (int)$bid ?>"<?= (int)($branchId ?? 0) === (int)$bid ? ' selected' : '' ?>><?= e($blabel) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+      <?php else: ?>
+        <input type="hidden" name="branch_id" value="<?= (int)array_key_first($bkBranchOpts) ?>">
+      <?php endif; ?>
+    <?php endif; ?>
 
     <fieldset class="booking-products">
       <legend><?= te('booking.new.products') ?></legend>
@@ -100,6 +115,7 @@ $phone = $phone ?? '';
       <form method="post" action="/booking/new" class="form-grid" id="booking-book-form">
         <input type="hidden" name="action" value="book">
         <input type="hidden" name="date" value="<?= e($date) ?>">
+        <input type="hidden" name="branch_id" value="<?= (int)($branchId ?? 0) ?>">
         <input type="hidden" name="client_id" id="booking-client-id" value="<?= (int)$clientId ?>">
         <?php if ($ret !== ''): ?><input type="hidden" name="ret" value="<?= e($ret) ?>"><?php endif; ?>
         <?php foreach ($productIds as $pid): ?>

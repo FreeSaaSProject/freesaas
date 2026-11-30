@@ -6,7 +6,25 @@ $wantsJson = AgentHttp::wantsJson();
 $id = (int)(Router::param('id') ?? 0);
 $isNew = $id < 1;
 $row = [];
-if (!$isNew) {
+if ($isNew) {
+    $prefillProc = max(0, (int)($_GET['id_proc'] ?? 0));
+    $prefillEvent = max(0, (int)($_GET['id_event'] ?? 0));
+    if ($prefillProc > 0) {
+        $row['id_proc'] = $prefillProc;
+    }
+    if ($prefillEvent > 0) {
+        $row['id_event'] = $prefillEvent;
+    }
+    if (class_exists('StocksRepository', false)) {
+        $defaultStock = StocksRepository::defaultForStaff(
+            null,
+            Acts2OutRepository::resolveBranchForRef($prefillProc, $prefillEvent)
+        );
+        if ($defaultStock !== null && $defaultStock > 0) {
+            $row['id_stock'] = $defaultStock;
+        }
+    }
+} else {
     $found = Acts2OutRepository::find($id);
     if (!$found) {
         if ($wantsJson) {

@@ -287,6 +287,7 @@ final class SiteHostsRepository
         }
         $newId = (int)$pdo->lastInsertId();
         self::saveLocale($newId, $data);
+        self::saveBranch($newId, $data);
         return $newId;
     }
 
@@ -309,6 +310,22 @@ final class SiteHostsRepository
         }
         Database::pdo()->prepare('UPDATE base_site_hosts SET locale = ? WHERE id = ?')
             ->execute([self::normalizeLocale((string)$data['locale']), $id]);
+    }
+
+    /** @param array<string,mixed> $data */
+    private static function saveBranch(int $id, array $data): void
+    {
+        if ($id < 1 || !array_key_exists('id_branch', $data)) {
+            return;
+        }
+        $hasCol = class_exists('BranchesSchema', false)
+            ? BranchesSchema::hasBranchColumn('base_site_hosts')
+            : Database::columnExists('base_site_hosts', 'ID_BRANCH');
+        if (!$hasCol) {
+            return;
+        }
+        Database::pdo()->prepare('UPDATE base_site_hosts SET ID_BRANCH = ? WHERE id = ?')
+            ->execute([max(0, (int)$data['id_branch']), $id]);
     }
 
     /** @param array<string,mixed> $data */
@@ -410,6 +427,7 @@ final class SiteHostsRepository
             ]);
         }
         self::saveLocale($id, $data);
+        self::saveBranch($id, $data);
     }
 
     /** Narrow write: switch only the skin of one host (agent ops / CLI); other fields untouched. */
@@ -523,6 +541,9 @@ final class SiteHostsRepository
         if (Database::columnExists('base_site_hosts', 'free_ticket')) {
             $cols[] = 'free_ticket';
         }
+        if (Database::columnExists('base_site_hosts', 'ID_BRANCH')) {
+            $cols[] = 'ID_BRANCH AS id_branch';
+        }
         $cols = array_merge($cols, ['tel', 'is_default', 'num']);
         return implode(', ', $cols);
     }
@@ -532,6 +553,7 @@ final class SiteHostsRepository
         $row['id'] = (int)$row['id'];
         $row['enabled'] = (int)$row['enabled'];
         $row['promo_id'] = (int)$row['promo_id'];
+        $row['id_branch'] = (int)($row['id_branch'] ?? ($row['ID_BRANCH'] ?? 0));
         $legacyRoot = (int)($row['catalog_root_id'] ?? 0);
         if (array_key_exists('catalog_root_ids', $row)) {
             $roots = self::parseCatalogRootIds($row['catalog_root_ids']);

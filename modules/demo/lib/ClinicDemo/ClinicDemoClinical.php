@@ -41,7 +41,7 @@ final class ClinicDemoClinical
             throw new RuntimeException('clinical stage needs catalog and staff');
         }
 
-        $clientIds = $this->seedClients((int)($ctx['clients'] ?? 760));
+        $clientIds = $this->seedClients((int)($ctx['clients'] ?? ClinicDemoPlan::CLINICAL_POOL));
         $history = $this->seedHistory($staff, $products, $types, (int)($ctx['days'] ?? 0));
         return ['clients' => count($clientIds), 'history' => $history];
     }
@@ -49,50 +49,11 @@ final class ClinicDemoClinical
     /** @return list<int> */
     public function seedClients(int $count): array
     {
-        require_once base_path('modules/clients/lib/ClientsRepository.php');
         $ids = [];
         $usedPhones = [];
         for ($i = 0; $i < $count; $i++) {
-            $pools = ClinicDemoPlan::namePools();
-            $female = $this->rng->chance(0.58);
-            $surname = (string)$this->rng->pick($pools['surnames']);
-            $pname = (string)$this->rng->pick($female ? $pools['female'] : $pools['male']);
-            if (ClinicDemoPlan::locale() === 'en') {
-                $patronymic = '';
-                $name = $pname . ' ' . $surname;
-            } else {
-                if ($female) {
-                    $surname = $this->feminize($surname);
-                }
-                $patronymic = $this->patronymic((string)$this->rng->pick($pools['male']), $female);
-                $name = $surname . ' ' . $pname . ' ' . $patronymic;
-            }
-            $tel = $this->uniquePhone($usedPhones, $i);
-            $birthday = sprintf(
-                '%04d-%02d-%02d',
-                $this->rng->int(1946, 2004),
-                $this->rng->int(1, 12),
-                $this->rng->int(1, 28)
-            );
-            $data = array_merge([
-                'name' => $name,
-                'tel' => $tel,
-                'mail' => '',
-                'password' => '',
-                'birthday' => $birthday,
-                'gender' => $female ? 0 : 1,
-                'enabled' => 1,
-                'status_id' => 0,
-                'staff_user_id' => null,
-                'surname' => $surname,
-                'pname' => $pname,
-                'patronymic' => $patronymic,
-                'subscribe' => 0,
-                'notes' => '',
-            ], $this->passportFields($birthday, $i));
-            $id = ClientsRepository::create($data);
+            ['id' => $id, 'name' => $name, 'tel' => $tel, 'female' => $female] = $this->createClient($usedPhones, $i);
             $ids[] = $id;
-            $this->m->add('clients', $id);
             $this->clients[$id] = [
                 'name' => $name,
                 'tel' => $tel,
@@ -107,6 +68,384 @@ final class ClinicDemoClinical
             $this->fresh[] = $id;
         }
         return $ids;
+    }
+
+    /**
+     * One synthetic patient (name pools, unique phone, passport block); recorded in the manifest.
+     *
+     * @param array<string,bool> $usedPhones
+     * @return array{id:int,name:string,tel:string,female:bool}
+     */
+    private function createClient(array &$usedPhones, int $i): array
+    {
+        require_once base_path('modules/clients/lib/ClientsRepository.php');
+        $pools = ClinicDemoPlan::namePools();
+        $female = $this->rng->chance(0.58);
+        $surname = (string)$this->rng->pick($pools['surnames']);
+        $pname = (string)$this->rng->pick($female ? $pools['female'] : $pools['male']);
+        if (ClinicDemoPlan::locale() === 'en') {
+            $patronymic = '';
+            $name = $pname . ' ' . $surname;
+        } else {
+            if ($female) {
+                $surname = $this->feminize($surname);
+            }
+            $patronymic = $this->patronymic((string)$this->rng->pick($pools['male']), $female);
+            $name = $surname . ' ' . $pname . ' ' . $patronymic;
+        }
+        $tel = $this->uniquePhone($usedPhones, $i);
+        $birthday = sprintf(
+            '%04d-%02d-%02d',
+            $this->rng->int(1946, 2004),
+            $this->rng->int(1, 12),
+            $this->rng->int(1, 28)
+        );
+        $data = array_merge([
+            'name' => $name,
+            'tel' => $tel,
+            'mail' => '',
+            'password' => '',
+            'birthday' => $birthday,
+            'gender' => $female ? 0 : 1,
+            'enabled' => 1,
+            'status_id' => 0,
+            'staff_user_id' => null,
+            'surname' => $surname,
+            'pname' => $pname,
+            'patronymic' => $patronymic,
+            'subscribe' => 0,
+            'notes' => '',
+        ], $this->passportFields($birthday, $i));
+        $id = ClientsRepository::create($data);
+        $this->m->add('clients', $id);
+        return ['id' => $id, 'name' => $name, 'tel' => $tel, 'female' => $female];
+    }
+
+    /**
+     * Pre-history patients and procedures (January → historyFrom). Each month's procedures sum to the
+     * pre-history revenue DPS of that window (±1 %), built from the clinical procedures as templates (prices
+     * before the boost indexation). Returning patients grow month by month; a share of the clinical patients
+     * become veterans whose first visit moves into pre-history.
+     *
+     * @return array<string,mixed>
+     */
+    public function seedPreHistory(): array
+    {
+        $out = ['clients_new' => 0, 'veterans' => 0, 'procedures' => 0, 'months' => []];
+        $from = (int)strtotime(ClinicDemoPlan::preHistoryFrom() . ' 00:00:00');
+        $to = (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00');
+        $revType = (int)(((array)$this->m->get('index.move_types', []))['revenue'] ?? 0);
+        if ($to <= $from || $revType < 1) {
+            return $out;
+        }
+        [$tpl, $dows] = $this->procedureTemplates();
+        if ($tpl === []) {
+            $out['skipped'] = 'clinical';
+            return $out;
+        }
+        $avg = array_sum(array_column($tpl, 'summ')) / count($tpl);
+
+        $months = [];
+        for ($t = $from; $t < $to; $t = (int)strtotime('first day of next month', $t)) {
+            $months[date('Y-m', $t)] = [$t, min($to, (int)strtotime('first day of next month', $t))];
+        }
+        $veterans = $this->assignVeterans(array_keys($months));
+
+        $pdo = Database::pdo();
+        $insert = $pdo->prepare(
+            'INSERT INTO base_procedures
+             (DTCREATE, DTSTART, DTEND, DTEND_PLAN, ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE, ID_USER, ID_TERMINAL,
+              TYPE, SUMM, SUMM_DEFAULT, NOTICE, ENABLED, TOKEN, ID_EVENT_PARENT, RESTORED)
+             VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,\'\',1,?,0,0)'
+        );
+        $known = [];
+        $first = [];
+        $created = [];
+        $usedPhones = [];
+        $salt = 100000;
+        $i = -1;
+        foreach ($months as $ym => [$ms, $me]) {
+            $i++;
+            $target = $this->dpsRevenue($revType, $ms, $me);
+            $days = [];
+            for ($d = $ms; $d < $me; $d = (int)strtotime('+1 day', $d)) {
+                if (in_array((int)date('N', $d), ClinicDemoPlan::OPEN_WEEKDAYS, true)) {
+                    $days[] = $d;
+                }
+            }
+            if ($target <= 0 || $days === []) {
+                continue;
+            }
+            $patients = max(1, (int)round($target / $avg / 1.12));
+            $visit = [];
+            $back = min(count($known), (int)round($patients * min(0.45, 0.06 + 0.05 * $i)));
+            if ($back > 0) {
+                $visit = array_slice($this->rng->shuffled($known), 0, $back);
+            }
+            foreach ($veterans[$ym] ?? [] as $cid) {
+                $visit[] = $cid;
+                $out['veterans']++;
+            }
+            for ($c = max(0, $patients - count($visit)); $c > 0; $c--) {
+                $client = $this->createClient($usedPhones, $salt++);
+                $visit[] = $client['id'];
+                $created[$client['id']] = true;
+                $out['clients_new']++;
+            }
+            $visit = $this->rng->shuffled(array_values(array_unique($visit)));
+
+            $rows = [];
+            $per = [];
+            $sum = 0.0;
+            foreach ($visit as $uid) {
+                $t = $tpl[$this->rng->int(0, count($tpl) - 1)];
+                $rows[] = [$uid, $t];
+                $per[$uid] = 1;
+                $sum += $t['summ'];
+            }
+            for ($guard = 0; $sum < $target * 0.995 && $guard < 50000; $guard++) {
+                $uid = $visit[$this->rng->int(0, count($visit) - 1)];
+                if ($per[$uid] >= 3) {
+                    continue;
+                }
+                $t = $tpl[$this->rng->int(0, count($tpl) - 1)];
+                $rows[] = [$uid, $t];
+                $per[$uid]++;
+                $sum += $t['summ'];
+            }
+            while ($sum > $target * 1.01 && count($rows) > count($visit)) {
+                [$uid, $t] = array_pop($rows);
+                $per[$uid]--;
+                $sum -= $t['summ'];
+            }
+
+            $cursor = [];
+            $pdo->beginTransaction();
+            try {
+                foreach ($rows as [$uid, $t]) {
+                    $start = $this->slotFor($t, $days, $dows, $cursor);
+                    $insert->execute([
+                        $start - $this->rng->int(1, 4) * 86400, $start, $start + $t['dur'], $start + $t['dur'],
+                        $t['operator'], $t['admin'], $t['good'], $t['table'], $uid,
+                        $t['type'], $t['summ'], $t['summ'], md5($ym . ':' . $uid . ':' . $start . ':' . $this->rng->int(0, 999999999)),
+                    ]);
+                    $this->m->add('procedures', (int)$pdo->lastInsertId());
+                    if (!isset($first[$uid]) || $start < $first[$uid]) {
+                        $first[$uid] = $start;
+                    }
+                }
+                $pdo->commit();
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                throw $e;
+            }
+            $known = array_values(array_unique(array_merge($known, $visit)));
+            $out['procedures'] += count($rows);
+            $out['months'][$ym] = ['patients' => count($visit), 'rows' => count($rows), 'sum' => round($sum), 'target' => round($target)];
+            $this->m->save();
+        }
+
+        $st = $pdo->prepare('UPDATE base_clients SET registered_at = ? WHERE id = ? AND (registered_at IS NULL OR registered_at = 0 OR registered_at > ?)');
+        foreach ($first as $uid => $ts) {
+            $registered = isset($created[$uid]) ? $ts - $this->rng->int(0, 5) * 86400 - 3600 : $ts - 86400;
+            $st->execute([max(1, $registered), $uid, $ts]);
+        }
+        return $out;
+    }
+
+    /**
+     * Clinical procedures as pre-history templates; boosted prices are scaled back to the base price list.
+     *
+     * @return array{0:list<array{operator:int,admin:int,good:int,table:int,type:int,summ:int,dur:int}>,1:array<int,list<int>>}
+     */
+    private function procedureTemplates(): array
+    {
+        $events = $this->m->ids('events');
+        if ($events === []) {
+            return [[], []];
+        }
+        $boost = (int)strtotime(ClinicDemoPlan::boostMonthStart() . ' 00:00:00');
+        $rows = Database::pdo()->query(
+            'SELECT ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE, TYPE, SUMM, DTSTART, DTEND
+               FROM base_procedures
+              WHERE ID_EVENT_PARENT IN (' . implode(',', array_map('intval', $events)) . ') AND ENABLED = 1 AND SUMM > 0'
+        )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $tpl = [];
+        $dows = [];
+        foreach ($rows as $r) {
+            $start = (int)$r['DTSTART'];
+            $summ = (float)$r['SUMM'];
+            if ($start >= $boost) {
+                $summ = round($summ / ClinicDemoPlan::OCTOBER_PRICE_FACTOR / 10) * 10;
+            }
+            $op = (int)$r['ID_OPERATOR'];
+            $tpl[] = [
+                'operator' => $op,
+                'admin' => (int)$r['ID_ADMIN'],
+                'good' => (int)$r['ID_GOOD'],
+                'table' => (int)$r['ID_TABLE'],
+                'type' => (int)$r['TYPE'],
+                'summ' => (int)$summ,
+                'dur' => max(900, (int)$r['DTEND'] - $start),
+            ];
+            $dows[$op][(int)date('N', $start)] = true;
+        }
+        return [$tpl, array_map('array_keys', $dows)];
+    }
+
+    /**
+     * Clinical patients whose first visit moves into a pre-history month (later months weigh more).
+     *
+     * @param list<string> $months
+     * @return array<string,list<int>>
+     */
+    private function assignVeterans(array $months): array
+    {
+        $events = $this->m->ids('events');
+        if ($events === [] || $months === []) {
+            return [];
+        }
+        $ids = Database::pdo()->query(
+            'SELECT DISTINCT ID_USER FROM base_procedures
+              WHERE ID_EVENT_PARENT IN (' . implode(',', array_map('intval', $events)) . ') AND ID_USER > 0 ORDER BY ID_USER'
+        )->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        $weights = [];
+        foreach ($months as $k => $ym) {
+            $weights[$ym] = (int)round(100 * ($k + 1) ** 1.3);
+        }
+        $out = [];
+        foreach ($ids as $cid) {
+            if ($this->rng->chance(0.25)) {
+                $out[(string)$this->rng->weighted($weights)][] = (int)$cid;
+            }
+        }
+        return $out;
+    }
+
+    /** Revenue DPS (income moves of the revenue type) in [$from, $to). */
+    private function dpsRevenue(int $typeId, int $from, int $to): float
+    {
+        $st = Database::pdo()->prepare(
+            'SELECT COALESCE(SUM(SUMM), 0) FROM base_account_moves
+              WHERE ID_TYPE = ? AND DIRECTION > 0 AND DELETED = 0 AND DT >= ? AND DT < ?'
+        );
+        $st->execute([$typeId, $from, $to]);
+        return (float)$st->fetchColumn();
+    }
+
+    /**
+     * Start time for a pre-history procedure: a working day of the operator, packed from the shift start.
+     *
+     * @param array{operator:int,dur:int} $t
+     * @param list<int> $days
+     * @param array<int,list<int>> $dows
+     * @param array<string,int> $cursor
+     */
+    private function slotFor(array $t, array $days, array $dows, array &$cursor): int
+    {
+        $opDays = array_values(array_filter($days, static function (int $d) use ($t, $dows): bool {
+            return in_array((int)date('N', $d), $dows[$t['operator']] ?? ClinicDemoPlan::OPEN_WEEKDAYS, true);
+        }));
+        if ($opDays === []) {
+            $opDays = $days;
+        }
+        for ($try = 0; $try < 6; $try++) {
+            $day = $opDays[$this->rng->int(0, count($opDays) - 1)];
+            $key = $t['operator'] . ':' . $day;
+            $start = $cursor[$key] ?? $day + ClinicDemoPlan::SHIFT_FROM_HOUR * 3600;
+            if ($start + $t['dur'] <= $day + ClinicDemoPlan::SHIFT_TO_HOUR * 3600) {
+                $cursor[$key] = $start + $t['dur'] + $this->rng->int(0, 2) * 300;
+                return $start;
+            }
+        }
+        $day = $opDays[$this->rng->int(0, count($opDays) - 1)];
+        return $day + ClinicDemoPlan::SHIFT_FROM_HOUR * 3600 + $this->rng->int(0, 31) * 900;
+    }
+
+    /**
+     * Gift certificates January → anchor month: 2–4 sold per month, ~55 % redeemed in 1–2 spends.
+     *
+     * @return array<string,mixed>
+     */
+    public function seedCertificates(): array
+    {
+        $out = ['issued' => 0, 'redeemed' => 0, 'spends' => 0];
+        if (!ModuleManager::isEnabled('certificates')) {
+            $out['skipped'] = 'certificates';
+            return $out;
+        }
+        require_once base_path('modules/certificates/lib/CertificatesRepository.php');
+        require_once base_path('modules/certificates/lib/CertificateLedgerRepository.php');
+        require_once base_path('modules/certificates/lib/CertificateProcessor.php');
+        if (!CertificatesRepository::tableReady() || !CertificateLedgerRepository::tableReady()) {
+            $out['skipped'] = 'certificates_tables';
+            return $out;
+        }
+        $clients = $this->m->ids('clients');
+        if ($clients === []) {
+            return $out;
+        }
+        $staff = (array)$this->m->get('index.staff', []);
+        $admins = array_values(array_filter(array_map('intval', [
+            $staff['admin1'] ?? 0, $staff['admin2'] ?? 0, $staff['admin3'] ?? 0,
+        ])));
+        $faces = [3000, 4000, 5000, 5000, 8000, 10000, 12000];
+        $now = ClinicDemoPlan::anchorTs();
+        $from = (int)strtotime(ClinicDemoPlan::preHistoryFrom() . ' 00:00:00');
+        for ($ms = $from; $ms < $now; $ms = (int)strtotime('first day of next month', $ms)) {
+            $me = min($now - 3600, (int)strtotime('first day of next month', $ms) - 1);
+            for ($n = $this->rng->int(2, 4); $n > 0; $n--) {
+                $dt = $ms + $this->rng->int(0, max(0, $me - $ms));
+                $dt = (int)strtotime(date('Y-m-d', $dt) . sprintf(' %02d:%02d:00', $this->rng->int(10, 18), $this->rng->int(0, 59)));
+                $face = (float)$faces[$this->rng->int(0, count($faces) - 1)];
+                $buyer = $clients[$this->rng->int(0, count($clients) - 1)];
+                $operator = $admins !== [] ? $admins[$this->rng->int(0, count($admins) - 1)] : 0;
+                $id = CertificatesRepository::create(CertificatesRepository::dataFromPost([
+                    'kind' => CertificatesRepository::KIND_MONEY,
+                    'sale_amount' => $face,
+                    'face_value' => $face,
+                    'id_operator' => $operator,
+                    'id_buyer' => $buyer,
+                    'id_holder' => $buyer,
+                    'dt_create' => date('Y-m-d H:i', $dt),
+                ], true));
+                $this->m->add('certificates', $id);
+                CertificateProcessor::issue($id, $operator);
+                $out['issued']++;
+                if (!$this->rng->chance(0.55)) {
+                    continue;
+                }
+                $used = 0.0;
+                $spends = $this->rng->chance(0.6) ? 1 : 2;
+                $at = $dt;
+                for ($s = 1; $s <= $spends; $s++) {
+                    $at += $this->rng->int(5, 45) * 86400;
+                    if ($at >= $now) {
+                        break;
+                    }
+                    $amount = $s === $spends ? $face - $used : round($face * (0.3 + 0.4 * $this->rng->float()) / 100) * 100;
+                    if ($amount <= 0) {
+                        break;
+                    }
+                    CertificateLedgerRepository::insert([
+                        'id_cert' => $id,
+                        'id_operator' => $operator,
+                        'id_client' => $buyer,
+                        'direction' => CertificateLedgerRepository::DIR_DEBIT,
+                        'amount' => $amount,
+                        'reason' => CertificateLedgerRepository::REASON_SPEND,
+                        'dt_create' => $at,
+                    ]);
+                    $used += $amount;
+                    $out['spends']++;
+                }
+                if ($used > 0) {
+                    CertificatesRepository::updateUsage($id, $used, $used >= $face ? 1 : 0, []);
+                    $out['redeemed']++;
+                }
+            }
+        }
+        return $out;
     }
 
     private function maxVisits(): int

@@ -59,7 +59,7 @@ final class VideoDiagnose
                 'message' => 'video.worker_token not set — open /video/settings or POST regenerate_token=1',
             ];
         }
-        if ($online + $pushOnline < 1) {
+        if (max($online, $pushOnline) < 1) {
             $lastHb = 0;
             foreach ($workers as $w) {
                 $lastHb = max($lastHb, (int)($w['LAST_SEEN'] ?? 0));
@@ -166,7 +166,7 @@ final class VideoDiagnose
             'module' => 'video',
             'worker_token_configured' => VideoWorkerAuth::isConfigured(),
             'worker_token_masked' => VideoWorkerAuth::mask(),
-            'workers_online' => $online + $pushOnline,
+            'workers_online' => max($online, $pushOnline),
             'push_hosts_online' => $pushOnline,
             'workers' => $workerBrief,
             'cameras_total' => count($cameras),
@@ -201,7 +201,7 @@ final class VideoDiagnose
             ],
             'video_label_enabled' => ModuleManager::isEnabled('video_label'),
             'issues' => $issues,
-            'agent_next' => self::nextSteps($issues, $online + $pushOnline, $enabledCams, count($models)),
+            'agent_next' => self::nextSteps($issues, max($online, $pushOnline), $enabledCams, count($models)),
         ];
     }
 

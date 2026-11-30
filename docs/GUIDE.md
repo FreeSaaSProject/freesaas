@@ -199,7 +199,7 @@ Not every module has `pages/` (e.g. `comments` only extends other screens via ho
 | **contracts** | Contract list, offers in comment form, comment actions, widgets/notices |
 | **clients** | Client base (`base_clients`) and client statuses (`base_client_statuses`) |
 | **rates** / **procents** / **payments** | Payroll: rates, accruals, settlements |
-| **vacations** | Leave register (Team menu, next to shifts) |
+| **vacations** | Leave register (Payroll menu, with rates and payments) |
 | **ledger** | Accounts, move types, DPS, transfers, reconciliations |
 | **funds** | Funds and fund movements (CAPUSE/REFUND); requires ledger |
 | **finance** | Financial reporting (cash-flow / P&L / balance without inflation or amortization) |

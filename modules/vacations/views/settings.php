@@ -26,6 +26,29 @@ $chats = is_array($known_chats ?? null) ? $known_chats : [];
 <form method="post" class="form-grid">
   <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
   <fieldset>
+    <legend><?= te('vacations.settings.sec.wizard') ?></legend>
+    <p class="muted"><?= te('vacations.settings.wizard_hint') ?></p>
+    <input type="hidden" name="wizard_present" value="1">
+    <label><?= te('vacations.settings.annual_limit') ?>
+      <input type="number" name="annual_limit" min="1" max="365" value="<?= e($c('annual_limit', '28')) ?>">
+    </label>
+    <label><?= te('vacations.settings.wizard_min_days') ?>
+      <input type="number" name="wizard_min_days" min="1" max="60" value="<?= e($c('wizard_min_days', '7')) ?>">
+    </label>
+    <label><?= te('vacations.settings.wizard_max_days') ?>
+      <input type="number" name="wizard_max_days" min="1" max="60" value="<?= e($c('wizard_max_days', '28')) ?>">
+    </label>
+    <p class="muted"><?= te('vacations.settings.wizard_days_hint') ?></p>
+    <label class="check">
+      <input type="checkbox" name="conflict_by_role" value="1"<?= $on('conflict_by_role') ? ' checked' : '' ?>>
+      <?= te('vacations.settings.conflict_by_role') ?>
+    </label>
+    <label><?= te('vacations.settings.blackout_periods') ?>
+      <textarea name="blackout_periods" rows="7" placeholder="12-25..12-31|…"><?= e($c('blackout_periods')) ?></textarea>
+    </label>
+    <p class="muted"><?= te('vacations.settings.blackout_hint') ?></p>
+  </fieldset>
+  <fieldset>
     <legend><?= te('vacations.settings.sec.remind') ?></legend>
     <p class="muted"><?= te('vacations.settings.remind_hint') ?></p>
     <label class="check">

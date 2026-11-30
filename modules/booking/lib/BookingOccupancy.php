@@ -58,7 +58,12 @@ final class BookingOccupancy
                     }
                 }
                 $key = 'e' . $eid;
-                $used[$op][$key] = ['DTSTART' => $start, 'DTEND' => $end, 'ID_GOOD' => $gid];
+                $used[$op][$key] = [
+                    'DTSTART' => $start,
+                    'DTEND' => $end,
+                    'ID_GOOD' => $gid,
+                    'ID_BRANCH' => (int)($ev['id_branch'] ?? 0),
+                ];
             }
         }
 
@@ -131,6 +136,7 @@ final class BookingOccupancy
                     'DTSTART' => $start,
                     'DTEND' => $end,
                     'ID_GOOD' => (int)($pr['id_good'] ?? 0),
+                    'ID_BRANCH' => (int)($pr['id_branch'] ?? 0),
                 ];
             }
         }
@@ -157,7 +163,12 @@ final class BookingOccupancy
                 $end = $start + ($duration > 0 ? $duration : BookingSlots::DEFAULT_DURATION_SEC);
                 $gid = $lines !== [] ? (int)($lines[0]['id'] ?? 0) : 0;
                 $key = 'o' . (int)($ord['id'] ?? 0);
-                $used[$op][$key] = ['DTSTART' => $start, 'DTEND' => $end, 'ID_GOOD' => $gid];
+                $used[$op][$key] = [
+                    'DTSTART' => $start,
+                    'DTEND' => $end,
+                    'ID_GOOD' => $gid,
+                    'ID_BRANCH' => (int)($ord['id_branch'] ?? 0),
+                ];
             }
         }
 

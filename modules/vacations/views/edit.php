@@ -19,21 +19,16 @@ declare(strict_types=1);
 
 <form method="post" class="form-grid form-wide">
   <label><?= te('vacations.col.user') ?>
-    <?php if ($canSeeOthers): ?>
-      <select name="user_id" required>
-        <?php foreach ($staff as $sid => $sname): ?>
-          <option value="<?= (int)$sid ?>"<?= (int)($row['user_id'] ?? 0) === (int)$sid ? ' selected' : '' ?>><?= e($sname) ?></option>
-        <?php endforeach; ?>
-      </select>
-    <?php else: ?>
-      <input type="hidden" name="user_id" value="<?= (int)($row['user_id'] ?? 0) ?>">
-      <input value="<?= e((string)($staff[(int)($row['user_id'] ?? 0)] ?? '')) ?>" disabled>
-    <?php endif; ?>
+    <select name="user_id" required>
+      <?php foreach ($staff as $sid => $sname): ?>
+        <option value="<?= (int)$sid ?>"<?= (int)($row['user_id'] ?? 0) === (int)$sid ? ' selected' : '' ?>><?= e($sname) ?></option>
+      <?php endforeach; ?>
+    </select>
   </label>
 
   <label><?= te('vacations.col.type') ?>
     <select name="id_type">
-      <?php foreach ([3, 1, 2] as $tid): ?>
+      <?php foreach (VacationsRepository::TYPES as $tid): ?>
         <option value="<?= $tid ?>"<?= (int)($row['id_type'] ?? 0) === $tid ? ' selected' : '' ?>><?= e(VacationsRepository::typeLabel($tid)) ?></option>
       <?php endforeach; ?>
     </select>

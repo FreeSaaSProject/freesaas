@@ -76,7 +76,7 @@ count_over guest n=5
 
 ### Who is absent: duty attribution and appeals
 
-`workweeks` is required. `settings.duty_status_ids` (camera, else post; `/video/cameras/{id}/edit`) lists the roles responsible for the post. At alert time `WorkweeksRepository::onDutyAt($ts, $statusIds)` resolves the on-shift person (day row in `base_workweeks`, shift window from `PRICE_COL`; several → shortest shift, tie → lowest id) → `base_video_alerts.STAFF_ID` (0 = nobody defined, appeals unavailable). The group message names the on-duty person.
+`workweeks` is required. `settings.duty_status_ids` (camera, else post; `/video/cameras/{id}/edit`) lists the roles responsible for the post. At alert time `WorkweeksRepository::onDutyAt($ts, $statusIds)` resolves the on-shift person (day row in `base_workweeks`, shift window from `PRICE_COL`; several → the role listed earlier in `duty_status_ids` wins (e.g. `[2,22]`: administrators first, senior administrator only when no administrator is on shift), then the shortest shift, then the lowest id; nobody on shift at that moment → alert goes to the group unattributed) → `base_video_alerts.STAFF_ID` (0 = nobody defined, appeals unavailable). The group message names the on-duty person.
 
 Appeals (`base_video_appeals`, status 0 pending / 1 accepted / 2 rejected): filed by that employee from the bot (cabinet «Absences today» → frames → «Appeal», reason as the next message) or in `/video/alerts`; decided by users with permission `video.appeals.decide` in the bot (notification with frames + Accept/Reject buttons, rejection comment) or in `/video/appeals/{id}`; the employee is told the decision. Accept sets `STATE=1` on the alert. Events: `video.appeal.created`, `video.appeal.decided`. Agent ops: `video.appeals.list|get|create|decide`.
 

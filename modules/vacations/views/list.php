@@ -21,38 +21,40 @@ declare(strict_types=1);
 /** @var bool $showAll */
 /** @var array $filters */
 /** @var array|null $bulkFlash */
+/** @var array<int,list<array<string,mixed>>> $intersections */
+/** @var array|null $balance */
+/** @var string $flash */
+/** @var string $flashWarn */
 $path = '/vacations';
 $listId = 'vacations';
 $showAll = !empty($showAll);
 $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filters, $showAll);
-$colSpan = 8 + BulkActions::colSpanExtra($listId);
-$actionUrl = ListQuery::url($path, $filters, []);
-$months = [
-    1 => t('vacations.month.1'),
-    2 => t('vacations.month.2'),
-    3 => t('vacations.month.3'),
-    4 => t('vacations.month.4'),
-    5 => t('vacations.month.5'),
-    6 => t('vacations.month.6'),
-    7 => t('vacations.month.7'),
-    8 => t('vacations.month.8'),
-    9 => t('vacations.month.9'),
-    10 => t('vacations.month.10'),
-    11 => t('vacations.month.11'),
-    12 => t('vacations.month.12'),
-];
+$bulk = !empty($canSeeOthers);
+$colSpan = ($canSeeOthers ? 9 : 7) + ($bulk ? BulkActions::colSpanExtra($listId) : 0);$actionUrl = ListQuery::url($path, $filters, []);
+$months = [];
+for ($m = 1; $m <= 12; $m++) {
+    $months[$m] = t('vacations.month.' . $m);
+}
+$today = (int)mktime(0, 0, 0);
+$me = Auth::userId();
+// Row sign/withdraw forms live outside the bulk form: its submit guard cancels any
+// submit while no bulk action is chosen, which silently swallowed the row buttons.
+$rowForms = '';
 ?>
 <section class="page-head">
-  <?php if ($canEdit): ?>
   <div class="page-head-row">
     <div></div>
     <div class="page-actions">
-      <a class="btn-primary" href="/vacations/new"><?= te('core.common.add') ?></a>
+      <a class="btn-primary" href="/vacations/book"><?= te('vacations.wizard.cta') ?></a>
+      <?php if ($canEdit): ?>
+        <a class="btn-secondary" href="/vacations/new"><?= te('core.common.add') ?></a>
+      <?php endif; ?>
     </div>
   </div>
-  <?php endif; ?>
 </section>
 
+<?php if ($flash !== ''): ?><div class="flash flash-ok"><?= e($flash) ?></div><?php endif; ?>
+<?php if ($flashWarn !== ''): ?><div class="flash flash-warn"><?= e($flashWarn) ?></div><?php endif; ?>
 <?php if (!empty($bulkFlash)): ?>
   <?= BulkActions::flashHtml($bulkFlash) ?>
 <?php endif; ?>
@@ -86,6 +88,7 @@ $months = [
       <?php endforeach; ?>
     </select>
   </label>
+  <?php if ($canSeeOthers): ?>
   <label><?= te('vacations.list.filter_direction') ?>
     <select name="direction">
       <option value="0"><?= te('vacations.list.filter_all') ?></option>
@@ -101,6 +104,7 @@ $months = [
       <?php endforeach; ?>
     </select>
   </label>
+  <?php endif; ?>
   <label><?= te('vacations.list.filter_sign') ?>
     <select name="sign">
       <option value="0"><?= te('vacations.list.sign_any') ?></option>
@@ -110,43 +114,121 @@ $months = [
   </label>
 </form>
 
+<?php if (!empty($balance)): ?>
+<p class="vac-balance">
+  <?= te('vacations.list.balance', [
+      'year' => (int)$balance['year'],
+      'planned' => (int)$balance['planned'],
+      'left' => (int)$balance['left'],
+      'limit' => (int)$balance['limit'],
+  ]) ?>
+  <?php if ($canSeeOthers && (int)$balance['user_id'] !== $me): ?>
+    <span class="muted">· <?= e((string)($staff[(int)$balance['user_id']] ?? '')) ?></span>
+  <?php endif; ?>
+</p>
+<?php endif; ?>
+
 <?= $pager ?>
 
-<?= BulkActions::beginForm($listId, $actionUrl) ?>
+<?php
+$bulkOpen = $bulk ? BulkActions::beginForm($listId, $actionUrl) : '';
+$bulk = $bulkOpen !== '';
+?>
+<?php if ($bulk): ?>
+<?= $bulkOpen ?>
 <?= BulkActions::bar($listId) ?>
+<?php else: ?>
+<form method="post" action="<?= e($path) ?>">
+<?php endif; ?>
 <div class="table-wrap">
   <table class="data">
     <thead>
       <tr>
-        <?= BulkActions::th($listId) ?>
+        <?php if ($bulk): ?><?= BulkActions::th($listId) ?><?php endif; ?>
         <?= ListQuery::sortTh('ID', 'id', $sort, $dir, $path, $filters) ?>
         <?= ListQuery::sortTh(t('vacations.col.user'), 'user', $sort, $dir, $path, $filters) ?>
         <?= ListQuery::sortTh(t('vacations.col.type'), 'type', $sort, $dir, $path, $filters) ?>
         <?= ListQuery::sortTh(t('vacations.col.start'), 'start', $sort, $dir, $path, $filters) ?>
         <?= ListQuery::sortTh(t('vacations.col.end'), 'end', $sort, $dir, $path, $filters) ?>
         <th><?= te('vacations.col.days') ?></th>
+        <?php if ($canSeeOthers): ?>
+        <th><?= te('vacations.col.paid_unpaid') ?></th>
+        <th><?= te('vacations.col.descr') ?></th>
+        <?php endif; ?>
         <th><?= te('vacations.col.sign') ?></th>
       </tr>
     </thead>
     <tbody>
-    <?php foreach ($items as $r): ?>
+    <?php foreach ($items as $r):
+        $rid = (int)$r['id'];
+        $isNow = (int)$r['dt_start'] > 0 && $today >= (int)$r['dt_start'] && $today <= (int)$r['dt_end'];
+        $hits = $intersections[$rid] ?? [];
+        $isPaid = (int)$r['id_type'] === 1;
+        $mine = (int)$r['user_id'] === $me;
+        $canSignRow = (int)$r['sign_req'] === 1 && (int)$r['user_sign'] < 1
+            && ($mine || ($canSeeOthers && Auth::can('vacations.edit')));
+        if ($canSignRow) {
+            $rowForms .= '<form id="vac-sign-' . $rid . '" method="post" action="/vacations/' . $rid . '/sign" hidden></form>';
+        }
+        if (VacationsRepository::canWithdraw($r)) {
+            $rowForms .= '<form id="vac-withdraw-' . $rid . '" method="post" action="/vacations/' . $rid . '/withdraw" hidden></form>';
+        }
+        ?>
       <tr>
-        <?= BulkActions::td($listId, (int)$r['id']) ?>
+        <?php if ($bulk): ?><?= BulkActions::td($listId, $rid) ?><?php endif; ?>
         <td class="muted">
           <?php if ($canEdit): ?>
-            <a href="/vacations/<?= (int)$r['id'] ?>/edit"><?= (int)$r['id'] ?></a>
+            <a href="/vacations/<?= $rid ?>/edit"><?= $rid ?></a>
           <?php else: ?>
-            <?= (int)$r['id'] ?>
+            <?= $rid ?>
           <?php endif; ?>
         </td>
         <td><?= e((string)($staff[(int)$r['user_id']] ?? ('#' . (int)$r['user_id']))) ?></td>
         <td><?= e(VacationsRepository::typeLabel((int)$r['id_type'])) ?>
+          <?php if ($canSeeOthers): ?>
           <span class="muted">· <?= e(VacationsRepository::directionLabel((int)$r['direction'])) ?></span>
+          <?php endif; ?>
         </td>
-        <td><?= (int)$r['dt_start'] > 0 ? e(date('d.m.Y', (int)$r['dt_start'])) : '—' ?></td>
+        <td>
+          <?= (int)$r['dt_start'] > 0 ? e(date('d.m.Y', (int)$r['dt_start'])) : '—' ?>
+          <?php if ($isNow): ?><span class="vac-now"><?= te('vacations.list.now') ?></span><?php endif; ?>
+          <?php if ($isPaid): ?>
+            <?php if ($hits): ?>
+              <div class="vac-intersect is-conflict"><strong><?= te('vacations.list.intersections') ?></strong>
+                <?php foreach ($hits as $h): ?>
+                  <div>
+                    <?= e(date('d.m.Y', (int)$h['dt_start']) . ' – ' . date('d.m.Y', (int)$h['dt_end'])) ?>
+                    <?= e((string)($staff[(int)$h['user_id']] ?? ('#' . (int)$h['user_id']))) ?>
+                    <?php if ($canEdit): ?>
+                      <a href="/vacations/<?= (int)$h['id'] ?>/edit">#<?= (int)$h['id'] ?></a>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+            <?php else: ?>
+              <div class="vac-intersect is-clear"><?= te('vacations.list.no_intersections') ?></div>
+            <?php endif; ?>
+          <?php endif; ?>
+        </td>
         <td><?= (int)$r['dt_end'] > 0 ? e(date('d.m.Y', (int)$r['dt_end'])) : '—' ?></td>
         <td><?= (int)$r['days_long'] ?></td>
-        <td><?= e(VacationsRepository::signLabel($r)) ?></td>
+        <?php if ($canSeeOthers): ?>
+        <td><?= (int)$r['days_paid'] ?> / <?= (int)$r['days_unpaid'] ?></td>
+        <td class="muted"><?= e((string)$r['descr']) ?></td>
+        <?php endif; ?>
+        <td>
+          <?= e(VacationsRepository::signLabel($r)) ?>
+          <?php if ((int)$r['sign_req'] === 1 && (int)$r['user_sign'] > 1000000): ?>
+            <span class="muted">(<?= e(date('d.m.Y', (int)$r['user_sign'])) ?>)</span>
+          <?php endif; ?>
+          <?php if ($canSignRow): ?>
+            <button class="btn-secondary" type="submit" form="vac-sign-<?= $rid ?>"><?= te('vacations.list.sign') ?></button>
+          <?php endif; ?>
+          <?php if (VacationsRepository::canWithdraw($r)): ?>
+            <button class="btn-secondary" type="submit" form="vac-withdraw-<?= $rid ?>"
+                    onclick="return confirm(<?= e(json_encode(t('vacations.list.withdraw_confirm'), JSON_UNESCAPED_UNICODE)) ?>);"><?= te('vacations.list.withdraw') ?></button>
+          <?php endif; ?>
+        </td>
       </tr>
     <?php endforeach; ?>
     <?php if (!$items): ?>
@@ -155,6 +237,7 @@ $months = [
     </tbody>
   </table>
 </div>
-<?= BulkActions::endForm($listId) ?>
+<?php if ($bulk): ?><?= BulkActions::endForm($listId) ?><?php else: ?></form><?php endif; ?>
+<?= $rowForms ?>
 
 <?= $pager ?>

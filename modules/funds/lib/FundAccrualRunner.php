@@ -75,6 +75,9 @@ final class FundAccrualRunner
         }
         $params = [$start, $end];
         $where = 'm.DELETED = 0 AND m.DIRECTION > 0 AND m.ID_MOVEMENT_LINKED = 0 AND m.DT >= ? AND m.DT < ?';
+        if (Database::columnExists('base_account_moves', 'UNCONFIRMED')) {
+            $where .= ' AND m.UNCONFIRMED = 0';
+        }
         if ($rule['base_mode'] === 'types') {
             $ids = array_values(array_unique(array_map('intval', (array)$rule['base_types'])));
             if ($ids === []) {

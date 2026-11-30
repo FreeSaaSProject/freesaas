@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** @var int $operatorId */
 /** @var string $periodYm */
 /** @var array<int,string> $staff */
+/** @var bool $budgetOn */
 /** @var bool $canEdit */
 $path = '/rates/plans';
 ?>
@@ -57,7 +58,12 @@ $path = '/rates/plans';
         </td>
         <td><?= e($staff[(int)$p['operator_id']] ?? ('#' . (int)$p['operator_id'])) ?></td>
         <td><?= e((string)$p['period_ym']) ?></td>
-        <td><?= e(number_format((float)$p['plan_sum'], 0, '.', ' ')) ?></td>
+        <td>
+          <?= e(number_format((float)$p['plan_sum'], 0, '.', ' ')) ?>
+          <?php if ($budgetOn && (string)($p['source'] ?? '') === 'budget'): ?>
+            <a class="muted" href="/budget/income?ym=<?= e(rawurlencode((string)$p['period_ym'])) ?>" title="<?= te('rates.plans.from_budget') ?>"><?= te('rates.plans.source.budget') ?></a>
+          <?php endif; ?>
+        </td>
         <td><?= e(number_format((float)$p['norm_rub_hour'], 0, '.', ' ')) ?></td>
       </tr>
     <?php endforeach; ?>

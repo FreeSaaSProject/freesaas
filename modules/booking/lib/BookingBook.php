@@ -60,12 +60,21 @@ final class BookingBook
         }
 
         $leadSec = isset($input['lead_sec']) ? max(0, (int)$input['lead_sec']) : null;
+        $inputBranch = isset($input['branch_id']) ? (int)$input['branch_id'] : (int)($input['id_branch'] ?? 0);
+        if ($inputBranch < 1 && class_exists('BranchContext', false)) {
+            $inputBranch = AppRuntime::isStorefront()
+                ? BranchContext::storefrontBranchId()
+                : (BranchContext::isActive() ? BranchContext::currentBranchId() : 0);
+        }
         $assertOpts = [];
         if (isset($input['interval_sec'])) {
             $assertOpts['interval_sec'] = BookingSlots::normalizeIntervalSec(
                 (int)$input['interval_sec'],
                 BookingSlots::INTERVAL_SEC
             );
+        }
+        if ($inputBranch > 0) {
+            $assertOpts['branch_id'] = $inputBranch;
         }
 
         $lines = [];
@@ -94,9 +103,13 @@ final class BookingBook
             $products = BookingAvailability::loadProducts($productIds);
             foreach ($products as $p) {
                 $full = ProductsRepository::find((int)$p['id']);
-                $price = $full ? (float)($full['price3'] ?? 0) : 0.0;
-                if ($price <= 0 && $full) {
-                    $price = (float)($full['price'] ?? 0);
+                if ($full && $inputBranch > 0 && class_exists('BranchCatalog', false)) {
+                    $price = BranchCatalog::effectivePrice($full, $inputBranch, 'price3');
+                } else {
+                    $price = $full ? (float)($full['price3'] ?? 0) : 0.0;
+                    if ($price <= 0 && $full) {
+                        $price = (float)($full['price'] ?? 0);
+                    }
                 }
                 $lines[] = [
                     'id' => (int)$p['id'],
@@ -188,13 +201,19 @@ final class BookingBook
         if (isset($before['payload']) && is_array($before['payload'])) {
             $payload = $before['payload'];
         }
+        $effBranch = max(0, (int)($payload['id_branch'] ?? $inputBranch));
+        if ($effBranch > 0) {
+            $assertOpts['branch_id'] = $effBranch;
+            $payload['id_branch'] = $effBranch;
+        }
+        $summ = round((float)($payload['summ'] ?? $summ), 2);
 
-        $bookFn = static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload): array {
+        $bookFn = static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload, $effBranch): array {
             return BookingLock::withOperatorDay(
                 $operatorId,
                 $dtStart,
                 10,
-                static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload): array {
+                static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload, $effBranch): array {
                     BookingValidate::assertSlot(
                         $productIds,
                         $operatorId,
@@ -215,7 +234,7 @@ final class BookingBook
                             $dtStart + 86400
                         );
                         $duration = max(BookingSlots::INTERVAL_SEC, (int)$probe['totalTime']);
-                        ResourceBooking::assertWindow($productIds, $dtStart, $dtStart + $duration);
+                        ResourceBooking::assertWindow($productIds, $dtStart, $dtStart + $duration, null, $effBranch);
                     }
                     $orderId = OrdersRepository::create($payload);
                     $row = OrdersRepository::find($orderId);

@@ -261,10 +261,17 @@ final class SitesBooking
         return self::slotIntervalMin() * 60;
     }
 
-    /** @return array{interval_sec:int} */
+    /** @return array{interval_sec:int,branch_id?:int} */
     public static function bookingSlotOpts(): array
     {
-        return ['interval_sec' => self::slotIntervalSec()];
+        $opts = ['interval_sec' => self::slotIntervalSec()];
+        if (class_exists('BranchContext', false)) {
+            $bid = BranchContext::storefrontBranchId();
+            if ($bid > 0) {
+                $opts['branch_id'] = $bid;
+            }
+        }
+        return $opts;
     }
 
     /**
@@ -386,6 +393,10 @@ final class SitesBooking
             'free_ticket_eligible' => !empty($payload['free_ticket_eligible']),
             'free_ticket_hint' => (string)($payload['free_ticket_hint'] ?? ''),
             'free_ticket_not_today' => (string)($payload['free_ticket_not_today'] ?? ''),
+            'host_branch_id' => (int)($payload['host_branch_id'] ?? 0),
+            'selected_branch_id' => (int)($payload['selected_branch_id'] ?? 0),
+            'needs_branch_select' => !empty($payload['needs_branch_select']),
+            'branches' => is_array($payload['branches'] ?? null) ? $payload['branches'] : [],
         ];
     }
 

@@ -20,6 +20,9 @@ final class DemoSeed
         'base_account_moves', 'base_account_reconciliations', 'base_accounts',
         'base_account_move_types', 'base_fund_movements', 'base_funds',
         'base_bi_family_defs',
+        'base_budget_plan_lines', 'base_budget_plan_revisions', 'base_budget_plans',
+        'base_budget_income_plan_lines', 'base_budget_income_plans', 'base_budget_articles',
+        'base_certificate_ledger', 'base_certificates', 'base_calls', 'base_promo_sources', 'base_staff_plans',
         'base_orders', 'base_payments', 'base_procent_history', 'base_bonus_moves',
         'base_procedures', 'base_procedure_types',
         'base_event_items', 'base_event_bonus', 'base_events', 'base_workweeks',
@@ -120,6 +123,10 @@ final class DemoSeed
         require_once base_path('modules/demo/lib/ClinicDemo/ClinicDemo.php');
         $dump = self::snapshot();
         try {
+            if (!empty($opts['reset'])) {
+                // Rebuild from an empty domain: rows of earlier seeders outside the manifest skew history and budget facts.
+                self::wipeDomain();
+            }
             $result = ClinicDemo::runForDemoModule($opts + ['locale' => $locale]);
         } catch (Throwable $e) {
             if ($dump === null) {

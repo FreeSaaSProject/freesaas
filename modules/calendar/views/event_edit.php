@@ -114,6 +114,21 @@ $formAction = $isNew
             <input type="hidden" name="id_operator" id="event-operator-locked" value="<?= (int)($row['id_operator'] ?? 0) ?>">
           <?php endif; ?>
         </label>
+        <?php if (class_exists('BranchContext', false) && BranchContext::isActive()): ?>
+          <?php $evBranchOpts = BranchContext::pickerOptions(false, (int)($row['id_branch'] ?? 0)); ?>
+          <?php if (count($evBranchOpts) > 1 || (int)($row['id_branch'] ?? 0) < 1): ?>
+            <label><?= te('branches.field.branch') ?>
+              <select name="id_branch"<?= $readonly ? ' disabled' : '' ?>>
+                <option value="0"><?= te('branches.picker.auto_or_choose') ?></option>
+                <?php foreach ($evBranchOpts as $bid => $blabel): ?>
+                  <option value="<?= (int)$bid ?>"<?= (int)($row['id_branch'] ?? 0) === (int)$bid ? ' selected' : '' ?>><?= e($blabel) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </label>
+          <?php else: ?>
+            <input type="hidden" name="id_branch" value="<?= (int)array_key_first($evBranchOpts) ?>">
+          <?php endif; ?>
+        <?php endif; ?>
       </div>
       <input type="hidden" name="dtstart" id="event-dtstart" value="<?= e($dtstart) ?>">
       <input type="hidden" name="dtend" id="event-dtend" value="<?= e($dtend) ?>">

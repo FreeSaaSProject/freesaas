@@ -37,8 +37,9 @@ $toId = (int)($toId ?? 0);
     </select>
   </label>
   <label><?= te('ledger.moves.field.account_to') ?>
+    <?php $targetAccounts = is_array($accountsTo ?? null) ? $accountsTo : $accounts; ?>
     <select name="account_to" required>
-      <?php foreach ($accounts as $aid => $aname): ?>
+      <?php foreach ($targetAccounts as $aid => $aname): ?>
         <option value="<?= (int)$aid ?>"<?= (int)($row['account_to'] ?? 0) === (int)$aid ? ' selected' : '' ?>><?= e($aname) ?></option>
       <?php endforeach; ?>
     </select>

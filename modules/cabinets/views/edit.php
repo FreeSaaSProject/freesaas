@@ -27,6 +27,16 @@ declare(strict_types=1);
     <label><?= te('cabinets.col.limit_max') ?>
       <input type="number" min="0" name="limit_max" value="<?= e((string)($row['limit_max'] ?? '0')) ?>">
     </label>
+    <?php if (class_exists('BranchContext', false) && BranchContext::isActive()): ?>
+      <?php $cabBranchOpts = BranchContext::pickerOptions(false, (int)($row['id_branch'] ?? 0)); ?>
+      <label><?= te('branches.field.branch') ?>
+        <select name="id_branch" required>
+          <?php foreach ($cabBranchOpts as $bid => $blabel): ?>
+            <option value="<?= (int)$bid ?>"<?= (int)($row['id_branch'] ?? 0) === (int)$bid ? ' selected' : '' ?>><?= e($blabel) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+    <?php endif; ?>
   </fieldset>
 
   <div class="page-actions">

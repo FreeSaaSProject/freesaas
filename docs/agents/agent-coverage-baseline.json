@@ -494,6 +494,59 @@
             ],
             "uncovered_actions": []
         },
+        "branches": {
+            "ops": [
+                "branches.catalog.get",
+                "branches.catalog.save",
+                "branches.context.get",
+                "branches.context.switch",
+                "branches.create",
+                "branches.delete",
+                "branches.get",
+                "branches.list",
+                "branches.readiness",
+                "branches.readiness.assign",
+                "branches.update"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "budget": {
+            "ops": [
+                "budget.agent.analytics",
+                "budget.agent.articles",
+                "budget.agent.articles.delete",
+                "budget.agent.articles.save",
+                "budget.agent.be",
+                "budget.agent.history",
+                "budget.agent.income",
+                "budget.agent.income.save",
+                "budget.agent.plan",
+                "budget.agent.plan.save",
+                "budget.agent.settings",
+                "budget.agent.settings.save",
+                "budget.agent.status",
+                "budget.analytics",
+                "budget.articles.delete",
+                "budget.articles.get",
+                "budget.articles.list",
+                "budget.articles.save",
+                "budget.be",
+                "budget.history",
+                "budget.income.autofill",
+                "budget.income.cell",
+                "budget.income.get",
+                "budget.income.save",
+                "budget.income.weeks",
+                "budget.plan.get",
+                "budget.plan.save",
+                "budget.settings.get",
+                "budget.settings.save",
+                "budget.sheet"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "cabinets": {
             "ops": [
                 "cabinets.create",
@@ -927,51 +980,6 @@
             ],
             "uncovered_actions": []
         },
-        "fp_berd": {
-            "ops": [
-                "fp_berd.accrue.preview",
-                "fp_berd.accrue.run",
-                "fp_berd.agent.accrue",
-                "fp_berd.agent.accrue.run",
-                "fp_berd.agent.analytics",
-                "fp_berd.agent.articles",
-                "fp_berd.agent.be",
-                "fp_berd.agent.funds",
-                "fp_berd.agent.history",
-                "fp_berd.agent.income",
-                "fp_berd.agent.loans",
-                "fp_berd.agent.loans.cancel",
-                "fp_berd.agent.month_plan",
-                "fp_berd.agent.seed_demo",
-                "fp_berd.agent.seed_funds",
-                "fp_berd.agent.settings",
-                "fp_berd.agent.settings.save",
-                "fp_berd.agent.status",
-                "fp_berd.agent.weeks",
-                "fp_berd.analytics",
-                "fp_berd.articles.get",
-                "fp_berd.articles.list",
-                "fp_berd.articles.save",
-                "fp_berd.be",
-                "fp_berd.history",
-                "fp_berd.income",
-                "fp_berd.income.save",
-                "fp_berd.loans.cancel",
-                "fp_berd.loans.list",
-                "fp_berd.plan.edit.get",
-                "fp_berd.plan.edit.save",
-                "fp_berd.settings.get",
-                "fp_berd.settings.save",
-                "fp_berd.status"
-            ],
-            "uncovered_routes": [
-                "/fp-berd/weeks"
-            ],
-            "uncovered_actions": [
-                "autofill",
-                "save_cell"
-            ]
-        },
         "funds": {
             "ops": [
                 "funds.accrual",
@@ -993,6 +1001,8 @@
                 "funds.rules.run",
                 "funds.rules.toggle",
                 "funds.rules.update",
+                "funds.settings.get",
+                "funds.settings.save",
                 "funds.statement",
                 "funds.token.accrue",
                 "funds.token.backfill",
@@ -1001,6 +1011,8 @@
                 "funds.token.rules.delete",
                 "funds.token.rules.save",
                 "funds.token.rules.toggle",
+                "funds.token.settings.get",
+                "funds.token.settings.save",
                 "funds.token.statement",
                 "funds.token.status",
                 "funds.token.transfer",

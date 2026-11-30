@@ -22,15 +22,36 @@ final class ClinicDemoPlan
     public const OPEN_WEEKDAYS = [1, 2, 3, 4, 5, 6];
 
     public const SLOTS_PER_SHIFT = [
-        't_a' => 13, 't_b' => 6, 'cardio' => 5, 'neuro' => 4,
-        'uzi' => 5, 'cosmo' => 5, 'nurse1' => 1, 'nurse2' => 1,
+        't_a' => 13, 't_b' => 11, 'cardio' => 10, 'neuro' => 10,
+        'uzi' => 12, 'cosmo' => 10, 'nurse1' => 8, 'nurse2' => 8,
     ];
+
+    /** Clinical-window patient pool (each patient comes 1–7 times); sized for the full SLOTS_PER_SHIFT load. */
+    public const CLINICAL_POOL = 2200;
 
     /** Extra slots per shift in the boost month (mid history window). */
     public const OCTOBER_BOOST = ['cardio' => 2, 'uzi' => 1];
 
     /** Price indexation from boost-month start. */
     public const OCTOBER_PRICE_FACTOR = 1.08;
+
+    /** Monthly revenue seasonality (1 = average month): summer dip, autumn/winter peak. */
+    public const SEASON = [
+        1 => 0.86, 2 => 0.92, 3 => 1.02, 4 => 1.03, 5 => 0.96, 6 => 0.90,
+        7 => 0.84, 8 => 0.88, 9 => 1.00, 10 => 1.06, 11 => 1.08, 12 => 1.12,
+    ];
+
+    /** Revenue weight per ISO weekday (Sunday closed), same shape as the clinical slot curve. */
+    public const DAY_WEIGHT = [1 => 1.12, 2 => 1.08, 3 => 1.00, 4 => 0.95, 5 => 0.90, 6 => 0.72];
+
+    /** Pre-history run-rate in January relative to the first clinical month (the clinic grows into it). */
+    public const PREHISTORY_RAMP = 0.85;
+
+    /** Specialist commission share of revenue in the pre-history ledger (nurse salaries on top). */
+    public const PREHISTORY_COMMISSION = 0.27;
+
+    /** Fallback month revenue target when no history exists yet. */
+    public const DEFAULT_TARGET_REVENUE = 3600000.0;
 
     /** @deprecated use org() — kept for call sites during port */
     public const ORG = 'Клиника Гармония';
@@ -113,6 +134,38 @@ final class ClinicDemoPlan
     {
         $to = (int)strtotime(self::historyTo() . ' 00:00:00');
         return date('Y-m-d', $to - 68 * 86400);
+    }
+
+    /** Pre-history start: January 1 of the anchor year when it precedes historyFrom (else historyFrom). */
+    public static function preHistoryFrom(): string
+    {
+        $jan = date('Y', self::anchorTs()) . '-01-01';
+        return $jan < self::historyFrom() ? $jan : self::historyFrom();
+    }
+
+    /** Ledger chart (accounts, move types, opening capital) predates every seeded move. */
+    public static function ledgerOpenTs(): int
+    {
+        return (int)strtotime(self::preHistoryFrom() . ' 00:00:00') - 12 * 86400;
+    }
+
+    /** Season ratio between two calendar months (Y-m). */
+    public static function seasonRatio(string $ym, string $baseYm): float
+    {
+        $m = (int)substr($ym, 5, 2);
+        $b = (int)substr($baseYm, 5, 2);
+        $base = (float)(self::SEASON[$b] ?? 1.0);
+        return $base > 0 ? (float)(self::SEASON[$m] ?? 1.0) / $base : 1.0;
+    }
+
+    /** Planned month revenue: the base month scaled by seasonality (rounded to 10k). */
+    public static function budgetTargetRevenue(string $ym, string $baseYm, float $baseRevenue): float
+    {
+        if ($baseRevenue <= 0 || $baseYm === '') {
+            $baseYm = date('Y', self::anchorTs()) . '-09';
+            $baseRevenue = self::DEFAULT_TARGET_REVENUE;
+        }
+        return round($baseRevenue * self::seasonRatio($ym, $baseYm) / 10000) * 10000;
     }
 
     /** Forward bookings end = anchor + 10 days. */
@@ -236,11 +289,11 @@ final class ClinicDemoPlan
     public static function roster(): array
     {
         return [
-            't_a' => [1, 2, 3],
+            't_a' => [1, 2, 3, 4],
             't_b' => [1, 2, 3, 4, 5],
-            'cardio' => [1, 3, 5],
-            'neuro' => [2, 4, 6],
-            'uzi' => [1, 2, 3, 4],
+            'cardio' => [1, 2, 3, 4, 5],
+            'neuro' => [2, 3, 4, 5, 6],
+            'uzi' => [1, 2, 3, 4, 5],
             'cosmo' => [1, 2, 4, 5, 6],
             'nurse1' => [1, 2, 3, 4, 5, 6],
             'nurse2' => [1, 3, 4, 5, 6],
@@ -281,46 +334,55 @@ final class ClinicDemoPlan
     }
 
     /**
-     * Promo channels for acquisition seed (berdnikova-seed list).
+     * Promo channels for the acquisition stage; `weight` = share of first-touch clients.
      *
-     * @return list<array{name:string,description:string}>
+     * @return list<array{name:string,description:string,weight:int}>
      */
     public static function acquisitionSources(): array
     {
         if (self::locale() === 'en') {
             return [
-                ['name' => 'Website / online booking', 'description' => 'Storefront, MCP'],
-                ['name' => 'Avito / aggregators', 'description' => ''],
-                ['name' => 'Yandex / context ads', 'description' => ''],
-                ['name' => 'Referral', 'description' => ''],
-                ['name' => '2GIS / maps', 'description' => ''],
-                ['name' => 'Instagram / social', 'description' => ''],
-                ['name' => 'Cold call', 'description' => ''],
-                ['name' => 'Unknown', 'description' => 'Catch-all'],
+                ['name' => 'Website / online booking', 'description' => 'Storefront, MCP', 'weight' => 22],
+                ['name' => 'Avito / aggregators', 'description' => '', 'weight' => 10],
+                ['name' => 'Yandex / context ads', 'description' => '', 'weight' => 20],
+                ['name' => 'Referral', 'description' => '', 'weight' => 18],
+                ['name' => '2GIS / maps', 'description' => '', 'weight' => 9],
+                ['name' => 'Instagram / social', 'description' => '', 'weight' => 12],
+                ['name' => 'Cold call', 'description' => '', 'weight' => 3],
+                ['name' => 'Unknown', 'description' => 'Catch-all', 'weight' => 6],
             ];
         }
         return [
-            ['name' => 'Сайт / онлайн-запись', 'description' => 'Витрина, MCP'],
-            ['name' => 'Авито / агрегаторы', 'description' => ''],
-            ['name' => 'Яндекс / контекст', 'description' => ''],
-            ['name' => 'Рекомендация', 'description' => ''],
-            ['name' => '2ГИС / карты', 'description' => ''],
-            ['name' => 'Instagram / соцсети', 'description' => ''],
-            ['name' => 'Холодный обзвон', 'description' => ''],
-            ['name' => 'Неизвестно', 'description' => 'catch-all'],
+            ['name' => 'Сайт / онлайн-запись', 'description' => 'Витрина, MCP', 'weight' => 22],
+            ['name' => 'Авито / агрегаторы', 'description' => '', 'weight' => 10],
+            ['name' => 'Яндекс / контекст', 'description' => '', 'weight' => 20],
+            ['name' => 'Рекомендация', 'description' => '', 'weight' => 18],
+            ['name' => '2ГИС / карты', 'description' => '', 'weight' => 9],
+            ['name' => 'Instagram / соцсети', 'description' => '', 'weight' => 12],
+            ['name' => 'Холодный обзвон', 'description' => '', 'weight' => 3],
+            ['name' => 'Неизвестно', 'description' => 'catch-all', 'weight' => 6],
         ];
     }
 
     /**
-     * Staff month plans for performers (differentiated).
+     * Which promo source (index in acquisitionSources()) an ads vendor move is attributed to (ROMI).
+     *
+     * @return array<string,int> needle in the move description => source index
+     */
+    public static function adsVendorSources(): array
+    {
+        return ['Яндекс' => 2, 'социальн' => 5];
+    }
+
+    /**
+     * Staff month plans for performers (differentiated), every month of the anchor year.
+     * With budget enabled the plan sum is replaced from the income plan (SOURCE=budget); norm and tiers stay.
      *
      * @return list<array<string,mixed>>
      */
     public static function staffPlans(): array
     {
-        $months = self::financeMonths();
-        $m2 = $months[1] ?? date('Y-m');
-        $m3 = $months[2] ?? $m2;
+        $year = (int)date('Y', self::anchorTs());
         $rows = [];
         $defs = [
             't_a' => [920000, 2800, "500000:5\n800000:8"],
@@ -330,13 +392,14 @@ final class ClinicDemoPlan
             'uzi' => [480000, 2700, "300000:5\n500000:8"],
             'cosmo' => [710000, 3500, "450000:5\n700000:10"],
         ];
-        foreach ([$m2, $m3] as $ym) {
-            $factor = $ym === $m3 ? 1.05 : 1.0;
+        for ($m = 1; $m <= 12; $m++) {
+            $ym = sprintf('%04d-%02d', $year, $m);
+            $factor = (float)(self::SEASON[$m] ?? 1.0);
             foreach ($defs as $key => $d) {
                 $rows[] = [
                     'staff' => $key,
                     'period_ym' => $ym,
-                    'plan_sum' => round($d[0] * $factor),
+                    'plan_sum' => round($d[0] * $factor / 10000) * 10000,
                     'norm_rub_hour' => $d[1],
                     'bonus_tiers' => $d[2],
                     'note' => self::org(),
@@ -347,100 +410,40 @@ final class ClinicDemoPlan
     }
 
     /**
-     * FP articles: code => def with type_names for NAME resolution on the instance.
+     * Budget articles on the demo move types (keys of ClinicDemoMoney::ensureTypes). Plan lines: `pct` of the
+     * month target revenue for variable articles, fixed `amount` ₽/month for fixed and below-the-line ones
+     * (`fin` = finance() expense key that overrides the amount in the clinical months). The same profile drives
+     * the pre-history expense moves, so plan and fact stay comparable.
      *
-     * @return array<string,array<string,mixed>>
+     * @return array<string,array{type:string,kind:string,section:string,behavior:string,mode:string,pct:float,amount:float,fin:string}>
      */
-    public static function fpBerdArticles(): array
+    public static function budgetArticles(): array
     {
-        $fin = self::finance();
-        $months = self::financeMonths();
-        $m2 = $months[1] ?? date('Y-m');
-        $exp = (array)($fin['expenses'][$m2] ?? []);
-        $L = self::moneyLabels();
+        $a = static function (string $type, string $kind, string $section, string $mode, float $value, string $fin = ''): array {
+            return [
+                'type' => $type,
+                'kind' => $kind,
+                'section' => $section,
+                'behavior' => $section === 'variable' || $section === 'revenue' ? 'var' : 'fixed',
+                'mode' => $mode,
+                'pct' => $mode === 'pct' ? $value : 0.0,
+                'amount' => $mode === 'amount' ? $value : 0.0,
+                'fin' => $fin,
+            ];
+        };
         return [
-            'REV' => [
-                'name' => 'Выручка операционная', 'kind' => 'rev', 'amount' => 0,
-                'type_names' => [(string)($L['revenue'] ?? 'Выручка от услуг'), 'Выручка'],
-            ],
-            'MKT' => [
-                'name' => 'Маркетинг / реклама', 'kind' => 'mkt',
-                'amount' => (float)($exp['ads'] ?? 60000),
-                'type_names' => [
-                    (string)($L['ads'] ?? 'Реклама и маркетинг'),
-                    'Реклама и продв', 'Реклама', 'Маркетинг',
-                ],
-            ],
-            'FOT' => [
-                'name' => 'ФОТ врачи / себестоимость', 'kind' => 'fot',
-                'amount' => (float)($exp['doctor_payroll'] ?? 650000),
-                'type_names' => [
-                    (string)($L['salary_doc'] ?? 'ФОТ врачи (банк)'),
-                    'ФОТ врачи', 'Оплата труда врачи',
-                ],
-            ],
-            'FOTA' => [
-                'name' => 'ФОТ АУП', 'kind' => 'fot',
-                'amount' => (float)($exp['admin_payroll'] ?? 336000),
-                'type_names' => [
-                    (string)($L['salary_aup'] ?? 'ФОТ АУП (банк)'),
-                    'ФОТ АУП', 'Оплата труда АУП',
-                ],
-            ],
-            'RENT' => [
-                'name' => 'Аренда', 'kind' => 'opex',
-                'amount' => (float)($exp['rent'] ?? 120000),
-                'type_names' => [(string)($L['rent'] ?? 'Аренда'), 'Аренда'],
-            ],
-            'MAT' => [
-                'name' => 'Материалы', 'kind' => 'opex',
-                'amount' => (float)($exp['supplies'] ?? 40000),
-                'type_names' => [
-                    (string)($L['supplies'] ?? 'Расходные материалы'),
-                    'Расходн', 'материалы',
-                ],
-            ],
-            'IT' => [
-                'name' => 'IT и телеком', 'kind' => 'opex',
-                'amount' => (float)($exp['it'] ?? 25000),
-                'type_names' => [
-                    (string)($L['it'] ?? 'IT и телеком'), 'IT и телеком', 'IT',
-                ],
-            ],
-            'HR' => [
-                'name' => 'Персонал и обучение', 'kind' => 'opex',
-                'amount' => (float)($exp['hr'] ?? 15000),
-                'type_names' => [
-                    (string)($L['hr'] ?? 'Персонал и обучение'), 'Персонал и обучение',
-                ],
-            ],
-            'OPEX' => [
-                'name' => 'Прочие операционные', 'kind' => 'opex',
-                'amount' => (float)($exp['other'] ?? 20000),
-                'type_names' => [(string)($L['other'] ?? 'Прочие операционные расходы'), 'Прочее'],
-            ],
-            'CAPEX' => [
-                'name' => 'Кап. оборудование', 'kind' => 'capex',
-                'amount' => (float)($exp['equipment'] ?? 0),
-                'type_names' => [
-                    (string)($L['equipment'] ?? 'Оборудование и лизинг'),
-                    'оборудование', 'Капитальн',
-                ],
-            ],
-            'DIV' => [
-                'name' => 'Вывод прибыли учредителям', 'kind' => 'own',
-                'amount' => (float)($exp['owner_draw'] ?? 150000),
-                'type_names' => [
-                    (string)($L['owner_draw'] ?? 'Вывод прибыли учредителям'),
-                    'Дивиденды', 'учредитель', 'Owner profit',
-                ],
-            ],
+            'REVENUE' => $a('revenue', 'rev', 'revenue', 'pct', 0.0),
+            'ADS' => $a('ads', 'mkt', 'variable', 'pct', 5.0),
+            'PAYROLL_SPEC' => $a('salary_doc', 'fot', 'variable', 'pct', 31.0),
+            'SUPPLIES' => $a('supplies', 'opex', 'variable', 'pct', 4.0),
+            'PAYROLL_ADMIN' => $a('salary_aup', 'fot', 'fixed', 'amount', 450000.0),
+            'RENT' => $a('rent', 'opex', 'fixed', 'amount', 320000.0, 'rent'),
+            'IT' => $a('it', 'opex', 'fixed', 'amount', 50000.0, 'it'),
+            'TRAINING' => $a('hr', 'opex', 'fixed', 'amount', 35000.0, 'hr'),
+            'OTHER' => $a('other', 'opex', 'fixed', 'amount', 120000.0, 'other'),
+            'EQUIPMENT' => $a('equipment', 'capex', 'below', 'amount', 100000.0, 'equipment'),
+            'OWNER' => $a('owner_draw', 'own', 'below', 'amount', 280000.0, 'owner_draw'),
         ];
-    }
-
-    public static function fpBerdBeRevenue(): float
-    {
-        return 3000000.0;
     }
 
     /** @return array<string,array<string,int>> */
@@ -484,27 +487,27 @@ final class ClinicDemoPlan
         return [
             'expenses' => [
                 $m1 => [
-                    'rent' => 120000, 'ads' => 30000, 'supplies' => 70000,
-                    'equipment' => 0, 'admin_payroll' => 325000, 'doctor_payroll' => 520000,
-                    'it' => 25000, 'hr' => 15000, 'other' => 40000, 'owner_draw' => 100000,
+                    'rent' => 320000, 'ads' => 90000, 'supplies' => 160000,
+                    'equipment' => 0, 'admin_payroll' => 440000, 'doctor_payroll' => 1150000,
+                    'it' => 50000, 'hr' => 35000, 'other' => 110000, 'owner_draw' => 250000,
                 ],
                 $m2 => [
-                    'rent' => 120000, 'ads' => 150000, 'supplies' => 110000,
-                    'equipment' => 70000, 'admin_payroll' => 336000, 'doctor_payroll' => 720000,
-                    'it' => 25000, 'hr' => 15000, 'other' => 50000, 'owner_draw' => 150000,
+                    'rent' => 320000, 'ads' => 340000, 'supplies' => 250000,
+                    'equipment' => 160000, 'admin_payroll' => 452000, 'doctor_payroll' => 1600000,
+                    'it' => 50000, 'hr' => 35000, 'other' => 130000, 'owner_draw' => 330000,
                 ],
                 $m3 => [
-                    'rent' => 120000, 'ads' => 60000, 'supplies' => 40000,
-                    'equipment' => 0, 'admin_payroll' => 336000, 'doctor_payroll' => 650000,
-                    'it' => 25000, 'hr' => 15000, 'other' => 20000, 'owner_draw' => 120000,
+                    'rent' => 320000, 'ads' => 150000, 'supplies' => 110000,
+                    'equipment' => 0, 'admin_payroll' => 452000, 'doctor_payroll' => 1450000,
+                    'it' => 50000, 'hr' => 35000, 'other' => 60000, 'owner_draw' => 280000,
                 ],
             ],
             'receivable_share' => [$m1 => 0.04, $m2 => 0.13, $m3 => 0.10],
             'salaries' => [
-                $m1 => ['director' => 80000, 'manager' => 60000, 'admin1' => 35000,
-                    'admin2' => 35000, 'admin3' => 35000, 'nurse1' => 40000, 'nurse2' => 40000],
-                $m2 => ['director' => 82000, 'manager' => 62000, 'admin1' => 36000,
-                    'admin2' => 36000, 'admin3' => 36000, 'nurse1' => 42000, 'nurse2' => 42000],
+                $m1 => ['director' => 150000, 'manager' => 110000, 'admin1' => 60000,
+                    'admin2' => 60000, 'admin3' => 60000, 'nurse1' => 60000, 'nurse2' => 60000],
+                $m2 => ['director' => 154000, 'manager' => 113000, 'admin1' => 62000,
+                    'admin2' => 62000, 'admin3' => 61000, 'nurse1' => 62000, 'nurse2' => 62000],
             ],
         ];
     }
@@ -1024,7 +1027,6 @@ final class ClinicDemoPlan
             'revenue' => 'Выручка от услуг', 'rent' => 'Аренда', 'ads' => 'Реклама и маркетинг',
             'supplies' => 'Расходные материалы', 'equipment' => 'Оборудование и лизинг',
             'salary' => 'Оплата труда (банк)', 'salary_cash' => 'Оплата труда (касса)',
-            // Split FOT for Berdnikova week envelopes (specialists = cost; AUP = admin fund).
             'salary_doc' => 'ФОТ врачи (банк)', 'salary_aup' => 'ФОТ АУП (банк)',
             'it' => 'IT и телеком', 'hr' => 'Персонал и обучение',
             'other' => 'Прочие операционные расходы',

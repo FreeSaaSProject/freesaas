@@ -32,6 +32,41 @@ final class WorkweeksRepository
         return $idTable > 0 ? $idTable : 1;
     }
 
+    private static function hasBranchCol(): bool
+    {
+        return class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_workweeks');
+    }
+
+    private static function resolveWriteBranchId(?int $requested, int $operatorId = 0): int
+    {
+        if (!self::hasBranchCol() || !class_exists('BranchContext', false) || !BranchContext::isActive()) {
+            return max(0, (int)($requested ?? 0));
+        }
+        $resolved = 0;
+        if ($requested !== null && $requested > 0) {
+            BranchContext::assertBranchAccess($requested);
+            $resolved = $requested;
+        } else {
+            $cur = BranchContext::currentBranchId();
+            if ($cur > 0) {
+                $resolved = $cur;
+            } elseif ($operatorId > 0 && class_exists('StaffBranchesRepository', false)) {
+                $opBranches = StaffBranchesRepository::branchIdsForUser($operatorId);
+                if (count($opBranches) === 1) {
+                    $resolved = (int)$opBranches[0];
+                }
+            }
+            if ($resolved < 1) {
+                $resolved = BranchContext::defaultForWrite(false);
+            }
+        }
+        $resolved = BranchContext::requireWriteBranch($resolved);
+        if ($resolved > 0 && $operatorId > 0) {
+            BranchContext::assertOperatorInBranch($operatorId, $resolved);
+        }
+        return $resolved;
+    }
+
     /** @return array<string,string> */
     public static function listSortMap(): array
     {
@@ -77,6 +112,20 @@ final class WorkweeksRepository
             $joins = ' LEFT JOIN base_users u ON u.id = w.ID_OPERATOR';
             $extra = "COALESCE(NULLIF(u.name, ''), u.login) AS operator_name";
         }
+        $hasBranch = self::hasBranchCol();
+        $branchCol = $hasBranch ? 'w.ID_BRANCH AS id_branch' : '0 AS id_branch';
+        if ($hasBranch && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            $reqBranch = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+                ? (int)$opts['branch_id']
+                : null;
+            $bf = BranchContext::sqlFilter('w.ID_BRANCH', $reqBranch, false);
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
+        }
 
         if ($userId > 0) {
             $where[] = 'w.ID_OPERATOR = ?';
@@ -121,7 +170,7 @@ final class WorkweeksRepository
         $offset = max(0, (int)($opts['offset'] ?? 0));
         $sql = "SELECT w.ID AS id, w.ID_OPERATOR AS id_operator, w.ID_OPERATOR_CREATE AS id_operator_create,
                        w.DT_CREATE AS dt_create, w.DT AS dt, w.PRICE_COL AS price_col,
-                       w.ID_TABLE AS id_table, w.MAS_MAX AS mas_max, $extra
+                       w.ID_TABLE AS id_table, w.MAS_MAX AS mas_max, $branchCol, $extra
                 FROM base_workweeks w
                 $joins
                 WHERE $sqlWhere
@@ -144,6 +193,7 @@ final class WorkweeksRepository
                 'price_col' => (int)$row['price_col'],
                 'id_table' => (int)$row['id_table'],
                 'mas_max' => (int)$row['mas_max'],
+                'id_branch' => (int)($row['id_branch'] ?? 0),
                 'operator_name' => (string)($row['operator_name'] ?? ''),
             ];
         }
@@ -187,6 +237,9 @@ final class WorkweeksRepository
         $tableRaw = array_key_exists('id_table', $post)
             ? (int)$post['id_table']
             : (int)($defaults['id_table'] ?? 0);
+        $branchRaw = array_key_exists('id_branch', $post)
+            ? (int)$post['id_branch']
+            : (array_key_exists('id_branch', $defaults ?? []) ? (int)$defaults['id_branch'] : null);
         return [
             'dt' => (int)$ts,
             'date' => $date,
@@ -195,11 +248,12 @@ final class WorkweeksRepository
             'mas_max' => max(1, min(9, $masMax)),
             // 0 = unassigned; positive ids still go through catalog normalize.
             'id_table' => $tableRaw > 0 ? self::normalizeTableId($tableRaw) : 0,
+            'id_branch' => self::resolveWriteBranchId($branchRaw, $op),
         ];
     }
 
     /**
-     * @param array{dt:int,id_operator:int,price_col:int,mas_max:int,id_table:int} $data
+     * @param array{dt:int,id_operator:int,price_col:int,mas_max:int,id_table:int,id_branch?:int} $data
      */
     public static function createFromForm(array $data): int
     {
@@ -215,7 +269,8 @@ final class WorkweeksRepository
             (int)$data['id_operator'],
             (int)$data['price_col'],
             (int)$data['mas_max'],
-            (int)$data['id_table']
+            (int)$data['id_table'],
+            isset($data['id_branch']) ? (int)$data['id_branch'] : null
         );
         self::logChangeHtml(self::buildLogLine('add', [
             'id_operator' => (int)$data['id_operator'],
@@ -244,25 +299,46 @@ final class WorkweeksRepository
             throw new RuntimeException(t('workweeks.err.duplicate'));
         }
 
+        $newBranch = array_key_exists('id_branch', $data)
+            ? self::resolveWriteBranchId((int)$data['id_branch'], (int)$data['id_operator'])
+            : (int)($row['id_branch'] ?? 0);
         $changed = (int)$row['dt'] !== (int)$data['dt']
             || (int)$row['id_operator'] !== (int)$data['id_operator']
             || (int)$row['price_col'] !== (int)$data['price_col']
             || (int)$row['mas_max'] !== (int)$data['mas_max']
-            || (int)$row['id_table'] !== (int)$data['id_table'];
+            || (int)$row['id_table'] !== (int)$data['id_table']
+            || (int)($row['id_branch'] ?? 0) !== $newBranch;
 
-        $st = Database::pdo()->prepare(
-            'UPDATE base_workweeks
-             SET ID_OPERATOR = ?, DT = ?, PRICE_COL = ?, MAS_MAX = ?, ID_TABLE = ?
-             WHERE ID = ?'
-        );
-        $st->execute([
-            (int)$data['id_operator'],
-            (int)$data['dt'],
-            (int)$data['price_col'],
-            (int)$data['mas_max'],
-            (int)$data['id_table'],
-            $id,
-        ]);
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_workweeks
+                 SET ID_OPERATOR = ?, DT = ?, PRICE_COL = ?, MAS_MAX = ?, ID_TABLE = ?, ID_BRANCH = ?
+                 WHERE ID = ?'
+            );
+            $st->execute([
+                (int)$data['id_operator'],
+                (int)$data['dt'],
+                (int)$data['price_col'],
+                (int)$data['mas_max'],
+                (int)$data['id_table'],
+                $newBranch,
+                $id,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_workweeks
+                 SET ID_OPERATOR = ?, DT = ?, PRICE_COL = ?, MAS_MAX = ?, ID_TABLE = ?
+                 WHERE ID = ?'
+            );
+            $st->execute([
+                (int)$data['id_operator'],
+                (int)$data['dt'],
+                (int)$data['price_col'],
+                (int)$data['mas_max'],
+                (int)$data['id_table'],
+                $id,
+            ]);
+        }
         self::clearShiftsCache();
 
         if ($changed) {
@@ -581,14 +657,16 @@ final class WorkweeksRepository
 
     /**
      * Staff on shift at $ts: day row in base_workweeks, shift window from PRICE_COL, user status in $statusIds.
-     * Several matches: shortest shift window wins, tie → lowest operator id.
+     * Several matches: role order in $statusIds is the priority (earlier role wins), then the shortest shift
+     * window, then the lowest operator id.
      *
-     * @param list<int> $statusIds role ids (base_users.ID_STATUS); empty list → null
+     * @param list<int> $statusIds role ids (base_users.ID_STATUS) in priority order; empty list → null
      * @return array{id:int,name:string,price_col:int,start:int,end:int}|null
      */
     public static function onDutyAt(int $ts, array $statusIds): ?array
     {
-        $statusIds = array_values(array_filter(array_map('intval', $statusIds), static fn (int $v): bool => $v > 0));
+        $statusIds = array_values(array_unique(array_filter(array_map('intval', $statusIds), static fn (int $v): bool => $v > 0)));
+        $rank = array_flip($statusIds);
         if ($ts <= 0 || $statusIds === []
             || !Database::tableExists('base_workweeks')
             || !Database::tableExists('base_users')
@@ -598,7 +676,7 @@ final class WorkweeksRepository
         $dayStart = (int)strtotime(date('Y-m-d', $ts) . ' 00:00:00');
         $in = implode(',', array_fill(0, count($statusIds), '?'));
         $st = Database::pdo()->prepare(
-            "SELECT w.ID_OPERATOR AS id, w.PRICE_COL AS price_col,
+            "SELECT w.ID_OPERATOR AS id, w.PRICE_COL AS price_col, u.ID_STATUS AS status_id,
                     COALESCE(NULLIF(u.name, ''), u.login) AS name
              FROM base_workweeks w
              INNER JOIN base_users u ON u.id = w.ID_OPERATOR
@@ -613,8 +691,10 @@ final class WorkweeksRepository
                 continue;
             }
             $len = $range['end'] - $range['start'];
-            if ($best === null || $len < $best['len']) {
+            $pri = (int)($rank[(int)$row['status_id']] ?? 999);
+            if ($best === null || $pri < $best['pri'] || ($pri === $best['pri'] && $len < $best['len'])) {
                 $best = [
+                    'pri' => $pri,
                     'len' => $len,
                     'id' => (int)$row['id'],
                     'name' => (string)$row['name'],
@@ -627,7 +707,7 @@ final class WorkweeksRepository
         if ($best === null) {
             return null;
         }
-        unset($best['len']);
+        unset($best['len'], $best['pri']);
 
         return $best;
     }
@@ -900,16 +980,37 @@ final class WorkweeksRepository
     /**
      * @return list<array<string,mixed>>
      */
-    public static function listForDay(int $dayStart): array
+    public static function listForDay(int $dayStart, ?int $branchId = null): array
     {
         if ($dayStart <= 0) {
             return [];
         }
         if (array_key_exists($dayStart, self::$dayShiftsCache)) {
-            return self::$dayShiftsCache[$dayStart];
+            $rows = self::$dayShiftsCache[$dayStart];
+        } else {
+            $byDay = self::listForDayRange($dayStart, $dayStart + 86400);
+            $rows = self::$dayShiftsCache[$dayStart] ?? ($byDay[$dayStart] ?? []);
         }
-        $byDay = self::listForDayRange($dayStart, $dayStart + 86400);
-        return self::$dayShiftsCache[$dayStart] ?? ($byDay[$dayStart] ?? []);
+        return self::filterShiftRowsByBranch($rows, $branchId);
+    }
+
+    /**
+     * @param list<array<string,mixed>> $rows
+     * @return list<array<string,mixed>>
+     */
+    private static function filterShiftRowsByBranch(array $rows, ?int $branchId): array
+    {
+        if ($branchId === null || $branchId <= 0) {
+            return $rows;
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $rb = (int)($r['id_branch'] ?? 0);
+            if ($rb === $branchId) {
+                $out[] = $r;
+            }
+        }
+        return $out;
     }
 
     /**
@@ -918,7 +1019,7 @@ final class WorkweeksRepository
      *
      * @return array<int,list<array<string,mixed>>>
      */
-    public static function listForDayRange(int $rangeStart, int $rangeEnd): array
+    public static function listForDayRange(int $rangeStart, int $rangeEnd, ?int $branchId = null): array
     {
         $out = [];
         if ($rangeStart <= 0 || $rangeEnd <= $rangeStart || !Database::tableExists('base_workweeks')) {
@@ -926,7 +1027,18 @@ final class WorkweeksRepository
         }
         $rangeKey = $rangeStart . '|' . $rangeEnd;
         if (isset(self::$rangeShiftsCache[$rangeKey])) {
-            return self::$rangeShiftsCache[$rangeKey];
+            $all = self::$rangeShiftsCache[$rangeKey];
+            if ($branchId === null || $branchId <= 0) {
+                return $all;
+            }
+            $filtered = [];
+            foreach ($all as $dt => $rows) {
+                $f = self::filterShiftRowsByBranch($rows, $branchId);
+                if ($f !== []) {
+                    $filtered[$dt] = $f;
+                }
+            }
+            return $filtered;
         }
         // Assemble from per-day cache when week (or wider) already loaded those midnights.
         $assembled = [];
@@ -941,7 +1053,18 @@ final class WorkweeksRepository
             }
         }
         if ($canAssemble) {
-            return self::$rangeShiftsCache[$rangeKey] = $assembled;
+            self::$rangeShiftsCache[$rangeKey] = $assembled;
+            if ($branchId === null || $branchId <= 0) {
+                return $assembled;
+            }
+            $filtered = [];
+            foreach ($assembled as $dt => $rows) {
+                $f = self::filterShiftRowsByBranch($rows, $branchId);
+                if ($f !== []) {
+                    $filtered[$dt] = $f;
+                }
+            }
+            return $filtered;
         }
         $pdo = Database::pdo();
         $joins = '';
@@ -984,10 +1107,11 @@ final class WorkweeksRepository
                       COALESCE(NULLIF(u.name, ''), u.login) ASC,
                       w.ID ASC";
         }
+        $branchSelect = self::hasBranchCol() ? 'w.ID_BRANCH AS id_branch,' : '0 AS id_branch,';
         $st = $pdo->prepare(
             "SELECT w.ID AS id, w.ID_OPERATOR AS id_operator, w.ID_OPERATOR_CREATE AS id_operator_create,
                     w.DT_CREATE AS dt_create, w.DT AS dt, w.PRICE_COL AS price_col,
-                    w.ID_TABLE AS id_table, w.MAS_MAX AS mas_max,
+                    w.ID_TABLE AS id_table, w.MAS_MAX AS mas_max, $branchSelect
                     $extra
              FROM base_workweeks w
              $joins
@@ -1008,7 +1132,18 @@ final class WorkweeksRepository
         for ($ts = $rangeStart; $ts < $rangeEnd; $ts += 86400) {
             self::$dayShiftsCache[$ts] = $out[$ts] ?? [];
         }
-        return self::$rangeShiftsCache[$rangeKey] = $out;
+        self::$rangeShiftsCache[$rangeKey] = $out;
+        if ($branchId === null || $branchId <= 0) {
+            return $out;
+        }
+        $filtered = [];
+        foreach ($out as $dt => $rows) {
+            $f = self::filterShiftRowsByBranch($rows, $branchId);
+            if ($f !== []) {
+                $filtered[$dt] = $f;
+            }
+        }
+        return $filtered;
     }
 
     /**
@@ -1173,6 +1308,7 @@ final class WorkweeksRepository
             'price_col' => (int)$row['price_col'],
             'id_table' => (int)$row['id_table'],
             'mas_max' => (int)$row['mas_max'],
+            'id_branch' => (int)($row['id_branch'] ?? 0),
             'operator_name' => $name,
             'ID_STATUS' => (int)($row['ID_STATUS'] ?? 0),
             'assist_team' => (int)($row['assist_team'] ?? 0),
@@ -1260,11 +1396,12 @@ final class WorkweeksRepository
         if ($id < 1 || !Database::tableExists('base_workweeks')) {
             return null;
         }
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_OPERATOR AS id_operator, ID_OPERATOR_CREATE AS id_operator_create,
+            "SELECT ID AS id, ID_OPERATOR AS id_operator, ID_OPERATOR_CREATE AS id_operator_create,
                     DT_CREATE AS dt_create, DT AS dt, PRICE_COL AS price_col,
-                    ID_TABLE AS id_table, MAS_MAX AS mas_max
-             FROM base_workweeks WHERE ID = ? LIMIT 1'
+                    ID_TABLE AS id_table, MAS_MAX AS mas_max$branchCol
+             FROM base_workweeks WHERE ID = ? LIMIT 1"
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -1276,62 +1413,95 @@ final class WorkweeksRepository
         if ($dayStart <= 0 || $operatorId < 1 || !Database::tableExists('base_workweeks')) {
             return null;
         }
+        $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_OPERATOR AS id_operator, PRICE_COL AS price_col,
-                    ID_TABLE AS id_table, MAS_MAX AS mas_max
-             FROM base_workweeks WHERE DT = ? AND ID_OPERATOR = ? LIMIT 1'
+            "SELECT ID AS id, ID_OPERATOR AS id_operator, PRICE_COL AS price_col,
+                    ID_TABLE AS id_table, MAS_MAX AS mas_max$branchCol
+             FROM base_workweeks WHERE DT = ? AND ID_OPERATOR = ? LIMIT 1"
         );
         $st->execute([$dayStart, $operatorId]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
     }
 
-    public static function assign(int $dayStart, int $operatorId, int $priceCol = 1, int $masMax = 1, int $idTable = 0): int
+    public static function assign(int $dayStart, int $operatorId, int $priceCol = 1, int $masMax = 1, int $idTable = 0, ?int $branchId = null): int
     {
         if ($dayStart <= 0 || $operatorId < 1) {
             throw new InvalidArgumentException(t('workweeks.err.invalid'));
         }
+        $resolvedBranch = self::resolveWriteBranchId($branchId, $operatorId);
         $existing = self::findByDayOperator($dayStart, $operatorId);
         if ($existing) {
-            self::update((int)$existing['id'], $priceCol, $masMax, $idTable);
+            self::update((int)$existing['id'], $priceCol, $masMax, $idTable, $resolvedBranch);
             return (int)$existing['id'];
         }
         $priceCol = self::normalizePriceCol($priceCol);
         $masMax = max(1, $masMax);
         // 0 = unassigned (nazcab «К+С»). Do not coerce to table #1 (о1).
         $idTable = max(0, $idTable);
-        $st = Database::pdo()->prepare(
-            'INSERT INTO base_workweeks
-             (ID_OPERATOR, ID_OPERATOR_CREATE, DT_CREATE, DT, PRICE_COL, ID_TABLE, MAS_MAX)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
-        );
-        $st->execute([
-            $operatorId,
-            Auth::userId(),
-            time(),
-            $dayStart,
-            $priceCol,
-            $idTable,
-            $masMax,
-        ]);
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_workweeks
+                 (ID_OPERATOR, ID_OPERATOR_CREATE, DT_CREATE, DT, PRICE_COL, ID_TABLE, MAS_MAX, ID_BRANCH)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $operatorId,
+                Auth::userId(),
+                time(),
+                $dayStart,
+                $priceCol,
+                $idTable,
+                $masMax,
+                $resolvedBranch,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_workweeks
+                 (ID_OPERATOR, ID_OPERATOR_CREATE, DT_CREATE, DT, PRICE_COL, ID_TABLE, MAS_MAX)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $operatorId,
+                Auth::userId(),
+                time(),
+                $dayStart,
+                $priceCol,
+                $idTable,
+                $masMax,
+            ]);
+        }
         self::clearShiftsCache();
         return (int)Database::pdo()->lastInsertId();
     }
 
-    public static function update(int $id, int $priceCol, int $masMax, int $idTable = 0): void
+    public static function update(int $id, int $priceCol, int $masMax, int $idTable = 0, ?int $branchId = null): void
     {
         if ($id < 1) {
             return;
         }
-        $st = Database::pdo()->prepare(
-            'UPDATE base_workweeks SET PRICE_COL = ?, MAS_MAX = ?, ID_TABLE = ? WHERE ID = ?'
-        );
-        $st->execute([
-            self::normalizePriceCol($priceCol),
-            max(1, $masMax),
-            max(0, $idTable),
-            $id,
-        ]);
+        if ($branchId !== null && self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_workweeks SET PRICE_COL = ?, MAS_MAX = ?, ID_TABLE = ?, ID_BRANCH = ? WHERE ID = ?'
+            );
+            $st->execute([
+                self::normalizePriceCol($priceCol),
+                max(1, $masMax),
+                max(0, $idTable),
+                max(0, $branchId),
+                $id,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_workweeks SET PRICE_COL = ?, MAS_MAX = ?, ID_TABLE = ? WHERE ID = ?'
+            );
+            $st->execute([
+                self::normalizePriceCol($priceCol),
+                max(1, $masMax),
+                max(0, $idTable),
+                $id,
+            ]);
+        }
         self::clearShiftsCache();
     }
 
@@ -1560,12 +1730,23 @@ final class WorkweeksRepository
 
         // Load assignments for the day range (all ops), then filter display columns.
         if (Database::tableExists('base_workweeks')) {
+            $where = 'DT >= ? AND DT < ?';
+            $params = [$startTs, $endTs];
+            if (self::hasBranchCol() && class_exists('BranchContext', false) && BranchContext::isActive()) {
+                $bf = BranchContext::sqlFilter('ID_BRANCH', null, false);
+                if ($bf['sql'] !== '') {
+                    $where .= ' AND ' . $bf['sql'];
+                    foreach ($bf['params'] as $bp) {
+                        $params[] = $bp;
+                    }
+                }
+            }
             $st = Database::pdo()->prepare(
-                'SELECT ID_OPERATOR AS id_operator, DT AS dt, PRICE_COL AS price_col, MAS_MAX AS mas_max
+                "SELECT ID_OPERATOR AS id_operator, DT AS dt, PRICE_COL AS price_col, MAS_MAX AS mas_max
                  FROM base_workweeks
-                 WHERE DT >= ? AND DT < ?'
+                 WHERE $where"
             );
-            $st->execute([$startTs, $endTs]);
+            $st->execute($params);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
                 $d = date('Y-m-d', (int)$row['dt']);
                 $oid = (int)$row['id_operator'];
@@ -1802,6 +1983,16 @@ final class WorkweeksRepository
                         ]);
                     }
                 } elseif ($existing) {
+                    if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+                        $curBranch = BranchContext::currentBranchId();
+                        $exBranch = (int)($existing['id_branch'] ?? 0);
+                        if ($curBranch > 0 && $exBranch > 0 && $exBranch !== $curBranch) {
+                            continue;
+                        }
+                        if ($exBranch > 0 && !BranchContext::canAccessBranch($exBranch)) {
+                            continue;
+                        }
+                    }
                     self::delete((int)$existing['id']);
                     $logBits[] = self::buildLogLine('remove', [
                         'id_operator' => $oid,
@@ -1855,10 +2046,19 @@ final class WorkweeksRepository
         $assigned = [];
         /** @var array<int,array<string,mixed>> $opSeed first shift row per operator (has name/colors/group) */
         $opSeed = [];
-        $byDay = self::listForDayRange($startTs, $endTs);
+        $activeBranch = (class_exists('BranchContext', false) && BranchContext::isActive())
+            ? BranchContext::currentBranchId()
+            : 0;
+        $byDay = self::listForDayRange($startTs, $endTs, $activeBranch > 0 ? $activeBranch : null);
         foreach ($byDay as $dt => $rows) {
             $d = date('Y-m-d', (int)$dt);
             foreach ($rows as $row) {
+                if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+                    $rb = (int)($row['id_branch'] ?? 0);
+                    if ($rb > 0 && !BranchContext::canAccessBranch($rb)) {
+                        continue;
+                    }
+                }
                 $oid = (int)$row['id_operator'];
                 if ($oid < 1 || !self::canNazcabOperator($oid)) {
                     continue;

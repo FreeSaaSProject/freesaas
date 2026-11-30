@@ -85,8 +85,9 @@ final class BookingValidate
             throw new InvalidArgumentException(t('booking.err.date'));
         }
         $onShift = false;
+        $diagBranch = isset($opts['branch_id']) ? max(0, (int)$opts['branch_id']) : 0;
         if (class_exists(WorkweeksRepository::class, false)) {
-            foreach (WorkweeksRepository::listForDay($dayStart) as $shift) {
+            foreach (WorkweeksRepository::listForDay($dayStart, $diagBranch > 0 ? $diagBranch : null) as $shift) {
                 if ((int)($shift['id_operator'] ?? 0) !== $operatorId) {
                     continue;
                 }
@@ -145,7 +146,12 @@ final class BookingValidate
             return;
         }
 
-        self::assertSlot($productIds, $operatorId, $dtStart, $orderId > 0 ? $orderId : null, true);
+        $slotOpts = [];
+        $orderBranch = max(0, (int)($data['id_branch'] ?? $prev['id_branch'] ?? 0));
+        if ($orderBranch > 0) {
+            $slotOpts['branch_id'] = $orderBranch;
+        }
+        self::assertSlot($productIds, $operatorId, $dtStart, $orderId > 0 ? $orderId : null, true, null, null, $slotOpts);
     }
 
     /**

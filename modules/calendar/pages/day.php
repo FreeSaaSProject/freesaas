@@ -36,10 +36,23 @@ if (isset($_GET['shift_ok'])) {
     $shiftFlash = t('workweeks.msg.saved');
 }
 
-$events = EventsRepository::listForDayRange($dayStart, $dayEnd, $staffFilter);
-$procedures = ProceduresRepository::listForDayRange($dayStart, $dayEnd, $staffFilter);
-$orders = CalendarTimeline::advanceOrdersForRange($dayStart, $dayEnd, $staffFilter);
-$shifts = WorkweeksRepository::listForDay($dayStart);
+$reqBranch = isset($_GET['branch']) && $_GET['branch'] !== '' ? (int)$_GET['branch'] : null;
+$events = CalendarTimeline::filterRowsByBranch(
+    EventsRepository::listForDayRange($dayStart, $dayEnd, $staffFilter),
+    $reqBranch
+);
+$procedures = CalendarTimeline::filterRowsByBranch(
+    ProceduresRepository::listForDayRange($dayStart, $dayEnd, $staffFilter),
+    $reqBranch
+);
+$orders = CalendarTimeline::filterRowsByBranch(
+    CalendarTimeline::advanceOrdersForRange($dayStart, $dayEnd, $staffFilter),
+    $reqBranch
+);
+$shifts = CalendarTimeline::filterRowsByBranch(
+    WorkweeksRepository::listForDay($dayStart),
+    $reqBranch
+);
 
 // Freelance-admin scope (rates hide_calendar): hide specialists, collapse hidden types to «busy».
 $scoped = CalendarViewScope::maskRows($events, $procedures, $orders);

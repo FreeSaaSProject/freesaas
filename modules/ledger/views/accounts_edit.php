@@ -18,6 +18,16 @@ declare(strict_types=1);
       <?php endforeach; ?>
     </select>
   </label>
+  <?php if (class_exists('BranchContext', false) && BranchContext::isActive()): ?>
+    <?php $accBranchOpts = BranchContext::pickerOptions(true, (int)($row['id_branch'] ?? 0)); ?>
+    <label><?= te('branches.field.branch') ?>
+      <select name="id_branch">
+        <?php foreach ($accBranchOpts as $bid => $blabel): ?>
+          <option value="<?= (int)$bid ?>"<?= (int)($row['id_branch'] ?? 0) === (int)$bid ? ' selected' : '' ?>><?= e($blabel) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+  <?php endif; ?>
   <label class="check"><input type="checkbox" name="enabled" value="1"<?= !empty($row['enabled']) ? ' checked' : '' ?>> <?= te('ledger.accounts.col.enabled') ?></label>
   <div class="page-actions">
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>

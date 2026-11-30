@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Month plan / hour norm / bonus tiers per specialist (Berdnikova-style FOT). */
+/** Month plan / hour norm / bonus tiers per specialist (payroll motivation). */
 return static function (PDO $pdo): void {
     $pdo->exec(
         "CREATE TABLE IF NOT EXISTS base_staff_plans (

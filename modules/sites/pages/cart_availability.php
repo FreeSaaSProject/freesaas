@@ -9,6 +9,13 @@ if (!SitesBooking::active()) {
     SitesCart::emitJson(['ok' => false, 'error' => t('sites.cart.err_booking')], 503);
 }
 
+if (isset($_GET['branch_id']) && $_GET['branch_id'] !== '' && class_exists('BranchContext', false)) {
+    $hostBid = class_exists('SitesHostContext', false) ? SitesHostContext::branchId() : 0;
+    if ($hostBid < 1) {
+        BranchContext::setStorefrontBranchId(max(0, (int)$_GET['branch_id']));
+    }
+}
+
 $mode = strtolower(trim((string)($_GET['mode'] ?? 'day')));
 if (!in_array($mode, ['day', 'masters', 'dates'], true)) {
     $mode = 'day';

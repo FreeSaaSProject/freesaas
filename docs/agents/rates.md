@@ -21,6 +21,7 @@ Permissions: `rates.view`, `rates.edit`, `rates.delete`.
 | Table | Role |
 |-------|------|
 | `base_procent_history` | Owned by `rates` — `content*` maps + `ban_booking` / `ban_online` / `ban_procs` |
+| `base_staff_plans` | Owned by `rates` — month plan ₽ / norm / bonus tiers; `SOURCE` = `manual\|budget` (migration 007) |
 
 ## Skill model
 
@@ -81,6 +82,15 @@ curl -sS -b jar.txt -X POST 'https://example/rates/skill?format=json' \
 curl -sS -b jar.txt -X POST 'https://example/rates/skill?format=json' \
   -d 'action=revoke&operator_id=58&good_id=12&dry_run=1'
 ```
+
+## Staff plans and `budget` (soft)
+
+`/rates/plans` keeps the month plan ₽, ₽/hour norm and bonus tiers per specialist (`base_staff_plans`, unique per `(ID_OPERATOR, PERIOD_YM)`, no branch). `rates` subscribes to `budget.income.saved` (payload `ym`, `branch_id`, `by_staff`, `by_staff_all` = `{user_id: amount}` across all branches); `budget` is **not** in `requires`.
+
+- `StaffPlansRepository::applyBudget($ym, $by_staff_all)` upserts `PLAN_SUM` + `SOURCE='budget'` (norm/tiers/note untouched); staff that vanished from the month's income plan and still have `SOURCE='budget'` get `PLAN_SUM=0`. Manual rows are never overwritten.
+- While `budget` is enabled and `SOURCE='budget'`, the plan ₽ field is read-only (link to `/budget/income?ym=…`); posted `plan_sum` is ignored, other fields stay editable. Budget disabled or `SOURCE='manual'` → editable; saving the form sets `SOURCE='manual'`.
+- `rates.plans.list|get|save` JSON items carry `source` (`manual|budget`); get/save also return `budget_locked`. A missing `SOURCE` column reads as `manual`.
+- Check: `php bin/check-rates-budget.php` (smoke section `rates_budget`).
 
 ## Notes
 

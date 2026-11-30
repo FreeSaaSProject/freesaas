@@ -3,6 +3,7 @@ declare(strict_types=1);
 /** @var bool $isNew */
 /** @var array<string,mixed> $row */
 /** @var array<int,string> $staff */
+/** @var bool $budgetLocked */
 /** @var string $message */
 /** @var string $error */
 $tiersText = (string)($row['bonus_tiers_raw'] ?? '');
@@ -38,7 +39,15 @@ if ($tiersText === '' && !empty($row['bonus_tiers']) && is_array($row['bonus_tie
     <input type="month" name="period_ym" value="<?= e((string)($row['period_ym'] ?? date('Y-m'))) ?>" required>
   </label>
   <label><?= te('rates.plans.col.plan_sum') ?>
-    <input type="number" step="1" name="plan_sum" value="<?= e((string)(float)($row['plan_sum'] ?? 0)) ?>">
+    <?php if ($budgetLocked): ?>
+      <input type="number" step="1" name="plan_sum" value="<?= e((string)(float)($row['plan_sum'] ?? 0)) ?>" readonly>
+      <span class="muted">
+        <?= te('rates.plans.from_budget') ?>
+        — <a href="/budget/income?ym=<?= e(rawurlencode((string)($row['period_ym'] ?? ''))) ?>"><?= te('rates.plans.budget_link') ?></a>
+      </span>
+    <?php else: ?>
+      <input type="number" step="1" name="plan_sum" value="<?= e((string)(float)($row['plan_sum'] ?? 0)) ?>">
+    <?php endif; ?>
   </label>
   <label><?= te('rates.plans.col.norm') ?>
     <input type="number" step="1" name="norm_rub_hour" value="<?= e((string)(float)($row['norm_rub_hour'] ?? 0)) ?>">

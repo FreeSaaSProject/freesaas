@@ -352,10 +352,14 @@ final class ClinicDemoStructure
             // Analytics calendars/ratings — not raw cabin /audio.
             'audio_reports.view' => 1, 'staff_reports.view' => 1,
         ];
-        // Soft product modules: grant only when present on disk (fp_berd is private overlay).
+        // Soft product modules: grant only when present on disk.
         if (ModuleManager::get('acquisition') !== null) {
             $admin['acquisition.view'] = 1;
             $admin['acquisition.edit'] = 1;
+        }
+        if (ModuleManager::get('certificates') !== null) {
+            $admin['certificates.view'] = 1;
+            $admin['certificates.apply'] = 1;
         }
         $manager = $admin + [
             'core.users' => 1, 'core.statuses' => 1, 'core.settings' => 1,
@@ -370,9 +374,9 @@ final class ClinicDemoStructure
             'staff_reports.view' => 1, 'crm.view' => 1, 'crm.edit' => 1, 'bitrix.view' => 1,
             'bi.manage' => 1, 'bots.view' => 1,
         ];
-        if (ModuleManager::get('fp_berd') !== null) {
-            $manager['fp_berd.view'] = 1;
-            $manager['fp_berd.edit'] = 1;
+        if (ModuleManager::get('budget') !== null) {
+            $manager['budget.view'] = 1;
+            $manager['budget.edit'] = 1;
         }
         switch ($role) {
             case 'director':

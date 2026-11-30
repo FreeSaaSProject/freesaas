@@ -1,6 +1,8 @@
 # Vacations
 
-Product module `vacations`: Enable for staff vacation register and approvals. Depends only on core. Soft `bots` for group reminders. Team rail (next to shifts); independent of calendar booking. Catalog maturity: `release`.
+Product module `vacations`: Enable for staff vacation register, a self-service date wizard and approvals. Depends only on core. Soft `bots` for group reminders; soft `calendar` for the «О: …» day marker. Payroll rail group (with rates / payments). Catalog maturity: `release`.
+
+Only leave is tracked: `ID_TYPE` 1 paid, 2 unpaid (manager only). Working periods (`ID_TYPE=3`) are not used; migration `002_drop_working_periods` deleted them.
 
 ## Enable
 
@@ -27,13 +29,20 @@ Exclusive ownership in `module.json` → `tables` (uninstall DROP).
 
 ## Human UI
 
-- `/vacations` — leave register and sign workflow (menu: Team, after Shifts).
-- `/vacations/settings` — group remind (superadmin): days before, chat_id, platform, message template. Copy `modules/vacations/config.example.ini` → `cfg/modules/vacations.ini`.
+- `/vacations` — leave register and sign workflow (menu: Payroll). Staff see only their own rows with `SHOW_USER=1`; managers (`CAN_SEE_SUM_OTHERS`) see everyone, paid/unpaid columns and colleague overlaps.
+- `/vacations/book` — date wizard (oper parity): free N-day windows of a year with a length slider (1-day step between `wizard_min_days`=7 and `wizard_max_days`=28; the remainder after booking must be 0 or ≥ min, so 24 of 28 is refused; `max=21` forbids 28-day leave; `lengths` in JSON = allowed values), remaining days = `annual_limit` − planned, closed intervals (annual blackout periods, same-role colleagues' leave), confirm dialog. Creates a paid request (`ID_TYPE=1`, `DIRECTION=-1`, signature required).
+- `/vacations/settings` — wizard limits + blackout periods and group remind (superadmin). Copy `modules/vacations/config.example.ini` → `cfg/modules/vacations.ini`.
 
 | Path | Permission |
 |------|------------|
 | `/vacations` | `vacations.view` |
+| `/vacations/book` | `vacations.view` (staff book for themselves; managers pick any `user_id`) |
+| `/vacations/{id}/sign` | `vacations.view` (own row; any row needs `vacations.edit`) |
+| `/vacations/{id}/withdraw` | `vacations.view` (own unsigned paid request only) |
+| `/vacations/new`, `/vacations/{id}/edit` | `vacations.edit` + `CAN_SEE_SUM_OTHERS` (manual edit; managers only) |
 | `/vacations/settings` | `vacations.edit` + `SUPERADMIN_ACCESS` |
+
+Signature (`ID_USER_SIGN`) stores the signing unix time (table shared with oper).
 
 ## Group remind (cron)
 
@@ -62,6 +71,10 @@ Session auth; `?format=json` or `Accept: application/json`. See `module.json` �
 | `vacations.get` | GET | `/vacations/{id}/edit` |
 | `vacations.create` | POST | `/vacations/new` |
 | `vacations.update` | POST | `/vacations/{id}/edit` |
+| `vacations.slots` | GET | `/vacations/book` |
+| `vacations.book` | POST | `/vacations/book` |
+| `vacations.sign` | POST | `/vacations/{id}/sign` |
+| `vacations.withdraw` | POST | `/vacations/{id}/withdraw` |
 | `vacations.settings.get` | GET | `/vacations/settings` |
 | `vacations.settings.save` | POST | `/vacations/settings` |
 

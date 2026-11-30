@@ -93,6 +93,7 @@ Staff/MCP how-to uses these via `core.help.search` / `core.help.get`. Keep **Hum
 | [contracts.md](contracts.md) | `contracts` |
 | [finance.md](finance.md) | `finance` |
 | [funds.md](funds.md) | `funds` |
+| [budget.md](budget.md) | `budget` |
 | [gcal.md](gcal.md) | `gcal` |
 | [ledger.md](ledger.md) | `ledger` |
 | [likespa-restores.md](likespa-restores.md) | `likespa` |

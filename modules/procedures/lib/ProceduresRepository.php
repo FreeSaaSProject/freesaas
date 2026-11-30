@@ -9,6 +9,11 @@ final class ProceduresRepository
     /** @var array<int,array{current:float,last_year:float,pct:float,is_today:bool}> */
     private static $monthYoYCache = [];
 
+    private static function hasBranchCol(): bool
+    {
+        return class_exists('BranchesSchema', false) && BranchesSchema::hasBranchColumn('base_procedures');
+    }
+
     /** @return array<string,string> */
     public static function listSortMap(): array
     {
@@ -174,8 +179,24 @@ final class ProceduresRepository
             $params[] = $idOperator;
         }
         // Public floor /t must see client history without admin session ACL.
+        $hasBranch = self::hasBranchCol();
         if (empty($opts['skip_viewer_scope'])) {
             self::applyViewerScope($where, $params, 'p');
+            if ($hasBranch && class_exists('BranchContext', false) && BranchContext::isActive()) {
+                $reqBranch = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+                    ? (int)$opts['branch_id']
+                    : null;
+                $bf = BranchContext::sqlFilter('p.ID_BRANCH', $reqBranch, false);
+                if ($bf['sql'] !== '') {
+                    $where[] = $bf['sql'];
+                    foreach ($bf['params'] as $bp) {
+                        $params[] = $bp;
+                    }
+                }
+            }
+        } elseif ($hasBranch && array_key_exists('branch_id', $opts) && (int)$opts['branch_id'] > 0) {
+            $where[] = 'p.ID_BRANCH = ?';
+            $params[] = (int)$opts['branch_id'];
         }
 
         $sqlWhere = implode(' AND ', $where);
@@ -228,6 +249,7 @@ final class ProceduresRepository
 
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
+        $branchCol = $hasBranch ? 'p.ID_BRANCH AS id_branch,' : '0 AS id_branch,';
         $sql = "SELECT p.ID AS id, p.DTCREATE AS dtcreate, p.DTSTART AS dtstart, p.DTEND AS dtend,
                        p.DTEND_PLAN AS dtend_plan, p.ID_OPERATOR AS id_operator, p.ID_ADMIN AS id_admin,
                        p.ID_GOOD AS id_good, p.ID_TABLE AS id_table, p.ID_USER AS id_user,
@@ -235,6 +257,7 @@ final class ProceduresRepository
                        p.SUMM_DEFAULT AS summ_default, p.NOTICE AS notice, p.ENABLED AS enabled,
                        p.TOKEN AS token, p.ID_EVENT_PARENT AS id_event_parent,
                        p.`1C_ID` AS onec_id, p.`1C_BRACELET` AS onec_bracelet, p.RESTORED AS restored,
+                       $branchCol
                        $extraCols
                 FROM base_procedures p
                 $joins
@@ -282,7 +305,7 @@ final class ProceduresRepository
      *
      * @return list<array<string,mixed>>
      */
-    public static function listForDayRange(int $scanStart, int $scanEnd, ?int $staffId = null): array
+    public static function listForDayRange(int $scanStart, int $scanEnd, ?int $staffId = null, ?int $branchId = null): array
     {
         if (!Database::tableExists('base_procedures') || $scanEnd <= $scanStart) {
             return [];
@@ -294,6 +317,11 @@ final class ProceduresRepository
             $where .= ' AND (p.ID_OPERATOR = ? OR p.ID_ADMIN = ?)';
             $params[] = $staffId;
             $params[] = $staffId;
+        }
+        $hasBranch = self::hasBranchCol();
+        if ($branchId !== null && $branchId > 0 && $hasBranch) {
+            $where .= ' AND p.ID_BRANCH = ?';
+            $params[] = $branchId;
         }
 
         $joins = '';
@@ -319,13 +347,14 @@ final class ProceduresRepository
             $extraCols = preg_replace('/NULL AS operator_name/', "COALESCE(NULLIF(uo.name, ''), uo.login) AS operator_name", $extraCols, 1) ?? $extraCols;
         }
 
+        $branchCol = $hasBranch ? 'p.ID_BRANCH AS id_branch,' : '0 AS id_branch,';
         $st = $pdo->prepare(
             "SELECT p.ID AS id, p.DTSTART AS dtstart, p.DTEND AS dtend,
                     p.ID_OPERATOR AS id_operator, p.ID_ADMIN AS id_admin,
                     p.ID_GOOD AS id_good, p.ID_USER AS id_user, p.TYPE AS type,
                     p.SUMM AS summ, p.SUMM_DEFAULT AS summ_default, p.RESTORED AS restored,
                     p.ENABLED AS enabled, p.ID_EVENT_PARENT AS id_event_parent,
-                    p.NOTICE AS notice,
+                    p.NOTICE AS notice, $branchCol
                     $extraCols
              FROM base_procedures p
              $joins
@@ -368,6 +397,7 @@ final class ProceduresRepository
         } else {
             $extraCols .= ', NULL AS admin_name, NULL AS operator_name';
         }
+        $branchCol = self::hasBranchCol() ? 'p.ID_BRANCH AS id_branch,' : '0 AS id_branch,';
         $st = $pdo->prepare(
             "SELECT p.ID AS id, p.DTCREATE AS dtcreate, p.DTSTART AS dtstart, p.DTEND AS dtend,
                     p.DTEND_PLAN AS dtend_plan, p.ID_OPERATOR AS id_operator, p.ID_ADMIN AS id_admin,
@@ -376,6 +406,7 @@ final class ProceduresRepository
                     p.SUMM_DEFAULT AS summ_default, p.NOTICE AS notice, p.ENABLED AS enabled,
                     p.TOKEN AS token, p.ID_EVENT_PARENT AS id_event_parent,
                     p.`1C_ID` AS onec_id, p.`1C_BRACELET` AS onec_bracelet, p.RESTORED AS restored,
+                    $branchCol
                     $extraCols
              FROM base_procedures p
              $joins
@@ -512,6 +543,7 @@ final class ProceduresRepository
                 'onec_id' => '',
                 'onec_bracelet' => '',
                 'restored' => 0,
+                'id_branch' => (int)($event['id_branch'] ?? 0),
             ]);
             $created[] = $newId;
             $cursor = $dtend;
@@ -724,11 +756,41 @@ final class ProceduresRepository
 
         $token = mb_substr(trim((string)($post['token'] ?? '')), 0, 32);
 
+        $idOperator = max(0, (int)($post['id_operator'] ?? 0));
+        $idEventParent = max(0, (int)($post['id_event_parent'] ?? 0));
+        $idBranch = 0;
+        if (self::hasBranchCol()) {
+            if (array_key_exists('id_branch', $post) && (int)$post['id_branch'] > 0) {
+                $idBranch = (int)$post['id_branch'];
+                if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+                    BranchContext::assertBranchAccess($idBranch);
+                }
+            } elseif ($idEventParent > 0 && class_exists('EventsRepository', false)) {
+                $ev = EventsRepository::find($idEventParent);
+                $idBranch = (int)($ev['id_branch'] ?? 0);
+            } elseif (class_exists('BranchContext', false) && BranchContext::isActive()) {
+                $cur = BranchContext::currentBranchId();
+                if ($cur > 0) {
+                    $idBranch = $cur;
+                } elseif ($idOperator > 0 && class_exists('WorkweeksRepository', false)) {
+                    $dayStart = (int)strtotime(date('Y-m-d 00:00:00', $dtstart));
+                    $shift = WorkweeksRepository::findByDayOperator($dayStart, $idOperator);
+                    $idBranch = (int)($shift['id_branch'] ?? 0);
+                }
+                if ($idBranch < 1) {
+                    $idBranch = BranchContext::defaultForWrite(false);
+                }
+            }
+            if (class_exists('BranchContext', false) && BranchContext::isActive()) {
+                $idBranch = BranchContext::requireWriteBranch($idBranch);
+            }
+        }
+
         return [
             'dtstart' => $dtstart,
             'dtend' => $dtend,
             'dtend_plan' => $dtendPlan,
-            'id_operator' => max(0, (int)($post['id_operator'] ?? 0)),
+            'id_operator' => $idOperator,
             'id_admin' => max(0, (int)($post['id_admin'] ?? 0)),
             'id_good' => $idGood,
             'id_table' => self::normalizeTableId((int)($post['id_table'] ?? 0)),
@@ -740,10 +802,11 @@ final class ProceduresRepository
             'notice' => mb_substr(trim((string)($post['notice'] ?? '')), 0, 2000),
             'enabled' => !empty($post['enabled']) ? 1 : 0,
             'token' => $token,
-            'id_event_parent' => max(0, (int)($post['id_event_parent'] ?? 0)),
+            'id_event_parent' => $idEventParent,
             'onec_id' => mb_substr(trim((string)($post['onec_id'] ?? '')), 0, 40),
             'onec_bracelet' => mb_substr(trim((string)($post['onec_bracelet'] ?? '')), 0, 32),
             'restored' => !empty($post['restored']) ? 1 : 0,
+            'id_branch' => $idBranch,
         ];
     }
 
@@ -754,35 +817,69 @@ final class ProceduresRepository
         if ($token === '') {
             $token = bin2hex(random_bytes(16));
         }
-        $st = Database::pdo()->prepare(
-            'INSERT INTO base_procedures
-             (DTCREATE, DTSTART, DTEND, DTEND_PLAN, ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE,
-              ID_USER, ID_TERMINAL, TYPE, SUMM, SUMM_DEFAULT, NOTICE, ENABLED, TOKEN,
-              ID_EVENT_PARENT, `1C_ID`, `1C_BRACELET`, RESTORED)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $st->execute([
-            time(),
-            $data['dtstart'],
-            $data['dtend'],
-            $data['dtend_plan'],
-            $data['id_operator'],
-            $data['id_admin'],
-            $data['id_good'],
-            $data['id_table'],
-            $data['id_user'],
-            $data['id_terminal'],
-            $data['type'],
-            $data['summ'],
-            $data['summ_default'],
-            $data['notice'],
-            $data['enabled'],
-            $token,
-            $data['id_event_parent'],
-            $data['onec_id'],
-            $data['onec_bracelet'],
-            $data['restored'],
-        ]);
+        $idBranch = max(0, (int)($data['id_branch'] ?? 0));
+        if (self::hasBranchCol()) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_procedures
+                 (DTCREATE, DTSTART, DTEND, DTEND_PLAN, ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE,
+                  ID_USER, ID_TERMINAL, TYPE, SUMM, SUMM_DEFAULT, NOTICE, ENABLED, TOKEN,
+                  ID_EVENT_PARENT, `1C_ID`, `1C_BRACELET`, RESTORED, ID_BRANCH)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                time(),
+                $data['dtstart'],
+                $data['dtend'],
+                $data['dtend_plan'],
+                $data['id_operator'],
+                $data['id_admin'],
+                $data['id_good'],
+                $data['id_table'],
+                $data['id_user'],
+                $data['id_terminal'],
+                $data['type'],
+                $data['summ'],
+                $data['summ_default'],
+                $data['notice'],
+                $data['enabled'],
+                $token,
+                $data['id_event_parent'],
+                $data['onec_id'],
+                $data['onec_bracelet'],
+                $data['restored'],
+                $idBranch,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_procedures
+                 (DTCREATE, DTSTART, DTEND, DTEND_PLAN, ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE,
+                  ID_USER, ID_TERMINAL, TYPE, SUMM, SUMM_DEFAULT, NOTICE, ENABLED, TOKEN,
+                  ID_EVENT_PARENT, `1C_ID`, `1C_BRACELET`, RESTORED)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                time(),
+                $data['dtstart'],
+                $data['dtend'],
+                $data['dtend_plan'],
+                $data['id_operator'],
+                $data['id_admin'],
+                $data['id_good'],
+                $data['id_table'],
+                $data['id_user'],
+                $data['id_terminal'],
+                $data['type'],
+                $data['summ'],
+                $data['summ_default'],
+                $data['notice'],
+                $data['enabled'],
+                $token,
+                $data['id_event_parent'],
+                $data['onec_id'],
+                $data['onec_bracelet'],
+                $data['restored'],
+            ]);
+        }
         $newId = (int)Database::pdo()->lastInsertId();
         $notifyOwns = class_exists('ProceduresNotifyProvider', false)
             && ProceduresNotifyProvider::dispatch('procedures.created', $newId, $data);
@@ -790,7 +887,7 @@ final class ProceduresRepository
             ProcedureBotNotify::onSaved($newId, $data, 'new');
         }
         if (class_exists('ResourceBooking', false) && ResourceBooking::ready()) {
-            ResourceBooking::syncProcedure(array_merge($data, ['id' => $newId]));
+            ResourceBooking::syncProcedure(array_merge($data, ['id' => $newId, 'id_branch' => $idBranch]));
         }
         return $newId;
     }
@@ -801,36 +898,70 @@ final class ProceduresRepository
         if ($id < 1) {
             throw new InvalidArgumentException('Invalid procedure id');
         }
-        $st = Database::pdo()->prepare(
-            'UPDATE base_procedures SET
-             DTSTART = ?, DTEND = ?, DTEND_PLAN = ?, ID_OPERATOR = ?, ID_ADMIN = ?,
-             ID_GOOD = ?, ID_TABLE = ?, ID_USER = ?, ID_TERMINAL = ?, TYPE = ?,
-             SUMM = ?, SUMM_DEFAULT = ?, NOTICE = ?, ENABLED = ?, TOKEN = ?,
-             ID_EVENT_PARENT = ?, `1C_ID` = ?, `1C_BRACELET` = ?, RESTORED = ?
-             WHERE ID = ?'
-        );
-        $st->execute([
-            $data['dtstart'],
-            $data['dtend'],
-            $data['dtend_plan'],
-            $data['id_operator'],
-            $data['id_admin'],
-            $data['id_good'],
-            $data['id_table'],
-            $data['id_user'],
-            $data['id_terminal'],
-            $data['type'],
-            $data['summ'],
-            $data['summ_default'],
-            $data['notice'],
-            $data['enabled'],
-            $data['token'],
-            $data['id_event_parent'],
-            $data['onec_id'],
-            $data['onec_bracelet'],
-            $data['restored'],
-            $id,
-        ]);
+        if (self::hasBranchCol() && array_key_exists('id_branch', $data)) {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_procedures SET
+                 DTSTART = ?, DTEND = ?, DTEND_PLAN = ?, ID_OPERATOR = ?, ID_ADMIN = ?,
+                 ID_GOOD = ?, ID_TABLE = ?, ID_USER = ?, ID_TERMINAL = ?, TYPE = ?,
+                 SUMM = ?, SUMM_DEFAULT = ?, NOTICE = ?, ENABLED = ?, TOKEN = ?,
+                 ID_EVENT_PARENT = ?, `1C_ID` = ?, `1C_BRACELET` = ?, RESTORED = ?, ID_BRANCH = ?
+                 WHERE ID = ?'
+            );
+            $st->execute([
+                $data['dtstart'],
+                $data['dtend'],
+                $data['dtend_plan'],
+                $data['id_operator'],
+                $data['id_admin'],
+                $data['id_good'],
+                $data['id_table'],
+                $data['id_user'],
+                $data['id_terminal'],
+                $data['type'],
+                $data['summ'],
+                $data['summ_default'],
+                $data['notice'],
+                $data['enabled'],
+                $data['token'],
+                $data['id_event_parent'],
+                $data['onec_id'],
+                $data['onec_bracelet'],
+                $data['restored'],
+                max(0, (int)$data['id_branch']),
+                $id,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_procedures SET
+                 DTSTART = ?, DTEND = ?, DTEND_PLAN = ?, ID_OPERATOR = ?, ID_ADMIN = ?,
+                 ID_GOOD = ?, ID_TABLE = ?, ID_USER = ?, ID_TERMINAL = ?, TYPE = ?,
+                 SUMM = ?, SUMM_DEFAULT = ?, NOTICE = ?, ENABLED = ?, TOKEN = ?,
+                 ID_EVENT_PARENT = ?, `1C_ID` = ?, `1C_BRACELET` = ?, RESTORED = ?
+                 WHERE ID = ?'
+            );
+            $st->execute([
+                $data['dtstart'],
+                $data['dtend'],
+                $data['dtend_plan'],
+                $data['id_operator'],
+                $data['id_admin'],
+                $data['id_good'],
+                $data['id_table'],
+                $data['id_user'],
+                $data['id_terminal'],
+                $data['type'],
+                $data['summ'],
+                $data['summ_default'],
+                $data['notice'],
+                $data['enabled'],
+                $data['token'],
+                $data['id_event_parent'],
+                $data['onec_id'],
+                $data['onec_bracelet'],
+                $data['restored'],
+                $id,
+            ]);
+        }
         $notifyOwns = class_exists('ProceduresNotifyProvider', false)
             && ProceduresNotifyProvider::dispatch('procedures.updated', $id, $data);
         if (!$notifyOwns && class_exists('ProcedureBotNotify', false)) {

@@ -16,6 +16,16 @@ $genderIds = $row['gender_ids'] ?? TablesRepository::parseIds((string)($row['gen
     <label><?= te('tables.col.name') ?>
       <input name="name" maxlength="255" value="<?= e((string)($row['name'] ?? '')) ?>" required>
     </label>
+    <?php if (class_exists('BranchContext', false) && BranchContext::isActive()): ?>
+      <?php $tableBranchOpts = BranchContext::pickerOptions(false, (int)($row['id_branch'] ?? 0)); ?>
+      <label><?= te('branches.field.branch') ?>
+        <select name="id_branch">
+          <?php foreach ($tableBranchOpts as $bid => $blabel): ?>
+            <option value="<?= (int)$bid ?>"<?= (int)($row['id_branch'] ?? 0) === (int)$bid ? ' selected' : '' ?>><?= e($blabel) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+    <?php endif; ?>
     <label class="check"><input type="checkbox" name="enabled" value="1"<?= !isset($row['enabled']) || !empty($row['enabled']) ? ' checked' : '' ?>> <?= te('tables.col.enabled') ?></label>
     <fieldset>
       <legend><?= te('tables.col.proc_types') ?></legend>

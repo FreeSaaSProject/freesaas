@@ -56,7 +56,7 @@ final class ClinicDemoMoney
     private function ensureAccounts(): array
     {
         $L = ClinicDemoPlan::moneyLabels();
-        $dt = (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00') - 12 * 86400;
+        $dt = ClinicDemoPlan::ledgerOpenTs();
         $out = [];
         foreach ([
             'bank' => [(string)($L['bank'] ?? 'Bank'), (string)($L['bank'] ?? 'Bank')],
@@ -86,7 +86,7 @@ final class ClinicDemoMoney
     private function ensureTypes(array $accounts): array
     {
         $L = ClinicDemoPlan::moneyLabels();
-        $dt = (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00') - 12 * 86400;
+        $dt = ClinicDemoPlan::ledgerOpenTs();
         // Reports read only leaf types (PID > 0); groups are folders with PID = 0.
         $folderOps = $this->ensureFolder((string)($L['folder_ops'] ?? 'Operating'), 10);
         $folderFin = $this->ensureFolder((string)($L['folder_fin'] ?? 'Financing'), 80);
@@ -158,7 +158,7 @@ final class ClinicDemoMoney
         $id = AccountMoveTypesRepository::create([
             'name' => $name,
             'descr' => (string)($L['folder_descr'] ?? 'Demo ledger group'),
-            'dt' => (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00') - 12 * 86400,
+            'dt' => ClinicDemoPlan::ledgerOpenTs(),
             'pid' => 0,
             'enabled' => 1,
             'account_id' => 0,
@@ -190,7 +190,7 @@ final class ClinicDemoMoney
         if ($exists > 0) {
             return 0;
         }
-        $this->move($accounts['bank'], $types['capital'], 1, 400000.0, 'Стартовый капитал клиники', '2026-08-25 12:00:00');
+        $this->move($accounts['bank'], $types['capital'], 1, 400000.0, 'Стартовый капитал клиники', date('Y-m-d 12:00:00', ClinicDemoPlan::ledgerOpenTs() + 7 * 86400));
         return 1;
     }
 
@@ -256,6 +256,28 @@ final class ClinicDemoMoney
         return ['days' => count($rows), 'revenue' => round($total, 2), 'promised' => $promised, 'by_month' => $byMonth];
     }
 
+    /** Revenue DPS at $ts for visits already delivered that day (cash desk + bank split, no receivable). */
+    public function postDayRevenue(int $ts, float $sum): int
+    {
+        $ymd = date('Y-m-d', $ts);
+        $at = date('Y-m-d H:i:s', $ts);
+        require_once base_path('modules/ledger/lib/LedgerMovesRepository.php');
+        $accounts = (array)$this->m->get('index.accounts', []);
+        $typeId = (int)(((array)$this->m->get('index.move_types', []))['revenue'] ?? 0);
+        $sum = round($sum, 2);
+        if ($sum <= 0 || $typeId < 1 || (int)($accounts['bank'] ?? 0) < 1 || (int)($accounts['cash'] ?? 0) < 1) {
+            return 0;
+        }
+        $L = ClinicDemoPlan::moneyLabels();
+        $dateLabel = $this->formatDate($ymd);
+        $cash = round($sum * (0.20 + $this->rng->float() * 0.06), 2);
+        $this->move((int)$accounts['cash'], $typeId, 1, $cash,
+            str_replace('{date}', $dateLabel, (string)$L['revenue_cash']), $at);
+        $this->move((int)$accounts['bank'], $typeId, 1, round($sum - $cash, 2),
+            str_replace('{date}', $dateLabel, (string)$L['revenue_bank']), $at);
+        return 2;
+    }
+
     /** Next month, 10..22 — receivable settles in the following period. */
     private function promiseDate(string $day): string
     {
@@ -277,27 +299,6 @@ final class ClinicDemoMoney
         $plan = (array)ClinicDemoPlan::finance()['expenses'];
         $posted = 0;
         $total = 0.0;
-        $vendors = [
-            'ads' => [
-                ['Яндекс.Директ: контекстная реклама', 0.55],
-                ['Реклама в социальных сетях и у блогеров', 0.30],
-                ['Полиграфия и наружная реклама', 0.15],
-            ],
-            'supplies' => [
-                ['Расходные материалы: МедСнаб', 0.60],
-                ['Расходные материалы: ФармЛогистик', 0.40],
-            ],
-            'it' => [
-                ['IT и телеком: связь / 1С / хостинг', 1.0],
-            ],
-            'hr' => [
-                ['Обучение персонала и аттестация', 1.0],
-            ],
-            'other' => [
-                ['Коммунальные платежи', 0.50],
-                ['Клининг, охрана и хозяйственные нужды', 0.50],
-            ],
-        ];
         $L = ClinicDemoPlan::moneyLabels();
         $single = [
             'rent' => (string)($L['rent_tpl'] ?? '%s'),
@@ -320,22 +321,207 @@ final class ClinicDemoMoney
                     $total += $sum;
                     continue;
                 }
-                foreach ($vendors[$key] ?? [['Операционные расходы, %s', 1.0]] as $vendor) {
-                    $part = round($sum * (float)$vendor[1], 2);
-                    if ($part <= 0) {
-                        continue;
-                    }
-                    $descr = strpos((string)$vendor[0], '%s') !== false
-                        ? sprintf((string)$vendor[0], $monthName)
-                        : $vendor[0] . ', ' . $monthName;
-                    $this->move($accounts['bank'], $types[$key] ?? $types['other'], -1, $part,
-                        $descr, $month . '-08 12:00:00');
-                    $posted++;
-                    $total += $part;
-                }
+                $posted += $this->postVendors($accounts, $types, (string)$key, $sum, $monthName, $month . '-08 12:00:00');
+                $total += $sum;
             }
         }
         return ['moves' => $posted, 'total' => round($total, 2)];
+    }
+
+    /**
+     * One expense split across the category vendors (several moves with vendor-like descriptions).
+     *
+     * @param array{bank:int,cash:int} $accounts
+     * @param array<string,int> $types
+     */
+    private function postVendors(array $accounts, array $types, string $key, float $sum, string $monthName, string $dtLocal): int
+    {
+        $posted = 0;
+        foreach ($this->vendors()[$key] ?? [['Операционные расходы, %s', 1.0]] as $vendor) {
+            $part = round($sum * (float)$vendor[1], 2);
+            if ($part <= 0) {
+                continue;
+            }
+            $descr = strpos((string)$vendor[0], '%s') !== false
+                ? sprintf((string)$vendor[0], $monthName)
+                : $vendor[0] . ', ' . $monthName;
+            $this->move($accounts['bank'], $types[$key] ?? $types['other'], -1, $part, $descr, $dtLocal);
+            $posted++;
+        }
+        return $posted;
+    }
+
+    /** @return array<string,list<array{0:string,1:float}>> expense key => [description, share] */
+    private function vendors(): array
+    {
+        return [
+            'ads' => [
+                ['Яндекс.Директ: контекстная реклама', 0.55],
+                ['Реклама в социальных сетях и у блогеров', 0.30],
+                ['Полиграфия и наружная реклама', 0.15],
+            ],
+            'supplies' => [
+                ['Расходные материалы: МедСнаб', 0.60],
+                ['Расходные материалы: ФармЛогистик', 0.40],
+            ],
+            'it' => [
+                ['IT и телеком: связь / 1С / хостинг', 1.0],
+            ],
+            'hr' => [
+                ['Обучение персонала и аттестация', 1.0],
+            ],
+            'other' => [
+                ['Коммунальные платежи', 0.50],
+                ['Клининг, охрана и хозяйственные нужды', 0.50],
+            ],
+        ];
+    }
+
+    /**
+     * Pre-history ledger from January 1 up to historyFrom: daily revenue (weekday weights × seasonality ×
+     * ramp towards the clinical run-rate) and, for every full month before the clinical window, the month
+     * expense profile of ClinicDemoPlan::budgetArticles(). The clinical month already covered by finance()
+     * only gets the specialist commission on its pre-history revenue.
+     *
+     * @return array<string,mixed>
+     */
+    public function seedPreHistory(): array
+    {
+        require_once base_path('modules/ledger/lib/LedgerMovesRepository.php');
+        $accounts = (array)$this->m->get('index.accounts', []);
+        $types = array_map('intval', (array)$this->m->get('index.move_types', []));
+        $out = ['days' => 0, 'revenue' => 0.0, 'expense_moves' => 0, 'expenses' => 0.0, 'by_month' => []];
+        if ((int)($accounts['bank'] ?? 0) < 1 || (int)($accounts['cash'] ?? 0) < 1 || ($types['revenue'] ?? 0) < 1) {
+            $out['skipped'] = 'money';
+            return $out;
+        }
+        $accounts = ['bank' => (int)$accounts['bank'], 'cash' => (int)$accounts['cash']];
+        $from = (int)strtotime(ClinicDemoPlan::preHistoryFrom() . ' 00:00:00');
+        $to = (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00');
+        if ($to <= $from) {
+            return $out;
+        }
+
+        $refYm = date('Y-m', $to);
+        $daily = $this->clinicalDailyRevenue();
+        $months = [];
+        for ($t = $from; $t < $to; $t = (int)strtotime('first day of next month', $t)) {
+            $months[] = date('Y-m', $t);
+        }
+        $n = count($months);
+        $avgWeight = array_sum(ClinicDemoPlan::DAY_WEIGHT) / count(ClinicDemoPlan::DAY_WEIGHT);
+        $L = ClinicDemoPlan::moneyLabels();
+
+        for ($day = $from; $day < $to; $day = (int)strtotime('+1 day', $day)) {
+            $dow = (int)date('N', $day);
+            if (!in_array($dow, ClinicDemoPlan::OPEN_WEEKDAYS, true)) {
+                continue;
+            }
+            $ym = date('Y-m', $day);
+            $i = (int)array_search($ym, $months, true);
+            $ramp = ClinicDemoPlan::PREHISTORY_RAMP + (1 - ClinicDemoPlan::PREHISTORY_RAMP) * ($n > 1 ? $i / ($n - 1) : 1.0);
+            $sum = $daily * $ramp * ClinicDemoPlan::seasonRatio($ym, $refYm)
+                * (float)(ClinicDemoPlan::DAY_WEIGHT[$dow] ?? 1.0) / $avgWeight
+                * (0.90 + 0.20 * $this->rng->float());
+            $sum = round($sum / 100) * 100;
+            if ($sum <= 0) {
+                continue;
+            }
+            $ymd = date('Y-m-d', $day);
+            $dateLabel = $this->formatDate($ymd);
+            $cash = round($sum * (0.20 + $this->rng->float() * 0.06), 2);
+            $this->move($accounts['cash'], $types['revenue'], 1, $cash,
+                str_replace('{date}', $dateLabel, (string)$L['revenue_cash']), $ymd . ' 19:30:00');
+            $this->move($accounts['bank'], $types['revenue'], 1, round($sum - $cash, 2),
+                str_replace('{date}', $dateLabel, (string)$L['revenue_bank']), $ymd . ' 20:00:00');
+            $out['by_month'][$ym] = ($out['by_month'][$ym] ?? 0.0) + $sum;
+            $out['revenue'] += $sum;
+            $out['days']++;
+        }
+
+        $clinical = ClinicDemoPlan::financeMonths();
+        $finance = ClinicDemoPlan::finance();
+        $salaries = (array)($finance['salaries'][$clinical[0] ?? ''] ?? []);
+        $aupKeys = ['director', 'manager', 'admin1', 'admin2', 'admin3'];
+        $aup = 0.0;
+        $nurses = 0.0;
+        foreach ($salaries as $key => $amount) {
+            if (in_array((string)$key, $aupKeys, true)) {
+                $aup += (float)$amount;
+            } else {
+                $nurses += (float)$amount;
+            }
+        }
+        $single = [
+            'rent' => (string)($L['rent_tpl'] ?? '%s'),
+            'equipment' => (string)($L['equipment_tpl'] ?? '%s'),
+            'owner_draw' => (string)($L['owner_draw_tpl'] ?? 'Owner draw, %s'),
+        ];
+        foreach ($out['by_month'] as $ym => $revenue) {
+            $monthName = $this->formatMonth($ym);
+            $payDay = date('Y-m-t 17:00:00', (int)strtotime($ym . '-01 12:00:00'));
+            $commission = round($revenue * ClinicDemoPlan::PREHISTORY_COMMISSION * (0.96 + 0.08 * $this->rng->float()), -2);
+            $this->move($accounts['bank'], $types['salary_doc'], -1, $commission,
+                str_replace('{month}', $monthName, (string)$L['commission_label']), $payDay);
+            $out['expense_moves']++;
+            $out['expenses'] += $commission;
+            if (in_array($ym, $clinical, true)) {
+                continue;
+            }
+            $salaryLabel = str_replace('{month}', $monthName, (string)$L['salary_label']);
+            foreach (['salary_doc' => $nurses, 'salary_aup' => $aup] as $typeKey => $amount) {
+                if ($amount > 0) {
+                    $this->move($accounts['bank'], $types[$typeKey], -1, $amount, $salaryLabel, $payDay);
+                    $out['expense_moves']++;
+                    $out['expenses'] += $amount;
+                }
+            }
+            foreach (ClinicDemoPlan::budgetArticles() as $def) {
+                $key = $def['type'];
+                if (in_array($key, ['revenue', 'salary_doc', 'salary_aup'], true) || ($types[$key] ?? 0) < 1) {
+                    continue;
+                }
+                $amount = $def['mode'] === 'pct'
+                    ? $revenue * $def['pct'] / 100 * (0.85 + 0.30 * $this->rng->float())
+                    : $def['amount'] * ($key === 'rent' ? 1.0 : 0.90 + 0.20 * $this->rng->float());
+                $amount = round($amount, -2);
+                if ($amount <= 0) {
+                    continue;
+                }
+                if (isset($single[$key])) {
+                    $this->move($accounts['bank'], $types[$key], -1, $amount, sprintf($single[$key], $monthName), $ym . '-05 12:00:00');
+                    $out['expense_moves']++;
+                } else {
+                    $out['expense_moves'] += $this->postVendors($accounts, $types, $key, $amount, $monthName, $ym . '-08 12:00:00');
+                }
+                $out['expenses'] += $amount;
+            }
+        }
+        $out['revenue'] = round($out['revenue'], 2);
+        $out['expenses'] = round($out['expenses'], 2);
+        $this->m->kv('prehistory.revenue_by_month', $out['by_month']);
+        return $out;
+    }
+
+    /** Average revenue per open day of the clinical window before the price boost (whole window as fallback). */
+    private function clinicalDailyRevenue(): float
+    {
+        $events = $this->m->ids('events');
+        if ($events === []) {
+            return ClinicDemoPlan::DEFAULT_TARGET_REVENUE / 26;
+        }
+        $in = implode(',', array_map('intval', $events));
+        $boost = (int)strtotime(ClinicDemoPlan::boostMonthStart() . ' 00:00:00');
+        foreach (['AND DTSTART < ' . $boost, ''] as $cond) {
+            $row = Database::pdo()->query(
+                'SELECT SUM(SUMM) AS s, COUNT(DISTINCT FROM_UNIXTIME(DTSTART, "%Y-%m-%d")) AS d
+                   FROM base_procedures WHERE ID_EVENT_PARENT IN (' . $in . ') AND ENABLED = 1 ' . $cond
+            )->fetch(PDO::FETCH_ASSOC) ?: [];
+            if ((int)($row['d'] ?? 0) >= 5) {
+                return (float)$row['s'] / (int)$row['d'];
+            }
+        }
+        return ClinicDemoPlan::DEFAULT_TARGET_REVENUE / 26;
     }
 
     /**

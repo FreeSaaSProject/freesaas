@@ -90,6 +90,11 @@ final class SitesHostContext
         return (int)(self::current()['promo_id'] ?? 0);
     }
 
+    public static function branchId(): int
+    {
+        return (int)(self::current()['id_branch'] ?? 0);
+    }
+
     public static function catalogRootId(): int
     {
         $ids = self::catalogRootIds();

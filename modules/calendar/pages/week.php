@@ -85,9 +85,19 @@ if (isset($_GET['shift_ok'])) {
     $shiftFlash = t('workweeks.msg.saved');
 }
 
-$events = EventsRepository::listForDayRange($monday, $weekEnd, $staffFilter);
-$procedures = ProceduresRepository::listForDayRange($monday, $weekEnd, $staffFilter);
-$orders = CalendarTimeline::advanceOrdersForRange($monday, $weekEnd, $staffFilter);
+$reqBranch = isset($_GET['branch']) && $_GET['branch'] !== '' ? (int)$_GET['branch'] : null;
+$events = CalendarTimeline::filterRowsByBranch(
+    EventsRepository::listForDayRange($monday, $weekEnd, $staffFilter),
+    $reqBranch
+);
+$procedures = CalendarTimeline::filterRowsByBranch(
+    ProceduresRepository::listForDayRange($monday, $weekEnd, $staffFilter),
+    $reqBranch
+);
+$orders = CalendarTimeline::filterRowsByBranch(
+    CalendarTimeline::advanceOrdersForRange($monday, $weekEnd, $staffFilter),
+    $reqBranch
+);
 
 // Freelance-admin scope (rates hide_calendar): hide specialists, collapse hidden types to «busy».
 $scoped = CalendarViewScope::maskRows($events, $procedures, $orders);
@@ -103,7 +113,10 @@ $allOpIds = CalendarTimeline::collectOperatorIds($events, $procedures, $orders);
 $shiftsByTs = WorkweeksRepository::listForDayRange($monday, $weekEnd);
 $shiftsByDate = [];
 foreach ($days as $day) {
-    $shiftsByDate[$day['date']] = $shiftsByTs[(int)$day['ts']] ?? [];
+    $shiftsByDate[$day['date']] = CalendarTimeline::filterRowsByBranch(
+        $shiftsByTs[(int)$day['ts']] ?? [],
+        $reqBranch
+    );
     foreach ($shiftsByDate[$day['date']] as $sh) {
         $allOpIds[] = (int)$sh['id_operator'];
     }

@@ -67,6 +67,7 @@ $result = VacationsRepository::list([
     'direction' => $direction,
     'year' => $year,
     'month' => $month,
+    'types' => VacationsRepository::allowedTypes(),
     'show_user_only' => $showUserOnly,
     'scope_user_id' => $scopeUserId,
     'limit' => ListQuery::sqlLimit($lq),
@@ -92,6 +93,7 @@ if ($wantsJson) {
         'per_page' => $lq['per_page'],
         'show_all' => $lq['show_all'],
         'can_see_others' => $canSeeOthers,
+        'balance' => VacationsRepository::balanceFor($canSeeOthers ? $userId : Auth::userId(), $year),
     ]);
     return;
 }
@@ -102,10 +104,22 @@ foreach (UsersRepository::listEnabledStaff() as $u) {
 }
 $bulkFlash = BulkActions::consumeFlash();
 
-$periodTypes = [3, 1];
-if ($canSeeOthers) {
-    $periodTypes[] = 2;
+$periodTypes = VacationsRepository::allowedTypes();
+
+$intersections = VacationsRepository::intersectionsFor($result['items']);
+
+// Balance for the staff member in focus (self, or the filtered one for managers).
+$balance = VacationsRepository::balanceFor($canSeeOthers ? $userId : Auth::userId(), $year);
+
+$flash = '';
+if (isset($_GET['booked'])) {
+    $flash = t('vacations.flash.booked');
+} elseif (isset($_GET['withdrawn'])) {
+    $flash = t('vacations.flash.withdrawn');
+} elseif (isset($_GET['signed'])) {
+    $flash = t('vacations.flash.signed');
 }
+$flashWarn = isset($_GET['denied']) ? t('vacations.err.withdraw') : '';
 
 View::render('list', [
     'title' => t('vacations.menu.list'),
@@ -125,7 +139,11 @@ View::render('list', [
     'periodTypes' => $periodTypes,
     'staff' => $staff,
     'canSeeOthers' => $canSeeOthers,
-    'canEdit' => Auth::can('vacations.edit'),
+    'canEdit' => $canSeeOthers && Auth::can('vacations.edit'),
+    'intersections' => $intersections,
+    'balance' => $balance,
+    'flash' => $flash,
+    'flashWarn' => $flashWarn,
     'sort' => $lq['sort'],
     'dir' => $lq['dir'],
     'page' => $lq['page'],

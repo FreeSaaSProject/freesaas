@@ -125,6 +125,7 @@ LongJobPanel.mount({
 | `clientics.import` | Day+page crumbs / outbox batches; `/clientics/import/longjob` |
 | `core.schema_migrate` | One migration file per tick; `/db` + per-module on `/modules` |
 | `core.module_uninstall` | Dump crumbs → DROP one table/tick → finalize; `/modules` uninstall |
+| `branches.readiness_assign` | Attach `ID_BRANCH = 0` rows by ID chunks per plan step (preview counts / apply); `/branches/readiness` |
 
 ## Deferred on purpose
 

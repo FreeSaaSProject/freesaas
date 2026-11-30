@@ -30,6 +30,11 @@ final class StockLeftovers
         $showAll = !empty($opts['show_all']);
         $months = max(0, min(12, (int)($opts['months'] ?? 6)));
         $showCat = (int)($opts['show_cat'] ?? 0);
+        $branchId = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null
+            ? (int)$opts['branch_id']
+            : null;
+
+        $stockIdsFilter = self::scopedStockIds($branchId);
 
         $sql = 'SELECT s.ID_GOOD AS id_good,
                        SUM(s.QTYU_IN - s.QTYU_OUT) AS qtyu
@@ -39,6 +44,13 @@ final class StockLeftovers
         if ($idGood > 0) {
             $sql .= ' AND s.ID_GOOD = ?';
             $params[] = $idGood;
+        }
+        if ($stockIdsFilter !== null) {
+            if ($stockIdsFilter === []) {
+                return [];
+            }
+            $sql .= ' AND s.ID_STOCK IN (' . implode(',', array_fill(0, count($stockIdsFilter), '?')) . ')';
+            array_push($params, ...$stockIdsFilter);
         }
         $sql .= ' GROUP BY s.ID_GOOD';
 
@@ -51,9 +63,9 @@ final class StockLeftovers
             $productIds[] = (int)$r['id_good'];
         }
         $products = self::loadProducts($productIds);
-        $needFuture = self::futureNeedByGood($idGood);
+        $needFuture = self::futureNeedByGood($idGood, $branchId);
         $monthWindows = self::monthWindows($months);
-        $monthMoves = $months > 0 ? self::monthlyMoves(array_keys($products) ?: $productIds, $monthWindows) : [];
+        $monthMoves = $months > 0 ? self::monthlyMoves(array_keys($products) ?: $productIds, $monthWindows, $stockIdsFilter) : [];
 
         $out = [];
         foreach ($rows as $r) {
@@ -135,11 +147,37 @@ final class StockLeftovers
     }
 
     /**
+     * @return list<int>|null null when no branch stock filtering applies
+     */
+    private static function scopedStockIds(?int $branchId = null): ?array
+    {
+        if (!Database::tableExists('base_stocks')
+            || !class_exists('BranchesSchema', false)
+            || !BranchesSchema::hasBranchColumn('base_stocks')
+            || !class_exists('BranchContext', false)
+            || !BranchContext::isActive()
+        ) {
+            return null;
+        }
+        $anyAssigned = (int)Database::pdo()->query('SELECT COUNT(*) FROM base_stocks WHERE ID_BRANCH > 0')->fetchColumn() > 0;
+        if (!$anyAssigned) {
+            return null;
+        }
+        $bf = BranchContext::sqlFilter('ID_BRANCH', $branchId, false);
+        if ($bf['sql'] === '') {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT ID FROM base_stocks WHERE ' . $bf['sql']);
+        $st->execute($bf['params']);
+        return array_values(array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN) ?: []));
+    }
+
+    /**
      * Upcoming calendar events × product.type_id × base_good_defaults (QTYU2 × item qty).
      *
      * @return array<int,float> id_good => need qty
      */
-    private static function futureNeedByGood(int $filterGood = 0): array
+    private static function futureNeedByGood(int $filterGood = 0, ?int $branchId = null): array
     {
         if (!Database::tableExists('base_events')
             || !Database::tableExists('base_event_items')
@@ -158,6 +196,17 @@ final class StockLeftovers
                   AND (e.IS_BLOCK = 0 OR e.IS_BLOCK IS NULL)
                   AND p.type_id > 0';
         $params = [$now];
+        if (class_exists('BranchesSchema', false)
+            && BranchesSchema::hasBranchColumn('base_events')
+            && class_exists('BranchContext', false)
+            && BranchContext::isActive()
+        ) {
+            $bf = BranchContext::sqlFilter('e.ID_BRANCH', $branchId, true);
+            if ($bf['sql'] !== '') {
+                $sql .= ' AND ' . $bf['sql'];
+                array_push($params, ...$bf['params']);
+            }
+        }
         $st = Database::pdo()->prepare($sql);
         $st->execute($params);
         $eventRows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -219,24 +268,34 @@ final class StockLeftovers
     /**
      * @param list<int> $goodIds
      * @param list<array{start:int,end:int,label:string}> $windows
+     * @param list<int>|null $stockIds
      * @return array<string,array{in:float,out:float}>
      */
-    private static function monthlyMoves(array $goodIds, array $windows): array
+    private static function monthlyMoves(array $goodIds, array $windows, ?array $stockIds = null): array
     {
         $goodIds = array_values(array_unique(array_filter(array_map('intval', $goodIds))));
         if ($goodIds === [] || $windows === []) {
             return [];
         }
+        if ($stockIds !== null && $stockIds === []) {
+            return [];
+        }
         $ph = implode(',', array_fill(0, count($goodIds), '?'));
         $minStart = min(array_column($windows, 'start'));
         $maxEnd = max(array_column($windows, 'end'));
+        $stockSql = '';
+        $stockParams = [];
+        if ($stockIds !== null) {
+            $stockSql = ' AND ID_STOCK IN (' . implode(',', array_fill(0, count($stockIds), '?')) . ')';
+            $stockParams = $stockIds;
+        }
 
         $ins = [];
         $stIn = Database::pdo()->prepare(
             "SELECT ID_GOOD, DT_CREATE, QTYU_IN FROM base_good_sticker_ins
-             WHERE ID_GOOD IN ($ph) AND DT_CREATE >= ? AND DT_CREATE < ?"
+             WHERE ID_GOOD IN ($ph) AND DT_CREATE >= ? AND DT_CREATE < ?$stockSql"
         );
-        $stIn->execute(array_merge($goodIds, [$minStart, $maxEnd]));
+        $stIn->execute(array_merge($goodIds, [$minStart, $maxEnd], $stockParams));
         foreach ($stIn->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
             $ins[] = [(int)$r['ID_GOOD'], (int)$r['DT_CREATE'], (float)$r['QTYU_IN']];
         }
@@ -245,9 +304,9 @@ final class StockLeftovers
         if (Database::tableExists('base_good_sticker_outs')) {
             $stOut = Database::pdo()->prepare(
                 "SELECT ID_GOOD, DT_CREATE, QTYU FROM base_good_sticker_outs
-                 WHERE ID_GOOD IN ($ph) AND DT_CREATE >= ? AND DT_CREATE < ?"
+                 WHERE ID_GOOD IN ($ph) AND DT_CREATE >= ? AND DT_CREATE < ?$stockSql"
             );
-            $stOut->execute(array_merge($goodIds, [$minStart, $maxEnd]));
+            $stOut->execute(array_merge($goodIds, [$minStart, $maxEnd], $stockParams));
             foreach ($stOut->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
                 $outs[] = [(int)$r['ID_GOOD'], (int)$r['DT_CREATE'], (float)$r['QTYU']];
             }

@@ -220,6 +220,49 @@ def tunnel_up() -> None:
         subprocess.run(cmd, shell=True, check=False)
 
 
+_TUNNEL_LAST_TRY = 0.0
+TUNNEL_RETRY_SEC = 120.0
+
+
+def camera_reachable(rtsp_url: str, timeout: float = 3.0) -> bool:
+    """TCP connect to the camera's RTSP port (no auth, no stream)."""
+    try:
+        u = urlparse(rtsp_url if "://" in rtsp_url else "rtsp://" + rtsp_url)
+        host = u.hostname or ""
+        port = u.port or 554
+        if not host:
+            return False
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def ensure_tunnel(rtsp_url: str) -> bool:
+    """Camera VPN watchdog: if the camera does not answer, re-run tunnel up_command (at most once per TUNNEL_RETRY_SEC)."""
+    global _TUNNEL_LAST_TRY
+    if not TUNNEL.get("enabled") or not str(TUNNEL.get("up_command") or "").strip():
+        return True
+    if camera_reachable(rtsp_url):
+        _STATUS["tunnel_ok"] = True
+        return True
+    now = time.time()
+    _STATUS["tunnel_ok"] = False
+    if now - _TUNNEL_LAST_TRY < TUNNEL_RETRY_SEC:
+        return False
+    _TUNNEL_LAST_TRY = now
+    log.warning("camera %s unreachable — bringing the tunnel up", rtsp_safe(rtsp_url))
+    set_activity("tunnel", "camera VPN reconnect")
+    try:
+        tunnel_up()
+    except Exception as e:  # noqa: BLE001
+        log.warning("tunnel up failed: %s", e)
+    ok = camera_reachable(rtsp_url, timeout=5.0)
+    _STATUS["tunnel_ok"] = ok
+    log.info("tunnel reconnect: camera %s", "reachable" if ok else "still unreachable")
+    return ok
+
+
 def tunnel_down() -> None:
     if not TUNNEL.get("enabled"):
         return
@@ -1032,6 +1075,8 @@ def process_job(job: dict) -> None:
     t0 = time.time()
     err: Optional[str] = None
     try:
+        if typ in ("monitor_tick", "capture_frame", "on_demand"):
+            ensure_tunnel(str((job.get("payload") or {}).get("rtsp_url") or ""))
         if typ == "infer_image":
             handle_infer_image(job)
         elif typ == "infer_batch":

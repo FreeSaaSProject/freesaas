@@ -199,7 +199,7 @@ modules/<id>/
 | **contracts** | 合同列表、评论表单中的报价、评论操作、小部件/通知 |
 | **clients** | 客户库（`base_clients`）和客户状态（`base_client_statuses`） |
 | **rates** / **procents** / **payments** | 薪酬：费率、计提、结算 |
-| **vacations** | 休假登记（Team 菜单中，位于排班旁） |
+| **vacations** | 休假登记（工资菜单中，与费率和付款同组） |
 | **ledger** | 账户、流水类型、DPS、转账、对账 |
 | **funds** | 基金及基金流水（CAPUSE/REFUND）；依赖 ledger |
 | **finance** | 财务报表（现金流 / 损益 / 不含通胀和摊销的资产负债表） |

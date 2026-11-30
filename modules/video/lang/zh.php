@@ -245,7 +245,7 @@ return [
     'video.rules.monitor_help' => '每次监控轮询的密集采样：每 N 秒一帧（0 = 默认值：存在 oper 缺岗规则时每 6 秒 48 帧，否则每次轮询一帧）。',
     'video.rules.monitor_samples' => '每次轮询的帧数',
     'video.rules.monitor_interval' => '帧间隔秒数',
-    'video.rules.duty_help' => '其当班员工（workweeks）负责缺岗告警的角色——即有权申诉的人员。留空 = 告警不归属任何人。',
+    'video.rules.duty_help' => '其当班员工（workweeks）负责缺岗告警的角色——即有权申诉的人员。留空 = 告警不归属任何人。多人当班时，列表中靠前的角色优先，其次班次较短者；通过代理接口时，优先级即 duty_status_ids 中 id 的顺序。',
     'video.rules.msg.absent_oper' => '岗位上 {minutes} 分钟内没有 {class}（平均访客：{guests}）。',
     'video.rules.msg.present' => '监控：检测到 {class}（{count}）。',
     'video.rules.msg.absent' => '监控：连续 {ticks} 次轮询画面中没有 {class}。',

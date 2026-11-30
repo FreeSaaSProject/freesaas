@@ -15,6 +15,9 @@ final class FundsLedgerHooks
         EventBus::on('ledger.types.meta', [self::class, 'onTypesMeta']);
         EventBus::on('ledger.moves.form.fields', [self::class, 'onFormFields']);
         EventBus::on('ledger.moves.validate', [self::class, 'onValidate']);
+        // After onValidate: sees the final fund_movement_id (auto link kept) of the move.
+        EventBus::on('ledger.moves.validate', [FundsOverdraft::class, 'onValidate']);
+        EventBus::on('ledger.moves.preview', [FundsOverdraft::class, 'onPreview']);
         EventBus::on('ledger.moves.edit.sections', [self::class, 'onEditSections']);
         EventBus::on('ledger.moves.badges', [self::class, 'onBadges']);
         EventBus::on('ledger.moves.saved', [self::class, 'onSaved']);
@@ -56,7 +59,9 @@ final class FundsLedgerHooks
         $existing = $fmId > 0 ? FundMovementsRepository::find($fmId) : null;
         $isAuto = $existing !== null && (int)$existing['src'] === FundMovementsRepository::SRC_DPS;
 
-        $fundId = (int)$row['direction'] < 0 ? FundTypeMapRepository::fundForType((int)$row['type_id']) : 0;
+        // Unconfirmed DPS do not spend the fund (same rule as `budget` facts); confirming + saving posts the CAPUSE.
+        $unconfirmed = (int)($row['unconfirmed'] ?? 0) > 0 && Database::columnExists('base_account_moves', 'UNCONFIRMED');
+        $fundId = (int)$row['direction'] < 0 && !$unconfirmed ? FundTypeMapRepository::fundForType((int)$row['type_id']) : 0;
         $fund = $fundId > 0 ? (FundsRepository::allRows()[$fundId] ?? null) : null;
         if ($fund === null || FundsRepository::isGroup($fundId)) {
             if ($isAuto) {
@@ -68,6 +73,8 @@ final class FundsLedgerHooks
         if ($existing !== null && !$isAuto) {
             return; // manual link wins
         }
+        // Batch writers (backfill) run quiet: no per-movement extension events, `funds.overdraft` included.
+        $notify = !FundMovementsRepository::isQuiet();
         $summ = round(abs((float)$row['summ']), 2);
         if ($summ <= 0) {
             return;
@@ -92,7 +99,15 @@ final class FundsLedgerHooks
             'src' => FundMovementsRepository::SRC_DPS,
         ];
         if ($isAuto) {
-            FundMovementsRepository::update($fmId, $data);
+            $prev = (int)$existing['fund_id'] === $fundId ? round((float)$existing['summ'], 2) : 0.0;
+            // Write quietly, publish `funds.overdraft` on the raw post-write balance, then announce the update.
+            FundMovementsRepository::quiet(static function () use ($fmId, $data): void {
+                FundMovementsRepository::update($fmId, $data);
+            });
+            if ($notify) {
+                FundsOverdraft::announcePosted($row, $fundId, $summ, !($prev > 0 && $summ <= $prev + FundsOverdraft::EPS));
+            }
+            FundMovementsRepository::announceById($fmId, 'update');
             return;
         }
         // Link first, announce after: subscribers of funds.movement.recorded can then resolve the DPS.
@@ -100,6 +115,10 @@ final class FundsLedgerHooks
             return FundMovementsRepository::create($data);
         });
         LedgerMovesRepository::setFundMovement($moveId, $newId);
+        // `funds.overdraft` (posted) goes first: its balance is the raw one, before any movement.recorded subscriber reacts.
+        if ($notify) {
+            FundsOverdraft::announcePosted($row, $fundId, $summ);
+        }
         FundMovementsRepository::announceById($newId, 'create');
     }
 

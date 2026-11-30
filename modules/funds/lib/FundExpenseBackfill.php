@@ -28,6 +28,9 @@ final class FundExpenseBackfill
             return $empty;
         }
         $where = 'm.DELETED = 0 AND m.DIRECTION < 0 AND m.ID_MOVEMENT_LINKED = 0 AND m.ID_FUND_MOVEMENT = 0 AND map.ENABLED > 0';
+        if (Database::columnExists('base_account_moves', 'UNCONFIRMED')) {
+            $where .= ' AND m.UNCONFIRMED = 0';
+        }
         $params = [];
         if ($from > 0) {
             $where .= ' AND m.DT >= ?';

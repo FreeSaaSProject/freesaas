@@ -161,10 +161,19 @@ final class Router
                 ], 'layout');
                 return;
             }
+            // Anonymous visitors (bots, probes like /llm.txt): bare auth shell, no staff chrome,
+            // no route/module internals.
+            if (!Auth::check()) {
+                View::render('error', [
+                    'title' => t('core.common.not_found'),
+                    'message' => t('core.router.err.not_found_public'),
+                ], 'layout_auth');
+                return;
+            }
             View::render('error', [
-                'title' => 'Not found',
-                'message' => 'Route not found: ' . $path,
-                'hint' => 'Enable the owning module or check Module Manager routes.',
+                'title' => t('core.common.not_found'),
+                'message' => t('core.router.err.not_found_route', ['path' => $path]),
+                'hint' => t('core.router.err.not_found_hint'),
             ], $layout === '' ? 'layout' : $layout);
             return;
         }
@@ -181,10 +190,18 @@ final class Router
         $moduleId = $route['module'] ?? null;
         if ($moduleId && !ModuleManager::isEnabled($moduleId)) {
             http_response_code(503);
+            // Same as 404: anonymous visitors get the bare auth shell, no module id or hints.
+            if (!Auth::check()) {
+                View::render('error', [
+                    'title' => t('core.common.not_found'),
+                    'message' => t('core.router.err.not_found_public'),
+                ], 'layout_auth');
+                return;
+            }
             View::render('error', [
-                'title' => 'Module disabled',
-                'message' => "Module '$moduleId' is disabled.",
-                'hint' => ModuleManager::get($moduleId)['_block_reason'] ?? 'Enable it in cfg/config.ini [modules].',
+                'title' => t('core.router.err.module_disabled_title'),
+                'message' => t('core.router.err.module_disabled_msg', ['id' => (string)$moduleId]),
+                'hint' => ModuleManager::get($moduleId)['_block_reason'] ?? t('core.router.err.module_disabled_hint'),
             ]);
             return;
         }
