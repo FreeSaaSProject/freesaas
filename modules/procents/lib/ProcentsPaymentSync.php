@@ -47,7 +47,7 @@ final class ProcentsPaymentSync
         if ($userId < 1 || !self::isAutoEnabled() || !self::isAvailable()) {
             return $empty;
         }
-        if (class_exists('DayPayroll', false) && DayPayroll::isDailyPayStaff($userId)) {
+        if (self::isDayPayBlocked($userId)) {
             return $empty;
         }
         if (!ModuleManager::isEnabled('procents') || !class_exists('ProcentsRepository', false)) {
@@ -69,7 +69,7 @@ final class ProcentsPaymentSync
         if ($userId < 1 || !self::isAutoEnabled() || !self::isAvailable()) {
             return null;
         }
-        if (class_exists('DayPayroll', false) && DayPayroll::isDailyPayStaff($userId)) {
+        if (self::isDayPayBlocked($userId)) {
             return null;
         }
 
@@ -164,6 +164,43 @@ final class ProcentsPaymentSync
      */
     public static function syncFromReport(int $userId, array $report): array
     {
+        return self::syncFromReportMode($userId, $report, true);
+    }
+
+    /**
+     * Same as syncStaffCurrentMonth but without DayPayroll user lock — for callers that already hold it
+     * (DayPayroll day/sync paths for PAY_MONTHLY_NO_CALENDAR roles).
+     *
+     * @return array{synced:bool,sum:float,payment_id:int|null,label:string}
+     */
+    public static function syncStaffCurrentMonthUnlocked(int $userId): array
+    {
+        $empty = ['synced' => false, 'sum' => 0.0, 'payment_id' => null, 'label' => ''];
+        if ($userId < 1 || !self::isAutoEnabled() || !self::isAvailable()) {
+            return $empty;
+        }
+        if (!ModuleManager::isEnabled('procents') || !class_exists('ProcentsRepository', false)) {
+            return $empty;
+        }
+        $report = ProcentsRepository::report($userId, (int)date('Y'), (int)date('n'));
+        return self::syncFromReportMode($userId, $report, false);
+    }
+
+    /** Day payroll (PAY_DAILY) owns the line, except roles flagged PAY_MONTHLY_NO_CALENDAR. */
+    private static function isDayPayBlocked(int $userId): bool
+    {
+        if (!class_exists('DayPayroll', false) || !DayPayroll::isDailyPayStaff($userId)) {
+            return false;
+        }
+        return !DayPayroll::isNoCalendarPercentStaff($userId);
+    }
+
+    /**
+     * @param array{periods?:list<array<string,mixed>>} $report
+     * @return array{synced:bool,sum:float,payment_id:int|null,label:string}
+     */
+    private static function syncFromReportMode(int $userId, array $report, bool $locked): array
+    {
         $empty = ['synced' => false, 'sum' => 0.0, 'payment_id' => null, 'label' => ''];
         if ($userId < 1 || !self::isAutoEnabled() || !self::isAvailable()) {
             return $empty;
@@ -181,7 +218,9 @@ final class ProcentsPaymentSync
             // Without a period, skip creating empty noise for staff with no data this month.
             return $empty;
         }
-        $paymentId = self::upsertCurrentMonth($userId, $sum);
+        $paymentId = $locked
+            ? self::upsertCurrentMonth($userId, $sum)
+            : self::upsertCurrentMonthUnlocked($userId, $sum);
         return [
             'synced' => $paymentId !== null,
             'sum' => round($sum),

@@ -105,6 +105,7 @@ StatusesRepository::registerFieldGroup([
     'when' => 'payments',
     'fields' => [
         ['key' => 'PAY_DAILY', 'label' => 'payments.statuses.field.PAY_DAILY', 'type' => 'checkbox'],
+        ['key' => 'PAY_MONTHLY_NO_CALENDAR', 'label' => 'payments.statuses.field.PAY_MONTHLY_NO_CALENDAR', 'type' => 'checkbox'],
     ],
 ]);
 

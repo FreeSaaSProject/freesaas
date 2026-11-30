@@ -43,6 +43,8 @@ Exclusive ownership in `module.json` → `tables` (uninstall DROP). Alters `base
 
 ## Daily payroll (`DayPayroll`)
 
+Role flag `PAY_MONTHLY_NO_CALENDAR=1` (status checkbox «Процент ЗП без учёта смен») switches a daily-pay role to percent-only: `DayPayroll::syncOperatorUnlocked` refreshes the current-month `% МЕСЯЦ` line via `ProcentsPaymentSync::syncStaffCurrentMonthUnlocked`, no day accruals and no `day_pay_min_pay` floor are written, and `ProcentsRepository::report` ignores shift fix for that staff. `PAY_DAILY` stays on for cash requests (balance from `base_payments`). Previous months are not auto-synced — enter them manually.
+
 For staff whose role has `PAY_DAILY=1`:
 
 1. Opening `/payments` (one staff) or the staff bot runs `DayPayroll::syncOperator` — upserts day lines with the legacy day-payroll DESCR prefix (see payments module / DayPayroll) plus `{j.m.Y}` from procents day totals (floor + `day_pay_min_pay`). Window: **current month**, plus **previous month only if that month has no monthly `% …`** (so the 31st is still closed on the 1st for pure PAY_DAILY). Older months never auto-backfill — bulk «Recalculate day accruals» for selected rows.

@@ -40,6 +40,28 @@ final class DayPayroll
         return $st !== null && (int)($st['PAY_DAILY'] ?? 0) > 0;
     }
 
+    /**
+     * Role flag PAY_MONTHLY_NO_CALENDAR: commission is the monthly «% МЕСЯЦ» line from procedures,
+     * shifts are ignored and no day accruals / minimum pay are written. PAY_DAILY may stay on
+     * (cash requests read the balance from base_payments).
+     */
+    public static function isNoCalendarPercentStaff(int $userId): bool
+    {
+        if ($userId < 1 || !Database::columnExists('base_admin_statuses', 'PAY_MONTHLY_NO_CALENDAR')) {
+            return false;
+        }
+        $u = UsersRepository::find($userId);
+        if ($u === null || (string)($u['enabled'] ?? '') !== '1') {
+            return false;
+        }
+        $statusId = (int)($u['ID_STATUS'] ?? $u['status_id'] ?? 0);
+        if ($statusId < 1) {
+            return false;
+        }
+        $st = StatusesRepository::find($statusId);
+        return $st !== null && (int)($st['PAY_MONTHLY_NO_CALENDAR'] ?? 0) > 0;
+    }
+
     public static function isCashIssuer(int $userId): bool
     {
         $status2 = (int)self::settings()['issuer_status2'];
@@ -314,6 +336,13 @@ final class DayPayroll
     private static function syncOperatorUnlocked(int $userId, int $actorId = 0): array
     {
         $log = [];
+        if (self::isNoCalendarPercentStaff($userId)) {
+            // No day accruals for percent-only roles: refresh the current «% МЕСЯЦ» line instead.
+            if (self::ensureProcentsRepository()) {
+                ProcentsPaymentSync::syncStaffCurrentMonthUnlocked($userId);
+            }
+            return $log;
+        }
         $actorId = $actorId > 0 ? $actorId : ($userId > 0 ? $userId : Auth::userId());
         $monthStart = (int)mktime(0, 0, 0, (int)date('n'), 1, (int)date('Y'));
         $prevMonthStart = (int)mktime(0, 0, 0, (int)date('n') - 1, 1, (int)date('Y'));

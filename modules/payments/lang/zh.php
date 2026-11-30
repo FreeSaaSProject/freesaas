@@ -41,6 +41,7 @@ return [
     'payments.salary_gate.reason_reviews' => '未查看的评价：{n}',
     'payments.statuses.group' => '薪酬',
     'payments.statuses.field.PAY_DAILY' => '日薪',
+    'payments.statuses.field.PAY_MONTHLY_NO_CALENDAR' => '不考虑排班的提成薪资',
     'payments.perm.view' => '结算（查看）',
     'payments.perm.edit' => '结算（编辑）',
     'payments.list.search_placeholder' => '搜索：说明、id',

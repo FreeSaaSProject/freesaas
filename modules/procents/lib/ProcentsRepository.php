@@ -830,7 +830,10 @@ final class ProcentsRepository
             $contentTerminal = is_array($rates['content_terminal'] ?? null) ? $rates['content_terminal'] : [];
             $contentSales = is_array($rates['content_sales'] ?? null) ? $rates['content_sales'] : [];
 
-            $shiftPay = self::shiftFixAccrual($operatorId, $scanStart, $scanEnd, $rates);
+            // PAY_MONTHLY_NO_CALENDAR roles: % from procedures only, shifts are not paid.
+            $shiftPay = self::operatorIgnoresShifts($operatorId)
+                ? ['rows' => [], 'salary_fix' => 0.0, 'units' => 0.0]
+                : self::shiftFixAccrual($operatorId, $scanStart, $scanEnd, $rates);
             foreach ($shiftPay['rows'] as $row) {
                 $block['rows_shifts'][] = $row;
                 $block['total'] += (float)$row['accrued'];
@@ -1331,6 +1334,11 @@ final class ProcentsRepository
             $out[$oid][(int)$r['type_id']] = (float)$r['summ'];
         }
         return $out;
+    }
+
+    private static function operatorIgnoresShifts(int $operatorId): bool
+    {
+        return class_exists('DayPayroll', false) && DayPayroll::isNoCalendarPercentStaff($operatorId);
     }
 
     /**
