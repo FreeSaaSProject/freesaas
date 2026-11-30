@@ -171,11 +171,17 @@ $cy = (int)date('Y');
 $cm = (int)date('n');
 $coversCurrentMonth = ($mode === 'monthly' && $year === $cy && ($month === 0 || $month === $cm))
     || ($mode !== 'monthly' && ($year < 1 || ($year === $cy && ($month < 1 || $month === $cm))));
+// Previous calendar month is also synced (payroll is often closed on the 1st).
+$prevTs = (int)mktime(0, 0, 0, $cm - 1, 1, $cy);
+$py = (int)date('Y', $prevTs);
+$pmn = (int)date('n', $prevTs);
+$coversPrevMonth = ($mode === 'monthly' && $year === $py && ($month === 0 || $month === $pmn))
+    || ($mode !== 'monthly' && $year === $py && ($month < 1 || $month === $pmn));
 if ($syncUserId > 0) {
     try {
         if (class_exists('DayPayroll', false) && DayPayroll::isDailyPayStaff($syncUserId)) {
             DayPayroll::syncOperator($syncUserId, Auth::userId());
-        } elseif ($coversCurrentMonth && ModuleManager::isEnabled('procents')) {
+        } elseif (($coversCurrentMonth || $coversPrevMonth) && ModuleManager::isEnabled('procents')) {
             $repoLib = base_path('modules/procents/lib/ProcentsRepository.php');
             $syncLib = base_path('modules/procents/lib/ProcentsPaymentSync.php');
             if (is_file($repoLib) && is_file($syncLib)) {

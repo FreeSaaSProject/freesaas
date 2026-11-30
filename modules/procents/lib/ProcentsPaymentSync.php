@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Eager upsert of current-month commission total into base_payments (oper «% МЕСЯЦ YYYY»).
- * Past months are never rewritten.
+ * Eager upsert of commission totals into base_payments (oper «% МЕСЯЦ YYYY»):
+ * current calendar month plus the previous one (payroll is often closed on the 1st).
+ * Older months are never rewritten; a previous-month line that is already signed/accepted stays frozen.
  */
 final class ProcentsPaymentSync
 {
@@ -37,7 +38,8 @@ final class ProcentsPaymentSync
     }
 
     /**
-     * Compute current-month report and upsert payment row (for /payments eager sync).
+     * Compute current + previous month reports and upsert payment rows (for /payments eager sync).
+     * Returns the current-month result.
      *
      * @return array{synced:bool,sum:float,payment_id:int|null,label:string}
      */
@@ -53,18 +55,26 @@ final class ProcentsPaymentSync
         if (!ModuleManager::isEnabled('procents') || !class_exists('ProcentsRepository', false)) {
             return $empty;
         }
-        $y = (int)date('Y');
-        $m = (int)date('n');
-        $report = ProcentsRepository::report($userId, $y, $m);
-        return self::syncFromReport($userId, $report);
+        return self::syncFromReportMode($userId, self::windowReport($userId), true);
     }
 
     /**
-     * Upsert accrual for the calendar current month only.
+     * Upsert accrual for the calendar current month.
      *
      * @return int|null payment id, or null when skipped / unavailable
      */
     public static function upsertCurrentMonth(int $userId, float $sum): ?int
+    {
+        return self::upsertMonth($userId, (int)date('Y'), (int)date('n'), $sum);
+    }
+
+    /**
+     * Upsert «% МЕСЯЦ YYYY» for one month. $past = the previous calendar month: a signed/accepted
+     * line is left untouched and no empty (0) line is created.
+     *
+     * @return int|null payment id, or null when skipped / unavailable
+     */
+    private static function upsertMonth(int $userId, int $year, int $month, float $sum, bool $locked = true, bool $past = false): ?int
     {
         if ($userId < 1 || !self::isAutoEnabled() || !self::isAvailable()) {
             return null;
@@ -72,22 +82,17 @@ final class ProcentsPaymentSync
         if (self::isDayPayBlocked($userId)) {
             return null;
         }
-
-        $locked = null;
-        if (class_exists('DayPayroll', false)) {
-            $locked = DayPayroll::withUserLock('msync', $userId, 10, static function () use ($userId, $sum): ?int {
-                return self::upsertCurrentMonthUnlocked($userId, $sum);
-            });
-            // null from withUserLock means lock busy — skip rather than race-insert.
-            return $locked;
+        if (!$locked || !class_exists('DayPayroll', false)) {
+            return self::upsertMonthUnlocked($userId, $year, $month, $sum, $past);
         }
-        return self::upsertCurrentMonthUnlocked($userId, $sum);
+        // null from withUserLock means lock busy — skip rather than race-insert.
+        return DayPayroll::withUserLock('msync', $userId, 10, static function () use ($userId, $year, $month, $sum, $past): ?int {
+            return self::upsertMonthUnlocked($userId, $year, $month, $sum, $past);
+        });
     }
 
-    private static function upsertCurrentMonthUnlocked(int $userId, float $sum): ?int
+    private static function upsertMonthUnlocked(int $userId, int $y, int $m, float $sum, bool $past = false): ?int
     {
-        $y = (int)date('Y');
-        $m = (int)date('n');
         $descr = self::monthDescr($y, $m);
         $accrualKey = self::monthAccrualKey($y, $m);
         $monthStart = (int)mktime(0, 0, 0, $m, 1, $y);
@@ -96,6 +101,14 @@ final class ProcentsPaymentSync
         $sumRounded = round($sum);
 
         $existing = self::findSyncedRow($userId, $descr, $monthStart, $monthEnd, $accrualKey);
+        if ($past) {
+            if ($existing !== null && ((int)($existing['admin_signed'] ?? 0) > 0 || (int)($existing['accept_user'] ?? 0) > 0)) {
+                return (int)$existing['id'];
+            }
+            if ($existing === null && $sumRounded <= 0) {
+                return null;
+            }
+        }
         if ($existing !== null) {
             $id = (int)$existing['id'];
             if ((float)$existing['sum'] == $sumRounded
@@ -182,8 +195,20 @@ final class ProcentsPaymentSync
         if (!ModuleManager::isEnabled('procents') || !class_exists('ProcentsRepository', false)) {
             return $empty;
         }
-        $report = ProcentsRepository::report($userId, (int)date('Y'), (int)date('n'));
-        return self::syncFromReportMode($userId, $report, false);
+        return self::syncFromReportMode($userId, self::windowReport($userId), false);
+    }
+
+    /**
+     * Reports for the sync window: previous + current calendar month merged into one periods list.
+     *
+     * @return array{periods:list<array<string,mixed>>}
+     */
+    private static function windowReport(int $userId): array
+    {
+        $prevTs = (int)mktime(0, 0, 0, (int)date('n') - 1, 1, (int)date('Y'));
+        $prev = ProcentsRepository::report($userId, (int)date('Y', $prevTs), (int)date('n', $prevTs));
+        $cur = ProcentsRepository::report($userId, (int)date('Y'), (int)date('n'));
+        return ['periods' => array_merge($prev['periods'] ?? [], $cur['periods'] ?? [])];
     }
 
     /** Day payroll (PAY_DAILY) owns the line, except roles flagged PAY_MONTHLY_NO_CALENDAR. */
@@ -206,21 +231,28 @@ final class ProcentsPaymentSync
             return $empty;
         }
         $label = date('Y-m');
+        $prevTs = (int)mktime(0, 0, 0, (int)date('n') - 1, 1, (int)date('Y'));
+        $prevLabel = date('Y-m', $prevTs);
         $sum = null;
+        $prevSum = null;
         foreach ($report['periods'] ?? [] as $period) {
-            if ((string)($period['label'] ?? '') === $label) {
+            $periodLabel = (string)($period['label'] ?? '');
+            if ($periodLabel === $label) {
                 $sum = (float)($period['total'] ?? 0);
-                break;
+            } elseif ($periodLabel === $prevLabel) {
+                $prevSum = (float)($period['total'] ?? 0);
             }
+        }
+        if ($prevSum !== null) {
+            // Previous month: payroll is often closed on the 1st, so keep that line fresh too.
+            self::upsertMonth($userId, (int)date('Y', $prevTs), (int)date('n', $prevTs), $prevSum, $locked, true);
         }
         if ($sum === null) {
             // Current month not in range (no activity) — still upsert 0 only if we already have a row? Plan: leave SUM=0.
             // Without a period, skip creating empty noise for staff with no data this month.
             return $empty;
         }
-        $paymentId = $locked
-            ? self::upsertCurrentMonth($userId, $sum)
-            : self::upsertCurrentMonthUnlocked($userId, $sum);
+        $paymentId = self::upsertMonth($userId, (int)date('Y'), (int)date('n'), $sum, $locked);
         return [
             'synced' => $paymentId !== null,
             'sum' => round($sum),
