@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-01T16:55:42+00:00",
+    "generated_at": "2026-12-01T17:03:02+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -934,7 +934,7 @@
         },
         {
             "id": "bots",
-            "version": "1.0.17",
+            "version": "1.0.18",
             "type": "product",
             "name": {
                 "en": "Messenger bots",

@@ -49,6 +49,15 @@ $routes = ModuleManager::routes();
 $tg = $routes['/bots/webhook/telegram/{channel}'] ?? null;
 $check('webhook_post_only', is_array($tg) && ($tg['methods'] ?? []) === ['POST']);
 
+// Max «Start» button arrives as `bot_started` (no message): it must reach the cabinet/auth prompt,
+// not fall through `$msg === null → return`.
+$maxSrc = (string)file_get_contents(base_path('modules/bots/lib/BotWebhook.php'));
+$check(
+    'max_bot_started_routed',
+    $ref->hasMethod('handleMaxBotStarted')
+        && preg_match("/\\\$type === 'bot_started'\\)\\s*\\{\\s*self::handleMaxBotStarted/", $maxSrc) === 1
+);
+
 // Secret / route checks above are DB-free. Dedup + link-code need MySQL.
 try {
     Database::pdo()->query('SELECT 1');

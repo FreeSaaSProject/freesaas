@@ -234,6 +234,10 @@ final class BotWebhook
     private static function handleMax(array $cfg, array $update): void
     {
         $type = (string)($update['update_type'] ?? $update['type'] ?? '');
+        if ($type === 'bot_started') {
+            self::handleMaxBotStarted($cfg, $update);
+            return;
+        }
         $callback = is_array($update['callback'] ?? null) ? $update['callback'] : null;
         if ($callback !== null || $type === 'message_callback') {
             $cb = $callback ?? (is_array($update['payload'] ?? null) ? $update['payload'] : []);
@@ -362,6 +366,33 @@ final class BotWebhook
             'is_group' => false,
             'raw' => $msg,
         ]);
+    }
+
+    /**
+     * Max «Start» button: `bot_started` carries no message, only `user` (+ optional deep-link `payload`).
+     * Behaves like a typed /start: cabinet for a linked user, auth prompt otherwise; a payload that
+     * looks like a link code links the chat (t.me-style `?start=CODE` deep link).
+     *
+     * @param array{audience:string,platform:string,token:string,webhook_secret:string,code:string} $cfg
+     * @param array<string,mixed> $update
+     */
+    private static function handleMaxBotStarted(array $cfg, array $update): void
+    {
+        $user = is_array($update['user'] ?? null) ? $update['user'] : [];
+        // Dialogs are addressed by the human's user id (same as maxRouteIds for 1:1 chats).
+        $chatId = trim((string)($user['user_id'] ?? $update['user_id'] ?? ''));
+        if ($chatId === '') {
+            return;
+        }
+        $startPayload = trim((string)($update['payload'] ?? ''));
+        $resolved = self::resolveUser($cfg['audience'], 'max', $chatId);
+        self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $startPayload, $resolved): void {
+            $who = $resolved;
+            if ($who === null && $startPayload !== '' && self::tryLinkCode($cfg, 'max', $chatId, $startPayload)) {
+                $who = self::resolveUser($cfg['audience'], 'max', $chatId);
+            }
+            self::sendCabinetOrAuth($cfg, 'max', $chatId, $who);
+        });
     }
 
     /** @param array<string,mixed>|null $msg */
