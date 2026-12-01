@@ -433,7 +433,7 @@ platforms:
           deliver: log
 ```
 
-- `cli`: spawns `hermes --oneshot <prompt>` (`push.cli_args`, verify flags with `hermes --help`) with the employee's `hermes_home`; the process is only watched (`cli_timeout_sec`).
+- `cli`: spawns `hermes --oneshot <prompt>` (`push.cli_args`; `-z/--oneshot` verified on Hermes v0.23.5, approvals are auto-bypassed, MCP tools are loaded) with the employee's `hermes_home`; the process is only watched (`cli_timeout_sec`). Hermes starts its own local gateway for the turn and lets it idle-exit after 10 min — that gateway keeps the FreeSaaS MCP connection, so `/llm/mcp` must answer an SSE `GET` with 405 (`llm` ≥ 1.0.12); an older server made the client reopen the stream every second.
 
 If Hermes dies mid-task nobody reports; the FreeSaaS lease (60 min, `tasks.renew` extends it) expires and the sweep requeues it, then the task is pushed again (at most 5 deliveries without a result).
 

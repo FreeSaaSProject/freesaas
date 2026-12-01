@@ -60,16 +60,12 @@ final class McpServer
     private static function handleGet(): void
     {
         $accept = (string)($_SERVER['HTTP_ACCEPT'] ?? '');
-        // Streamable HTTP: GET opens optional SSE listen stream. We have nothing to push.
+        // Streamable HTTP: GET opens an optional SSE listen stream; we never push server-initiated
+        // messages, so the spec asks for 405. An SSE answer that closes at once makes clients
+        // (Hermes, Claude…) reopen it every second for as long as they run — a constant poll.
         if (stripos($accept, 'text/event-stream') !== false) {
-            header('Content-Type: text/event-stream; charset=utf-8');
-            header('Cache-Control: no-cache');
-            header('Connection: keep-alive');
-            // Keepalive comment then close — clients treat this as empty listen stream.
-            echo ": freesaas-mcp ready\n\n";
-            if (function_exists('fastcgi_finish_request')) {
-                @fastcgi_finish_request();
-            }
+            header('Allow: POST, DELETE, OPTIONS');
+            http_response_code(405);
             exit;
         }
         // Non-SSE GET: discovery JSON (no auth).
