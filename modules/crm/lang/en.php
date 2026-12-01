@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'crm.comm.kind' => 'Communication',
     'crm.module.name' => 'Sales CRM',
     'crm.module.description' => 'Companies, deals/leads with pipelines, custom fields and notes. Contacts stay in Clients.',
     'crm.module.summary' => 'Alpha — expect instability. Sales funnels and B2B companies. Requires clients. Bitrix/Amo bridges sync into these tables.',

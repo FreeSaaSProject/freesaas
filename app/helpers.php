@@ -815,6 +815,11 @@ function request_path(): string {
  */
 function request_raw_body(): string
 {
+    // In-process dispatch (MCP / assistant / AgentHttp::capture) must not see the outer
+    // JSON-RPC body: callers push the tool arguments here and restore the previous value.
+    if (isset($GLOBALS['FREESAAS_RAW_BODY_OVERRIDE']) && is_string($GLOBALS['FREESAAS_RAW_BODY_OVERRIDE'])) {
+        return $GLOBALS['FREESAAS_RAW_BODY_OVERRIDE'];
+    }
     if (array_key_exists('FREESAAS_TEST_RAW_BODY', $GLOBALS)) {
         return (string)$GLOBALS['FREESAAS_TEST_RAW_BODY'];
     }

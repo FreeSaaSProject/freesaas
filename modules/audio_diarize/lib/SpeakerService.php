@@ -1169,7 +1169,8 @@ final class SpeakerService
         }
         $pdo = Database::pdo();
         $st = $pdo->prepare(
-            'SELECT s.ID, s.ID_RECORD, s.LOCAL_ID, s.EMBEDDING, s.EMBEDDING_DIM, s.TALK_SEC, s.IS_DOMINANT, r.ID_ADMIN
+            'SELECT s.ID, s.ID_RECORD, s.LOCAL_ID, s.EMBEDDING, s.EMBEDDING_DIM, s.TALK_SEC, s.IS_DOMINANT,
+                    s.DAY_CLUSTER, s.ROLE, r.ID_ADMIN
              FROM base_records_speakers s
              INNER JOIN base_records r ON r.ID = s.ID_RECORD
              WHERE r.ID_DICTOPHONE = ? AND r.DT_RECORDED >= ? AND r.DT_RECORDED <= ?
@@ -1195,21 +1196,23 @@ final class SpeakerService
                 'embedding' => $emb,
                 'talk' => (float)$row['TALK_SEC'],
                 'dominant' => (int)$row['IS_DOMINANT'] === 1,
+                'day_cluster' => (string)($row['DAY_CLUSTER'] ?? ''),
+                'role' => (string)($row['ROLE'] ?? ''),
             ];
         }
         if ($items === []) {
             return ['ok' => true, 'clusters' => 0, 'updated' => 0, 'message' => 'no_embeddings'];
         }
 
-        // Greedy clustering by cosine distance
+        // Greedy clustering by cosine distance. Centroid = l2norm(mean) = l2norm(sum):
+        // keep a running sum per cluster instead of re-averaging all members per comparison.
         $clusters = []; // list of list indices into $items
+        $sums = [];
+        $cents = [];
         foreach ($items as $i => $it) {
             $best = -1;
             $bestSim = 0.0;
-            foreach ($clusters as $ci => $members) {
-                $cent = SpeakerEmbedding::centroid(array_map(static function ($j) use ($items) {
-                    return $items[$j]['embedding'];
-                }, $members));
+            foreach ($cents as $ci => $cent) {
                 $sim = SpeakerEmbedding::cosineSimilarity($it['embedding'], $cent);
                 if ($sim > $bestSim) {
                     $bestSim = $sim;
@@ -1219,8 +1222,17 @@ final class SpeakerService
             $dist = 1.0 - $bestSim;
             if ($best >= 0 && $dist <= self::DAY_CLUSTER_THRESHOLD) {
                 $clusters[$best][] = $i;
+                $dim = count($sums[$best]);
+                if (count($it['embedding']) >= $dim) {
+                    for ($k = 0; $k < $dim; $k++) {
+                        $sums[$best][$k] += $it['embedding'][$k];
+                    }
+                    $cents[$best] = SpeakerEmbedding::l2norm($sums[$best]);
+                }
             } else {
                 $clusters[] = [$i];
+                $sums[] = $it['embedding'];
+                $cents[] = SpeakerEmbedding::l2norm($it['embedding']);
             }
         }
 
@@ -1249,6 +1261,10 @@ final class SpeakerService
             $label = 'D' . $ci;
             $role = ($ci === $staffCluster) ? 'staff' : 'other';
             foreach ($members as $j) {
+                // Cron re-clusters every 30 min: write only real changes (CDC journals every UPDATE).
+                if ($items[$j]['day_cluster'] === $label && $items[$j]['role'] === $role) {
+                    continue;
+                }
                 $upd->execute([$label, $role, $now, $items[$j]['id']]);
                 $updated++;
             }

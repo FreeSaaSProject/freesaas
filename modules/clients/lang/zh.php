@@ -154,4 +154,5 @@ return [
     'clients.setup.step.ready_help' => '无需密钥——如有需要，请打开列表并创建第一批记录。',
     'clients.setup.ask.ready' => '无需密钥——如有需要，请打开列表并创建第一批记录。',
     'clients.setup.choice.open' => '打开模块',
+    'clients.statuses.field.CLIENTS_CRM_ACCESS' => 'CRM 联系方式访问（电话、邮件）',
 ];

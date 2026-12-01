@@ -343,9 +343,23 @@ final class AssistantTools
             . ($queryString !== '' ? '?' . $queryString : '');
         $_SERVER['QUERY_STRING'] = $queryString;
 
-        $captured = AgentHttp::capture(static function () use ($handler, $resolved): void {
-            Router::invokeHandler($handler, $resolved['params'], $resolved['route'], $resolved['pattern']);
-        });
+        // Outer MCP request body (JSON-RPC envelope) must not leak into the tool handler:
+        // expose exactly the arguments we dispatch, restore the previous value afterwards.
+        $prevRawBody = $GLOBALS['FREESAAS_RAW_BODY_OVERRIDE'] ?? null;
+        $GLOBALS['FREESAAS_RAW_BODY_OVERRIDE'] = ($method === 'GET' || $method === 'HEAD')
+            ? ''
+            : (string)json_encode($bag, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        try {
+            $captured = AgentHttp::capture(static function () use ($handler, $resolved): void {
+                Router::invokeHandler($handler, $resolved['params'], $resolved['route'], $resolved['pattern']);
+            });
+        } finally {
+            if ($prevRawBody === null) {
+                unset($GLOBALS['FREESAAS_RAW_BODY_OVERRIDE']);
+            } else {
+                $GLOBALS['FREESAAS_RAW_BODY_OVERRIDE'] = $prevRawBody;
+            }
+        }
 
         $_GET = $prevGet;
         $_POST = $prevPost;

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'crm.comm.kind' => 'Коммуникация',
     'crm.module.name' => 'Sales CRM',
     'crm.module.description' => 'Компании, сделки/лиды с воронками, доп. поля и заметки. Контакты остаются в Клиентах.',
     'crm.module.summary' => 'Alpha — возможна нестабильность. Воронки продаж и B2B-компании. Нужен clients. Мосты Bitrix/Amo пишут в эти таблицы.',

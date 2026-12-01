@@ -4,9 +4,13 @@ declare(strict_types=1);
 final class ClientsRepository
 {
     /** Tel/mail in list/view: director-only (not SHOW_ADMINISTRATOR_DATA). */
+    /**
+     * Business contacts (phone, mail). CLIENTS_CRM_ACCESS lets sales roles (human or digital
+     * employee) see contacts of clients without SUPERADMIN_ACCESS.
+     */
     public static function canViewPii(): bool
     {
-        return Auth::capability('SUPERADMIN_ACCESS');
+        return Auth::capability('SUPERADMIN_ACCESS') || Auth::capability('CLIENTS_CRM_ACCESS');
     }
 
     /**

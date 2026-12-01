@@ -1456,9 +1456,12 @@ final class Auth
 
         // Include auth_epoch / activity stamps so Auth::can() → check() → session guard
         // does not treat a fresh runAs session as stale (auth_epoch 0 vs DB) and logout.
+        // active_branch_id is per-identity: the assumed user gets its own default branch
+        // (BranchContext recomputes it lazily from the assumed user's ACL and prefs).
         $keys = [
             'user_id', 'login', 'user_name', 'permissions', 'status_id', 'status_id2',
             'status_flags', 'locale', 'auth_epoch', '_seen_at', '_guard_at',
+            'active_branch_id', // BranchContext::SESSION_KEY (module may be disabled)
         ];
         $backup = [];
         foreach ($keys as $k) {
@@ -1467,6 +1470,8 @@ final class Auth
         $hadLocale = array_key_exists('locale', $_SESSION);
 
         $now = time();
+        // Fresh branch scope for the assumed identity (never inherit the caller's branch).
+        unset($_SESSION['active_branch_id']);
         $_SESSION['user_id'] = (int)$row['id'];
         $_SESSION['login'] = (string)$row['login'];
         $_SESSION['user_name'] = (string)$row['name'];

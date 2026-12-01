@@ -244,6 +244,7 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `courses` | LMS programs + client/staff enrollments + protected media; soft portal/acquiring; alpha — [`docs/agents/courses.md`](docs/agents/courses.md) |
 | `activity` | Compact staff action journal (`base_activity_*`): EventBus mutations + calls + deduplicated card opens, TTL raw log + eternal daily/workday rollups (`ACTIVE_MIN`), `/activity` + `/activity/day`, BI datasets & recipes; beta — [`docs/agents/activity.md`](docs/agents/activity.md) |
 | `advisor` | Recommendations & health (`/advisor`, `base_advisor_state`): thin aggregator — every module (incl. `core`) reports items via EventBus `advisor.collect` / `advisor.deep_steps` (`why` + `risk` required); snooze 30d per user, hide instance-wide (`advisor.manage`, «I am sure»); recalc = LongJob `advisor.recalc` (Health + AgentCoverage of enabled modules + module deep steps); `module.json` `recommended` / `recommend_when` / `recommend_reason`; on by default, disableable; beta — [`docs/agents/advisor.md`](docs/agents/advisor.md) |
+| `ai_employees` | Digital employees (`/ai-employees`, `base_ai_employees`, `base_ai_emp_*`): state cards (persona, instructions, memory, skills, KB, goals, task leases, approvals, journal) + hashed runtime tokens `fsae_*`; FreeSaaS stores state, external runtimes execute; alpha — [`docs/agents/ai-employees.md`](docs/agents/ai-employees.md) |
 
 Prefer extending these via hooks before forking page logic.
 

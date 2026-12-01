@@ -14,7 +14,27 @@ final class BearerAuth
         if (!preg_match('/^Bearer\s+(\S+)/i', $header, $m)) {
             return null;
         }
-        $row = OAuthTokensRepository::findAccess($m[1]);
+        $ctx = self::resolveOAuthToken($m[1]);
+        if ($ctx === null) {
+            // Headless runtime tokens (ai_employees) live outside oauth tables: a module may resolve them.
+            $hook = EventBus::emit('llm.bearer.resolve', ['token' => $m[1], 'ctx' => null]);
+            $ctx = is_array($hook) && is_array($hook['ctx'] ?? null) ? $hook['ctx'] : null;
+        }
+        if ($ctx === null) {
+            return null;
+        }
+        // Validation hook: a module may deny the request (e.g. employee paused/disabled, token revoked).
+        $checked = EventBus::emit('llm.bearer.validate', ['ctx' => $ctx, 'error' => '']);
+        if (!is_array($checked) || !empty($checked['error'])) {
+            return null;
+        }
+        return $ctx;
+    }
+
+    /** @return array{user_id:int,client_id:string,scope:string}|null */
+    private static function resolveOAuthToken(string $token): ?array
+    {
+        $row = OAuthTokensRepository::findAccess($token);
         if ($row === null) {
             return null;
         }

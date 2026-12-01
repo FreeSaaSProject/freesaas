@@ -2,7 +2,7 @@
     "id": "llm",
     "name": "llm.module.name",
     "description": "llm.module.description",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "recommended": true,
     "recommend_reason": "llm.module.recommend_reason",
     "type": "product",

@@ -20,6 +20,9 @@ final class BranchesSchema
         'base_accounts',
         'base_site_hosts',
         'base_calls',
+        // CRM: companies and deals are owned by a branch (0 = shared / network-wide).
+        'base_crm_companies',
+        'base_crm_deals',
     ];
 
     /** @var array<string,bool> */

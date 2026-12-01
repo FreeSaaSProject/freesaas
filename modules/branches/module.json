@@ -2,7 +2,7 @@
     "id": "branches",
     "name": "branches.module.name",
     "description": "branches.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "both",
     "requires": {

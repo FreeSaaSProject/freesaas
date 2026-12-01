@@ -1,0 +1,478 @@
+{
+    "id": "ai_employees",
+    "name": "ai_employees.module.name",
+    "description": "ai_employees.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "requires": {
+        "core": ">=1.0.0",
+        "llm": ">=1.0.10",
+        "assistant": ">=1.0.20"
+    },
+    "optionalRequires": [],
+    "provides": [
+        "ai_employees.card",
+        "ai_employees.runtime_api"
+    ],
+    "migrations": "migrations/",
+    "permissions": [
+        {
+            "id": "ai_employees.view",
+            "label": "ai_employees.perm.view"
+        },
+        {
+            "id": "ai_employees.manage",
+            "label": "ai_employees.perm.manage"
+        },
+        {
+            "id": "ai_employees.self",
+            "label": "ai_employees.perm.self"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/ai-employees",
+            "/ai-employees/new",
+            "/ai-employees/{id}",
+            "/ai-employees/{id}/export",
+            "/ai-employees/{id}/connection-pack",
+            "/ai-employees/api/context",
+            "/ai-employees/api/heartbeat",
+            "/ai-employees/api/persona",
+            "/ai-employees/api/instructions",
+            "/ai-employees/api/memory/search",
+            "/ai-employees/api/memory/top",
+            "/ai-employees/api/memory/changes",
+            "/ai-employees/api/memory/by-entity",
+            "/ai-employees/api/memory/{id}",
+            "/ai-employees/api/memory",
+            "/ai-employees/api/memory/{id}/update",
+            "/ai-employees/api/memory/{id}/archive",
+            "/ai-employees/api/memory/merge",
+            "/ai-employees/api/skills/search",
+            "/ai-employees/api/skills/{id}",
+            "/ai-employees/api/skills/{id}/export",
+            "/ai-employees/api/skills",
+            "/ai-employees/api/skills/{id}/update",
+            "/ai-employees/api/skills/import",
+            "/ai-employees/api/kb/search",
+            "/ai-employees/api/kb/{id}",
+            "/ai-employees/api/kb",
+            "/ai-employees/api/journal",
+            "/ai-employees/api/goals",
+            "/ai-employees/api/goals/{id}/progress",
+            "/ai-employees/api/approvals",
+            "/ai-employees/api/tasks",
+            "/ai-employees/api/tasks/claim",
+            "/ai-employees/api/tasks/{id}/renew",
+            "/ai-employees/api/tasks/{id}/checkpoint",
+            "/ai-employees/api/tasks/{id}/complete",
+            "/ai-employees/api/tasks/{id}/release",
+            "/ai-employees/api/tasks/{id}/ask"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/ai-employees.md",
+        "ops": [
+            {
+                "id": "ai_employees.list",
+                "method": "GET",
+                "path": "/ai-employees",
+                "permission": "ai_employees.view",
+                "description": "List digital employees; params q, status (active|paused|disabled|archived)"
+            },
+            {
+                "id": "ai_employees.inbox.decide",
+                "method": "POST",
+                "path": "/ai-employees",
+                "permission": "ai_employees.manage",
+                "side_effect": "write",
+                "description": "Approval centre decision: action=approval_decide, approval_id, decision approve|reject, note"
+            },
+            {
+                "id": "ai_employees.new",
+                "method": "GET",
+                "path": "/ai-employees/new",
+                "permission": "ai_employees.manage",
+                "description": "Form data to create a digital employee card"
+            },
+            {
+                "id": "ai_employees.create",
+                "method": "POST",
+                "path": "/ai-employees/new",
+                "permission": "ai_employees.manage",
+                "side_effect": "write",
+                "description": "Create a digital employee card for an eligible staff user (never SUPERADMIN); params user_id, role_title, department, persona_md, instructions_md"
+            },
+            {
+                "id": "ai_employees.get",
+                "method": "GET",
+                "path": "/ai-employees/{id}",
+                "permission": "ai_employees.view",
+                "description": "Employee card: persona, instructions, memory, skills, KB bindings, goals, tasks, journal, approvals, tokens"
+            },
+            {
+                "id": "ai_employees.card.action",
+                "method": "POST",
+                "path": "/ai-employees/{id}",
+                "permission": "ai_employees.manage",
+                "side_effect": "write",
+                "description": "Manager action on one card; field action selects the operation (persona, instructions, rollback, status, emergency_stop, token_issue, token_revoke, approval_decide, goal_save, memory_lock, memory_archive, skill_import, skill_lock, kb_save, kb_bind, task_create, task_answer, task_resolve, preset_apply, card, persona_disclose)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": { "type": "integer", "description": "Employee card id" },
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "card", "persona", "persona_disclose", "instructions", "rollback", "status",
+                                "emergency_stop", "token_issue", "token_revoke", "approval_decide", "goal_save",
+                                "memory_lock", "memory_archive", "skill_import", "skill_lock", "kb_save", "kb_bind",
+                                "task_create", "task_answer", "task_resolve", "preset_apply"
+                            ]
+                        }
+                    },
+                    "required": ["id", "action"],
+                    "additionalProperties": true
+                }
+            },
+            {
+                "id": "ai_employees.export",
+                "method": "GET",
+                "path": "/ai-employees/{id}/export",
+                "permission": "ai_employees.manage",
+                "description": "Portable JSON bundle of one employee (no tokens, no secrets, no other employees)"
+            },
+            {
+                "id": "ai_employees.connection_pack",
+                "method": "GET",
+                "path": "/ai-employees/{id}/connection-pack",
+                "permission": "ai_employees.manage",
+                "description": "Connection pack for an external runtime: MCP endpoints, mcp_servers block with a token placeholder, bootstrap and recovery prompts (no tokens)"
+            },
+            {
+                "id": "ai_employees.context.get",
+                "method": "GET",
+                "path": "/ai-employees/api/context",
+                "permission": "ai_employees.self",
+                "description": "Employee brief: persona, instructions, memory top, open tasks, goals, approvals; pass known_versions to get only changes"
+            },
+            {
+                "id": "ai_employees.heartbeat",
+                "method": "POST",
+                "path": "/ai-employees/api/heartbeat",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Report runtime liveness and metadata (label, agent_name, agent_version)"
+            },
+            {
+                "id": "ai_employees.persona.get",
+                "method": "GET",
+                "path": "/ai-employees/api/persona",
+                "permission": "ai_employees.self",
+                "description": "Read persona (identity) Markdown and version"
+            },
+            {
+                "id": "ai_employees.persona.update",
+                "method": "POST",
+                "path": "/ai-employees/api/persona",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Update own persona; allowed only when the manager enabled self-edit"
+            },
+            {
+                "id": "ai_employees.instructions.get",
+                "method": "GET",
+                "path": "/ai-employees/api/instructions",
+                "permission": "ai_employees.self",
+                "description": "Read job instructions Markdown and version"
+            },
+            {
+                "id": "ai_employees.memory.search",
+                "method": "GET",
+                "path": "/ai-employees/api/memory/search",
+                "permission": "ai_employees.self",
+                "description": "Search own long-term memory; params: q, types (comma list), target_type, target_id, limit"
+            },
+            {
+                "id": "ai_employees.memory.top",
+                "method": "GET",
+                "path": "/ai-employees/api/memory/top",
+                "permission": "ai_employees.self",
+                "description": "Most important own active memories"
+            },
+            {
+                "id": "ai_employees.memory.changes",
+                "method": "GET",
+                "path": "/ai-employees/api/memory/changes",
+                "permission": "ai_employees.self",
+                "description": "Own memories changed since a unix timestamp (param since)"
+            },
+            {
+                "id": "ai_employees.memory.by_entity",
+                "method": "GET",
+                "path": "/ai-employees/api/memory/by-entity",
+                "permission": "ai_employees.self",
+                "description": "Own memories linked to a business object; params: target_type, target_id"
+            },
+            {
+                "id": "ai_employees.memory.get",
+                "method": "GET",
+                "path": "/ai-employees/api/memory/{id}",
+                "permission": "ai_employees.self",
+                "description": "One own memory with its links"
+            },
+            {
+                "id": "ai_employees.memory.create",
+                "method": "POST",
+                "path": "/ai-employees/api/memory",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Store a memory: title, body_md, memory_type, tags, importance, confidence, source_ref, links"
+            },
+            {
+                "id": "ai_employees.memory.update",
+                "method": "POST",
+                "path": "/ai-employees/api/memory/{id}/update",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Update own memory (refused when locked by manager)"
+            },
+            {
+                "id": "ai_employees.memory.archive",
+                "method": "POST",
+                "path": "/ai-employees/api/memory/{id}/archive",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Archive own memory (refused when locked by manager)"
+            },
+            {
+                "id": "ai_employees.memory.merge",
+                "method": "POST",
+                "path": "/ai-employees/api/memory/merge",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Consolidate own memories: ids (list), title, body_md; sources become superseded"
+            },
+            {
+                "id": "ai_employees.skills.search",
+                "method": "GET",
+                "path": "/ai-employees/api/skills/search",
+                "permission": "ai_employees.self",
+                "description": "Search own and shared skills; params: q, limit"
+            },
+            {
+                "id": "ai_employees.skills.get",
+                "method": "GET",
+                "path": "/ai-employees/api/skills/{id}",
+                "permission": "ai_employees.self",
+                "description": "One skill with its body"
+            },
+            {
+                "id": "ai_employees.skills.export",
+                "method": "GET",
+                "path": "/ai-employees/api/skills/{id}/export",
+                "permission": "ai_employees.self",
+                "description": "Export a skill as SKILL.md text"
+            },
+            {
+                "id": "ai_employees.skills.create",
+                "method": "POST",
+                "path": "/ai-employees/api/skills",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Create an own skill: title, slug, description, body_md, applies_when"
+            },
+            {
+                "id": "ai_employees.skills.update",
+                "method": "POST",
+                "path": "/ai-employees/api/skills/{id}/update",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Update own skill (new version); shared and locked skills are refused"
+            },
+            {
+                "id": "ai_employees.skills.import",
+                "method": "POST",
+                "path": "/ai-employees/api/skills/import",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Import an own skill from SKILL.md text (param: skill_md)"
+            },
+            {
+                "id": "ai_employees.kb.search",
+                "method": "GET",
+                "path": "/ai-employees/api/kb/search",
+                "permission": "ai_employees.self",
+                "description": "Search knowledge base (corporate bound to you + personal); results carry scope and fact_marking"
+            },
+            {
+                "id": "ai_employees.kb.get",
+                "method": "GET",
+                "path": "/ai-employees/api/kb/{id}",
+                "permission": "ai_employees.self",
+                "description": "One knowledge base item visible to you"
+            },
+            {
+                "id": "ai_employees.kb.save",
+                "method": "POST",
+                "path": "/ai-employees/api/kb",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Save a personal knowledge base item (corporate items are manager-only)"
+            },
+            {
+                "id": "ai_employees.journal.list",
+                "method": "GET",
+                "path": "/ai-employees/api/journal",
+                "permission": "ai_employees.self",
+                "description": "Own work journal, newest first; param limit"
+            },
+            {
+                "id": "ai_employees.journal.add",
+                "method": "POST",
+                "path": "/ai-employees/api/journal",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Journal entry: entry_type report|help_request|state_note, title, summary_md, cycle_id"
+            },
+            {
+                "id": "ai_employees.goals.list",
+                "method": "GET",
+                "path": "/ai-employees/api/goals",
+                "permission": "ai_employees.self",
+                "description": "Own goals and KPI with current values and constraints"
+            },
+            {
+                "id": "ai_employees.goals.progress",
+                "method": "POST",
+                "path": "/ai-employees/api/goals/{id}/progress",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Report progress value for a manual goal; param value, note"
+            },
+            {
+                "id": "ai_employees.approvals.list",
+                "method": "GET",
+                "path": "/ai-employees/api/approvals",
+                "permission": "ai_employees.self",
+                "description": "Own approval requests and their decisions; param status"
+            },
+            {
+                "id": "ai_employees.approvals.request",
+                "method": "POST",
+                "path": "/ai-employees/api/approvals",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Request manager approval before a sensitive action; idempotency_key is required"
+            },
+            {
+                "id": "ai_employees.tasks.list",
+                "method": "GET",
+                "path": "/ai-employees/api/tasks",
+                "permission": "ai_employees.self",
+                "description": "Own open tasks"
+            },
+            {
+                "id": "ai_employees.tasks.claim",
+                "method": "POST",
+                "path": "/ai-employees/api/tasks/claim",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Take the next task by lease; returns task and lease_id (renew before it expires)"
+            },
+            {
+                "id": "ai_employees.tasks.renew",
+                "method": "POST",
+                "path": "/ai-employees/api/tasks/{id}/renew",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Extend the lease of a task you hold; param lease_id"
+            },
+            {
+                "id": "ai_employees.tasks.checkpoint",
+                "method": "POST",
+                "path": "/ai-employees/api/tasks/{id}/checkpoint",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Save task progress; param lease_id, progress_md, external_op start|end"
+            },
+            {
+                "id": "ai_employees.tasks.complete",
+                "method": "POST",
+                "path": "/ai-employees/api/tasks/{id}/complete",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Complete a task you hold; params lease_id, result_md"
+            },
+            {
+                "id": "ai_employees.tasks.release",
+                "method": "POST",
+                "path": "/ai-employees/api/tasks/{id}/release",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Give a task back to the queue; params lease_id, reason, defer_until"
+            },
+            {
+                "id": "ai_employees.tasks.ask",
+                "method": "POST",
+                "path": "/ai-employees/api/tasks/{id}/ask",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Ask the manager a question; the task waits for an answer; params lease_id, question"
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "core.menu.group.team",
+            "num": 30,
+            "path": "/ai-employees",
+            "icon": "🤖",
+            "title": "ai_employees.menu.list"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_ai_employees",
+        "base_ai_emp_tokens",
+        "base_ai_emp_revisions",
+        "base_ai_emp_memories",
+        "base_ai_emp_memory_links",
+        "base_ai_emp_skills",
+        "base_ai_emp_kb_items",
+        "base_ai_emp_kb_bindings",
+        "base_ai_emp_task_leases",
+        "base_ai_emp_goals",
+        "base_ai_emp_approvals",
+        "base_ai_emp_journal"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "llm.bearer.resolve",
+            "llm.bearer.validate",
+            "llm.mcp.instructions"
+        ],
+        "publish": [
+            "ai_employees.approval.requested",
+            "ai_employees.approval.decided",
+            "ai_employees.help_requested"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "team"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "llm",
+            "journal"
+        ],
+        "screenshots": []
+    },
+    "setup": {
+        "steps": []
+    }
+}

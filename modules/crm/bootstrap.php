@@ -13,6 +13,7 @@ require_once __DIR__ . '/lib/CrmContactResolver.php';
 require_once __DIR__ . '/lib/CrmLinksRepository.php';
 require_once __DIR__ . '/lib/CrmTickets.php';
 require_once __DIR__ . '/lib/CrmPolls.php';
+require_once __DIR__ . '/lib/CrmCommunicationsRepository.php';
 
 Assets::register('crm', [
     'css' => ['crm.css'],
@@ -53,6 +54,32 @@ foreach ($pages as $path => $def) {
         },
     ]);
 }
+
+// Communication log (agents and staff): list, log (stop-list + frequency guard), contact check.
+ModuleManager::registerRoute('/crm/communications', [
+    'module' => 'crm',
+    'methods' => ['GET'],
+    'permission' => 'crm.view',
+    'handler' => static function (): void {
+        require base_path('modules/crm/pages/communications_list.php');
+    },
+]);
+ModuleManager::registerRoute('/crm/communications/log', [
+    'module' => 'crm',
+    'methods' => ['POST'],
+    'permission' => 'crm.edit',
+    'handler' => static function (): void {
+        require base_path('modules/crm/pages/communications_log.php');
+    },
+]);
+ModuleManager::registerRoute('/crm/communications/check', [
+    'module' => 'crm',
+    'methods' => ['GET'],
+    'permission' => 'crm.view',
+    'handler' => static function (): void {
+        require base_path('modules/crm/pages/communications_check.php');
+    },
+]);
 
 BulkActions::register('crm_companies', 'delete', [
     'label' => 'core.bulk.delete',
@@ -103,6 +130,32 @@ EventBus::on('core.news_item.agent', static function ($payload) {
     $deals = CrmTickets::dealsForTicket((int)($payload['id'] ?? 0));
     if ($deals !== []) {
         $payload['extensions']['crm'] = ['deals' => $deals];
+    }
+    return $payload;
+});
+
+// Communications appear in the deal timeline next to notes and stage changes.
+EventBus::on('crm.deal.timeline', static function ($payload) {
+    if (!is_array($payload) || !class_exists('CrmCommunicationsRepository', false)) {
+        return $payload;
+    }
+    $dealId = (int)($payload['deal_id'] ?? 0);
+    if ($dealId < 1) {
+        return $payload;
+    }
+    foreach (CrmCommunicationsRepository::timelineForDeal($dealId) as $c) {
+        $payload['items'][] = [
+            'type' => 'communication',
+            'id' => (int)$c['id'],
+            'at' => (int)$c['created_at'],
+            'author_id' => (int)$c['author_user_id'],
+            'text' => trim(
+                (string)$c['channel'] . ' / ' . (string)$c['direction']
+                . ($c['subject'] !== '' ? ': ' . (string)$c['subject'] : '')
+                . ($c['summary'] !== null && $c['summary'] !== '' ? ' — ' . (string)$c['summary'] : '')
+            ),
+            'kind_label' => t('crm.comm.kind'),
+        ];
     }
     return $payload;
 });

@@ -144,7 +144,9 @@ final class BookingSlots
      * @param array{
      *   exclude_order_id?:int|null,
      *   exclude_procedure_id?:int|list<int>|null,
-     *   exclude_event_id?:int|null
+     *   exclude_event_id?:int|null,
+     *   branch_id?:int,
+     *   first_only?:bool
      * } $opts
      * @return array{
      *   result:bool,
@@ -266,6 +268,9 @@ final class BookingSlots
         }
 
         $slotDayStr = date('Y-m-d', $rangeStart);
+        // first_only: stop at the earliest free start (matrix "nearest time"); resources filter runs after
+        // the loop over all candidates, so early exit only when no resource requirements apply.
+        $firstOnly = !empty($opts['first_only']) && !self::hasResourceRequirements($products, $opts);
         foreach ($timeSlots as $timeSlot => $_) {
             $searchCheckStart = $timeSlot;
             $searchCheckEnd = $searchCheckStart + $totalTime;
@@ -327,6 +332,10 @@ final class BookingSlots
                     unset($timeSlots[$timeSlot]);
                 }
             }
+            if ($firstOnly && isset($timeSlots[$timeSlot])) {
+                $timeSlots = [$timeSlot => $timeSlot];
+                break;
+            }
         }
 
         // Shared resources (equipment / capacity) — soft dep on resources module.
@@ -365,6 +374,28 @@ final class BookingSlots
             'timeText' => round($totalNetTime / 60, 1),
             'timeChillText' => round($timeChill / 60, 1),
         ];
+    }
+
+    /**
+     * @param list<array{id:int}> $products
+     * @param array<string,mixed> $opts
+     */
+    private static function hasResourceRequirements(array $products, array $opts): bool
+    {
+        if (!class_exists('ResourceBooking', false) || !ResourceBooking::ready()) {
+            return false;
+        }
+        $productIds = [];
+        foreach ($products as $p) {
+            $pid = (int)($p['id'] ?? 0);
+            if ($pid > 0) {
+                $productIds[] = $pid;
+            }
+        }
+        return ResourceBooking::requirementsForProducts(
+            $productIds,
+            isset($opts['branch_id']) ? (int)$opts['branch_id'] : 0
+        ) !== [];
     }
 
     private static function overlaps(int $evStart, int $evEnd, int $slotStart, int $slotEnd, bool $embrace = false): bool

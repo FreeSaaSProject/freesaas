@@ -223,4 +223,5 @@ return [
     'crm.flash.contact_added' => '联系人已添加',
     'crm.flash.contact_removed' => '联系人已取消关联',
     'crm.flash.note_added' => '备注已添加',
+    'crm.comm.kind' => '沟通',
 ];

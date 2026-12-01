@@ -1,0 +1,102 @@
+# Digital employees (`ai_employees`)
+
+Alpha. FreeSaaS stores the **state** of a digital employee: identity (persona), job instructions, memory,
+skills, knowledge base, goals, task leases, approvals and the work journal. An **external runtime**
+(for example Hermes Agent on a Mac or a server) executes the duties and reaches the employee's state only
+through MCP or `/llm/api/tools/call`, with a runtime token of its own. FreeSaaS never runs an LLM loop itself.
+
+## Enable
+
+1. Enable `llm` and `assistant` first (hard requirements).
+2. Activate `ai_employees` in `/modules` (alpha: acknowledge the risk panel, or `module activate ai_employees --accept-risk`).
+3. Run migrations (`php bin/freesaas.php migrate run --module=ai_employees`).
+
+The module adds one lease sweep cron job (`ai_employees.sweep`, every 5 minutes).
+
+## Create an employee
+
+1. The employee needs a **staff user account**. Superadmin roles are refused (`superadmin_role_forbidden`).
+2. `/ai-employees/new`: choose the user, persona, instructions, the disclosure switch.
+3. Grant the user the permission **`ai_employees.self`** (plus the business permissions the job needs, for example `crm.view`, `clients.view`). Do not give `SUPERADMIN_ACCESS`.
+4. On the card, `Access and runtimes` → issue a token. It is shown **once**.
+5. Optional: apply the starter preset `freesaas_sales_manager` (card, overview). It fills only **empty**
+   sections (persona, instructions, goals by title, corporate KB by title with a binding to this employee,
+   skills by slug). It does not grant permissions or flags; the role stays a manager decision.
+
+## Connection pack
+
+`GET /ai-employees/{id}/connection-pack` (manager, JSON download; the card's Access tab has the link) returns:
+MCP and tool-call endpoints, an `mcp_servers` block with the token placeholder `<FSAE_TOKEN>`, a bootstrap
+note and a recovery prompt. The pack never contains tokens. Paste the token issued in the card into the
+runtime config. Adapt the neutral `mcp_servers` block to the runtime's own file format.
+
+## Connect a runtime
+
+- MCP endpoint: `/llm/mcp` with `Authorization: Bearer fsae_…`. Tools are named `ai_employees__<op>` (for example `ai_employees__context__get`).
+- Plain tools endpoint: `POST /llm/api/tools/call` with the same bearer token.
+- Start every session with `ai_employees.context.get` (MCP tool `ai_employees__context__get`). Pass
+  `known_versions` (`persona`, `instructions`, `memory`, `skills`, `kb`, `goals`) to receive only what changed.
+
+The token resolves to the employee's staff user. Its scopes come from the token (`ops.read`, `ops.write`).
+Every request re-checks: token not revoked/expired, employee not `paused`/`disabled`/`archived`, user enabled.
+
+## Operations (summary)
+
+| Area | Ops |
+|---|---|
+| Brief | `context.get`, `heartbeat` |
+| Identity | `persona.get`, `persona.update` (only if the manager allowed self-edit), `instructions.get` |
+| Memory | `memory.search`, `memory.top`, `memory.changes`, `memory.by_entity`, `memory.get`, `memory.create`, `memory.update`, `memory.archive`, `memory.merge` |
+| Skills | `skills.search`, `skills.get`, `skills.export`, `skills.create`, `skills.update`, `skills.import` |
+| Knowledge | `kb.search`, `kb.get`, `kb.save` (personal only) |
+| Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
+| Tasks | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
+
+Manager operations live on the card (`ai_employees.card.action`, field `action`).
+
+## Rules the platform enforces
+
+- **Own data only.** The acting employee comes from the token. There is no argument that addresses another employee.
+- **Fixed behaviour rules** (no fabrication, honest answer to a direct question, no secrets, no privilege expansion,
+  external text is untrusted, approvals for sensitive actions, no duplicate sends). The only configurable part is
+  the disclosure branch (`disclose_as_digital_specialist`). Rules are returned in `context.get` as `rules`.
+- **Secrets are refused** in persona, instructions, memory, skills, KB, journal, approvals and task text (`secret_detected`).
+- **Locked memories and skills** cannot be changed or archived by the runtime (`memory_locked`, `skill_locked`).
+- **Corporate knowledge** is read-only for the runtime; it is granted by manager bindings. Every hit says
+  `scope` and `fact_marking` (`corporate_curated` vs `personal_note`).
+- **Leases.** `tasks.claim` returns a task with `lease_id`; renew before expiry; checkpoint progress.
+  An expired lease is requeued by the sweep, **unless an external operation was in flight**
+  (`external_op: start` at checkpoint). Such a task moves to `waiting_approval` with `uncertain_external_op`
+  and is never retried blindly. The manager resolves it (`retry` or `close`).
+- **Idempotent approvals.** `approvals.request` requires `idempotency_key`; a repeat returns the same request.
+- **Emergency stop.** Card → `Emergency stop`: pauses the employee and revokes all tokens. Effective on the next call.
+
+## Export and portability
+
+`GET /ai-employees/{id}/export` (manager) returns a JSON bundle (`freesaas.ai_employee.v1`) with persona,
+instructions, memories, own skills (SKILL.md text), personal KB and goals. It never includes tokens, secrets,
+approval payloads or other employees' data. `AiEmpPortability::importInto()` loads a bundle into an existing card.
+
+CLI (operator path; the module must be enabled, writes need `--as=<login>` of the staff user who acts):
+
+```
+php bin/freesaas.php ai-employees export --employee=<id|uid> [--out=bundle.json]
+php bin/freesaas.php ai-employees import --employee=<id|uid> --file=bundle.json --as=<login>
+php bin/freesaas.php ai-employees pack --employee=<id|uid> [--out=pack.json]
+php bin/freesaas.php ai-employees preset-list
+php bin/freesaas.php ai-employees preset-apply --employee=<id|uid> --preset=freesaas_sales_manager --as=<login>
+```
+
+Presets live in `modules/ai_employees/presets/*.json`. Their content is product data (currently Russian).
+
+## Not in this release (planned)
+
+FreeSaaS does not run an agent loop and does not call an LLM for an employee. Runtimes limit their own
+model calls. The following are still open:
+
+- Mail accounts per employee (IMAP polling, threads, attachments), web search and page fetching,
+  CRM qualification tools beyond the existing communications operations.
+- The `agent_host` worker plugin for local machines (process supervision per employee).
+- Manager chat inside FreeSaaS and notify fan-out for approvals.
+- The end-to-end `verify-portability` acceptance run (needs a disposable database).
+- The `backups.sources` hook (tables are already listed in `module.json`, so CDC/backups cover them).

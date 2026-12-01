@@ -314,6 +314,7 @@ final class TerminalFloorCatalog
                                 $opWhEnd = $clipped['hour_end'];
                                 $opWmEnd = $clipped['minute_end'];
                             }
+                            // Fine engine grid: first start right after a busy block (see bookingSlotOpts).
                             $check = BookingSlots::check(
                                 $probeProducts,
                                 $opId,
@@ -322,9 +323,8 @@ final class TerminalFloorCatalog
                                 $dayEnd,
                                 $opWhEnd,
                                 $opWmEnd,
-                                class_exists(TerminalsConfig::class, false)
-                                    ? TerminalsConfig::slotIntervalSec()
-                                    : null
+                                null,
+                                ['first_only' => true]
                             );
                             $slots = array_values($check['timeSlots'] ?? []);
                             sort($slots);

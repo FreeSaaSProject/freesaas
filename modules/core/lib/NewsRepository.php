@@ -189,6 +189,12 @@ final class NewsRepository
             $params[] = $like;
             $params[] = $like;
         }
+        // Assignee filter (USERS_RESP packed as "#1#,#2#"): tickets where the user is responsible.
+        $respUserId = (int)($opts['resp_user_id'] ?? 0);
+        if ($respUserId > 0) {
+            $where[] = 'USERS_RESP LIKE ?';
+            $params[] = '%#' . $respUserId . '#%';
+        }
         if ($userId > 0 && !Auth::isSuperAdmin()) {
             $acc = self::accessWhereSql($userId, 'base_news');
             if ($acc['sql'] !== '') {
@@ -821,6 +827,13 @@ final class NewsRepository
         if ($type === 2 && !$hasChildren && class_exists('GcalSyncService')) {
             GcalSyncService::maybeEnqueue($newId, 'create');
         }
+        EventBus::emit('core.news.created', [
+            'id' => $newId,
+            'type' => $type,
+            'author_id' => $authorId,
+            'users_resp' => (string)($data['USERS_RESP'] ?? ''),
+            'has_children' => $hasChildren,
+        ]);
         return $newId;
     }
 
@@ -914,6 +927,13 @@ final class NewsRepository
         if ($type === 2 && $touched && class_exists('GcalSyncService')) {
             GcalSyncService::maybeEnqueue($id, 'update');
         }
+        EventBus::emit('core.news.updated', [
+            'id' => $id,
+            'type' => $type,
+            'editor_id' => $editorId,
+            'changed' => array_values(array_intersect(array_keys($data), array_keys($map))),
+            'assignees_changed' => array_key_exists('USERS_RESP', $data),
+        ]);
         if (array_key_exists('COMMENT_PURGE_LIMIT', $data)
             && (int)$data['COMMENT_PURGE_LIMIT'] > 0
             && class_exists('CommentsRepository', false)

@@ -102,6 +102,9 @@ try {
         case 'sites':
             freesaas_cmd_sites($sub, $opts);
             break;
+        case 'ai-employees':
+            freesaas_cmd_ai_employees($sub, $opts);
+            break;
         default:
             Cli::usage("Unknown command: {$cmd}\n\n" . freesaas_cli_help());
     }
@@ -158,6 +161,11 @@ FreeSaaS CLI (HTTP: GET/POST /agent/* + header X-FreeSaaS-Agent-Token)
   backups replica-check|replica-pull [--format=json]
   sites hosts [--format=json]
   sites theme --theme=<id> (--host=<domain|id> | --all) [--format=json]
+  ai-employees export --employee=<id|uid> [--out=<file.json>]
+  ai-employees pack --employee=<id|uid> [--out=<file.json>]
+  ai-employees import --employee=<id|uid> --file=<bundle.json> --as=<login> [--format=json]
+  ai-employees preset-list [--format=json]
+  ai-employees preset-apply --employee=<id|uid> --preset=<id> --as=<login> [--format=json]
 TXT;
 }
 
@@ -193,6 +201,91 @@ function freesaas_cmd_sites(string $sub, array $opts): void
         'host' => $host,
         'all' => $all,
     ]));
+}
+
+/**
+ * Digital employees (ai_employees): portable export/import, connection pack, starter presets.
+ * Writes run as the staff user given by --as=<login> (CLI is an operator path, like other CLI ops).
+ *
+ * @param array<string, string|bool> $opts
+ */
+function freesaas_cmd_ai_employees(string $sub, array $opts): void
+{
+    $usage = "Usage:\n  ai-employees export|pack --employee=<id|uid> [--out=<file.json>]\n"
+        . "  ai-employees import --employee=<id|uid> --file=<bundle.json> --as=<login> [--format=json]\n"
+        . "  ai-employees preset-list [--format=json]\n"
+        . '  ai-employees preset-apply --employee=<id|uid> --preset=<id> --as=<login> [--format=json]';
+    if (!in_array($sub, ['export', 'pack', 'import', 'preset-list', 'preset-apply'], true)) {
+        Cli::usage($usage);
+    }
+    if (!ModuleManager::isEnabled('ai_employees')) {
+        Cli::fail('module ai_employees is disabled; enable it first (alpha: --accept-risk)', Cli::EXIT_FAIL);
+    }
+    if ($sub === 'preset-list') {
+        Cli::emit(['presets' => AiEmpPresets::list()]);
+    }
+
+    $ref = isset($opts['employee']) && is_string($opts['employee']) ? trim($opts['employee']) : '';
+    if ($ref === '') {
+        Cli::usage($usage);
+    }
+    $emp = ctype_digit($ref)
+        ? AiEmpEmployees::find((int)$ref)
+        : (static function (string $uid): ?array {
+            $st = Database::pdo()->prepare('SELECT ID FROM base_ai_employees WHERE UID = ? LIMIT 1');
+            $st->execute([$uid]);
+            $id = $st->fetchColumn();
+            return $id === false ? null : AiEmpEmployees::find((int)$id);
+        })($ref);
+    if ($emp === null) {
+        Cli::fail('ai employee not found: ' . $ref, Cli::EXIT_FAIL);
+    }
+    $employeeId = (int)$emp['ID'];
+
+    $actorLogin = isset($opts['as']) && is_string($opts['as']) ? trim($opts['as']) : '';
+    $actorId = 0;
+    if ($actorLogin !== '') {
+        $user = UsersRepository::findByLogin($actorLogin);
+        if ($user === null) {
+            Cli::fail('user not found: ' . $actorLogin, Cli::EXIT_FAIL);
+        }
+        $actorId = (int)$user['ID'];
+    }
+
+    $outFile = isset($opts['out']) && is_string($opts['out']) ? trim($opts['out']) : '';
+    if ($sub === 'export' || $sub === 'pack') {
+        $payload = $sub === 'export'
+            ? AiEmpPortability::bundle($emp)
+            : AiEmpConnectionPack::build($emp);
+        $json = AiEmpSupport::json($payload) . "\n";
+        if ($outFile !== '') {
+            if (file_put_contents($outFile, $json) === false) {
+                Cli::fail('cannot write: ' . $outFile, Cli::EXIT_FAIL);
+            }
+            Cli::emit(['ok' => true, 'file' => $outFile, 'bytes' => strlen($json)]);
+        }
+        echo $json;
+        exit(Cli::EXIT_OK);
+    }
+
+    if ($actorId === 0) {
+        Cli::usage($usage . "\n(--as=<login> is required)");
+    }
+    if ($sub === 'import') {
+        $file = isset($opts['file']) && is_string($opts['file']) ? trim($opts['file']) : '';
+        if ($file === '' || !is_file($file) || filesize($file) > 5 * 1024 * 1024) {
+            Cli::fail('bundle file missing or larger than 5 MB: ' . $file, Cli::EXIT_FAIL);
+        }
+        $bundle = json_decode((string)file_get_contents($file), true);
+        if (!is_array($bundle)) {
+            Cli::fail('bundle is not valid JSON', Cli::EXIT_FAIL);
+        }
+        $counts = AiEmpPortability::importInto($employeeId, $bundle, $actorId);
+        Cli::emit(['ok' => true, 'employee' => (string)$emp['UID'], 'imported' => $counts]);
+    }
+    // preset-apply
+    $preset = isset($opts['preset']) && is_string($opts['preset']) ? trim($opts['preset']) : '';
+    Cli::emit(['ok' => true, 'employee' => (string)$emp['UID']] + AiEmpPresets::apply($employeeId, $preset, $actorId));
 }
 
 /**

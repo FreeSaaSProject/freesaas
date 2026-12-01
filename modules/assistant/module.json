@@ -2,7 +2,7 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.0.20",
+    "version": "1.0.21",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",

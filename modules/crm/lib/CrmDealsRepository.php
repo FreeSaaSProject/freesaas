@@ -60,6 +60,21 @@ final class CrmDealsRepository
             $where[] = 'd.responsible_user_id = ?';
             $params[] = $respId;
         }
+        // Branch scope (ID_BRANCH, 0 = shared). No-op until the branches module is enabled.
+        if (class_exists('BranchContext', false) && class_exists('BranchesSchema', false)
+            && BranchesSchema::hasBranchColumn('base_crm_deals')) {
+            $bf = BranchContext::sqlFilter(
+                'd.ID_BRANCH',
+                isset($opts['branch_id']) ? (int)$opts['branch_id'] : null,
+                true
+            );
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
+        }
         $clientId = (int)($opts['client_id'] ?? 0);
         if ($clientId > 0 && Database::tableExists('base_crm_deal_contacts')) {
             $join .= ' INNER JOIN base_crm_deal_contacts dct ON dct.deal_id = d.id AND dct.client_id = ?';

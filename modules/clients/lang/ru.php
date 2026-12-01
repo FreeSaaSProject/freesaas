@@ -134,6 +134,7 @@ return [
     'clients.tag.empty' => 'Ярлыков нет',
     'clients.statuses.group' => 'Клиенты',
     'clients.statuses.field.CLIENT_BASE' => 'Доступ к базе клиентов',
+    'clients.statuses.field.CLIENTS_CRM_ACCESS' => 'Доступ к контактам CRM (телефон, почта)',
     'clients.bot.profile' => 'Мой профиль',
     'clients.bot.profile_text' => 'Клиент #{id}
 {name}

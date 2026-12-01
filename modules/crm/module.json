@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.5.2",
+    "version": "0.5.3",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -1134,6 +1134,51 @@
                         }
                     }
                 }
+            },
+            {
+                "id": "crm.communications.list",
+                "method": "GET",
+                "path": "/crm/communications",
+                "permission": "crm.view",
+                "side_effect": "read",
+                "description": "Communication log; filters: deal_id, company_id, client_id, limit, offset"
+            },
+            {
+                "id": "crm.communications.check_contact",
+                "method": "GET",
+                "path": "/crm/communications/check",
+                "permission": "crm.view",
+                "side_effect": "read",
+                "description": "Check before an outbound touch: opt_out (stop-list), outbound touches in 7 days vs limit, can_contact + reason. Call with client_id."
+            },
+            {
+                "id": "crm.communications.log",
+                "method": "POST",
+                "path": "/crm/communications/log",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Log a communication (channel mail|tel|max|telegram|whatsapp|meeting|web|other, direction in|out, subject, summary, body, agreements, objections, refusal_reason, next_action_at, deal_id, company_id, client_id, external_id). Refused with error_code opt_out or contact_limit. dedupe_key makes retries idempotent.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["channel", "direction"],
+                    "properties": {
+                        "channel": {"type": "string", "enum": ["mail", "tel", "max", "telegram", "whatsapp", "meeting", "web", "other"]},
+                        "direction": {"type": "string", "enum": ["in", "out"]},
+                        "client_id": {"type": "integer"},
+                        "company_id": {"type": "integer"},
+                        "deal_id": {"type": "integer"},
+                        "subject": {"type": "string"},
+                        "summary": {"type": "string"},
+                        "body": {"type": "string"},
+                        "agreements": {"type": "string"},
+                        "objections": {"type": "string"},
+                        "refusal_reason": {"type": "string"},
+                        "next_action_at": {"type": "integer"},
+                        "opt_out": {"type": "string", "enum": ["0", "1"]},
+                        "external_id": {"type": "string"},
+                        "dedupe_key": {"type": "string"}
+                    }
+                }
             }
         ]
     },
@@ -1210,7 +1255,8 @@
         "base_crm_custom_values",
         "base_crm_notes",
         "base_crm_stage_history",
-        "base_crm_links"
+        "base_crm_links",
+        "base_crm_communications"
     ],
     "migrators": [],
     "hooks": {
@@ -1220,7 +1266,8 @@
             "core.news_item.agent",
             "poll_invites.completed",
             "poll_invites.refilled",
-            "poll_invites.public.context"
+            "poll_invites.public.context",
+            "crm.deal.timeline"
         ],
         "publish": [
             "crm.company.created",

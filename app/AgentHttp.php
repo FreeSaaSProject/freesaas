@@ -95,6 +95,9 @@ final class AgentHttp
      */
     public static function capture(callable $fn): array
     {
+        // Re-entrant: an op may dispatch another op in-process (employee tools, relations).
+        // The outer capture state is saved and restored, so nested emits never clobber it.
+        $prev = [self::$capturing, self::$capturedPayload, self::$capturedHttp];
         self::$capturing = true;
         self::$capturedPayload = null;
         self::$capturedHttp = 200;
@@ -110,9 +113,7 @@ final class AgentHttp
         $raw = (string)ob_get_clean();
         $payload = self::$capturedPayload;
         $http = self::$capturedHttp;
-        self::$capturing = false;
-        self::$capturedPayload = null;
-        self::$capturedHttp = 200;
+        [self::$capturing, self::$capturedPayload, self::$capturedHttp] = $prev;
 
         if ($payload !== null) {
             return [

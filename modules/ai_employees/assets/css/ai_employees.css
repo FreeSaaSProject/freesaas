@@ -1,0 +1,15 @@
+/* ai_employees: card layout */
+.ai-emp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.ai-emp-tabs a { padding: 4px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.05); text-decoration: none; }
+.ai-emp-section { margin: 24px 0; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.08); scroll-margin-top: 16px; }
+.ai-emp-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.ai-emp-dl dt { color: #666; }
+.ai-emp-list { list-style: none; padding: 0; margin: 8px 0; }
+.ai-emp-list > li { padding: 6px 0; border-bottom: 1px dashed rgba(0, 0, 0, 0.08); }
+.ai-emp-danger { margin-top: 16px; padding: 12px; border: 1px solid #e0a0a0; border-radius: 8px; }
+.ai-emp-token { display: block; margin: 8px 0; word-break: break-all; font-size: 0.95em; }
+.ai-emp-row-actions { white-space: nowrap; }
+.ai-emp-revisions { margin: 8px 0; }
+.ai-emp-rules ul { margin: 6px 0 6px 18px; }
+.ai-emp-inbox { margin: 16px 0; }
+.ai-emp-inbox .inline-form input[type="text"] { min-width: 180px; }

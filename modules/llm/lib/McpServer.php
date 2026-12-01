@@ -367,6 +367,14 @@ final class McpServer
             . ' Prefer tools over guesses. Write tools need ops.write scope;'
             . ' ChatGPT will ask the user to confirm write actions.';
         $text = $base . $extra;
+        // Modules may append token-specific guidance (ai_employees: "call context.get first").
+        $hook = EventBus::emit('llm.mcp.instructions', [
+            'text' => $text,
+            'ctx' => BearerAuth::resolve(),
+        ]);
+        if (is_array($hook) && isset($hook['text']) && is_string($hook['text'])) {
+            $text = $hook['text'];
+        }
         if (function_exists('mb_strlen') && function_exists('mb_substr')) {
             if (mb_strlen($text, 'UTF-8') > 512) {
                 $text = mb_substr($text, 0, 509, 'UTF-8') . '…';

@@ -22,6 +22,7 @@ StatusesRepository::registerFieldGroup([
     'when' => 'clients',
     'fields' => [
         ['key' => 'CLIENT_BASE', 'label' => 'clients.statuses.field.CLIENT_BASE', 'type' => 'checkbox'],
+        ['key' => 'CLIENTS_CRM_ACCESS', 'label' => 'clients.statuses.field.CLIENTS_CRM_ACCESS', 'type' => 'checkbox'],
     ],
 ]);
 $pages = [
