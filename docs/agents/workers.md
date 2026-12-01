@@ -14,7 +14,7 @@ Related product docs: [video.md](video.md), [video-label.md](video-label.md), [a
 | `asr_dia` | Dia-first ASR-DIA (speech-swift Nemotron3 → ASR → CAM++ ID) when shift profiles ready; enrollment via record UI — [asr_dia.md](asr_dia.md) | Mac |
 | `audioloader` | Badge USB → MP3 → FTP inbox → ingest GET | Windows |
 | `freesaas` | Local FreeSaaS supervise + standby-sync + doctor/update (opt-in) | Mac / Windows PC |
-| `agent_host` | Read-only status of an external Hermes Agent install (§ 12b, opt-in) | Mac |
+| `agent_host` | Status of an external Hermes Agent + push receiver: FreeSaaS sends it tasks via the gateway (§ 12b, opt-in) | Mac |
 | `llm` | stub — leave disabled | — |
 
 **Roadmap (not MVP):** Mac `/Volumes` adapter for `audioloader`; `whisper` / `video` on Windows (CUDA/CPU notes + win autostart already shared).
@@ -405,18 +405,52 @@ Insurance without the plugin: PHP cron `backups.standby_sync` every 15 min on st
 
 ## 12b. Plugin `agent_host` (Hermes status)
 
-**Opt-in, read-only.** Shows an external [Hermes Agent](https://github.com/NousResearch/hermes-agent) install (for example a FreeSaaS digital employee, see [ai-employees.md](ai-employees.md)) in the dashboard. On a timer it runs `hermes status` and `hermes mcp test <server>` with `HERMES_HOME` set, and writes the result to `logs/status.json`. It does not start, stop or steer the agent and makes no LLM calls. Each probe makes one MCP connect to FreeSaaS.
+**Opt-in.** Two jobs for an external [Hermes Agent](https://github.com/NousResearch/hermes-agent) install (for example a FreeSaaS digital employee, see [ai-employees.md](ai-employees.md)):
+
+1. **Status.** On a timer it runs `hermes status` (and, unless push is enabled, `hermes mcp test <server>`, one MCP connect to FreeSaaS) with `HERMES_HOME` set and writes `logs/status.json`. With `push.enabled` the timer stays local; the MCP check runs only on the dashboard **Probe now** button.
+2. **Push receiver** (`push.enabled`, service `agent`, local API `127.0.0.1:18480` behind the gateway `/v1/agent/*`, § 14). FreeSaaS sends a task when something needs the employee (manager chat, event, manager answer); the plugin hands it to Hermes. **Passive: it never polls FreeSaaS**, holds no FreeSaaS token and makes no LLM calls. The employee reports back by itself with the MCP tool `ai_employees__tasks__complete` (lease id is in the prompt).
+
+| Endpoint (`/v1/agent/…`) | |
+|--------------------------|--|
+| `GET /status` | enabled, transport, free slots, employees served, counts, last task |
+| `POST /tasks` | `{v:1, employee:{id,uid,name}, task:{id,title,source,priority,lease_id,lease_expires_at}, prompt}` → `{ok, accepted, reason?}` (`duplicate`, `busy`, `employee_unknown`, `disabled`, `route_missing`, `secret_missing`, `route_unknown`, `hermes_unreachable`, `hermes_missing`…). Domain refusals are HTTP 200 with `accepted:false`; FreeSaaS then returns the task to its queue |
+| `POST /tasks/cancel` | `{employee_uid, task_id}` — stops a `cli` run (a webhook turn cannot be recalled) |
+
+Transports (`push.transport`):
+
+- `webhook` (default): POST to Hermes' **local webhook platform**, so the turn runs inside the Hermes gateway and its session/context accumulates there. Hermes answers 202 at once. Signature: `X-Webhook-Timestamp` + `X-Webhook-Signature-V2` = hex HMAC-SHA256 of `"<timestamp>.<body>"` with the route secret. The URL must be `http://127.0.0.1:<port>`. Hermes side (`~/.hermes/config.yaml`; `WEBHOOK_ENABLED=true`, `WEBHOOK_PORT=8644` in `.env`; key names follow the Hermes docs — check them against your Hermes version):
+
+```yaml
+platforms:
+  webhook:
+    enabled: true
+    extra:
+      routes:
+        freesaas-task:
+          secret: "<same value as FREESAAS_HERMES_WEBHOOK_SECRET>"
+          signature: generic
+          prompt: "{prompt}"
+          deliver: log
+```
+
+- `cli`: spawns `hermes --oneshot <prompt>` (`push.cli_args`, verify flags with `hermes --help`) with the employee's `hermes_home`; the process is only watched (`cli_timeout_sec`).
+
+If Hermes dies mid-task nobody reports; the FreeSaaS lease (60 min, `tasks.renew` extends it) expires and the sweep requeues it, then the task is pushed again (at most 5 deliveries without a result).
 
 ```bash
 # host.local.json → enabled_plugins includes "agent_host"
 cp workers/plugins/agent_host/configs/example.json workers/plugins/agent_host/configs/local.json
 # hermes_bin, hermes_home (HERMES_HOME with the employee .env, 0600), mcp_server, probe_every_sec (>= 60)
-./workers/bin/freesaas-workers start agent_host
+# push: enabled=true, transport, employees{ "<uid>" | "*": {route, secret_env|secret_file, hermes_home} }
+export FREESAAS_HERMES_WEBHOOK_SECRET=…   # env of the plugin process (or secret_file); not in the repo
+./workers/bin/freesaas-workers restart agent_host   # new plugin.json (service agent) → gateway picks it up
+# FreeSaaS /edge-hosts → host → tick service «agent» (digital employees) + enable host; Test
+
 ./workers/bin/freesaas-workers status agent_host
 python3 workers/plugins/agent_host/worker.py --once   # one probe, JSON to stdout
 ```
 
-Dashboard widget: FreeSaaS link (connected / tools / latency), gateway state, model, Hermes version, last check age, last error. **Probe now** only queues a probe; the worker performs it. Tokens are never written to status or logs (masked by `redact()`). Tests: `python3 -m unittest workers/plugins/agent_host/tests/test_parse.py`.
+Dashboard widget: FreeSaaS link (connected / tools / latency), gateway state, model, Hermes version, last check age, last error. **Probe now** only queues a probe; the worker performs it. Tokens are never written to status or logs (masked by `redact()`). Tests: `python3 -m unittest discover -s workers/plugins/agent_host/tests` (parsing, signing, dedupe, transports with no real Hermes).
 
 ## 13. Follow-ups
 
@@ -428,13 +462,14 @@ Dashboard widget: FreeSaaS link (connected / tools / latency), gateway state, mo
 
 ## 14. Push gateway (FreeSaaS → host, all plugins)
 
-One inbound HTTPS endpoint per machine, inside the dashboard process (LaunchAgent `ru.freesaas.workers` / Windows task keeps it alive — `autostart on` is required). FreeSaaS registers the machine once under **`/edge-hosts`** (address, key, pin, secret, services `asr` / `video`). Plugins serve plain handlers on `127.0.0.1:<local_api_port>` (from `plugin.json`); the gateway does TLS, signature, scopes, bans and forwards.
+One inbound HTTPS endpoint per machine, inside the dashboard process (LaunchAgent `ru.freesaas.workers` / Windows task keeps it alive — `autostart on` is required). FreeSaaS registers the machine once under **`/edge-hosts`** (address, key, pin, secret, services `asr` / `video` / `agent`). Plugins serve plain handlers on `127.0.0.1:<local_api_port>` (from `plugin.json`); the gateway does TLS, signature, scopes, bans and forwards.
 
 ```
 FreeSaaS ──https://IP:18443/v1/<service>/…──▶ gateway (dashboard process)
                                               ├─ /v1/status        host + per-service status
                                               ├─ /v1/asr/*   ──▶ whisper 127.0.0.1:18471
                                               ├─ /v1/video/* ──▶ video   127.0.0.1:18474
+                                              ├─ /v1/agent/* ──▶ agent_host 127.0.0.1:18480 ──▶ Hermes (local)
                                               └─ /v1/host/*        reserved (remote control, later)
 ```
 

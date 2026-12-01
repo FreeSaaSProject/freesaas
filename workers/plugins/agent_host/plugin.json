@@ -1,7 +1,7 @@
 {
   "id": "agent_host",
   "title": "Hermes (external agent status)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "entrypoint": "worker.py",
   "requirements": "requirements.txt",
   "status_file": "logs/status.json",
@@ -9,6 +9,9 @@
   "models": [],
   "widgets": ["agent"],
   "actions": ["probe_now"],
+  "service": "agent",
+  "local_api_port": 18480,
+  "capabilities": ["tasks"],
   "log_sources": {},
-  "comment": "Thin supervisor for an external Hermes Agent install. Read-only: runs `hermes status` and `hermes mcp test` on a timer and shows the result in the dashboard. Does not run or steer the agent, does not call LLMs. Opt-in: add \"agent_host\" to host.local.json enabled_plugins."
+  "comment": "Bridge to an external Hermes Agent install. Probes `hermes status` / `hermes mcp test` on a timer (dashboard) and, when push.enabled, receives tasks from FreeSaaS through the host gateway (/v1/agent/tasks) and hands them to Hermes (local webhook platform or `hermes --oneshot`). Passive: never polls FreeSaaS, holds no FreeSaaS token, does not call LLMs itself. Opt-in: add \"agent_host\" to host.local.json enabled_plugins."
 }

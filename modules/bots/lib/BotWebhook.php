@@ -312,15 +312,34 @@ final class BotWebhook
             return;
         }
 
+        $contact = self::maxContactFromMessage($cfg, $msg, $fromUserId !== '' ? $fromUserId : $chatId);
         $contactPhone = (string)($msg['body']['contact']['vcf_phone'] ?? $msg['contact']['phone_number'] ?? '');
-        if ($contactPhone !== '') {
-            // Max contact cards are not proven to belong to the sender — require a link code.
+        if ($contact['verified'] !== null && $user === null && BotsConfig::maxContactLink()) {
+            // «Share my contact» button: Max signs the card (hash), so the number is the sender's own.
+            self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $contact): void {
+                self::tryLinkPhone($cfg, 'max', $chatId, (string)$contact['verified']);
+                $linked = self::resolveUser($cfg['audience'], 'max', $chatId);
+                if ($linked !== null) {
+                    self::sendCabinetOrAuth($cfg, 'max', $chatId, $linked);
+                }
+            });
+            return;
+        }
+        if ($contact['present'] && $user !== null) {
+            self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $user): void {
+                self::sendCabinetOrAuth($cfg, 'max', $chatId, $user);
+            });
+            return;
+        }
+        if ($contact['present'] || $contactPhone !== '') {
+            // Unsigned contact cards (forwarded / picked from the address book) are not proven to belong
+            // to the sender — require a link code.
             self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId): void {
                 BotClient::sendUiMessage(
                     'max',
                     $cfg['token'],
                     $chatId,
-                    t('bots.auth.use_link_code'),
+                    t(BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned' : 'bots.auth.use_link_code'),
                     null,
                     '',
                     null,
@@ -348,7 +367,7 @@ final class BotWebhook
                         'max',
                         $cfg['token'],
                         $chatId,
-                        t('bots.auth.use_link_code'),
+                        t(BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned' : 'bots.auth.use_link_code'),
                         null,
                         '',
                         null,
@@ -366,6 +385,48 @@ final class BotWebhook
             'is_group' => false,
             'raw' => $msg,
         ]);
+    }
+
+    /**
+     * Contact attachment of a Max message. Only a card sent through the `request_contact` button carries
+     * `hash` = HMAC-SHA256(bot token, vcf_info) — proof that the number is the sender's own in Max.
+     *
+     * @param array{token:string} $cfg
+     * @param array<string,mixed> $msg
+     * @return array{present:bool,verified:?string} verified = phone from the card, null unless signed and sent by that user
+     */
+    public static function maxContactFromMessage(array $cfg, array $msg, string $senderId): array
+    {
+        $out = ['present' => false, 'verified' => null];
+        $attachments = $msg['body']['attachments'] ?? $msg['attachments'] ?? [];
+        if (!is_array($attachments)) {
+            return $out;
+        }
+        foreach ($attachments as $att) {
+            if (!is_array($att) || (string)($att['type'] ?? '') !== 'contact' || !is_array($att['payload'] ?? null)) {
+                continue;
+            }
+            $out['present'] = true;
+            $p = $att['payload'];
+            $vcf = (string)($p['vcf_info'] ?? '');
+            $hash = strtolower(trim((string)($p['hash'] ?? '')));
+            $token = (string)($cfg['token'] ?? '');
+            if ($vcf === '' || $hash === '' || $token === '') {
+                return $out;
+            }
+            if (!hash_equals(hash_hmac('sha256', $vcf, $token), $hash)) {
+                return $out;
+            }
+            $cardUser = (string)($p['max_info']['user_id'] ?? '');
+            if ($senderId === '' || ($cardUser !== '' && $cardUser !== $senderId)) {
+                return $out;
+            }
+            if (preg_match('/^TEL[^:\r\n]*:([^\r\n]+)/mi', $vcf, $m) === 1 && trim($m[1]) !== '') {
+                $out['verified'] = trim($m[1]);
+            }
+            return $out;
+        }
+        return $out;
     }
 
     /**
@@ -637,6 +698,12 @@ final class BotWebhook
                 ['text' => t('bots.auth.send_phone_hint'), 'callback_data' => 'auth_hint'],
             ]],
         ];
+        if ($platform === 'max' && BotsConfig::maxContactLink()) {
+            $text = t('bots.auth.prompt_max');
+            array_unshift($markup['inline_keyboard'], [
+                ['text' => t('bots.auth.share_contact'), 'request_contact' => true],
+            ]);
+        }
         if ($platform === 'telegram') {
             $markup = [
                 'keyboard' => [[

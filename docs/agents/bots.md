@@ -57,7 +57,7 @@ Also: `POST /agent/bots/link-code`, `POST /agent/bots/unlink` (HTTP twins of CLI
 
 ### Linking a chat (anti account-takeover)
 
-Phone text alone is **not** accepted. Telegram: share **your own** contact (`contact.user_id` must equal `from.id`). Max / alternative: one-time code:
+Phone text alone is **not** accepted. Telegram: share **your own** contact (`contact.user_id` must equal `from.id`). Max (bots ≥ 1.1.0): the auth prompt carries a **«Share my phone number»** button (`request_contact`); Max signs that card with `hash = HMAC-SHA256(bot token, vcf_info)`, and the chat is linked only when the hash verifies **and** `max_info.user_id` is the sender (unsigned cards — forwarded / picked from the address book — are refused with a hint to use the button or a code). Switch: `/bots/settings` → «Links & options» → `max_contact_link` (default on; off = codes only). Alternative for both platforms: one-time code:
 
 ```bash
 php bin/freesaas.php bot link-code admin --format=json          # staff login

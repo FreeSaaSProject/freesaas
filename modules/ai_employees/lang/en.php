@@ -32,6 +32,8 @@ return [
     'ai_employees.preset.label' => 'Starter preset',
     'ai_employees.preset.apply' => 'Apply preset',
     'ai_employees.preset.hint' => 'Fills only empty sections. A preset does not grant role permissions or flags.',
+    'ai_employees.edge.service' => 'Digital employees: run tasks on the agent (Hermes) host',
+    'ai_employees.cron.wake' => 'Digital employees: re-send undelivered tasks to the agent (only when any are due)',
     'ai_employees.cron.sweep' => 'Digital employees: return expired tasks to the queue',
 
     'ai_employees.list.lead' => 'Digital employees are state cards. Execution is done by an external runtime with a runtime token.',

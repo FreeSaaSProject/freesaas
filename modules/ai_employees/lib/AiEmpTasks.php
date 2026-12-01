@@ -36,11 +36,9 @@ final class AiEmpTasks
         ], $actorUserId);
         $now = AiEmpSupport::now();
         $pdo = Database::pdo();
-        $pdo->prepare(
-            'INSERT INTO base_ai_emp_task_leases
-             (EMPLOYEE_ID, NEWS_ID, PARENT_NEWS_ID, GOAL_ID, EXEC_STATUS, PRIORITY, DEFER_UNTIL, CREATED_AT, UPDATED_AT)
-             VALUES (?,?,?,?,?,?,0,?,?)'
-        )->execute([
+        $cols = 'EMPLOYEE_ID, NEWS_ID, PARENT_NEWS_ID, GOAL_ID, EXEC_STATUS, PRIORITY, DEFER_UNTIL, CREATED_AT, UPDATED_AT';
+        $marks = '?,?,?,?,?,?,0,?,?';
+        $params = [
             (int)$emp['ID'],
             $newsId,
             AiEmpSupport::int($data['parent_news_id'] ?? 0, 0, PHP_INT_MAX, 0),
@@ -49,10 +47,146 @@ final class AiEmpTasks
             AiEmpSupport::int($data['priority'] ?? 50, 1, 100, 50),
             $now,
             $now,
-        ]);
+        ];
+        $source = preg_replace('/[^a-z_]/', '', strtolower(AiEmpSupport::str($data['source'] ?? '', 16))) ?? '';
+        if ($source !== '' && self::hasChatCols()) {
+            $cols .= ', SOURCE, REPLY_USER_ID';
+            $marks .= ',?,?';
+            $params[] = $source;
+            $params[] = AiEmpSupport::int($data['reply_user_id'] ?? 0, 0, PHP_INT_MAX, 0);
+        }
+        $pdo->prepare("INSERT INTO base_ai_emp_task_leases ($cols) VALUES ($marks)")->execute($params);
         $taskId = (int)$pdo->lastInsertId();
         AiEmpJournal::add((int)$emp['ID'], 'state_note', 'Task assigned', $name, '', $newsId, $actorUserId);
+        // Push the work to the runtime right away (no-op without an enabled `agent` edge host).
+        AiEmpWake::kick((int)$emp['ID']);
         return ['task_id' => $taskId, 'news_id' => $newsId];
+    }
+
+    private static function hasChatCols(): bool
+    {
+        static $has = null;
+        if ($has === null) {
+            $has = Database::columnExists('base_ai_emp_task_leases', 'SOURCE');
+        }
+        return $has;
+    }
+
+    public const SOURCE_MANAGER_CHAT = 'manager_chat';
+    /** Open manager messages an employee may hold at once (flood guard). */
+    public const CHAT_OPEN_MAX = 10;
+    public const CHAT_TEXT_MAX = 2000;
+
+    /**
+     * A manager writes to the employee from a messenger. It is a high-priority task the runtime picks
+     * up with tasks.claim; the text it passes to tasks.complete (result_md) goes back to this manager's
+     * chat (event ai_employees.chat.reply). The brief spells out who is asking and how to answer.
+     *
+     * @param array<string,mixed> $emp
+     * @return array{task_id:int,news_id:int}
+     */
+    public static function createChat(array $emp, int $managerUserId, string $text): array
+    {
+        $text = trim(AiEmpSupport::str($text, self::CHAT_TEXT_MAX));
+        if ($text === '') {
+            throw new AiEmpException('message_required', 400);
+        }
+        if ($managerUserId < 1) {
+            throw new AiEmpException('manager_required', 400);
+        }
+        AiEmpSecretGuard::assertClean([$text]);
+        $employeeId = (int)$emp['ID'];
+        if (!Database::tableExists('base_ai_emp_task_leases') || !Database::columnExists('base_ai_emp_task_leases', 'SOURCE')) {
+            throw new AiEmpException('migration_pending', 503);
+        }
+        $st = Database::pdo()->prepare(
+            "SELECT COUNT(*) FROM base_ai_emp_task_leases
+             WHERE EMPLOYEE_ID = ? AND SOURCE = ? AND EXEC_STATUS IN ('pending','running','deferred','waiting_event','waiting_approval')"
+        );
+        $st->execute([$employeeId, self::SOURCE_MANAGER_CHAT]);
+        if ((int)$st->fetchColumn() >= self::CHAT_OPEN_MAX) {
+            throw new AiEmpException('chat_queue_full', 429);
+        }
+        $st = Database::pdo()->prepare('SELECT name FROM base_users WHERE id = ? LIMIT 1');
+        $st->execute([$managerUserId]);
+        $name = trim((string)$st->fetchColumn());
+        $excerpt = mb_substr(preg_replace('/\s+/u', ' ', $text) ?? $text, 0, 70, 'UTF-8');
+        $body = "Message from your manager" . ($name !== '' ? ' ' . $name : '') . " (messenger chat).\n"
+            . "Answer him directly and briefly, in the language he wrote in. The text you pass as result_md to tasks.complete\n"
+            . "is delivered to his chat verbatim. Use your tools (CRM deals, clients, calendar…) to look facts up instead of guessing.\n"
+            . "If you need his decision or missing data, call tasks.ask.\n\n---\n" . $text;
+        $res = self::create($emp, [
+            'title' => 'Manager message: ' . $excerpt,
+            'body_md' => $body,
+            'priority' => 90,
+            'source' => self::SOURCE_MANAGER_CHAT,
+            'reply_user_id' => $managerUserId,
+        ], $managerUserId);
+        return $res;
+    }
+
+    public const SOURCE_EVENT = 'event';
+
+    /**
+     * An event worth the employee's attention (a mail reply, a failed lead, a decided approval…): becomes a
+     * task with source=event. The body is untrusted outside content — the runtime brief says so.
+     *
+     * @param array<string,mixed> $emp
+     * @return array{task_id:int,news_id:int}
+     */
+    public static function createEvent(array $emp, string $title, string $bodyMd, int $priority = 60): array
+    {
+        if (!self::hasChatCols()) {
+            throw new AiEmpException('migration_pending', 503);
+        }
+        return self::create($emp, [
+            'title' => AiEmpSupport::str($title, 200),
+            'body_md' => $bodyMd,
+            'priority' => $priority,
+            'source' => self::SOURCE_EVENT,
+        ], (int)$emp['USER_ID']);
+    }
+
+    /**
+     * Lease one specific due task for a push dispatch (the claim logic of claim(), by id). Tasks with an
+     * external operation in flight are never leased here — recovery of those is the sweep's job.
+     *
+     * @param array<string,mixed> $emp
+     * @return array<string,mixed>|null the leased task row (LEASE_ID, LEASE_EXPIRES_AT set) or null
+     */
+    public static function leaseTask(array $emp, int $taskId, string $runtimeLabel, int $ttl): ?array
+    {
+        $employeeId = (int)$emp['ID'];
+        $now = AiEmpSupport::now();
+        $leaseId = bin2hex(random_bytes(12));
+        $st = Database::pdo()->prepare(
+            "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'running', LEASE_ID = ?, LEASE_RUNTIME = ?,
+                    LEASE_EXPIRES_AT = ?, ATTEMPTS = ATTEMPTS + 1, UPDATED_AT = ?
+             WHERE ID = ? AND EMPLOYEE_ID = ? AND EXEC_STATUS IN ('pending','deferred') AND DEFER_UNTIL <= ?
+               AND EXTERNAL_OP_IN_FLIGHT = 0 AND UNCERTAIN_EXTERNAL_OP = 0"
+        );
+        $st->execute([$leaseId, AiEmpSupport::str($runtimeLabel, 191), $now + $ttl, $now, $taskId, $employeeId, $now]);
+        return $st->rowCount() === 1 ? self::find($employeeId, $taskId) : null;
+    }
+
+    /** A dispatch that never reached the runtime: back to the queue, the lease is void and the attempt is not counted. */
+    public static function unlease(int $employeeId, int $taskId, string $leaseId): void
+    {
+        Database::pdo()->prepare(
+            "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'pending', LEASE_ID = '', LEASE_EXPIRES_AT = 0,
+                    ATTEMPTS = GREATEST(ATTEMPTS - 1, 0), UPDATED_AT = ?
+             WHERE ID = ? AND EMPLOYEE_ID = ? AND LEASE_ID = ? AND EXEC_STATUS = 'running'"
+        )->execute([AiEmpSupport::now(), $taskId, $employeeId, $leaseId]);
+    }
+
+    /** SELECT fragment for the chat columns; tolerates an instance where migration 004 has not run yet. */
+    private static function chatCols(): string
+    {
+        static $has = null;
+        if ($has === null) {
+            $has = Database::columnExists('base_ai_emp_task_leases', 'SOURCE');
+        }
+        return $has ? 't.SOURCE, t.REPLY_USER_ID' : "'' AS SOURCE, 0 AS REPLY_USER_ID";
     }
 
     /** @return list<array<string,mixed>> */
@@ -64,7 +198,7 @@ final class AiEmpTasks
         $in = implode(',', array_fill(0, count(self::OPEN_STATUSES), '?'));
         $st = Database::pdo()->prepare(
             "SELECT t.ID, t.NEWS_ID, t.EXEC_STATUS, t.PRIORITY, t.DEFER_UNTIL, t.WAIT_EVENT_NOTE, t.UNCERTAIN_EXTERNAL_OP,
-                    t.LEASE_RUNTIME, t.LEASE_EXPIRES_AT, n.NAME AS title, n.DT_DEADLINE AS due_at
+                    " . self::chatCols() . ", t.LEASE_RUNTIME, t.LEASE_EXPIRES_AT, n.NAME AS title, n.DT_DEADLINE AS due_at
              FROM base_ai_emp_task_leases t LEFT JOIN base_news n ON n.ID = t.NEWS_ID
              WHERE t.EMPLOYEE_ID = ? AND t.EXEC_STATUS IN ($in)
              ORDER BY t.PRIORITY DESC, t.ID ASC LIMIT " . AiEmpSupport::int($limit, 1, 100, 20)
@@ -199,7 +333,21 @@ final class AiEmpTasks
                     EXTERNAL_OP_IN_FLIGHT = 0, UPDATED_AT = ? WHERE ID = ?"
         )->execute([AiEmpSupport::str($resultMd, 0), AiEmpSupport::now(), $taskId]);
         $row = self::find($employeeId, $taskId);
+        if ((string)($row['SOURCE'] ?? '') === self::SOURCE_MANAGER_CHAT) {
+            // A chat answer is delivered to the asking manager (not a work report): state note + reply event.
+            AiEmpJournal::add($employeeId, 'state_note', 'Replied to manager', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
+            EventBus::emit('ai_employees.chat.reply', [
+                'employee_id' => $employeeId,
+                'task_id' => $taskId,
+                'manager_user_id' => (int)($row['REPLY_USER_ID'] ?? 0),
+                'title' => (string)($row['title'] ?? ''),
+                'text' => AiEmpSupport::str($resultMd, 0),
+            ]);
+            AiEmpWake::kick($employeeId);
+            return;
+        }
         AiEmpJournal::add($employeeId, 'report', 'Task done', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
+        AiEmpWake::kick($employeeId);
     }
 
     /** Give the task back to the queue (no progress is lost; PROGRESS_MD stays). */
@@ -215,6 +363,9 @@ final class AiEmpTasks
              WHERE ID = ?"
         )->execute([$deferUntil > 0 ? 'deferred' : 'pending', max(0, $deferUntil), AiEmpSupport::now(), $taskId]);
         AiEmpJournal::add($employeeId, 'state_note', 'Task released', AiEmpSupport::str($reason, 255), '', 0, 0);
+        if ($deferUntil <= 0) {
+            AiEmpWake::kick($employeeId);
+        }
     }
 
     /** The runtime needs a human answer: the task waits for an event, the manager is notified. */
@@ -229,6 +380,7 @@ final class AiEmpTasks
                     LEASE_EXPIRES_AT = 0, UPDATED_AT = ? WHERE ID = ?"
         )->execute([$question, AiEmpSupport::now(), $taskId]);
         $askRow = self::find($employeeId, $taskId);
+        AiEmpWake::kick($employeeId); // the slot is free: next queued task may go out
         AiEmpJournal::add($employeeId, 'help_request', 'Question to manager', $question, '', (int)($askRow['NEWS_ID'] ?? 0), 0);
         EventBus::emit('ai_employees.help_requested', [
             'employee_id' => $employeeId,
@@ -275,6 +427,8 @@ final class AiEmpTasks
             'task_id' => $taskId,
             'decided_by' => $actorUserId,
         ]);
+        // The manager answered: hand the task (with the answer in its progress) back to the runtime.
+        AiEmpWake::kick($employeeId);
     }
 
     /** Task by id regardless of employee (manager-side lookups). @return array<string,mixed>|null */

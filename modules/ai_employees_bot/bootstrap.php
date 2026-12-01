@@ -47,6 +47,7 @@ EventBus::on('ai_employees.approval.requested', [AiEmpBotPush::class, 'onApprova
 EventBus::on('ai_employees.help_requested', [AiEmpBotPush::class, 'onHelpRequested']);
 EventBus::on('ai_employees.report.added', [AiEmpBotPush::class, 'onReportAdded']);
 EventBus::on('ai_employees.status.changed', [AiEmpBotPush::class, 'onStatusChanged']);
+EventBus::on('ai_employees.chat.reply', [AiEmpBotPush::class, 'onChatReply']);
 
 // Daily digest; the time is read at boot, so a changed time applies from the next request.
 Cron::register('ai_employees_bot.digest', [

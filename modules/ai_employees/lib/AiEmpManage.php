@@ -11,7 +11,7 @@ final class AiEmpManage
         'card', 'persona', 'persona_disclose', 'instructions', 'rollback', 'status', 'emergency_stop',
         'token_issue', 'token_revoke', 'approval_decide', 'goal_save', 'memory_lock', 'memory_archive',
         'skill_import', 'skill_lock', 'kb_save', 'kb_bind', 'task_create', 'task_answer', 'task_resolve',
-        'preset_apply', 'task_cancel',
+        'preset_apply', 'task_cancel', 'chat_send',
     ];
 
     /**
@@ -128,6 +128,10 @@ final class AiEmpManage
                 AiEmpTasks::cancel($employeeId, AiEmpSupport::int($in['task_id'] ?? 0, 0, PHP_INT_MAX, 0),
                     AiEmpSupport::str($in['reason'] ?? '', 255), $actor);
                 return [];
+
+            case 'chat_send':
+                $sent = AiEmpTasks::createChat($emp, $actor, (string)($in['text'] ?? ''));
+                return ['task_id' => $sent['task_id']];
 
             case 'preset_apply':
                 AiEmpPresets::apply($employeeId, (string)($in['preset'] ?? ''), $actor);

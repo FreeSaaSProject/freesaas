@@ -58,6 +58,30 @@ $check(
         && preg_match("/\\\$type === 'bot_started'\\)\\s*\\{\\s*self::handleMaxBotStarted/", $maxSrc) === 1
 );
 
+// Max «Share my contact»: only a card signed with HMAC-SHA256(bot token, vcf_info) and sent by its own user links a chat.
+$vcf = "BEGIN:VCARD\r\nVERSION:3.0\r\nTEL;TYPE=cell:+79991234567\r\nFN:Test\r\nEND:VCARD\r\n";
+$mkMsg = static function (string $vcf, string $hash, string $uid): array {
+    return ['body' => ['attachments' => [[
+        'type' => 'contact',
+        'payload' => ['vcf_info' => $vcf, 'hash' => $hash, 'max_info' => ['user_id' => $uid]],
+    ]]]];
+};
+$goodHash = hash_hmac('sha256', $vcf, 'tok123');
+$cfgTok = ['token' => 'tok123'];
+$r = BotWebhook::maxContactFromMessage($cfgTok, $mkMsg($vcf, $goodHash, '42'), '42');
+$check('max_contact_signed_ok', $r['present'] === true && $r['verified'] === '+79991234567');
+$r = BotWebhook::maxContactFromMessage($cfgTok, $mkMsg($vcf, strtoupper($goodHash), '42'), '42');
+$check('max_contact_hash_case_insensitive', $r['verified'] === '+79991234567');
+$r = BotWebhook::maxContactFromMessage($cfgTok, $mkMsg($vcf, '', '42'), '42');
+$check('max_contact_unsigned_rejected', $r['present'] === true && $r['verified'] === null);
+$r = BotWebhook::maxContactFromMessage($cfgTok, $mkMsg($vcf, hash_hmac('sha256', $vcf, 'other'), '42'), '42');
+$check('max_contact_wrong_token_rejected', $r['present'] === true && $r['verified'] === null);
+$r = BotWebhook::maxContactFromMessage($cfgTok, $mkMsg($vcf, $goodHash, '99'), '42');
+$check('max_contact_foreign_user_rejected', $r['verified'] === null);
+$r = BotWebhook::maxContactFromMessage($cfgTok, $mkMsg(str_replace('+7999', '+7888', $vcf), $goodHash, '42'), '42');
+$check('max_contact_tampered_rejected', $r['verified'] === null);
+$check('max_contact_none', BotWebhook::maxContactFromMessage($cfgTok, ['body' => ['text' => 'hi']], '42') === ['present' => false, 'verified' => null]);
+
 // Secret / route checks above are DB-free. Dedup + link-code need MySQL.
 try {
     Database::pdo()->query('SELECT 1');

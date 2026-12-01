@@ -13,6 +13,7 @@ require_once __DIR__ . '/lib/AiEmpSkills.php';
 require_once __DIR__ . '/lib/AiEmpKb.php';
 require_once __DIR__ . '/lib/AiEmpGoals.php';
 require_once __DIR__ . '/lib/AiEmpTasks.php';
+require_once __DIR__ . '/lib/AiEmpWake.php';
 require_once __DIR__ . '/lib/AiEmpApprovals.php';
 require_once __DIR__ . '/lib/AiEmpContext.php';
 require_once __DIR__ . '/lib/AiEmpPortability.php';
@@ -45,6 +46,72 @@ Cron::register('ai_employees.sweep', [
         return ['ok' => true, 'processed' => $r['requeued'] + $r['uncertain'], 'requeued' => $r['requeued'], 'uncertain' => $r['uncertain']];
     },
 ]);
+
+// Push to the runtime (Hermes…) through the workers gateway: service `agent`, plugin `agent_host`.
+// Event-driven; the cron only retries what a down host could not take (see AiEmpWake).
+AiEmpWake::register();
+Cron::register('ai_employees.wake_dispatch', [
+    'module' => 'ai_employees',
+    'label' => 'ai_employees.cron.wake',
+    'every' => 5,
+    'handler' => static function (): array {
+        $r = AiEmpWake::dispatchAll();
+        return ['ok' => true, 'processed' => $r['sent'], 'employees' => $r['employees'], 'failed' => $r['failed'], 'message' => $r['message']];
+    },
+]);
+
+// Any module wakes an employee: EventBus::emit('ai_employees.wake', ['employee_id'|'employee_uid'|'user_id' => …,
+// 'title' => …, 'body_md' => …, 'priority' => 1..100]). The reply carries `task_id` or `error`.
+EventBus::on('ai_employees.wake', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    try {
+        $emp = null;
+        if ((int)($payload['employee_id'] ?? 0) > 0) {
+            $emp = AiEmpEmployees::find((int)$payload['employee_id']);
+        } elseif ((string)($payload['employee_uid'] ?? '') !== '') {
+            $emp = AiEmpEmployees::findByUid((string)$payload['employee_uid']);
+        } elseif ((int)($payload['user_id'] ?? 0) > 0) {
+            $emp = AiEmpEmployees::findByUserId((int)$payload['user_id']);
+        }
+        if ($emp === null) {
+            $payload['error'] = 'employee_not_found';
+            return $payload;
+        }
+        $res = AiEmpWake::event(
+            (int)$emp['ID'],
+            (string)($payload['title'] ?? ''),
+            (string)($payload['body_md'] ?? ''),
+            AiEmpSupport::int($payload['priority'] ?? 60, 1, 100, 60)
+        );
+        $payload['task_id'] = $res['task_id'];
+    } catch (Throwable $e) {
+        $payload['error'] = $e instanceof AiEmpException ? $e->getMessage() : 'wake_failed';
+    }
+    return $payload;
+});
+
+// A decided approval is an event the employee must continue from.
+EventBus::on('ai_employees.approval.decided', static function ($payload) {
+    if (!is_array($payload) || (int)($payload['employee_id'] ?? 0) < 1) {
+        return $payload;
+    }
+    try {
+        $note = trim((string)($payload['note'] ?? ''));
+        AiEmpWake::event(
+            (int)$payload['employee_id'],
+            'Approval decided: ' . (string)($payload['title'] ?? ''),
+            'Approval #' . (int)($payload['approval_id'] ?? 0) . ' («' . (string)($payload['title'] ?? '') . '») was '
+                . (string)($payload['status'] ?? '') . ' by your manager.' . ($note !== '' ? "\nNote: " . $note : '')
+                . "\nContinue the work that waited for this decision.",
+            70
+        );
+    } catch (Throwable $e) {
+        error_log('[ai_employees] approval wake: ' . $e->getMessage());
+    }
+    return $payload;
+});
 
 // Manager pages (session users with ai_employees.view / manage).
 $pages = [

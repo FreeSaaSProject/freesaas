@@ -24,6 +24,8 @@ require_once __DIR__ . '/lib/BotsAdvisor.php';
 
 BotsAgentOps::register();
 
+Assets::register('bots', ['css' => ['bots.css']]);
+
 ModuleManager::registerMenuGroup('bots.menu.group', 1100, '/bots/types/staff', '🤖');
 
 $pages = [

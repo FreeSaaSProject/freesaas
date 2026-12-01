@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.2.0",
+    "version": "0.4.0",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -117,7 +117,7 @@
                 "path": "/ai-employees/{id}",
                 "permission": "ai_employees.manage",
                 "side_effect": "write",
-                "description": "Manager action on one card; field action selects the operation (persona, instructions, rollback, status, emergency_stop, token_issue, token_revoke, approval_decide, goal_save, memory_lock, memory_archive, skill_import, skill_lock, kb_save, kb_bind, task_create, task_answer, task_resolve, task_cancel, preset_apply, card, persona_disclose)",
+                "description": "Manager action on one card; field action selects the operation (persona, instructions, rollback, status, emergency_stop, token_issue, token_revoke, approval_decide, goal_save, memory_lock, memory_archive, skill_import, skill_lock, kb_save, kb_bind, task_create, task_answer, task_resolve, task_cancel, chat_send (text: message to the employee, answer comes back via tasks.complete), preset_apply, card, persona_disclose)",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -1218,11 +1218,14 @@
         "subscribe": [
             "llm.bearer.resolve",
             "llm.bearer.validate",
-            "llm.mcp.instructions"
+            "llm.mcp.instructions",
+            "ai_employees.wake",
+            "ai_employees.approval.decided"
         ],
         "publish": [
             "ai_employees.approval.requested",
             "ai_employees.approval.decided",
+            "ai_employees.chat.reply",
             "ai_employees.help_requested",
             "ai_employees.report.added",
             "ai_employees.status.changed",

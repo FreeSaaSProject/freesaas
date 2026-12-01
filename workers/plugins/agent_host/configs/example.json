@@ -3,5 +3,21 @@
   "hermes_home": "~/.hermes",
   "mcp_server": "freesaas",
   "probe_every_sec": 300,
-  "comment": "hermes_home = HERMES_HOME of the Hermes install to watch (its .env holds the employee token, keep it 0600; use a separate home per employee). mcp_server = name of the FreeSaaS entry under mcp_servers in that install's config.yaml. probe_every_sec >= 60; each probe makes one MCP connect to FreeSaaS."
+  "push": {
+    "enabled": false,
+    "transport": "webhook",
+    "webhook_url": "http://127.0.0.1:8644",
+    "cli_args": ["--oneshot", "{prompt}"],
+    "cli_timeout_sec": 3600,
+    "max_parallel": 2,
+    "db": "var/push/state.json",
+    "employees": {
+      "*": {
+        "route": "freesaas-task",
+        "secret_env": "FREESAAS_HERMES_WEBHOOK_SECRET",
+        "hermes_home": "~/.hermes"
+      }
+    }
+  },
+  "comment": "hermes_home = HERMES_HOME of the Hermes install (its .env holds the employee token, keep it 0600; one home per employee). mcp_server = name of the FreeSaaS entry under mcp_servers in that install's config.yaml. probe_every_sec >= 60: local `hermes status` probe; with push.enabled the timer never connects to FreeSaaS (only the dashboard 'Probe now' does). push.enabled: FreeSaaS sends tasks via /edge-hosts (service agent) -> this plugin -> Hermes. transport=webhook: POST to Hermes' local webhook platform (route + secret as in Hermes config.yaml platforms.webhook.extra.routes; keep the secret in the env var / secret_file, not here). transport=cli: spawns `hermes cli_args` (verify flags with `hermes --help`), per employee hermes_home. employees: key = employee uid shown on the FreeSaaS card (ai-xxxxxxxxxxxx); '*' = serve any employee."
 }

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """FreeSaaS workers plugin: show the status of an external Hermes Agent install.
 
-Thin and read-only. On a timer (and on demand from the dashboard) it runs the
-Hermes CLI for its own status and an MCP connectivity check, then writes the
-result to logs/status.json. It never starts, stops or steers the agent and never
-calls an LLM. Secrets stay in the Hermes HERMES_HOME .env; this process only
-passes HERMES_HOME through and never prints or stores tokens.
+Status: on a timer (and on demand from the dashboard) it runs the Hermes CLI for
+its own status and an MCP connectivity check, then writes the result to
+logs/status.json. With push.enabled the timer stays local (no FreeSaaS connection).
+
+Push (opt-in, see agent_push.py): FreeSaaS sends a task through the host gateway
+(/v1/agent/tasks) and this plugin hands it to Hermes. Passive: it never polls
+FreeSaaS and never calls an LLM. Secrets stay in the Hermes HERMES_HOME .env /
+env vars; this process never prints or stores tokens.
 """
 from __future__ import annotations
 
@@ -163,7 +166,8 @@ def _tail(text: str, lines: int = 3) -> str:
 
 # --- probe -----------------------------------------------------------------------
 
-def probe(cfg: Dict[str, Any]) -> Dict[str, Any]:
+def probe(cfg: Dict[str, Any], test_mcp: bool = True) -> Dict[str, Any]:
+    """`test_mcp=False` stays on this machine (no connection to FreeSaaS is made)."""
     name = mcp_server_name(cfg)
     result: Dict[str, Any] = {
         "checked_at": int(time.time()),
@@ -194,6 +198,10 @@ def probe(cfg: Dict[str, Any]) -> Dict[str, Any]:
     if not enabled:
         result.update(connected=False, tools=0, latency_ms=None)
         result["error"] = _t("agent_host.link_off")
+        return result
+    if not test_mcp:
+        result["ok"] = True
+        result["mcp_tested"] = False
         return result
 
     code, out = run_hermes(cfg, ["mcp", "test", name], timeout=120)
@@ -233,9 +241,43 @@ def setup_logging() -> None:
     )
 
 
+def _plugin_manifest() -> Dict[str, Any]:
+    return _load_json(PLUGIN_ROOT / "plugin.json")
+
+
+def start_push_mode(cfg: Dict[str, Any]) -> Optional[Any]:
+    """Serve the push API on 127.0.0.1 (behind the host gateway /v1/agent/*). Opt-in via push.enabled.
+
+    Passive: it only reacts to tasks FreeSaaS sends. It never contacts FreeSaaS and never polls Hermes.
+    """
+    push = cfg.get("push") if isinstance(cfg.get("push"), dict) else {}
+    if not push.get("enabled"):
+        return None
+    from agent_push import AgentApi, StateStore
+    from workers.core.gateway import local_api
+
+    raw = Path(str(push.get("db") or "var/push/state.json")).expanduser()
+    db_path = raw if raw.is_absolute() else (PLUGIN_ROOT / raw).resolve()
+    api = AgentApi(
+        cfg,
+        StateStore(db_path),
+        version=str(_plugin_manifest().get("version") or ""),
+        hermes_ok=lambda: bool((_STATUS_SNAPSHOT.get("hermes") or {}).get("hermes_found", True)),
+        log=_log.info,
+    )
+    port = int(_plugin_manifest().get("local_api_port") or 18480)
+    local_api.serve(port, api.handle, log=_log.warning)
+    _log.info("agent push API 127.0.0.1:%d transport=%s (behind /v1/agent/*)", port, api.kind)
+    return api
+
+
+_STATUS_SNAPSHOT: Dict[str, Any] = {}
+
+
 def run_loop(cfg: Dict[str, Any]) -> int:
     global _STATUS
     every = max(60, int(cfg.get("probe_every_sec") or 300))
+    push_api = start_push_mode(cfg)
     if StatusWriter is not None:
         _STATUS = StatusWriter(STATUS_PATH, plugin_id=PLUGIN_ID)
         _status_update(
@@ -248,16 +290,20 @@ def run_loop(cfg: Dict[str, Any]) -> int:
             },
         )
     next_probe = 0.0
+    last_push_status = 0.0
     while True:
         try:
             now = time.time()
             if PROBE_REQUEST.exists() or now >= next_probe:
+                manual = PROBE_REQUEST.exists()
                 try:
                     PROBE_REQUEST.unlink()
                 except FileNotFoundError:
                     pass
                 _set_activity("probe", _t("agent_host.probe_running"))
-                res = probe(cfg)
+                # Push mode keeps timer probes local; the FreeSaaS MCP check runs only on the dashboard button.
+                res = probe(cfg, test_mcp=manual or push_api is None)
+                _STATUS_SNAPSHOT["hermes"] = res
                 _status_update(hermes=res, ok=bool(res.get("ok")))
                 _log.info(
                     "probe ok=%s gateway=%s connected=%s tools=%s",
@@ -267,6 +313,9 @@ def run_loop(cfg: Dict[str, Any]) -> int:
                     res.get("tools"),
                 )
                 next_probe = time.time() + every
+            if push_api is not None and time.time() - last_push_status >= 15:
+                _status_update(push=push_api.status())
+                last_push_status = time.time()
             left = max(1, int(next_probe - time.time()))
             _set_activity("idle", _t("agent_host.next_probe", sec=left))
             time.sleep(2)

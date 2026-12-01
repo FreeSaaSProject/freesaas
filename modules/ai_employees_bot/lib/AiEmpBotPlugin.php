@@ -60,16 +60,18 @@ final class AiEmpBotPlugin
     /** @param array<string,mixed> $ctx */
     public static function handleText(array $ctx): ?bool
     {
-        $state = self::state($ctx);
-        if ($state === null) {
-            return null;
-        }
         $text = trim((string)($ctx['text'] ?? ''));
         if ($text === '') {
             return null;
         }
+        $state = self::state($ctx);
+        // Free text outside a wizard is a chat message to the employee, but only on a bot dedicated to this
+        // purpose: on the generic staff bot other plugins (assistant…) own plain text.
+        if ($state === null && (!self::isDedicated($ctx) || self::isCommand($text))) {
+            return null;
+        }
         $screen = self::guarded($ctx, static function (int $uid) use ($ctx, $state, $text): array {
-            return self::onText($ctx, $uid, $state, $text);
+            return $state !== null ? self::onText($ctx, $uid, $state, $text) : self::onFreeText($ctx, $uid, $text);
         });
         BotClient::replyUi($ctx, $screen['text'], $screen['markup'], 'HTML');
         return true;
@@ -118,7 +120,7 @@ final class AiEmpBotPlugin
     private static function route(array $ctx, int $uid, array $p): array
     {
         // Any button press abandons a half-typed answer / task, except the wizard's own confirm buttons.
-        if (!in_array($p['action'], ['gs', 'gc'], true)) {
+        if (!in_array($p['action'], ['gs', 'gc', 'cw'], true)) {
             self::clearState($ctx);
         }
         $n = $p['n'];
@@ -165,6 +167,10 @@ final class AiEmpBotPlugin
                     return self::giveSkipBody($ctx, $n);
                 case 'gc':
                     return self::giveCreate($ctx, $uid, $n, $p['x']);
+                case 'c':
+                    return self::chatStart($ctx, $n);
+                case 'cw':
+                    return self::chatSendPending($ctx, $uid, $n);
             }
         } catch (AiEmpException $e) {
             return self::failScreen($e, $p);
@@ -192,6 +198,8 @@ final class AiEmpBotPlugin
             case 'esy':
             case 'gc':
             case 'gs':
+            case 'c':
+            case 'cw':
                 return AiEmpBotScreens::employee($p['n'], $msg);
         }
         return AiEmpBotScreens::notice($msg);
@@ -339,6 +347,14 @@ final class AiEmpBotPlugin
             if ($mode === 'answer') {
                 return self::onAnswerText($ctx, $uid, (int)($state['data']['tid'] ?? 0), $text);
             }
+            if ($mode === 'chat') {
+                return self::chatSend($ctx, $uid, (int)($state['data']['eid'] ?? 0), $text);
+            }
+            if ($mode === 'chat_pick') {
+                // Typing again replaces the pending message; the buttons pick the addressee.
+                self::setState($ctx, 'chat_pick', ['text' => AiEmpBotText::plain($text, AiEmpTasks::CHAT_TEXT_MAX)]);
+                return AiEmpBotScreens::chatPick(AiEmpBotScreens::chatTargets($uid), $text);
+            }
             if ($mode === 'give_title') {
                 $eid = (int)($state['data']['eid'] ?? 0);
                 $title = AiEmpBotText::plain($text, 255);
@@ -391,6 +407,79 @@ final class AiEmpBotPlugin
         self::clearState($ctx);
         self::audit($ctx, $uid, $eid, 'question answered', (string)$t['title'], (int)$t['NEWS_ID']);
         return AiEmpBotScreens::task($taskId, '✅ ' . AiEmpBotText::clean(t('ai_employees_bot.done.answered')));
+    }
+
+    // ---- chat with an employee ---------------------------------------------------------------
+
+    /** True when this update came through a dedicated bot pinned to our purpose (not a generic one). @param array<string,mixed> $ctx */
+    private static function isDedicated(array $ctx): bool
+    {
+        $code = (string)($ctx['bot'] ?? '');
+        if ($code === '' || !class_exists('BotRegistry', false) || BotRegistry::isLegacyCode($code)) {
+            return false;
+        }
+        $channel = BotRegistry::channel($code, (string)($ctx['platform'] ?? ''));
+        return $channel !== null && !BotRegistry::isGeneric($channel);
+    }
+
+    /** `/something` is a bot command, never a message for the employee. */
+    private static function isCommand(string $text): bool
+    {
+        return $text[0] === '/';
+    }
+
+    /**
+     * Free text outside any wizard on the dedicated bot: one candidate gets it straight away,
+     * several candidates → ask who (the text waits in the chat state).
+     *
+     * @param array<string,mixed> $ctx
+     * @return array{text:string,markup:array<string,mixed>}
+     */
+    private static function onFreeText(array $ctx, int $uid, string $text): array
+    {
+        $targets = AiEmpBotScreens::chatTargets($uid);
+        if ($targets === []) {
+            return AiEmpBotScreens::notice(AiEmpBotText::clean(t('ai_employees_bot.list.empty')));
+        }
+        if (count($targets) === 1) {
+            try {
+                return self::chatSend($ctx, $uid, (int)$targets[0]['ID'], $text);
+            } catch (AiEmpException $e) {
+                return AiEmpBotScreens::notice(self::errorText($e->codeName));
+            }
+        }
+        self::setState($ctx, 'chat_pick', ['text' => AiEmpBotText::plain($text, AiEmpTasks::CHAT_TEXT_MAX)]);
+        return AiEmpBotScreens::chatPick($targets, $text);
+    }
+
+    /** «Write» button on the card: the next messages go to this employee. @return array{text:string,markup:array<string,mixed>} */
+    private static function chatStart(array $ctx, int $eid): array
+    {
+        $emp = AiEmpEmployees::find($eid);
+        if ($emp === null) {
+            throw new AiEmpException('not_found', 404);
+        }
+        self::setState($ctx, 'chat', ['eid' => $eid]);
+        return AiEmpBotScreens::chatPrompt($eid);
+    }
+
+    /** One message to the employee; stays in chat mode so follow-ups need no buttons. @return array{text:string,markup:array<string,mixed>} */
+    private static function chatSend(array $ctx, int $uid, int $eid, string $text): array
+    {
+        $res = AiEmpManage::handle($eid, 'chat_send', ['text' => AiEmpBotText::plain($text, AiEmpTasks::CHAT_TEXT_MAX)]);
+        self::setState($ctx, 'chat', ['eid' => $eid]);
+        return AiEmpBotScreens::chatSent($eid, (int)($res['task_id'] ?? 0));
+    }
+
+    /** Employee picked for the pending text. @return array{text:string,markup:array<string,mixed>} */
+    private static function chatSendPending(array $ctx, int $uid, int $eid): array
+    {
+        $st = self::state($ctx);
+        $text = (string)($st['data']['text'] ?? '');
+        if ($st === null || $st['mode'] !== 'chat_pick' || $text === '') {
+            throw new AiEmpException('session_expired', 410);
+        }
+        return self::chatSend($ctx, $uid, $eid, $text);
     }
 
     // ---- state / audit helpers ---------------------------------------------------------------

@@ -237,6 +237,9 @@ final class AiEmpBotScreens
             [self::B('📋 ' . t('ai_employees_bot.btn.tasks'), 't', $id, '0'), self::B('📜 ' . t('ai_employees_bot.btn.journal'), 'j', $id, '0')],
             [self::B('📥 ' . t('ai_employees_bot.btn.inbox'), 'in', $id), self::B('➕ ' . t('ai_employees_bot.btn.give'), 'g', $id)],
         ];
+        if (!$blocked) {
+            $kb[] = [self::B('💬 ' . t('ai_employees_bot.btn.chat'), 'c', $id)];
+        }
         if ($status === 'active') {
             $kb[] = [self::B('⏸ ' . t('ai_employees_bot.btn.pause'), 'st', $id, 'p'), self::B('🛑 ' . t('ai_employees_bot.btn.stop'), 'es', $id)];
         } elseif ($status === 'paused' || $blocked) {
@@ -551,6 +554,74 @@ final class AiEmpBotScreens
                 AiEmpBotText::clean(t('ai_employees_bot.stop.warn')),
             ]),
             [[self::B('🛑 ' . t('ai_employees_bot.btn.yes_stop'), 'esy', $employeeId), self::B(t('ai_employees_bot.btn.cancel'), 'e', $employeeId)]]
+        );
+    }
+
+    /** Employees a manager's free text may be addressed to: own first, then unassigned, then everyone active. @return list<array<string,mixed>> */
+    public static function chatTargets(int $managerUserId): array
+    {
+        $mine = [];
+        $free = [];
+        $all = [];
+        foreach (AiEmpEmployees::list(['limit' => 200])['items'] as $e) {
+            if (!in_array((string)$e['STATUS'], ['active', 'paused'], true)) {
+                continue;
+            }
+            $all[] = $e;
+            $m = (int)$e['MANAGER_USER_ID'];
+            if ($m === $managerUserId) {
+                $mine[] = $e;
+            } elseif ($m === 0) {
+                $free[] = $e;
+            }
+        }
+        return $mine !== [] ? $mine : ($free !== [] ? $free : $all);
+    }
+
+    /** Entered chat mode: next messages go to the employee. @return array{text:string,markup:array<string,mixed>} */
+    public static function chatPrompt(int $employeeId): array
+    {
+        return self::screen(
+            AiEmpBotText::join([
+                AiEmpBotText::b('💬 ' . AiEmpBotText::clean(t('ai_employees_bot.chat.title', ['name' => self::employeeName($employeeId)]))),
+                AiEmpBotText::clean(t('ai_employees_bot.chat.hint')),
+            ]),
+            [
+                [self::B('📋 ' . t('ai_employees_bot.btn.tasks'), 't', $employeeId, '0'), self::B('👤 ' . t('ai_employees_bot.btn.card'), 'e', $employeeId)],
+                [self::B(t('ai_employees_bot.btn.chat_exit'), 'x')],
+            ]
+        );
+    }
+
+    /** The message was handed to the employee. @return array{text:string,markup:array<string,mixed>} */
+    public static function chatSent(int $employeeId, int $taskId): array
+    {
+        return self::screen(
+            AiEmpBotText::join([
+                '✅ ' . AiEmpBotText::clean(t('ai_employees_bot.chat.sent', ['name' => self::employeeName($employeeId)])),
+                AiEmpBotText::clean(t('ai_employees_bot.chat.sent_hint')),
+            ]),
+            [
+                [self::B('📋 ' . t('ai_employees_bot.btn.message'), 'td', $taskId), self::B('👤 ' . t('ai_employees_bot.btn.card'), 'e', $employeeId)],
+                [self::B(t('ai_employees_bot.btn.chat_exit'), 'x')],
+            ]
+        );
+    }
+
+    /** Who should get the pending text? @param list<array<string,mixed>> $employees @return array{text:string,markup:array<string,mixed>} */
+    public static function chatPick(array $employees, string $text): array
+    {
+        $kb = [];
+        foreach ($employees as $e) {
+            $kb[] = [self::B(AiEmpBotText::statusIcon((string)$e['STATUS']) . ' ' . AiEmpBotText::name($e), 'cw', (int)$e['ID'])];
+        }
+        $kb[] = [self::B(t('ai_employees_bot.btn.cancel'), 'x')];
+        return self::screen(
+            AiEmpBotText::join([
+                AiEmpBotText::b('💬 ' . AiEmpBotText::clean(t('ai_employees_bot.chat.pick'))),
+                '«' . AiEmpBotText::clean($text, 300) . '»',
+            ]),
+            $kb
         );
     }
 

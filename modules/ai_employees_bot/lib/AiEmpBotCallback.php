@@ -31,6 +31,8 @@ final class AiEmpBotCallback
         'g' => false,      // give task: n = employee id (0 = pick one)
         'gs' => true,      // give task: skip description
         'gc' => true,      // give task: create, x = n|u
+        'c' => true,       // chat with an employee, n = employee id
+        'cw' => true,      // chat: send the pending text to employee n (picked from the list)
         'x' => false,      // cancel input, back to cabinet
     ];
 

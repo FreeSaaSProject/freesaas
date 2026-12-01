@@ -96,6 +96,33 @@ final class AiEmpBotPush
         return $payload;
     }
 
+    /** The employee answered a manager's chat message: delivered to that manager only. @param mixed $payload @return mixed */
+    public static function onChatReply($payload)
+    {
+        if (!is_array($payload)) {
+            return $payload;
+        }
+        self::guard(static function () use ($payload): void {
+            $eid = (int)($payload['employee_id'] ?? 0);
+            $tid = (int)($payload['task_id'] ?? 0);
+            $uid = (int)($payload['manager_user_id'] ?? 0);
+            $body = AiEmpBotText::clean((string)($payload['text'] ?? ''), 3300);
+            $text = AiEmpBotText::join([
+                AiEmpBotText::b('💬 ' . AiEmpBotText::clean(self::name($eid))),
+                $body !== '' ? $body : AiEmpBotText::clean(t('ai_employees_bot.push.chat_empty')),
+            ]);
+            $rows = [[
+                AiEmpBotText::btn('💬 ' . t('ai_employees_bot.btn.chat_reply'), AiEmpBotCallback::build('c', $eid)),
+                AiEmpBotText::btn('📋 ' . t('ai_employees_bot.btn.message'), AiEmpBotCallback::build('td', $tid)),
+            ]];
+            if ($uid < 1 || !self::send($uid, $text, $rows, 'aie:cr' . $tid)) {
+                // Asker has no linked chat any more: fall back to the employee's managers so the answer is not lost.
+                self::toManagers($eid, 'cr' . $tid, $text, $rows);
+            }
+        });
+        return $payload;
+    }
+
     /** Status changes by someone else (the actor already sees the result where they clicked). @param mixed $payload @return mixed */
     public static function onStatusChanged($payload)
     {

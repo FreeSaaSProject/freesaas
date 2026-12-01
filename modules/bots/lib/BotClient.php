@@ -1289,6 +1289,11 @@ final class BotClient
                 if ($text === '') {
                     continue;
                 }
+                if (!empty($btn['request_contact'])) {
+                    // Max «share my contact»: the answer carries a `hash` proving the number is the sender's own.
+                    $line[] = ['type' => 'request_contact', 'text' => $text];
+                    continue;
+                }
                 $url = trim((string)($btn['url'] ?? ''));
                 if ($url !== '') {
                     // link button — do not send empty url (Max may drop the whole keyboard).

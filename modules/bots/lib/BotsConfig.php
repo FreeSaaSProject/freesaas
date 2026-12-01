@@ -43,6 +43,12 @@ final class BotsConfig
         return (string)Config::get('bots', 'max_ssl_insecure', '0') === '1';
     }
 
+    /** Max «Share my contact» button links the chat by the (hash-verified) phone; off = link codes only. */
+    public static function maxContactLink(): bool
+    {
+        return (string)Config::get('bots', 'max_contact_link', '1') !== '0';
+    }
+
     /**
      * Dev-only: accept webhooks when channel secret is empty.
      * Default false (fail-closed). Never enable on production.
@@ -137,7 +143,14 @@ final class BotsConfig
                 Config::set('bots', $secretKey, self::generateWebhookSecret());
             }
         }
-        Config::set('bots', 'max_ssl_insecure', !empty($post['max_ssl_insecure']) ? '1' : '0');
+        // Checkboxes live on the «extra» tab: a form from another tab must not reset them (an unchecked box is simply absent).
+        $fromOtherTab = array_key_exists('tab', $post) && (string)$post['tab'] !== 'extra';
+        if (!$fromOtherTab) {
+            Config::set('bots', 'max_ssl_insecure', !empty($post['max_ssl_insecure']) ? '1' : '0');
+            if (array_key_exists('tab', $post) || array_key_exists('max_contact_link', $post)) {
+                Config::set('bots', 'max_contact_link', !empty($post['max_contact_link']) ? '1' : '0');
+            }
+        }
         if (array_key_exists('client_telegram_username', $post)) {
             $u = ltrim(trim((string)$post['client_telegram_username']), '@');
             $u = preg_replace('/[^a-zA-Z0-9_]/', '', $u) ?? '';

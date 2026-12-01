@@ -40,6 +40,31 @@ runtime config. Adapt the neutral `mcp_servers` block to the runtime's own file 
 The token resolves to the employee's staff user. Its scopes come from the token (`ops.read`, `ops.write`).
 Every request re-checks: token not revoked/expired, employee not `paused`/`disabled`/`archived`, user enabled.
 
+## Push to a runtime (no polling)
+
+A runtime that polls `tasks.claim` all day hammers hosts that ban constant requests from one address. Instead
+FreeSaaS **pushes**: when a task appears it is leased and sent through the workers gateway (`/edge-hosts`,
+service `agent`, plugin `agent_host` — [workers.md](workers.md) § 12b) to the machine where Hermes runs; the plugin
+starts it locally. Hermes works as long as it needs and answers **by itself** with `tasks.complete(task_id,
+lease_id, result_md)` (manager chat replies reach the manager's messenger through `ai_employees.chat.reply`).
+Without an enabled `agent` host nothing changes: tasks wait in the queue for `tasks.claim`.
+
+What wakes an employee (a task with `SOURCE`):
+
+| Source | Trigger |
+|--------|---------|
+| `manager_chat` | the manager writes in the Max bot / UI chat |
+| `event` | `EventBus::emit('ai_employees.wake', ['employee_id'\|'employee_uid'\|'user_id' => …, 'title' => …, 'body_md' => …, 'priority' => 1..100])` (reply gets `task_id` or `error`), or `AiEmpWake::event(...)`; mail replies, a failing lead and similar modules use this. The body is wrapped as untrusted data in the prompt |
+| decision | a decided approval (`ai_employees.approval.decided`) and a manager answer to `tasks.ask` re-queue / wake the task |
+
+Delivery rules (`AiEmpWake`): per-employee lock, concurrency = the host's `max_inflight` for the service,
+highest priority first. A failed push returns the task to the queue **without counting an attempt** and puts the
+host into the shared backoff ladder (5 → 10 → 30 → 60 min). The only cron, `ai_employees.wake_dispatch` (5 min), acts
+solely when undelivered tasks exist and a host is not backing off — an idle system sends nothing. A task delivered
+5 times without a result is left in the queue for the manager. The lease is 60 min; the runtime extends it with
+`tasks.renew`. The prompt (`AiEmpWake::buildPrompt`) tells the runtime to call `ai_employees__context__get`, use
+`tasks.checkpoint` / `tasks.ask` and finish with `tasks.complete`.
+
 ## Operations (summary)
 
 | Area | Ops |
@@ -55,7 +80,7 @@ Every request re-checks: token not revoked/expired, employee not `paused`/`disab
 Manager operations live on the card (`ai_employees.card.action`, field `action`): `card`, `persona`, `instructions`, `rollback`,
 `status`, `emergency_stop`, `token_issue`, `token_revoke`, `approval_decide`, `goal_save`, `memory_*`, `skill_*`, `kb_*`,
 `task_create`, `task_answer` (text, ≤ 500 chars, only for `waiting_event`), `task_resolve` (`retry`|`close`, only for an uncertain operation),
-`task_cancel` (drops the lease; the runtime's next renew fails with `lease_lost`), `preset_apply`. The card has a **Manager** field
+`task_cancel` (drops the lease; the runtime's next renew fails with `lease_lost`), `chat_send` (`text` ≤ 2000 chars: a message from the manager to the employee — a priority-90 task with `source=manager_chat`; the runtime answers with `tasks.complete(result_md)` and the platform emits `ai_employees.chat.reply`), `preset_apply`. The card has a **Manager** field
 (`MANAGER_USER_ID`, who gets notifications). With `Accept: application/json` / `?format=json` the manager pages answer JSON
 (for the assistant and agents): `GET /ai-employees` (list + pending approvals), `GET /ai-employees/{id}` (card, "now" snapshot, open tasks,
 approvals, journal), `POST` with `action=…` returns `{ok, action}` or `{ok:false, error_code}`; `token_issue` is refused in JSON mode
@@ -63,7 +88,7 @@ approvals, journal), `POST` with `action=…` returns `{ok, action}` or `{ok:fal
 
 Events other modules can subscribe to: `ai_employees.approval.requested` / `.decided`, `ai_employees.help_requested`
 (`reason`: `question` | `uncertain_external_op` | `journal`), `ai_employees.task.answered`, `ai_employees.report.added`,
-`ai_employees.status.changed`. `AiEmpDigest::now()` / `snapshot()` give read-only «doing now» and periodic summaries for any channel.
+`ai_employees.status.changed`, `ai_employees.chat.reply` (`employee_id`, `task_id`, `manager_user_id`, `text`). `AiEmpDigest::now()` / `snapshot()` give read-only «doing now» and periodic summaries for any channel.
 
 ## Rules the platform enforces
 
@@ -107,7 +132,8 @@ model calls. The following are still open:
 
 - Mail accounts per employee (IMAP polling, threads, attachments), web search and page fetching,
   CRM qualification tools beyond the existing communications operations.
-- The `agent_host` worker plugin for local machines (process supervision per employee).
+- Process supervision per employee in `agent_host` (push delivery exists; restarting a dead Hermes does not).
+- Callers of `ai_employees.wake` (mail replies, lead monitors) — the hook is ready, the producers are not.
 - Manager chat inside the FreeSaaS web UI (the messenger bot is the module `ai_employees_bot`).
 - The end-to-end `verify-portability` acceptance run (needs a disposable database).
 - The `backups.sources` hook (tables are already listed in `module.json`, so CDC/backups cover them).

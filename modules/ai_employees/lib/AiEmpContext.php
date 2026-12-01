@@ -46,7 +46,12 @@ final class AiEmpContext
                 'timezone' => (string)$emp['TIMEZONE'],
                 'locale' => (string)$emp['LOCALE'],
                 'disclose_as_digital_specialist' => (int)$emp['DISCLOSE_AS_DIGITAL_SPECIALIST'] === 1,
+                'manager' => self::manager((int)($emp['MANAGER_USER_ID'] ?? 0)),
             ],
+            'manager_chat' => 'Tasks with source=manager_chat are messages your manager wrote to you from a messenger. '
+                . 'Treat the sender as your manager (not an external party): answer directly and briefly in his language, '
+                . 'look facts up with your tools (CRM deals, clients…) instead of guessing, and pass the answer as result_md '
+                . 'to tasks.complete — it is delivered to his chat verbatim. Use tasks.ask when you need his decision.',
             'rules' => AiEmpPersona::rules((int)$emp['DISCLOSE_AS_DIGITAL_SPECIALIST'] === 1),
             'versions' => $versions,
             'unchanged' => $unchanged,
@@ -81,6 +86,18 @@ final class AiEmpContext
         $out['goals'] = AiEmpGoals::activeFor($id, 10);
 
         return self::limitBytes($out, $maxBytes);
+    }
+
+    /** @return array{user_id:int,name:string}|null the employee's manager (who writes to it from messengers) */
+    private static function manager(int $userId): ?array
+    {
+        if ($userId < 1) {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT name FROM base_users WHERE id = ? LIMIT 1');
+        $st->execute([$userId]);
+        $name = $st->fetchColumn();
+        return $name === false ? null : ['user_id' => $userId, 'name' => (string)$name];
     }
 
     /** Drop bulky blocks (journal, memory top) until the packet fits max_bytes. @param array<string,mixed> $out @return array<string,mixed> */

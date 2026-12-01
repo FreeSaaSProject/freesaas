@@ -59,6 +59,15 @@ $probeConnection = static function (string $code, string $platform) use ($webhoo
     return ['kind' => 'connection', 'title' => $label, 'ok' => (bool)$probe['ok'], 'lines' => $lines, 'response' => $probe];
 };
 
+// Tabs: channels (staff/client), dedicated (registry bots), extra (public links + options).
+$tabs = ['channels', 'dedicated', 'extra'];
+$tab = strtolower(trim((string)($_POST['tab'] ?? $_GET['tab'] ?? '')));
+if (!in_array($tab, $tabs, true)) {
+    $postCode = strtolower(trim((string)($_POST['code'] ?? $_POST['audience'] ?? '')));
+    $postAction = (string)($_POST['action'] ?? '');
+    $tab = (strpos($postAction, 'bot_') === 0 || ($postCode !== '' && !BotRegistry::isLegacyCode($postCode))) ? 'dedicated' : 'channels';
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string)($_POST['action'] ?? 'save');
     try {
@@ -172,14 +181,16 @@ $channels = BotsConfig::listForUi();
 $registryBots = array_values(array_filter(BotRegistry::listForUi(), static fn (array $b): bool => empty($b['legacy'])));
 $purposeCatalog = BotRegistry::purposeCatalog();
 $maxSsl = BotsConfig::maxSslInsecure();
-$telegramWebhooks = [
+// Telegram status needs network calls: only the channels tab (and JSON) shows it.
+$needStatus = $tab === 'channels' || AgentHttp::wantsJson();
+$telegramWebhooks = $needStatus ? [
     'staff' => BotClient::telegramGetWebhookInfo('staff'),
     'client' => BotClient::telegramGetWebhookInfo('client'),
-];
-$telegramMe = [
+] : [];
+$telegramMe = $needStatus ? [
     'staff' => BotClient::telegramGetMe('staff'),
     'client' => BotClient::telegramGetMe('client'),
-];
+] : [];
 
 if (AgentHttp::wantsJson()) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $error !== '') {
@@ -190,6 +201,7 @@ if (AgentHttp::wantsJson()) {
         'message' => $message,
         'test' => $testResult,
         'max_ssl_insecure' => $maxSsl,
+        'max_contact_link' => BotsConfig::maxContactLink(),
         'channels' => $channels,
         'bots' => $registryBots,
         'purposes' => array_keys($purposeCatalog),
@@ -209,6 +221,8 @@ View::render('settings', [
     'registryBots' => $registryBots,
     'purposeCatalog' => $purposeCatalog,
     'maxSsl' => $maxSsl,
+    'maxContactLink' => BotsConfig::maxContactLink(),
+    'tab' => $tab,
     'clientTelegramUsername' => BotsConfig::clientTelegramUsername(),
     'clientMaxBotUrl' => BotsConfig::clientMaxBotUrl(),
     'telegramWebhooks' => $telegramWebhooks,
