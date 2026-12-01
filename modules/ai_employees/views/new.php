@@ -35,6 +35,15 @@ declare(strict_types=1);
   <label><?= te('ai_employees.field.department') ?>
     <input name="department" maxlength="191" value="<?= e((string)($form['department'] ?? '')) ?>">
   </label>
+  <label><?= te('ai_employees.field.manager') ?>
+    <?php $mgrSel = (string)($form['manager_user_id'] ?? (string)(int)Auth::userId()); ?>
+    <select name="manager_user_id">
+      <option value="0"><?= te('ai_employees.field.manager_none') ?></option>
+      <?php foreach (UsersRepository::staffNamesIncluding([(int)$mgrSel]) as $mid => $mname): ?>
+        <option value="<?= (int)$mid ?>"<?= $mgrSel === (string)$mid ? ' selected' : '' ?>><?= e((string)$mname) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </label>
   <label><?= te('ai_employees.field.timezone') ?>
     <input name="timezone" maxlength="64" value="<?= e((string)($form['timezone'] ?? 'Europe/Moscow')) ?>">
   </label>

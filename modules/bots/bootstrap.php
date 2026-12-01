@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/BotsConfig.php';
+require_once __DIR__ . '/lib/BotRegistry.php';
 require_once __DIR__ . '/lib/BotClient.php';
 require_once __DIR__ . '/lib/BotEphemeral.php';
 require_once __DIR__ . '/lib/BotLinksRepository.php';

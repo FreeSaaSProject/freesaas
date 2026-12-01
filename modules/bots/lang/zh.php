@@ -226,4 +226,18 @@ return [
     'bots.advisor.failed.detail' => '请打开队列查看错误（令牌、机器人被屏蔽、聊天无效）。',
     'bots.advisor.failed.why' => '错误意味着部分消息没有送达。',
     'bots.advisor.failed.risk' => '重要提醒和确认会在你不知情的情况下丢失。',
+
+    'bots.registry.sec' => '专用机器人',
+    'bots.registry.hint' => '所有机器人凭据集中在同一注册表。带用途的专用机器人只为声明了该用途的模块服务；上方的员工/客户通道仍为通用机器人。用途留空或 * = 通用机器人。',
+    'bots.registry.none' => '暂无专用机器人。',
+    'bots.registry.add' => '添加 / 更新专用机器人',
+    'bots.registry.code' => '代码',
+    'bots.registry.platform' => '平台',
+    'bots.registry.audience' => '受众',
+    'bots.registry.title' => '名称',
+    'bots.registry.purposes' => '用途',
+    'bots.registry.purposes_hint' => '以逗号分隔的、由模块声明的用途标识（例如 ai_employees）。Webhook 地址：/bots/webhook/<platform>/<code>。令牌/密钥留空则保持不变。',
+    'bots.registry.saved' => '机器人已保存。',
+    'bots.registry.deleted' => '机器人已删除。',
+    'bots.registry.delete_confirm' => '从配置中删除此机器人及其令牌？',
 ];

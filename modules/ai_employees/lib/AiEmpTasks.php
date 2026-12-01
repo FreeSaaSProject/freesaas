@@ -120,8 +120,16 @@ final class AiEmpTasks
                             LEASE_ID = '', LEASE_EXPIRES_AT = 0, UPDATED_AT = ? WHERE ID = ?"
                 )->execute([$now, $taskId]);
                 $pdo->commit();
+                $uncertainRow = self::find($employeeId, $taskId);
+                $uncertainTitle = (string)($uncertainRow['title'] ?? '');
                 AiEmpJournal::add($employeeId, 'help_request', 'Uncertain external operation', 'Task #' . $taskId, '', 0, 0);
-                EventBus::emit('ai_employees.help_requested', ['employee_id' => $employeeId, 'task_id' => $taskId, 'reason' => 'uncertain_external_op']);
+                EventBus::emit('ai_employees.help_requested', [
+                    'employee_id' => $employeeId,
+                    'task_id' => $taskId,
+                    'reason' => 'uncertain_external_op',
+                    'title' => $uncertainTitle,
+                    'question' => '',
+                ]);
                 return self::claim($emp, $runtimeLabel, $ttl);
             }
             $leaseId = bin2hex(random_bytes(12));
@@ -220,21 +228,149 @@ final class AiEmpTasks
             "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'waiting_event', WAIT_EVENT_NOTE = ?, LEASE_ID = '',
                     LEASE_EXPIRES_AT = 0, UPDATED_AT = ? WHERE ID = ?"
         )->execute([$question, AiEmpSupport::now(), $taskId]);
-        AiEmpJournal::add($employeeId, 'help_request', 'Question to manager', $question, '', 0, 0);
-        EventBus::emit('ai_employees.help_requested', ['employee_id' => $employeeId, 'task_id' => $taskId, 'reason' => 'question']);
+        $askRow = self::find($employeeId, $taskId);
+        AiEmpJournal::add($employeeId, 'help_request', 'Question to manager', $question, '', (int)($askRow['NEWS_ID'] ?? 0), 0);
+        EventBus::emit('ai_employees.help_requested', [
+            'employee_id' => $employeeId,
+            'task_id' => $taskId,
+            'reason' => 'question',
+            'title' => (string)($askRow['title'] ?? ''),
+            'question' => $question,
+        ]);
     }
 
-    /** Manager answer re-opens a waiting task. */
+    /**
+     * Manager answer re-opens a task that waits for an answer (waiting_event). The answer text is
+     * appended to PROGRESS_MD, which the runtime receives with the claimed task.
+     */
     public static function answer(int $employeeId, int $taskId, string $answer, int $actorUserId): void
     {
         $row = self::find($employeeId, $taskId);
         if ($row === null) {
             throw new AiEmpException('task_not_found', 404);
         }
-        Database::pdo()->prepare(
-            "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'pending', WAIT_EVENT_NOTE = '', UPDATED_AT = ? WHERE ID = ?"
-        )->execute([AiEmpSupport::now(), $taskId]);
-        AiEmpJournal::add($employeeId, 'state_note', 'Manager answer', AiEmpSupport::str($answer, 255), '', 0, $actorUserId);
+        $answer = AiEmpSupport::str($answer, 500);
+        if (trim($answer) === '') {
+            throw new AiEmpException('answer_required', 400);
+        }
+        AiEmpSecretGuard::assertClean([$answer]);
+        if ((string)$row['EXEC_STATUS'] !== 'waiting_event') {
+            throw new AiEmpException('task_not_waiting', 409);
+        }
+        $question = (string)($row['WAIT_EVENT_NOTE'] ?? '');
+        $progress = rtrim((string)($row['PROGRESS_MD'] ?? ''))
+            . "\n\n### Manager answer (" . gmdate('Y-m-d H:i') . " UTC)\n"
+            . ($question !== '' ? 'Q: ' . $question . "\n" : '') . 'A: ' . $answer;
+        $st = Database::pdo()->prepare(
+            "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'pending', WAIT_EVENT_NOTE = '', PROGRESS_MD = ?, UPDATED_AT = ?
+             WHERE ID = ? AND EXEC_STATUS = 'waiting_event'"
+        );
+        $st->execute([ltrim($progress), AiEmpSupport::now(), $taskId]);
+        if ($st->rowCount() < 1) {
+            throw new AiEmpException('task_not_waiting', 409);
+        }
+        AiEmpJournal::add($employeeId, 'state_note', 'Manager answer', $answer, '', (int)($row['NEWS_ID'] ?? 0), $actorUserId);
+        EventBus::emit('ai_employees.task.answered', [
+            'employee_id' => $employeeId,
+            'task_id' => $taskId,
+            'decided_by' => $actorUserId,
+        ]);
+    }
+
+    /** Task by id regardless of employee (manager-side lookups). @return array<string,mixed>|null */
+    public static function findById(int $taskId): ?array
+    {
+        if ($taskId < 1 || !Database::tableExists('base_ai_emp_task_leases')) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT t.*, n.NAME AS title, n.BIG AS body_md, n.DT_DEADLINE AS due_at
+             FROM base_ai_emp_task_leases t LEFT JOIN base_news n ON n.ID = t.NEWS_ID WHERE t.ID = ? LIMIT 1'
+        );
+        $st->execute([$taskId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Tasks across employees for a manager: status = open|waiting|done|cancelled|<exec status>|''(all).
+     *
+     * @param array{employee_id?:int,status?:string,limit?:int,offset?:int} $opts
+     * @return array{items:list<array<string,mixed>>,total:int}
+     */
+    public static function listForManager(array $opts = []): array
+    {
+        if (!Database::tableExists('base_ai_emp_task_leases')) {
+            return ['items' => [], 'total' => 0];
+        }
+        $where = ['1=1'];
+        $params = [];
+        $employeeId = AiEmpSupport::int($opts['employee_id'] ?? 0, 0, PHP_INT_MAX, 0);
+        if ($employeeId > 0) {
+            $where[] = 't.EMPLOYEE_ID = ?';
+            $params[] = $employeeId;
+        }
+        $status = trim((string)($opts['status'] ?? ''));
+        if ($status === 'open') {
+            $where[] = 't.EXEC_STATUS IN (' . implode(',', array_fill(0, count(self::OPEN_STATUSES), '?')) . ')';
+            array_push($params, ...self::OPEN_STATUSES);
+        } elseif ($status === 'waiting') {
+            $where[] = "t.EXEC_STATUS IN ('waiting_event','waiting_approval')";
+        } elseif ($status !== '') {
+            $where[] = 't.EXEC_STATUS = ?';
+            $params[] = mb_substr($status, 0, 24, 'UTF-8');
+        }
+        $sqlWhere = implode(' AND ', $where);
+        $pdo = Database::pdo();
+        $st = $pdo->prepare("SELECT COUNT(*) FROM base_ai_emp_task_leases t WHERE $sqlWhere");
+        $st->execute($params);
+        $total = (int)$st->fetchColumn();
+        $limit = AiEmpSupport::int($opts['limit'] ?? 20, 1, 100, 20);
+        $offset = AiEmpSupport::int($opts['offset'] ?? 0, 0, 1000000, 0);
+        $st = $pdo->prepare(
+            "SELECT t.ID, t.EMPLOYEE_ID, t.NEWS_ID, t.EXEC_STATUS, t.PRIORITY, t.WAIT_EVENT_NOTE, t.UNCERTAIN_EXTERNAL_OP,
+                    t.UPDATED_AT, n.NAME AS title, u.name AS employee_name
+             FROM base_ai_emp_task_leases t
+             LEFT JOIN base_news n ON n.ID = t.NEWS_ID
+             LEFT JOIN base_ai_employees e ON e.ID = t.EMPLOYEE_ID
+             LEFT JOIN base_users u ON u.id = e.USER_ID
+             WHERE $sqlWhere ORDER BY t.PRIORITY DESC, t.ID DESC LIMIT $limit OFFSET $offset"
+        );
+        $st->execute($params);
+        return ['items' => $st->fetchAll(PDO::FETCH_ASSOC) ?: [], 'total' => $total];
+    }
+
+    /**
+     * Manager cancels a task that is not finished. A held lease is dropped, so the runtime's next
+     * renew/checkpoint fails with lease_lost and it stops working on the task.
+     */
+    public static function cancel(int $employeeId, int $taskId, string $reason, int $actorUserId): void
+    {
+        $row = self::find($employeeId, $taskId);
+        if ($row === null) {
+            throw new AiEmpException('task_not_found', 404);
+        }
+        if (in_array((string)$row['EXEC_STATUS'], ['done', 'cancelled'], true)) {
+            throw new AiEmpException('task_already_finished', 409);
+        }
+        $st = Database::pdo()->prepare(
+            "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'cancelled', LEASE_ID = '', LEASE_EXPIRES_AT = 0,
+                    EXTERNAL_OP_IN_FLIGHT = 0, WAIT_EVENT_NOTE = '', UPDATED_AT = ?
+             WHERE ID = ? AND EXEC_STATUS NOT IN ('done','cancelled')"
+        );
+        $st->execute([AiEmpSupport::now(), $taskId]);
+        if ($st->rowCount() < 1) {
+            throw new AiEmpException('task_already_finished', 409);
+        }
+        AiEmpJournal::add(
+            $employeeId,
+            'state_note',
+            'Task cancelled',
+            AiEmpSupport::str($reason, 255),
+            '',
+            (int)($row['NEWS_ID'] ?? 0),
+            $actorUserId
+        );
     }
 
     /**
@@ -250,13 +386,34 @@ final class AiEmpTasks
         }
         $now = AiEmpSupport::now();
         $pdo = Database::pdo();
+        $pick = $pdo->prepare(
+            "SELECT ID, EMPLOYEE_ID FROM base_ai_emp_task_leases
+             WHERE EXEC_STATUS = 'running' AND LEASE_EXPIRES_AT < ? AND EXTERNAL_OP_IN_FLIGHT = 1"
+        );
+        $pick->execute([$now]);
+        $stuck = $pick->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $uncertain = $pdo->prepare(
             "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'waiting_approval', UNCERTAIN_EXTERNAL_OP = 1,
                     LEASE_ID = '', LEASE_EXPIRES_AT = 0, UPDATED_AT = ?
-             WHERE EXEC_STATUS = 'running' AND LEASE_EXPIRES_AT < ? AND EXTERNAL_OP_IN_FLIGHT = 1"
+             WHERE ID = ? AND EXEC_STATUS = 'running' AND LEASE_EXPIRES_AT < ? AND EXTERNAL_OP_IN_FLIGHT = 1"
         );
-        $uncertain->execute([$now, $now]);
-        $nUncertain = $uncertain->rowCount();
+        $nUncertain = 0;
+        foreach ($stuck as $s) {
+            $uncertain->execute([$now, (int)$s['ID'], $now]);
+            if ($uncertain->rowCount() < 1) {
+                continue;
+            }
+            $nUncertain++;
+            $stuckRow = self::findById((int)$s['ID']);
+            AiEmpJournal::add((int)$s['EMPLOYEE_ID'], 'help_request', 'Uncertain external operation', 'Task #' . (int)$s['ID'], '', (int)($stuckRow['NEWS_ID'] ?? 0), 0);
+            EventBus::emit('ai_employees.help_requested', [
+                'employee_id' => (int)$s['EMPLOYEE_ID'],
+                'task_id' => (int)$s['ID'],
+                'reason' => 'uncertain_external_op',
+                'title' => (string)($stuckRow['title'] ?? ''),
+                'question' => '',
+            ]);
+        }
         $requeue = $pdo->prepare(
             "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'pending', LEASE_ID = '', LEASE_EXPIRES_AT = 0, UPDATED_AT = ?
              WHERE EXEC_STATUS = 'running' AND LEASE_EXPIRES_AT < ? AND EXTERNAL_OP_IN_FLIGHT = 0"
@@ -275,10 +432,18 @@ final class AiEmpTasks
         if (!in_array($resolution, ['retry', 'close'], true)) {
             throw new AiEmpException('resolution_invalid', 400);
         }
+        if ((int)$row['UNCERTAIN_EXTERNAL_OP'] !== 1) {
+            throw new AiEmpException('task_not_uncertain', 409);
+        }
         $status = $resolution === 'retry' ? 'pending' : 'done';
-        Database::pdo()->prepare(
-            'UPDATE base_ai_emp_task_leases SET EXEC_STATUS = ?, UNCERTAIN_EXTERNAL_OP = 0, EXTERNAL_OP_IN_FLIGHT = 0, UPDATED_AT = ? WHERE ID = ?'
-        )->execute([$status, AiEmpSupport::now(), $taskId]);
+        $st = Database::pdo()->prepare(
+            'UPDATE base_ai_emp_task_leases SET EXEC_STATUS = ?, UNCERTAIN_EXTERNAL_OP = 0, EXTERNAL_OP_IN_FLIGHT = 0, UPDATED_AT = ?
+             WHERE ID = ? AND UNCERTAIN_EXTERNAL_OP = 1'
+        );
+        $st->execute([$status, AiEmpSupport::now(), $taskId]);
+        if ($st->rowCount() < 1) {
+            throw new AiEmpException('task_not_uncertain', 409);
+        }
         AiEmpJournal::add($employeeId, 'state_note', 'Uncertain op resolved: ' . $resolution, '#' . $taskId, '', 0, $actorUserId);
     }
 }

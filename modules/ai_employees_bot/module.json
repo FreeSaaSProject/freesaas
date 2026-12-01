@@ -1,0 +1,111 @@
+{
+    "id": "ai_employees_bot",
+    "name": "ai_employees_bot.module.name",
+    "description": "ai_employees_bot.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "requires": {
+        "core": ">=1.0.0",
+        "ai_employees": ">=0.2.0",
+        "bots": ">=1.0.16"
+    },
+    "optionalRequires": [],
+    "permissions": [],
+    "routes": {
+        "pages": [
+            "/ai-employees-bot"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/ai-employees-bot.md",
+        "ops": [
+            {
+                "id": "ai_employees_bot.status",
+                "method": "GET",
+                "path": "/ai-employees-bot",
+                "permission": "ai_employees.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Max/Telegram manager bot status: serving bot per platform, webhook path, notification recipients and their link state, settings (cfg/modules/ai_employees_bot.ini)"
+            },
+            {
+                "id": "ai_employees_bot.settings.save",
+                "method": "POST",
+                "path": "/ai-employees-bot",
+                "permission": "ai_employees.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Patch-save push/digest settings; omit keys to keep current",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "push_approval": {
+                            "type": "string",
+                            "description": "1|0 push new approval requests"
+                        },
+                        "push_help": {
+                            "type": "string",
+                            "description": "1|0 push employee questions and uncertain operations"
+                        },
+                        "push_report": {
+                            "type": "string",
+                            "description": "1|0 push every employee report (can be noisy)"
+                        },
+                        "push_status": {
+                            "type": "string",
+                            "description": "1|0 push employee status changes made by someone else"
+                        },
+                        "digest_enabled": {
+                            "type": "string",
+                            "description": "1|0 daily digest"
+                        },
+                        "digest_at": {
+                            "type": "string",
+                            "description": "HH:MM digest time (site timezone); applies after the next request"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "core.menu.group.team",
+            "num": 31,
+            "path": "/ai-employees-bot",
+            "icon": "💬",
+            "title": "ai_employees_bot.menu.status",
+            "kind": "settings",
+            "permission": "ai_employees.manage",
+            "capability": "SUPERADMIN_ACCESS"
+        }
+    ],
+    "configSchema": [],
+    "tables": [],
+    "hooks": {
+        "subscribe": [
+            "bots.ready",
+            "bots.purposes.collect",
+            "ai_employees.approval.requested",
+            "ai_employees.help_requested",
+            "ai_employees.report.added",
+            "ai_employees.status.changed"
+        ],
+        "publish": []
+    },
+    "catalog": {
+        "categories": [
+            "communications",
+            "team"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "transport",
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "setup": {
+        "steps": []
+    }
+}

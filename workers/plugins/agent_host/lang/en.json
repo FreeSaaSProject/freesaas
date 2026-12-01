@@ -1,0 +1,19 @@
+{
+  "agent_host.title": "Hermes (external agent)",
+  "agent_host.waiting": "Waiting for the first probe…",
+  "agent_host.hermes_missing": "Hermes not found: {path}",
+  "agent_host.gateway_on": "gateway running",
+  "agent_host.gateway_off": "gateway stopped",
+  "agent_host.link_ok": "FreeSaaS: connected, {n} tools",
+  "agent_host.link_bad": "FreeSaaS: no connection",
+  "agent_host.link_off": "FreeSaaS: MCP not connected",
+  "agent_host.model": "model",
+  "agent_host.version": "version",
+  "agent_host.latency": "{ms} ms",
+  "agent_host.checked": "checked {ago} ago",
+  "agent_host.probe_now": "Probe now",
+  "agent_host.probe_queued": "Probe queued",
+  "agent_host.probe_running": "probing Hermes",
+  "agent_host.next_probe": "next probe in {sec}s",
+  "agent_host.unknown_action": "unknown action: {action}"
+}

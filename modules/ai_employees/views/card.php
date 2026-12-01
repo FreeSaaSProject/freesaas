@@ -91,6 +91,14 @@ $sections = [
     <label><?= te('ai_employees.field.department') ?>
       <input name="department" maxlength="191" value="<?= e((string)$emp['DEPARTMENT']) ?>"<?= $dis ?>>
     </label>
+    <label><?= te('ai_employees.field.manager') ?>
+      <select name="manager_user_id"<?= $dis ?>>
+        <option value="0"><?= te('ai_employees.field.manager_none') ?></option>
+        <?php foreach (UsersRepository::staffNamesIncluding([(int)$emp['MANAGER_USER_ID']]) as $mid => $mname): ?>
+          <option value="<?= (int)$mid ?>"<?= (int)$emp['MANAGER_USER_ID'] === (int)$mid ? ' selected' : '' ?>><?= e((string)$mname) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
     <label><?= te('ai_employees.field.timezone') ?>
       <input name="timezone" maxlength="64" value="<?= e((string)$emp['TIMEZONE']) ?>"<?= $dis ?>>
     </label>
@@ -407,6 +415,13 @@ $sections = [
           <input type="hidden" name="task_id" value="<?= (int)$t['ID'] ?>">
           <button class="btn-secondary" name="resolution" value="retry" type="submit"><?= te('ai_employees.tasks.resolve_retry') ?></button>
           <button class="btn-secondary" name="resolution" value="close" type="submit"><?= te('ai_employees.tasks.resolve_close') ?></button>
+        </form>
+        <?php endif; ?>
+        <?php if ($canManage): ?>
+        <form method="post" action="/ai-employees/<?= $id ?>" class="inline-form" onsubmit="return confirm(<?= e(json_encode(t('ai_employees.tasks.cancel_confirm'), JSON_UNESCAPED_UNICODE)) ?>)">
+          <input type="hidden" name="action" value="task_cancel">
+          <input type="hidden" name="task_id" value="<?= (int)$t['ID'] ?>">
+          <button class="btn-secondary" type="submit"><?= te('ai_employees.tasks.cancel') ?></button>
         </form>
         <?php endif; ?>
       </li>

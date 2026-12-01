@@ -1,0 +1,19 @@
+{
+  "agent_host.title": "Hermes (внешний агент)",
+  "agent_host.waiting": "Ждём первую проверку…",
+  "agent_host.hermes_missing": "Hermes не найден: {path}",
+  "agent_host.gateway_on": "шлюз работает",
+  "agent_host.gateway_off": "шлюз остановлен",
+  "agent_host.link_ok": "FreeSaaS: подключён, инструментов {n}",
+  "agent_host.link_bad": "FreeSaaS: нет связи",
+  "agent_host.link_off": "FreeSaaS: MCP не подключён",
+  "agent_host.model": "модель",
+  "agent_host.version": "версия",
+  "agent_host.latency": "{ms} мс",
+  "agent_host.checked": "проверено {ago} назад",
+  "agent_host.probe_now": "Проверить сейчас",
+  "agent_host.probe_queued": "Проверка поставлена в очередь",
+  "agent_host.probe_running": "проверка Hermes",
+  "agent_host.next_probe": "следующая проверка через {sec}с",
+  "agent_host.unknown_action": "неизвестное действие: {action}"
+}

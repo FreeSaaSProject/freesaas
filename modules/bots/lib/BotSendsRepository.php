@@ -43,7 +43,35 @@ final class BotSendsRepository
     }
 
     /**
+     * Registry bot code for a row: explicit `bot`, else dedicated bot of `purpose`
+     * (platform → max → telegram). Empty = legacy channel by audience.
+     */
+    private static function resolveBotCode(string $bot, string $purpose, string $platform): string
+    {
+        $bot = strtolower(trim($bot));
+        if ($bot !== '') {
+            if (!BotRegistry::validCode($bot) && !BotRegistry::isLegacyCode($bot)) {
+                throw new InvalidArgumentException('invalid bot code');
+            }
+            return $bot;
+        }
+        $purpose = trim($purpose);
+        if ($purpose === '') {
+            return '';
+        }
+        $platforms = in_array($platform, ['max', 'telegram'], true) ? [$platform] : ['max', 'telegram'];
+        foreach ($platforms as $p) {
+            $found = BotRegistry::forPurpose($purpose, $p);
+            if ($found !== null) {
+                return $found['code'];
+            }
+        }
+        return '';
+    }
+
+    /**
      * @param array{
+     *   bot?:string,purpose?:string,
      *   audience?:string,user_id?:int,client_id?:int,text:string,name?:string,
      *   dtsend?:int,deadline?:int,id_event?:int,id_data?:int,type?:int,
      *   chat_id?:string,platform?:string,dedupe_key?:string,buttons?:array|null,
@@ -125,6 +153,15 @@ final class BotSendsRepository
         if (Database::columnExists('base_telegram_sends', 'PLATFORM')) {
             $cols[] = 'PLATFORM';
             $vals[] = $platform !== '' ? $platform : null;
+        }
+        if (Database::columnExists('base_telegram_sends', 'BOT_CODE')) {
+            $botCode = self::resolveBotCode(
+                (string)($opts['bot'] ?? ''),
+                (string)($opts['purpose'] ?? ''),
+                $platform
+            );
+            $cols[] = 'BOT_CODE';
+            $vals[] = $botCode !== '' ? $botCode : null;
         }
         if (Database::columnExists('base_telegram_sends', 'DT_SEND_DEADLINE')) {
             $cols[] = 'DT_SEND_DEADLINE';

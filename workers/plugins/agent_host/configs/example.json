@@ -1,0 +1,7 @@
+{
+  "hermes_bin": "~/.local/bin/hermes",
+  "hermes_home": "~/.hermes",
+  "mcp_server": "freesaas",
+  "probe_every_sec": 300,
+  "comment": "hermes_home = HERMES_HOME of the Hermes install to watch (its .env holds the employee token, keep it 0600; use a separate home per employee). mcp_server = name of the FreeSaaS entry under mcp_servers in that install's config.yaml. probe_every_sec >= 60; each probe makes one MCP connect to FreeSaaS."
+}

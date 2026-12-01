@@ -70,7 +70,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_bonus_moves` | bonuses | Client loyalty ledger (credit/debit, event settle) |
 | `base_certificates` / `base_certificate_ledger` | certificates | Gift certificates + money ledger (issue/spend/expire/undo) |
 | `base_orders.ID_SERT` | orders (column) / certificates (write) | Optional link to certificate used on checkout |
-| `base_telegram_sends` | bots | Outbound TG/Max queue (`BOT_SOURCE` 1=client, 2=staff) |
+| `base_telegram_sends` | bots | Outbound TG/Max queue (`BOT_SOURCE` 1=client, 2=staff; `BOT_CODE` pins a registry bot) |
 | `base_bot_links` | bots | Messenger chat ids for staff/clients (no ALTER `base_users` / `base_clients`) |
 | `base_bot_chat_state` | bots | Per-chat FSM pending mode for bot plugins |
 | `base_mail_sends` | mail | Outbound email queue (`STATUS` 1 pending, 2 sent, 3 error, 100 skipped) |

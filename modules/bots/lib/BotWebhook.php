@@ -17,15 +17,15 @@ final class BotWebhook
 
         $platform = strtolower(trim($platform));
         $channel = strtolower(trim($channel));
-        if (!in_array($platform, BotsConfig::PLATFORMS, true) || !in_array($channel, BotsConfig::AUDIENCES, true)) {
+        $cfg = in_array($platform, BotsConfig::PLATFORMS, true) ? BotRegistry::channel($channel, $platform) : null;
+        if ($cfg === null) {
             http_response_code(404);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => false, 'error' => 'unknown channel']);
             return;
         }
 
-        $cfg = BotsConfig::channel($channel, $platform);
-        if ($cfg === null || $cfg['token'] === '') {
+        if ($cfg['token'] === '') {
             http_response_code(503);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => false, 'error' => 'token not configured']);
@@ -468,6 +468,7 @@ final class BotWebhook
             $isGroup = !empty($extra['is_group']);
             $payload = [
                 'audience' => $cfg['audience'],
+                'bot' => $cfg['code'],
                 'platform' => $platform,
                 'chat_id' => $chatId,
                 'user' => $user,
@@ -486,7 +487,10 @@ final class BotWebhook
                 'raw' => $extra['raw'] ?? null,
                 'handled' => false,
             ];
-            $payload = EventBus::emit('bots.inbound', $payload);
+            // Dedicated (purpose-pinned) bots serve only their own plugins: no global inbound listeners.
+            if (BotRegistry::isGeneric($cfg)) {
+                $payload = EventBus::emit('bots.inbound', $payload);
+            }
             if (!is_array($payload)) {
                 $payload = [];
             }
@@ -514,6 +518,7 @@ final class BotWebhook
 
             $ctx = [
                 'audience' => $cfg['audience'],
+                'bot' => $cfg['code'],
                 'platform' => $platform,
                 'chat_id' => $chatId,
                 'user' => $user,
@@ -571,6 +576,7 @@ final class BotWebhook
         $text = t('bots.cabinet.hello', ['name' => $name !== '' ? $name : '#' . (int)($user['id'] ?? 0)]);
         $markup = BotPlugins::collectCabinet([
             'audience' => $cfg['audience'],
+            'bot' => $cfg['code'],
             'platform' => $platform,
             'user' => $user,
             'chat_id' => $chatId,

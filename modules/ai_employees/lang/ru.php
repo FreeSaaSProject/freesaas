@@ -189,4 +189,8 @@ return [
     'ai_employees.access.issue' => 'Выпустить токен',
     'ai_employees.access.token_once' => 'Токен (показывается один раз):',
     'ai_employees.access.token_expires' => 'Истекает',
+    'ai_employees.field.manager' => 'Руководитель (получает уведомления)',
+    'ai_employees.field.manager_none' => '— не задан (все руководители) —',
+    'ai_employees.tasks.cancel' => 'Отменить задачу',
+    'ai_employees.tasks.cancel_confirm' => 'Отменить задачу? Сотрудник прекратит работу над ней.',
 ];

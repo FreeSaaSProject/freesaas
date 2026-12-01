@@ -97,6 +97,14 @@
             "uncovered_actions": [],
             "uncovered_routes": []
         },
+        "ai_employees_bot": {
+            "ops": [
+                "ai_employees_bot.settings.save",
+                "ai_employees_bot.status"
+            ],
+            "uncovered_actions": [],
+            "uncovered_routes": []
+        },
         "amocrm": {
             "ops": [
                 "amocrm.import",
@@ -552,6 +560,10 @@
                 "bots.queue.drain",
                 "bots.queue.list",
                 "bots.recipients.list",
+                "bots.registry.agent_save",
+                "bots.registry.delete",
+                "bots.registry.get",
+                "bots.registry.save",
                 "bots.send.test",
                 "bots.settings.get",
                 "bots.settings.save",

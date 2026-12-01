@@ -27,9 +27,16 @@ final class BotsAgentOps
                 'max_ssl_insecure',
             ],
         ]);
+        AgentOps::registerModuleOp('GET', '/agent/bots/registry', 'bots.registry.get', [self::class, 'registryGet'], [
+            'description' => 'Bot registry: dedicated + legacy bots (tokens masked), purposes catalog',
+        ]);
+        AgentOps::registerModuleOp('POST', '/agent/bots/registry', 'bots.registry.save', [self::class, 'registrySave'], [
+            'description' => 'Create/update/delete a dedicated bot; body: action=save|delete, code, platform, audience, title, token, webhook_secret, purposes (csv)',
+            'body' => ['action', 'code', 'platform', 'audience', 'title', 'token', 'webhook_secret', 'purposes'],
+        ]);
         AgentOps::registerModuleOp('POST', '/agent/bots/webhook/subscribe', 'bots.webhook.subscribe', [self::class, 'webhookSubscribe'], [
-            'description' => 'Register Max/Telegram webhook with secret from ini (autogen if empty)',
-            'body' => ['audience', 'platform', 'url'],
+            'description' => 'Register Max/Telegram webhook with secret from ini (autogen if empty); code= selects a registry bot (default: audience)',
+            'body' => ['code', 'audience', 'platform', 'url'],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/bots/link-code', 'bots.link_code', [self::class, 'linkCode'], [
             'description' => 'Create one-time link code; body: target=login|client:ID, optional ttl',
@@ -42,6 +49,7 @@ final class BotsAgentOps
 
         $routes = [
             '/agent/bots/settings' => ['GET', 'POST'],
+            '/agent/bots/registry' => ['GET', 'POST'],
             '/agent/bots/webhook/subscribe' => ['POST'],
             '/agent/bots/link-code' => ['POST'],
             '/agent/bots/unlink' => ['POST'],
@@ -103,10 +111,57 @@ final class BotsAgentOps
     }
 
     /** @return array<string,mixed> */
+    public static function registryGet(): array
+    {
+        $catalog = [];
+        foreach (BotRegistry::purposeCatalog() as $id => $meta) {
+            $catalog[] = [
+                'id' => $id,
+                'label' => $meta['label'] !== '' ? t($meta['label']) : $id,
+                'module' => $meta['module'],
+            ];
+        }
+        return [
+            'ok' => true,
+            'bots' => BotRegistry::listForUi(),
+            'purposes' => $catalog,
+            'http' => 200,
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    public static function registrySave(): array
+    {
+        $in = AgentOps::requestInput();
+        $action = strtolower(trim((string)($in['action'] ?? 'save')));
+        $code = strtolower(trim((string)($in['code'] ?? '')));
+        $platform = strtolower(trim((string)($in['platform'] ?? '')));
+        try {
+            if ($action === 'delete') {
+                BotRegistry::delete($code, $platform);
+            } elseif ($action === 'save') {
+                $fields = [];
+                foreach (['audience', 'title', 'token', 'webhook_secret', 'purposes'] as $k) {
+                    if (array_key_exists($k, $in)) {
+                        $fields[$k] = $in[$k];
+                    }
+                }
+                BotRegistry::save($code, $platform, $fields);
+            } else {
+                return ['ok' => false, 'error' => 'action must be save|delete', 'http' => 400];
+            }
+        } catch (Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage(), 'http' => 400];
+        }
+
+        return array_merge(self::registryGet(), ['message' => $action === 'delete' ? 'deleted' : 'saved']);
+    }
+
+    /** @return array<string,mixed> */
     public static function webhookSubscribe(): array
     {
         $in = AgentOps::requestInput();
-        $audience = strtolower(trim((string)($in['audience'] ?? 'staff')));
+        $audience = strtolower(trim((string)($in['code'] ?? $in['audience'] ?? 'staff')));
         $platform = strtolower(trim((string)($in['platform'] ?? '')));
         if ($platform === '') {
             return ['ok' => false, 'error' => 'platform required (telegram|max)', 'http' => 400];

@@ -24,6 +24,33 @@ final class AiEmpEmployees
         return $row ?: null;
     }
 
+    /** Card by public uid (`ai-xxxxxxxxxxxx`). @return array<string,mixed>|null */
+    public static function findByUid(string $uid): ?array
+    {
+        $uid = trim($uid);
+        if ($uid === '' || !self::tableReady()) {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT ID FROM base_ai_employees WHERE UID = ? LIMIT 1');
+        $st->execute([$uid]);
+        $id = (int)$st->fetchColumn();
+        return $id > 0 ? self::find($id) : null;
+    }
+
+    /**
+     * Pause the employee and revoke every runtime token: the next call from any environment fails.
+     * Shared by the card UI and the Max bot (two-step confirm there).
+     */
+    public static function emergencyStop(int $id, int $actorUserId, string $note = 'emergency stop'): void
+    {
+        self::setStatus($id, AiEmpSupport::STATUS_PAUSED, $actorUserId, $note);
+        foreach (AiEmpTokens::listFor($id) as $t) {
+            if ((int)$t['REVOKED_AT'] === 0) {
+                AiEmpTokens::revoke($id, (int)$t['ID'], $actorUserId);
+            }
+        }
+    }
+
     /** Card of the staff user (the token owner). @return array<string,mixed>|null */
     public static function findByUserId(int $userId): ?array
     {
@@ -68,7 +95,7 @@ final class AiEmpEmployees
         $limit = AiEmpSupport::int($opts['limit'] ?? 50, 1, 200, 50);
         $offset = AiEmpSupport::int($opts['offset'] ?? 0, 0, 1000000, 0);
         $st = $pdo->prepare(
-            "SELECT e.ID, e.UID, e.USER_ID, e.ROLE_TITLE, e.DEPARTMENT, e.STATUS, e.LAST_ACTIVE_AT, e.LAST_MCP_AT,
+            "SELECT e.ID, e.UID, e.USER_ID, e.MANAGER_USER_ID, e.ROLE_TITLE, e.DEPARTMENT, e.STATUS, e.LAST_ACTIVE_AT, e.LAST_MCP_AT,
                     e.RUNTIME_LABEL, e.UPDATED_AT, u.name AS user_name, u.login AS user_login
              FROM base_ai_employees e LEFT JOIN base_users u ON u.id = e.USER_ID
              WHERE $sqlWhere ORDER BY e.STATUS ASC, u.name ASC LIMIT $limit OFFSET $offset"
@@ -243,12 +270,23 @@ final class AiEmpEmployees
         if (!in_array($status, ['active', 'paused', 'disabled', 'archived'], true)) {
             throw new AiEmpException('status_invalid', 400);
         }
-        if (self::find($id) === null) {
+        $prev = self::find($id);
+        if ($prev === null) {
             throw new AiEmpException('not_found', 404);
         }
+        $before = (string)($prev['STATUS'] ?? '');
         Database::pdo()->prepare('UPDATE base_ai_employees SET STATUS = ?, UPDATED_AT = ? WHERE ID = ?')
             ->execute([$status, AiEmpSupport::now(), $id]);
         AiEmpJournal::add($id, 'state_note', 'Status: ' . $status, $note, '', 0, $actorUserId);
+        if ($before !== $status) {
+            EventBus::emit('ai_employees.status.changed', [
+                'employee_id' => $id,
+                'status' => $status,
+                'previous' => $before,
+                'actor_user_id' => $actorUserId,
+                'note' => $note,
+            ]);
+        }
     }
 
     /** Heartbeat / MCP attach: record runtime metadata (not identity). */

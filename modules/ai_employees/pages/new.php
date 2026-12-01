@@ -18,7 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'instructions_md' => $in['instructions_md'] ?? '',
             'disclose' => AiEmpSupport::bool($in['disclose'] ?? false),
             'allow_self_persona_edit' => AiEmpSupport::bool($in['allow_self_persona_edit'] ?? false),
-            'manager_user_id' => (int)Auth::userId(),
+            'manager_user_id' => array_key_exists('manager_user_id', $in) ? (int)$in['manager_user_id'] : (int)Auth::userId(),
         ], (int)Auth::userId());
         redirect('/ai-employees/' . $newId);
         return;

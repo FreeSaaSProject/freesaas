@@ -11,9 +11,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (class_exists('Csrf', false) && !AgentHttp::wantsJson() && !Csrf::verify()) {
                 Csrf::deny('csrf');
             }
-            $audience = strtolower(trim((string)($_POST['audience'] ?? '')));
+            // `audience` here is a BotRegistry code: legacy staff|client or a dedicated bot.
+            $audience = strtolower(trim((string)($_POST['code'] ?? $_POST['audience'] ?? '')));
             $platform = strtolower(trim((string)($_POST['platform'] ?? '')));
-            if (!in_array($audience, BotsConfig::AUDIENCES, true) || !in_array($platform, BotsConfig::PLATFORMS, true)) {
+            if (BotRegistry::channel($audience, $platform) === null) {
                 throw new InvalidArgumentException(t('bots.settings.subscribe_bad_args'));
             }
             $origin = '';
@@ -34,10 +35,31 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!empty($res['ip_address'])) {
                 $extra = ' · IP ' . (string)$res['ip_address'];
             }
+            $label = BotRegistry::isLegacyCode($audience) ? t('bots.settings.audience.' . $audience) : $audience;
             $message = t('bots.settings.subscribe_ok', [
-                'channel' => t('bots.settings.audience.' . $audience) . ' / ' . t('bots.settings.platform.' . $platform),
+                'channel' => $label . ' / ' . t('bots.settings.platform.' . $platform),
                 'url' => $url,
             ]) . $extra;
+        } elseif ($action === 'bot_save' || $action === 'bot_delete') {
+            if (class_exists('Csrf', false) && !AgentHttp::wantsJson() && !Csrf::verify()) {
+                Csrf::deny('csrf');
+            }
+            $botCode = strtolower(trim((string)($_POST['code'] ?? '')));
+            $botPlatform = strtolower(trim((string)($_POST['platform'] ?? '')));
+            if ($action === 'bot_delete') {
+                BotRegistry::delete($botCode, $botPlatform);
+                $message = t('bots.registry.deleted');
+            } else {
+                $purposes = $_POST['purposes'] ?? '';
+                BotRegistry::save($botCode, $botPlatform, [
+                    'audience' => (string)($_POST['audience'] ?? 'staff'),
+                    'title' => (string)($_POST['title'] ?? ''),
+                    'token' => (string)($_POST['token'] ?? ''),
+                    'webhook_secret' => (string)($_POST['webhook_secret'] ?? ''),
+                    'purposes' => is_array($purposes) ? $purposes : (string)$purposes,
+                ]);
+                $message = t('bots.registry.saved');
+            }
         } else {
             BotsConfig::saveFromPost($_POST);
             $message = t('core.common.saved');
@@ -48,6 +70,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $channels = BotsConfig::listForUi();
+$registryBots = array_values(array_filter(BotRegistry::listForUi(), static fn (array $b): bool => empty($b['legacy'])));
+$purposeCatalog = BotRegistry::purposeCatalog();
 $maxSsl = BotsConfig::maxSslInsecure();
 $telegramWebhooks = [
     'staff' => BotClient::telegramGetWebhookInfo('staff'),
@@ -67,6 +91,8 @@ if (AgentHttp::wantsJson()) {
         'message' => $message,
         'max_ssl_insecure' => $maxSsl,
         'channels' => $channels,
+        'bots' => $registryBots,
+        'purposes' => array_keys($purposeCatalog),
         'client_telegram_username' => BotsConfig::clientTelegramUsername(),
         'client_max_bot_url' => BotsConfig::clientMaxBotUrl(),
         'telegram_webhooks' => $telegramWebhooks,
@@ -79,6 +105,8 @@ View::render('settings', [
     'message' => $message,
     'error' => $error,
     'channels' => $channels,
+    'registryBots' => $registryBots,
+    'purposeCatalog' => $purposeCatalog,
     'maxSsl' => $maxSsl,
     'clientTelegramUsername' => BotsConfig::clientTelegramUsername(),
     'clientMaxBotUrl' => BotsConfig::clientMaxBotUrl(),

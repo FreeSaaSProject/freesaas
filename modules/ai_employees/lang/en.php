@@ -189,4 +189,8 @@ return [
     'ai_employees.access.issue' => 'Issue token',
     'ai_employees.access.token_once' => 'Token (shown once):',
     'ai_employees.access.token_expires' => 'Expires',
+    'ai_employees.field.manager' => 'Manager (receives notifications)',
+    'ai_employees.field.manager_none' => '— none (all managers) —',
+    'ai_employees.tasks.cancel' => 'Cancel task',
+    'ai_employees.tasks.cancel_confirm' => 'Cancel this task? The employee will stop working on it.',
 ];

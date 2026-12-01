@@ -7,6 +7,9 @@ declare(strict_types=1);
  * Handlers (optional keys):
  * - priority: int (lower runs first)
  * - audiences: list<'staff'|'client'> (default both)
+ * - purpose: optional purpose id (BotRegistry). Without it the plugin runs only on generic bots
+ *   (staff/client); with it — on bots whose purposes include it (generic bots too, until a
+ *   dedicated bot is pinned to that purpose)
  * - label: i18n key for UI title
  * - module: owning module id (for discovery UI)
  * - cabinet_buttons(array $ctx): list of keyboard rows (Telegram inline format)
@@ -37,6 +40,8 @@ final class BotPlugins
         $handlers['audiences'] = self::normalizeAudiences($handlers['audiences'] ?? null);
         $handlers['label'] = trim((string)($handlers['label'] ?? ''));
         $handlers['module'] = trim((string)($handlers['module'] ?? ''));
+        $purpose = strtolower(trim((string)($handlers['purpose'] ?? '')));
+        $handlers['purpose'] = preg_match('/^[a-z][a-z0-9_]*$/', $purpose) === 1 ? $purpose : '';
         self::$plugins[$id] = $handlers;
     }
 
@@ -106,7 +111,30 @@ final class BotPlugins
                 'label' => $labelKey !== '' ? t($labelKey) : (string)$p['id'],
                 'label_key' => $labelKey,
                 'module' => (string)($p['module'] ?? ''),
+                'purpose' => (string)($p['purpose'] ?? ''),
             ];
+        }
+        return $out;
+    }
+
+    /**
+     * Plugins that may run for the bot in $ctx['bot'] (all when no bot in ctx).
+     *
+     * @param array<string,mixed> $ctx
+     * @return list<array<string,mixed>>
+     */
+    private static function forContext(array $ctx): array
+    {
+        $bot = trim((string)($ctx['bot'] ?? ''));
+        $platform = trim((string)($ctx['platform'] ?? ''));
+        if ($bot === '' || !class_exists('BotRegistry', false)) {
+            return self::all();
+        }
+        $out = [];
+        foreach (self::all() as $p) {
+            if (BotRegistry::pluginAllowed($p, $bot, $platform)) {
+                $out[] = $p;
+            }
         }
         return $out;
     }
@@ -137,7 +165,7 @@ final class BotPlugins
     public static function collectCabinet(array $ctx): array
     {
         $rows = [];
-        foreach (self::all() as $p) {
+        foreach (self::forContext($ctx) as $p) {
             $fn = $p['cabinet_buttons'] ?? null;
             if (!is_callable($fn)) {
                 continue;
@@ -152,15 +180,22 @@ final class BotPlugins
                 }
             }
         }
-        $collected = EventBus::emit('bots.cabinet.collect', [
-            'audience' => $ctx['audience'] ?? 'staff',
-            'platform' => $ctx['platform'] ?? 'telegram',
-            'user' => $ctx['user'] ?? null,
-            'chat_id' => $ctx['chat_id'] ?? '',
-            'rows' => $rows,
-        ]);
-        if (is_array($collected) && isset($collected['rows']) && is_array($collected['rows'])) {
-            $rows = $collected['rows'];
+        $botCode = trim((string)($ctx['bot'] ?? ''));
+        $botRow = $botCode !== '' && class_exists('BotRegistry', false)
+            ? BotRegistry::channel($botCode, (string)($ctx['platform'] ?? 'telegram'))
+            : null;
+        // Dedicated bots keep their own cabinet: no foreign modules' cabinet rows.
+        if ($botRow === null || BotRegistry::isGeneric($botRow)) {
+            $collected = EventBus::emit('bots.cabinet.collect', [
+                'audience' => $ctx['audience'] ?? 'staff',
+                'platform' => $ctx['platform'] ?? 'telegram',
+                'user' => $ctx['user'] ?? null,
+                'chat_id' => $ctx['chat_id'] ?? '',
+                'rows' => $rows,
+            ]);
+            if (is_array($collected) && isset($collected['rows']) && is_array($collected['rows'])) {
+                $rows = $collected['rows'];
+            }
         }
         if ($rows === []) {
             $rows[] = [[
@@ -185,7 +220,7 @@ final class BotPlugins
         if ($key === '') {
             return false;
         }
-        foreach (self::all() as $p) {
+        foreach (self::forContext($ctx) as $p) {
             $fn = $p[$key] ?? null;
             if (!is_callable($fn)) {
                 continue;
@@ -236,7 +271,7 @@ final class BotPlugins
     public static function collectChatContext(array $ctx): array
     {
         $out = [];
-        foreach (self::all() as $p) {
+        foreach (self::forContext($ctx) as $p) {
             $fn = $p['chat_context'] ?? null;
             if (!is_callable($fn)) {
                 continue;

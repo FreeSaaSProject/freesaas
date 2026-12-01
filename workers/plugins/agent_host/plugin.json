@@ -1,0 +1,14 @@
+{
+  "id": "agent_host",
+  "title": "Hermes (external agent status)",
+  "version": "0.1.0",
+  "entrypoint": "worker.py",
+  "requirements": "requirements.txt",
+  "status_file": "logs/status.json",
+  "depends_binaries": [],
+  "models": [],
+  "widgets": ["agent"],
+  "actions": ["probe_now"],
+  "log_sources": {},
+  "comment": "Thin supervisor for an external Hermes Agent install. Read-only: runs `hermes status` and `hermes mcp test` on a timer and shows the result in the dashboard. Does not run or steer the agent, does not call LLMs. Opt-in: add \"agent_host\" to host.local.json enabled_plugins."
+}

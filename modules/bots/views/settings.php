@@ -116,6 +116,105 @@ $telegramMe = is_array($telegramMe ?? null) ? $telegramMe : [];
   </div>
 </form>
 
+<?php
+$registryBots = is_array($registryBots ?? null) ? $registryBots : [];
+$purposeCatalog = is_array($purposeCatalog ?? null) ? $purposeCatalog : [];
+?>
+<section class="card">
+  <h2><?= te('bots.registry.sec') ?></h2>
+  <p class="muted"><?= te('bots.registry.hint') ?></p>
+  <?php if ($registryBots === []): ?>
+    <p class="muted"><?= te('bots.registry.none') ?></p>
+  <?php else: ?>
+    <table class="table">
+      <thead>
+        <tr>
+          <th><?= te('bots.registry.code') ?></th>
+          <th><?= te('bots.registry.platform') ?></th>
+          <th><?= te('bots.registry.audience') ?></th>
+          <th><?= te('bots.registry.title') ?></th>
+          <th><?= te('bots.registry.purposes') ?></th>
+          <th><?= te('bots.settings.token') ?></th>
+          <th><?= te('bots.settings.webhook') ?></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach ($registryBots as $b): ?>
+        <?php $fid = 'bots-reg-' . e((string)$b['code'] . '-' . (string)$b['platform']); ?>
+        <tr>
+          <td><code><?= e((string)$b['code']) ?></code></td>
+          <td><?= e(t('bots.settings.platform.' . (string)$b['platform'])) ?></td>
+          <td><?= e(t('bots.settings.audience.' . (string)$b['audience'])) ?></td>
+          <td><?= e((string)$b['title']) ?></td>
+          <td><?= e(implode(', ', (array)$b['purposes'])) ?></td>
+          <td><?= !empty($b['has_token']) ? e((string)$b['token_masked']) : '—' ?></td>
+          <td><code><?= e((string)$b['webhook_path']) ?></code></td>
+          <td>
+            <?php if (!empty($b['has_token'])): ?>
+              <form method="post" style="display:inline">
+                <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+                <input type="hidden" name="action" value="subscribe_webhook">
+                <input type="hidden" name="code" value="<?= e((string)$b['code']) ?>">
+                <input type="hidden" name="platform" value="<?= e((string)$b['platform']) ?>">
+                <button class="btn" type="submit"><?= te('bots.settings.subscribe_btn') ?></button>
+              </form>
+            <?php endif; ?>
+            <form method="post" style="display:inline" onsubmit="return confirm(<?= e(json_encode(t('bots.registry.delete_confirm'), JSON_UNESCAPED_UNICODE)) ?>)">
+              <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+              <input type="hidden" name="action" value="bot_delete">
+              <input type="hidden" name="code" value="<?= e((string)$b['code']) ?>">
+              <input type="hidden" name="platform" value="<?= e((string)$b['platform']) ?>">
+              <button class="btn" type="submit"><?= te('core.common.delete') ?></button>
+            </form>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  <?php endif; ?>
+  <form method="post" class="form-grid">
+    <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+    <input type="hidden" name="action" value="bot_save">
+    <h3><?= te('bots.registry.add') ?></h3>
+    <label><?= te('bots.registry.code') ?>
+      <input name="code" required maxlength="16" pattern="[a-z0-9][a-z0-9\-]{0,15}" placeholder="ai-employees" autocomplete="off">
+    </label>
+    <label><?= te('bots.registry.platform') ?>
+      <select name="platform">
+        <?php foreach (BotsConfig::PLATFORMS as $p): ?>
+          <option value="<?= e($p) ?>"><?= e(t('bots.settings.platform.' . $p)) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <label><?= te('bots.registry.audience') ?>
+      <select name="audience">
+        <?php foreach (BotsConfig::AUDIENCES as $a): ?>
+          <option value="<?= e($a) ?>"><?= e(t('bots.settings.audience.' . $a)) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <label><?= te('bots.registry.title') ?>
+      <input name="title" maxlength="80" autocomplete="off">
+    </label>
+    <label><?= te('bots.settings.token') ?>
+      <input name="token" autocomplete="off">
+    </label>
+    <label><?= te('bots.registry.purposes') ?>
+      <input name="purposes" list="bots-purposes" autocomplete="off" placeholder="ai_employees">
+      <datalist id="bots-purposes">
+        <?php foreach ($purposeCatalog as $pid => $meta): ?>
+          <option value="<?= e((string)$pid) ?>"><?= e($meta['label'] !== '' ? t((string)$meta['label']) : (string)$pid) ?></option>
+        <?php endforeach; ?>
+      </datalist>
+    </label>
+    <p class="muted"><?= te('bots.registry.purposes_hint') ?></p>
+    <div class="page-actions">
+      <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
+    </div>
+  </form>
+</section>
+
 <?php foreach ($channels as $ch): ?>
   <?php if (empty($ch['has_token'])) {
       continue;

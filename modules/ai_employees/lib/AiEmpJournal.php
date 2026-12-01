@@ -39,7 +39,32 @@ final class AiEmpJournal
             AiEmpSupport::str($runtimeLabel, 191),
             AiEmpSupport::now(),
         ]);
-        return (int)Database::pdo()->lastInsertId();
+        $id = (int)Database::pdo()->lastInsertId();
+        if ($type === 'report') {
+            EventBus::emit('ai_employees.report.added', [
+                'employee_id' => $employeeId,
+                'journal_id' => $id,
+                'title' => AiEmpSupport::str($title, 255),
+                'summary' => AiEmpSupport::str($summary, 600),
+                'news_id' => max(0, $newsId),
+            ]);
+        }
+        return $id;
+    }
+
+    /** One entry (for "open the report" screens). @return array<string,mixed>|null */
+    public static function find(int $id): ?array
+    {
+        if ($id < 1 || !Database::tableExists('base_ai_emp_journal')) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ID, EMPLOYEE_ID, CYCLE_ID, ENTRY_TYPE, NEWS_ID, TITLE, SUMMARY_MD, RUNTIME_LABEL, CREATED_AT
+             FROM base_ai_emp_journal WHERE ID = ? LIMIT 1'
+        );
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
     }
 
     /** @return list<array<string,mixed>> */

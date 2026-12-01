@@ -875,9 +875,10 @@ final class BotClient
             'url' => $webhookUrl,
             'data' => null,
         ];
-        $cfg = BotsConfig::channel($audience, $platform);
+        // $audience is a BotRegistry code: legacy staff|client or a dedicated bot.
+        $cfg = BotRegistry::channel($audience, $platform);
         if ($cfg === null) {
-            $empty['error'] = 'unknown audience/platform';
+            $empty['error'] = 'unknown bot code/platform';
             return $empty;
         }
         if ($cfg['token'] === '') {
@@ -891,7 +892,7 @@ final class BotClient
         $secret = $cfg['webhook_secret'];
         if ($secret === '') {
             $secret = BotsConfig::generateWebhookSecret();
-            Config::set('bots', $audience . '_' . $platform . '_webhook_secret', $secret);
+            BotRegistry::setSecret($audience, $platform, $secret);
         }
         if ($platform === 'telegram') {
             $fields = [
@@ -964,7 +965,7 @@ final class BotClient
      */
     public static function telegramGetMe(string $audience = 'client'): array
     {
-        $cfg = BotsConfig::channel($audience, 'telegram');
+        $cfg = BotRegistry::channel($audience, 'telegram');
         if ($cfg === null || $cfg['token'] === '') {
             return ['ok' => false, 'username' => '', 'error' => 'token not configured'];
         }
@@ -992,7 +993,7 @@ final class BotClient
             'ip_address' => '',
             'error' => '',
         ];
-        $cfg = BotsConfig::channel($audience, 'telegram');
+        $cfg = BotRegistry::channel($audience, 'telegram');
         if ($cfg === null || $cfg['token'] === '') {
             $empty['error'] = 'token not configured';
             return $empty;
@@ -1057,15 +1058,27 @@ final class BotClient
         ?array $replyMarkup,
         bool $asGroup = false
     ): array {
+        $queryKey = $asGroup ? 'chat_id' : 'user_id';
+        // Max rejects text over MESSAGE_MAX: split, keyboard only on the last part.
+        $chunks = self::chunkText($text);
+        $last = (string)array_pop($chunks);
+        foreach ($chunks as $chunk) {
+            $res = self::maxRequest($token, 'POST', '/messages', [$queryKey => $recipientId], [
+                'text' => (string)$chunk,
+                'format' => 'html',
+            ]);
+            if (!$res['ok']) {
+                return $res;
+            }
+        }
         $body = [
-            'text' => $text,
+            'text' => $last,
             'format' => 'html',
         ];
         $attachments = self::maxConvertInlineKeyboard($replyMarkup);
         if ($attachments !== []) {
             $body['attachments'] = $attachments;
         }
-        $queryKey = $asGroup ? 'chat_id' : 'user_id';
         return self::maxRequest($token, 'POST', '/messages', [$queryKey => $recipientId], $body);
     }
 

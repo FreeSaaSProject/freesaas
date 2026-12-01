@@ -246,6 +246,15 @@ final class AiEmpApi
                 $jid = AiEmpJournal::add($eid, $type, AiEmpSupport::str($in['title'] ?? '', 255),
                     AiEmpSupport::str($in['summary_md'] ?? '', 0), AiEmpSupport::str($in['cycle_id'] ?? '', 64), 0, 0,
                     (string)$emp['RUNTIME_LABEL']);
+                if ($type === 'help_request') {
+                    EventBus::emit('ai_employees.help_requested', [
+                        'employee_id' => $eid,
+                        'task_id' => 0,
+                        'reason' => 'journal',
+                        'title' => AiEmpSupport::str($in['title'] ?? '', 255),
+                        'question' => AiEmpSupport::str($in['summary_md'] ?? '', 500),
+                    ]);
+                }
                 self::emit(['ok' => true, 'id' => $jid]);
                 return;
 

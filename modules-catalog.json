@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-01T13:32:18+00:00",
+    "generated_at": "2026-12-01T15:08:42+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -166,7 +166,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.1.1",
+            "version": "0.2.0",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -198,6 +198,43 @@
             },
             "agent": {
                 "docs": "docs/agents/ai-employees.md"
+            }
+        },
+        {
+            "id": "ai_employees_bot",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Digital employees bot",
+                "ru": "Бот цифровых сотрудников"
+            },
+            "description": {
+                "en": "Manage digital employees from a Max/Telegram bot: what they are doing, tasks, approvals, questions and alerts.",
+                "ru": "Управление цифровыми сотрудниками из бота Max/Telegram: чем заняты, задачи, согласования, вопросы и уведомления."
+            },
+            "summary": {
+                "en": "Enable to let managers watch and direct digital employees from a messenger DM (inbox with approve/reject, give a task, emergency stop, pushes and a daily digest). Hard-requires ai_employees and bots; pin a dedicated bot to the «ai_employees» purpose on /bots/settings or use the staff bot.",
+                "ru": "Включайте, чтобы руководители следили за цифровыми сотрудниками и ставили им задачи из личного чата мессенджера (входящие с одобрением/отклонением, «дать задачу», аварийная остановка, пуши и ежедневный дайджест). Жёстко требует ai_employees и bots; выделенного бота можно закрепить за назначением «ai_employees» на /bots/settings или использовать staff-бота."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ai_employees": ">=0.2.0",
+                "bots": ">=1.0.16"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "team"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "transport",
+                    "settings"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/ai-employees-bot.md"
             }
         },
         {
@@ -897,7 +934,7 @@
         },
         {
             "id": "bots",
-            "version": "1.0.15",
+            "version": "1.0.16",
             "type": "product",
             "name": {
                 "en": "Messenger bots",

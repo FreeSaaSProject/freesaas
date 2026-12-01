@@ -22,6 +22,7 @@ require_once __DIR__ . '/lib/AiEmpBearer.php';
 require_once __DIR__ . '/lib/AiEmpOps.php';
 require_once __DIR__ . '/lib/AiEmpApi.php';
 require_once __DIR__ . '/lib/AiEmpManage.php';
+require_once __DIR__ . '/lib/AiEmpDigest.php';
 require_once __DIR__ . '/lib/AiEmpView.php';
 
 Assets::register('ai_employees', [

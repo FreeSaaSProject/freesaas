@@ -14,6 +14,7 @@ Related product docs: [video.md](video.md), [video-label.md](video-label.md), [a
 | `asr_dia` | Dia-first ASR-DIA (speech-swift Nemotron3 → ASR → CAM++ ID) when shift profiles ready; enrollment via record UI — [asr_dia.md](asr_dia.md) | Mac |
 | `audioloader` | Badge USB → MP3 → FTP inbox → ingest GET | Windows |
 | `freesaas` | Local FreeSaaS supervise + standby-sync + doctor/update (opt-in) | Mac / Windows PC |
+| `agent_host` | Read-only status of an external Hermes Agent install (§ 12b, opt-in) | Mac |
 | `llm` | stub — leave disabled | — |
 
 **Roadmap (not MVP):** Mac `/Volumes` adapter for `audioloader`; `whisper` / `video` on Windows (CUDA/CPU notes + win autostart already shared).
@@ -401,6 +402,21 @@ Dashboard actions: Sync now, Doctor, Cron tick, Update (confirm), Promote active
 Insurance without the plugin: PHP cron `backups.standby_sync` every 15 min on standby hosts (see [standby.md](standby.md)).
 
 ---
+
+## 12b. Plugin `agent_host` (Hermes status)
+
+**Opt-in, read-only.** Shows an external [Hermes Agent](https://github.com/NousResearch/hermes-agent) install (for example a FreeSaaS digital employee, see [ai-employees.md](ai-employees.md)) in the dashboard. On a timer it runs `hermes status` and `hermes mcp test <server>` with `HERMES_HOME` set, and writes the result to `logs/status.json`. It does not start, stop or steer the agent and makes no LLM calls. Each probe makes one MCP connect to FreeSaaS.
+
+```bash
+# host.local.json → enabled_plugins includes "agent_host"
+cp workers/plugins/agent_host/configs/example.json workers/plugins/agent_host/configs/local.json
+# hermes_bin, hermes_home (HERMES_HOME with the employee .env, 0600), mcp_server, probe_every_sec (>= 60)
+./workers/bin/freesaas-workers start agent_host
+./workers/bin/freesaas-workers status agent_host
+python3 workers/plugins/agent_host/worker.py --once   # one probe, JSON to stdout
+```
+
+Dashboard widget: FreeSaaS link (connected / tools / latency), gateway state, model, Hermes version, last check age, last error. **Probe now** only queues a probe; the worker performs it. Tokens are never written to status or logs (masked by `redact()`). Tests: `python3 -m unittest workers/plugins/agent_host/tests/test_parse.py`.
 
 ## 13. Follow-ups
 

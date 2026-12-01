@@ -52,7 +52,18 @@ Every request re-checks: token not revoked/expired, employee not `paused`/`disab
 | Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
 | Tasks | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
 
-Manager operations live on the card (`ai_employees.card.action`, field `action`).
+Manager operations live on the card (`ai_employees.card.action`, field `action`): `card`, `persona`, `instructions`, `rollback`,
+`status`, `emergency_stop`, `token_issue`, `token_revoke`, `approval_decide`, `goal_save`, `memory_*`, `skill_*`, `kb_*`,
+`task_create`, `task_answer` (text, ≤ 500 chars, only for `waiting_event`), `task_resolve` (`retry`|`close`, only for an uncertain operation),
+`task_cancel` (drops the lease; the runtime's next renew fails with `lease_lost`), `preset_apply`. The card has a **Manager** field
+(`MANAGER_USER_ID`, who gets notifications). With `Accept: application/json` / `?format=json` the manager pages answer JSON
+(for the assistant and agents): `GET /ai-employees` (list + pending approvals), `GET /ai-employees/{id}` (card, "now" snapshot, open tasks,
+approvals, journal), `POST` with `action=…` returns `{ok, action}` or `{ok:false, error_code}`; `token_issue` is refused in JSON mode
+(`token_issue_ui_only` — a runtime token is shown once, in the UI). The same operations are available from a messenger: [`ai-employees-bot.md`](ai-employees-bot.md).
+
+Events other modules can subscribe to: `ai_employees.approval.requested` / `.decided`, `ai_employees.help_requested`
+(`reason`: `question` | `uncertain_external_op` | `journal`), `ai_employees.task.answered`, `ai_employees.report.added`,
+`ai_employees.status.changed`. `AiEmpDigest::now()` / `snapshot()` give read-only «doing now» and periodic summaries for any channel.
 
 ## Rules the platform enforces
 
@@ -97,6 +108,6 @@ model calls. The following are still open:
 - Mail accounts per employee (IMAP polling, threads, attachments), web search and page fetching,
   CRM qualification tools beyond the existing communications operations.
 - The `agent_host` worker plugin for local machines (process supervision per employee).
-- Manager chat inside FreeSaaS and notify fan-out for approvals.
+- Manager chat inside the FreeSaaS web UI (the messenger bot is the module `ai_employees_bot`).
 - The end-to-end `verify-portability` acceptance run (needs a disposable database).
 - The `backups.sources` hook (tables are already listed in `module.json`, so CDC/backups cover them).

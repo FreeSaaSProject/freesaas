@@ -77,6 +77,7 @@ final class AiEmpApprovals
             'category' => $category,
             'status' => $status,
             'title' => $title,
+            'summary' => AiEmpSupport::str($summary, 600),
         ]);
         return ['approval' => $row, 'duplicate' => false];
     }
@@ -86,10 +87,11 @@ final class AiEmpApprovals
      *
      * @return array<string,mixed>
      */
-    public static function decide(int $approvalId, string $decision, string $note, int $actorUserId): array
+    public static function decide(int $approvalId, string $decision, string $note, int $actorUserId, int $expectEmployeeId = 0): array
     {
         $row = self::find($approvalId);
-        if ($row === null) {
+        // $expectEmployeeId > 0 pins the card the decision is made on (POST /ai-employees/{id}).
+        if ($row === null || ($expectEmployeeId > 0 && (int)$row['EMPLOYEE_ID'] !== $expectEmployeeId)) {
             throw new AiEmpException('approval_not_found', 404);
         }
         if ((string)$row['STATUS'] !== 'pending') {
@@ -100,15 +102,25 @@ final class AiEmpApprovals
         }
         $status = $decision === 'approve' ? 'approved' : 'rejected';
         $now = AiEmpSupport::now();
-        Database::pdo()->prepare(
+        $note = AiEmpSupport::str($note, 500);
+        $st = Database::pdo()->prepare(
             'UPDATE base_ai_emp_approvals SET STATUS = ?, MANAGER_DECISION_NOTE = ?, DECIDED_BY = ?, DECIDED_AT = ?
              WHERE ID = ? AND STATUS = ?'
-        )->execute([$status, AiEmpSupport::str($note, 500), $actorUserId, $now, $approvalId, 'pending']);
+        );
+        $st->execute([$status, $note, $actorUserId, $now, $approvalId, 'pending']);
+        if ($st->rowCount() < 1) {
+            // Lost a race with another manager (web UI vs Max): the first decision is final.
+            throw new AiEmpException('approval_already_decided', 409);
+        }
         AiEmpJournal::add((int)$row['EMPLOYEE_ID'], 'state_note', 'Approval ' . $status, (string)$row['TITLE'], '', 0, $actorUserId);
         EventBus::emit('ai_employees.approval.decided', [
             'approval_id' => $approvalId,
             'employee_id' => (int)$row['EMPLOYEE_ID'],
             'status' => $status,
+            'title' => (string)$row['TITLE'],
+            'category' => (string)$row['CATEGORY'],
+            'decided_by' => $actorUserId,
+            'note' => $note,
         ]);
         return self::find($approvalId) ?? [];
     }
@@ -149,6 +161,22 @@ final class AiEmpApprovals
         );
         $st->execute($params);
         return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    /** Approval with the employee display name (manager-side). @return array<string,mixed>|null */
+    public static function findWithEmployee(int $id): ?array
+    {
+        if ($id < 1) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT a.*, u.name AS employee_name FROM base_ai_emp_approvals a
+             LEFT JOIN base_ai_employees e ON e.ID = a.EMPLOYEE_ID
+             LEFT JOIN base_users u ON u.id = e.USER_ID WHERE a.ID = ? LIMIT 1'
+        );
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
     }
 
     /** Manager inbox: all pending approvals across employees. @return list<array<string,mixed>> */

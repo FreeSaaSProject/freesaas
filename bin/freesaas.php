@@ -154,7 +154,10 @@ FreeSaaS CLI (HTTP: GET/POST /agent/* + header X-FreeSaaS-Agent-Token)
   demo status [--format=json]
   bot unlink <login|client:<id>> [--platform=telegram|max] [--format=json]
   bot link-code <login|client:<id>> [--ttl=600] [--format=json]
-  bot subscribe --audience=staff|client --platform=telegram|max [--url=https://…] [--format=json]
+  bot subscribe --code=staff|client|<registry code> --platform=telegram|max [--url=https://…] [--format=json]
+  bot list [--format=json]
+  bot add --code=<code> --platform=telegram|max [--audience=staff|client] [--title=…] [--purposes=a,b] [--token=…] [--format=json]
+  bot delete --code=<code> --platform=telegram|max [--format=json]
   assistant eval [--live=0|1] [--format=json]
   backups check|cdc-status|cdc-install|cdc-uninstall [--format=json]
   backups standby-status|standby-sync [--format=json]
@@ -522,6 +525,7 @@ function freesaas_cmd_bot(string $sub, array $args, array $opts): void
         Cli::fail('bots module disabled', Cli::EXIT_FAIL);
     }
     require_once base_path('modules/bots/lib/BotsConfig.php');
+    require_once base_path('modules/bots/lib/BotRegistry.php');
     require_once base_path('modules/bots/lib/BotClient.php');
     require_once base_path('modules/bots/lib/BotLinksRepository.php');
     require_once base_path('modules/bots/lib/BotIdentity.php');
@@ -529,14 +533,47 @@ function freesaas_cmd_bot(string $sub, array $args, array $opts): void
     require_once base_path('modules/bots/lib/BotsAgentOps.php');
     require_once base_path('modules/core/lib/UsersRepository.php');
 
+    if ($sub === 'list') {
+        freesaas_emit_ops(['ok' => true, 'bots' => BotRegistry::listForUi()]);
+        return;
+    }
+
+    if ($sub === 'add' || $sub === 'delete') {
+        $code = isset($opts['code']) ? strtolower(trim((string)$opts['code'])) : '';
+        $platform = isset($opts['platform']) ? strtolower(trim((string)$opts['platform'])) : '';
+        if ($code === '' || $platform === '') {
+            Cli::usage('Usage: bot add|delete --code=<code> --platform=telegram|max [--audience=staff|client] [--title=…] [--purposes=a,b] [--token=…]');
+        }
+        try {
+            if ($sub === 'delete') {
+                BotRegistry::delete($code, $platform);
+            } else {
+                $fields = [];
+                foreach (['audience', 'title', 'purposes', 'token', 'webhook_secret'] as $k) {
+                    if (isset($opts[$k])) {
+                        $fields[$k] = (string)$opts[$k];
+                    }
+                }
+                BotRegistry::save($code, $platform, $fields);
+            }
+        } catch (Throwable $e) {
+            Cli::fail($e->getMessage(), Cli::EXIT_FAIL);
+        }
+        freesaas_emit_ops(['ok' => true, 'bots' => BotRegistry::listForUi()]);
+        return;
+    }
+
     if ($sub === 'subscribe') {
-        $audience = isset($opts['audience']) ? strtolower(trim((string)$opts['audience'])) : 'staff';
+        // --code=<registry code> (staff|client for legacy channels); --audience kept as alias.
+        $audience = isset($opts['code'])
+            ? strtolower(trim((string)$opts['code']))
+            : (isset($opts['audience']) ? strtolower(trim((string)$opts['audience'])) : 'staff');
         $platform = isset($opts['platform']) ? strtolower(trim((string)$opts['platform'])) : '';
         if ($platform === '' || !in_array($platform, BotsConfig::PLATFORMS, true)) {
-            Cli::usage('Usage: bot subscribe --audience=staff|client --platform=telegram|max [--url=https://…]');
+            Cli::usage('Usage: bot subscribe --code=staff|client|<registry code> --platform=telegram|max [--url=https://…]');
         }
-        if (!in_array($audience, BotsConfig::AUDIENCES, true)) {
-            Cli::fail('audience must be staff|client', Cli::EXIT_FAIL);
+        if (BotRegistry::channel($audience, $platform) === null) {
+            Cli::fail('unknown bot code/platform', Cli::EXIT_FAIL);
         }
         $url = isset($opts['url']) ? trim((string)$opts['url']) : '';
         if ($url === '') {
@@ -614,7 +651,7 @@ function freesaas_cmd_bot(string $sub, array $args, array $opts): void
         return;
     }
 
-    Cli::usage('Usage: bot unlink|link-code|subscribe …');
+    Cli::usage('Usage: bot list|add|delete|unlink|link-code|subscribe …');
 }
 
 /**

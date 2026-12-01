@@ -11,7 +11,7 @@ final class AiEmpManage
         'card', 'persona', 'persona_disclose', 'instructions', 'rollback', 'status', 'emergency_stop',
         'token_issue', 'token_revoke', 'approval_decide', 'goal_save', 'memory_lock', 'memory_archive',
         'skill_import', 'skill_lock', 'kb_save', 'kb_bind', 'task_create', 'task_answer', 'task_resolve',
-        'preset_apply',
+        'preset_apply', 'task_cancel',
     ];
 
     /**
@@ -58,13 +58,7 @@ final class AiEmpManage
                 return [];
 
             case 'emergency_stop':
-                // Pause the employee and revoke every runtime token: the next call from any environment fails.
-                AiEmpEmployees::setStatus($employeeId, AiEmpSupport::STATUS_PAUSED, $actor, 'emergency stop');
-                foreach (AiEmpTokens::listFor($employeeId) as $t) {
-                    if ((int)$t['REVOKED_AT'] === 0) {
-                        AiEmpTokens::revoke($employeeId, (int)$t['ID'], $actor);
-                    }
-                }
+                AiEmpEmployees::emergencyStop($employeeId, $actor);
                 return [];
 
             case 'token_issue':
@@ -80,7 +74,7 @@ final class AiEmpManage
 
             case 'approval_decide':
                 AiEmpApprovals::decide(AiEmpSupport::int($in['approval_id'] ?? 0, 0, PHP_INT_MAX, 0),
-                    (string)($in['decision'] ?? ''), AiEmpSupport::str($in['note'] ?? '', 500), $actor);
+                    (string)($in['decision'] ?? ''), AiEmpSupport::str($in['note'] ?? '', 500), $actor, $employeeId);
                 return [];
 
             case 'goal_save':
@@ -128,6 +122,11 @@ final class AiEmpManage
             case 'task_resolve':
                 AiEmpTasks::resolveUncertain($employeeId, AiEmpSupport::int($in['task_id'] ?? 0, 0, PHP_INT_MAX, 0),
                     (string)($in['resolution'] ?? ''), $actor);
+                return [];
+
+            case 'task_cancel':
+                AiEmpTasks::cancel($employeeId, AiEmpSupport::int($in['task_id'] ?? 0, 0, PHP_INT_MAX, 0),
+                    AiEmpSupport::str($in['reason'] ?? '', 255), $actor);
                 return [];
 
             case 'preset_apply':

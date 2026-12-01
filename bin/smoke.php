@@ -269,6 +269,8 @@ $extraChecks = [
     'funnel_seed' => 'check-funnel-seed.php',
     'crm_agent' => 'check-crm-agent.php',
     'docs_modules' => 'check-docs-modules.php',
+    'bots_registry' => 'check-bots-registry.php',
+    'ai_employees_bot' => 'check-ai-employees-bot.php',
 ];
 foreach ($extraChecks as $sec => $script) {
     $lines = [];

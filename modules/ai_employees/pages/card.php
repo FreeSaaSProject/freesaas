@@ -16,6 +16,7 @@ $flashOk = '';
 $flashErr = '';
 $newToken = null;
 $canManage = Auth::can('ai_employees.manage');
+$wantsJson = AgentHttp::wantsJson();
 
 if (isset($_GET['saved'])) {
     $flashOk = t('core.common.saved');
@@ -26,7 +27,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         AiEmpOps::requireManage();
         $in = AiEmpOps::input();
         $action = (string)($in['action'] ?? '');
+        if ($wantsJson && $action === 'token_issue') {
+            // A runtime token is shown once, in the UI: it must not travel through assistant/agent transcripts.
+            AgentHttp::error('token_issue_ui_only', 403, ['error_code' => 'token_issue_ui_only']);
+            return;
+        }
         $extra = AiEmpManage::handle($id, $action, $in);
+        if ($wantsJson) {
+            AgentHttp::emit(['ok' => true, 'action' => $action]);
+            return;
+        }
         if (isset($extra['new_token'])) {
             // The plaintext token is shown exactly once: render now, no redirect.
             $newToken = $extra['new_token'];
@@ -37,8 +47,56 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             return;
         }
     } catch (AiEmpException $e) {
+        if ($wantsJson) {
+            AgentHttp::error($e->codeName, $e->http, ['error_code' => $e->codeName]);
+            return;
+        }
         $flashErr = t('ai_employees.err.generic', ['code' => $e->codeName]);
     }
+}
+
+if ($wantsJson) {
+    $tasksJson = [];
+    foreach (AiEmpTasks::openForEmployee($id, 100) as $t) {
+        $tasksJson[] = [
+            'task_id' => (int)$t['ID'],
+            'title' => (string)$t['title'],
+            'status' => (string)$t['EXEC_STATUS'],
+            'priority' => (int)$t['PRIORITY'],
+            'question' => (string)$t['WAIT_EVENT_NOTE'],
+            'uncertain_external_op' => (int)$t['UNCERTAIN_EXTERNAL_OP'] === 1,
+            'due_at' => (int)($t['due_at'] ?? 0),
+        ];
+    }
+    $journalJson = [];
+    foreach (AiEmpJournal::list($id, 20) as $j) {
+        $journalJson[] = [
+            'id' => (int)$j['ID'],
+            'type' => (string)$j['ENTRY_TYPE'],
+            'title' => (string)$j['TITLE'],
+            'summary' => AiEmpSupport::str((string)$j['SUMMARY_MD'], 600),
+            'created_at' => (int)$j['CREATED_AT'],
+        ];
+    }
+    $approvalsJson = [];
+    foreach (AiEmpApprovals::list($id, '', 20) as $a) {
+        $approvalsJson[] = [
+            'approval_id' => (int)$a['ID'],
+            'category' => (string)$a['CATEGORY'],
+            'title' => (string)$a['TITLE'],
+            'status' => (string)$a['STATUS'],
+            'created_at' => (int)$a['CREATED_AT'],
+        ];
+    }
+    AgentHttp::emit([
+        'ok' => true,
+        'card' => AiEmpEmployees::publicCard($emp),
+        'now' => AiEmpDigest::now($id),
+        'tasks' => $tasksJson,
+        'approvals' => $approvalsJson,
+        'journal' => $journalJson,
+    ]);
+    return;
 }
 
 $memQ = trim((string)($_GET['mq'] ?? ''));

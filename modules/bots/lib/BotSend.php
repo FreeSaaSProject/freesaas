@@ -33,6 +33,8 @@ final class BotSend
                 'chat_id' => (string)($payload['chat_id'] ?? ''),
                 'platform' => (string)($payload['platform'] ?? ''),
                 'dedupe_key' => (string)($payload['dedupe_key'] ?? ''),
+                'bot' => (string)($payload['bot'] ?? ''),
+                'purpose' => (string)($payload['purpose'] ?? ''),
                 'buttons' => is_array($payload['buttons'] ?? null) ? $payload['buttons'] : null,
                 'images' => is_array($payload['images'] ?? null) ? $payload['images'] : null,
                 'id_operator' => (int)($payload['id_operator'] ?? Auth::userId()),
