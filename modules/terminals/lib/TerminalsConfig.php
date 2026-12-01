@@ -214,10 +214,16 @@ final class TerminalsConfig
         return self::slotIntervalMin() * 60;
     }
 
-    /** @return array{respect_staff_shift?:bool,interval_sec:int} */
+    /**
+     * Engine opts for floor availability + commit gate. Probes stay on the fine engine grid
+     * so a start right after a busy block (e.g. 12:05 after a break) remains bookable;
+     * slot_interval_min only thins the list (BookingSlots::filterListSlots).
+     *
+     * @return array{respect_staff_shift:bool}
+     */
     public static function bookingSlotOpts(): array
     {
-        return self::bookingShiftOpts() + ['interval_sec' => self::slotIntervalSec()];
+        return self::bookingShiftOpts();
     }
 
     public static function chillProductId(): int

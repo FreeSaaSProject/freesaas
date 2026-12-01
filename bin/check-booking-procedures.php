@@ -162,8 +162,7 @@ try {
 $createdProcIds = [];
 $chillId = 0;
 if (ModuleManager::isEnabled('terminals') && class_exists(TerminalBooking::class, false)) {
-    // Same grid as the floor (TerminalsConfig::bookingSlotOpts, e.g. 15-min interval) — a 5-min
-    // dense slot would be floored into the past by assertSlot.
+    // Same engine opts as the floor (TerminalsConfig::bookingSlotOpts) and floor lead.
     $floorSlots = BookingSmokeFixtures::slots($dateYmd, $productId, $operatorId, $leadFloor, TerminalsConfig::bookingSlotOpts());
     $dtStart = BookingSmokeFixtures::firstSlotFrom($floorSlots, time() + $leadFloor);
     if ($clientId < 1) {

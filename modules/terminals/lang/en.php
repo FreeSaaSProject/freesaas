@@ -270,7 +270,7 @@ return [
     'terminals.settings.lead_sec_api' => 'Agent floor API lead (seconds)',
     'terminals.settings.lead_sec_api_hint' => 'Default 600 (10 min) for /terminals/floor book/assert.',
     'terminals.settings.sec.slot_interval' => 'Floor /t time-slot step',
-    'terminals.settings.slot_interval_hint' => 'Grid for free starts on /t. Stored in cfg/modules/terminals.ini. Section disappears when terminals is disabled.',
+    'terminals.settings.slot_interval_hint' => 'Grid for free starts on /t; the first start right after a busy block (procedure, break) is always offered, even off-grid. Stored in cfg/modules/terminals.ini. Section disappears when terminals is disabled.',
     'terminals.settings.slot_interval' => 'Slot step',
     'terminals.settings.slot_interval_option' => '{n} min',
     'terminals.settings.chill_product_id' => 'Chill (rest) product id',

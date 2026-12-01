@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 final class VideoPurge
 {
-    /** @return array{ok:bool,files:int,bytes:int,message:string} */
+    /** @return array{ok:bool,files:int,bytes:int,jobs_compacted:int,message:string} */
     public static function run(): array
     {
         $days = (int)Config::get('video', 'retention_days', 7);
@@ -73,11 +73,14 @@ final class VideoPurge
             }
         }
 
+        $jobsCompacted = VideoJobsRepository::compactStoredResults(100);
+
         return [
             'ok' => true,
             'files' => $files,
             'bytes' => $bytes,
-            'message' => "purged {$files} files / {$bytes} bytes",
+            'jobs_compacted' => $jobsCompacted,
+            'message' => "purged {$files} files / {$bytes} bytes; compacted {$jobsCompacted} job results",
         ];
     }
 

@@ -688,14 +688,23 @@ final class ModuleManager
             return;
         }
         $pdo = Database::pdo();
+        // Runs on every request: write only real changes (backups CDC journals every UPDATE).
+        $rows = [];
+        foreach ($pdo->query('SELECT id, name, version, enabled FROM base_modules') ?: [] as $row) {
+            $rows[(string)$row['id']] = $row;
+        }
         foreach (self::$modules as $id => $meta) {
-            $st = $pdo->prepare('SELECT id FROM base_modules WHERE id = ?');
-            $st->execute([$id]);
-            $exists = (bool)$st->fetchColumn();
             $enabled = !empty($meta['_enabled']) ? 1 : 0;
             $version = (string)($meta['version'] ?? '0.0.0');
             $name = (string)($meta['name'] ?? $id);
-            if ($exists) {
+            $row = $rows[(string)$id] ?? null;
+            if ($row !== null) {
+                if ((string)$row['name'] === $name
+                    && (string)$row['version'] === $version
+                    && (int)$row['enabled'] === $enabled
+                ) {
+                    continue;
+                }
                 $upd = $pdo->prepare('UPDATE base_modules SET name=?, version=?, enabled=?, updated_at=? WHERE id=?');
                 $upd->execute([$name, $version, $enabled, time(), $id]);
             } else {

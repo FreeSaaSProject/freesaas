@@ -81,6 +81,7 @@ final class VideoResultIngest
         $result['frame_rel'] = $frameRel;
         $result['annotated_rel'] = $annotatedRel;
         $result['alert_id'] = $alertId;
+        $result = VideoJobsRepository::withoutSampleImages($result);
 
         VideoJobsRepository::complete($jobId, $result, $error);
 

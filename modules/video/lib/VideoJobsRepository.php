@@ -114,6 +114,53 @@ final class VideoJobsRepository
         ]);
     }
 
+    /**
+     * Dense monitor samples carry base64 JPEGs (~1 MiB per tick); ingest already wrote them to
+     * VideoStorage + base_video_detections, so the job row keeps only ts + detections.
+     *
+     * @param array<string, mixed> $result
+     * @return array<string, mixed>
+     */
+    public static function withoutSampleImages(array $result): array
+    {
+        if (!is_array($result['samples'] ?? null)) {
+            return $result;
+        }
+        foreach ($result['samples'] as $i => $s) {
+            if (is_array($s) && array_key_exists('image_b64', $s)) {
+                unset($result['samples'][$i]['image_b64']);
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Strip sample images from already stored results (rows written before withoutSampleImages).
+     *
+     * @return int rows compacted
+     */
+    public static function compactStoredResults(int $limit = 50): int
+    {
+        $pdo = Database::pdo();
+        $st = $pdo->prepare(
+            'SELECT ID, RESULT_JSON FROM base_video_jobs
+             WHERE TYPE = ? AND LENGTH(RESULT_JSON) > 65536 AND RESULT_JSON LIKE ?
+             ORDER BY ID ASC LIMIT ' . max(1, min(500, $limit))
+        );
+        $st->execute([self::TYPE_MONITOR_TICK, '%"image_b64"%']);
+        $upd = $pdo->prepare('UPDATE base_video_jobs SET RESULT_JSON = ? WHERE ID = ?');
+        $n = 0;
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $result = self::decodeJson($row['RESULT_JSON'] ?? null);
+            if ($result === []) {
+                continue;
+            }
+            $upd->execute([json_encode(self::withoutSampleImages($result), JSON_UNESCAPED_UNICODE), (int)$row['ID']]);
+            $n++;
+        }
+        return $n;
+    }
+
     /** @return array<string, mixed>|null */
     public static function find(int $id): ?array
     {
