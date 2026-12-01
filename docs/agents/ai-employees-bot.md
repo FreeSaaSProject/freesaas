@@ -17,7 +17,7 @@ php bin/freesaas.php bot add --code=ai-employees --platform=max --audience=staff
 php bin/freesaas.php bot subscribe --code=ai-employees --platform=max --format=json
 ```
 
-Webhook: `POST /bots/webhook/max/ai-employees`. Tokens belong in `cfg/modules/bots.ini` (gitignored) or `/bots/settings`.
+Webhook: `POST /bots/webhook/max/ai-employees`. Tokens belong in `cfg/modules/bots.ini` (gitignored) or `/bots/settings` (bots ≥ 1.0.17: «Replace token» on the bot row, «Test connection» shows Max's own response, «Send test message to me» sends one real message to your linked chat).
 
 ## Who can use it
 

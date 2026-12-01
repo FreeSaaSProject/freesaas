@@ -1016,6 +1016,133 @@ final class BotClient
     }
 
     /**
+     * Probe a bot token against the platform: Max `GET /me` + `GET /subscriptions`, Telegram `getMe` + `getWebhookInfo`.
+     * Works for legacy staff|client channels and dedicated registry bots. Secrets are never returned.
+     *
+     * @return array{ok:bool,code:string,platform:string,error:string,me:?array,webhook:array<string,mixed>,expected_webhook:string,webhook_match:?bool}
+     */
+    public static function testConnection(string $code, string $platform, string $expectedWebhook = ''): array
+    {
+        $code = strtolower(trim($code));
+        $platform = strtolower(trim($platform));
+        $out = [
+            'ok' => false,
+            'code' => $code,
+            'platform' => $platform,
+            'error' => '',
+            'me' => null,
+            'webhook' => ['ok' => false, 'urls' => [], 'error' => '', 'last_error' => ''],
+            'expected_webhook' => $expectedWebhook,
+            'webhook_match' => null,
+        ];
+        $cfg = BotRegistry::channel($code, $platform);
+        if ($cfg === null) {
+            $out['error'] = 'unknown bot code/platform';
+            return $out;
+        }
+        $token = (string)$cfg['token'];
+        if ($token === '') {
+            $out['error'] = 'token not configured';
+            return $out;
+        }
+        if ($platform === 'max') {
+            $me = self::maxRequest($token, 'GET', '/me', [], null);
+            $out['ok'] = $me['ok'];
+            $out['error'] = $me['error'];
+            if ($me['ok']) {
+                $out['me'] = $me['data'];
+                $subs = self::maxRequest($token, 'GET', '/subscriptions', [], null);
+                $urls = [];
+                foreach ((array)($subs['data']['subscriptions'] ?? []) as $s) {
+                    $u = is_array($s) ? trim((string)($s['url'] ?? '')) : '';
+                    if ($u !== '') {
+                        $urls[] = $u;
+                    }
+                }
+                $out['webhook'] = ['ok' => $subs['ok'], 'urls' => $urls, 'error' => $subs['error'], 'last_error' => ''];
+            }
+        } elseif ($platform === 'telegram') {
+            $me = self::tgRequest($token, 'getMe', []);
+            $out['ok'] = $me['ok'];
+            $out['error'] = $me['error'];
+            if ($me['ok']) {
+                $out['me'] = is_array($me['data']['result'] ?? null) ? $me['data']['result'] : [];
+                $wh = self::tgRequest($token, 'getWebhookInfo', []);
+                $info = is_array($wh['data']['result'] ?? null) ? $wh['data']['result'] : [];
+                $url = trim((string)($info['url'] ?? ''));
+                $out['webhook'] = [
+                    'ok' => $wh['ok'],
+                    'urls' => $url !== '' ? [$url] : [],
+                    'error' => $wh['error'],
+                    'last_error' => (string)($info['last_error_message'] ?? ''),
+                ];
+            }
+        } else {
+            $out['error'] = 'unsupported platform';
+            return $out;
+        }
+        if ($expectedWebhook !== '' && !empty($out['webhook']['ok'])) {
+            $out['webhook_match'] = in_array($expectedWebhook, (array)$out['webhook']['urls'], true);
+        }
+        /** @var array{ok:bool,code:string,platform:string,error:string,me:?array,webhook:array<string,mixed>,expected_webhook:string,webhook_match:?bool} $scrubbed */
+        $scrubbed = self::scrubSecrets($out, [$token, (string)$cfg['webhook_secret']]);
+        return $scrubbed;
+    }
+
+    /**
+     * Send one real message through a bot token (no queue) and return the platform response.
+     *
+     * @return array{ok:bool,code:string,platform:string,chat_id:string,error:string,data:?array}
+     */
+    public static function testSend(string $code, string $platform, string $chatId, string $text): array
+    {
+        $code = strtolower(trim($code));
+        $platform = strtolower(trim($platform));
+        $out = ['ok' => false, 'code' => $code, 'platform' => $platform, 'chat_id' => trim($chatId), 'error' => '', 'data' => null];
+        $cfg = BotRegistry::channel($code, $platform);
+        if ($cfg === null || (string)$cfg['token'] === '') {
+            $out['error'] = $cfg === null ? 'unknown bot code/platform' : 'token not configured';
+            return $out;
+        }
+        $res = self::sendKeepMessage($platform, (string)$cfg['token'], $chatId, $text);
+        $out['ok'] = $res['ok'];
+        $out['error'] = $res['error'];
+        $out['data'] = $res['data'];
+        /** @var array{ok:bool,code:string,platform:string,chat_id:string,error:string,data:?array} $scrubbed */
+        $scrubbed = self::scrubSecrets($out, [(string)$cfg['token'], (string)$cfg['webhook_secret']]);
+        return $scrubbed;
+    }
+
+    /**
+     * Drop secret-looking keys and mask known secret values in any probe output.
+     *
+     * @param mixed $v
+     * @param list<string> $secrets
+     * @return mixed
+     */
+    private static function scrubSecrets($v, array $secrets)
+    {
+        if (is_array($v)) {
+            $o = [];
+            foreach ($v as $k => $x) {
+                if (is_string($k) && preg_match('/secret|token|password/i', $k) === 1) {
+                    continue;
+                }
+                $o[$k] = self::scrubSecrets($x, $secrets);
+            }
+            return $o;
+        }
+        if (is_string($v)) {
+            foreach ($secrets as $s) {
+                if ($s !== '') {
+                    $v = str_replace($s, '***', $v);
+                }
+            }
+        }
+        return $v;
+    }
+
+    /**
      * @param array<string,mixed> $fields
      * @return array{ok:bool,data:?array,error:string}
      */

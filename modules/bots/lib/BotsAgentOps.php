@@ -38,6 +38,10 @@ final class BotsAgentOps
             'description' => 'Register Max/Telegram webhook with secret from ini (autogen if empty); code= selects a registry bot (default: audience)',
             'body' => ['code', 'audience', 'platform', 'url'],
         ]);
+        AgentOps::registerModuleOp('POST', '/agent/bots/test', 'bots.test', [self::class, 'test'], [
+            'description' => 'Probe a bot token on the platform (Max GET /me + subscriptions, Telegram getMe + getWebhookInfo) or send one real test message; body: code, platform, mode=connection|send, for send: chat_id or user_id (staff, linked chat), optional text',
+            'body' => ['code', 'platform', 'mode', 'chat_id', 'user_id', 'text'],
+        ]);
         AgentOps::registerModuleOp('POST', '/agent/bots/link-code', 'bots.link_code', [self::class, 'linkCode'], [
             'description' => 'Create one-time link code; body: target=login|client:ID, optional ttl',
             'body' => ['target', 'ttl'],
@@ -51,6 +55,7 @@ final class BotsAgentOps
             '/agent/bots/settings' => ['GET', 'POST'],
             '/agent/bots/registry' => ['GET', 'POST'],
             '/agent/bots/webhook/subscribe' => ['POST'],
+            '/agent/bots/test' => ['POST'],
             '/agent/bots/link-code' => ['POST'],
             '/agent/bots/unlink' => ['POST'],
         ];
@@ -183,6 +188,42 @@ final class BotsAgentOps
         $res['has_secret'] = true;
         unset($res['data']); // keep response small; no secret leak
 
+        return $res;
+    }
+
+    /** @return array<string,mixed> */
+    public static function test(): array
+    {
+        $in = AgentOps::requestInput();
+        $code = strtolower(trim((string)($in['code'] ?? $in['audience'] ?? '')));
+        $platform = strtolower(trim((string)($in['platform'] ?? '')));
+        $mode = strtolower(trim((string)($in['mode'] ?? 'connection')));
+        if (BotRegistry::channel($code, $platform) === null) {
+            return ['ok' => false, 'error' => 'unknown bot code/platform', 'http' => 400];
+        }
+        if ($mode === 'connection') {
+            $origin = AgentOps::publicOrigin();
+            $res = BotClient::testConnection($code, $platform, $origin !== '' ? $origin . BotRegistry::webhookPath($code, $platform) : '');
+            $res['http'] = $res['ok'] ? 200 : 502;
+            return $res;
+        }
+        if ($mode !== 'send') {
+            return ['ok' => false, 'error' => 'mode must be connection|send', 'http' => 400];
+        }
+        $chatId = trim((string)($in['chat_id'] ?? ''));
+        if ($chatId === '') {
+            $uid = (int)($in['user_id'] ?? 0);
+            if ($uid > 0 && BotLinksRepository::tableReady()) {
+                $targets = BotLinksRepository::targets(BotLinksRepository::SOURCE_STAFF, $uid);
+                $chatId = (string)($targets[$platform] ?? '');
+            }
+        }
+        if ($chatId === '') {
+            return ['ok' => false, 'error' => 'chat_id or a linked staff user_id required', 'http' => 400];
+        }
+        $text = trim((string)($in['text'] ?? ''));
+        $res = BotClient::testSend($code, $platform, $chatId, $text !== '' ? mb_substr($text, 0, 500) : 'FreeSaaS test message');
+        $res['http'] = $res['ok'] ? 200 : 502;
         return $res;
     }
 

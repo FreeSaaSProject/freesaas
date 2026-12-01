@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.0.16",
+    "version": "1.0.17",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -48,6 +48,7 @@
             "/bots/webhook/max/{channel}",
             "/agent/bots/settings",
             "/agent/bots/registry",
+            "/agent/bots/test",
             "/agent/bots/webhook/subscribe",
             "/agent/bots/link-code",
             "/agent/bots/unlink"
@@ -109,6 +110,39 @@
                 "side_effect": "write",
                 "assistant": false,
                 "description": "Create/update a dedicated bot in the registry; body action=bot_save, code, platform, audience, title, token, webhook_secret, purposes (csv)"
+            },
+            {
+                "id": "bots.registry.token",
+                "method": "POST",
+                "path": "/bots/settings",
+                "permission": "bots.manage",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Replace the token of a dedicated bot and probe it; body action=bot_token, code, platform, token"
+            },
+            {
+                "id": "bots.test.connection",
+                "method": "POST",
+                "path": "/bots/settings",
+                "permission": "bots.manage",
+                "description": "Probe a bot token on the platform (Max GET /me + subscriptions, Telegram getMe + getWebhookInfo) and return the platform response; body action=test_connection, code (staff|client|registry code), platform"
+            },
+            {
+                "id": "bots.test.send",
+                "method": "POST",
+                "path": "/bots/settings",
+                "permission": "bots.manage",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Send one real test message from a bot to the caller's linked chat and return the platform response; body action=test_send, code, platform"
+            },
+            {
+                "id": "bots.test.agent",
+                "method": "POST",
+                "path": "/agent/bots/test",
+                "permission": "bots.manage",
+                "assistant": false,
+                "description": "Platform agent_token surface: body code, platform, mode=connection|send (send needs chat_id or a linked staff user_id, optional text); secrets are never returned"
             },
             {
                 "id": "bots.registry.delete",

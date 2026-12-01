@@ -29,6 +29,19 @@ $telegramMe = is_array($telegramMe ?? null) ? $telegramMe : [];
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
+<?php $testResult = is_array($testResult ?? null) ? $testResult : null; ?>
+<?php if ($testResult !== null): ?>
+  <section class="card" id="bots-test-result">
+    <h3><?= te('bots.test.result_title', ['bot' => (string)$testResult['title']]) ?></h3>
+    <div class="flash <?= !empty($testResult['ok']) ? 'flash-ok' : 'flash-warn' ?>">
+      <?php foreach ((array)$testResult['lines'] as $line): ?>
+        <div><?= e((string)$line) ?></div>
+      <?php endforeach; ?>
+    </div>
+    <p class="muted"><?= te('bots.test.response') ?></p>
+    <pre style="white-space:pre-wrap;word-break:break-all"><?= e((string)json_encode($testResult['response'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre>
+  </section>
+<?php endif; ?>
 
 <form method="post" class="form-grid">
   <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
@@ -93,6 +106,8 @@ $telegramMe = is_array($telegramMe ?? null) ? $telegramMe : [];
             form="bots-subscribe-<?= e($id) ?>"
             <?= Auth::can('bots.manage') ? '' : ' disabled' ?>
           ><?= te('bots.settings.subscribe_btn') ?></button>
+          <button class="btn" type="submit" form="bots-test-conn-<?= e($id) ?>"<?= Auth::can('bots.manage') ? '' : ' disabled' ?>><?= te('bots.test.conn_btn') ?></button>
+          <button class="btn" type="submit" form="bots-test-send-<?= e($id) ?>"<?= Auth::can('bots.manage') ? '' : ' disabled' ?>><?= te('bots.test.send_btn') ?></button>
         </p>
       <?php endif; ?>
     <?php endforeach; ?>
@@ -151,7 +166,24 @@ $purposeCatalog = is_array($purposeCatalog ?? null) ? $purposeCatalog : [];
           <td><?= !empty($b['has_token']) ? e((string)$b['token_masked']) : '—' ?></td>
           <td><code><?= e((string)$b['webhook_path']) ?></code></td>
           <td>
+            <form method="post" style="display:block;margin-bottom:0.4rem">
+              <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+              <input type="hidden" name="action" value="bot_token">
+              <input type="hidden" name="code" value="<?= e((string)$b['code']) ?>">
+              <input type="hidden" name="platform" value="<?= e((string)$b['platform']) ?>">
+              <input name="token" required autocomplete="off" placeholder="<?= te('bots.registry.token_new') ?>" style="width:14rem">
+              <button class="btn" type="submit"><?= te('bots.registry.token_replace_btn') ?></button>
+            </form>
             <?php if (!empty($b['has_token'])): ?>
+              <?php foreach (['test_connection' => 'bots.test.conn_btn', 'test_send' => 'bots.test.send_btn'] as $testAction => $testLabel): ?>
+                <form method="post" style="display:inline">
+                  <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+                  <input type="hidden" name="action" value="<?= e($testAction) ?>">
+                  <input type="hidden" name="code" value="<?= e((string)$b['code']) ?>">
+                  <input type="hidden" name="platform" value="<?= e((string)$b['platform']) ?>">
+                  <button class="btn" type="submit"><?= te($testLabel) ?></button>
+                </form>
+              <?php endforeach; ?>
               <form method="post" style="display:inline">
                 <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
                 <input type="hidden" name="action" value="subscribe_webhook">
@@ -225,4 +257,12 @@ $purposeCatalog = is_array($purposeCatalog ?? null) ? $purposeCatalog : [];
     <input type="hidden" name="audience" value="<?= e((string)$ch['audience']) ?>">
     <input type="hidden" name="platform" value="<?= e((string)$ch['platform']) ?>">
   </form>
+  <?php foreach (['conn' => 'test_connection', 'send' => 'test_send'] as $suffix => $testAction): ?>
+    <form id="bots-test-<?= e($suffix) ?>-<?= e((string)$ch['id']) ?>" method="post" style="display:none">
+      <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+      <input type="hidden" name="action" value="<?= e($testAction) ?>">
+      <input type="hidden" name="code" value="<?= e((string)$ch['audience']) ?>">
+      <input type="hidden" name="platform" value="<?= e((string)$ch['platform']) ?>">
+    </form>
+  <?php endforeach; ?>
 <?php endforeach; ?>

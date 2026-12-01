@@ -130,6 +130,7 @@ $allowed = [
     // Surface A module repair (agent_token gated in agent_api.php)
     '/agent/bots/settings' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token bots settings'],
     '/agent/bots/registry' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token bots registry (dedicated bots)'],
+    '/agent/bots/test' => ['methods' => ['POST'], 'why' => 'agent_token bot token probe / test message'],
     '/agent/bots/webhook/subscribe' => ['methods' => ['POST'], 'why' => 'agent_token bots subscribe'],
     '/agent/bots/link-code' => ['methods' => ['POST'], 'why' => 'agent_token bots link-code'],
     '/agent/bots/unlink' => ['methods' => ['POST'], 'why' => 'agent_token bots unlink'],

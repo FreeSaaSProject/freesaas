@@ -3,6 +3,61 @@ declare(strict_types=1);
 
 $message = '';
 $error = '';
+/** @var array<string,mixed>|null $testResult last connection/send probe (secrets already scrubbed) */
+$testResult = null;
+
+$webhookOrigin = static function (): string {
+    $origin = '';
+    if (class_exists('AgentOps', false)) {
+        $origin = AgentOps::publicOrigin();
+    }
+    if ($origin === '') {
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+        $origin = ($https ? 'https://' : 'http://') . $host;
+    }
+    return rtrim($origin, '/');
+};
+
+$botLabel = static function (string $code, string $platform): string {
+    $name = BotRegistry::isLegacyCode($code) ? t('bots.settings.audience.' . $code) : $code;
+    return $name . ' / ' . t('bots.settings.platform.' . $platform);
+};
+
+/** Probe the bot token (Max GET /me + /subscriptions, Telegram getMe + getWebhookInfo) into a UI/JSON result. */
+$probeConnection = static function (string $code, string $platform) use ($webhookOrigin, $botLabel): array {
+    $label = $botLabel($code, $platform);
+    $probe = BotClient::testConnection($code, $platform, $webhookOrigin() . BotRegistry::webhookPath($code, $platform));
+    $lines = [];
+    if ($probe['ok']) {
+        $me = (array)$probe['me'];
+        $who = trim((string)($me['name'] ?? $me['first_name'] ?? ''));
+        $username = ltrim(trim((string)($me['username'] ?? '')), '@');
+        $lines[] = t('bots.test.conn_ok', [
+            'bot' => $who !== '' ? $who : $label,
+            'username' => $username !== '' ? '@' . $username : '—',
+        ]);
+        $wh = (array)$probe['webhook'];
+        if (empty($wh['ok'])) {
+            $lines[] = t('bots.test.webhook_unknown', ['error' => (string)($wh['error'] ?? '')]);
+        } elseif ((array)$wh['urls'] === []) {
+            $lines[] = t('bots.test.webhook_none');
+        } elseif ($probe['webhook_match'] === true) {
+            $lines[] = t('bots.test.webhook_ok', ['url' => (string)$probe['expected_webhook']]);
+        } else {
+            $lines[] = t('bots.test.webhook_mismatch', [
+                'url' => implode(', ', (array)$wh['urls']),
+                'expected' => (string)$probe['expected_webhook'],
+            ]);
+        }
+        if ((string)($wh['last_error'] ?? '') !== '') {
+            $lines[] = t('bots.test.webhook_last_error', ['error' => (string)$wh['last_error']]);
+        }
+    } else {
+        $lines[] = t('bots.test.conn_fail', ['error' => (string)$probe['error']]);
+    }
+    return ['kind' => 'connection', 'title' => $label, 'ok' => (bool)$probe['ok'], 'lines' => $lines, 'response' => $probe];
+};
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string)($_POST['action'] ?? 'save');
@@ -17,16 +72,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (BotRegistry::channel($audience, $platform) === null) {
                 throw new InvalidArgumentException(t('bots.settings.subscribe_bad_args'));
             }
-            $origin = '';
-            if (class_exists('AgentOps', false)) {
-                $origin = AgentOps::publicOrigin();
-            }
-            if ($origin === '') {
-                $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-                $host = (string)($_SERVER['HTTP_HOST'] ?? '');
-                $origin = ($https ? 'https://' : 'http://') . $host;
-            }
-            $url = rtrim($origin, '/') . '/bots/webhook/' . $platform . '/' . $audience;
+            $url = $webhookOrigin() . '/bots/webhook/' . $platform . '/' . $audience;
             $res = BotClient::subscribeWebhook($audience, $platform, $url);
             if (empty($res['ok'])) {
                 throw new RuntimeException((string)($res['error'] ?? t('bots.settings.subscribe_fail')));
@@ -40,6 +86,59 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'channel' => $label . ' / ' . t('bots.settings.platform.' . $platform),
                 'url' => $url,
             ]) . $extra;
+        } elseif ($action === 'test_connection' || $action === 'test_send') {
+            if (class_exists('Csrf', false) && !AgentHttp::wantsJson() && !Csrf::verify()) {
+                Csrf::deny('csrf');
+            }
+            // Same bot addressing as subscribe_webhook: legacy staff|client or a dedicated registry code.
+            $tCode = strtolower(trim((string)($_POST['code'] ?? $_POST['audience'] ?? '')));
+            $tPlatform = strtolower(trim((string)($_POST['platform'] ?? '')));
+            if (BotRegistry::channel($tCode, $tPlatform) === null) {
+                throw new InvalidArgumentException(t('bots.settings.subscribe_bad_args'));
+            }
+            if ($action === 'test_connection') {
+                $testResult = $probeConnection($tCode, $tPlatform);
+            } else {
+                $targets = BotLinksRepository::tableReady()
+                    ? BotLinksRepository::targets(BotLinksRepository::SOURCE_STAFF, (int)Auth::userId())
+                    : ['telegram' => '', 'max' => ''];
+                $chatId = (string)($targets[$tPlatform] ?? '');
+                if ($chatId === '') {
+                    throw new InvalidArgumentException(t('bots.test.not_linked', ['platform' => t('bots.settings.platform.' . $tPlatform)]));
+                }
+                $label = $botLabel($tCode, $tPlatform);
+                $sent = BotClient::testSend($tCode, $tPlatform, $chatId, t('bots.test.send_text', ['bot' => $label]));
+                $testResult = [
+                    'kind' => 'send',
+                    'title' => $label,
+                    'ok' => (bool)$sent['ok'],
+                    'lines' => [$sent['ok'] ? t('bots.test.send_ok', ['chat' => $chatId]) : t('bots.test.send_fail', ['error' => (string)$sent['error']])],
+                    'response' => $sent,
+                ];
+            }
+            if ($testResult['ok']) {
+                $message = (string)$testResult['lines'][0];
+            } else {
+                $error = (string)$testResult['lines'][0];
+            }
+        } elseif ($action === 'bot_token') {
+            if (class_exists('Csrf', false) && !AgentHttp::wantsJson() && !Csrf::verify()) {
+                Csrf::deny('csrf');
+            }
+            $botCode = strtolower(trim((string)($_POST['code'] ?? '')));
+            $botPlatform = strtolower(trim((string)($_POST['platform'] ?? '')));
+            $newToken = trim((string)($_POST['token'] ?? ''));
+            if (BotRegistry::isLegacyCode($botCode) || BotRegistry::channel($botCode, $botPlatform) === null) {
+                throw new InvalidArgumentException(t('bots.settings.subscribe_bad_args'));
+            }
+            BotRegistry::save($botCode, $botPlatform, ['token' => $newToken]);
+            $saved = BotRegistry::channel($botCode, $botPlatform);
+            if ($newToken === '' || $saved === null || $saved['token'] !== $newToken) {
+                // Empty or masked input is ignored by the registry: do not claim success.
+                throw new InvalidArgumentException(t('bots.registry.token_empty'));
+            }
+            $testResult = $probeConnection($botCode, $botPlatform);
+            $message = t('bots.registry.token_saved');
         } elseif ($action === 'bot_save' || $action === 'bot_delete') {
             if (class_exists('Csrf', false) && !AgentHttp::wantsJson() && !Csrf::verify()) {
                 Csrf::deny('csrf');
@@ -84,11 +183,12 @@ $telegramMe = [
 
 if (AgentHttp::wantsJson()) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $error !== '') {
-        AgentHttp::error($error, 400);
+        AgentHttp::error($error, 400, $testResult !== null ? ['test' => $testResult] : []);
     }
     AgentHttp::emit([
         'ok' => true,
         'message' => $message,
+        'test' => $testResult,
         'max_ssl_insecure' => $maxSsl,
         'channels' => $channels,
         'bots' => $registryBots,
@@ -104,6 +204,7 @@ View::render('settings', [
     'title' => t('bots.settings.title'),
     'message' => $message,
     'error' => $error,
+    'testResult' => $testResult,
     'channels' => $channels,
     'registryBots' => $registryBots,
     'purposeCatalog' => $purposeCatalog,
