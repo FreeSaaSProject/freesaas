@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -121,18 +121,41 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "id": { "type": "integer", "description": "Employee card id" },
+                        "id": {
+                            "type": "integer",
+                            "description": "Employee card id"
+                        },
                         "action": {
                             "type": "string",
                             "enum": [
-                                "card", "persona", "persona_disclose", "instructions", "rollback", "status",
-                                "emergency_stop", "token_issue", "token_revoke", "approval_decide", "goal_save",
-                                "memory_lock", "memory_archive", "skill_import", "skill_lock", "kb_save", "kb_bind",
-                                "task_create", "task_answer", "task_resolve", "preset_apply"
+                                "card",
+                                "persona",
+                                "persona_disclose",
+                                "instructions",
+                                "rollback",
+                                "status",
+                                "emergency_stop",
+                                "token_issue",
+                                "token_revoke",
+                                "approval_decide",
+                                "goal_save",
+                                "memory_lock",
+                                "memory_archive",
+                                "skill_import",
+                                "skill_lock",
+                                "kb_save",
+                                "kb_bind",
+                                "task_create",
+                                "task_answer",
+                                "task_resolve",
+                                "preset_apply"
                             ]
                         }
                     },
-                    "required": ["id", "action"],
+                    "required": [
+                        "id",
+                        "action"
+                    ],
                     "additionalProperties": true
                 }
             },
@@ -155,7 +178,29 @@
                 "method": "GET",
                 "path": "/ai-employees/api/context",
                 "permission": "ai_employees.self",
-                "description": "Employee brief: persona, instructions, memory top, open tasks, goals, approvals; pass known_versions to get only changes"
+                "description": "Employee brief: persona, instructions, memory top, open tasks, goals, approvals; pass known_versions to get only changes",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "mode": {
+                            "type": "string",
+                            "enum": [
+                                "brief",
+                                "recovery"
+                            ],
+                            "description": "recovery on a cold start of a new environment"
+                        },
+                        "known_versions": {
+                            "type": "object",
+                            "description": "Versions you already hold: persona, instructions, memory, skills, kb, goals; only changes are returned"
+                        },
+                        "max_bytes": {
+                            "type": "integer",
+                            "description": "Size budget, default 24000"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.heartbeat",
@@ -163,14 +208,39 @@
                 "path": "/ai-employees/api/heartbeat",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Report runtime liveness and metadata (label, agent_name, agent_version)"
+                "description": "Report runtime liveness and metadata (label, agent_name, agent_version)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "label": {
+                            "type": "string",
+                            "description": "Runtime label"
+                        },
+                        "agent_name": {
+                            "type": "string"
+                        },
+                        "agent_version": {
+                            "type": "string"
+                        },
+                        "meta": {
+                            "type": "object",
+                            "description": ""
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.persona.get",
                 "method": "GET",
                 "path": "/ai-employees/api/persona",
                 "permission": "ai_employees.self",
-                "description": "Read persona (identity) Markdown and version"
+                "description": "Read persona (identity) Markdown and version",
+                "parameters": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.persona.update",
@@ -178,49 +248,149 @@
                 "path": "/ai-employees/api/persona",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Update own persona; allowed only when the manager enabled self-edit"
+                "description": "Update own persona; allowed only when the manager enabled self-edit",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "persona_md": {
+                            "type": "string",
+                            "description": "New persona Markdown (needs manager-enabled self-edit)"
+                        },
+                        "note": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "persona_md"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.instructions.get",
                 "method": "GET",
                 "path": "/ai-employees/api/instructions",
                 "permission": "ai_employees.self",
-                "description": "Read job instructions Markdown and version"
+                "description": "Read job instructions Markdown and version",
+                "parameters": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.memory.search",
                 "method": "GET",
                 "path": "/ai-employees/api/memory/search",
                 "permission": "ai_employees.self",
-                "description": "Search own long-term memory; params: q, types (comma list), target_type, target_id, limit"
+                "description": "Search own long-term memory; params: q, types (comma list), target_type, target_id, limit",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "q": {
+                            "type": "string",
+                            "description": "Search text"
+                        },
+                        "types": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Memory types filter"
+                        },
+                        "target_type": {
+                            "type": "string",
+                            "description": "client|crm_company|crm_deal|ticket|goal|skill|custom"
+                        },
+                        "target_id": {
+                            "type": "integer"
+                        },
+                        "limit": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.memory.top",
                 "method": "GET",
                 "path": "/ai-employees/api/memory/top",
                 "permission": "ai_employees.self",
-                "description": "Most important own active memories"
+                "description": "Most important own active memories",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "limit": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.memory.changes",
                 "method": "GET",
                 "path": "/ai-employees/api/memory/changes",
                 "permission": "ai_employees.self",
-                "description": "Own memories changed since a unix timestamp (param since)"
+                "description": "Own memories changed since a unix timestamp (param since)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "since": {
+                            "type": "integer",
+                            "description": "Unix timestamp"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.memory.by_entity",
                 "method": "GET",
                 "path": "/ai-employees/api/memory/by-entity",
                 "permission": "ai_employees.self",
-                "description": "Own memories linked to a business object; params: target_type, target_id"
+                "description": "Own memories linked to a business object; params: target_type, target_id",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "target_type": {
+                            "type": "string",
+                            "description": "client|crm_company|crm_deal|ticket|goal|skill|custom"
+                        },
+                        "target_id": {
+                            "type": "integer"
+                        },
+                        "limit": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "target_type",
+                        "target_id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.memory.get",
                 "method": "GET",
                 "path": "/ai-employees/api/memory/{id}",
                 "permission": "ai_employees.self",
-                "description": "One own memory with its links"
+                "description": "One own memory with its links",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.memory.create",
@@ -228,7 +398,66 @@
                 "path": "/ai-employees/api/memory",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Store a memory: title, body_md, memory_type, tags, importance, confidence, source_ref, links"
+                "description": "Store a memory: title, body_md, memory_type, tags, importance, confidence, source_ref, links",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "title": {
+                            "type": "string"
+                        },
+                        "body_md": {
+                            "type": "string",
+                            "description": "Markdown text; never secrets"
+                        },
+                        "memory_type": {
+                            "type": "string",
+                            "description": "e.g. fact, observation, experience, decision, agreement, experience_summary"
+                        },
+                        "tags": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Tags"
+                        },
+                        "importance": {
+                            "type": "integer",
+                            "description": "1-100"
+                        },
+                        "confidence": {
+                            "type": "string",
+                            "enum": [
+                                "hypothesis",
+                                "plausible",
+                                "confirmed"
+                            ]
+                        },
+                        "source_ref": {
+                            "type": "string"
+                        },
+                        "links": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string"
+                                    },
+                                    "target_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "additionalProperties": true
+                            },
+                            "description": "Links to CRM/ticket objects"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "title",
+                        "body_md"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.memory.update",
@@ -236,7 +465,56 @@
                 "path": "/ai-employees/api/memory/{id}/update",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Update own memory (refused when locked by manager)"
+                "description": "Update own memory (refused when locked by manager)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "body_md": {
+                            "type": "string",
+                            "description": "Markdown text; never secrets"
+                        },
+                        "memory_type": {
+                            "type": "string",
+                            "description": "e.g. fact, observation, experience, decision, agreement, experience_summary"
+                        },
+                        "tags": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Tags"
+                        },
+                        "importance": {
+                            "type": "integer",
+                            "description": "1-100"
+                        },
+                        "confidence": {
+                            "type": "string",
+                            "enum": [
+                                "hypothesis",
+                                "plausible",
+                                "confirmed"
+                            ]
+                        },
+                        "source_ref": {
+                            "type": "string"
+                        },
+                        "note": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.memory.archive",
@@ -244,7 +522,20 @@
                 "path": "/ai-employees/api/memory/{id}/archive",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Archive own memory (refused when locked by manager)"
+                "description": "Archive own memory (refused when locked by manager)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.memory.merge",
@@ -252,28 +543,114 @@
                 "path": "/ai-employees/api/memory/merge",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Consolidate own memories: ids (list), title, body_md; sources become superseded"
+                "description": "Consolidate own memories: ids (list), title, body_md; sources become superseded",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "ids": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            },
+                            "description": "Memory ids to merge; sources become superseded"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "body_md": {
+                            "type": "string",
+                            "description": "Markdown text; never secrets"
+                        },
+                        "memory_type": {
+                            "type": "string",
+                            "description": "e.g. fact, observation, experience, decision, agreement, experience_summary"
+                        },
+                        "tags": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Tags"
+                        },
+                        "importance": {
+                            "type": "integer",
+                            "description": "1-100"
+                        },
+                        "confidence": {
+                            "type": "string",
+                            "enum": [
+                                "hypothesis",
+                                "plausible",
+                                "confirmed"
+                            ]
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "ids",
+                        "title",
+                        "body_md"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.skills.search",
                 "method": "GET",
                 "path": "/ai-employees/api/skills/search",
                 "permission": "ai_employees.self",
-                "description": "Search own and shared skills; params: q, limit"
+                "description": "Search own and shared skills; params: q, limit",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "q": {
+                            "type": "string"
+                        },
+                        "limit": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.skills.get",
                 "method": "GET",
                 "path": "/ai-employees/api/skills/{id}",
                 "permission": "ai_employees.self",
-                "description": "One skill with its body"
+                "description": "One skill with its body",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.skills.export",
                 "method": "GET",
                 "path": "/ai-employees/api/skills/{id}/export",
                 "permission": "ai_employees.self",
-                "description": "Export a skill as SKILL.md text"
+                "description": "Export a skill as SKILL.md text",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.skills.create",
@@ -281,7 +658,37 @@
                 "path": "/ai-employees/api/skills",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Create an own skill: title, slug, description, body_md, applies_when"
+                "description": "Create an own skill: title, slug, description, body_md, applies_when",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "slug": {
+                            "type": "string",
+                            "description": "a-z0-9_- , 2-96 chars"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "description": {
+                            "type": "string"
+                        },
+                        "purpose": {
+                            "type": "string"
+                        },
+                        "applies_when": {
+                            "type": "string"
+                        },
+                        "body_md": {
+                            "type": "string",
+                            "description": "Skill body Markdown"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "title",
+                        "body_md"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.skills.update",
@@ -289,7 +696,38 @@
                 "path": "/ai-employees/api/skills/{id}/update",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Update own skill (new version); shared and locked skills are refused"
+                "description": "Update own skill (new version); shared and locked skills are refused",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "description": {
+                            "type": "string"
+                        },
+                        "purpose": {
+                            "type": "string"
+                        },
+                        "applies_when": {
+                            "type": "string"
+                        },
+                        "body_md": {
+                            "type": "string"
+                        },
+                        "note": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.skills.import",
@@ -297,21 +735,71 @@
                 "path": "/ai-employees/api/skills/import",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Import an own skill from SKILL.md text (param: skill_md)"
+                "description": "Import an own skill from SKILL.md text (param: skill_md)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "skill_md": {
+                            "type": "string",
+                            "description": "Full SKILL.md text with front matter"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "skill_md"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.kb.search",
                 "method": "GET",
                 "path": "/ai-employees/api/kb/search",
                 "permission": "ai_employees.self",
-                "description": "Search knowledge base (corporate bound to you + personal); results carry scope and fact_marking"
+                "description": "Search knowledge base (corporate bound to you + personal); results carry scope and fact_marking",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "q": {
+                            "type": "string",
+                            "description": "Search text"
+                        },
+                        "scope": {
+                            "type": "string",
+                            "enum": [
+                                "personal",
+                                "corporate"
+                            ],
+                            "description": "Empty = both"
+                        },
+                        "limit": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "q"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.kb.get",
                 "method": "GET",
                 "path": "/ai-employees/api/kb/{id}",
                 "permission": "ai_employees.self",
-                "description": "One knowledge base item visible to you"
+                "description": "One knowledge base item visible to you",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.kb.save",
@@ -319,14 +807,56 @@
                 "path": "/ai-employees/api/kb",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Save a personal knowledge base item (corporate items are manager-only)"
+                "description": "Save a personal knowledge base item (corporate items are manager-only)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Existing personal item id to update"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "content_md": {
+                            "type": "string"
+                        },
+                        "category": {
+                            "type": "string"
+                        },
+                        "tags": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Tags"
+                        },
+                        "external_url": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "title",
+                        "content_md"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.journal.list",
                 "method": "GET",
                 "path": "/ai-employees/api/journal",
                 "permission": "ai_employees.self",
-                "description": "Own work journal, newest first; param limit"
+                "description": "Own work journal, newest first; param limit",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "limit": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.journal.add",
@@ -334,14 +864,45 @@
                 "path": "/ai-employees/api/journal",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Journal entry: entry_type report|help_request|state_note, title, summary_md, cycle_id"
+                "description": "Journal entry: entry_type report|help_request|state_note, title, summary_md, cycle_id",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "entry_type": {
+                            "type": "string",
+                            "enum": [
+                                "report",
+                                "help_request",
+                                "state_note"
+                            ]
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "summary_md": {
+                            "type": "string"
+                        },
+                        "cycle_id": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "title"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.goals.list",
                 "method": "GET",
                 "path": "/ai-employees/api/goals",
                 "permission": "ai_employees.self",
-                "description": "Own goals and KPI with current values and constraints"
+                "description": "Own goals and KPI with current values and constraints",
+                "parameters": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.goals.progress",
@@ -349,14 +910,50 @@
                 "path": "/ai-employees/api/goals/{id}/progress",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Report progress value for a manual goal; param value, note"
+                "description": "Report progress value for a manual goal; param value, note",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "value": {
+                            "type": "number",
+                            "description": "Current value of a manual metric"
+                        },
+                        "note": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id",
+                        "value"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.approvals.list",
                 "method": "GET",
                 "path": "/ai-employees/api/approvals",
                 "permission": "ai_employees.self",
-                "description": "Own approval requests and their decisions; param status"
+                "description": "Own approval requests and their decisions; param status",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "approved",
+                                "rejected",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.approvals.request",
@@ -364,14 +961,56 @@
                 "path": "/ai-employees/api/approvals",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Request manager approval before a sensitive action; idempotency_key is required"
+                "description": "Request manager approval before a sensitive action; idempotency_key is required",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "category": {
+                            "type": "string",
+                            "enum": [
+                                "outreach",
+                                "proposal",
+                                "discount",
+                                "financial",
+                                "contract",
+                                "delete",
+                                "other"
+                            ]
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "summary_md": {
+                            "type": "string"
+                        },
+                        "payload": {
+                            "type": "object",
+                            "description": "What exactly will be done after approval"
+                        },
+                        "idempotency_key": {
+                            "type": "string",
+                            "description": "Stable key for this action; a repeat returns the same request"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "category",
+                        "title",
+                        "idempotency_key"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.tasks.list",
                 "method": "GET",
                 "path": "/ai-employees/api/tasks",
                 "permission": "ai_employees.self",
-                "description": "Own open tasks"
+                "description": "Own open tasks",
+                "parameters": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.tasks.claim",
@@ -379,7 +1018,17 @@
                 "path": "/ai-employees/api/tasks/claim",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Take the next task by lease; returns task and lease_id (renew before it expires)"
+                "description": "Take the next task by lease; returns task and lease_id (renew before it expires)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "ttl": {
+                            "type": "integer",
+                            "description": "Lease seconds 60-86400, default 900"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.tasks.renew",
@@ -387,7 +1036,25 @@
                 "path": "/ai-employees/api/tasks/{id}/renew",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Extend the lease of a task you hold; param lease_id"
+                "description": "Extend the lease of a task you hold; param lease_id",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "lease_id": {
+                            "type": "string",
+                            "description": "lease_id returned by tasks.claim"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id",
+                        "lease_id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.tasks.checkpoint",
@@ -395,7 +1062,37 @@
                 "path": "/ai-employees/api/tasks/{id}/checkpoint",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Save task progress; param lease_id, progress_md, external_op start|end"
+                "description": "Save task progress; param lease_id, progress_md, external_op start|end",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "lease_id": {
+                            "type": "string",
+                            "description": "lease_id returned by tasks.claim"
+                        },
+                        "progress_md": {
+                            "type": "string",
+                            "description": "Progress so far"
+                        },
+                        "external_op": {
+                            "type": "string",
+                            "enum": [
+                                "start",
+                                "end"
+                            ],
+                            "description": "start before an irreversible external action, end after it"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id",
+                        "lease_id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.tasks.complete",
@@ -403,7 +1100,28 @@
                 "path": "/ai-employees/api/tasks/{id}/complete",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Complete a task you hold; params lease_id, result_md"
+                "description": "Complete a task you hold; params lease_id, result_md",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "lease_id": {
+                            "type": "string",
+                            "description": "lease_id returned by tasks.claim"
+                        },
+                        "result_md": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id",
+                        "lease_id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.tasks.release",
@@ -411,7 +1129,32 @@
                 "path": "/ai-employees/api/tasks/{id}/release",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Give a task back to the queue; params lease_id, reason, defer_until"
+                "description": "Give a task back to the queue; params lease_id, reason, defer_until",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "lease_id": {
+                            "type": "string",
+                            "description": "lease_id returned by tasks.claim"
+                        },
+                        "reason": {
+                            "type": "string"
+                        },
+                        "defer_until": {
+                            "type": "integer",
+                            "description": "Unix timestamp"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id",
+                        "lease_id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.tasks.ask",
@@ -419,7 +1162,29 @@
                 "path": "/ai-employees/api/tasks/{id}/ask",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Ask the manager a question; the task waits for an answer; params lease_id, question"
+                "description": "Ask the manager a question; the task waits for an answer; params lease_id, question",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Record id"
+                        },
+                        "lease_id": {
+                            "type": "string",
+                            "description": "lease_id returned by tasks.claim"
+                        },
+                        "question": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id",
+                        "lease_id",
+                        "question"
+                    ]
+                }
             }
         ]
     },

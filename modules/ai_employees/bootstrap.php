@@ -66,14 +66,20 @@ foreach ($pages as $path => $def) {
 }
 
 // Employee self-operations (bearer runtime tokens; reached via MCP / llm tools call).
+// Routes are keyed by path: ops sharing a path (GET list + POST add) must be one route
+// dispatched by HTTP method, otherwise the last registration silently replaces the first.
+$aiEmpByPath = [];
 foreach (AiEmpApi::routes() as $row) {
-    $op = (string)$row['op'];
-    ModuleManager::registerRoute((string)$row['path'], [
+    $aiEmpByPath[(string)$row['path']][strtoupper((string)$row['method'])] = (string)$row['op'];
+}
+foreach ($aiEmpByPath as $path => $opsByMethod) {
+    ModuleManager::registerRoute($path, [
         'module' => 'ai_employees',
-        'methods' => [(string)$row['method']],
+        'methods' => array_keys($opsByMethod),
         'permission' => 'ai_employees.self',
-        'handler' => static function () use ($op): void {
-            $aiEmpOp = $op;
+        'handler' => static function () use ($opsByMethod): void {
+            $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            $aiEmpOp = $opsByMethod[$method] ?? (string)reset($opsByMethod);
             require base_path('modules/ai_employees/pages/api.php');
         },
     ]);

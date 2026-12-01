@@ -102,7 +102,7 @@ final class AiEmpApi
 
         switch ($op) {
             case 'context.get':
-                AgentHttp::emit(AiEmpContext::build($emp, [
+                self::emit(AiEmpContext::build($emp, [
                     'mode' => (string)($in['mode'] ?? 'brief'),
                     'known_versions' => is_string($in['known_versions'] ?? null)
                         ? AiEmpSupport::decode((string)$in['known_versions']) : ($in['known_versions'] ?? []),
@@ -117,24 +117,24 @@ final class AiEmpApi
                     'agent_version' => $in['agent_version'] ?? '',
                     'meta' => is_array($in['meta'] ?? null) ? $in['meta'] : [],
                 ], true);
-                AgentHttp::emit(['ok' => true, 'server_time' => AiEmpSupport::now(), 'status' => $emp['STATUS']]);
+                self::emit(['ok' => true, 'server_time' => AiEmpSupport::now(), 'status' => $emp['STATUS']]);
                 return;
 
             case 'persona.get':
-                AgentHttp::emit(['ok' => true] + AiEmpPersona::getPersona($emp));
+                self::emit(['ok' => true] + AiEmpPersona::getPersona($emp));
                 return;
 
             case 'persona.update':
                 $v = AiEmpPersona::updatePersona($emp, $in, $actor, $src);
-                AgentHttp::emit(['ok' => true, 'version' => $v]);
+                self::emit(['ok' => true, 'version' => $v]);
                 return;
 
             case 'instructions.get':
-                AgentHttp::emit(['ok' => true] + AiEmpPersona::getInstructions($emp));
+                self::emit(['ok' => true] + AiEmpPersona::getInstructions($emp));
                 return;
 
             case 'memory.search':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpMemory::search($eid, [
+                self::emit(['ok' => true, 'items' => AiEmpMemory::search($eid, [
                     'q' => (string)($in['q'] ?? ''),
                     'types' => self::csv($in['types'] ?? ''),
                     'target_type' => (string)($in['target_type'] ?? ''),
@@ -144,15 +144,15 @@ final class AiEmpApi
                 return;
 
             case 'memory.top':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpMemory::top($eid, (int)($in['limit'] ?? 10))]);
+                self::emit(['ok' => true, 'items' => AiEmpMemory::top($eid, (int)($in['limit'] ?? 10))]);
                 return;
 
             case 'memory.changes':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpMemory::changes($eid, (int)($in['since'] ?? 0))]);
+                self::emit(['ok' => true, 'items' => AiEmpMemory::changes($eid, (int)($in['since'] ?? 0))]);
                 return;
 
             case 'memory.by_entity':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpMemory::byEntity(
+                self::emit(['ok' => true, 'items' => AiEmpMemory::byEntity(
                     $eid, (string)($in['target_type'] ?? ''), (int)($in['target_id'] ?? 0), (int)($in['limit'] ?? 20)
                 )]);
                 return;
@@ -162,29 +162,29 @@ final class AiEmpApi
                 if ($row === null) {
                     throw new AiEmpException('memory_not_found', 404);
                 }
-                AgentHttp::emit(['ok' => true, 'item' => $row]);
+                self::emit(['ok' => true, 'item' => $row]);
                 return;
 
             case 'memory.create':
-                AgentHttp::emit(['ok' => true] + AiEmpMemory::create($eid, $in, $actor, $src));
+                self::emit(['ok' => true] + AiEmpMemory::create($eid, $in, $actor, $src));
                 return;
 
             case 'memory.update':
                 AiEmpMemory::update($eid, $id, $in, $actor, $src);
-                AgentHttp::emit(['ok' => true, 'id' => $id]);
+                self::emit(['ok' => true, 'id' => $id]);
                 return;
 
             case 'memory.archive':
                 AiEmpMemory::archive($eid, $id, $actor, $src);
-                AgentHttp::emit(['ok' => true, 'id' => $id]);
+                self::emit(['ok' => true, 'id' => $id]);
                 return;
 
             case 'memory.merge':
-                AgentHttp::emit(['ok' => true] + AiEmpMemory::merge($eid, self::csvInts($in['ids'] ?? []), $in, $actor, $src));
+                self::emit(['ok' => true] + AiEmpMemory::merge($eid, self::csvInts($in['ids'] ?? []), $in, $actor, $src));
                 return;
 
             case 'skills.search':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpSkills::search($eid, (string)($in['q'] ?? ''), (int)($in['limit'] ?? 20))]);
+                self::emit(['ok' => true, 'items' => AiEmpSkills::search($eid, (string)($in['q'] ?? ''), (int)($in['limit'] ?? 20))]);
                 return;
 
             case 'skills.get':
@@ -192,7 +192,7 @@ final class AiEmpApi
                 if ($row === null) {
                     throw new AiEmpException('skill_not_found', 404);
                 }
-                AgentHttp::emit(['ok' => true, 'item' => $row]);
+                self::emit(['ok' => true, 'item' => $row]);
                 return;
 
             case 'skills.export':
@@ -200,24 +200,24 @@ final class AiEmpApi
                 if ($row === null) {
                     throw new AiEmpException('skill_not_found', 404);
                 }
-                AgentHttp::emit(['ok' => true, 'skill_md' => AiEmpSkills::toSkillMd($row)]);
+                self::emit(['ok' => true, 'skill_md' => AiEmpSkills::toSkillMd($row)]);
                 return;
 
             case 'skills.create':
-                AgentHttp::emit(['ok' => true] + AiEmpSkills::create($eid, $in, $actor, $src));
+                self::emit(['ok' => true] + AiEmpSkills::create($eid, $in, $actor, $src));
                 return;
 
             case 'skills.update':
                 AiEmpSkills::update($eid, $id, $in, $actor, $src);
-                AgentHttp::emit(['ok' => true, 'id' => $id]);
+                self::emit(['ok' => true, 'id' => $id]);
                 return;
 
             case 'skills.import':
-                AgentHttp::emit(['ok' => true] + AiEmpSkills::importSkillMd($eid, (string)($in['skill_md'] ?? ''), $actor, $src));
+                self::emit(['ok' => true] + AiEmpSkills::importSkillMd($eid, (string)($in['skill_md'] ?? ''), $actor, $src));
                 return;
 
             case 'kb.search':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpKb::search($eid, (string)($in['q'] ?? ''),
+                self::emit(['ok' => true, 'items' => AiEmpKb::search($eid, (string)($in['q'] ?? ''),
                     (string)($in['scope'] ?? ''), (int)($in['limit'] ?? 10))]);
                 return;
 
@@ -226,15 +226,15 @@ final class AiEmpApi
                 if ($row === null) {
                     throw new AiEmpException('kb_not_found', 404);
                 }
-                AgentHttp::emit(['ok' => true, 'item' => $row]);
+                self::emit(['ok' => true, 'item' => $row]);
                 return;
 
             case 'kb.save':
-                AgentHttp::emit(['ok' => true] + AiEmpKb::save($eid, $in, 'personal', $actor, $src, (int)($in['id'] ?? 0)));
+                self::emit(['ok' => true] + AiEmpKb::save($eid, $in, 'personal', $actor, $src, (int)($in['id'] ?? 0)));
                 return;
 
             case 'journal.list':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpJournal::list($eid, (int)($in['limit'] ?? 30))]);
+                self::emit(['ok' => true, 'items' => AiEmpJournal::list($eid, (int)($in['limit'] ?? 30))]);
                 return;
 
             case 'journal.add':
@@ -246,63 +246,97 @@ final class AiEmpApi
                 $jid = AiEmpJournal::add($eid, $type, AiEmpSupport::str($in['title'] ?? '', 255),
                     AiEmpSupport::str($in['summary_md'] ?? '', 0), AiEmpSupport::str($in['cycle_id'] ?? '', 64), 0, 0,
                     (string)$emp['RUNTIME_LABEL']);
-                AgentHttp::emit(['ok' => true, 'id' => $jid]);
+                self::emit(['ok' => true, 'id' => $jid]);
                 return;
 
             case 'goals.list':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpGoals::activeFor($eid, 50)]);
+                self::emit(['ok' => true, 'items' => AiEmpGoals::activeFor($eid, 50)]);
                 return;
 
             case 'goals.progress':
                 AiEmpGoals::setProgress($eid, $id, (float)($in['value'] ?? 0), AiEmpSupport::str($in['note'] ?? '', 500));
-                AgentHttp::emit(['ok' => true, 'id' => $id]);
+                self::emit(['ok' => true, 'id' => $id]);
                 return;
 
             case 'approvals.list':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpApprovals::list($eid, (string)($in['status'] ?? ''))]);
+                self::emit(['ok' => true, 'items' => AiEmpApprovals::list($eid, (string)($in['status'] ?? ''))]);
                 return;
 
             case 'approvals.request':
-                AgentHttp::emit(['ok' => true] + AiEmpApprovals::request($emp, $in));
+                self::emit(['ok' => true] + AiEmpApprovals::request($emp, $in));
                 return;
 
             case 'tasks.list':
-                AgentHttp::emit(['ok' => true, 'items' => AiEmpTasks::openForEmployee($eid, 50)]);
+                self::emit(['ok' => true, 'items' => AiEmpTasks::openForEmployee($eid, 50)]);
                 return;
 
             case 'tasks.claim':
                 $task = AiEmpTasks::claim($emp, (string)$emp['RUNTIME_LABEL'], AiEmpSupport::int($in['ttl'] ?? 0, 60, 86400, AiEmpTasks::LEASE_TTL));
-                AgentHttp::emit(['ok' => true, 'task' => $task]);
+                self::emit(['ok' => true, 'task' => $task]);
                 return;
 
             case 'tasks.renew':
                 $until = AiEmpTasks::renew($emp, $id, (string)($in['lease_id'] ?? ''));
-                AgentHttp::emit(['ok' => true, 'lease_expires_at' => $until]);
+                self::emit(['ok' => true, 'lease_expires_at' => $until]);
                 return;
 
             case 'tasks.checkpoint':
                 AiEmpTasks::checkpoint($emp, $id, (string)($in['lease_id'] ?? ''), (string)($in['progress_md'] ?? ''),
                     (string)($in['external_op'] ?? ''));
-                AgentHttp::emit(['ok' => true, 'id' => $id]);
+                self::emit(['ok' => true, 'id' => $id]);
                 return;
 
             case 'tasks.complete':
                 AiEmpTasks::complete($emp, $id, (string)($in['lease_id'] ?? ''), (string)($in['result_md'] ?? ''));
-                AgentHttp::emit(['ok' => true, 'id' => $id, 'status' => 'done']);
+                self::emit(['ok' => true, 'id' => $id, 'status' => 'done']);
                 return;
 
             case 'tasks.release':
                 AiEmpTasks::release($emp, $id, (string)($in['lease_id'] ?? ''), (string)($in['reason'] ?? ''),
                     (int)($in['defer_until'] ?? 0));
-                AgentHttp::emit(['ok' => true, 'id' => $id]);
+                self::emit(['ok' => true, 'id' => $id]);
                 return;
 
             case 'tasks.ask':
                 AiEmpTasks::askManager($emp, $id, (string)($in['lease_id'] ?? ''), (string)($in['question'] ?? ''));
-                AgentHttp::emit(['ok' => true, 'id' => $id, 'status' => 'waiting_event']);
+                self::emit(['ok' => true, 'id' => $id, 'status' => 'waiting_event']);
                 return;
         }
         throw new AiEmpException('unknown_operation', 404);
+    }
+
+    /**
+     * Single response point: DB rows keep UPPER_CASE column names internally, the agent contract is
+     * lower_case (same as context.get): items[], item, task, approval.
+     *
+     * @param array<string,mixed> $payload
+     */
+    private static function emit(array $payload, int $http = 200): void
+    {
+        foreach (['items'] as $k) {
+            if (isset($payload[$k]) && is_array($payload[$k])) {
+                $payload[$k] = array_map([self::class, 'lowerKeys'], $payload[$k]);
+            }
+        }
+        foreach (['item', 'task', 'approval'] as $k) {
+            if (isset($payload[$k]) && is_array($payload[$k])) {
+                $payload[$k] = self::lowerKeys($payload[$k]);
+            }
+        }
+        AgentHttp::emit($payload, $http);
+    }
+
+    /** @param mixed $row @return mixed */
+    private static function lowerKeys($row)
+    {
+        if (!is_array($row)) {
+            return $row;
+        }
+        $out = [];
+        foreach ($row as $key => $val) {
+            $out[is_string($key) && preg_match('/^[A-Z][A-Z0-9_]*$/', $key) === 1 ? strtolower($key) : $key] = $val;
+        }
+        return $out;
     }
 
     /** @return list<string> */

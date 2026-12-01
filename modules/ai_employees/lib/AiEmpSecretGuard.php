@@ -11,13 +11,13 @@ final class AiEmpSecretGuard
     private const PATTERNS = [
         '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
         '/\bBearer\s+[A-Za-z0-9\-._~+\/]{16,}/i',
-        '/\bsk-[A-Za-z0-9]{16,}/',
+        '/\bsk-[A-Za-z0-9_-]{16,}/',
         '/\bgh[pousr]_[A-Za-z0-9]{20,}/',
         '/\bAKIA[0-9A-Z]{16}\b/',
         '/\bxox[baprs]-[A-Za-z0-9-]{10,}/',
         '/\bfsae_[a-f0-9]{24,}/',
         '/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/',
-        '/(?:password|passwd|пароль|pwd|secret|api[_-]?key|token|апи[_ -]?ключ)\s*[:=]\s*\S{4,}/iu',
+        '/(?:password|passwd|пароль|pwd|secret|api[_\- ]?key|token|апи[_ -]?ключ)\s*[:=]\s*\S{4,}/iu',
     ];
 
     /**
