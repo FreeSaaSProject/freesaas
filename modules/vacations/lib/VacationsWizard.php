@@ -210,6 +210,42 @@ final class VacationsWizard
         return VacationsRepository::createRequest($userId, $start, $end, Auth::userId());
     }
 
+    /**
+     * Unpaid leave of any length from $start (YYYY-MM-DD), up to the configured maximum.
+     * No balance, blackout or colleague checks; only the past and own overlaps are refused.
+     *
+     * @return int new row id
+     * @throws InvalidArgumentException
+     */
+    public static function bookUnpaid(int $userId, string $start, int $days): int
+    {
+        if ($userId < 1) {
+            throw new InvalidArgumentException(t('vacations.err.user_required'));
+        }
+        if (!VacationsConfig::unpaidEnabled()) {
+            throw new InvalidArgumentException(t('vacations.wizard.err.unpaid_off'));
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+            throw new InvalidArgumentException(t('vacations.err.dates'));
+        }
+        $max = VacationsConfig::unpaidMaxDays();
+        if ($days < 1 || $days > $max) {
+            throw new InvalidArgumentException(t('vacations.wizard.err.unpaid_days', ['max' => $max]));
+        }
+        $from = (int)strtotime($start . ' 00:00:00');
+        if ($from < 1 || date('Y-m-d', $from) !== $start) {
+            throw new InvalidArgumentException(t('vacations.err.dates'));
+        }
+        if ($from < (int)mktime(0, 0, 0)) {
+            throw new InvalidArgumentException(t('vacations.wizard.err.past'));
+        }
+        $end = (int)mktime(0, 0, 0, (int)date('n', $from), (int)date('j', $from) + $days - 1, (int)date('Y', $from));
+        if (VacationsRepository::hasOverlapAnyType($userId, $from, $end)) {
+            throw new InvalidArgumentException(t('vacations.err.overlap'));
+        }
+        return VacationsRepository::createUnpaidRequest($userId, $from, $end, Auth::userId());
+    }
+
     public static function slotValue(int $start, int $end): string
     {
         return date('Y-m-d', $start) . '_' . date('Y-m-d', $end);

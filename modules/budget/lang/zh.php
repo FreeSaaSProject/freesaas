@@ -347,4 +347,6 @@ return [
     'budget.income.off_note' => '未计划（在设置中关闭）：',
     'budget.income.off_settings' => '去设置',
     'budget.income.staff_hint_total' => '计划为每位专家一个金额；“已提供服务”和平均客单价由这些金额重算。',
+
+    'budget.module.recommend_reason' => '已启用财务账本：可编制预算并对比计划与实际。',
 ];

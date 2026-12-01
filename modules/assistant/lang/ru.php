@@ -296,4 +296,15 @@ return [
     'assistant.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'assistant.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'assistant.setup.choice.open' => 'Открыть настройки',
+
+    'assistant.advisor.no_llm.title' => 'Ассистент включён, но профиль LLM не готов',
+    'assistant.advisor.no_llm.detail' => 'Добавьте профиль в модуле LLM, иначе ассистент не сможет отвечать.',
+    'assistant.advisor.no_llm.why' => 'Ассистент использует модель из профиля LLM.',
+    'assistant.advisor.no_llm.risk' => 'Чат ассистента и бот не будут отвечать.',
+    'assistant.advisor.bot_not_linked.title' => 'Ваш чат бота не привязан к ассистенту',
+    'assistant.advisor.bot_not_linked.detail' => 'Бот настроен, но ваша учётная запись не связана с Telegram/Max. Привяжите чат в карточке сотрудника.',
+    'assistant.advisor.bot_not_linked.why' => 'Через бота можно задавать вопросы ассистенту и подтверждать действия с телефона.',
+    'assistant.advisor.bot_not_linked.risk' => 'Ассистент доступен только в веб-интерфейсе.',
+
+    'assistant.module.recommend_reason' => 'Встроенный помощник в чате и боте: ищет данные и выполняет действия с подтверждением.',
 ];

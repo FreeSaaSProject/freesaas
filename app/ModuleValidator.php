@@ -241,6 +241,34 @@ final class ModuleValidator
             }
         }
 
+        // Recommendations (advisor / modules page): recommended bool, recommend_when ids, recommend_reason i18n key
+        if (array_key_exists('recommended', $meta) && !is_bool($meta['recommended'])) {
+            $errors[] = 'recommended must be boolean';
+        }
+        if (array_key_exists('recommend_when', $meta)) {
+            if (!is_array($meta['recommend_when'])) {
+                $errors[] = 'recommend_when must be a list of module ids';
+            } else {
+                foreach ($meta['recommend_when'] as $entry) {
+                    if (!is_string($entry) || !preg_match('/^[a-z0-9_]+(\|[a-z0-9_]+)*$/', $entry)) {
+                        $errors[] = 'recommend_when entries must be module ids ("a" or "a|b" for any-of)';
+                        break;
+                    }
+                }
+            }
+        }
+        $recReason = trim((string)($meta['recommend_reason'] ?? ''));
+        if ($recReason !== '') {
+            if (strpos($recReason, '.') === false) {
+                $errors[] = 'recommend_reason must be an i18n key';
+            } elseif (!self::catalogHasKey($recReason)) {
+                $errors[] = 'recommend_reason missing in catalogs: ' . $recReason;
+            }
+        }
+        if ($recReason !== '' && empty($meta['recommended']) && empty($meta['recommend_when'])) {
+            $warnings[] = 'recommend_reason set without recommended / recommend_when';
+        }
+
         // Hooks: dotted event names only (no spaces / prose)
         foreach (['publish', 'subscribe'] as $side) {
             $list = $meta['hooks'][$side] ?? [];

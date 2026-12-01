@@ -2,7 +2,9 @@
     "id": "budget",
     "name": "budget.module.name",
     "description": "budget.module.description",
-    "version": "0.2.0",
+    "version": "0.2.1",
+    "recommend_reason": "budget.module.recommend_reason",
+    "recommend_when": ["ledger"],
     "type": "product",
     "runtime": "admin",
     "catalog": {

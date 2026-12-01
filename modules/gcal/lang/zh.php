@@ -49,4 +49,6 @@ return [
     'gcal.setup.step.config_help' => '打开设置并填写必需的值（令牌、端点）。',
     'gcal.setup.ask.config' => '打开设置并填写必需的值（令牌、端点）。',
     'gcal.setup.choice.open' => '打开设置',
+
+    'gcal.module.recommend_reason' => '已启用日历：可将员工任务同步到 Google 日历。',
 ];

@@ -25,6 +25,28 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "activity": {
+            "ops": [
+                "activity.day.timeline",
+                "activity.settings.get",
+                "activity.settings.save",
+                "activity.summary.list"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "advisor": {
+            "ops": [
+                "advisor.hide",
+                "advisor.list",
+                "advisor.recalc",
+                "advisor.snooze",
+                "advisor.token.list",
+                "advisor.unhide"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "amocrm": {
             "ops": [
                 "amocrm.import",
@@ -1572,6 +1594,7 @@
                 "updates.apply",
                 "updates.check",
                 "updates.settings",
+                "updates.settings.fill_default",
                 "updates.settings.save",
                 "updates.sources.delete",
                 "updates.sources.save",
@@ -1591,12 +1614,16 @@
         },
         "vacations": {
             "ops": [
+                "vacations.book",
                 "vacations.create",
                 "vacations.get",
                 "vacations.list",
                 "vacations.settings.get",
                 "vacations.settings.save",
-                "vacations.update"
+                "vacations.sign",
+                "vacations.slots",
+                "vacations.update",
+                "vacations.withdraw"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []

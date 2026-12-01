@@ -296,4 +296,15 @@ return [
     'assistant.setup.step.config_help' => '打开设置并填写必填值（令牌、端点）。',
     'assistant.setup.ask.config' => '打开设置并填写必填值（令牌、端点）。',
     'assistant.setup.choice.open' => '打开设置',
+
+    'assistant.advisor.no_llm.title' => '助手已启用，但 LLM 配置档未就绪',
+    'assistant.advisor.no_llm.detail' => '请在 LLM 模块中添加配置档，否则助手无法回答。',
+    'assistant.advisor.no_llm.why' => '助手使用 LLM 配置档中的模型。',
+    'assistant.advisor.no_llm.risk' => '助手聊天和机器人将无法响应。',
+    'assistant.advisor.bot_not_linked.title' => '你的机器人聊天尚未绑定到助手',
+    'assistant.advisor.bot_not_linked.detail' => '机器人已配置，但你的账号未关联 Telegram/Max。请在员工卡片中绑定聊天。',
+    'assistant.advisor.bot_not_linked.why' => '通过机器人，你可以在手机上向助手提问并确认操作。',
+    'assistant.advisor.bot_not_linked.risk' => '助手只能在网页界面中使用。',
+
+    'assistant.module.recommend_reason' => '内置的聊天和机器人助手：查找数据并在你确认后执行操作。',
 ];

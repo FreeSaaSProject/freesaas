@@ -114,4 +114,17 @@ return [
     'llm.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'llm.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'llm.setup.choice.open' => 'Open settings',
+
+    'llm.advisor.no_profile.title' => 'No LLM profile configured',
+    'llm.advisor.no_profile.detail' => 'Add a profile with an access key for the model (OpenAI-compatible API).',
+    'llm.advisor.no_profile.why' => 'A profile is needed by the assistant, call analysis, studies and other AI features.',
+    'llm.advisor.no_profile.risk' => 'AI features stay unavailable, and modules depending on them will not work.',
+    'llm.advisor.profile_ok.title' => 'LLM profile is configured',
+    'llm.advisor.no_agents.title' => 'No AI agent (MCP) is connected',
+    'llm.advisor.no_agents.detail' => 'Connect Claude, ChatGPT, Cursor or another agent to {url} via OAuth.',
+    'llm.advisor.no_agents.why' => 'An agent works with the system on your behalf: finds data, prepares entries, configures modules on command.',
+    'llm.advisor.no_agents.risk' => 'Routine operations and setup stay manual; nothing breaks, but you spend more time.',
+    'llm.advisor.agents_ok.title' => 'AI agents are connected',
+
+    'llm.module.recommend_reason' => 'Connects an AI model and agents (MCP): they help you work with the system and power the assistant.',
 ];

@@ -208,6 +208,42 @@ final class UpdateConfig
         ];
     }
 
+    /** Canonical public monorepo (mirrors cfg/updates.example.ini [core]). */
+    public const DEFAULT_CORE_REPO = 'FreeSaaSProject/freesaas';
+    public const DEFAULT_CORE_CHANNEL = 'main';
+
+    /** True when the core update source points somewhere (github repo or http manifest/url). */
+    public static function coreSourceFilled(): bool
+    {
+        $core = self::coreSource();
+        if ($core === null) {
+            return false;
+        }
+        return trim((string)($core['repo'] ?? '')) !== ''
+            || trim((string)($core['url'] ?? '')) !== ''
+            || trim((string)($core['manifest_url'] ?? '')) !== '';
+    }
+
+    /**
+     * Point an unfilled core source at the canonical repo. Keeps token, ref, asset, frozen modules
+     * and the db-backup flag; refuses to overwrite a source that is already filled.
+     */
+    public static function fillDefaultCore(): void
+    {
+        if (self::coreSourceFilled()) {
+            throw new RuntimeException(t('updates.advisor.err_already_filled'));
+        }
+        $cur = self::coreSettings();
+        self::saveCoreSettings([
+            'provider' => 'github',
+            'repo' => self::DEFAULT_CORE_REPO,
+            'channel' => trim((string)($cur['channel'] ?? '')) !== '' ? (string)$cur['channel'] : self::DEFAULT_CORE_CHANNEL,
+            'ref' => (string)($cur['ref'] ?? ''),
+            'asset' => (string)($cur['asset'] ?? ''),
+            'db_backup_before_migrate' => !empty($cur['db_backup_before_migrate']),
+        ]);
+    }
+
     /**
      * Save [core] section of cfg/updates.ini (preserves [module.*] / [theme.*]).
      *

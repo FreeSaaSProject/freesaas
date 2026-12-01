@@ -154,4 +154,6 @@ return [
     'bi.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'bi.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'bi.setup.choice.open' => 'Open module',
+
+    'bi.module.recommend_reason' => 'Finance ledger is on: build reports and dashboards on cash flow.',
 ];

@@ -2,7 +2,9 @@
     "id": "acquiring",
     "name": "acquiring.module.name",
     "description": "acquiring.module.description",
-    "version": "0.1.2",
+    "version": "0.1.3",
+    "recommend_reason": "acquiring.module.recommend_reason",
+    "recommend_when": ["sites"],
     "type": "product",
     "runtime": "both",
     "catalog": {

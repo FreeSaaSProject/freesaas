@@ -9,6 +9,9 @@ final class Router
     /** @var array|null */
     private static $matched = null;
 
+    /** @var string|null */
+    private static $matchedPattern = null;
+
     public static function param(string $name, $default = null)
     {
         return self::$params[$name] ?? $default;
@@ -26,6 +29,11 @@ final class Router
         return self::$matched;
     }
 
+    public static function matchedPattern(): ?string
+    {
+        return self::$matchedPattern;
+    }
+
     public static function matchedPermission(): ?string
     {
         $perm = self::$matched['permission'] ?? null;
@@ -38,17 +46,33 @@ final class Router
      * @param array<string,string> $params
      * @param array<string,mixed>|null $matched
      */
-    public static function invokeHandler(callable $handler, array $params = [], ?array $matched = null): void
+    public static function invokeHandler(callable $handler, array $params = [], ?array $matched = null, ?string $pattern = null): void
     {
         $prevParams = self::$params;
         $prevMatched = self::$matched;
+        $prevPattern = self::$matchedPattern;
         self::$params = $params;
         self::$matched = $matched;
+        self::$matchedPattern = $pattern;
         try {
+            EventBus::emit('router.matched', [
+                'pattern' => $pattern,
+                'path' => request_path(),
+                'method' => strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')),
+                'route' => $matched,
+                'params' => $params,
+                'in_process' => true,
+            ]);
             $handler();
         } finally {
+            EventBus::emit('router.invoke_after', [
+                'pattern' => $pattern,
+                'route' => $matched,
+                'params' => $params,
+            ]);
             self::$params = $prevParams;
             self::$matched = $prevMatched;
+            self::$matchedPattern = $prevPattern;
         }
     }
 
@@ -113,10 +137,12 @@ final class Router
         $routes = ModuleManager::routes();
 
         $matched = null;
+        $matchedPattern = null;
         $params = [];
 
         if (isset($routes[$path])) {
             $matched = $routes[$path];
+            $matchedPattern = (string)$path;
         } else {
             $bestLen = -1;
             foreach ($routes as $pattern => $route) {
@@ -129,6 +155,7 @@ final class Router
                     if ($len > $bestLen) {
                         $bestLen = $len;
                         $matched = $route;
+                        $matchedPattern = (string)$pattern;
                         $params = [];
                         foreach ($m as $k => $v) {
                             if (!is_int($k)) {
@@ -141,6 +168,7 @@ final class Router
         }
 
         self::$matched = is_array($matched) ? $matched : null;
+        self::$matchedPattern = $matchedPattern;
 
         if ($matched === null) {
             $nf = EventBus::emit('router.not_found', [
@@ -309,6 +337,14 @@ final class Router
 
         $handler = $route['handler'];
         StageTiming::mark('Route match & auth');
+        EventBus::emit('router.matched', [
+            'pattern' => $matchedPattern,
+            'path' => $path,
+            'method' => $method,
+            'route' => $route,
+            'params' => self::$params,
+            'in_process' => false,
+        ]);
         $handler();
     }
 }

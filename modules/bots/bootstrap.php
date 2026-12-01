@@ -19,6 +19,7 @@ require_once __DIR__ . '/lib/BotWebhookUpdatesRepository.php';
 require_once __DIR__ . '/lib/BotLinkCodesRepository.php';
 require_once __DIR__ . '/lib/BotChatState.php';
 require_once __DIR__ . '/lib/BotsAgentOps.php';
+require_once __DIR__ . '/lib/BotsAdvisor.php';
 
 BotsAgentOps::register();
 
@@ -440,3 +441,6 @@ EventBus::on('client_portal.render', static function (array $payload): array {
     $payload['html'] = (string)ob_get_clean();
     return $payload;
 });
+
+// Recommendations: this module reports its own state to the advisor.
+EventBus::on('advisor.collect', [BotsAdvisor::class, 'collect']);

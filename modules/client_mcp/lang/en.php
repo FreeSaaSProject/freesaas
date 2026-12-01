@@ -79,4 +79,12 @@ return [
     'client_mcp.setup.step.hosts_help' => 'Without hosts the public surface stays inactive.',
     'client_mcp.setup.ask.hosts' => 'Without hosts the public surface stays inactive.',
     'client_mcp.setup.choice.open' => 'Open hosts',
+
+    'client_mcp.advisor.no_host.title' => 'Public MCP is not enabled on any storefront domain',
+    'client_mcp.advisor.no_host.detail' => 'The module is on, but no site host serves /mcp. Enable a host in settings.',
+    'client_mcp.advisor.no_host.why' => 'Clients\' AI agents (e.g. chat assistants) can find your services and book them.',
+    'client_mcp.advisor.no_host.risk' => 'Clients who look for services through AI agents will not see you and cannot book.',
+    'client_mcp.advisor.hosts_ok.title' => 'Public MCP is enabled on domains: {n}',
+
+    'client_mcp.module.recommend_reason' => 'Storefront is on: clients\' AI agents can find services and book.',
 ];

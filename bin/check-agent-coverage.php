@@ -37,79 +37,9 @@ if (is_string($privateEnv)) {
     }
 }
 
-/** @return array{ops:list<string>,uncovered_routes:list<string>,uncovered_actions:list<string>} */
-function coverage_scan_module(string $dir): array
-{
-    $manifest = json_decode((string)@file_get_contents($dir . '/module.json'), true);
-    if (!is_array($manifest)) {
-        return ['ops' => [], 'uncovered_routes' => [], 'uncovered_actions' => []];
-    }
-    $ops = is_array($manifest['agent']['ops'] ?? null) ? $manifest['agent']['ops'] : [];
-    $opIds = [];
-    $opPaths = [];
-    $opActions = [];
-    foreach ($ops as $op) {
-        if (!is_array($op)) {
-            continue;
-        }
-        $opIds[] = (string)($op['id'] ?? '');
-        $opPaths[(string)($op['path'] ?? '')] = true;
-        $enum = $op['parameters']['properties']['action']['enum'] ?? [];
-        foreach (is_array($enum) ? $enum : [] as $a) {
-            $opActions[(string)$a] = true;
-        }
-        if (preg_match_all('/action=([a-z0-9_|]+)/i', (string)($op['description'] ?? ''), $m)) {
-            foreach ($m[1] as $chunk) {
-                foreach (explode('|', $chunk) as $a) {
-                    $opActions[$a] = true;
-                }
-            }
-        }
-    }
-    $pages = is_array($manifest['routes']['pages'] ?? null) ? $manifest['routes']['pages'] : [];
-    $uncoveredRoutes = [];
-    foreach ($pages as $p) {
-        $p = (string)$p;
-        if ($p !== '' && !isset($opPaths[$p])) {
-            $uncoveredRoutes[] = $p;
-        }
-    }
-    $actions = [];
-    foreach (glob($dir . '/pages/*.php') ?: [] as $file) {
-        $src = (string)file_get_contents($file);
-        $patterns = [
-            '/\$action\s*===\s*\'([a-z0-9_]+)\'/i',
-            '/\$_POST\[\'action\'\]\s*\?\?\s*\'\'\)\s*===\s*\'([a-z0-9_]+)\'/i',
-        ];
-        foreach ($patterns as $re) {
-            if (preg_match_all($re, $src, $m)) {
-                foreach ($m[1] as $a) {
-                    $actions[$a] = true;
-                }
-            }
-        }
-    }
-    $uncoveredActions = [];
-    foreach (array_keys($actions) as $a) {
-        if (!isset($opActions[$a])) {
-            $uncoveredActions[] = (string)$a;
-        }
-    }
-    sort($opIds);
-    sort($uncoveredRoutes);
-    sort($uncoveredActions);
-    return [
-        'ops' => array_values(array_filter($opIds, 'strlen')),
-        'uncovered_routes' => $uncoveredRoutes,
-        'uncovered_actions' => $uncoveredActions,
-    ];
-}
+require_once $root . '/app/AgentCoverage.php';
 
-$current = [];
-foreach (glob($root . '/modules/*/module.json') ?: [] as $mf) {
-    $current[basename(dirname($mf))] = coverage_scan_module(dirname($mf));
-}
-ksort($current);
+$current = AgentCoverage::scanAll($root);
 
 if ($update) {
     file_put_contents(

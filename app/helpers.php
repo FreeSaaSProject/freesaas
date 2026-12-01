@@ -790,6 +790,9 @@ function redirect(string $url): void {
     if (class_exists('NavContext', false)) {
         $url = NavContext::redirectUrl($url);
     }
+    if (class_exists('EventBus', false)) {
+        EventBus::emit('router.redirect', ['url' => $url]);
+    }
     header('Location: ' . $url);
     exit;
 }

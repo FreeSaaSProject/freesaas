@@ -32,4 +32,6 @@ return [
     'resources.product.none' => 'Ресурсы ещё не заведены.',
     'resources.product.qty_needed' => 'Нужно единиц',
     'resources.bulk.has_future' => 'Есть будущие аллокации',
+
+    'resources.module.recommend_reason' => 'Есть онлайн-запись: ограничьте её общими ресурсами (кабинеты, аппараты).',
 ];

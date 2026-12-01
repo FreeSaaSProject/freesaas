@@ -21,6 +21,8 @@ final class VacationsConfig
             'annual_limit' => '28',
             'wizard_min_days' => '7',
             'wizard_max_days' => '28',
+            'unpaid_enabled' => '1',
+            'unpaid_max_days' => '60',
             'conflict_by_role' => '1',
             'blackout_periods' => '',
         ];
@@ -43,6 +45,18 @@ final class VacationsConfig
     {
         $max = max(1, min(60, (int)self::string('wizard_max_days', '28')));
         return max($max, self::wizardMinDays());
+    }
+
+    /** Staff may request unpaid leave of any length (up to unpaidMaxDays) in the wizard. */
+    public static function unpaidEnabled(): bool
+    {
+        return self::flag('unpaid_enabled', true);
+    }
+
+    /** Longest single unpaid request, days. */
+    public static function unpaidMaxDays(): int
+    {
+        return max(1, min(365, (int)self::string('unpaid_max_days', '60')));
     }
 
     public static function conflictByRole(): bool
@@ -192,6 +206,8 @@ final class VacationsConfig
             'annual_limit' => (string)self::annualLimit(),
             'wizard_min_days' => (string)self::wizardMinDays(),
             'wizard_max_days' => (string)self::wizardMaxDays(),
+            'unpaid_enabled' => self::unpaidEnabled() ? '1' : '0',
+            'unpaid_max_days' => (string)self::unpaidMaxDays(),
             'conflict_by_role' => self::conflictByRole() ? '1' : '0',
             'blackout_periods' => self::normalizeBlackout(self::blackoutRaw()),
         ];
@@ -266,7 +282,11 @@ final class VacationsConfig
         if (array_key_exists('blackout_periods', $post)) {
             Config::set(self::SECTION, 'blackout_periods', self::normalizeBlackout((string)$post['blackout_periods']));
         }
+        if (array_key_exists('unpaid_max_days', $post)) {
+            Config::set(self::SECTION, 'unpaid_max_days', (string)max(1, min(365, (int)$post['unpaid_max_days'])));
+        }
         if (array_key_exists('wizard_present', $post)) {
+            Config::set(self::SECTION, 'unpaid_enabled', !empty($post['unpaid_enabled']) ? '1' : '0');
             Config::set(self::SECTION, 'conflict_by_role', !empty($post['conflict_by_role']) ? '1' : '0');
         }
     }

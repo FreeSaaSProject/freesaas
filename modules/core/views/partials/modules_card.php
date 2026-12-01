@@ -20,8 +20,10 @@ $requiresRiskAck = !empty($card['requires_risk_ack']);
 $sectionCategory = isset($sectionCategory) ? (string)$sectionCategory : '';
 $isInstallable = !empty($card['installable']) || $st === 'available';
 $canInstallBtn = !empty($canInstall) && !empty($card['can_install']);
+$isRecommended = !empty($card['recommended']) && !$isInstallable;
+$recommendOff = $isRecommended && $st !== 'enabled';
 ?>
-<article class="modules-card<?= $isInstallable ? ' modules-card--installable' : '' ?>" data-module="<?= e($id) ?>">
+<article class="modules-card<?= $isInstallable ? ' modules-card--installable' : '' ?><?= $recommendOff ? ' modules-card--recommended' : '' ?>" data-module="<?= e($id) ?>">
   <header class="modules-card-head">
     <div>
       <h3 class="modules-card-title">
@@ -34,6 +36,9 @@ $canInstallBtn = !empty($canInstall) && !empty($card['can_install']);
       <div class="muted"><code><?= e($id) ?></code> · v<?= e((string)$card['version']) ?></div>
     </div>
     <div class="modules-card-status">
+      <?php if ($isRecommended): ?>
+        <span class="pill recommended"><?= te('core.modules.recommended') ?></span>
+      <?php endif; ?>
       <span class="pill maturity-<?= e($maturity) ?>"><?= te('core.modules.maturity.' . $maturity) ?></span>
       <?php if ($st === 'available'): ?>
         <span class="pill avail"><?= te('core.modules.state_available') ?></span>
@@ -49,6 +54,15 @@ $canInstallBtn = !empty($canInstall) && !empty($card['can_install']);
 
   <?php if ($desc !== ''): ?>
     <p class="modules-card-desc"><?= e($desc) ?></p>
+  <?php endif; ?>
+
+  <?php if ($isRecommended && (string)($card['recommend_reason'] ?? '') !== ''): ?>
+    <p class="modules-card-recommend">
+      <?= e((string)$card['recommend_reason']) ?>
+      <?php if ($recommendOff && !empty($card['can_enable']) && Auth::capability('SUPERADMIN_ACCESS')): ?>
+        <a href="/modules/<?= e(rawurlencode($id)) ?>/activate"><?= te('core.modules.recommended_enable') ?></a>
+      <?php endif; ?>
+    </p>
   <?php endif; ?>
 
   <div class="modules-card-meta">

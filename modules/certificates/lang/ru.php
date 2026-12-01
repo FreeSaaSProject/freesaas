@@ -155,4 +155,6 @@ return [
     'certificates.portal.section' => 'Сертификаты',
     'certificates.portal.home_card' => 'Подарочные сертификаты и остатки',
     'certificates.portal.empty' => 'Сертификатов нет.',
+
+    'certificates.module.recommend_reason' => 'Есть клиенты, каталог и процедуры: продавайте сертификаты и абонементы.',
 ];

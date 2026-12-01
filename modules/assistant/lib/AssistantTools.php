@@ -344,7 +344,7 @@ final class AssistantTools
         $_SERVER['QUERY_STRING'] = $queryString;
 
         $captured = AgentHttp::capture(static function () use ($handler, $resolved): void {
-            Router::invokeHandler($handler, $resolved['params'], $resolved['route']);
+            Router::invokeHandler($handler, $resolved['params'], $resolved['route'], $resolved['pattern']);
         });
 
         $_GET = $prevGet;

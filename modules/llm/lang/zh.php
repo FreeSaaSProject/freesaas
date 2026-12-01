@@ -114,4 +114,17 @@ return [
     'llm.setup.step.config_help' => '打开设置并填写必填项（令牌、端点）。',
     'llm.setup.ask.config' => '打开设置并填写必填项（令牌、端点）。',
     'llm.setup.choice.open' => '打开设置',
+
+    'llm.advisor.no_profile.title' => '未配置 LLM 配置档',
+    'llm.advisor.no_profile.detail' => '请添加带有模型访问密钥的配置档（兼容 OpenAI 的 API）。',
+    'llm.advisor.no_profile.why' => '助手、通话分析、研究等 AI 功能都需要配置档。',
+    'llm.advisor.no_profile.risk' => 'AI 功能将不可用，依赖它们的模块也无法工作。',
+    'llm.advisor.profile_ok.title' => 'LLM 配置档已设置',
+    'llm.advisor.no_agents.title' => '尚未连接任何 AI 代理（MCP）',
+    'llm.advisor.no_agents.detail' => '通过 OAuth 将 Claude、ChatGPT、Cursor 或其他代理连接到 {url}。',
+    'llm.advisor.no_agents.why' => '代理替你操作系统：查找数据、准备记录、按指令配置模块。',
+    'llm.advisor.no_agents.risk' => '日常操作和配置仍需手动完成；不会出故障，但会多花时间。',
+    'llm.advisor.agents_ok.title' => '已连接 AI 代理',
+
+    'llm.module.recommend_reason' => '接入 AI 模型和代理（MCP）：帮助你操作系统，也是助手所必需的。',
 ];

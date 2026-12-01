@@ -296,4 +296,15 @@ If a screen is missing from that list — say it is unavailable (no URL). Rewrit
     'assistant.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'assistant.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'assistant.setup.choice.open' => 'Open settings',
+
+    'assistant.advisor.no_llm.title' => 'Assistant is on, but the LLM profile is not ready',
+    'assistant.advisor.no_llm.detail' => 'Add a profile in the LLM module, otherwise the assistant cannot answer.',
+    'assistant.advisor.no_llm.why' => 'The assistant uses the model from the LLM profile.',
+    'assistant.advisor.no_llm.risk' => 'The assistant chat and bot will not respond.',
+    'assistant.advisor.bot_not_linked.title' => 'Your bot chat is not linked to the assistant',
+    'assistant.advisor.bot_not_linked.detail' => 'The bot is configured, but your account is not linked to Telegram/Max. Link the chat in your staff card.',
+    'assistant.advisor.bot_not_linked.why' => 'Through the bot you can ask the assistant and confirm actions from your phone.',
+    'assistant.advisor.bot_not_linked.risk' => 'The assistant is available only in the web interface.',
+
+    'assistant.module.recommend_reason' => 'A built-in helper in chat and bot: finds data and performs actions with your confirmation.',
 ];

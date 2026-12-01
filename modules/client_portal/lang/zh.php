@@ -113,4 +113,6 @@ return [
     'client_portal.profile.home_card' => '联系方式和密码',
 
     'client_portal.flash.need_login' => '请先登录',
+
+    'client_portal.module.recommend_reason' => '已启用店面：提供含预约和历史记录的客户中心。',
 ];

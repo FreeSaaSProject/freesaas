@@ -40,6 +40,13 @@ $chats = is_array($known_chats ?? null) ? $known_chats : [];
     </label>
     <p class="muted"><?= te('vacations.settings.wizard_days_hint') ?></p>
     <label class="check">
+      <input type="checkbox" name="unpaid_enabled" value="1"<?= $on('unpaid_enabled') ? ' checked' : '' ?>>
+      <?= te('vacations.settings.unpaid_enabled') ?>
+    </label>
+    <label><?= te('vacations.settings.unpaid_max_days') ?>
+      <input type="number" name="unpaid_max_days" min="1" max="365" value="<?= e($c('unpaid_max_days', '60')) ?>">
+    </label>
+    <label class="check">
       <input type="checkbox" name="conflict_by_role" value="1"<?= $on('conflict_by_role') ? ' checked' : '' ?>>
       <?= te('vacations.settings.conflict_by_role') ?>
     </label>

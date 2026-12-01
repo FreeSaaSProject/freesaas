@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/BackupCrypto.php';
 require_once __DIR__ . '/lib/BackupSources.php';
 require_once __DIR__ . '/lib/BackupsNotifyProvider.php';
 require_once __DIR__ . '/lib/BackupNotify.php';
+require_once __DIR__ . '/lib/BackupsAdvisor.php';
 
 BackupsNotifyProvider::register();
 require_once __DIR__ . '/lib/BackupRunner.php';
@@ -236,3 +237,7 @@ EventBus::on('backups.sources', static function ($payload) {
     // Own sources already seeded by BackupSources::catalog(); keep passthrough.
     return $payload;
 });
+
+// Recommendations: backups reports its own protection state to the advisor.
+EventBus::on('advisor.collect', [BackupsAdvisor::class, 'collect']);
+EventBus::on('advisor.deep_steps', [BackupsAdvisor::class, 'deepSteps']);

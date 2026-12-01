@@ -155,4 +155,6 @@ return [
     'certificates.portal.section' => 'Certificates',
     'certificates.portal.home_card' => 'Your gift certificates and balances',
     'certificates.portal.empty' => 'No certificates.',
+
+    'certificates.module.recommend_reason' => 'Clients, catalog and procedures are on: sell gift certificates and abonements.',
 ];

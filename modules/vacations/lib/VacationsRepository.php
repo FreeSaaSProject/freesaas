@@ -15,7 +15,7 @@ final class VacationsRepository
         ];
     }
 
-    /** Leave kinds in use: 1 paid, 2 unpaid (manager only). */
+    /** Leave kinds in use: 1 paid, 2 unpaid (staff request it in the wizard; edit form is manager only). */
     public const TYPES = [1, 2];
 
     /** @var array<int,int>|null user id => role (status) id */
@@ -29,7 +29,7 @@ final class VacationsRepository
     /** @return list<int> */
     public static function allowedTypes(): array
     {
-        return self::canSeeOthers() ? self::TYPES : [1];
+        return self::TYPES;
     }
 
     /**
@@ -416,20 +416,20 @@ final class VacationsRepository
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $sql = "DELETE FROM base_vacations WHERE ID IN ($placeholders)";
         if (!self::canSeeOthers()) {
-            // Staff may only withdraw their own unsigned paid-leave request.
-            $sql .= ' AND ID_TYPE = 1 AND SIGN_REQ = 1 AND ID_USER_SIGN = 0';
+            // Staff may only withdraw their own unsigned leave request (paid or unpaid).
+            $sql .= ' AND ID_TYPE IN (1,2) AND SIGN_REQ = 1 AND ID_USER_SIGN = 0';
         }
         $st = Database::pdo()->prepare($sql);
         $st->execute($ids);
         return $st->rowCount();
     }
 
-    /** Whether the current staff member may withdraw this row (own, unsigned, paid request). */
+    /** Whether the current staff member may withdraw this row (own, unsigned, paid or unpaid request). */
     public static function canWithdraw(array $row): bool
     {
         return (int)($row['user_id'] ?? 0) === Auth::userId()
             && Auth::userId() > 0
-            && (int)($row['id_type'] ?? 0) === 1
+            && in_array((int)($row['id_type'] ?? 0), [1, 2], true)
             && (int)($row['sign_req'] ?? 0) === 1
             && (int)($row['user_sign'] ?? 0) < 1;
     }
@@ -442,7 +442,7 @@ final class VacationsRepository
             return false;
         }
         $st = Database::pdo()->prepare(
-            'DELETE FROM base_vacations WHERE ID = ? AND ID_USER = ? AND ID_TYPE = 1
+            'DELETE FROM base_vacations WHERE ID = ? AND ID_USER = ? AND ID_TYPE IN (1,2)
              AND SIGN_REQ = 1 AND ID_USER_SIGN = 0'
         );
         $st->execute([$id, Auth::userId()]);
@@ -647,6 +647,39 @@ final class VacationsRepository
     public static function hasOverlapFor(int $userId, int $idType, int $dtStart, int $dtEnd): bool
     {
         return self::hasOverlap($userId, $idType, $dtStart, $dtEnd, 0);
+    }
+
+    /** Overlap with any leave kind of the user (an unpaid request must not sit on paid leave). */
+    public static function hasOverlapAnyType(int $userId, int $dtStart, int $dtEnd): bool
+    {
+        foreach (self::TYPES as $type) {
+            if (self::hasOverlap($userId, $type, $dtStart, $dtEnd, 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Unpaid leave request from the wizard: any length, no balance impact, awaits signature. */
+    public static function createUnpaidRequest(int $userId, int $dtStart, int $dtEnd, int $operatorId): int
+    {
+        $days = max(1, (int)round(($dtEnd - $dtStart) / 86400) + 1);
+        return self::create([
+            'operator_id' => $operatorId,
+            'user_id' => $userId,
+            'user_sign' => 0,
+            'sign_req' => 1,
+            'dt_create' => time(),
+            'dt_start' => $dtStart,
+            'dt_end' => $dtEnd,
+            'descr' => t('vacations.wizard.unpaid_descr'),
+            'days_long' => $days,
+            'days_paid' => 0,
+            'days_unpaid' => $days,
+            'id_type' => 2,
+            'direction' => -1,
+            'show_user' => 1,
+        ]);
     }
 
     /** Create a request from staff/wizard (paid, awaiting signature). */

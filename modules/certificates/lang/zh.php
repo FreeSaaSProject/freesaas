@@ -155,4 +155,6 @@ return [
     'certificates.portal.section' => '礼券',
     'certificates.portal.home_card' => '您的礼品券及余额',
     'certificates.portal.empty' => '暂无礼券。',
+
+    'certificates.module.recommend_reason' => '已启用客户、目录和项目：可销售礼品券和次卡。',
 ];

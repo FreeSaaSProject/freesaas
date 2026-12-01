@@ -224,4 +224,15 @@ return [
     'notify.err.field' => '该事件未定义此条件字段',
     'notify.err.op' => '此字段不允许使用该条件运算符',
     'notify.mail.subject_default' => '通知',
+
+    'notify.advisor.no_channel.title' => '没有可用的通知发送渠道',
+    'notify.advisor.no_channel.detail' => '请连接机器人（Telegram/Max）或配置邮件，否则规则无处可发。',
+    'notify.advisor.no_channel.why' => '通知规则通过机器人或邮件发送消息；没有它们只剩下系统内的角标。',
+    'notify.advisor.no_channel.risk' => '客户和员工在系统外收不到确认和提醒。',
+    'notify.advisor.no_rules.title' => '尚未创建通知规则',
+    'notify.advisor.no_rules.detail' => '可以从预设开始：预约提醒、确认、报告。',
+    'notify.advisor.no_rules.why' => '规则会自动提醒客户到访，并通知员工相关事件。',
+    'notify.advisor.no_rules.risk' => '爽约更多、需要手动群发；你得自己发送通知。',
+
+    'notify.module.recommend_reason' => '已有发送渠道（机器人或邮件）：通知规则可提醒客户到访。',
 ];

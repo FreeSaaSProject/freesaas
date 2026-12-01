@@ -2,7 +2,9 @@
     "id": "notify",
     "name": "notify.module.name",
     "description": "notify.module.description",
-    "version": "0.1.5",
+    "version": "0.1.6",
+    "recommend_reason": "notify.module.recommend_reason",
+    "recommend_when": ["bots|mail"],
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -468,6 +470,7 @@
     ],
     "hooks": {
         "subscribe": [
+            "advisor.collect",
             "notify.event",
             "notify.catalog",
             "notify.scan",

@@ -300,6 +300,8 @@ final class ModuleCatalog
             'maturity' => $maturity,
             'requires_risk_ack' => self::requiresRiskAck($maturity),
             'agent_note' => self::agentNote($maturity),
+            'recommended' => self::recommendation($meta)['active'],
+            'recommend_reason' => self::recommendation($meta)['reason'],
             'provides' => self::stringList($meta['provides'] ?? []),
             'requires' => is_array($meta['requires'] ?? null) ? $meta['requires'] : [],
             'optionalRequires' => is_array($meta['optionalRequires'] ?? null) ? $meta['optionalRequires'] : [],
@@ -546,6 +548,51 @@ final class ModuleCatalog
     public static function requiresRiskAck(string $maturity): bool
     {
         return $maturity === 'alpha' || $maturity === 'beta';
+    }
+
+    /**
+     * Recommendation declared in module.json: `recommended` (always) and/or `recommend_when`
+     * (module ids that must be enabled; "a|b" means any of; entries are ANDed), `recommend_reason` (i18n key).
+     *
+     * @param array<string,mixed> $meta
+     * @return array{flag:bool,when:list<string>,when_ok:bool,active:bool,reason:string}
+     */
+    public static function recommendation(array $meta): array
+    {
+        $flag = !empty($meta['recommended']);
+        $when = [];
+        $raw = $meta['recommend_when'] ?? [];
+        if (is_array($raw)) {
+            foreach ($raw as $entry) {
+                $entry = trim((string)$entry);
+                if ($entry !== '') {
+                    $when[] = $entry;
+                }
+            }
+        }
+        $whenOk = $when !== [];
+        foreach ($when as $entry) {
+            $any = false;
+            foreach (explode('|', $entry) as $id) {
+                if ($id !== '' && ModuleManager::isConfigEnabled($id)) {
+                    $any = true;
+                    break;
+                }
+            }
+            if (!$any) {
+                $whenOk = false;
+                break;
+            }
+        }
+        $reasonKey = trim((string)($meta['recommend_reason'] ?? ''));
+        $reason = $reasonKey !== '' ? t($reasonKey) : '';
+        return [
+            'flag' => $flag,
+            'when' => $when,
+            'when_ok' => $whenOk,
+            'active' => $flag || $whenOk,
+            'reason' => $reason,
+        ];
     }
 
     public static function maturityOf(string $id): string

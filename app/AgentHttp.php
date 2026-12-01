@@ -156,6 +156,13 @@ final class AgentHttp
         if (!array_key_exists('ok', $payload)) {
             $payload = array_merge(['ok' => $http >= 200 && $http < 400], $payload);
         }
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('agent_http.emit', [
+                'http' => $http,
+                'ok' => !empty($payload['ok']),
+                'id' => isset($payload['id']) && is_scalar($payload['id']) ? (int)$payload['id'] : 0,
+            ]);
+        }
         if (self::$capturing) {
             self::$capturedPayload = $payload;
             self::$capturedHttp = $http;

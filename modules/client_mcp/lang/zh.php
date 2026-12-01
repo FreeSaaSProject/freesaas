@@ -79,4 +79,12 @@ return [
     'client_mcp.setup.step.hosts_help' => '没有主机时，公共入口保持停用。',
     'client_mcp.setup.ask.hosts' => '没有主机时，公共入口保持停用。',
     'client_mcp.setup.choice.open' => '打开主机',
+
+    'client_mcp.advisor.no_host.title' => '没有任何店面域名启用公共 MCP',
+    'client_mcp.advisor.no_host.detail' => '模块已启用，但没有站点主机提供 /mcp。请在设置中启用主机。',
+    'client_mcp.advisor.no_host.why' => '客户的 AI 代理（如聊天助手）可以找到你的服务并预约。',
+    'client_mcp.advisor.no_host.risk' => '通过 AI 代理查找服务的客户看不到你，也无法预约。',
+    'client_mcp.advisor.hosts_ok.title' => '已在 {n} 个域名启用公共 MCP',
+
+    'client_mcp.module.recommend_reason' => '已启用店面：客户的 AI 代理可以查找服务并预约。',
 ];

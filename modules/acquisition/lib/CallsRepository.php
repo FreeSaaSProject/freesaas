@@ -221,16 +221,20 @@ final class CallsRepository
               ID_EVENT, ID_ORDER)
              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         );
+        $adminId = max(0, (int)($post['admin_id'] ?? Auth::userId()));
+        $clientId = max(0, (int)($post['client_id'] ?? 0));
+        $direction = max(1, min(2, (int)($post['direction'] ?? self::TYPE_IN)));
+        $channel = substr(trim((string)($post['channel'] ?? 'manual')), 0, 32);
         $st->execute([
-            max(0, (int)($post['admin_id'] ?? Auth::userId())),
-            max(0, (int)($post['client_id'] ?? 0)),
+            $adminId,
+            $clientId,
             max(0, (int)($post['client_kind'] ?? 0)),
             $resultId,
             $dtCall,
             $dtFilled,
             $phone,
-            max(1, min(2, (int)($post['direction'] ?? self::TYPE_IN))),
-            substr(trim((string)($post['channel'] ?? 'manual')), 0, 32),
+            $direction,
+            $channel,
             substr(trim((string)($post['provider'] ?? '')), 0, 32),
             substr(trim((string)($post['provider_call_id'] ?? '')), 0, 64),
             trim((string)($post['request'] ?? '')),
@@ -239,7 +243,16 @@ final class CallsRepository
             max(0, (int)($post['event_id'] ?? 0)),
             max(0, (int)($post['order_id'] ?? 0)),
         ]);
-        return (int)Database::pdo()->lastInsertId();
+        $newId = (int)Database::pdo()->lastInsertId();
+        EventBus::emit('acquisition.call.created', [
+            'id' => $newId,
+            'admin_id' => $adminId,
+            'client_id' => $clientId,
+            'result_id' => $resultId,
+            'direction' => $direction,
+            'channel' => $channel,
+        ]);
+        return $newId;
     }
 
     /** @param array<string,mixed> $post */
@@ -269,17 +282,20 @@ final class CallsRepository
              ID_EVENT=?, ID_ORDER=?
              WHERE ID=?'
         );
+        $adminId = array_key_exists('admin_id', $post) ? max(0, (int)$post['admin_id']) : (int)$row['admin_id'];
+        $clientId = array_key_exists('client_id', $post) ? max(0, (int)$post['client_id']) : (int)$row['client_id'];
+        $direction = array_key_exists('direction', $post)
+            ? max(1, min(2, (int)$post['direction']))
+            : (int)$row['direction'];
         $st->execute([
-            array_key_exists('admin_id', $post) ? max(0, (int)$post['admin_id']) : (int)$row['admin_id'],
-            array_key_exists('client_id', $post) ? max(0, (int)$post['client_id']) : (int)$row['client_id'],
+            $adminId,
+            $clientId,
             array_key_exists('client_kind', $post) ? max(0, (int)$post['client_kind']) : (int)$row['client_kind'],
             $resultId,
             array_key_exists('dt_call', $post) ? self::parseDt($post['dt_call']) : (int)$row['dt_call'],
             $dtFilled,
             $phone,
-            array_key_exists('direction', $post)
-                ? max(1, min(2, (int)$post['direction']))
-                : (int)$row['direction'],
+            $direction,
             array_key_exists('channel', $post)
                 ? substr(trim((string)$post['channel']), 0, 32)
                 : (string)$row['channel'],
@@ -291,6 +307,14 @@ final class CallsRepository
             array_key_exists('event_id', $post) ? max(0, (int)$post['event_id']) : (int)$row['event_id'],
             array_key_exists('order_id', $post) ? max(0, (int)$post['order_id']) : (int)$row['order_id'],
             $id,
+        ]);
+        EventBus::emit('acquisition.call.updated', [
+            'id' => $id,
+            'admin_id' => $adminId,
+            'client_id' => $clientId,
+            'prev_result_id' => (int)$row['result_id'],
+            'result_id' => $resultId,
+            'direction' => $direction,
         ]);
     }
 

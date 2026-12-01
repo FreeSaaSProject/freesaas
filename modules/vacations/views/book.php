@@ -4,6 +4,11 @@ declare(strict_types=1);
 /** @var array<int,string> $staff */
 /** @var bool $canSeeOthers */
 /** @var list<int> $years */
+/** @var int $type 1 paid, 2 unpaid */
+/** @var bool $unpaidOn */
+/** @var int $unpaidMax */
+/** @var string $unpaidStart */
+/** @var int $unpaidDays */
 /** @var string $error */
 $year = (int)$state['year'];
 $userId = (int)$state['user_id'];
@@ -12,6 +17,7 @@ $len = (int)$state['len'];
 $lengths = $state['lengths'];
 $windows = $state['windows'];
 $closed = $state['closed'];
+$unpaid = $type === 2;
 
 $byMonth = [];
 foreach ($windows as $w) {
@@ -21,7 +27,11 @@ foreach ($windows as $w) {
 $userName = (string)($staff[$userId] ?? ('#' . $userId));
 ?>
 <section class="page-head">
-  <p class="lede"><?= te('vacations.wizard.lede', ['limit' => (int)$state['limit']]) ?></p>
+  <?php if ($unpaid): ?>
+    <p class="lede"><?= te('vacations.wizard.unpaid_lede', ['max' => $unpaidMax]) ?></p>
+  <?php else: ?>
+    <p class="lede"><?= te('vacations.wizard.lede', ['limit' => (int)$state['limit']]) ?></p>
+  <?php endif; ?>
 </section>
 
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
@@ -36,6 +46,15 @@ $userName = (string)($staff[$userId] ?? ('#' . $userId));
     </select>
   </label>
   <?php endif; ?>
+  <?php if ($unpaidOn): ?>
+  <label><?= te('vacations.wizard.kind') ?>
+    <select name="type">
+      <option value="1"<?= !$unpaid ? ' selected' : '' ?>><?= te('vacations.wizard.kind_paid') ?></option>
+      <option value="2"<?= $unpaid ? ' selected' : '' ?>><?= te('vacations.wizard.kind_unpaid') ?></option>
+    </select>
+  </label>
+  <?php endif; ?>
+  <?php if (!$unpaid): ?>
   <label><?= te('vacations.list.filter_year') ?>
     <select name="year">
       <?php foreach ($years as $y): ?>
@@ -57,8 +76,27 @@ $userName = (string)($staff[$userId] ?? ('#' . $userId));
   </label>
   <?php if (count($lengths) < 2): ?><input type="hidden" name="len" value="<?= $len ?>"><?php endif; ?>
   <?php endif; ?>
+  <?php endif; ?>
 </form>
 
+<?php if ($unpaid): ?>
+  <form method="post" action="/vacations/book" id="vacBookForm" class="vac-book-form"
+        data-vac-user="<?= e($userName) ?>" data-vac-unpaid>
+    <input type="hidden" name="type" value="2">
+    <input type="hidden" name="user_id" value="<?= $userId ?>">
+    <h2><?= te('vacations.wizard.unpaid_pick') ?></h2>
+    <label><?= te('vacations.wizard.unpaid_start') ?>
+      <input type="date" name="start" id="vacUnpaidStart" required
+             min="<?= e(date('Y-m-d')) ?>" value="<?= e($unpaidStart) ?>">
+    </label>
+    <label><?= te('vacations.wizard.unpaid_days') ?>
+      <input type="number" name="days" id="vacUnpaidDays" required step="1"
+             min="1" max="<?= $unpaidMax ?>" value="<?= $unpaidDays ?>">
+    </label>
+    <span class="muted" id="vacUnpaidEnd" data-unit="<?= e(t('vacations.wizard.unpaid_until', ['date' => '{date}'])) ?>"></span>
+    <button class="btn-primary" type="button" data-vac-ask><?= te('vacations.wizard.book') ?></button>
+  </form>
+<?php else: ?>
 <p class="vac-balance">
   <?= te('vacations.wizard.left', ['left' => $left, 'limit' => (int)$state['limit']]) ?>
 </p>
@@ -93,7 +131,10 @@ $userName = (string)($staff[$userId] ?? ('#' . $userId));
     </select>
     <button class="btn-primary" type="button" data-vac-ask><?= te('vacations.wizard.book') ?></button>
   </form>
+<?php endif; ?>
+<?php endif; ?>
 
+<?php if ($unpaid || ($left > 0 && $windows)): ?>
   <dialog id="vacConfirm" class="vac-confirm">
     <p><?= te('vacations.wizard.confirm') ?></p>
     <p class="vac-confirm-dates" id="vacConfirmDates"></p>
@@ -105,7 +146,7 @@ $userName = (string)($staff[$userId] ?? ('#' . $userId));
   </dialog>
 <?php endif; ?>
 
-<?php if ($closed): ?>
+<?php if (!$unpaid && $closed): ?>
 <h3><?= te('vacations.wizard.closed') ?></h3>
 <ul class="vac-closed">
   <?php foreach ($closed as $c): ?>

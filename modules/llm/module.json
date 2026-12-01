@@ -2,7 +2,9 @@
     "id": "llm",
     "name": "llm.module.name",
     "description": "llm.module.description",
-    "version": "1.0.9",
+    "version": "1.0.10",
+    "recommended": true,
+    "recommend_reason": "llm.module.recommend_reason",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -127,7 +129,9 @@
     ],
     "migrators": [],
     "hooks": {
-        "subscribe": [],
+        "subscribe": [
+            "advisor.collect"
+        ],
         "publish": []
     },
     "catalog": {

@@ -224,4 +224,15 @@ return [
     'notify.err.field' => 'Condition field is not defined for this event',
     'notify.err.op' => 'Condition operator is not allowed for this field',
     'notify.mail.subject_default' => 'Notification',
+
+    'notify.advisor.no_channel.title' => 'No notification delivery channel',
+    'notify.advisor.no_channel.detail' => 'Connect a bot (Telegram/Max) or set up mail, otherwise rules have nowhere to send.',
+    'notify.advisor.no_channel.why' => 'Notification rules deliver messages through a bot or email; without them only an in-system badge remains.',
+    'notify.advisor.no_channel.risk' => 'Clients and staff get no confirmations or reminders outside the system.',
+    'notify.advisor.no_rules.title' => 'No notification rules created',
+    'notify.advisor.no_rules.detail' => 'Start with presets: booking reminder, confirmation, report.',
+    'notify.advisor.no_rules.why' => 'Rules automatically remind clients about visits and tell staff about events.',
+    'notify.advisor.no_rules.risk' => 'More no-shows and manual messaging; you have to send notifications yourself.',
+
+    'notify.module.recommend_reason' => 'A delivery channel (bot or mail) exists: notification rules will remind clients about visits.',
 ];

@@ -79,4 +79,12 @@ return [
     'client_mcp.setup.step.hosts_help' => 'Без хостов публичная поверхность неактивна.',
     'client_mcp.setup.ask.hosts' => 'Без хостов публичная поверхность неактивна.',
     'client_mcp.setup.choice.open' => 'Открыть хосты',
+
+    'client_mcp.advisor.no_host.title' => 'Публичный MCP не включён ни на одном домене витрины',
+    'client_mcp.advisor.no_host.detail' => 'Модуль включён, но ни один хост сайта не отдаёт /mcp. Включите хост в настройках.',
+    'client_mcp.advisor.no_host.why' => 'ИИ-агенты клиентов (например, чат-ассистенты) смогут находить ваши услуги и записывать на них.',
+    'client_mcp.advisor.no_host.risk' => 'Клиенты, которые ищут услуги через ИИ-агентов, не увидят вас и не смогут записаться.',
+    'client_mcp.advisor.hosts_ok.title' => 'Публичный MCP включён на доменах: {n}',
+
+    'client_mcp.module.recommend_reason' => 'Есть витрина: ИИ-агенты клиентов смогут находить услуги и записываться.',
 ];

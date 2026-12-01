@@ -49,4 +49,6 @@ return [
     'gcal.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'gcal.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'gcal.setup.choice.open' => 'Открыть настройки',
+
+    'gcal.module.recommend_reason' => 'Есть календарь: синхронизируйте задачи сотрудников с Google Календарём.',
 ];

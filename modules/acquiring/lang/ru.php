@@ -44,4 +44,6 @@ return [
     'acquiring.err.order' => 'Заказ не найден',
     'acquiring.err.create' => 'Не удалось создать платёж',
     'acquiring.checkout.ok' => 'Платёж создан',
+
+    'acquiring.module.recommend_reason' => 'Есть витрина: принимайте онлайн-оплату заказов и записей.',
 ];

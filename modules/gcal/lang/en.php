@@ -49,4 +49,6 @@ return [
     'gcal.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'gcal.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'gcal.setup.choice.open' => 'Open settings',
+
+    'gcal.module.recommend_reason' => 'Calendar is on: sync staff tasks with Google Calendar.',
 ];

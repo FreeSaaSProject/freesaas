@@ -2,7 +2,9 @@
     "id": "updates",
     "name": "updates.module.name",
     "description": "updates.module.description",
-    "version": "1.0.5",
+    "version": "1.0.6",
+    "recommended": true,
+    "recommend_reason": "updates.module.recommend_reason",
     "type": "product",
     "catalog": {
         "categories": [
@@ -204,6 +206,28 @@
                 }
             },
             {
+                "id": "updates.settings.fill_default",
+                "method": "POST",
+                "path": "/updates/settings",
+                "permission": "updates.apply",
+                "side_effect": "write",
+                "description": "Fill an EMPTY core update source with the canonical repo (FreeSaaSProject/freesaas, channel main); keeps token/ref/asset. Refused when the source is already filled. SUPERADMIN + updates.apply. Body: action=fill_default.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "fill_default"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
                 "id": "updates.check",
                 "method": "GET",
                 "path": "/updates/check",
@@ -267,7 +291,9 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
-            "core.notices.collect"
+            "core.notices.collect",
+            "advisor.collect",
+            "advisor.deep_steps"
         ],
         "publish": []
     },

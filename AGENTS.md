@@ -242,6 +242,8 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `client_portal` | Storefront client cabinet `/cabinet` + section EventBus + visibility settings; alpha — [`docs/agents/client_portal.md`](docs/agents/client_portal.md) |
 | `acquiring` | Multi-provider online payments (`base_acquiring_*`); soft `orders`/`client_mcp`; alpha — [`docs/agents/acquiring.md`](docs/agents/acquiring.md) |
 | `courses` | LMS programs + client/staff enrollments + protected media; soft portal/acquiring; alpha — [`docs/agents/courses.md`](docs/agents/courses.md) |
+| `activity` | Compact staff action journal (`base_activity_*`): EventBus mutations + calls + deduplicated card opens, TTL raw log + eternal daily/workday rollups (`ACTIVE_MIN`), `/activity` + `/activity/day`, BI datasets & recipes; beta — [`docs/agents/activity.md`](docs/agents/activity.md) |
+| `advisor` | Recommendations & health (`/advisor`, `base_advisor_state`): thin aggregator — every module (incl. `core`) reports items via EventBus `advisor.collect` / `advisor.deep_steps` (`why` + `risk` required); snooze 30d per user, hide instance-wide (`advisor.manage`, «I am sure»); recalc = LongJob `advisor.recalc` (Health + AgentCoverage of enabled modules + module deep steps); `module.json` `recommended` / `recommend_when` / `recommend_reason`; on by default, disableable; beta — [`docs/agents/advisor.md`](docs/agents/advisor.md) |
 
 Prefer extending these via hooks before forking page logic.
 

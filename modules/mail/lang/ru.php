@@ -84,4 +84,14 @@ return [
     'mail.sends.status.2' => 'Отправлено',
     'mail.sends.status.3' => 'Ошибка',
     'mail.sends.status.100' => 'Пропущено',
+
+    'mail.advisor.not_configured.title' => 'Почта не настроена (SMTP)',
+    'mail.advisor.not_configured.detail' => 'Укажите SMTP-сервер и адрес отправителя в настройках почты.',
+    'mail.advisor.not_configured.why' => 'Почта нужна для уведомлений клиентам и сотрудникам, чеков и писем от других модулей.',
+    'mail.advisor.not_configured.risk' => 'Письма не уходят: клиенты не получают подтверждений, а сотрудники — оповещений по почте.',
+    'mail.advisor.configured.title' => 'SMTP настроен',
+    'mail.advisor.failed.title' => 'Письма не отправились за 7 дней: {n}',
+    'mail.advisor.failed.detail' => 'Откройте очередь, посмотрите ошибки и проверьте настройки SMTP.',
+    'mail.advisor.failed.why' => 'Ошибки в очереди означают, что часть писем не дошла до получателей.',
+    'mail.advisor.failed.risk' => 'Клиенты и сотрудники не получают важные сообщения, и вы можете этого не замечать.',
 ];

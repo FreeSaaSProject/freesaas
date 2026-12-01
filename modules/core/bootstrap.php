@@ -21,6 +21,7 @@ require_once __DIR__ . '/lib/DashboardWidgets.php';
 require_once __DIR__ . '/lib/MenuOrder.php';
 require_once __DIR__ . '/lib/ModulesActivate.php';
 require_once __DIR__ . '/lib/ModulesAdmin.php';
+require_once __DIR__ . '/lib/CoreAdvisor.php';
 require_once __DIR__ . '/lib/CoreSchemaLongJob.php';
 require_once __DIR__ . '/lib/CoreUninstallLongJob.php';
 
@@ -757,3 +758,7 @@ EventBus::on('comments.prepare_add', static function ($payload) {
 NewsBotPlugin::register();
 PasswordRestoreBotPlugin::register();
 EdgeHostsAgentOps::register();
+
+// Recommendations: the platform reports its own state to the advisor (module may be absent).
+EventBus::on('advisor.collect', [CoreAdvisor::class, 'collect']);
+EventBus::on('advisor.deep_steps', [CoreAdvisor::class, 'deepSteps']);

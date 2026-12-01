@@ -114,4 +114,17 @@ return [
     'llm.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'llm.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'llm.setup.choice.open' => 'Открыть настройки',
+
+    'llm.advisor.no_profile.title' => 'Не настроен профиль LLM',
+    'llm.advisor.no_profile.detail' => 'Добавьте профиль с ключом доступа к модели (OpenAI-совместимый API).',
+    'llm.advisor.no_profile.why' => 'Профиль нужен ассистенту, разбору звонков, исследованиям и другим функциям на базе ИИ.',
+    'llm.advisor.no_profile.risk' => 'Функции на базе ИИ останутся недоступны, а модули, которые от них зависят, не заработают.',
+    'llm.advisor.profile_ok.title' => 'Профиль LLM настроен',
+    'llm.advisor.no_agents.title' => 'Не подключён ни один ИИ-агент (MCP)',
+    'llm.advisor.no_agents.detail' => 'Подключите Claude, ChatGPT, Cursor или другого агента к адресу {url} через OAuth.',
+    'llm.advisor.no_agents.why' => 'Агент работает с системой вашими руками: ищет данные, готовит записи, настраивает модули по команде.',
+    'llm.advisor.no_agents.risk' => 'Рутинные операции и настройка остаются ручными; ничего не сломается, но вы тратите больше времени.',
+    'llm.advisor.agents_ok.title' => 'Есть подключённые ИИ-агенты',
+
+    'llm.module.recommend_reason' => 'Подключает модель ИИ и агентов (MCP): они помогают работать с системой и нужны ассистенту.',
 ];

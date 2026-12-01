@@ -2,7 +2,9 @@
     "id": "client_portal",
     "name": "client_portal.module.name",
     "description": "client_portal.module.description",
-    "version": "0.1.8",
+    "version": "0.1.9",
+    "recommend_reason": "client_portal.module.recommend_reason",
+    "recommend_when": ["sites"],
     "type": "product",
     "runtime": "both",
     "catalog": {

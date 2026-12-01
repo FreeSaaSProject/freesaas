@@ -309,6 +309,14 @@ final class BulkActions
             'skipped' => $skipped,
             'action' => $actionId,
         ];
+        if ($done > 0 && class_exists('EventBus', false)) {
+            EventBus::emit('core.bulk.executed', [
+                'list_id' => $listId,
+                'action' => $actionId,
+                'ids' => $allowedIds,
+                'done' => $done,
+            ]);
+        }
         if ($runError !== '') {
             $out['error'] = $runError;
         }

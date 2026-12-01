@@ -1,10 +1,10 @@
 {
     "schema": 1,
-    "generated_at": "2026-11-30T22:08:25+00:00",
+    "generated_at": "2026-12-01T06:46:14+00:00",
     "modules": [
         {
             "id": "acquiring",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Online acquiring",
@@ -43,7 +43,7 @@
         },
         {
             "id": "acquisition",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Acquisition",
@@ -81,6 +81,87 @@
             },
             "agent": {
                 "docs": "docs/agents/acquisition.md"
+            }
+        },
+        {
+            "id": "activity",
+            "version": "0.1.1",
+            "type": "product",
+            "name": {
+                "en": "Staff Activity",
+                "ru": "Активность сотрудников"
+            },
+            "description": {
+                "en": "Compact staff action journal, workday reconstruction, and BI datasets",
+                "ru": "Компактный журнал действий персонала, реконструкция рабочего дня и витрины для BI"
+            },
+            "summary": {
+                "en": "Enable to track staff workday rhythm and throughput: how many client and deal cards were touched, how many calls, new records, and edits were made, while compacting historical data into lightweight daily rollups for BI and agents.",
+                "ru": "Включайте, когда нужно понимать рабочий ритм менеджеров и администраторов: сколько карточек клиентов и сделок открывали, сколько ввели новых записей, правок и дозвонов, со сжатием старых данных в лёгкие дневные сводки для BI и агентов."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "clients": ">=1.0.0",
+                "acquisition": ">=0.1.0",
+                "crm": ">=0.1.0",
+                "calendar": ">=1.0.0",
+                "orders": ">=1.0.0",
+                "procedures": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "docs": ">=0.1.0",
+                "comments": ">=1.0.0",
+                "bi": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "team",
+                    "platform"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "journal",
+                    "report",
+                    "settings"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/activity.md"
+            }
+        },
+        {
+            "id": "advisor",
+            "version": "0.2.0",
+            "type": "product",
+            "name": {
+                "en": "Recommendations & health",
+                "ru": "Рекомендации и здоровье"
+            },
+            "description": {
+                "en": "System health and recommendations summary: what to set up, what to enable, and what you risk by skipping it.",
+                "ru": "Сводка здоровья системы и рекомендаций: что настроить, что включить и чем рискуете, если не делать."
+            },
+            "summary": {
+                "en": "Platform module, on by default. Collects recommendations from the modules themselves (updates, backups, agents and MCP, ...), shows «why» and «risk», lets you snooze or hide an item. Disable it on /modules with no effect on data.",
+                "ru": "Платформенный модуль, включён по умолчанию. Собирает рекомендации от самих модулей (обновления, бэкапы, агенты и MCP и др.), показывает «зачем» и «риск», позволяет отложить или скрыть пункт. Отключается на /modules без последствий для данных."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "platform"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "report",
+                    "settings"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/advisor.md"
             }
         },
         {
@@ -160,7 +241,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.0.19",
+            "version": "1.0.20",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -548,7 +629,7 @@
         },
         {
             "id": "backups",
-            "version": "0.4.19",
+            "version": "0.4.20",
             "type": "product",
             "name": {
                 "en": "Backups",
@@ -628,7 +709,7 @@
         },
         {
             "id": "bi",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -780,7 +861,7 @@
         },
         {
             "id": "bots",
-            "version": "1.0.14",
+            "version": "1.0.15",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -869,7 +950,7 @@
         },
         {
             "id": "budget",
-            "version": "0.2.0",
+            "version": "0.2.1",
             "type": "product",
             "name": {
                 "en": "Budget",
@@ -1029,7 +1110,7 @@
         },
         {
             "id": "certificates",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "Certificates",
@@ -1068,7 +1149,7 @@
         },
         {
             "id": "client_mcp",
-            "version": "0.1.5",
+            "version": "0.1.6",
             "type": "product",
             "name": {
                 "en": "Client MCP",
@@ -1109,7 +1190,7 @@
         },
         {
             "id": "client_portal",
-            "version": "0.1.8",
+            "version": "0.1.9",
             "type": "product",
             "name": {
                 "en": "Client portal",
@@ -1225,7 +1306,7 @@
         },
         {
             "id": "comments",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "Comments",
@@ -1575,7 +1656,7 @@
         },
         {
             "id": "gcal",
-            "version": "0.1.12",
+            "version": "0.1.13",
             "type": "product",
             "name": {
                 "en": "Google Calendar",
@@ -1769,7 +1850,7 @@
         },
         {
             "id": "llm",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -1802,7 +1883,7 @@
         },
         {
             "id": "mail",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "product",
             "name": {
                 "en": "Email (SMTP)",
@@ -1945,7 +2026,7 @@
         },
         {
             "id": "notify",
-            "version": "0.1.5",
+            "version": "0.1.6",
             "type": "product",
             "name": {
                 "en": "Notifications",
@@ -2374,7 +2455,7 @@
         },
         {
             "id": "resources",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Resources",
@@ -2412,7 +2493,7 @@
         },
         {
             "id": "sites",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "Sites",
@@ -2703,7 +2784,7 @@
         },
         {
             "id": "updates",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "type": "product",
             "name": {
                 "en": "Updates",
@@ -2737,7 +2818,7 @@
         },
         {
             "id": "vacations",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "type": "product",
             "name": {
                 "en": "Vacations",

@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/SitesBooking.php';
 require_once __DIR__ . '/lib/SitesCatalog.php';
 require_once __DIR__ . '/lib/SitesDiagnose.php';
 require_once __DIR__ . '/lib/SitesAgentOps.php';
+require_once __DIR__ . '/lib/SitesAdvisor.php';
 require_once __DIR__ . '/lib/SitesFront.php';
 require_once __DIR__ . '/lib/PageCategoriesRepository.php';
 require_once __DIR__ . '/lib/PromopageModules.php';
@@ -361,3 +362,6 @@ Health::register('sites.storefront', 'sites', static function (): array {
         'meta' => $meta,
     ];
 }, 'Storefront / theme');
+
+// Recommendations: this module reports its own state to the advisor.
+EventBus::on('advisor.collect', [SitesAdvisor::class, 'collect']);

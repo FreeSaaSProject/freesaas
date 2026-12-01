@@ -1,0 +1,194 @@
+{
+    "id": "advisor",
+    "name": "advisor.module.name",
+    "description": "advisor.module.description",
+    "version": "0.2.0",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "platform"
+        ],
+        "maturity": "beta",
+        "tags": [
+            "report",
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": [],
+    "provides": [
+        "advisor.recommendations"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "permissions": [
+        {
+            "id": "advisor.view",
+            "label": "advisor.perm.view"
+        },
+        {
+            "id": "advisor.manage",
+            "label": "advisor.perm.manage"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/advisor",
+            "/advisor/state",
+            "/advisor/longjob",
+            "/agent/advisor"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/advisor.md",
+        "ops": [
+            {
+                "id": "advisor.list",
+                "method": "GET",
+                "path": "/advisor",
+                "permission": "advisor.view",
+                "side_effect": "read",
+                "description": "Recommendations and health: items[] (id, owner, severity danger|warn|info|ok, title, detail, why, risk, href, action{method,path,label,fields}), hidden[], snoozed[], counts, last_recalc. Items come from the last recalc plus live provider checks. To apply an item action, call its action.path with action.fields (owner module route)."
+            },
+            {
+                "id": "advisor.recalc",
+                "method": "POST",
+                "path": "/advisor/longjob",
+                "permission": "advisor.view",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Recalculate heavy checks (health, agent coverage of enabled modules, module deep steps) as a LongJob: action=job_start|job_tick|job_cancel; body job_id for tick/cancel. Pump job_tick until status is done."
+            },
+            {
+                "id": "advisor.snooze",
+                "method": "POST",
+                "path": "/advisor/state",
+                "permission": "advisor.view",
+                "side_effect": "write",
+                "description": "Snooze an item for the current user for 30 days: action=snooze, item_id. action=unsnooze brings it back.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "item_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "snooze",
+                                "unsnooze"
+                            ]
+                        },
+                        "item_id": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "advisor.hide",
+                "method": "POST",
+                "path": "/advisor/state",
+                "permission": "advisor.manage",
+                "side_effect": "write",
+                "description": "Hide an item for the whole instance (the owner decided not to do it): action=hide, item_id, confirm=1 (required), note?. Items with severity danger cannot be hidden. Show the item's risk text to the user before calling.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "item_id",
+                        "confirm"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "hide"
+                            ]
+                        },
+                        "item_id": {
+                            "type": "string"
+                        },
+                        "confirm": {
+                            "type": "string",
+                            "description": "Must be 1"
+                        },
+                        "note": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "advisor.unhide",
+                "method": "POST",
+                "path": "/advisor/state",
+                "permission": "advisor.manage",
+                "side_effect": "write",
+                "description": "Return a hidden item to the list: action=unhide, item_id.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "item_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "unhide"
+                            ]
+                        },
+                        "item_id": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "advisor.token.list",
+                "method": "GET",
+                "path": "/agent/advisor",
+                "permission": "public",
+                "side_effect": "read",
+                "description": "Platform twin of advisor.list (agent_token, X-FreeSaaS-Agent-Token): all items without per-user filtering; hidden flag per item."
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "core.menu.group.system",
+            "num": 1,
+            "path": "/advisor",
+            "icon": "🩺",
+            "title": "advisor.menu.list",
+            "permission": "advisor.view",
+            "kind": "work"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_advisor_state"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "core.settings.sections"
+        ],
+        "publish": [
+            "advisor.collect",
+            "advisor.deep_steps"
+        ]
+    },
+    "setup": {
+        "steps": []
+    }
+}

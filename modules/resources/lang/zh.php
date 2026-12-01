@@ -32,4 +32,6 @@ return [
     'resources.product.none' => '尚未定义资源。',
     'resources.product.qty_needed' => '所需数量',
     'resources.bulk.has_future' => '存在未来占用',
+
+    'resources.module.recommend_reason' => '已启用在线预约：可用共享资源（房间、设备）限制预约。',
 ];

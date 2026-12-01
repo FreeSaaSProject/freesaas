@@ -84,4 +84,14 @@ return [
     'mail.sends.status.2' => '已发送',
     'mail.sends.status.3' => '错误',
     'mail.sends.status.100' => '已跳过',
+
+    'mail.advisor.not_configured.title' => '未配置邮件（SMTP）',
+    'mail.advisor.not_configured.detail' => '请在邮件设置中填写 SMTP 服务器和发件人地址。',
+    'mail.advisor.not_configured.why' => '邮件用于客户和员工通知、收据以及其他模块的邮件。',
+    'mail.advisor.not_configured.risk' => '邮件无法发出：客户收不到确认，员工收不到邮件提醒。',
+    'mail.advisor.configured.title' => 'SMTP 已配置',
+    'mail.advisor.failed.title' => '近 7 天发送失败的邮件：{n}',
+    'mail.advisor.failed.detail' => '请打开队列查看错误并检查 SMTP 设置。',
+    'mail.advisor.failed.why' => '队列中的错误意味着部分邮件没有送达收件人。',
+    'mail.advisor.failed.risk' => '客户和员工会错过重要消息，而你可能没有察觉。',
 ];

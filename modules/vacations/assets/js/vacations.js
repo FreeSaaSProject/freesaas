@@ -45,12 +45,62 @@
     var yes = dlg.querySelector('[data-vac-yes]');
     var no = dlg.querySelector('[data-vac-no]');
 
-    function open() {
-      if (!select || !select.value) {
-        select && select.focus();
+    var uStart = document.getElementById('vacUnpaidStart');
+    var uDays = document.getElementById('vacUnpaidDays');
+    var uEnd = document.getElementById('vacUnpaidEnd');
+
+    function pad(n) {
+      return (n < 10 ? '0' : '') + n;
+    }
+
+    // Unpaid request: end date = start + days - 1 (any length up to the configured max).
+    function unpaidRange() {
+      if (!uStart || !uDays || !/^\d{4}-\d{2}-\d{2}$/.test(uStart.value)) {
+        return null;
+      }
+      var days = parseInt(uDays.value, 10);
+      var max = parseInt(uDays.getAttribute('max') || '0', 10);
+      if (!(days >= 1) || (max > 0 && days > max)) {
+        return null;
+      }
+      var p = uStart.value.split('-');
+      var from = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+      var to = new Date(from.getTime() + (days - 1) * 86400000);
+      function fmt(d) {
+        return pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + '.' + d.getUTCFullYear();
+      }
+      return { from: fmt(from), to: fmt(to), days: days };
+    }
+
+    function syncUnpaid() {
+      if (!uEnd) {
         return;
       }
-      dates.textContent = select.options[select.selectedIndex].text.trim();
+      var r = unpaidRange();
+      uEnd.textContent = r ? (uEnd.getAttribute('data-unit') || '{date}').replace('{date}', r.to) : '';
+    }
+
+    if (uStart && uDays) {
+      uStart.addEventListener('input', syncUnpaid);
+      uDays.addEventListener('input', syncUnpaid);
+      syncUnpaid();
+    }
+
+    function open() {
+      if (uStart && uDays) {
+        var r = unpaidRange();
+        if (!r) {
+          (uDays.reportValidity ? uDays.reportValidity() : uDays.focus());
+          return;
+        }
+        dates.textContent = r.from + ' – ' + r.to + ' (' + r.days + ')';
+      } else {
+        if (!select || !select.value) {
+          select && select.focus();
+          return;
+        }
+        dates.textContent = select.options[select.selectedIndex].text.trim();
+      }
       if (typeof dlg.showModal === 'function') {
         dlg.showModal();
       } else {

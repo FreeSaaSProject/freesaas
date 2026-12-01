@@ -145,6 +145,23 @@ final class UpdateEngine
         UpdateConfig::saveCoreSettings($in);
     }
 
+    /** Core source points to a repo / manifest. */
+    public static function coreSourceFilled(): bool
+    {
+        return UpdateConfig::coreSourceFilled();
+    }
+
+    /** Fill an empty core source with the canonical repo (see UpdateConfig::DEFAULT_CORE_REPO). */
+    public static function fillDefaultCore(): void
+    {
+        UpdateConfig::fillDefaultCore();
+    }
+
+    public static function defaultCoreRepo(): string
+    {
+        return UpdateConfig::DEFAULT_CORE_REPO;
+    }
+
     /** Private [module.<id>] / [theme.<id>] sources, tokens masked. */
     public static function externalSources(): array
     {

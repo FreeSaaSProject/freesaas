@@ -12,6 +12,7 @@ require_once __DIR__ . '/lib/NotifyChannels.php';
 require_once __DIR__ . '/lib/NotifyEngine.php';
 require_once __DIR__ . '/lib/NotifyInbound.php';
 require_once __DIR__ . '/lib/NotifyBotPlugin.php';
+require_once __DIR__ . '/lib/NotifyAdvisor.php';
 require_once __DIR__ . '/lib/NotifyRuleForm.php';
 require_once __DIR__ . '/lib/NotifySend.php';
 require_once __DIR__ . '/lib/NotifyPresets.php';
@@ -153,3 +154,6 @@ EventBus::on('core.notices.collect', static function ($notices) {
     }
     return $notices;
 });
+
+// Recommendations: this module reports its own state to the advisor.
+EventBus::on('advisor.collect', [NotifyAdvisor::class, 'collect']);

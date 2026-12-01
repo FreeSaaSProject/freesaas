@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/BearerAuth.php';
 require_once __DIR__ . '/lib/McpServer.php';
 require_once __DIR__ . '/lib/OpenApiBuilder.php';
 require_once __DIR__ . '/lib/LlmAgentOps.php';
+require_once __DIR__ . '/lib/LlmAdvisor.php';
 
 LlmAgentOps::register();
 
@@ -190,3 +191,6 @@ Health::register('llm.oauth', 'llm', static function (): array {
         ],
     ];
 }, 'OAuth / MCP adapter');
+
+// Recommendations: this module reports its own state to the advisor.
+EventBus::on('advisor.collect', [LlmAdvisor::class, 'collect']);

@@ -1,0 +1,130 @@
+{
+  "v": 1,
+  "id": "staff_workday_kpi",
+  "title": "Staff workday productivity",
+  "requires": ["activity_days"],
+  "queries": [
+    {
+      "as": "totals_raw",
+      "from": "activity_days",
+      "select": [
+        {"agg": "count_distinct", "field": "user_id", "as": "active_staff"},
+        {"agg": "sum", "field": "active_min", "as": "active_min"},
+        {"agg": "sum", "field": "clients_touched", "as": "clients_touched"},
+        {"agg": "sum", "field": "deals_touched", "as": "deals_touched"},
+        {"agg": "sum", "field": "calls_cnt", "as": "calls_cnt"},
+        {"agg": "sum", "field": "creates_cnt", "as": "creates_cnt"},
+        {"agg": "sum", "field": "updates_cnt", "as": "updates_cnt"}
+      ]
+    },
+    {
+      "as": "by_staff_raw",
+      "from": "activity_days",
+      "group_by": ["user_id"],
+      "select": [
+        {"field": "user_id", "as": "user_id"},
+        {"agg": "count", "as": "days"},
+        {"agg": "sum", "field": "active_min", "as": "active_min"},
+        {"agg": "sum", "field": "clients_touched", "as": "clients_touched"},
+        {"agg": "sum", "field": "deals_touched", "as": "deals_touched"},
+        {"agg": "sum", "field": "calls_cnt", "as": "calls_cnt"},
+        {"agg": "sum", "field": "creates_cnt", "as": "creates_cnt"},
+        {"agg": "sum", "field": "updates_cnt", "as": "updates_cnt"},
+        {"agg": "sum", "field": "views_cnt", "as": "views_cnt"},
+        {"agg": "sum", "field": "total_actions", "as": "total_actions"}
+      ],
+      "order_by": [{"field": "active_min", "dir": "desc"}],
+      "limit": 500
+    },
+    {
+      "as": "by_day_raw",
+      "from": "activity_days",
+      "group_by": ["ymd"],
+      "select": [
+        {"field": "ymd", "as": "ymd"},
+        {"agg": "sum", "field": "active_min", "as": "active_min"},
+        {"agg": "sum", "field": "calls_cnt", "as": "calls_cnt"},
+        {"agg": "sum", "field": "creates_cnt", "as": "creates_cnt"}
+      ],
+      "order_by": [{"field": "ymd", "dir": "asc"}],
+      "limit": 400
+    }
+  ],
+  "derive": [
+    {
+      "as": "by_staff",
+      "from": "by_staff_raw",
+      "select": ["*"],
+      "compute": [
+        {
+          "as": "active_hours",
+          "expr": {
+            "round": [
+              {"div": [{"field": "active_min"}, {"lit": 60}]},
+              {"lit": 1}
+            ]
+          }
+        },
+        {
+          "as": "avg_day_min",
+          "expr": {
+            "round": [
+              {
+                "div": [
+                  {"field": "active_min"},
+                  {"nullif": [{"field": "days"}, {"lit": 0}]}
+                ]
+              },
+              {"lit": 0}
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Team summary",
+      "items": [
+        {"label": "Active staff", "from": "totals_raw", "field": "active_staff"},
+        {"label": "Active minutes", "from": "totals_raw", "field": "active_min"},
+        {"label": "Client cards (day sum)", "from": "totals_raw", "field": "clients_touched"},
+        {"label": "Deals (day sum)", "from": "totals_raw", "field": "deals_touched"},
+        {"label": "Calls", "from": "totals_raw", "field": "calls_cnt"},
+        {"label": "Created records", "from": "totals_raw", "field": "creates_cnt"},
+        {"label": "Updated records", "from": "totals_raw", "field": "updates_cnt"}
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "Daily activity trend",
+      "chart_type": "line",
+      "from": "by_day_raw",
+      "x": "ymd",
+      "series": [
+        {"field": "active_min", "label": "Active min", "chart_type": "bar"},
+        {"field": "creates_cnt", "label": "Created", "y_axis": "right"},
+        {"field": "calls_cnt", "label": "Calls", "y_axis": "right"}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "By staff member",
+      "from": "by_staff",
+      "columns": [
+        {"id": "user_id", "label": "Staff", "format": "user_badge"},
+        {"id": "days", "label": "Days"},
+        {"id": "active_hours", "label": "Active h"},
+        {"id": "avg_day_min", "label": "Avg min/day"},
+        {"id": "clients_touched", "label": "Clients"},
+        {"id": "deals_touched", "label": "Deals"},
+        {"id": "calls_cnt", "label": "Calls"},
+        {"id": "creates_cnt", "label": "Created"},
+        {"id": "updates_cnt", "label": "Updated"},
+        {"id": "views_cnt", "label": "Views"},
+        {"id": "total_actions", "label": "Total"}
+      ]
+    }
+  ]
+}

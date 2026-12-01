@@ -126,6 +126,8 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_demo_stand` | demo | Demo stand marker (single row); seed/wipe refuse to run without it |
 | `base_branches`, `base_staff_branches`, `base_branch_products` | branches | Multi-branch locations (`ID_BRANCH` = 0 shared/network, `>0` branch), staff ↔ branch ACL, per-branch product state/price overrides |
 | `ID_BRANCH` on `base_workweeks`, `base_events`, `base_orders`, `base_procedures`, `base_tables`, `base_resources`, `base_cabinets`, `base_stocks`, `base_accounts`, `base_site_hosts`, `base_calls` + `base_admin_statuses.BRANCHES_ALL` | branches (ALTER + UI) | Additive branch scoping columns (`DEFAULT 0`) and role flag; not in `branches` `tables[]` |
+| `base_activity_targets`, `base_activity_log`, `base_activity_days`, `base_activity_daily` | activity | Compact staff action target dictionary, TTL raw event stream, and eternal workday / entity-op daily rollups for BI and agents |
+| `base_advisor_state` | advisor | Per-user snoozes and instance-wide hidden recommendations (`ITEM_ID`, `STATE`, `ID_USER`, `UNTIL_TS`, `NOTE`) |
 
 Session keys: `user_id`, `login`, `user_name`, `permissions`, `status_id`, `status_flags`.
 

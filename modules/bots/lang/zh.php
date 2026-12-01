@@ -216,4 +216,14 @@ return [
     'bots.portal.home_card' => 'Telegram / Max 绑定',
     'bots.portal.hint' => '在即时通讯应用中绑定客户机器人即可接收消息。如需解除绑定，由员工操作。',
     'bots.portal.empty' => '尚未绑定即时通讯账号。',
+
+    'bots.advisor.no_token.title' => '未设置任何机器人令牌',
+    'bots.advisor.no_token.detail' => '请在 Telegram（BotFather）或 Max 创建机器人，并在设置中填写令牌。',
+    'bots.advisor.no_token.why' => '机器人是通知、助手以及绑定员工和客户的渠道。',
+    'bots.advisor.no_token.risk' => '通过机器人发送消息的模块（通知、助手、报告）将无法工作。',
+    'bots.advisor.token_ok.title' => '机器人令牌已设置',
+    'bots.advisor.failed.title' => '近 7 天机器人消息发送失败：{n}',
+    'bots.advisor.failed.detail' => '请打开队列查看错误（令牌、机器人被屏蔽、聊天无效）。',
+    'bots.advisor.failed.why' => '错误意味着部分消息没有送达。',
+    'bots.advisor.failed.risk' => '重要提醒和确认会在你不知情的情况下丢失。',
 ];

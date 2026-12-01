@@ -173,6 +173,15 @@ final class EntityDelete
             return true;
         }
 
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('core.entity.deleted', [
+                'list_id' => $listId,
+                'action' => $bulkAction,
+                'id' => $id,
+                'done' => $done,
+            ]);
+        }
+
         if ($dialog) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([

@@ -13,6 +13,7 @@ require_once __DIR__ . '/lib/ClientMcpCoreTools.php';
 require_once __DIR__ . '/lib/ClientMcpBookingTools.php';
 require_once __DIR__ . '/lib/ClientMcpServer.php';
 require_once __DIR__ . '/lib/ClientMcpDiscovery.php';
+require_once __DIR__ . '/lib/ClientMcpAdvisor.php';
 
 $publicRoutes = [
     '/mcp' => [
@@ -116,3 +117,6 @@ Health::register('client_mcp.endpoint', 'client_mcp', static function (): array 
         'meta' => ['hosts' => $hosts],
     ];
 }, 'Public client MCP');
+
+// Recommendations: this module reports its own state to the advisor.
+EventBus::on('advisor.collect', [ClientMcpAdvisor::class, 'collect']);

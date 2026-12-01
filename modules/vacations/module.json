@@ -2,7 +2,7 @@
     "id": "vacations",
     "name": "vacations.module.name",
     "description": "vacations.module.description",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -79,13 +79,26 @@
                 "path": "/vacations/book",
                 "permission": "vacations.view",
                 "side_effect": "write",
-                "description": "Book a wizard window as a paid-leave request awaiting signature: slot=YYYY-MM-DD_YYYY-MM-DD from vacations.slots (same year/user_id/len). Staff book for themselves",
+                "description": "Create a leave request awaiting signature. Paid (type=1, default): slot=YYYY-MM-DD_YYYY-MM-DD from vacations.slots (same year/user_id/len). Unpaid (type=2): start=YYYY-MM-DD and days=1..unpaid.max_days from vacations.slots, any length, no balance impact. Staff book for themselves",
                 "parameters": {
                     "type": "object",
                     "properties": {
+                        "type": {
+                            "type": "integer",
+                            "enum": [1, 2],
+                            "description": "1 paid (default), 2 unpaid"
+                        },
                         "slot": {
                             "type": "string",
-                            "description": "Window from vacations.slots, YYYY-MM-DD_YYYY-MM-DD"
+                            "description": "Paid: window from vacations.slots, YYYY-MM-DD_YYYY-MM-DD"
+                        },
+                        "start": {
+                            "type": "string",
+                            "description": "Unpaid: first day, YYYY-MM-DD (not in the past)"
+                        },
+                        "days": {
+                            "type": "integer",
+                            "description": "Unpaid: number of days, 1..unpaid.max_days"
                         },
                         "year": {
                             "type": "integer"
@@ -98,10 +111,7 @@
                             "type": "integer",
                             "description": "Window length in days of the slot (from vacations.slots lengths)"
                         }
-                    },
-                    "required": [
-                        "slot"
-                    ]
+                    }
                 }
             },
             {
@@ -118,7 +128,7 @@
                 "path": "/vacations/{id}/withdraw",
                 "permission": "vacations.view",
                 "side_effect": "write",
-                "description": "Withdraw (delete) your own unsigned paid-leave request"
+                "description": "Withdraw (delete) your own unsigned leave request (paid or unpaid)"
             },
             {
                 "id": "vacations.update",

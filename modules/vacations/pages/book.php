@@ -13,6 +13,9 @@ if ($year < $thisYear || $year > $thisYear + 1) {
 }
 $len = (int)($src['len'] ?? 0);
 $len = $len > 0 ? $len : null;
+$unpaidOn = VacationsConfig::unpaidEnabled();
+$wantType = (int)($src['type'] ?? 1);
+$type = ($wantType === 2 && $unpaidOn) ? 2 : 1;
 $userId = Auth::userId();
 if ($canSeeOthers && (int)($src['user_id'] ?? 0) > 0) {
     $userId = (int)$src['user_id'];
@@ -33,14 +36,21 @@ if (!isset($staff[$userId])) {
 $error = '';
 if ($isPost) {
     try {
-        $id = VacationsWizard::book($userId, $year, (string)($src['slot'] ?? ''), $len);
+        $listYear = $year;
+        if ($wantType === 2) {
+            $startRaw = (string)($src['start'] ?? '');
+            $id = VacationsWizard::bookUnpaid($userId, $startRaw, (int)($src['days'] ?? 0));
+            $listYear = (int)substr($startRaw, 0, 4);
+        } else {
+            $id = VacationsWizard::book($userId, $year, (string)($src['slot'] ?? ''), $len);
+        }
         if ($wantsJson) {
             AgentHttp::emit(['ok' => true, 'id' => $id, 'saved' => true]);
             return;
         }
         redirect('/vacations?' . http_build_query([
             'booked' => $id,
-            'year' => $year,
+            'year' => $listYear,
             'user_id' => $canSeeOthers ? $userId : null,
         ]));
         return;
@@ -85,8 +95,21 @@ if ($wantsJson) {
         'lengths' => $state['lengths'],
         'windows' => $windows,
         'closed' => $closed,
+        'unpaid' => [
+            'enabled' => $unpaidOn,
+            'max_days' => VacationsConfig::unpaidMaxDays(),
+        ],
     ]);
     return;
+}
+
+$unpaidStart = trim((string)($src['start'] ?? ''));
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $unpaidStart)) {
+    $unpaidStart = date('Y-m-d', (int)strtotime('+1 day'));
+}
+$unpaidDays = (int)($src['days'] ?? 0);
+if ($unpaidDays < 1) {
+    $unpaidDays = 7;
 }
 
 View::render('book', [
@@ -99,5 +122,10 @@ View::render('book', [
     'staff' => $staff,
     'canSeeOthers' => $canSeeOthers,
     'years' => [$thisYear, $thisYear + 1],
+    'type' => $type,
+    'unpaidOn' => $unpaidOn,
+    'unpaidMax' => VacationsConfig::unpaidMaxDays(),
+    'unpaidStart' => $unpaidStart,
+    'unpaidDays' => min($unpaidDays, VacationsConfig::unpaidMaxDays()),
     'error' => $error,
 ], 'layout', 'vacations');

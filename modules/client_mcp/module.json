@@ -3,7 +3,9 @@
     "name": "client_mcp.module.name",
     "description": "client_mcp.module.description",
     "summary": "client_mcp.module.summary",
-    "version": "0.1.5",
+    "version": "0.1.6",
+    "recommend_reason": "client_mcp.module.recommend_reason",
+    "recommend_when": ["sites"],
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -74,6 +76,7 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
+            "advisor.collect",
             "client_mcp.tools",
             "client_mcp.business_info",
             "sites.ai_catalog",

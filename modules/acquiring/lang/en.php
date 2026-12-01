@@ -44,4 +44,6 @@ return [
     'acquiring.err.order' => 'Order not found',
     'acquiring.err.create' => 'Could not create payment',
     'acquiring.checkout.ok' => 'Payment created',
+
+    'acquiring.module.recommend_reason' => 'Storefront is on: accept online payment for orders and bookings.',
 ];

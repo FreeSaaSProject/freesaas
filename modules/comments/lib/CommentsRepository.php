@@ -120,6 +120,12 @@ final class CommentsRepository
             $del->execute([$newsId, 'base_news']);
         }
         self::purgeOverLimit($newsId);
+        EventBus::emit('comments.created', [
+            'id' => $newId,
+            'news_id' => $newsId,
+            'user_id' => $userId,
+            'status_update' => $statusUpdate,
+        ]);
         return $newId;
     }
 

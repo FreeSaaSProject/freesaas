@@ -216,4 +216,14 @@ return [
     'bots.portal.home_card' => 'Telegram / Max bindings',
     'bots.portal.hint' => 'Link the client bot in the messenger to receive messages. Unlink is done by staff if needed.',
     'bots.portal.empty' => 'No messenger linked yet.',
+
+    'bots.advisor.no_token.title' => 'No bot token is set',
+    'bots.advisor.no_token.detail' => 'Create a bot in Telegram (BotFather) or Max and enter the token in settings.',
+    'bots.advisor.no_token.why' => 'A bot is the channel for notifications, the assistant and linking staff and clients.',
+    'bots.advisor.no_token.risk' => 'Modules that send messages via a bot (notifications, assistant, reports) cannot work.',
+    'bots.advisor.token_ok.title' => 'Bot token is set',
+    'bots.advisor.failed.title' => 'Bot messages failed in the last 7 days: {n}',
+    'bots.advisor.failed.detail' => 'Open the queue and review the errors (token, blocked bot, wrong chat).',
+    'bots.advisor.failed.why' => 'Errors mean some messages never reached people.',
+    'bots.advisor.failed.risk' => 'Important alerts and confirmations are lost without you knowing.',
 ];

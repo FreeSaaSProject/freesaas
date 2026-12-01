@@ -44,4 +44,6 @@ return [
     'acquiring.err.order' => '未找到订单',
     'acquiring.err.create' => '无法创建支付',
     'acquiring.checkout.ok' => '支付已创建',
+
+    'acquiring.module.recommend_reason' => '已启用店面：可接收订单和预约的在线支付。',
 ];

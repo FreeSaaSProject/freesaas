@@ -7,6 +7,7 @@ require_once __DIR__ . '/lib/MailSendsRepository.php';
 require_once __DIR__ . '/lib/MailDrain.php';
 require_once __DIR__ . '/lib/MailSend.php';
 require_once __DIR__ . '/lib/MailAgentOps.php';
+require_once __DIR__ . '/lib/MailAdvisor.php';
 
 MailAgentOps::register();
 
@@ -132,3 +133,6 @@ EventBus::on('client_portal.password_reset.notify', static function ($payload) {
     }
     return $payload;
 });
+
+// Recommendations: this module reports its own state to the advisor.
+EventBus::on('advisor.collect', [MailAdvisor::class, 'collect']);

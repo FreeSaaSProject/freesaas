@@ -1,0 +1,67 @@
+{
+  "v": 1,
+  "id": "staff_entity_mix",
+  "title": "Staff activity by module and entity",
+  "requires": ["activity_daily", "activity_targets"],
+  "queries": [
+    {
+      "as": "mix_raw",
+      "from": "activity_daily",
+      "join": [
+        {"dataset": "activity_targets", "left": "target_id", "right": "id"}
+      ],
+      "group_by": ["module", "entity", "op"],
+      "select": [
+        {"field": "activity_targets.module", "as": "module"},
+        {"field": "activity_targets.entity", "as": "entity"},
+        {"field": "op", "as": "op"},
+        {"agg": "sum", "field": "events_cnt", "as": "events_cnt"},
+        {"agg": "sum", "field": "unique_entities", "as": "unique_entities"}
+      ],
+      "order_by": [{"field": "events_cnt", "dir": "desc"}],
+      "limit": 500
+    },
+    {
+      "as": "staff_mod_raw",
+      "from": "activity_daily",
+      "join": [
+        {"dataset": "activity_targets", "left": "target_id", "right": "id"}
+      ],
+      "group_by": ["user_id", "module"],
+      "select": [
+        {"field": "user_id", "as": "user_id"},
+        {"field": "activity_targets.module", "as": "module"},
+        {"agg": "sum", "field": "events_cnt", "as": "events_cnt"},
+        {"agg": "sum", "field": "unique_entities", "as": "unique_entities"}
+      ],
+      "order_by": [{"field": "events_cnt", "dir": "desc"}],
+      "limit": 1000
+    }
+  ],
+  "derive": [],
+  "sections": [
+    {
+      "type": "table",
+      "title": "Team effort by module, entity, and op (1=view, 2=create, 3=update, 4=delete, 5=call_in, 6=call_out, 7=status, 8=comment, 9=bulk)",
+      "from": "mix_raw",
+      "columns": [
+        {"id": "module", "label": "Module"},
+        {"id": "entity", "label": "Entity"},
+        {"id": "op", "label": "Op code"},
+        {"id": "events_cnt", "label": "Events"},
+        {"id": "unique_entities", "label": "Unique cards (day sum)"}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "By staff and module",
+      "from": "staff_mod_raw",
+      "columns": [
+        {"id": "user_id", "label": "Staff", "format": "user_badge"},
+        {"id": "module", "label": "Module"},
+        {"id": "events_cnt", "label": "Events"},
+        {"id": "unique_entities", "label": "Unique cards (day sum)"}
+      ]
+    }
+  ]
+}

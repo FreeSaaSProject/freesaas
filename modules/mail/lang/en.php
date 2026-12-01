@@ -84,4 +84,14 @@ return [
     'mail.sends.status.2' => 'Sent',
     'mail.sends.status.3' => 'Error',
     'mail.sends.status.100' => 'Skipped',
+
+    'mail.advisor.not_configured.title' => 'Email (SMTP) is not configured',
+    'mail.advisor.not_configured.detail' => 'Set the SMTP server and sender address in mail settings.',
+    'mail.advisor.not_configured.why' => 'Mail is used for client and staff notifications, receipts and emails from other modules.',
+    'mail.advisor.not_configured.risk' => 'Emails are not sent: clients get no confirmations and staff get no email alerts.',
+    'mail.advisor.configured.title' => 'SMTP is configured',
+    'mail.advisor.failed.title' => 'Emails failed in the last 7 days: {n}',
+    'mail.advisor.failed.detail' => 'Open the queue, review the errors and check the SMTP settings.',
+    'mail.advisor.failed.why' => 'Errors in the queue mean some emails never reached their recipients.',
+    'mail.advisor.failed.risk' => 'Clients and staff miss important messages, and you may not notice.',
 ];

@@ -2,7 +2,7 @@
 
 Product module `vacations`: Enable for staff vacation register, a self-service date wizard and approvals. Depends only on core. Soft `bots` for group reminders; soft `calendar` for the «О: …» day marker. Payroll rail group (with rates / payments). Catalog maturity: `release`.
 
-Only leave is tracked: `ID_TYPE` 1 paid, 2 unpaid (manager only). Working periods (`ID_TYPE=3`) are not used; migration `002_drop_working_periods` deleted them.
+Only leave is tracked: `ID_TYPE` 1 paid, 2 unpaid (staff request it in the wizard; the edit form is manager only). Working periods (`ID_TYPE=3`) are not used; migration `002_drop_working_periods` deleted them.
 
 ## Enable
 
@@ -30,7 +30,7 @@ Exclusive ownership in `module.json` → `tables` (uninstall DROP).
 ## Human UI
 
 - `/vacations` — leave register and sign workflow (menu: Payroll). Staff see only their own rows with `SHOW_USER=1`; managers (`CAN_SEE_SUM_OTHERS`) see everyone, paid/unpaid columns and colleague overlaps.
-- `/vacations/book` — date wizard (oper parity): free N-day windows of a year with a length slider (1-day step between `wizard_min_days`=7 and `wizard_max_days`=28; the remainder after booking must be 0 or ≥ min, so 24 of 28 is refused; `max=21` forbids 28-day leave; `lengths` in JSON = allowed values), remaining days = `annual_limit` − planned, closed intervals (annual blackout periods, same-role colleagues' leave), confirm dialog. Creates a paid request (`ID_TYPE=1`, `DIRECTION=-1`, signature required).
+- `/vacations/book` — date wizard (oper parity): free N-day windows of a year with a length slider (1-day step between `wizard_min_days`=7 and `wizard_max_days`=28; the remainder after booking must be 0 or ≥ min, so 24 of 28 is refused; `max=21` forbids 28-day leave; `lengths` in JSON = allowed values), remaining days = `annual_limit` − planned, closed intervals (annual blackout periods, same-role colleagues' leave), confirm dialog. Creates a paid request (`ID_TYPE=1`, `DIRECTION=-1`, signature required). With `?type=2` (when `unpaid_enabled=1`) it switches to an unpaid request: first day + any number of days up to `unpaid_max_days` (default 60), no balance, blackout or colleague checks; refused only for the past or overlap with the user's own leave (`ID_TYPE=2`, `days_unpaid`, signature required). POST `type=2&start=YYYY-MM-DD&days=N`. Staff can withdraw their own unsigned paid or unpaid request.
 - `/vacations/settings` — wizard limits + blackout periods and group remind (superadmin). Copy `modules/vacations/config.example.ini` → `cfg/modules/vacations.ini`.
 
 | Path | Permission |

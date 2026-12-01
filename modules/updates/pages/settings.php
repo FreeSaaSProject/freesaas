@@ -55,6 +55,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 AgentHttp::emit(['ok' => true, 'deleted' => $deleted, 'sources' => UpdateEngine::externalSources()]);
             }
             $message = t('updates.sources.deleted');
+        } elseif ($action === 'fill_default') {
+            // One-click fix from the advisor: empty core source → canonical repo.
+            UpdateEngine::fillDefaultCore();
+            $message = t('updates.advisor.filled', ['repo' => UpdateEngine::defaultCoreRepo()]);
+            if ($wantsJson) {
+                AgentHttp::emit([
+                    'ok' => true,
+                    'saved' => true,
+                    'settings' => UpdateEngine::coreSettings(),
+                    'sources' => UpdateEngine::externalSources(),
+                ]);
+            }
         } else {
             $in = [
                 'provider' => (string)($_POST['provider'] ?? 'github'),

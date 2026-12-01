@@ -113,4 +113,6 @@ return [
     'client_portal.profile.home_card' => 'Контакты и пароль',
 
     'client_portal.flash.need_login' => 'Войдите в кабинет',
+
+    'client_portal.module.recommend_reason' => 'Есть витрина: личный кабинет клиента с записями и историей.',
 ];

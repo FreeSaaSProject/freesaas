@@ -113,4 +113,6 @@ return [
     'client_portal.profile.home_card' => 'Contact details and password',
 
     'client_portal.flash.need_login' => 'Please sign in',
+
+    'client_portal.module.recommend_reason' => 'Storefront is on: a client cabinet with bookings and history.',
 ];

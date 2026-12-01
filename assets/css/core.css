@@ -1400,6 +1400,15 @@ a.pager-chip:hover {
   border-style: dashed;
   background: color-mix(in srgb, var(--bg, #fff) 92%, var(--accent, #0b6));
 }
+.modules-card--recommended {
+  border-color: color-mix(in srgb, var(--accent, #0b6) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #0b6) 25%, transparent);
+}
+.modules-card .pill.recommended {
+  background: color-mix(in srgb, var(--accent, #0b6) 22%, transparent);
+  font-weight: 600;
+}
+.modules-card-recommend { margin: 0 0 0.5rem; font-size: 0.92rem; }
 .modules-card .pill.avail {
   background: color-mix(in srgb, var(--accent, #0b6) 18%, transparent);
 }

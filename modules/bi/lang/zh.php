@@ -154,4 +154,6 @@ return [
     'bi.setup.step.ready_help' => '无需密钥——如有需要，请打开列表并创建第一批记录。',
     'bi.setup.ask.ready' => '无需密钥——如有需要，请打开列表并创建第一批记录。',
     'bi.setup.choice.open' => '打开模块',
+
+    'bi.module.recommend_reason' => '已启用财务账本：可基于资金流水构建报表和看板。',
 ];

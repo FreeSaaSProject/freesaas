@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/lib/UpdatesAdvisor.php';
+
 Assets::register('updates', [
     'css' => ['updates.css'],
     'js' => ['updates.js'],
@@ -72,3 +74,7 @@ EventBus::on('core.notices.collect', static function ($notices) {
     }
     return $notices;
 });
+
+// Recommendations: this module reports its own state to the advisor (module may be absent).
+EventBus::on('advisor.collect', [UpdatesAdvisor::class, 'collect']);
+EventBus::on('advisor.deep_steps', [UpdatesAdvisor::class, 'deepSteps']);

@@ -32,4 +32,6 @@ return [
     'resources.product.none' => 'No resources defined yet.',
     'resources.product.qty_needed' => 'Units needed',
     'resources.bulk.has_future' => 'Has future allocations',
+
+    'resources.module.recommend_reason' => 'Online booking is on: limit it by shared resources (rooms, devices).',
 ];

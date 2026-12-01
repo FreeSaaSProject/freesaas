@@ -135,6 +135,7 @@ $allowed = [
     '/agent/mail/settings' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token mail settings'],
     '/agent/mail/test' => ['methods' => ['POST'], 'why' => 'agent_token mail test send'],
     '/agent/mail/sends' => ['methods' => ['GET'], 'why' => 'agent_token mail queue list'],
+    '/agent/advisor' => ['methods' => ['GET'], 'why' => 'agent_token advisor recommendations list'],
     '/agent/notify/status' => ['methods' => ['GET'], 'why' => 'agent_token notify health'],
     '/agent/notify/catalog' => ['methods' => ['GET'], 'why' => 'agent_token notify catalog'],
     '/agent/notify/rules' => ['methods' => ['GET'], 'why' => 'agent_token notify rules list'],

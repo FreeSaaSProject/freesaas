@@ -347,4 +347,6 @@ return [
     'budget.income.off_note' => 'Not planned (switched off in settings):',
     'budget.income.off_settings' => 'Configure',
     'budget.income.staff_hint_total' => 'The plan is one amount per specialist; «Services delivered» and the average check are recalculated from these amounts.',
+
+    'budget.module.recommend_reason' => 'Finance ledger is on: plan the budget and compare plan with actuals.',
 ];
