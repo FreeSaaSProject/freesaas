@@ -202,6 +202,12 @@ final class AiEmpWake
                     'last_task_id' => $taskId,
                 ]);
                 AiEmpJournal::add($employeeId, 'state_note', 'Task pushed to runtime', (string)$h['NAME'], '', (int)($task['NEWS_ID'] ?? 0), 0);
+                EventBus::emit('ai_employees.task.pushed', [
+                    'employee_id' => $employeeId,
+                    'task_id' => $taskId,
+                    'host' => (string)$h['NAME'],
+                    'lease_id' => $leaseId,
+                ]);
                 return 'sent';
             }
             // Refused (employee_unknown on this host, busy…): the next host may serve it.

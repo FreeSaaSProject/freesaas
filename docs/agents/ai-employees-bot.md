@@ -27,63 +27,78 @@ Pushes go to the employee's **manager** (`MANAGER_USER_ID` on the card, field «
 
 ## Screens (callbacks `aie:<action>[:<n>[:<x>]]`)
 
+Every UI and push message ends with a **Menu** button (`callback_data=cabinet`, same as the staff bot) so the manager can always leave a deep screen.
+
 | Screen | What it shows / does |
 |---|---|
-| Home | totals (employees, online, done in 24 h), inbox counters |
+| Home | totals (employees, online, done in 24 h), inbox counters; exclusive-bot hint; «Resume log» when debug is paused |
 | Employees | list with `⚠️N` when something waits for the manager |
-| Employee card | status, presence, **what it is doing now** (running task + progress tail), questions, uncertain operations, queue, last 3 journal entries; pause/resume, emergency stop, tasks, journal, inbox, give a task |
+| Employee card | status, presence, **what it is doing now**, questions, uncertain ops, queue, journal; pause/resume, emergency stop, tasks, journal, inbox, write |
 | Tasks | open tasks of one or all employees; detail with progress; **cancel** (two-step) |
 | Journal | last entries, reports opened in full |
-| Inbox | pending **approvals** (approve / reject, one tap), **questions** (answer by text), **uncertain operations** (retry if it did not happen / close if it did) |
-| Chat («💬 Write» on the card) | manager ↔ employee dialog, see «Chat with an employee» below |
-| Give a task | wizard: employee → title → description (or skip) → confirm (normal / urgent) |
-| Emergency stop | confirm screen, then pause + revoke all runtime tokens (same as the card button) |
+| Inbox | pending **approvals** (approve / reject), **questions** (answer by text), **uncertain operations** (retry / close) |
+| Chat («💬 Write» on the card) | dialog mode when several employees exist; see below |
+| Emergency stop | confirm screen, then pause + revoke all runtime tokens |
 
-- Free text is accepted inside a wizard step (answer, task title/description), in chat mode, or as a chat message on a dedicated bot (see below); the step lives in `BotChatState` (module `ai_employees_bot`, bound to the bot code, 30 min TTL). Any button press or `/cancel` abandons it.
-- Answers are limited to 500 characters; text that looks like a secret is refused (`secret_detected`) and the step stays open.
-- Two-step confirms: task cancel, emergency stop. Pause/resume and approvals are single taps.
-- Every write adds a journal note **«Via Max bot: …»** with the manager's user id, besides the journal entry the domain call itself writes.
-- Telegram uses the same screens; queued pushes are sent as plain text there (the drain does not set a parse mode).
+There is **no** «Give a task» button. Assign with text: `Прими задачу …` / `Take task …` (see below). Old inline `aie:g|gs|gc` buttons open home with a short notice.
 
-## Chat with an employee
+- Free text is accepted inside a wizard step (answer), in chat mode, or as a message on a dedicated bot; the step lives in `BotChatState` (30 min TTL). Any button press or `/cancel` abandons it.
+- Answers are limited to 500 characters; text that looks like a secret is refused (`secret_detected`).
+- Every write adds a journal note **«Via Max bot: …»** with the manager's user id.
 
-Requires `ai_employees` ≥ 0.3.0 (migration `004_task_chat_source`). A manager writes to the employee, the employee answers in the same chat:
+## Chat and tasks on a dedicated bot
 
-- **«💬 Write»** on the employee card puts the chat into dialog mode: every next message goes to that employee until `/cancel` / «Leave the dialog».
-- On a **dedicated** bot (pinned to `ai_employees`) any plain text outside a wizard is a message too: one candidate (own employees → unassigned → all active) gets it straight away, several → «Who should get this message?» buttons (the text waits in the chat state). On the generic staff bot free text stays with the other plugins (assistant…); use the button.
-- A message becomes a high-priority task (`source=manager_chat`, `PRIORITY` 90, `REPLY_USER_ID` = the asking manager). Its body tells the runtime who wrote and how to answer; `context.get` carries `employee.manager` and a `manager_chat` note. At most 10 open chat tasks per employee (`chat_queue_full`), secrets are refused (`secret_detected`).
-- The runtime answers with **`tasks.complete(result_md=…)`**; the platform emits `ai_employees.chat.reply` and the bot delivers `result_md` verbatim to the asker (not to every manager; falls back to the employee's managers if the asker has no linked chat). A chat answer is a journal state note, not a «work report». `tasks.ask` still works for questions back to the manager (inbox).
-- The employee reaches deals, clients etc. through **its own user's permissions** over `/llm/mcp` (the same `agent.ops` tools): grant the employee's user the needed rights (e.g. `crm.view`) — without them it can only answer from memory/KB.
-- No runtime polling = no answer: the message waits in the queue like any other task (the sent-screen says so).
+Requires `ai_employees` ≥ 0.3.0 (migration `004_task_chat_source`).
+
+**Exclusive** = dedicated bot and exactly one chat target for this manager (own employees → unassigned → all active/paused). Then every plain message goes to that employee immediately — no «Write» button required:
+
+- prefix `Прими задачу …` / `Take task …` (case-insensitive) → `AiEmpTasks::create` (`source=manager_bot`, title = first line, body = rest);
+- anything else → `chat_send` (`source=manager_chat`, priority 90).
+
+Several targets: free text opens «Who should get this?» (`cw`); a task-prefix message is stored as a pending assign until the manager picks.
+
+- The runtime answers chat with **`tasks.complete(result_md=…)`** → `ai_employees.chat.reply` → bot delivers `result_md` to the asker. Delivery calls `BotDrain::run(5)` right after enqueue (no wait for the 5‑minute cron).
+- No runtime / no push host = the message waits in the queue like any other task.
 
 ## Pushes and digest
 
-Listeners on `ai_employees.approval.requested`, `help_requested` (employee question / uncertain operation), `report.added`, `status.changed` (not to the actor who made the change). Delivery: `BotSend::enqueue` in direct mode (`chat_id` + `platform` from `base_bot_links`, `bot` = the bot serving the purpose), Max first, one platform per user. Buttons on the push open the same screens (`Approve / Reject`, `Answer`, `Retry / Close`).
+Listeners on `ai_employees.approval.requested`, `help_requested`, `report.added`, `status.changed`, `chat.reply`. Delivery: `BotSend::enqueue` + immediate `BotDrain::run(5)`. Buttons open the same screens; every push also carries **Menu**.
 
-Daily digest: cron `ai_employees_bot.digest` (`daily_at` = `digest_at`, read at boot). One message per manager with their employees (plus those without a manager). Deduplicated per user and day while pending.
+Daily digest: cron `ai_employees_bot.digest` (`daily_at` = `digest_at`).
 
-Settings (`cfg/modules/ai_employees_bot.ini`, edited on `/ai-employees-bot`): `push_approval=1`, `push_help=1`, `push_report=0`, `push_status=1`, `digest_enabled=1`, `digest_at=09:00`.
+Settings (`cfg/modules/ai_employees_bot.ini`, `/ai-employees-bot`): `push_approval`, `push_help`, `push_report`, `push_status`, `digest_enabled`, `digest_at`, **`debug_chat`**.
+
+## Debug log to chat
+
+When `debug_chat=1`, a debounced trail of FreeSaaS events (`task.pushed`, `chat.reply`, help/approvals/reports/status/wake/answered) is posted to the manager's messenger:
+
+- **leading + trailing 20 s**: first line after a quiet period goes out at once; a burst is glued into one message;
+- durable messages with **Stop log** (`aie:dlog:0`) and Menu on every batch;
+- pause is per manager until **Resume log** on home (`aie:dlog:1`);
+- cron `ai_employees_bot.debug_flush` every 1 min drains trailing buffers (webhooks also flush on activity).
+
+Hermes stdout from the Mac is not mirrored here (needs a separate Mac→FreeSaaS channel).
 
 ## Agent / UI
 
 | Op | Call |
 |---|---|
-| `ai_employees_bot.status` | `GET /ai-employees-bot` (JSON: serving bot per platform + webhook path, linked managers, settings) |
-| `ai_employees_bot.settings.save` | `POST /ai-employees-bot` (patch: omitted keys stay) |
+| `ai_employees_bot.status` | `GET /ai-employees-bot` |
+| `ai_employees_bot.settings.save` | `POST /ai-employees-bot` (patch; includes `debug_chat`) |
 
-Director-only (`SUPERADMIN_ACCESS` + `ai_employees.manage`), like other module settings.
+Director-only (`SUPERADMIN_ACCESS` + `ai_employees.manage`).
 
 ## Verify
 
 ```bash
 php bin/freesaas.php module validate ai_employees_bot
-php bin/check-ai-employees-bot.php      # grammar, text safety, digest, i18n coverage
+php bin/check-ai-employees-bot.php
 php bin/check-bots-registry.php
 php bin/smoke.php
 ```
 
-Live check: link a manager (`bot link-code`), message the bot, press «Digital employees», give a task, let the runtime ask a question (`tasks.ask`) and answer it in the chat; approvals via `approvals.request`.
+Live: link a manager, message the dedicated bot, get a reply without waiting for cron; `Прими задачу …`; toggle `debug_chat` and Stop/Resume.
 
 ## Not in this release
 
-Group chats (DM only by design), free-form commands (as opposed to chat messages to one employee) in this bot (the staff assistant can drive the same operations through the JSON manager pages), token issue/revoke from the chat (secrets never go through a messenger), editing persona/instructions/memory from the chat.
+Group chats (DM only), Hermes process stdout in Max, token issue/revoke from the chat, editing persona/instructions/memory from the chat.

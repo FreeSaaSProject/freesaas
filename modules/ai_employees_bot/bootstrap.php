@@ -8,6 +8,7 @@ require_once __DIR__ . '/lib/AiEmpBotAccess.php';
 require_once __DIR__ . '/lib/AiEmpBotScreens.php';
 require_once __DIR__ . '/lib/AiEmpBotPlugin.php';
 require_once __DIR__ . '/lib/AiEmpBotPush.php';
+require_once __DIR__ . '/lib/AiEmpBotDebugLog.php';
 require_once __DIR__ . '/lib/AiEmpBotStatus.php';
 
 ModuleManager::registerRoute('/ai-employees-bot', [
@@ -49,6 +50,24 @@ EventBus::on('ai_employees.report.added', [AiEmpBotPush::class, 'onReportAdded']
 EventBus::on('ai_employees.status.changed', [AiEmpBotPush::class, 'onStatusChanged']);
 EventBus::on('ai_employees.chat.reply', [AiEmpBotPush::class, 'onChatReply']);
 
+// Debounced debug trail into the manager chat (off unless debug_chat=1).
+$debugEvents = [
+    'ai_employees.task.pushed',
+    'ai_employees.chat.reply',
+    'ai_employees.help_requested',
+    'ai_employees.approval.requested',
+    'ai_employees.approval.decided',
+    'ai_employees.report.added',
+    'ai_employees.status.changed',
+    'ai_employees.task.answered',
+    'ai_employees.wake',
+];
+foreach ($debugEvents as $ev) {
+    EventBus::on($ev, static function ($payload) use ($ev) {
+        return AiEmpBotDebugLog::onEvent($ev, $payload);
+    });
+}
+
 // Daily digest; the time is read at boot, so a changed time applies from the next request.
 Cron::register('ai_employees_bot.digest', [
     'module' => 'ai_employees_bot',
@@ -56,5 +75,15 @@ Cron::register('ai_employees_bot.digest', [
     'daily_at' => AiEmpBotConfig::digestAt(),
     'handler' => static function (): array {
         return AiEmpBotPush::digest();
+    },
+]);
+
+// Flush trailing debug buffers that waited out the 20s window (webhook also flushes on activity).
+Cron::register('ai_employees_bot.debug_flush', [
+    'module' => 'ai_employees_bot',
+    'label' => 'ai_employees_bot.cron.debug_flush',
+    'every' => 1,
+    'handler' => static function (): array {
+        return AiEmpBotDebugLog::flushCron();
     },
 ]);

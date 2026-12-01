@@ -6,7 +6,7 @@ $cfg = is_array($status['cfg'] ?? null) ? $status['cfg'] : [];
 $on = static function (string $k) use ($cfg): bool {
     return ($cfg[$k] ?? '') !== '' && ($cfg[$k] ?? '0') !== '0';
 };
-$flags = ['push_approval', 'push_help', 'push_report', 'push_status', 'digest_enabled'];
+$flags = ['push_approval', 'push_help', 'push_report', 'push_status', 'digest_enabled', 'debug_chat'];
 ?>
 <section class="panel">
   <p class="muted"><?= te('ai_employees_bot.status.help') ?></p>

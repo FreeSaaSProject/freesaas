@@ -9,6 +9,7 @@ return [
     'ai_employees_bot.plugin' => 'Digital employees management',
     'ai_employees_bot.purpose' => 'Digital employees management bot',
     'ai_employees_bot.cron.digest' => 'Digital employees daily digest',
+    'ai_employees_bot.cron.debug_flush' => 'Digital employees: flush debug log to chat',
 
     'ai_employees_bot.btn.cabinet' => 'Digital employees',
     'ai_employees_bot.btn.employees' => 'Employees',
@@ -40,12 +41,21 @@ return [
     'ai_employees_bot.btn.create' => 'Create',
     'ai_employees_bot.btn.create_urgent' => 'Create as urgent',
     'ai_employees_bot.btn.save' => 'Save',
+    'ai_employees_bot.btn.debug_stop' => 'Stop log',
+    'ai_employees_bot.btn.debug_resume' => 'Resume log',
 
     'ai_employees_bot.home.title' => 'Digital employees',
     'ai_employees_bot.home.none' => 'No digital employees yet.',
     'ai_employees_bot.home.stats' => 'Employees: {total} · online: {online} · tasks done in 24 h: {done}',
     'ai_employees_bot.home.inbox' => 'Waiting for you: {approvals} approvals, {questions} questions, {uncertain} uncertain operations',
     'ai_employees_bot.home.inbox_empty' => 'Inbox is empty — nothing waits for you',
+    'ai_employees_bot.home.exclusive_hint' => 'Write to the employee in this chat. For a task: «Take task …» (body on the next lines).',
+
+    'ai_employees_bot.debug.title' => 'Debug',
+    'ai_employees_bot.debug.stopped' => 'Debug log to chat stopped. Resume from the home screen.',
+    'ai_employees_bot.debug.resumed' => 'Debug log is posting to this chat again.',
+
+    'ai_employees_bot.give.retired' => '«Give a task» is gone. Write: Take task …',
 
     'ai_employees_bot.list.empty' => 'No employees to show.',
     'ai_employees_bot.presence.online' => 'online',
@@ -187,6 +197,7 @@ return [
     'ai_employees_bot.settings.push_report' => 'Push every employee report (noisy)',
     'ai_employees_bot.settings.push_status' => 'Push status changes made by someone else',
     'ai_employees_bot.settings.digest_enabled' => 'Daily digest',
+    'ai_employees_bot.settings.debug_chat' => 'Debug log to chat (20s debounce)',
     'ai_employees_bot.settings.digest_at' => 'Digest time (HH:MM)',
     'ai_employees_bot.settings.digest_at_help' => 'Applies from the next request.',
 ];

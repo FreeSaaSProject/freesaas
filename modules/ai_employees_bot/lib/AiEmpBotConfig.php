@@ -15,6 +15,7 @@ final class AiEmpBotConfig
         'push_status' => '1',
         'digest_enabled' => '1',
         'digest_at' => '09:00',
+        'debug_chat' => '0',
     ];
 
     public static function get(string $key): string
@@ -45,7 +46,7 @@ final class AiEmpBotConfig
      */
     public static function save(array $in): void
     {
-        foreach (['push_approval', 'push_help', 'push_report', 'push_status', 'digest_enabled'] as $k) {
+        foreach (['push_approval', 'push_help', 'push_report', 'push_status', 'digest_enabled', 'debug_chat'] as $k) {
             if (array_key_exists($k, $in)) {
                 $v = $in[$k];
                 $on = is_string($v)

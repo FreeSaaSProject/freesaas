@@ -9,6 +9,7 @@ return [
     'ai_employees_bot.plugin' => 'Управление цифровыми сотрудниками',
     'ai_employees_bot.purpose' => 'Бот управления цифровыми сотрудниками',
     'ai_employees_bot.cron.digest' => 'Ежедневный дайджест цифровых сотрудников',
+    'ai_employees_bot.cron.debug_flush' => 'Цифровые сотрудники: сброс отладочного лога в чат',
 
     'ai_employees_bot.btn.cabinet' => 'Цифровые сотрудники',
     'ai_employees_bot.btn.employees' => 'Сотрудники',
@@ -40,12 +41,21 @@ return [
     'ai_employees_bot.btn.create' => 'Создать',
     'ai_employees_bot.btn.create_urgent' => 'Создать срочной',
     'ai_employees_bot.btn.save' => 'Сохранить',
+    'ai_employees_bot.btn.debug_stop' => 'Стоп лог',
+    'ai_employees_bot.btn.debug_resume' => 'Продолжить лог',
 
     'ai_employees_bot.home.title' => 'Цифровые сотрудники',
     'ai_employees_bot.home.none' => 'Цифровых сотрудников пока нет.',
     'ai_employees_bot.home.stats' => 'Сотрудников: {total} · в сети: {online} · задач выполнено за сутки: {done}',
     'ai_employees_bot.home.inbox' => 'Ждёт вас: согласований — {approvals}, вопросов — {questions}, неопределённых операций — {uncertain}',
     'ai_employees_bot.home.inbox_empty' => 'Входящие пусты — от вас ничего не ждут',
+    'ai_employees_bot.home.exclusive_hint' => 'Пишите сотруднику прямо в этот чат. Задача: «Прими задачу …» (дальше текст; описание со второй строки).',
+
+    'ai_employees_bot.debug.title' => 'Отладка',
+    'ai_employees_bot.debug.stopped' => 'Отладочный лог в чат остановлен. Включите снова кнопкой на главной.',
+    'ai_employees_bot.debug.resumed' => 'Отладочный лог снова идёт в этот чат.',
+
+    'ai_employees_bot.give.retired' => 'Кнопка «Дать задачу» больше не нужна. Напишите: Прими задачу …',
 
     'ai_employees_bot.list.empty' => 'Нет сотрудников для показа.',
     'ai_employees_bot.presence.online' => 'в сети',
@@ -187,6 +197,7 @@ return [
     'ai_employees_bot.settings.push_report' => 'Присылать каждый отчёт сотрудника (шумно)',
     'ai_employees_bot.settings.push_status' => 'Присылать смену статуса, сделанную другим человеком',
     'ai_employees_bot.settings.digest_enabled' => 'Ежедневный дайджест',
+    'ai_employees_bot.settings.debug_chat' => 'Отладочный лог в чат (debounce 20 с)',
     'ai_employees_bot.settings.digest_at' => 'Время дайджеста (ЧЧ:ММ)',
     'ai_employees_bot.settings.digest_at_help' => 'Применяется со следующего запроса.',
 ];

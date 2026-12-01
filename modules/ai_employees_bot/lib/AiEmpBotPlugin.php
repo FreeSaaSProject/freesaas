@@ -53,6 +53,7 @@ final class AiEmpBotPlugin
         $screen = self::guarded($ctx, static function (int $uid) use ($ctx, $p): array {
             return self::route($ctx, $uid, $p);
         });
+        AiEmpBotDebugLog::flushDue();
         BotClient::replyUi($ctx, $screen['text'], $screen['markup'], 'HTML');
         return true;
     }
@@ -73,6 +74,7 @@ final class AiEmpBotPlugin
         $screen = self::guarded($ctx, static function (int $uid) use ($ctx, $state, $text): array {
             return $state !== null ? self::onText($ctx, $uid, $state, $text) : self::onFreeText($ctx, $uid, $text);
         });
+        AiEmpBotDebugLog::flushDue();
         BotClient::replyUi($ctx, $screen['text'], $screen['markup'], 'HTML');
         return true;
     }
@@ -128,7 +130,7 @@ final class AiEmpBotPlugin
             switch ($p['action']) {
                 case 'home':
                 case 'x':
-                    return AiEmpBotScreens::home();
+                    return AiEmpBotScreens::home('', $uid);
                 case 'l':
                     return AiEmpBotScreens::employees($n);
                 case 'e':
@@ -162,11 +164,15 @@ final class AiEmpBotPlugin
                 case 'esy':
                     return self::emergencyStop($ctx, $uid, $n);
                 case 'g':
-                    return self::giveStart($ctx, $n);
                 case 'gs':
-                    return self::giveSkipBody($ctx, $n);
                 case 'gc':
-                    return self::giveCreate($ctx, $uid, $n, $p['x']);
+                    // Give-task wizard removed: assign with «Прими задачу …» on the dedicated bot.
+                    return AiEmpBotScreens::home(
+                        'ℹ️ ' . AiEmpBotText::clean(t('ai_employees_bot.give.retired')),
+                        $uid
+                    );
+                case 'dlog':
+                    return self::debugToggle($uid, $n === 1);
                 case 'c':
                     return self::chatStart($ctx, $n);
                 case 'cw':
@@ -280,53 +286,14 @@ final class AiEmpBotPlugin
         return AiEmpBotScreens::employee($eid, '🛑 ' . AiEmpBotText::clean(t('ai_employees_bot.done.stopped')));
     }
 
-    /** @return array{text:string,markup:array<string,mixed>} */
-    private static function giveStart(array $ctx, int $eid): array
+    /** Pause / resume the debug chat trail. @return array{text:string,markup:array<string,mixed>} */
+    private static function debugToggle(int $uid, bool $resume): array
     {
-        if ($eid < 1) {
-            return AiEmpBotScreens::givePick();
-        }
-        $emp = AiEmpEmployees::find($eid);
-        if ($emp === null) {
-            throw new AiEmpException('not_found', 404);
-        }
-        self::setState($ctx, 'give_title', ['eid' => $eid]);
-        return AiEmpBotScreens::giveTitlePrompt($eid);
-    }
-
-    /** «No description» button of the wizard. @return array{text:string,markup:array<string,mixed>} */
-    private static function giveSkipBody(array $ctx, int $eid): array
-    {
-        $st = self::state($ctx);
-        if ($st === null || $st['mode'] !== 'give_body' || (int)($st['data']['eid'] ?? 0) !== $eid) {
-            throw new AiEmpException('session_expired', 410);
-        }
-        $title = (string)($st['data']['title'] ?? '');
-        self::setState($ctx, 'give_confirm', ['eid' => $eid, 'title' => $title, 'body' => '']);
-        return AiEmpBotScreens::giveConfirm($eid, $title, '');
-    }
-
-    /** Create button (normal / urgent). @return array{text:string,markup:array<string,mixed>} */
-    private static function giveCreate(array $ctx, int $uid, int $eid, string $x): array
-    {
-        $st = self::state($ctx);
-        if ($st === null || $st['mode'] !== 'give_confirm' || (int)($st['data']['eid'] ?? 0) !== $eid) {
-            throw new AiEmpException('session_expired', 410);
-        }
-        $emp = AiEmpEmployees::find($eid);
-        if ($emp === null) {
-            self::clearState($ctx);
-            throw new AiEmpException('not_found', 404);
-        }
-        $title = (string)($st['data']['title'] ?? '');
-        $res = AiEmpTasks::create($emp, [
-            'title' => $title,
-            'body_md' => (string)($st['data']['body'] ?? ''),
-            'priority' => $x === 'u' ? 80 : 50,
-        ], $uid);
-        self::clearState($ctx);
-        self::audit($ctx, $uid, $eid, 'task assigned', $title, (int)$res['news_id']);
-        return AiEmpBotScreens::task((int)$res['task_id'], '✅ ' . AiEmpBotText::clean(t('ai_employees_bot.done.created')));
+        AiEmpBotDebugLog::setPaused($uid, !$resume);
+        $msg = $resume
+            ? '▶️ ' . AiEmpBotText::clean(t('ai_employees_bot.debug.resumed'))
+            : '⏹ ' . AiEmpBotText::clean(t('ai_employees_bot.debug.stopped'));
+        return AiEmpBotScreens::home($msg, $uid);
     }
 
     // ---- free text ---------------------------------------------------------------------------
@@ -340,7 +307,7 @@ final class AiEmpBotPlugin
     {
         if (in_array(mb_strtolower($text, 'UTF-8'), ['/cancel', 'cancel', 'отмена'], true)) {
             self::clearState($ctx);
-            return AiEmpBotScreens::home();
+            return AiEmpBotScreens::home('', $uid);
         }
         $mode = $state['mode'];
         try {
@@ -355,28 +322,12 @@ final class AiEmpBotPlugin
                 self::setState($ctx, 'chat_pick', ['text' => AiEmpBotText::plain($text, AiEmpTasks::CHAT_TEXT_MAX)]);
                 return AiEmpBotScreens::chatPick(AiEmpBotScreens::chatTargets($uid), $text);
             }
-            if ($mode === 'give_title') {
-                $eid = (int)($state['data']['eid'] ?? 0);
-                $title = AiEmpBotText::plain($text, 255);
-                self::setState($ctx, 'give_body', ['eid' => $eid, 'title' => $title]);
-                return AiEmpBotScreens::giveBodyPrompt($eid, $title);
-            }
-            if ($mode === 'give_body') {
-                $eid = (int)($state['data']['eid'] ?? 0);
-                $title = (string)($state['data']['title'] ?? '');
-                $body = AiEmpBotText::plain($text, 3500);
-                self::setState($ctx, 'give_confirm', ['eid' => $eid, 'title' => $title, 'body' => $body]);
-                return AiEmpBotScreens::giveConfirm($eid, $title, $body);
-            }
         } catch (AiEmpException $e) {
             return AiEmpBotScreens::notice(self::errorText($e->codeName));
         }
-        // give_confirm (or unknown): typing is not expected, the buttons decide.
-        return AiEmpBotScreens::giveConfirm(
-            (int)($state['data']['eid'] ?? 0),
-            (string)($state['data']['title'] ?? ''),
-            (string)($state['data']['body'] ?? '')
-        );
+        // Stale give_* wizard state: abandon and treat as free text on a dedicated bot.
+        self::clearState($ctx);
+        return self::onFreeText($ctx, $uid, $text);
     }
 
     /** @return array{text:string,markup:array<string,mixed>} */
@@ -429,8 +380,9 @@ final class AiEmpBotPlugin
     }
 
     /**
-     * Free text outside any wizard on the dedicated bot: one candidate gets it straight away,
-     * several candidates → ask who (the text waits in the chat state).
+     * Free text outside any wizard on the dedicated bot.
+     * Exclusive (one chat target): always that employee — «Прими задачу …» / «Take task …» creates a
+     * task, everything else is chat_send. Several targets → ask who (text waits in chat_pick).
      *
      * @param array<string,mixed> $ctx
      * @return array{text:string,markup:array<string,mixed>}
@@ -443,13 +395,68 @@ final class AiEmpBotPlugin
         }
         if (count($targets) === 1) {
             try {
-                return self::chatSend($ctx, $uid, (int)$targets[0]['ID'], $text);
+                $eid = (int)$targets[0]['ID'];
+                $task = self::parseTaskCommand($text);
+                if ($task !== null) {
+                    return self::assignTask($ctx, $uid, $eid, $task['title'], $task['body']);
+                }
+                return self::chatSend($ctx, $uid, $eid, $text);
             } catch (AiEmpException $e) {
                 return AiEmpBotScreens::notice(self::errorText($e->codeName));
             }
         }
+        $task = self::parseTaskCommand($text);
+        if ($task !== null) {
+            // Multi-employee: stash as a pending assign (reuse chat_pick UI with a marker).
+            self::setState($ctx, 'chat_pick', [
+                'text' => AiEmpBotText::plain($text, AiEmpTasks::CHAT_TEXT_MAX),
+                'as_task' => 1,
+                'title' => $task['title'],
+                'body' => $task['body'],
+            ]);
+            return AiEmpBotScreens::chatPick($targets, $text);
+        }
         self::setState($ctx, 'chat_pick', ['text' => AiEmpBotText::plain($text, AiEmpTasks::CHAT_TEXT_MAX)]);
         return AiEmpBotScreens::chatPick($targets, $text);
+    }
+
+    /**
+     * @return array{title:string,body:string}|null
+     */
+    private static function parseTaskCommand(string $text): ?array
+    {
+        if (preg_match('/^(?:прими\s+задачу|take\s+task)(?:\s*[:\-–—]?\s*|\s+)(.+)$/isu', trim($text), $m) !== 1) {
+            return null;
+        }
+        $rest = trim($m[1]);
+        if ($rest === '') {
+            return null;
+        }
+        $parts = preg_split('/\R/u', $rest, 2) ?: [$rest];
+        $title = AiEmpBotText::plain((string)$parts[0], 200);
+        $body = isset($parts[1]) ? AiEmpBotText::plain((string)$parts[1], 3500) : '';
+        if ($title === '') {
+            return null;
+        }
+        return ['title' => $title, 'body' => $body];
+    }
+
+    /** @return array{text:string,markup:array<string,mixed>} */
+    private static function assignTask(array $ctx, int $uid, int $eid, string $title, string $body): array
+    {
+        $emp = AiEmpEmployees::find($eid);
+        if ($emp === null) {
+            throw new AiEmpException('not_found', 404);
+        }
+        $res = AiEmpTasks::create($emp, [
+            'title' => $title,
+            'body_md' => $body,
+            'priority' => 50,
+            'source' => 'manager_bot',
+        ], $uid);
+        self::clearState($ctx);
+        self::audit($ctx, $uid, $eid, 'task assigned', $title, (int)$res['news_id']);
+        return AiEmpBotScreens::task((int)$res['task_id'], '✅ ' . AiEmpBotText::clean(t('ai_employees_bot.done.created')));
     }
 
     /** «Write» button on the card: the next messages go to this employee. @return array{text:string,markup:array<string,mixed>} */
@@ -471,13 +478,22 @@ final class AiEmpBotPlugin
         return AiEmpBotScreens::chatSent($eid, (int)($res['task_id'] ?? 0));
     }
 
-    /** Employee picked for the pending text. @return array{text:string,markup:array<string,mixed>} */
+    /** Employee picked for the pending text (or pending «Прими задачу»). @return array{text:string,markup:array<string,mixed>} */
     private static function chatSendPending(array $ctx, int $uid, int $eid): array
     {
         $st = self::state($ctx);
         $text = (string)($st['data']['text'] ?? '');
         if ($st === null || $st['mode'] !== 'chat_pick' || $text === '') {
             throw new AiEmpException('session_expired', 410);
+        }
+        if (!empty($st['data']['as_task'])) {
+            return self::assignTask(
+                $ctx,
+                $uid,
+                $eid,
+                (string)($st['data']['title'] ?? ''),
+                (string)($st['data']['body'] ?? '')
+            );
         }
         return self::chatSend($ctx, $uid, $eid, $text);
     }

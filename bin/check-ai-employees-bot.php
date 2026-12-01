@@ -42,7 +42,7 @@ foreach ($files as $f) {
     }
 }
 // Identifiers that look like keys but are cron / agent op ids, not translations.
-$notKeys = ['ai_employees_bot.digest', 'ai_employees_bot.status', 'ai_employees_bot.settings.save'];
+$notKeys = ['ai_employees_bot.digest', 'ai_employees_bot.debug_flush', 'ai_employees_bot.status', 'ai_employees_bot.settings.save'];
 $missing = [];
 foreach (array_keys($used) as $k) {
     if (in_array($k, $notKeys, true)) {

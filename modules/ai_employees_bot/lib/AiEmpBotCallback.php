@@ -33,6 +33,7 @@ final class AiEmpBotCallback
         'gc' => true,      // give task: create, x = n|u
         'c' => true,       // chat with an employee, n = employee id
         'cw' => true,      // chat: send the pending text to employee n (picked from the list)
+        'dlog' => false,   // debug chat log: n = 0 stop, 1 resume
         'x' => false,      // cancel input, back to cabinet
     ];
 

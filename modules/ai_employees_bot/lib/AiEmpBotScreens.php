@@ -12,10 +12,35 @@ final class AiEmpBotScreens
     /** @var array<int,string>|null */
     private static $names = null;
 
+    /**
+     * Append the staff «Menu» button (callback_data=cabinet) when it is not already present.
+     *
+     * @param list<list<array{text:string,callback_data:string}>> $rows
+     * @return list<list<array{text:string,callback_data:string}>>
+     */
+    public static function withMenu(array $rows): array
+    {
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            foreach ($row as $btn) {
+                if (is_array($btn) && (string)($btn['callback_data'] ?? '') === 'cabinet') {
+                    return $rows;
+                }
+            }
+        }
+        $rows[] = [[
+            'text' => t('bots.cabinet.refresh'),
+            'callback_data' => 'cabinet',
+        ]];
+        return $rows;
+    }
+
     /** @return array{text:string,markup:array<string,mixed>} */
     private static function screen(string $text, array $rows): array
     {
-        return ['text' => $text, 'markup' => AiEmpBotText::markup($rows)];
+        return ['text' => $text, 'markup' => AiEmpBotText::markup(self::withMenu($rows))];
     }
 
     private static function B(string $text, string $action, ?int $n = null, string $x = ''): array
@@ -94,8 +119,11 @@ final class AiEmpBotScreens
         return false;
     }
 
-    /** @return array{text:string,markup:array<string,mixed>} */
-    public static function home(string $safeNotice = ''): array
+    /**
+     * @param int $managerUserId when >0 and exclusive (one chat target), show the NL-task hint
+     * @return array{text:string,markup:array<string,mixed>}
+     */
+    public static function home(string $safeNotice = '', int $managerUserId = 0): array
     {
         $snap = AiEmpDigest::snapshot(time() - 86400);
         $t = $snap['totals'];
@@ -106,6 +134,7 @@ final class AiEmpBotScreens
             }
         }
         $inbox = $t['pending_approvals'] + $t['waiting'] + $t['uncertain'];
+        $exclusive = $managerUserId > 0 && count(self::chatTargets($managerUserId)) === 1;
         $lines = [];
         if ($safeNotice !== '') {
             $lines[] = $safeNotice;
@@ -123,14 +152,21 @@ final class AiEmpBotScreens
                     'approvals' => (string)$t['pending_approvals'], 'questions' => (string)$t['waiting'], 'uncertain' => (string)$t['uncertain'],
                 ]))
                 : '📥 ' . AiEmpBotText::clean(t('ai_employees_bot.home.inbox_empty'));
+            if ($exclusive) {
+                $lines[] = '';
+                $lines[] = AiEmpBotText::clean(t('ai_employees_bot.home.exclusive_hint'));
+            }
         }
-        return self::screen(AiEmpBotText::join($lines), [
+        $kb = [
             [self::B('👥 ' . t('ai_employees_bot.btn.employees'), 'l', 0),
              self::B('📥 ' . t('ai_employees_bot.btn.inbox') . ($inbox > 0 ? ' (' . $inbox . ')' : ''), 'in', 0)],
             [self::B('📋 ' . t('ai_employees_bot.btn.tasks'), 't', 0, '0'),
-             self::B('➕ ' . t('ai_employees_bot.btn.give'), 'g', 0)],
-            [self::B('🔄 ' . t('ai_employees_bot.btn.refresh'), 'home')],
-        ]);
+             self::B('🔄 ' . t('ai_employees_bot.btn.refresh'), 'home')],
+        ];
+        if ($managerUserId > 0 && class_exists('AiEmpBotDebugLog', false) && AiEmpBotDebugLog::isPaused($managerUserId)) {
+            $kb[] = [self::B('▶️ ' . t('ai_employees_bot.btn.debug_resume'), 'dlog', 1)];
+        }
+        return self::screen(AiEmpBotText::join($lines), $kb);
     }
 
     /** @return array{text:string,markup:array<string,mixed>} */
@@ -235,7 +271,7 @@ final class AiEmpBotScreens
         $blocked = in_array($status, AiEmpSupport::BLOCKED_STATUSES, true);
         $kb = [
             [self::B('📋 ' . t('ai_employees_bot.btn.tasks'), 't', $id, '0'), self::B('📜 ' . t('ai_employees_bot.btn.journal'), 'j', $id, '0')],
-            [self::B('📥 ' . t('ai_employees_bot.btn.inbox'), 'in', $id), self::B('➕ ' . t('ai_employees_bot.btn.give'), 'g', $id)],
+            [self::B('📥 ' . t('ai_employees_bot.btn.inbox'), 'in', $id)],
         ];
         if (!$blocked) {
             $kb[] = [self::B('💬 ' . t('ai_employees_bot.btn.chat'), 'c', $id)];
@@ -281,7 +317,7 @@ final class AiEmpBotScreens
         if ($nav !== []) {
             $kb[] = $nav;
         }
-        $kb[] = [self::B('➕ ' . t('ai_employees_bot.btn.give'), 'g', $employeeId), self::B('‹ ' . t('ai_employees_bot.btn.back'), $back[0], $back[1])];
+        $kb[] = [self::B('‹ ' . t('ai_employees_bot.btn.back'), $back[0], $back[1])];
         return self::screen(AiEmpBotText::join($lines), $kb);
     }
 

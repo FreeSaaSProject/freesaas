@@ -12,7 +12,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $in = $_POST;
         if (!$wantsJson) {
             // HTML form: an unchecked checkbox is simply absent, so every flag is written explicitly.
-            foreach (['push_approval', 'push_help', 'push_report', 'push_status', 'digest_enabled'] as $k) {
+            foreach (['push_approval', 'push_help', 'push_report', 'push_status', 'digest_enabled', 'debug_chat'] as $k) {
                 $in[$k] = isset($_POST[$k]) && (string)$_POST[$k] !== '0' ? '1' : '0';
             }
         }

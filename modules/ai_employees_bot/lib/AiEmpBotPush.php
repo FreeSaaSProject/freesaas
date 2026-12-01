@@ -277,10 +277,13 @@ final class AiEmpBotPush
                 'bot' => $bot['code'],
                 'name' => 'ai_employees_bot',
                 'text' => AiEmpBotText::forPlatform($text, $platform),
-                'buttons' => AiEmpBotText::markup($rows),
+                'buttons' => AiEmpBotText::markup(AiEmpBotScreens::withMenu($rows)),
                 'dedupe_key' => substr($dedupeKey, 0, 120),
                 'id_operator' => 0,
             ]);
+            if ($id > 0 && class_exists('BotDrain', false)) {
+                BotDrain::run(5);
+            }
             return $id > 0;
         }
         return false;

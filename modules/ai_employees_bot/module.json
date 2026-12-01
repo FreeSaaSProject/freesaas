@@ -2,11 +2,11 @@
     "id": "ai_employees_bot",
     "name": "ai_employees_bot.module.name",
     "description": "ai_employees_bot.module.description",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
-        "ai_employees": ">=0.3.0",
+        "ai_employees": ">=0.4.0",
         "bots": ">=1.0.16"
     },
     "optionalRequires": [],
@@ -61,6 +61,10 @@
                         "digest_at": {
                             "type": "string",
                             "description": "HH:MM digest time (site timezone); applies after the next request"
+                        },
+                        "debug_chat": {
+                            "type": "string",
+                            "description": "1|0 debounced debug trail into the manager messenger chat"
                         }
                     }
                 }
@@ -90,7 +94,11 @@
             "ai_employees.help_requested",
             "ai_employees.report.added",
             "ai_employees.chat.reply",
-            "ai_employees.status.changed"
+            "ai_employees.status.changed",
+            "ai_employees.task.pushed",
+            "ai_employees.approval.decided",
+            "ai_employees.task.answered",
+            "ai_employees.wake"
         ],
         "publish": []
     },

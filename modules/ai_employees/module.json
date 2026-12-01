@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -1229,7 +1229,8 @@
             "ai_employees.help_requested",
             "ai_employees.report.added",
             "ai_employees.status.changed",
-            "ai_employees.task.answered"
+            "ai_employees.task.answered",
+            "ai_employees.task.pushed"
         ]
     },
     "catalog": {

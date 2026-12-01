@@ -54,8 +54,11 @@ What wakes an employee (a task with `SOURCE`):
 | Source | Trigger |
 |--------|---------|
 | `manager_chat` | the manager writes in the Max bot / UI chat |
-| `event` | `EventBus::emit('ai_employees.wake', ['employee_id'\|'employee_uid'\|'user_id' => …, 'title' => …, 'body_md' => …, 'priority' => 1..100])` (reply gets `task_id` or `error`), or `AiEmpWake::event(...)`; mail replies, a failing lead and similar modules use this. The body is wrapped as untrusted data in the prompt |
+| `manager_bot` | the manager assigns with `Прими задачу …` / `Take task …` in the dedicated bot |
+| `event` | `EventBus::emit('ai_employees.wake', …)` or `AiEmpWake::event(...)`; mail replies, a failing lead and similar. The body is wrapped as untrusted data in the prompt |
 | decision | a decided approval (`ai_employees.approval.decided`) and a manager answer to `tasks.ask` re-queue / wake the task |
+
+A successful push to the edge host emits `ai_employees.task.pushed` (employee_id, task_id, host) for debug trails and monitors.
 
 Delivery rules (`AiEmpWake`): per-employee lock, concurrency = the host's `max_inflight` for the service,
 highest priority first. A failed push returns the task to the queue **without counting an attempt** and puts the
