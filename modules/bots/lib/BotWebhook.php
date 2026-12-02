@@ -211,7 +211,9 @@ final class BotWebhook
                         'telegram',
                         $cfg['token'],
                         $chatId,
-                        t('bots.auth.phone_text_disabled'),
+                        t(($cfg['audience'] ?? '') === 'client'
+                            ? 'bots.auth.phone_text_disabled_client'
+                            : 'bots.auth.phone_text_disabled'),
                         null,
                         '',
                         null,
@@ -333,13 +335,17 @@ final class BotWebhook
         }
         if ($contact['present'] || $contactPhone !== '') {
             // Unsigned contact cards (forwarded / picked from the address book) are not proven to belong
-            // to the sender — require a link code.
+            // to the sender. Staff may use a link code; clients must use the verified share-phone button.
             self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId): void {
+                $isClient = ($cfg['audience'] ?? '') === 'client';
+                $key = $isClient
+                    ? (BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned_client' : 'bots.auth.prompt_client')
+                    : (BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned' : 'bots.auth.use_link_code');
                 BotClient::sendUiMessage(
                     'max',
                     $cfg['token'],
                     $chatId,
-                    t(BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned' : 'bots.auth.use_link_code'),
+                    t($key),
                     null,
                     '',
                     null,
@@ -363,11 +369,15 @@ final class BotWebhook
                     return;
                 }
                 if (BotIdentity::normalizePhone($text) !== null) {
+                    $isClient = ($cfg['audience'] ?? '') === 'client';
+                    $key = $isClient
+                        ? 'bots.auth.phone_text_disabled_client'
+                        : (BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned' : 'bots.auth.use_link_code');
                     BotClient::sendUiMessage(
                         'max',
                         $cfg['token'],
                         $chatId,
-                        t(BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned' : 'bots.auth.use_link_code'),
+                        t($key),
                         null,
                         '',
                         null,
@@ -707,6 +717,41 @@ final class BotWebhook
         string $chatId,
         ?string $messageId = null
     ): void {
+        $isClient = ($cfg['audience'] ?? '') === 'client';
+        // Link codes are a staff break-glass path — never advertise them to clients.
+        if ($isClient) {
+            $text = $platform === 'max' && BotsConfig::maxContactLink()
+                ? t('bots.auth.prompt_max_client')
+                : t('bots.auth.prompt_client');
+            $markup = null;
+            if ($platform === 'max' && BotsConfig::maxContactLink()) {
+                $markup = [
+                    'inline_keyboard' => [[
+                        ['text' => t('bots.auth.share_contact'), 'request_contact' => true],
+                    ]],
+                ];
+            } elseif ($platform === 'telegram') {
+                $markup = [
+                    'keyboard' => [[
+                        ['text' => t('bots.auth.share_contact'), 'request_contact' => true],
+                    ]],
+                    'resize_keyboard' => true,
+                    'one_time_keyboard' => true,
+                ];
+            }
+            BotClient::sendUiMessage(
+                $platform,
+                $cfg['token'],
+                $chatId,
+                $text,
+                $markup,
+                '',
+                $messageId,
+                $cfg['audience']
+            );
+            return;
+        }
+
         $text = t('bots.auth.prompt');
         $markup = [
             'inline_keyboard' => [[
@@ -745,6 +790,10 @@ final class BotWebhook
      */
     private static function tryLinkCode(array $cfg, string $platform, string $chatId, string $text): bool
     {
+        // One-time codes are for staff bots only (clients link by verified phone contact).
+        if (($cfg['audience'] ?? '') === 'client') {
+            return false;
+        }
         if (!class_exists('BotLinkCodesRepository', false) || !BotLinkCodesRepository::tableReady()) {
             return false;
         }

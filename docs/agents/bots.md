@@ -57,11 +57,13 @@ Also: `POST /agent/bots/link-code`, `POST /agent/bots/unlink` (HTTP twins of CLI
 
 ### Linking a chat (anti account-takeover)
 
-Phone text alone is **not** accepted. Telegram: share **your own** contact (`contact.user_id` must equal `from.id`). Max (bots ≥ 1.1.0): the auth prompt carries a **«Share my phone number»** button (`request_contact`); Max signs that card with `hash = HMAC-SHA256(bot token, vcf_info)`, and the chat is linked only when the hash verifies **and** `max_info.user_id` is the sender (unsigned cards — forwarded / picked from the address book — are refused with a hint to use the button or a code). Switch: `/bots/settings` → «Links & options» → `max_contact_link` (default on; off = codes only). Alternative for both platforms: one-time code:
+Phone text alone is **not** accepted. Telegram: share **your own** contact (`contact.user_id` must equal `from.id`). Max (bots ≥ 1.1.0): the auth prompt carries a **«Share my phone number»** button (`request_contact`); Max signs that card with `hash = HMAC-SHA256(bot token, vcf_info)`, and the chat is linked only when the hash verifies **and** `max_info.user_id` is the sender (unsigned cards — forwarded / picked from the address book — are refused). Switch: `/bots/settings` → «Links & options» → `max_contact_link` (default on).
+
+**Clients** link only by verified phone contact — the client bot never offers an admin link code. **Staff** bots may still use a one-time code:
 
 ```bash
-php bin/freesaas.php bot link-code admin --format=json          # staff login
-php bin/freesaas.php bot link-code client:42 --format=json     # client id
+php bin/freesaas.php bot link-code admin --format=json          # staff login (staff bots only)
+# Clients link by verified phone contact in the client bot — no link-code UX.
 php bin/freesaas.php bot unlink admin --platform=telegram --format=json
 ```
 
@@ -108,7 +110,7 @@ Tokens are always masked in JSON.
 
 Permission **`bots.message`** (not SUPERADMIN). Data already in FreeSaaS:
 
-- Staff / clients → `base_bot_links` (`BOT_SOURCE` 2 / 1); client must have started the **client** bot and linked (phone contact or link-code)
+- Staff / clients → `base_bot_links` (`BOT_SOURCE` 2 / 1); client must have started the **client** bot and linked by verified phone contact (link codes are staff-only)
 - Client bot token → `cfg/modules/bots.ini` `client_max_token` / `client_telegram_token` (+ webhook subscribed)
 - Known groups → `assistant_groups` allowlist/discovered + orders `max_notify_chat_id`
 
@@ -194,7 +196,7 @@ Dedicated Max/Telegram **client** bot with purpose `client_messenger` (plugin in
 
 1. Linked client DM → human TYPE=2 ticket (`SHORT=[messenger:{clientId}]`) + comment; inbound stored in `base_bot_inbound` and shown on the client card via `clients.context.collect`.
 2. Staff reply in ticket comments → outbound via the same purpose/bot to the client chat.
-3. Unlinked chat → auth prompt (share phone / link-code); inbound still journaled with `CLIENT_ID=0`.
+3. Unlinked chat → auth prompt (share phone only; no admin link-code for clients); inbound still journaled with `CLIENT_ID=0`.
 4. `ClientIdentity` resolves `max`/`telegram` (bot_links + channels) and syncs CRM channels on successful bind.
 
 Webhook for a dedicated client bot: `POST /bots/webhook/<platform>/<code>`. Replace the token in `/bots/settings`, then subscribe.
