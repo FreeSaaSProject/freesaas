@@ -18,9 +18,19 @@
         <div class="ai-emp-qa-msg role-<?= e((string)$m['ROLE']) ?>">
           <strong><?= e((string)$m['ROLE']) ?></strong>
           <?php if ((int)$m['LATENCY_MS'] > 0): ?>
-            <span class="muted"><?= te('ai_employees.qa.latency') ?>: <?= (int)$m['LATENCY_MS'] ?></span>
+            <span class="muted"><?= te('ai_employees.qa.latency') ?>: <?= (int)$m['LATENCY_MS'] ?> ms</span>
           <?php endif; ?>
           <div><?= e_nl((string)$m['BODY_MD']) ?></div>
+          <?php
+            $toolLogRaw = trim((string)($m['TOOL_LOG_JSON'] ?? ''));
+            $toolLog = $toolLogRaw !== '' ? json_decode($toolLogRaw, true) : null;
+          ?>
+          <?php if (is_array($toolLog)): ?>
+            <details class="muted">
+              <summary><?= te('ai_employees.qa.tool_log') ?></summary>
+              <pre class="ai-emp-qa-tool-log"><?= e(json_encode($toolLog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: $toolLogRaw) ?></pre>
+            </details>
+          <?php endif; ?>
         </div>
       <?php endforeach; ?>
       <?php if ($messages === []): ?><p class="muted"><?= te('ai_employees.qa.empty') ?></p><?php endif; ?>

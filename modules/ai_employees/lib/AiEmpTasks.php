@@ -405,8 +405,9 @@ final class AiEmpTasks
     public static function checkpoint(array $emp, int $taskId, string $leaseId, string $progressMd, string $externalOp = ''): void
     {
         $employeeId = (int)$emp['ID'];
-        self::assertLease($employeeId, $taskId, $leaseId);
+        $row = self::assertLease($employeeId, $taskId, $leaseId);
         AiEmpSecretGuard::assertClean([$progressMd]);
+        $progressMd = self::mergeQaProgressHeader((string)($row['PROGRESS_MD'] ?? ''), $progressMd);
         $sets = ['PROGRESS_MD = ?', 'UPDATED_AT = ?'];
         $params = [AiEmpSupport::str($progressMd, 0), AiEmpSupport::now()];
         if ($externalOp === 'start') {
@@ -419,7 +420,26 @@ final class AiEmpTasks
         Database::pdo()->prepare('UPDATE base_ai_emp_task_leases SET ' . implode(', ', $sets) . ' WHERE ID = ?')->execute($params);
     }
 
-    public static function complete(array $emp, int $taskId, string $leaseId, string $resultMd): void
+    /** Keep qa_session_id / sent_at lines when the runtime overwrites progress. */
+    private static function mergeQaProgressHeader(string $previous, string $next): string
+    {
+        $keep = [];
+        foreach (['qa_session_id', 'sent_at'] as $key) {
+            if (preg_match('/^' . preg_quote($key, '/') . '=.*$/m', $previous, $m)
+                && !preg_match('/^' . preg_quote($key, '/') . '=/m', $next)) {
+                $keep[] = $m[0];
+            }
+        }
+        if ($keep === []) {
+            return $next;
+        }
+        return implode("\n", $keep) . ($next !== '' ? "\n" . $next : '');
+    }
+
+    /**
+     * @param array<string,mixed>|string|null $toolLog optional runtime tool usage (QA sandbox → TOOL_LOG_JSON)
+     */
+    public static function complete(array $emp, int $taskId, string $leaseId, string $resultMd, $toolLog = null): void
     {
         $employeeId = (int)$emp['ID'];
         self::assertLease($employeeId, $taskId, $leaseId);
@@ -447,7 +467,8 @@ final class AiEmpTasks
                 $employeeId,
                 $taskId,
                 AiEmpSupport::str($resultMd, 0),
-                (string)($row['PROGRESS_MD'] ?? '')
+                (string)($row['PROGRESS_MD'] ?? ''),
+                $toolLog
             );
             AiEmpJournal::add($employeeId, 'state_note', 'QA reply', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
             AiEmpWake::kick($employeeId);

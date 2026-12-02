@@ -86,7 +86,7 @@ solely when undelivered tasks exist and a host is not backing off — an idle sy
 | Memory | `memory.search`, `memory.top`, `memory.changes`, `memory.by_entity`, `memory.get`, `memory.create`, `memory.update`, `memory.archive`, `memory.merge` |
 | Skills | `skills.search`, `skills.get`, `skills.export`, `skills.create`, `skills.update`, `skills.import` |
 | Knowledge | Managed **Knowledge Pack** (`context.get` → `versions.knowledge_pack` + download `knowledge.pack` zip: `SKILL.md` + `references/`; adapter sync into runtime skills). Fallback MCP `knowledge.search` (sites/catalog/KB; scored snippets). Manager probe `knowledge.search_as`. `kb.search` / `kb.get` / `kb.save` (personal only) |
-| QA sandbox | Manager `qa.create` / `qa.send` / `qa.get` / `qa.list` / `qa.finish` — synthetic client dialog; server blocks bot send, long-term memory, real booking |
+| QA sandbox | Manager `qa.create` / `qa.send` / `qa.get` / `qa.list` / `qa.finish` — synthetic client dialog; server blocks bot send, long-term memory, real booking. Employee replies store `LATENCY_MS` + `TOOL_LOG_JSON` (runtime `tool_log` on `tasks.complete` + server isolation counters) |
 | Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
 | Tasks (runtime / self) | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
 | Tasks (manager) | `ai_employees.tasks.list_manager` (`GET /ai-employees/tasks?employee_id=&status=done\|open\|…`), `ai_employees.tasks.get` (`GET /ai-employees/tasks/{id}`) — assignment `body_md`, full `result_md`, lease fields, status including finished |

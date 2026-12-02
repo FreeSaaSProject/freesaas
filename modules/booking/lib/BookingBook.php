@@ -26,6 +26,7 @@ final class BookingBook
     {
         if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
             // Isolated contour: validate shape but do not occupy a real slot.
+            AiEmpQaContext::noteBlocked('booking');
             $phone = preg_replace('/\D+/', '', (string)($input['phone'] ?? '')) ?? '';
             $operatorId = (int)($input['operator_id'] ?? 0);
             $dtStart = (int)($input['dt_start'] ?? 0);

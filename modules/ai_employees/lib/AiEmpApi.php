@@ -86,7 +86,7 @@ final class AiEmpApi
             ['op' => 'tasks.checkpoint', 'method' => 'POST', 'path' => "$p/tasks/{id}/checkpoint", 'side' => 'write',
                 'description' => 'Save task progress; param lease_id, progress_md, external_op start|end'],
             ['op' => 'tasks.complete', 'method' => 'POST', 'path' => "$p/tasks/{id}/complete", 'side' => 'write',
-                'description' => 'Complete a task you hold; params lease_id, result_md'],
+                'description' => 'Complete a task you hold; params lease_id, result_md; for QA also tool_log (calls / used_local_skill)'],
             ['op' => 'tasks.release', 'method' => 'POST', 'path' => "$p/tasks/{id}/release", 'side' => 'write',
                 'description' => 'Give a task back to the queue; params lease_id, reason, defer_until'],
             ['op' => 'tasks.ask', 'method' => 'POST', 'path' => "$p/tasks/{id}/ask", 'side' => 'write',
@@ -321,7 +321,13 @@ final class AiEmpApi
                 return;
 
             case 'tasks.complete':
-                AiEmpTasks::complete($emp, $id, (string)($in['lease_id'] ?? ''), (string)($in['result_md'] ?? ''));
+                AiEmpTasks::complete(
+                    $emp,
+                    $id,
+                    (string)($in['lease_id'] ?? ''),
+                    (string)($in['result_md'] ?? ''),
+                    $in['tool_log'] ?? $in['tool_log_json'] ?? null
+                );
                 self::emit(['ok' => true, 'id' => $id, 'status' => 'done']);
                 return;
 

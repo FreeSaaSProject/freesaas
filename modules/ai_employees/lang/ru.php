@@ -46,7 +46,8 @@ return [
     'ai_employees.qa.notes' => 'Замечания',
     'ai_employees.qa.message' => 'Сообщение клиента',
     'ai_employees.qa.status' => 'Статус',
-    'ai_employees.qa.latency' => 'Задержка, мс',
+    'ai_employees.qa.latency' => 'Задержка',
+    'ai_employees.qa.tool_log' => 'Журнал инструментов (локальный skill / MCP / изоляция)',
 
     'ai_employees.err.generic' => 'Ошибка: {code}',
     'ai_employees.flash.decided' => 'Решение сохранено.',

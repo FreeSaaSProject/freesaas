@@ -59,6 +59,7 @@ final class BotSend
     {
         if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
             // QA sandbox: never enqueue real messenger/email delivery.
+            AiEmpQaContext::noteBlocked('bot_send');
             return 0;
         }
         $res = EventBus::emit('bots.send', $opts);

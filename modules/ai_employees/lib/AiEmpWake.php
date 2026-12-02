@@ -277,6 +277,10 @@ final class AiEmpWake
             '7. Finish with ai_employees__tasks__complete(task_id, lease_id, result_md). Nothing is delivered until you call it.',
             '8. In result_md, link FreeSaaS screens only via absolute open_url / public source_url values (markdown [label](url)).',
         ];
+        if ($source === AiEmpQa::SOURCE) {
+            $lines[] = '9. QA sandbox: this is a synthetic client. Do not treat it as a real messenger. Prefer local skill freesaas-knowledge; avoid real side effects.';
+            $lines[] = '10. On complete pass tool_log (object) with: used_local_skill (bool), used_knowledge_search (bool), calls (list of {name, args_summary?}). Managers audit TOOL_LOG_JSON from this.';
+        }
         if ($source === AiEmpTasks::SOURCE_MANAGER_CHAT) {
             $lines[] = '   result_md goes to your manager\'s messenger chat verbatim: answer him directly and briefly.';
         }

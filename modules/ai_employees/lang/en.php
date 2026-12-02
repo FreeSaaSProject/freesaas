@@ -46,7 +46,8 @@ return [
     'ai_employees.qa.notes' => 'Notes',
     'ai_employees.qa.message' => 'Client message',
     'ai_employees.qa.status' => 'Status',
-    'ai_employees.qa.latency' => 'Latency ms',
+    'ai_employees.qa.latency' => 'Latency',
+    'ai_employees.qa.tool_log' => 'Tool log (local skill / MCP / isolation)',
 
     'ai_employees.err.generic' => 'Error: {code}',
     'ai_employees.flash.decided' => 'Decision saved.',

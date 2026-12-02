@@ -73,7 +73,11 @@ final class AiEmpQa
             $task = AiEmpTasks::create($emp, [
                 'title' => 'QA client: ' . mb_substr($text, 0, 80, 'UTF-8'),
                 'body_md' => "QA sandbox session #" . (int)$session['ID'] . " (synthetic client).\n"
-                    . "Do not treat this as a real messenger. Answer the client briefly.\n\n"
+                    . "Do not treat this as a real messenger. Answer the client briefly.\n"
+                    . "Prefer local skill freesaas-knowledge; knowledge.search only as fallback.\n"
+                    . "When calling tasks.complete, include tool_log: "
+                    . "{\"used_local_skill\":true|false,\"used_knowledge_search\":true|false,"
+                    . "\"calls\":[{\"name\":\"tool_or_skill\"},...]}.\n\n"
                     . "<<<CLIENT\n" . $text . "\nCLIENT>>>",
                 'priority' => 85,
                 'source' => self::SOURCE,
@@ -95,32 +99,140 @@ final class AiEmpQa
         }
     }
 
-    /** Called from tasks.complete when SOURCE=qa_sandbox. */
-    public static function onTaskComplete(int $employeeId, int $taskId, string $resultMd, string $progressMd): void
-    {
+    /**
+     * Called from tasks.complete when SOURCE=qa_sandbox.
+     *
+     * @param array<string,mixed>|string|null $toolLog runtime-reported tool usage (optional)
+     */
+    public static function onTaskComplete(
+        int $employeeId,
+        int $taskId,
+        string $resultMd,
+        string $progressMd,
+        $toolLog = null
+    ): void {
         $sessionId = 0;
         if (preg_match('/qa_session_id=(\d+)/', $progressMd, $m)) {
             $sessionId = (int)$m[1];
         }
-        if ($sessionId < 1) {
-            $st = Database::pdo()->prepare(
-                'SELECT SESSION_ID FROM base_ai_emp_qa_messages WHERE TASK_ID = ? ORDER BY ID DESC LIMIT 1'
-            );
-            $st->execute([$taskId]);
-            $sessionId = (int)$st->fetchColumn();
+        $clientCreatedAt = 0;
+        $st = Database::pdo()->prepare(
+            "SELECT SESSION_ID, CREATED_AT FROM base_ai_emp_qa_messages
+             WHERE TASK_ID = ? AND ROLE = 'client' ORDER BY ID DESC LIMIT 1"
+        );
+        $st->execute([$taskId]);
+        $clientRow = $st->fetch(PDO::FETCH_ASSOC);
+        if (is_array($clientRow)) {
+            if ($sessionId < 1) {
+                $sessionId = (int)($clientRow['SESSION_ID'] ?? 0);
+            }
+            $clientCreatedAt = (int)($clientRow['CREATED_AT'] ?? 0);
         }
         if ($sessionId < 1) {
             return;
         }
-        $sentAt = 0;
-        if (preg_match('/sent_at=(\d+)/', $progressMd, $m)) {
+
+        // Prefer client message timestamp: checkpoints often overwrite PROGRESS_MD and drop sent_at.
+        $sentAt = $clientCreatedAt;
+        if ($sentAt < 1 && preg_match('/sent_at=(\d+)/', $progressMd, $m)) {
             $sentAt = (int)$m[1];
         }
-        $latency = $sentAt > 0 ? max(0, AiEmpSupport::now() - $sentAt) * 1000 : 0;
+        $now = AiEmpSupport::now();
+        $latency = $sentAt > 0 ? max(0, $now - $sentAt) * 1000 : 0;
+
+        $log = self::buildToolLog($sessionId, $progressMd, $toolLog, $latency);
         Database::pdo()->prepare(
-            'INSERT INTO base_ai_emp_qa_messages (SESSION_ID, ROLE, BODY_MD, TASK_ID, LATENCY_MS, CREATED_AT)
-             VALUES (?,?,?,?,?,?)'
-        )->execute([$sessionId, 'employee', AiEmpSupport::str($resultMd, 0), $taskId, $latency, AiEmpSupport::now()]);
+            'INSERT INTO base_ai_emp_qa_messages
+             (SESSION_ID, ROLE, BODY_MD, TASK_ID, LATENCY_MS, TOOL_LOG_JSON, CREATED_AT)
+             VALUES (?,?,?,?,?,?,?)'
+        )->execute([
+            $sessionId,
+            'employee',
+            AiEmpSupport::str($resultMd, 0),
+            $taskId,
+            $latency,
+            $log !== [] ? AiEmpSupport::json($log) : null,
+            $now,
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed>|string|null $toolLog
+     * @return array<string,mixed>
+     */
+    private static function buildToolLog(int $sessionId, string $progressMd, $toolLog, int $latencyMs): array
+    {
+        $runtime = self::normalizeToolLog($toolLog);
+        if ($runtime === [] && preg_match('/<<<TOOL_LOG\s*(.*?)\s*TOOL_LOG>>>/s', $progressMd, $m)) {
+            $decoded = json_decode(trim($m[1]), true);
+            if (is_array($decoded)) {
+                $runtime = self::normalizeToolLog($decoded);
+            }
+        }
+        $isolation = class_exists(AiEmpQaContext::class, false)
+            ? AiEmpQaContext::isolationMeta($sessionId)
+            : [];
+        $out = [
+            'schema' => 1,
+            'latency_ms' => $latencyMs,
+            'runtime' => $runtime,
+            'isolation' => $isolation,
+        ];
+        // Convenience flags for managers / acceptance.
+        $calls = is_array($runtime['calls'] ?? null) ? $runtime['calls'] : [];
+        $names = [];
+        foreach ($calls as $c) {
+            if (is_array($c) && isset($c['name'])) {
+                $names[] = (string)$c['name'];
+            } elseif (is_string($c)) {
+                $names[] = $c;
+            }
+        }
+        $joined = implode(' ', $names);
+        $out['summary'] = [
+            'mcp_calls' => count($names),
+            'used_local_skill' => (bool)($runtime['used_local_skill'] ?? false)
+                || str_contains(strtolower($joined), 'freesaas-knowledge')
+                || !empty($runtime['local_skill']),
+            'used_knowledge_search' => (bool)preg_match('/knowledge[._-]?search/i', $joined)
+                || !empty($runtime['used_knowledge_search']),
+            'side_effects_blocked' => is_array($isolation['blocked'] ?? null) ? $isolation['blocked'] : [],
+        ];
+        return $out;
+    }
+
+    /**
+     * @param mixed $toolLog
+     * @return array<string,mixed>
+     */
+    private static function normalizeToolLog($toolLog): array
+    {
+        if (is_string($toolLog) && trim($toolLog) !== '') {
+            $decoded = json_decode($toolLog, true);
+            if (is_array($decoded)) {
+                $toolLog = $decoded;
+            } else {
+                return ['raw' => AiEmpSupport::str($toolLog, 8000)];
+            }
+        }
+        if (!is_array($toolLog)) {
+            return [];
+        }
+        // Keep a bounded payload.
+        $out = [];
+        foreach (['calls', 'local_skill', 'used_local_skill', 'used_knowledge_search', 'notes', 'mcp_calls'] as $k) {
+            if (array_key_exists($k, $toolLog)) {
+                $out[$k] = $toolLog[$k];
+            }
+        }
+        if ($out === [] && $toolLog !== []) {
+            $out = $toolLog;
+        }
+        $json = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (is_string($json) && strlen($json) > 60000) {
+            return ['truncated' => true, 'preview' => substr($json, 0, 2000)];
+        }
+        return $out;
     }
 
     /**
