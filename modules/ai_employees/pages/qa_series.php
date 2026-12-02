@@ -15,7 +15,7 @@ if ($emp === null) {
 AiEmpOps::requireManage();
 $actor = AiEmpOps::actorUserId();
 $wantsJson = AgentHttp::wantsJson();
-$in = AiEmpSupport::requestParams();
+$in = AiEmpSupport::input();
 
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

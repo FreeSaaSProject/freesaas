@@ -13,7 +13,7 @@ if ($emp === null) {
 }
 AiEmpOps::requireManage();
 $actor = AiEmpOps::actorUserId();
-$in = AiEmpSupport::requestParams();
+$in = AiEmpSupport::input();
 $path = (string)($_SERVER['REQUEST_URI'] ?? '');
 $isCatalog = str_contains($path, '/models/catalog');
 

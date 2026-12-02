@@ -13,7 +13,7 @@ AiEmpOps::requireManage();
 $actor = AiEmpOps::actorUserId();
 
 $wantsJson = AgentHttp::wantsJson();
-$in = AiEmpSupport::requestParams();
+$in = AiEmpSupport::input();
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string)($in['action'] ?? $_POST['action'] ?? '');
