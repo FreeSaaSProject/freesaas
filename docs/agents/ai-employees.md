@@ -17,11 +17,20 @@ The module adds one lease sweep cron job (`ai_employees.sweep`, every 5 minutes)
 
 1. The employee needs a **staff user account**. Superadmin roles are refused (`superadmin_role_forbidden`).
 2. `/ai-employees/new`: choose the user, persona, instructions, the disclosure switch.
-3. Grant the user the permission **`ai_employees.self`** (plus the business permissions the job needs, for example `crm.view`, `clients.view`). Do not give `SUPERADMIN_ACCESS`.
+3. Grant the user the permission **`ai_employees.self`** (plus the business permissions the job needs, for example `crm.view`, `clients.view`, and for mail `mail.view` + `mail.draft` + `mail.inbox` — never `mail.manage`). Do not give `SUPERADMIN_ACCESS`.
 4. On the card, `Access and runtimes` → issue a token. It is shown **once**.
 5. Optional: apply the starter preset `freesaas_sales_manager` (card, overview). It fills only **empty**
    sections (persona, instructions, goals by title, corporate KB by title with a binding to this employee,
    skills by slug). It does not grant permissions or flags; the role stays a manager decision.
+
+### Manager staff MCP (external agents helping you)
+
+A director OAuth session on `/llm/mcp` sees manager ops (`ai_employees.list` / `.create` / `.get` /
+`.card.action` / `.inbox.decide` / `.connection_pack`, plus `ai_employees_bot.status` /
+`.settings.save`). All of these are `assistant: true` — no silent opt-out. Use `card.action` with
+`action=token_issue|persona|instructions|status|approval_decide|chat_send|…` (enum in `module.json`).
+Grant tools: `core.users.update` with `permissions[mail.draft]=1` etc. Mail SMTP/IMAP setup: see
+[`mail.md`](mail.md) (`mail.settings.*`, `mail.accounts.*`, `mail.imap.poll`).
 
 ## Connection pack
 

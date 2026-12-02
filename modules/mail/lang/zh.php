@@ -175,4 +175,7 @@ return [
     'mail.settings.account.deleted' => '邮件账户已删除',
     'mail.settings.account.last_poll' => '上次轮询',
     'mail.settings.account.last_error' => '上次错误',
+    'mail.settings.imap_poll_ok' => 'IMAP 轮询完成：新增 {inserted}，错误 {errors}',
+    'mail.settings.imap_poll_fail' => 'IMAP 轮询失败',
+    'mail.settings.imap_poll_btn' => '立即轮询 IMAP',
 ];

@@ -175,4 +175,7 @@ return [
     'mail.settings.account.deleted' => 'Mail account deleted',
     'mail.settings.account.last_poll' => 'Last poll',
     'mail.settings.account.last_error' => 'Last error',
+    'mail.settings.imap_poll_ok' => 'IMAP poll finished: inserted {inserted}, errors {errors}',
+    'mail.settings.imap_poll_fail' => 'IMAP poll failed',
+    'mail.settings.imap_poll_btn' => 'Poll IMAP now',
 ];

@@ -90,6 +90,14 @@ $enc = (string)($values['smtp_encryption'] ?? 'tls');
   </div>
 </form>
 
+<form method="post" class="form-grid" style="margin-top:1rem">
+  <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+  <input type="hidden" name="action" value="imap_poll">
+  <div class="page-actions">
+    <button class="btn" type="submit"><?= te('mail.settings.imap_poll_btn') ?></button>
+  </div>
+</form>
+
 <section class="form-grid" style="margin-top:2rem">
   <fieldset>
     <legend><?= te('mail.settings.sec.accounts') ?></legend>

@@ -175,4 +175,7 @@ return [
     'mail.settings.account.deleted' => 'Почтовый ящик удалён',
     'mail.settings.account.last_poll' => 'Последний опрос',
     'mail.settings.account.last_error' => 'Последняя ошибка',
+    'mail.settings.imap_poll_ok' => 'Опрос IMAP завершён: новых {inserted}, ошибок {errors}',
+    'mail.settings.imap_poll_fail' => 'Опрос IMAP не удался',
+    'mail.settings.imap_poll_btn' => 'Опросить IMAP сейчас',
 ];

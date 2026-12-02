@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -54,7 +54,7 @@
                 "path": "/mail/settings",
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
-                "description": "SMTP settings from cfg/modules/mail.ini (password masked) + queue pending count. Token twin: GET /agent/mail/settings"
+                "description": "SMTP settings (password masked) + pending queue count + IMAP accounts[] (passwords masked). Use before/after mail.settings.save and mail.accounts.save. SUPERADMIN + mail.manage."
             },
             {
                 "id": "mail.settings.save",
@@ -63,8 +63,7 @@
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "assistant": false,
-                "description": "Save SMTP settings; body action=save + smtp_host, smtp_port, smtp_encryption (tls|ssl|none), smtp_user, smtp_pass, from_email, from_name, reply_to. A masked smtp_pass keeps the stored password. Token twin: POST /agent/mail/settings",
+                "description": "Save SMTP settings (cfg/modules/mail.ini). Body action=save + smtp_host, smtp_port, smtp_encryption (tls|ssl|none), smtp_user, smtp_pass, from_email, from_name, reply_to. Masked smtp_pass keeps the stored password. SUPERADMIN + mail.manage. Visible over staff MCP /assistant.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -113,8 +112,7 @@
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "assistant": false,
-                "description": "Send a test email synchronously (action=test); body: to, subject?, text?. Token twin: POST /agent/mail/test",
+                "description": "Send a test email synchronously (action=test); body: to, subject?, text?. SUPERADMIN + mail.manage. Use after mail.settings.save to verify SMTP.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -169,7 +167,8 @@
                 "method": "GET",
                 "path": "/agent/mail/settings",
                 "permission": "public",
-                "description": "Agent-token: SMTP settings (password masked)"
+                "description": "Agent-token: SMTP settings (password masked)",
+                "assistant": false
             },
             {
                 "id": "mail.token.settings.save",
@@ -194,7 +193,8 @@
                 "method": "GET",
                 "path": "/agent/mail/sends",
                 "permission": "public",
-                "description": "Agent-token: list outbound email queue"
+                "description": "Agent-token: list outbound email queue",
+                "assistant": false
             },
             {
                 "id": "mail.drafts.list",
@@ -452,8 +452,7 @@
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "assistant": false,
-                "description": "Create/update IMAP account. Body: action=account_save, account_id (0=new), name, employee_id, from_*, imap_*, enabled. Masked imap_pass keeps password.",
+                "description": "Create/update IMAP account for a digital employee (or shared employee_id=0). Body: action=account_save, account_id (0=new), name, employee_id, from_*, imap_*, enabled. Masked imap_pass keeps password. SUPERADMIN + mail.manage. Visible over staff MCP.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -517,8 +516,7 @@
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "assistant": false,
-                "description": "Delete IMAP account. Body: action=account_delete, account_id.",
+                "description": "Delete IMAP account. Body: action=account_delete, account_id. SUPERADMIN + mail.manage.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -535,6 +533,33 @@
                     "required": [
                         "action",
                         "account_id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.imap.poll",
+                "method": "POST",
+                "path": "/mail/settings",
+                "permission": "mail.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Force IMAP poll now (action=imap_poll). Returns accounts/fetched/inserted/errors. Use after saving an IMAP account to verify fetch.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "imap_poll"
+                            ]
+                        },
+                        "account_id": {
+                            "type": "integer",
+                            "description": "Optional: poll one account id; omit = all enabled"
+                        }
+                    },
+                    "required": [
+                        "action"
                     ]
                 }
             }

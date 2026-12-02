@@ -1271,6 +1271,7 @@
                 "mail.drafts.list",
                 "mail.drafts.submit",
                 "mail.drafts.update",
+                "mail.imap.poll",
                 "mail.inbox.get",
                 "mail.inbox.list",
                 "mail.inbox.mark_seen",

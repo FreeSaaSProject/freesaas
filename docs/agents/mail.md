@@ -62,15 +62,22 @@ $id = MailSend::enqueue([
 
 Drain: platform cron job `mail.sends_drain` (every 5 min via `/cron/tick`). Force: `POST /cron/tick?job=mail.sends_drain&force=1` with `agent_token`. Rows: `STATUS` 1 pending, 2 sent, 3 error, 100 skipped.
 
-## Session ops (staff, `agent.ops`)
+## Session ops (staff MCP / `agent.ops`)
 
-| Op | Route | Permission |
-|----|-------|------------|
-| `mail.settings.get` / `.save` / `mail.send.test` | `/mail/settings` | `mail.manage` + SUPERADMIN |
-| `mail.queue.list` | `GET /mail/sends` | `mail.view` |
-| `mail.drafts.list` / `.get` | `/mail/drafts`, `/mail/drafts/{id}` | `mail.draft` |
-| `mail.drafts.create` / `.update` / `.discard` / `.submit` | `POST /mail/api/drafts` (`action=…`) | `mail.draft` |
-| `mail.inbox.list` / `.get` / `.mark_seen` | `/mail/inbox`, `/mail/inbox/{id}` | `mail.inbox` |
+Staff MCP (`/llm/mcp`, OAuth) and the in-system assistant expose the same ops when `assistant` is not `false`. Director needs `mail.manage` + `SUPERADMIN_ACCESS` for settings; digital employees need `mail.draft` / `mail.inbox` (not `mail.manage`).
+
+| Op | Route | Permission | MCP |
+|----|-------|------------|-----|
+| `mail.settings.get` / `.save` / `mail.send.test` | `/mail/settings` | `mail.manage` + SUPERADMIN | yes (setup) |
+| `mail.accounts.save` / `.delete` | `POST /mail/settings` (`action=account_*`) | `mail.manage` + SUPERADMIN | yes (IMAP) |
+| `mail.imap.poll` | `POST /mail/settings` (`action=imap_poll`) | `mail.manage` + SUPERADMIN | yes (verify fetch) |
+| `mail.queue.list` | `GET /mail/sends` | `mail.view` | yes |
+| `mail.drafts.list` / `.get` | `/mail/drafts`, `/mail/drafts/{id}` | `mail.draft` | yes |
+| `mail.drafts.create` / `.update` / `.discard` / `.submit` | `POST /mail/api/drafts` (`action=…`) | `mail.draft` | yes |
+| `mail.inbox.list` / `.get` / `.mark_seen` | `/mail/inbox`, `/mail/inbox/{id}` | `mail.inbox` | yes |
+| `mail.token.*` | `/agent/mail/*` | agent_token | **no** (platform Surface A only) |
+
+Typical MCP setup for a director: `mail.settings.save` → `mail.send.test` → `mail.accounts.save` (bind `employee_id`) → `mail.imap.poll` → grant the employee `mail.view` + `mail.draft` + `mail.inbox` via `core.users.update` (never `mail.manage`).
 
 Read ops return absolute **`open_url`** (via `EntityLinks`) when the admin base URL is known. Add `?format=json` or `Accept: application/json`.
 

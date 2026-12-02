@@ -4,6 +4,7 @@ declare(strict_types=1);
 $message = '';
 $error = '';
 $testResult = null;
+$pollResult = null;
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 
 if ($isPost) {
@@ -42,6 +43,26 @@ if ($isPost) {
                 throw new InvalidArgumentException(t('mail.err.account_not_found'));
             }
             $message = t('mail.settings.account.deleted');
+        } elseif ($action === 'imap_poll') {
+            $aid = (int)($_POST['account_id'] ?? 0);
+            if ($aid > 0) {
+                $acc = MailAccountsRepository::find($aid);
+                if ($acc === null) {
+                    throw new InvalidArgumentException(t('mail.err.account_not_found'));
+                }
+                $pollResult = MailImapPoll::pollOne($acc);
+                $pollResult['accounts'] = 1;
+            } else {
+                $pollResult = MailImapPoll::run(20);
+            }
+            if (!empty($pollResult['ok'])) {
+                $message = t('mail.settings.imap_poll_ok', [
+                    'inserted' => (string)(int)($pollResult['inserted'] ?? 0),
+                    'errors' => (string)(int)($pollResult['errors'] ?? 0),
+                ]);
+            } else {
+                $error = t('mail.settings.imap_poll_fail') . ': ' . (string)($pollResult['error'] ?? $pollResult['message'] ?? '');
+            }
         } else {
             MailConfig::saveFromPost($_POST);
             $message = t('core.common.saved');
@@ -60,7 +81,10 @@ foreach (MailAccountsRepository::list() as $row) {
 
 if (AgentHttp::wantsJson()) {
     if ($isPost && $error !== '') {
-        AgentHttp::error($error, 400, $testResult !== null ? ['test' => $testResult] : []);
+        AgentHttp::error($error, 400, array_filter([
+            'test' => $testResult,
+            'poll' => $pollResult,
+        ], static fn($v) => $v !== null));
     }
     AgentHttp::emit([
         'ok' => true,
@@ -69,6 +93,7 @@ if (AgentHttp::wantsJson()) {
         'pending' => $pending,
         'accounts' => $accounts,
         'test' => $testResult,
+        'poll' => $pollResult,
     ]);
 }
 
