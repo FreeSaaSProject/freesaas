@@ -74,11 +74,13 @@ foreach ($pages as $path => $def) {
     $route = [
         'module' => 'mail',
         'methods' => $def['methods'],
-        'permission' => $def['permission'],
         'handler' => static function () use ($file): void {
             require base_path('modules/mail/pages/' . $file);
         },
     ];
+    if (isset($def['permission']) && $def['permission'] !== '') {
+        $route['permission'] = $def['permission'];
+    }
     if (!empty($def['capability'])) {
         $route['capability'] = $def['capability'];
     }
