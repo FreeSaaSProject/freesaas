@@ -173,7 +173,9 @@ foreach ($pages as $path => $def) {
     ]);
 }
 
-// Employee self-operations (bearer runtime tokens; reached via MCP / llm tools call).
+// Employee self-operations (fsae_* bearer). Same pattern as /llm/api/tools: public + BearerAuth
+// inside the handler so adapters (agent_host Knowledge Pack sync) can call HTTP directly,
+// not only via MCP tools/call. Session users are refused by AiEmpOps::selfEmployee().
 // Routes are keyed by path: ops sharing a path (GET list + POST add) must be one route
 // dispatched by HTTP method, otherwise the last registration silently replaces the first.
 $aiEmpByPath = [];
@@ -184,11 +186,19 @@ foreach ($aiEmpByPath as $path => $opsByMethod) {
     ModuleManager::registerRoute($path, [
         'module' => 'ai_employees',
         'methods' => array_keys($opsByMethod),
-        'permission' => 'ai_employees.self',
+        'public' => true,
         'handler' => static function () use ($opsByMethod): void {
-            $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-            $aiEmpOp = $opsByMethod[$method] ?? (string)reset($opsByMethod);
-            require base_path('modules/ai_employees/pages/api.php');
+            if (!class_exists('BearerAuth', false)) {
+                AgentHttp::error('bearer_unavailable', 503, ['error_code' => 'bearer_unavailable']);
+            }
+            BearerAuth::requireUser(static function () use ($opsByMethod): void {
+                if (!Auth::can('ai_employees.self')) {
+                    AgentHttp::error('forbidden', 403, ['error_code' => 'forbidden', 'permission' => 'ai_employees.self']);
+                }
+                $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+                $aiEmpOp = $opsByMethod[$method] ?? (string)reset($opsByMethod);
+                require base_path('modules/ai_employees/pages/api.php');
+            });
         },
     ]);
 }
