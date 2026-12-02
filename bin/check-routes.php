@@ -305,6 +305,7 @@ $allowed = [
     '/ai-employees/api/tasks/{id}/complete' => ['methods' => ['POST'], 'why' => 'ai_employees self API (fsae_ bearer)'],
     '/ai-employees/api/tasks/{id}/release' => ['methods' => ['POST'], 'why' => 'ai_employees self API (fsae_ bearer)'],
     '/ai-employees/api/tasks/{id}/renew' => ['methods' => ['POST'], 'why' => 'ai_employees self API (fsae_ bearer)'],
+    '/ai-employees/api/tasks/{id}/usage' => ['methods' => ['POST'], 'why' => 'ai_employees self API (fsae_ bearer; edge usage_report)'],
 
     '/.well-known/oauth-authorization-server' => ['methods' => ['GET', 'OPTIONS'], 'why' => 'OAuth metadata'],
     '/.well-known/openid-configuration' => ['methods' => ['GET', 'OPTIONS'], 'why' => 'OIDC metadata'],

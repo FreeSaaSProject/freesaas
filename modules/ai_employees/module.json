@@ -883,6 +883,33 @@
                 "assistant": true
             },
             {
+                "id": "ai_employees.settings.get",
+                "method": "GET",
+                "path": "/agent/ai-employees/settings",
+                "permission": "public",
+                "description": "Agent-token: ai_employees.ini settings (openrouter_api_key masked) + QA budget ceilings",
+                "assistant": false
+            },
+            {
+                "id": "ai_employees.settings.save",
+                "method": "POST",
+                "path": "/agent/ai-employees/settings",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "Agent-token: save ai_employees.ini; only keys present in the body change; masked openrouter_api_key keeps the key",
+                "assistant": false,
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "openrouter_api_key": {"type": "string"},
+                        "qa_series_budget_max_usd": {"type": "number"},
+                        "qa_series_budget_default_usd": {"type": "number"},
+                        "qa_per_call_reserve_usd": {"type": "number"}
+                    },
+                    "additionalProperties": true
+                }
+            },
+            {
                 "id": "ai_employees.models.list",
                 "method": "GET",
                 "path": "/ai-employees/{id}/models/catalog",

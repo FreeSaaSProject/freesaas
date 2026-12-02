@@ -96,6 +96,8 @@
                 "ai_employees.qa.series.finish",
                 "ai_employees.qa.series.get",
                 "ai_employees.resources.summary",
+                "ai_employees.settings.get",
+                "ai_employees.settings.save",
                 "ai_employees.skills.create",
                 "ai_employees.skills.export",
                 "ai_employees.skills.get",
