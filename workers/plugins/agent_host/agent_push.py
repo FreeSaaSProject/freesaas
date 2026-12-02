@@ -334,6 +334,7 @@ class AgentApi:
         self.kind = str(push.get("transport") or "webhook")
         self.employees: Dict[str, Any] = push.get("employees") if isinstance(push.get("employees"), dict) else {}
         self.max_parallel = max(1, int(push.get("max_parallel") or 2))
+        self.default_hermes_home = str(cfg.get("hermes_home") or "~/.hermes")
         self.store = store
         self.version = version
         self.hermes_ok = hermes_ok
@@ -346,7 +347,7 @@ class AgentApi:
                 self.transport = CliTransport(
                     bin_,
                     [str(a) for a in (push.get("cli_args") or [])],
-                    str(cfg.get("hermes_home") or "~/.hermes"),
+                    self.default_hermes_home,
                     int(push.get("cli_timeout_sec") or 3600),
                 )
             else:
@@ -354,6 +355,9 @@ class AgentApi:
 
     def _inflight(self) -> int:
         return self.transport.running() if isinstance(self.transport, CliTransport) else 0
+
+    def _default_home(self) -> str:
+        return self.default_hermes_home
 
     def status(self) -> Dict[str, Any]:
         inflight = self._inflight()
@@ -396,6 +400,18 @@ class AgentApi:
             return {"ok": True, "accepted": False, "reason": "duplicate"}
         if self._inflight() >= self.max_parallel:
             return {"ok": True, "accepted": False, "reason": "busy"}
+        # Adapter sync of managed Knowledge Pack (not the LLM): best-effort before the turn.
+        try:
+            from knowledge_pack_sync import sync_knowledge_pack  # type: ignore
+
+            home = os.path.expanduser(str(entry.get("hermes_home") or self.default_hermes_home))
+            sync_res = sync_knowledge_pack(home)
+            if not sync_res.get("ok"):
+                self.log(f"knowledge pack sync warn {task['uid']}: {sync_res.get('error')}")
+            elif sync_res.get("updated"):
+                self.log(f"knowledge pack updated {task['uid']} v={sync_res.get('version_int')}")
+        except Exception as e:  # noqa: BLE001 — never block task delivery on sync
+            self.log(f"knowledge pack sync skipped: {redact(str(e))[:120]}")
         rec = {
             "uid": task["uid"],
             "task_id": task["task_id"],

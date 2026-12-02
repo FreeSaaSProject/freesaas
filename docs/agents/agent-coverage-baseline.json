@@ -67,7 +67,9 @@
                 "ai_employees.kb.get",
                 "ai_employees.kb.save",
                 "ai_employees.kb.search",
+                "ai_employees.knowledge.pack",
                 "ai_employees.knowledge.search",
+                "ai_employees.knowledge.search_as",
                 "ai_employees.list",
                 "ai_employees.memory.archive",
                 "ai_employees.memory.by_entity",
@@ -81,6 +83,11 @@
                 "ai_employees.new",
                 "ai_employees.persona.get",
                 "ai_employees.persona.update",
+                "ai_employees.qa.create",
+                "ai_employees.qa.finish",
+                "ai_employees.qa.get",
+                "ai_employees.qa.list",
+                "ai_employees.qa.send",
                 "ai_employees.skills.create",
                 "ai_employees.skills.export",
                 "ai_employees.skills.get",
@@ -98,7 +105,9 @@
                 "ai_employees.tasks.renew"
             ],
             "uncovered_routes": [],
-            "uncovered_actions": []
+            "uncovered_actions": [
+                "create"
+            ]
         },
         "ai_employees_bot": {
             "ops": [

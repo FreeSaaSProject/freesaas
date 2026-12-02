@@ -62,7 +62,9 @@ final class AiEmpApi
             ['op' => 'kb.save', 'method' => 'POST', 'path' => "$p/kb", 'side' => 'write',
                 'description' => 'Save a personal knowledge base item (corporate items are manager-only)'],
             ['op' => 'knowledge.search', 'method' => 'GET', 'path' => "$p/knowledge/search", 'side' => 'read',
-                'description' => 'Federated product knowledge: published site pages, catalog, corporate/personal KB, skills, memory; each hit has level + source_url (cite public URLs to clients)'],
+                'description' => 'Federated product knowledge fallback (sites/catalog/KB); prefer local freesaas-knowledge skill when synced; hits have level + source_url'],
+            ['op' => 'knowledge.pack', 'method' => 'GET', 'path' => "$p/knowledge/pack", 'side' => 'read',
+                'description' => 'Download managed Knowledge Pack zip (SKILL.md + references + manifest); adapter sync only, not for the LLM'],
             ['op' => 'journal.list', 'method' => 'GET', 'path' => "$p/journal", 'side' => 'read',
                 'description' => 'Own work journal, newest first; param limit'],
             ['op' => 'journal.add', 'method' => 'POST', 'path' => "$p/journal", 'side' => 'write',
@@ -238,6 +240,23 @@ final class AiEmpApi
             case 'knowledge.search':
                 self::emit(AiEmpKnowledge::search($eid, $in));
                 return;
+
+            case 'knowledge.pack':
+                $hostId = AiEmpSupport::int($in['host_id'] ?? 0, 0, PHP_INT_MAX, 0);
+                if (!empty($in['meta']) || (isset($_GET['meta']) && (string)$_GET['meta'] !== '0')) {
+                    self::emit(['ok' => true] + AiEmpKnowledgePack::meta($eid, $hostId));
+                    return;
+                }
+                $zip = AiEmpKnowledgePack::zipPath($eid, $hostId);
+                $meta = AiEmpKnowledgePack::meta($eid, $hostId);
+                header('Content-Type: application/zip');
+                header('Content-Length: ' . (string)filesize($zip));
+                header('X-Content-Type-Options: nosniff');
+                header('X-Knowledge-Pack-Version: ' . (string)$meta['version']);
+                header('X-Knowledge-Pack-Sha256: ' . (string)$meta['sha256']);
+                header('Content-Disposition: attachment; filename="freesaas-knowledge-' . $eid . '.zip"');
+                readfile($zip);
+                exit;
 
             case 'journal.list':
                 self::emit(['ok' => true, 'items' => AiEmpJournal::list($eid, (int)($in['limit'] ?? 30))]);

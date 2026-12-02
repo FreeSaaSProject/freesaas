@@ -289,6 +289,16 @@ $sections = [
 <!-- KB -->
 <section id="kb" class="ai-emp-section">
   <h2><?= te('ai_employees.tab.kb') ?></h2>
+  <?php if ($canManage): ?>
+  <div class="page-actions">
+    <a class="btn-secondary" href="/ai-employees/<?= $id ?>/knowledge/search"><?= te('ai_employees.knowledge.probe_link') ?></a>
+    <a class="btn-secondary" href="/ai-employees/<?= $id ?>/qa"><?= te('ai_employees.tab.qa') ?></a>
+    <form method="post" action="/ai-employees/<?= $id ?>" class="inline-form">
+      <input type="hidden" name="action" value="knowledge_pack_rebuild">
+      <button class="btn-secondary" type="submit"><?= te('ai_employees.knowledge.pack_rebuild') ?></button>
+    </form>
+  </div>
+  <?php endif; ?>
   <h3><?= te('ai_employees.kb.corporate') ?></h3>
   <div class="table-wrap">
     <table class="data">

@@ -1,0 +1,229 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Manager QA sandbox: synthetic multi-turn client dialogs without real messengers.
+ * Isolation is enforced via {@see AiEmpQaContext} + SOURCE_QA tasks.
+ */
+final class AiEmpQa
+{
+    public const SOURCE = 'qa_sandbox';
+
+    /**
+     * @return array{session_id:int,client_id:int}
+     */
+    public static function create(int $employeeId, int $managerUserId, string $title = ''): array
+    {
+        AiEmpOps::requireManage();
+        $emp = AiEmpEmployees::find($employeeId);
+        if ($emp === null) {
+            throw new AiEmpException('not_found', 404);
+        }
+        $clientId = self::ensureSyntheticClient($employeeId, $managerUserId);
+        $now = AiEmpSupport::now();
+        $title = AiEmpSupport::str($title !== '' ? $title : ('QA ' . gmdate('Y-m-d H:i', $now)), 255);
+        Database::pdo()->prepare(
+            'INSERT INTO base_ai_emp_qa_sessions
+             (EMPLOYEE_ID, MANAGER_USER_ID, CLIENT_ID, STATUS, TITLE, STARTED_AT, FINISHED_AT, META_JSON)
+             VALUES (?,?,?,?,?,?,0,?)'
+        )->execute([
+            $employeeId,
+            $managerUserId,
+            $clientId,
+            'open',
+            $title,
+            $now,
+            AiEmpSupport::json(['qa' => true]),
+        ]);
+        return ['session_id' => (int)Database::pdo()->lastInsertId(), 'client_id' => $clientId];
+    }
+
+    /**
+     * @return array{message_id:int,task_id:int}
+     */
+    public static function send(int $sessionId, string $text, int $managerUserId): array
+    {
+        AiEmpOps::requireManage();
+        $session = self::getSession($sessionId);
+        if ($session === null) {
+            throw new AiEmpException('qa_session_not_found', 404);
+        }
+        if ((string)$session['STATUS'] !== 'open') {
+            throw new AiEmpException('qa_session_closed', 409);
+        }
+        $text = AiEmpSupport::str($text, 4000);
+        if ($text === '') {
+            throw new AiEmpException('qa_message_required', 400);
+        }
+        AiEmpSecretGuard::assertClean([$text]);
+        $emp = AiEmpEmployees::find((int)$session['EMPLOYEE_ID']);
+        if ($emp === null) {
+            throw new AiEmpException('not_found', 404);
+        }
+
+        AiEmpQaContext::enter((int)$session['ID'], (int)$session['EMPLOYEE_ID'], (int)$session['CLIENT_ID']);
+        try {
+            $now = AiEmpSupport::now();
+            Database::pdo()->prepare(
+                'INSERT INTO base_ai_emp_qa_messages (SESSION_ID, ROLE, BODY_MD, TASK_ID, LATENCY_MS, CREATED_AT)
+                 VALUES (?,?,?,?,0,?)'
+            )->execute([(int)$session['ID'], 'client', $text, 0, $now]);
+            $msgId = (int)Database::pdo()->lastInsertId();
+
+            $task = AiEmpTasks::create($emp, [
+                'title' => 'QA client: ' . mb_substr($text, 0, 80, 'UTF-8'),
+                'body_md' => "QA sandbox session #" . (int)$session['ID'] . " (synthetic client).\n"
+                    . "Do not treat this as a real messenger. Answer the client briefly.\n\n"
+                    . "<<<CLIENT\n" . $text . "\nCLIENT>>>",
+                'priority' => 85,
+                'source' => self::SOURCE,
+                'reply_user_id' => $managerUserId,
+            ], $managerUserId);
+            Database::pdo()->prepare(
+                'UPDATE base_ai_emp_qa_messages SET TASK_ID = ? WHERE ID = ?'
+            )->execute([(int)$task['task_id'], $msgId]);
+
+            // Persist session id on lease progress header for complete hook.
+            Database::pdo()->prepare(
+                'UPDATE base_ai_emp_task_leases SET PROGRESS_MD = ? WHERE ID = ?'
+            )->execute(['qa_session_id=' . (int)$session['ID'] . "\nsent_at=" . $now, (int)$task['task_id']]);
+
+            AiEmpWake::kick((int)$emp['ID']);
+            return ['message_id' => $msgId, 'task_id' => (int)$task['task_id']];
+        } finally {
+            AiEmpQaContext::leave();
+        }
+    }
+
+    /** Called from tasks.complete when SOURCE=qa_sandbox. */
+    public static function onTaskComplete(int $employeeId, int $taskId, string $resultMd, string $progressMd): void
+    {
+        $sessionId = 0;
+        if (preg_match('/qa_session_id=(\d+)/', $progressMd, $m)) {
+            $sessionId = (int)$m[1];
+        }
+        if ($sessionId < 1) {
+            $st = Database::pdo()->prepare(
+                'SELECT SESSION_ID FROM base_ai_emp_qa_messages WHERE TASK_ID = ? ORDER BY ID DESC LIMIT 1'
+            );
+            $st->execute([$taskId]);
+            $sessionId = (int)$st->fetchColumn();
+        }
+        if ($sessionId < 1) {
+            return;
+        }
+        $sentAt = 0;
+        if (preg_match('/sent_at=(\d+)/', $progressMd, $m)) {
+            $sentAt = (int)$m[1];
+        }
+        $latency = $sentAt > 0 ? max(0, AiEmpSupport::now() - $sentAt) * 1000 : 0;
+        Database::pdo()->prepare(
+            'INSERT INTO base_ai_emp_qa_messages (SESSION_ID, ROLE, BODY_MD, TASK_ID, LATENCY_MS, CREATED_AT)
+             VALUES (?,?,?,?,?,?)'
+        )->execute([$sessionId, 'employee', AiEmpSupport::str($resultMd, 0), $taskId, $latency, AiEmpSupport::now()]);
+    }
+
+    /**
+     * @return array{session:array<string,mixed>,messages:list<array<string,mixed>>}
+     */
+    public static function get(int $sessionId): array
+    {
+        AiEmpOps::requireManage();
+        $session = self::getSession($sessionId);
+        if ($session === null) {
+            throw new AiEmpException('qa_session_not_found', 404);
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT * FROM base_ai_emp_qa_messages WHERE SESSION_ID = ? ORDER BY ID ASC'
+        );
+        $st->execute([$sessionId]);
+        return ['session' => $session, 'messages' => $st->fetchAll(PDO::FETCH_ASSOC) ?: []];
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function listForEmployee(int $employeeId, int $limit = 30): array
+    {
+        AiEmpOps::requireManage();
+        if (!Database::tableExists('base_ai_emp_qa_sessions')) {
+            return [];
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT * FROM base_ai_emp_qa_sessions WHERE EMPLOYEE_ID = ? ORDER BY ID DESC LIMIT '
+            . AiEmpSupport::int($limit, 1, 100, 30)
+        );
+        $st->execute([$employeeId]);
+        return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    /**
+     * @return array{ok:true}
+     */
+    public static function finish(int $sessionId, int $score, string $notes): array
+    {
+        AiEmpOps::requireManage();
+        $session = self::getSession($sessionId);
+        if ($session === null) {
+            throw new AiEmpException('qa_session_not_found', 404);
+        }
+        $score = AiEmpSupport::int($score, 0, 5, 0);
+        $notes = AiEmpSupport::str($notes, 0);
+        AiEmpSecretGuard::assertClean([$notes]);
+        Database::pdo()->prepare(
+            "UPDATE base_ai_emp_qa_sessions SET STATUS = 'finished', SCORE = ?, NOTES_MD = ?, FINISHED_AT = ? WHERE ID = ?"
+        )->execute([$score, $notes, AiEmpSupport::now(), $sessionId]);
+        return ['ok' => true];
+    }
+
+    /** @return array<string,mixed>|null */
+    private static function getSession(int $sessionId): ?array
+    {
+        if ($sessionId < 1 || !Database::tableExists('base_ai_emp_qa_sessions')) {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT * FROM base_ai_emp_qa_sessions WHERE ID = ? LIMIT 1');
+        $st->execute([$sessionId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    private static function ensureSyntheticClient(int $employeeId, int $managerUserId): int
+    {
+        if (!class_exists(ClientsRepository::class, false) || !Database::tableExists('base_clients')) {
+            return 0;
+        }
+        $phone = '7000' . str_pad((string)$employeeId, 7, '0', STR_PAD_LEFT);
+        $phone = substr($phone, 0, 11);
+        $existing = ClientsRepository::findByPhoneDigits($phone);
+        if (is_array($existing)) {
+            return (int)($existing['id'] ?? $existing['ID'] ?? 0);
+        }
+        try {
+            return ClientsRepository::create([
+                'name' => 'QA Synthetic #' . $employeeId,
+                'tel' => $phone,
+                'mail' => '',
+                'password' => '',
+                'birthday' => '',
+                'gender' => 0,
+                'enabled' => 1,
+                'registered_at' => time(),
+                'status_id' => 0,
+                'staff_user_id' => 0,
+                'surname' => 'QA',
+                'pname' => 'Synthetic',
+                'patronymic' => '',
+                'passport_serie' => '',
+                'passport_number' => '',
+                'passport_issued_by' => '',
+                'passport_issued_at' => '',
+                'passport_birthday' => '',
+                'address_passport' => '',
+                'address_fact' => '',
+                'subscribe' => 0,
+                'notes' => 'ai_employees_qa_session employee=' . $employeeId,
+            ]);
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
+}

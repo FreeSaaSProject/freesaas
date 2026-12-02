@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T15:53:31+00:00",
+    "generated_at": "2026-12-02T16:17:19+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -166,7 +166,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.8",
+            "version": "0.4.9",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -1145,7 +1145,7 @@
         },
         {
             "id": "catalog",
-            "version": "1.0.14",
+            "version": "1.0.15",
             "type": "product",
             "name": {
                 "en": "Catalog",
@@ -2567,7 +2567,7 @@
         },
         {
             "id": "sites",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "Sites",

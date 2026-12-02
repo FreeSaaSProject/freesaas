@@ -18,6 +18,9 @@ final class AiEmpMemory
      */
     public static function create(int $employeeId, array $data, int $actorUserId, string $source): array
     {
+        if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects($employeeId)) {
+            throw new AiEmpException('qa_memory_forbidden', 403);
+        }
         $title = AiEmpSupport::str($data['title'] ?? '', 255);
         $body = AiEmpSupport::str($data['body_md'] ?? '', 0);
         if ($title === '' && $body === '') {

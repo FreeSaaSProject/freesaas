@@ -20,14 +20,22 @@ final class CatalogKnowledge
         if ($q === '' || !Database::tableExists('base_products')) {
             return $payload;
         }
+        $tokens = is_array($payload['tokens'] ?? null) ? $payload['tokens'] : [];
+        if ($tokens === [] && class_exists(AiEmpKnowledgeQuery::class, false)) {
+            $tokens = AiEmpKnowledgeQuery::tokens($q);
+        }
+        if ($tokens === []) {
+            $tokens = [mb_strtolower($q, 'UTF-8')];
+        }
         $limit = max(1, min(20, (int)($payload['limit'] ?? 12)));
-        $per = max(3, (int)ceil($limit / 2));
+        $fetch = max($limit * 3, 12);
         $base = self::storefrontBase((int)($payload['host_id'] ?? 0));
 
         $hits = is_array($payload['hits'] ?? null) ? $payload['hits'] : [];
         $sources = is_array($payload['sources'] ?? null) ? $payload['sources'] : [];
+        $scored = [];
 
-        foreach (self::searchProducts($q, $per) as $row) {
+        foreach (self::searchProducts($tokens, $fetch) as $row) {
             $id = (int)($row['id'] ?? 0);
             if ($id < 1) {
                 continue;
@@ -43,16 +51,30 @@ final class CatalogKnowledge
             if ($title === '' && $text === '') {
                 continue;
             }
+            $score = class_exists(AiEmpKnowledgeQuery::class, false)
+                ? AiEmpKnowledgeQuery::score($title, $text, $tokens)
+                : 1.0;
+            if ($score <= 0) {
+                continue;
+            }
             $url = $base !== '' ? ($base . '/shop/' . $id) : '';
-            $hits[] = [
+            $scored[] = [
                 'level' => 'public',
                 'fact_marking' => 'catalog',
                 'title' => $title,
-                'text' => self::excerpt($text),
+                'text' => class_exists(AiEmpKnowledgeQuery::class, false)
+                    ? AiEmpKnowledgeQuery::snippet($text, $tokens, self::TEXT_MAX)
+                    : self::excerpt($text),
                 'source_url' => $url,
                 'module' => 'catalog',
                 'ref' => ['table' => 'base_products', 'id' => $id],
+                '_score' => $score,
             ];
+        }
+
+        usort($scored, static fn (array $a, array $b): int => ($b['_score'] <=> $a['_score']));
+        foreach (array_slice($scored, 0, $limit) as $hit) {
+            $hits[] = $hit;
         }
 
         $sources[] = 'catalog';
@@ -80,26 +102,36 @@ final class CatalogKnowledge
     }
 
     /**
+     * @param list<string> $tokens
      * @return list<array<string,mixed>>
      */
-    private static function searchProducts(string $q, int $limit): array
+    private static function searchProducts(array $tokens, int $limit): array
     {
-        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
         $hideCol = Database::columnExists('base_products', 'hide_on_site')
             ? 'hide_on_site'
             : 'is_status_card';
-        $descrProc = Database::columnExists('base_products', 'descr_proc') ? ', descr_proc' : '';
-        $sql = "SELECT id, name, name_price, description{$descrProc}
-                FROM base_products
-                WHERE enabled = 1 AND is_material = 0 AND {$hideCol} = 0
-                  AND (name LIKE ? OR name_price LIKE ? OR description LIKE ?"
-            . ($descrProc !== '' ? ' OR descr_proc LIKE ?' : '')
-            . ')
-                ORDER BY id DESC LIMIT ' . (int)$limit;
-        $params = [$like, $like, $like];
-        if ($descrProc !== '') {
-            $params[] = $like;
+        $descrProc = Database::columnExists('base_products', 'descr_proc');
+        $cols = ['name', 'name_price', 'description'];
+        if ($descrProc) {
+            $cols[] = 'descr_proc';
         }
+        if (class_exists(AiEmpKnowledgeQuery::class, false)) {
+            [$frag, $params] = AiEmpKnowledgeQuery::likeAndSql($tokens, $cols);
+        } else {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string)($tokens[0] ?? '')) . '%';
+            $frag = 'name LIKE ? OR name_price LIKE ? OR description LIKE ?'
+                . ($descrProc ? ' OR descr_proc LIKE ?' : '');
+            $params = [$like, $like, $like];
+            if ($descrProc) {
+                $params[] = $like;
+            }
+        }
+        $sql = 'SELECT id, name, name_price, description'
+            . ($descrProc ? ', descr_proc' : '')
+            . " FROM base_products
+                WHERE enabled = 1 AND is_material = 0 AND {$hideCol} = 0
+                  AND ({$frag})
+                ORDER BY id DESC LIMIT " . (int)$limit;
         try {
             $st = Database::pdo()->prepare($sql);
             $st->execute($params);

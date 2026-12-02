@@ -268,13 +268,14 @@ final class AiEmpWake
             'Your lease: task_id=' . $id . ' lease_id=' . $lease . ' (valid until ' . gmdate('Y-m-d H:i', (int)$task['LEASE_EXPIRES_AT']) . ' UTC).',
             '',
             'How to work:',
-            '1. Call the MCP tool ai_employees__context__get first (persona, instructions, memory, goals).',
-            '2. For product facts call ai_employees__knowledge__search (site pages, modules, corporate KB). Cite level=public source_url to clients; never send corporate/personal/job text outside.',
-            '3. Use your other FreeSaaS tools (CRM, clients, calendar, mail drafts/inbox…) for live business data; do not guess.',
-            '4. If you need more time than the lease, call ai_employees__tasks__renew(task_id, lease_id). Record progress with ai_employees__tasks__checkpoint.',
-            '5. If you need a human decision or missing data, call ai_employees__tasks__ask and stop.',
-            '6. Finish with ai_employees__tasks__complete(task_id, lease_id, result_md). Nothing is delivered until you call it.',
-            '7. In result_md, link FreeSaaS screens only via absolute open_url / public source_url values returned by tools (markdown [label](url)).',
+            '1. Call the MCP tool ai_employees__context__get first (persona, instructions, memory, goals, knowledge_pack version).',
+            '2. For static product facts prefer the local managed skill freesaas-knowledge (SKILL.md + references/). Cite level=public source_url to clients; never send corporate text outside.',
+            '3. Use ai_employees__knowledge__search only as fallback when the local pack lacks the fact or may be stale.',
+            '4. Use other FreeSaaS MCP tools (CRM, clients, calendar, mail drafts/inbox…) for live business data; do not guess.',
+            '5. If you need more time than the lease, call ai_employees__tasks__renew(task_id, lease_id). Record progress with ai_employees__tasks__checkpoint.',
+            '6. If you need a human decision or missing data, call ai_employees__tasks__ask and stop.',
+            '7. Finish with ai_employees__tasks__complete(task_id, lease_id, result_md). Nothing is delivered until you call it.',
+            '8. In result_md, link FreeSaaS screens only via absolute open_url / public source_url values (markdown [label](url)).',
         ];
         if ($source === AiEmpTasks::SOURCE_MANAGER_CHAT) {
             $lines[] = '   result_md goes to your manager\'s messenger chat verbatim: answer him directly and briefly.';

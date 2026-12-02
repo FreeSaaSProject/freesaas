@@ -11,7 +11,7 @@ final class AiEmpManage
         'card', 'persona', 'persona_disclose', 'instructions', 'rollback', 'status', 'emergency_stop',
         'token_issue', 'token_revoke', 'approval_decide', 'goal_save', 'memory_lock', 'memory_archive',
         'skill_import', 'skill_lock', 'kb_save', 'kb_bind', 'task_create', 'task_answer', 'task_resolve',
-        'preset_apply', 'task_cancel', 'chat_send',
+        'preset_apply', 'task_cancel', 'chat_send', 'knowledge_pack_rebuild',
     ];
 
     /**
@@ -136,6 +136,9 @@ final class AiEmpManage
             case 'preset_apply':
                 AiEmpPresets::apply($employeeId, (string)($in['preset'] ?? ''), $actor);
                 return [];
+
+            case 'knowledge_pack_rebuild':
+                return ['knowledge_pack' => AiEmpKnowledgePack::rebuild($employeeId, AiEmpSupport::int($in['host_id'] ?? 0, 0, PHP_INT_MAX, 0))];
         }
         return [];
     }

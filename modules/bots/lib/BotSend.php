@@ -57,6 +57,10 @@ final class BotSend
      */
     public static function enqueue(array $opts): int
     {
+        if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
+            // QA sandbox: never enqueue real messenger/email delivery.
+            return 0;
+        }
         $res = EventBus::emit('bots.send', $opts);
         if (is_array($res) && (int)($res['queued_id'] ?? 0) > 0) {
             return (int)$res['queued_id'];

@@ -81,6 +81,9 @@ final class AiEmpSkills
         if (!preg_match(self::SLUG_RE, $slug)) {
             throw new AiEmpException('slug_invalid', 400);
         }
+        if (AiEmpKnowledgePack::isReservedSlug($slug)) {
+            throw new AiEmpException('skill_slug_reserved', 403);
+        }
         $body = AiEmpSupport::str($data['body_md'] ?? '', 0);
         $desc = AiEmpSupport::str($data['description'] ?? '', 500);
         $purpose = AiEmpSupport::str($data['purpose'] ?? '', 0);
@@ -226,6 +229,9 @@ final class AiEmpSkills
         $parsed = self::parseSkillMd($text);
         if ($parsed['body_md'] === '') {
             throw new AiEmpException('skill_title_body_required', 400);
+        }
+        if (AiEmpKnowledgePack::isReservedSlug((string)$parsed['slug'])) {
+            throw new AiEmpException('skill_slug_reserved', 403);
         }
         return self::create($employeeId, $parsed, $actorUserId, AiEmpSupport::SOURCE_IMPORT, $shared);
     }

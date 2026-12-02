@@ -85,7 +85,8 @@ solely when undelivered tasks exist and a host is not backing off — an idle sy
 | Identity | `persona.get`, `persona.update` (only if the manager allowed self-edit), `instructions.get` |
 | Memory | `memory.search`, `memory.top`, `memory.changes`, `memory.by_entity`, `memory.get`, `memory.create`, `memory.update`, `memory.archive`, `memory.merge` |
 | Skills | `skills.search`, `skills.get`, `skills.export`, `skills.create`, `skills.update`, `skills.import` |
-| Knowledge | `knowledge.search` (federated: sites + catalog + KB + skills + memory; hits with `level` + `source_url`), `kb.search`, `kb.get`, `kb.save` (personal only) |
+| Knowledge | Managed **Knowledge Pack** (`context.get` → `versions.knowledge_pack` + download `knowledge.pack` zip: `SKILL.md` + `references/`; adapter sync into runtime skills). Fallback MCP `knowledge.search` (sites/catalog/KB; scored snippets). Manager probe `knowledge.search_as`. `kb.search` / `kb.get` / `kb.save` (personal only) |
+| QA sandbox | Manager `qa.create` / `qa.send` / `qa.get` / `qa.list` / `qa.finish` — synthetic client dialog; server blocks bot send, long-term memory, real booking |
 | Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
 | Tasks (runtime / self) | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
 | Tasks (manager) | `ai_employees.tasks.list_manager` (`GET /ai-employees/tasks?employee_id=&status=done\|open\|…`), `ai_employees.tasks.get` (`GET /ai-employees/tasks/{id}`) — assignment `body_md`, full `result_md`, lease fields, status including finished |
@@ -115,8 +116,10 @@ Events other modules can subscribe to: `ai_employees.approval.requested` / `.dec
 - **Locked memories and skills** cannot be changed or archived by the runtime (`memory_locked`, `skill_locked`).
 - **Corporate knowledge** is read-only for the runtime; it is granted by manager bindings. Every hit says
   `scope` and `fact_marking` (`corporate_curated` vs `personal_note`).
-- **Site as public SoT.** Do not copy published storefront articles into corporate KB. Call `knowledge.search`
-  for product facts; EventBus `ai_employees.knowledge.collect` lets `sites` / `catalog` contribute hits.
+- **Site as public SoT.** Do not copy published storefront articles into corporate KB. Prefer the managed
+  Knowledge Pack (`freesaas-knowledge` skill, synced by the adapter from `knowledge.pack`). Use MCP
+  `knowledge.search` as fallback; EventBus `ai_employees.knowledge.collect` lets `sites` / `catalog` contribute hits.
+  Compare pack-local vs MCP on identical dialogs (latency, tool calls, tokens) after enabling sync.
   Cite only `level=public` `source_url` values to clients. Corporate / personal / job hits stay internal.
 - **Leases.** `tasks.claim` returns a task with `lease_id`; renew before expiry; checkpoint progress.
   An expired lease is requeued by the sweep, **unless an external operation was in flight**

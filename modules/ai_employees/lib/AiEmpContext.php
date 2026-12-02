@@ -20,6 +20,15 @@ final class AiEmpContext
         $known = is_array($opts['known_versions'] ?? null) ? $opts['known_versions'] : [];
         $maxBytes = AiEmpSupport::int($opts['max_bytes'] ?? 24000, 2000, 200000, 24000);
 
+        $packMeta = null;
+        $packVersionInt = 0;
+        try {
+            $packMeta = AiEmpKnowledgePack::meta($id, AiEmpSupport::int($opts['host_id'] ?? 0, 0, PHP_INT_MAX, 0));
+            $packVersionInt = (int)$packMeta['version_int'];
+        } catch (Throwable $e) {
+            $packMeta = null;
+        }
+
         $versions = [
             'persona' => (int)$emp['PERSONA_VERSION'],
             'instructions' => (int)$emp['INSTRUCTIONS_VERSION'],
@@ -27,6 +36,7 @@ final class AiEmpContext
             'skills' => self::skillsVersion($id),
             'kb' => self::kbVersion($id),
             'goals' => AiEmpGoals::version($id),
+            'knowledge_pack' => $packVersionInt,
         ];
         $unchanged = [];
         foreach ($versions as $key => $v) {
@@ -85,6 +95,20 @@ final class AiEmpContext
         $out['approvals_pending'] = AiEmpApprovals::list($id, 'pending', 20);
         $out['open_tasks'] = AiEmpTasks::openForEmployee($id, 20);
         $out['goals'] = AiEmpGoals::activeFor($id, 10);
+
+        if ($packMeta !== null && empty($unchanged['knowledge_pack'])) {
+            $out['knowledge_pack'] = [
+                'version' => (string)$packMeta['version'],
+                'version_int' => (int)$packMeta['version_int'],
+                'sha256' => (string)$packMeta['sha256'],
+                'bytes' => (int)$packMeta['bytes'],
+                'download' => (string)$packMeta['download'],
+                'skill_slug' => (string)$packMeta['skill_slug'],
+                'host_id' => (int)$packMeta['host_id'],
+                'file_count' => (int)$packMeta['file_count'],
+                'hint' => 'Adapter must download the zip and atomically replace local skills/' . AiEmpKnowledgePack::SLUG . '/; do not ask the LLM to sync.',
+            ];
+        }
 
         return self::limitBytes($out, $maxBytes);
     }

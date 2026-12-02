@@ -20,8 +20,15 @@ final class SitesKnowledge
         if ($q === '') {
             return $payload;
         }
+        $tokens = is_array($payload['tokens'] ?? null) ? $payload['tokens'] : [];
+        if ($tokens === [] && class_exists(AiEmpKnowledgeQuery::class, false)) {
+            $tokens = AiEmpKnowledgeQuery::tokens($q);
+        }
+        if ($tokens === []) {
+            $tokens = [mb_strtolower($q, 'UTF-8')];
+        }
         $limit = max(1, min(20, (int)($payload['limit'] ?? 12)));
-        $per = max(3, (int)ceil($limit / 2));
+        $fetch = max($limit * 3, 12);
         $hostId = (int)($payload['host_id'] ?? 0);
         $host = self::resolveHost($hostId);
         if ($host === null) {
@@ -32,38 +39,67 @@ final class SitesKnowledge
 
         $hits = is_array($payload['hits'] ?? null) ? $payload['hits'] : [];
         $sources = is_array($payload['sources'] ?? null) ? $payload['sources'] : [];
+        $scored = [];
 
-        foreach (self::searchPages($q, $hostId, $per) as $row) {
+        foreach (self::searchPages($tokens, $hostId, $fetch) as $row) {
             $path = SitesFront::pageHref($row);
             if ($path === '' || $path === '#') {
                 continue;
             }
             $url = preg_match('#^https?://#i', $path) ? $path : ($base . (str_starts_with($path, '/') ? $path : '/' . $path));
-            $hits[] = [
+            $title = (string)($row['name'] ?? '');
+            $body = (string)($row['content'] ?? '');
+            $score = class_exists(AiEmpKnowledgeQuery::class, false)
+                ? AiEmpKnowledgeQuery::score($title, strip_tags($body), $tokens)
+                : 1.0;
+            if ($score <= 0) {
+                continue;
+            }
+            $text = class_exists(AiEmpKnowledgeQuery::class, false)
+                ? AiEmpKnowledgeQuery::snippet($body, $tokens, self::TEXT_MAX)
+                : self::excerpt($body);
+            $scored[] = [
                 'level' => 'public',
                 'fact_marking' => 'site_published',
-                'title' => (string)($row['name'] ?? ''),
-                'text' => self::excerpt((string)($row['content'] ?? '')),
+                'title' => $title,
+                'text' => $text,
                 'source_url' => $url,
                 'module' => 'sites',
                 'ref' => ['table' => 'base_page_categories', 'id' => (int)($row['id'] ?? 0)],
+                '_score' => $score,
             ];
         }
 
-        foreach (self::searchPromos($q, $per) as $row) {
+        foreach (self::searchPromos($tokens, $fetch) as $row) {
             $code = trim((string)($row['code'] ?? ''));
             if ($code === '') {
                 continue;
             }
-            $hits[] = [
+            $title = (string)($row['descr'] ?? $code);
+            $body = trim((string)($row['meta_descr'] ?? '') . ' ' . (string)($row['synonims'] ?? ''));
+            $score = class_exists(AiEmpKnowledgeQuery::class, false)
+                ? AiEmpKnowledgeQuery::score($title, $body, $tokens)
+                : 1.0;
+            if ($score <= 0) {
+                continue;
+            }
+            $scored[] = [
                 'level' => 'public',
                 'fact_marking' => 'site_published',
-                'title' => (string)($row['descr'] ?? $code),
-                'text' => self::excerpt(trim((string)($row['meta_descr'] ?? '') . ' ' . (string)($row['synonims'] ?? ''))),
+                'title' => $title,
+                'text' => class_exists(AiEmpKnowledgeQuery::class, false)
+                    ? AiEmpKnowledgeQuery::snippet($body, $tokens, self::TEXT_MAX)
+                    : self::excerpt($body),
                 'source_url' => $base . '/promo/' . rawurlencode($code) . '/',
                 'module' => 'sites',
                 'ref' => ['table' => 'base_promopages', 'id' => (int)($row['id'] ?? 0)],
+                '_score' => $score,
             ];
+        }
+
+        usort($scored, static fn (array $a, array $b): int => ($b['_score'] <=> $a['_score']));
+        foreach (array_slice($scored, 0, $limit) as $hit) {
+            $hits[] = $hit;
         }
 
         $sources[] = 'sites';
@@ -92,21 +128,26 @@ final class SitesKnowledge
     }
 
     /**
+     * @param list<string> $tokens
      * @return list<array<string,mixed>>
      */
-    private static function searchPages(string $q, int $hostId, int $limit): array
+    private static function searchPages(array $tokens, int $hostId, int $limit): array
     {
         if (!Database::tableExists('base_page_categories')) {
             return [];
         }
-        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
         $hasHost = Database::columnExists('base_page_categories', 'site_host_id');
         $hostSelect = $hasHost ? ', site_host_id' : '';
+        if (class_exists(AiEmpKnowledgeQuery::class, false)) {
+            [$frag, $params] = AiEmpKnowledgeQuery::likeAndSql($tokens, ['name', 'link', 'content']);
+        } else {
+            $frag = 'name LIKE ? OR link LIKE ? OR content LIKE ?';
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string)($tokens[0] ?? '')) . '%';
+            $params = [$like, $like, $like];
+        }
         $sql = "SELECT id, name, parent_to, link, linkRW AS link_rw, content{$hostSelect}
                 FROM base_page_categories
-                WHERE enabled = 1
-                  AND (name LIKE ? OR link LIKE ? OR content LIKE ?)";
-        $params = [$like, $like, $like];
+                WHERE enabled = 1 AND ({$frag})";
         if ($hasHost && $hostId > 0) {
             $sql .= ' AND (site_host_id = 0 OR site_host_id = ?)';
             $params[] = $hostId;
@@ -122,23 +163,29 @@ final class SitesKnowledge
     }
 
     /**
+     * @param list<string> $tokens
      * @return list<array<string,mixed>>
      */
-    private static function searchPromos(string $q, int $limit): array
+    private static function searchPromos(array $tokens, int $limit): array
     {
         if (!Database::tableExists('base_promopages')) {
             return [];
         }
-        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+        if (class_exists(AiEmpKnowledgeQuery::class, false)) {
+            [$frag, $params] = AiEmpKnowledgeQuery::likeAndSql($tokens, ['DESCR', 'CODE', 'META_DESCR', 'SYNONIMS']);
+        } else {
+            $frag = 'DESCR LIKE ? OR CODE LIKE ? OR META_DESCR LIKE ? OR SYNONIMS LIKE ?';
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string)($tokens[0] ?? '')) . '%';
+            $params = [$like, $like, $like, $like];
+        }
         try {
             $st = Database::pdo()->prepare(
                 "SELECT ID AS id, DESCR AS descr, CODE AS code, META_DESCR AS meta_descr, SYNONIMS AS synonims
                  FROM base_promopages
-                 WHERE ENABLED = 1
-                   AND (DESCR LIKE ? OR CODE LIKE ? OR META_DESCR LIKE ? OR SYNONIMS LIKE ?)
+                 WHERE ENABLED = 1 AND ({$frag})
                  ORDER BY ID DESC LIMIT " . (int)$limit
             );
-            $st->execute([$like, $like, $like, $like]);
+            $st->execute($params);
             return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (Throwable $e) {
             return [];

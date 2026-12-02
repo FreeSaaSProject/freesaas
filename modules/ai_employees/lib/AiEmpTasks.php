@@ -442,6 +442,17 @@ final class AiEmpTasks
             AiEmpWake::kick($employeeId);
             return;
         }
+        if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE) {
+            AiEmpQa::onTaskComplete(
+                $employeeId,
+                $taskId,
+                AiEmpSupport::str($resultMd, 0),
+                (string)($row['PROGRESS_MD'] ?? '')
+            );
+            AiEmpJournal::add($employeeId, 'state_note', 'QA reply', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
+            AiEmpWake::kick($employeeId);
+            return;
+        }
         // Journal summary = full result so managers see the answer without a separate task get;
         // title keeps the assignment name for scanning the feed.
         $doneTitle = trim((string)($row['title'] ?? '')) !== ''

@@ -24,6 +24,23 @@ final class BookingBook
      */
     public static function createOrder(array $input): array
     {
+        if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
+            // Isolated contour: validate shape but do not occupy a real slot.
+            $phone = preg_replace('/\D+/', '', (string)($input['phone'] ?? '')) ?? '';
+            $operatorId = (int)($input['operator_id'] ?? 0);
+            $dtStart = (int)($input['dt_start'] ?? 0);
+            $productIds = array_values(array_filter(array_map('intval', $input['product_ids'] ?? [])));
+            if ($phone === '' || $operatorId < 1 || $dtStart < 1 || $productIds === []) {
+                throw new InvalidArgumentException(t('booking.err.products'));
+            }
+            return [
+                'ok' => true,
+                'dry_run' => true,
+                'qa' => true,
+                'order_id' => 0,
+                'message' => 'qa_booking_simulated',
+            ];
+        }
         if (!class_exists(OrdersRepository::class, false) || !Database::tableExists('base_orders')) {
             throw new RuntimeException(t('booking.err.orders'));
         }

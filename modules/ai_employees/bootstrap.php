@@ -12,6 +12,10 @@ require_once __DIR__ . '/lib/AiEmpMemory.php';
 require_once __DIR__ . '/lib/AiEmpSkills.php';
 require_once __DIR__ . '/lib/AiEmpKb.php';
 require_once __DIR__ . '/lib/AiEmpKnowledge.php';
+require_once __DIR__ . '/lib/AiEmpKnowledgePack.php';
+require_once __DIR__ . '/lib/AiEmpKnowledgeQuery.php';
+require_once __DIR__ . '/lib/AiEmpQaContext.php';
+require_once __DIR__ . '/lib/AiEmpQa.php';
 require_once __DIR__ . '/lib/AiEmpGoals.php';
 require_once __DIR__ . '/lib/AiEmpTasks.php';
 require_once __DIR__ . '/lib/AiEmpWake.php';
@@ -153,6 +157,9 @@ $pages = [
     '/ai-employees/{id}' => ['permission' => 'ai_employees.view', 'methods' => ['GET', 'POST'], 'file' => 'card.php'],
     '/ai-employees/{id}/export' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'export.php'],
     '/ai-employees/{id}/connection-pack' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'connection_pack.php'],
+    '/ai-employees/{id}/knowledge/search' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'knowledge_search.php'],
+    '/ai-employees/{id}/qa' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa.php'],
+    '/ai-employees/{id}/qa/{session_id}' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa.php'],
 ];
 foreach ($pages as $path => $def) {
     $file = (string)$def['file'];

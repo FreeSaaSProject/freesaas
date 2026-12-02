@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.8",
+    "version": "0.4.9",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -38,6 +38,10 @@
             "/ai-employees/{id}",
             "/ai-employees/{id}/export",
             "/ai-employees/{id}/connection-pack",
+            "/ai-employees/{id}/knowledge/search",
+            "/ai-employees/{id}/qa",
+            "/ai-employees/{id}/qa/{session_id}",
+            "/ai-employees/api/knowledge/pack",
             "/ai-employees/api/context",
             "/ai-employees/api/heartbeat",
             "/ai-employees/api/persona",
@@ -834,32 +838,75 @@
                 "method": "GET",
                 "path": "/ai-employees/api/knowledge/search",
                 "permission": "ai_employees.self",
-                "description": "Federated product knowledge: published site pages, catalog, corporate/personal KB, skills, memory; each hit has level + source_url (cite public URLs to clients)",
+                "description": "Federated product knowledge fallback; prefer local freesaas-knowledge skill; hits have level + source_url",
+                "assistant": false,
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "q": {
-                            "type": "string",
-                            "description": "Search text"
-                        },
-                        "limit": {
-                            "type": "integer",
-                            "description": "Max hits (1–20)"
-                        },
-                        "levels": {
-                            "type": "string",
-                            "description": "Comma list: public,corporate,job,personal (default all)"
-                        },
-                        "host_id": {
-                            "type": "integer",
-                            "description": "Storefront host id for absolute public URLs (0 = default host)"
-                        }
+                        "q": { "type": "string", "description": "Search text" },
+                        "limit": { "type": "integer", "description": "Max hits (1–20)" },
+                        "levels": { "type": "string", "description": "Comma list: public,corporate,job,personal" },
+                        "host_id": { "type": "integer", "description": "Storefront host id (0 = default)" }
                     },
                     "additionalProperties": true,
-                    "required": [
-                        "q"
-                    ]
+                    "required": ["q"]
                 }
+            },
+            {
+                "id": "ai_employees.knowledge.pack",
+                "method": "GET",
+                "path": "/ai-employees/api/knowledge/pack",
+                "permission": "ai_employees.self",
+                "description": "Download managed Knowledge Pack zip (SKILL.md + references + manifest) for adapter sync",
+                "assistant": false
+            },
+            {
+                "id": "ai_employees.knowledge.search_as",
+                "method": "GET",
+                "path": "/ai-employees/{id}/knowledge/search",
+                "permission": "ai_employees.manage",
+                "description": "Manager probe: federated knowledge.search with selected employee ACL",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.qa.create",
+                "method": "POST",
+                "path": "/ai-employees/{id}/qa",
+                "permission": "ai_employees.manage",
+                "description": "Start a QA sandbox dialog with a synthetic client (isolated side effects)",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.qa.list",
+                "method": "GET",
+                "path": "/ai-employees/{id}/qa",
+                "permission": "ai_employees.manage",
+                "description": "List QA sandbox sessions for an employee",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.qa.get",
+                "method": "GET",
+                "path": "/ai-employees/{id}/qa/{session_id}",
+                "permission": "ai_employees.manage",
+                "description": "QA session history, statuses and replies",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.qa.send",
+                "method": "POST",
+                "path": "/ai-employees/{id}/qa/{session_id}",
+                "permission": "ai_employees.manage",
+                "description": "Send next synthetic client message in a QA session (action=send)",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.qa.finish",
+                "method": "POST",
+                "path": "/ai-employees/{id}/qa/{session_id}",
+                "permission": "ai_employees.manage",
+                "description": "Finish QA session with score and notes (action=finish)",
+                "assistant": true
             },
             {
                 "id": "ai_employees.kb.get",
@@ -1291,7 +1338,9 @@
         "base_ai_emp_task_leases",
         "base_ai_emp_goals",
         "base_ai_emp_approvals",
-        "base_ai_emp_journal"
+        "base_ai_emp_journal",
+        "base_ai_emp_qa_sessions",
+        "base_ai_emp_qa_messages"
     ],
     "migrators": [
         {
