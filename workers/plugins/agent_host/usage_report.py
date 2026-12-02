@@ -89,6 +89,23 @@ def parse_usage_file(path: Path) -> Dict[str, Any]:
     }
     if api_err is not None:
         out["api_calls_error"] = api_err
+    # Hermes oneshot usage-file cost fields
+    for src_key, dst_key in (
+        ("estimated_cost_usd", "cost_usd"),
+        ("cost_usd", "cost_usd"),
+        ("cost_status", "cost_status"),
+        ("cost_source", "cost_source"),
+        ("requested_model", "requested_model"),
+        ("requested_provider", "requested_provider"),
+    ):
+        if raw.get(src_key) is not None and raw.get(src_key) != "":
+            if dst_key == "cost_usd":
+                try:
+                    out["cost_usd"] = max(0.0, float(raw[src_key]))
+                except (TypeError, ValueError):
+                    pass
+            else:
+                out[dst_key] = str(raw[src_key])[:128]
     if session_id or provider or model:
         out["idempotency_key"] = f"{session_id or 'nosession'}:{provider or 'provider'}:{model or 'model'}"[:191]
     return out

@@ -35,6 +35,9 @@ class UsageReportTest(unittest.TestCase):
                         "output_tokens": 20,
                         "cache_read_tokens": 500,
                         "reasoning_tokens": 9,
+                        "estimated_cost_usd": 0.0123,
+                        "cost_status": "estimated",
+                        "cost_source": "pricing-table",
                     }
                 ),
                 encoding="utf-8",
@@ -44,7 +47,35 @@ class UsageReportTest(unittest.TestCase):
             self.assertEqual(u["api_calls_error"], 3)
             self.assertEqual(u["input_tokens"], 100)
             self.assertEqual(u["cache_read_tokens"], 500)
+            self.assertAlmostEqual(float(u["cost_usd"]), 0.0123)
+            self.assertEqual(u["cost_status"], "estimated")
             self.assertIn("local-abc", u["idempotency_key"])
+
+
+class ValidateTaskInferenceTest(unittest.TestCase):
+    def test_validate_passes_inference(self) -> None:
+        import agent_push as ap  # noqa: WPS433
+
+        body = {
+            "v": 1,
+            "employee": {"id": 1, "uid": "ai-testuid0001", "name": "T"},
+            "task": {
+                "id": 42,
+                "title": "t",
+                "source": "qa_sandbox",
+                "lease_id": "abcdef12",
+                "lease_expires_at": 1,
+                "attempts": 1,
+            },
+            "prompt": "hello",
+            "inference": {"provider": "openrouter", "model": "x/y", "reasoning_effort": "low"},
+            "qa": {"session_id": 9, "ephemeral_home": True},
+        }
+        task, why = ap.validate_task(body)
+        self.assertEqual(why, "")
+        assert task is not None
+        self.assertEqual(task["inference"]["model"], "x/y")
+        self.assertTrue(task["qa"]["ephemeral_home"])
 
 
 if __name__ == "__main__":

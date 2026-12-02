@@ -10,32 +10,82 @@ final class AiEmpQa
     public const SOURCE = 'qa_sandbox';
 
     /**
-     * @return array{session_id:int,client_id:int}
+     * @param array<string,mixed> $opts title, series_id, budget_usd, inference fields…
+     * @return array{session_id:int,client_id:int,series_id:int,inference:array<string,mixed>}
      */
-    public static function create(int $employeeId, int $managerUserId, string $title = ''): array
+    public static function create(int $employeeId, int $managerUserId, string $title = '', array $opts = []): array
     {
         AiEmpOps::requireManage();
         $emp = AiEmpEmployees::find($employeeId);
         if ($emp === null) {
             throw new AiEmpException('not_found', 404);
         }
-        $clientId = self::ensureSyntheticClient($employeeId, $managerUserId);
+        $seriesId = (int)($opts['series_id'] ?? 0);
+        $clientId = 0;
+        if ($seriesId > 0) {
+            $series = AiEmpQaSeries::find($seriesId);
+            if ($series === null || (int)$series['EMPLOYEE_ID'] !== $employeeId) {
+                throw new AiEmpException('qa_series_not_found', 404);
+            }
+            if ((string)$series['STATUS'] !== 'open') {
+                throw new AiEmpException('qa_series_closed', 409);
+            }
+            $clientId = (int)$series['CLIENT_ID'];
+        }
+        if ($clientId < 1) {
+            $clientId = self::ensureSyntheticClient($employeeId, $managerUserId);
+        }
+        $inference = AiEmpInference::fromInput($opts);
+        $sessionBudget = isset($opts['budget_usd']) ? max(0.0, (float)$opts['budget_usd']) : 0.0;
         $now = AiEmpSupport::now();
-        $title = AiEmpSupport::str($title !== '' ? $title : ('QA ' . gmdate('Y-m-d H:i', $now)), 255);
-        Database::pdo()->prepare(
-            'INSERT INTO base_ai_emp_qa_sessions
-             (EMPLOYEE_ID, MANAGER_USER_ID, CLIENT_ID, STATUS, TITLE, STARTED_AT, FINISHED_AT, META_JSON)
-             VALUES (?,?,?,?,?,?,0,?)'
-        )->execute([
-            $employeeId,
-            $managerUserId,
-            $clientId,
-            'open',
-            $title,
-            $now,
-            AiEmpSupport::json(['qa' => true]),
-        ]);
-        return ['session_id' => (int)Database::pdo()->lastInsertId(), 'client_id' => $clientId];
+        $title = AiEmpSupport::str(
+            $title !== '' ? $title : (string)($opts['title'] ?? ('QA ' . gmdate('Y-m-d H:i', $now))),
+            255
+        );
+        $meta = [
+            'qa' => true,
+            'inference' => $inference,
+            'budget_usd' => $sessionBudget,
+            'spent_usd' => 0.0,
+            'reserved_usd' => 0.0,
+        ];
+        $hasSeriesCol = Database::columnExists('base_ai_emp_qa_sessions', 'SERIES_ID');
+        if ($hasSeriesCol) {
+            Database::pdo()->prepare(
+                'INSERT INTO base_ai_emp_qa_sessions
+                 (EMPLOYEE_ID, SERIES_ID, MANAGER_USER_ID, CLIENT_ID, STATUS, TITLE, STARTED_AT, FINISHED_AT, META_JSON)
+                 VALUES (?,?,?,?,?,?,?,0,?)'
+            )->execute([
+                $employeeId,
+                $seriesId,
+                $managerUserId,
+                $clientId,
+                'open',
+                $title,
+                $now,
+                AiEmpSupport::json($meta),
+            ]);
+        } else {
+            Database::pdo()->prepare(
+                'INSERT INTO base_ai_emp_qa_sessions
+                 (EMPLOYEE_ID, MANAGER_USER_ID, CLIENT_ID, STATUS, TITLE, STARTED_AT, FINISHED_AT, META_JSON)
+                 VALUES (?,?,?,?,?,?,0,?)'
+            )->execute([
+                $employeeId,
+                $managerUserId,
+                $clientId,
+                'open',
+                $title,
+                $now,
+                AiEmpSupport::json($meta),
+            ]);
+        }
+        return [
+            'session_id' => (int)Database::pdo()->lastInsertId(),
+            'client_id' => $clientId,
+            'series_id' => $seriesId,
+            'inference' => $inference,
+        ];
     }
 
     /**
@@ -60,6 +110,10 @@ final class AiEmpQa
         if ($emp === null) {
             throw new AiEmpException('not_found', 404);
         }
+
+        $budget = AiEmpQaBudget::reserveForSend($session);
+        $meta = AiEmpSupport::decode((string)($session['META_JSON'] ?? ''));
+        $inference = is_array($meta['inference'] ?? null) ? $meta['inference'] : [];
 
         AiEmpQaContext::enter((int)$session['ID'], (int)$session['EMPLOYEE_ID'], (int)$session['CLIENT_ID']);
         try {
@@ -89,14 +143,22 @@ final class AiEmpQa
                 'UPDATE base_ai_emp_qa_messages SET TASK_ID = ? WHERE ID = ?'
             )->execute([(int)$task['task_id'], $msgId]);
 
-            // Persist session id on lease progress header for complete hook.
+            $progress = 'qa_session_id=' . (int)$session['ID'] . "\nsent_at=" . $now
+                . "\nqa_series_id=" . (int)$budget['series_id']
+                . "\nqa_reserve_usd=" . (string)$budget['reserve_usd'];
+            if ($inference !== []) {
+                $progress .= "\n<<<QA_INFERENCE\n" . AiEmpSupport::json($inference) . "\nQA_INFERENCE>>>";
+            }
             Database::pdo()->prepare(
                 'UPDATE base_ai_emp_task_leases SET PROGRESS_MD = ? WHERE ID = ?'
-            )->execute(['qa_session_id=' . (int)$session['ID'] . "\nsent_at=" . $now, (int)$task['task_id']]);
+            )->execute([$progress, (int)$task['task_id']]);
 
-            // Wake AFTER leave(): kick → task.pushed → manager Max debug must not hit QA BotSend dry-run.
             $employeeId = (int)$emp['ID'];
-            $out = ['message_id' => $msgId, 'task_id' => (int)$task['task_id']];
+            $out = [
+                'message_id' => $msgId,
+                'task_id' => (int)$task['task_id'],
+                'reserve_usd' => $budget['reserve_usd'],
+            ];
         } finally {
             AiEmpQaContext::leave();
         }
@@ -249,7 +311,8 @@ final class AiEmpQa
      *   session:array<string,mixed>,
      *   messages:list<array<string,mixed>>,
      *   isolation:array<string,mixed>,
-     *   secrets:array<string,string>
+     *   secrets:array<string,string>,
+     *   telemetry:array<string,mixed>
      * }
      */
     public static function get(int $sessionId): array
@@ -263,11 +326,138 @@ final class AiEmpQa
             'SELECT * FROM base_ai_emp_qa_messages WHERE SESSION_ID = ? ORDER BY ID ASC'
         );
         $st->execute([$sessionId]);
+        $messages = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
         return [
             'session' => $session,
-            'messages' => $st->fetchAll(PDO::FETCH_ASSOC) ?: [],
+            'messages' => $messages,
             'isolation' => AiEmpQaContext::isolationMeta($sessionId),
             'secrets' => AiEmpQaContext::peekSecrets($sessionId),
+            'telemetry' => self::buildTelemetry($session, $messages),
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $session
+     * @param list<array<string,mixed>> $messages
+     * @return array<string,mixed>
+     */
+    private static function buildTelemetry(array $session, array $messages): array
+    {
+        $meta = AiEmpSupport::decode((string)($session['META_JSON'] ?? ''));
+        $inference = is_array($meta['inference'] ?? null) ? $meta['inference'] : [];
+        $seriesBlock = null;
+        $seriesId = (int)($session['SERIES_ID'] ?? 0);
+        if ($seriesId > 0) {
+            $series = AiEmpQaSeries::find($seriesId);
+            if ($series !== null) {
+                $seriesBlock = [
+                    'series_id' => $seriesId,
+                    'budget_usd' => (float)$series['BUDGET_USD'],
+                    'spent_usd' => (float)$series['SPENT_USD'],
+                    'reserved_usd' => (float)$series['RESERVED_USD'],
+                    'status' => (string)$series['STATUS'],
+                ];
+            }
+        }
+        $taskIds = [];
+        foreach ($messages as $m) {
+            $tid = (int)($m['TASK_ID'] ?? 0);
+            if ($tid > 0) {
+                $taskIds[$tid] = true;
+            }
+        }
+        $usageByTask = AiEmpUsage::forTaskIds((int)$session['EMPLOYEE_ID'], array_keys($taskIds));
+        $turns = [];
+        $totals = [
+            'api_calls' => 0,
+            'api_calls_error' => 0,
+            'input_tokens' => 0,
+            'output_tokens' => 0,
+            'cache_read_tokens' => 0,
+            'reasoning_tokens' => 0,
+            'cost_usd' => 0.0,
+            'llm_calls' => 0,
+        ];
+        foreach ($messages as $m) {
+            if ((string)($m['ROLE'] ?? '') !== 'employee') {
+                continue;
+            }
+            $tid = (int)($m['TASK_ID'] ?? 0);
+            $rows = $usageByTask[$tid] ?? [];
+            $toolLog = AiEmpSupport::decode((string)($m['TOOL_LOG_JSON'] ?? ''));
+            $agg = [
+                'task_id' => $tid,
+                'latency_ms' => (int)($m['LATENCY_MS'] ?? 0),
+                'provider' => '',
+                'model' => '',
+                'requested_provider' => (string)($inference['provider'] ?? ''),
+                'requested_model' => (string)($inference['model'] ?? ''),
+                'reasoning_effort' => (string)($inference['reasoning_effort'] ?? ''),
+                'api_calls' => 0,
+                'api_calls_error' => null,
+                'input_tokens' => 0,
+                'output_tokens' => 0,
+                'cache_read_tokens' => 0,
+                'reasoning_tokens' => 0,
+                'cost_usd' => null,
+                'cost_status' => '',
+                'outcome' => '',
+                'error_class' => '',
+                'tool_log' => $toolLog,
+                'isolation_slice' => is_array($toolLog['isolation'] ?? null) ? $toolLog['isolation'] : [],
+                'attempts' => $rows,
+            ];
+            $errKnown = false;
+            $errSum = 0;
+            $costSum = 0.0;
+            $hasCost = false;
+            foreach ($rows as $u) {
+                $agg['provider'] = (string)($u['provider'] ?? $agg['provider']);
+                $agg['model'] = (string)($u['model'] ?? $agg['model']);
+                if ((string)($u['requested_provider'] ?? '') !== '') {
+                    $agg['requested_provider'] = (string)$u['requested_provider'];
+                }
+                if ((string)($u['requested_model'] ?? '') !== '') {
+                    $agg['requested_model'] = (string)$u['requested_model'];
+                }
+                $agg['api_calls'] += (int)($u['api_calls'] ?? 0);
+                if ($u['api_calls_error'] !== null) {
+                    $errKnown = true;
+                    $errSum += (int)$u['api_calls_error'];
+                }
+                $agg['input_tokens'] += (int)($u['input_tokens'] ?? 0);
+                $agg['output_tokens'] += (int)($u['output_tokens'] ?? 0);
+                $agg['cache_read_tokens'] += (int)($u['cache_read_tokens'] ?? 0);
+                $agg['reasoning_tokens'] += (int)($u['reasoning_tokens'] ?? 0);
+                if ($u['cost_usd'] !== null) {
+                    $hasCost = true;
+                    $costSum += (float)$u['cost_usd'];
+                }
+                $agg['outcome'] = (string)($u['outcome'] ?? $agg['outcome']);
+                $agg['error_class'] = (string)($u['error_class'] ?? $agg['error_class']);
+                $agg['cost_status'] = (string)($u['cost_status'] ?? $agg['cost_status']);
+            }
+            $agg['api_calls_error'] = $errKnown ? $errSum : null;
+            $agg['cost_usd'] = $hasCost ? round($costSum, 6) : null;
+            $totals['api_calls'] += $agg['api_calls'];
+            $totals['api_calls_error'] += $errKnown ? $errSum : 0;
+            $totals['input_tokens'] += $agg['input_tokens'];
+            $totals['output_tokens'] += $agg['output_tokens'];
+            $totals['cache_read_tokens'] += $agg['cache_read_tokens'];
+            $totals['reasoning_tokens'] += $agg['reasoning_tokens'];
+            $totals['cost_usd'] += $hasCost ? $costSum : 0.0;
+            $totals['llm_calls'] += $agg['api_calls'];
+            $turns[] = $agg;
+        }
+        $totals['cost_usd'] = round($totals['cost_usd'], 6);
+        return [
+            'series' => $seriesBlock,
+            'session_budget_usd' => (float)($meta['budget_usd'] ?? 0),
+            'session_spent_usd' => (float)($meta['spent_usd'] ?? 0),
+            'session_reserved_usd' => (float)($meta['reserved_usd'] ?? 0),
+            'inference_requested' => $inference,
+            'turns' => $turns,
+            'totals' => $totals,
         ];
     }
 

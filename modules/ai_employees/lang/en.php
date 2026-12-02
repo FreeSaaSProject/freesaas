@@ -54,6 +54,10 @@ return [
     'ai_employees.qa.fire_deferred' => 'Simulate due follow-ups',
     'ai_employees.qa.fire_deferred_empty' => 'No deferred follow-ups to simulate',
     'ai_employees.qa.fire_deferred_done' => 'Simulated deferred: {n}',
+    'ai_employees.qa.budget_exhausted' => 'QA budget exhausted — no more paid LLM calls for this series/session',
+    'ai_employees.qa.telemetry' => 'Telemetry (tokens / cost / model)',
+    'ai_employees.qa.inference' => 'Session model override',
+    'ai_employees.models.saved' => 'Inference defaults saved',
 
     'ai_employees.err.generic' => 'Error: {code}',
     'ai_employees.flash.decided' => 'Decision saved.',

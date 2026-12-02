@@ -79,37 +79,115 @@ final class AiEmpUsage
             $apiCallsError = max(0, (int)$usage['api_calls_error']);
         }
 
+        $costUsd = null;
+        if (array_key_exists('cost_usd', $usage) && $usage['cost_usd'] !== null && $usage['cost_usd'] !== '') {
+            $costUsd = max(0.0, (float)$usage['cost_usd']);
+        } elseif (array_key_exists('estimated_cost_usd', $usage) && $usage['estimated_cost_usd'] !== null && $usage['estimated_cost_usd'] !== '') {
+            $costUsd = max(0.0, (float)$usage['estimated_cost_usd']);
+        }
+        $costStatus = AiEmpSupport::str((string)($usage['cost_status'] ?? ''), 32);
+        $costSource = AiEmpSupport::str((string)($usage['cost_source'] ?? ''), 64);
+        $reqProvider = AiEmpSupport::str((string)($usage['requested_provider'] ?? ''), 64);
+        $reqModel = AiEmpSupport::str((string)($usage['requested_model'] ?? ''), 128);
+
+        $hasCostCols = Database::columnExists('base_ai_emp_task_usage', 'COST_USD');
         $now = AiEmpSupport::now();
-        Database::pdo()->prepare(
-            'INSERT INTO base_ai_emp_task_usage
-             (EMPLOYEE_ID, TASK_ID, ATTEMPT, SESSION_ID, PROVIDER, MODEL, IDEMPOTENCY_KEY,
-              OUTCOME, ERROR_CLASS, ERROR_SUMMARY, API_CALLS, API_CALLS_ERROR,
-              INPUT_TOKENS, OUTPUT_TOKENS, CACHE_READ_TOKENS, CACHE_WRITE_TOKENS, REASONING_TOKENS,
-              SOURCE, CREATED_AT)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-        )->execute([
-            $employeeId,
-            $taskId,
-            $attempt,
-            $sessionId,
-            $provider,
-            $model,
-            $idem,
-            $outcome,
-            AiEmpSupport::str((string)($usage['error_class'] ?? ''), 64),
-            AiEmpSupport::str((string)($usage['error_summary'] ?? ''), 255),
-            max(0, (int)($usage['api_calls'] ?? 0)),
-            $apiCallsError,
-            max(0, (int)($usage['input_tokens'] ?? 0)),
-            max(0, (int)($usage['output_tokens'] ?? 0)),
-            max(0, (int)($usage['cache_read_tokens'] ?? 0)),
-            max(0, (int)($usage['cache_write_tokens'] ?? 0)),
-            max(0, (int)($usage['reasoning_tokens'] ?? 0)),
-            AiEmpSupport::str((string)($row['SOURCE'] ?? ($usage['source'] ?? '')), 32),
-            $now,
-        ]);
+        if ($hasCostCols) {
+            Database::pdo()->prepare(
+                'INSERT INTO base_ai_emp_task_usage
+                 (EMPLOYEE_ID, TASK_ID, ATTEMPT, SESSION_ID, PROVIDER, MODEL, REQUESTED_PROVIDER, REQUESTED_MODEL,
+                  IDEMPOTENCY_KEY, OUTCOME, ERROR_CLASS, ERROR_SUMMARY, API_CALLS, API_CALLS_ERROR,
+                  INPUT_TOKENS, OUTPUT_TOKENS, CACHE_READ_TOKENS, CACHE_WRITE_TOKENS, REASONING_TOKENS,
+                  COST_USD, COST_STATUS, COST_SOURCE, SOURCE, CREATED_AT)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([
+                $employeeId,
+                $taskId,
+                $attempt,
+                $sessionId,
+                $provider,
+                $model,
+                $reqProvider,
+                $reqModel,
+                $idem,
+                $outcome,
+                AiEmpSupport::str((string)($usage['error_class'] ?? ''), 64),
+                AiEmpSupport::str((string)($usage['error_summary'] ?? ''), 255),
+                max(0, (int)($usage['api_calls'] ?? 0)),
+                $apiCallsError,
+                max(0, (int)($usage['input_tokens'] ?? 0)),
+                max(0, (int)($usage['output_tokens'] ?? 0)),
+                max(0, (int)($usage['cache_read_tokens'] ?? 0)),
+                max(0, (int)($usage['cache_write_tokens'] ?? 0)),
+                max(0, (int)($usage['reasoning_tokens'] ?? 0)),
+                $costUsd,
+                $costStatus,
+                $costSource,
+                AiEmpSupport::str((string)($row['SOURCE'] ?? ($usage['source'] ?? '')), 32),
+                $now,
+            ]);
+        } else {
+            Database::pdo()->prepare(
+                'INSERT INTO base_ai_emp_task_usage
+                 (EMPLOYEE_ID, TASK_ID, ATTEMPT, SESSION_ID, PROVIDER, MODEL, IDEMPOTENCY_KEY,
+                  OUTCOME, ERROR_CLASS, ERROR_SUMMARY, API_CALLS, API_CALLS_ERROR,
+                  INPUT_TOKENS, OUTPUT_TOKENS, CACHE_READ_TOKENS, CACHE_WRITE_TOKENS, REASONING_TOKENS,
+                  SOURCE, CREATED_AT)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([
+                $employeeId,
+                $taskId,
+                $attempt,
+                $sessionId,
+                $provider,
+                $model,
+                $idem,
+                $outcome,
+                AiEmpSupport::str((string)($usage['error_class'] ?? ''), 64),
+                AiEmpSupport::str((string)($usage['error_summary'] ?? ''), 255),
+                max(0, (int)($usage['api_calls'] ?? 0)),
+                $apiCallsError,
+                max(0, (int)($usage['input_tokens'] ?? 0)),
+                max(0, (int)($usage['output_tokens'] ?? 0)),
+                max(0, (int)($usage['cache_read_tokens'] ?? 0)),
+                max(0, (int)($usage['cache_write_tokens'] ?? 0)),
+                max(0, (int)($usage['reasoning_tokens'] ?? 0)),
+                AiEmpSupport::str((string)($row['SOURCE'] ?? ($usage['source'] ?? '')), 32),
+                $now,
+            ]);
+        }
         $id = (int)Database::pdo()->lastInsertId();
+        if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE || (string)($usage['source'] ?? '') === AiEmpQa::SOURCE) {
+            $reserveHint = isset($usage['reserve_usd']) ? (float)$usage['reserve_usd'] : 0.0;
+            AiEmpQaBudget::settleFromUsage($taskId, $id, $costUsd, $reserveHint);
+        }
         return ['ok' => true, 'id' => $id, 'inserted' => true, 'duplicate' => false];
+    }
+
+    /**
+     * @param list<int> $taskIds
+     * @return array<int,list<array<string,mixed>>>
+     */
+    public static function forTaskIds(int $employeeId, array $taskIds): array
+    {
+        $taskIds = array_values(array_filter(array_map('intval', $taskIds), static fn (int $id): bool => $id > 0));
+        if ($employeeId < 1 || $taskIds === [] || !Database::tableExists('base_ai_emp_task_usage')) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($taskIds), '?'));
+        $st = Database::pdo()->prepare(
+            "SELECT * FROM base_ai_emp_task_usage WHERE EMPLOYEE_ID = ? AND TASK_ID IN ($placeholders) ORDER BY ID ASC"
+        );
+        $st->execute(array_merge([$employeeId], $taskIds));
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $tid = (int)$row['TASK_ID'];
+            if (!isset($out[$tid])) {
+                $out[$tid] = [];
+            }
+            $out[$tid][] = self::publicRow($row);
+        }
+        return $out;
     }
 
     /**
@@ -260,6 +338,10 @@ final class AiEmpUsage
      */
     private static function publicRow(array $row): array
     {
+        $cost = null;
+        if (array_key_exists('COST_USD', $row) && $row['COST_USD'] !== null && $row['COST_USD'] !== '') {
+            $cost = (float)$row['COST_USD'];
+        }
         return [
             'id' => (int)$row['ID'],
             'task_id' => (int)$row['TASK_ID'],
@@ -267,6 +349,8 @@ final class AiEmpUsage
             'session_id' => (string)$row['SESSION_ID'],
             'provider' => (string)$row['PROVIDER'],
             'model' => (string)$row['MODEL'],
+            'requested_provider' => (string)($row['REQUESTED_PROVIDER'] ?? ''),
+            'requested_model' => (string)($row['REQUESTED_MODEL'] ?? ''),
             'idempotency_key' => (string)$row['IDEMPOTENCY_KEY'],
             'outcome' => (string)$row['OUTCOME'],
             'error_class' => (string)$row['ERROR_CLASS'],
@@ -278,6 +362,9 @@ final class AiEmpUsage
             'cache_read_tokens' => (int)$row['CACHE_READ_TOKENS'],
             'cache_write_tokens' => (int)$row['CACHE_WRITE_TOKENS'],
             'reasoning_tokens' => (int)$row['REASONING_TOKENS'],
+            'cost_usd' => $cost,
+            'cost_status' => (string)($row['COST_STATUS'] ?? ''),
+            'cost_source' => (string)($row['COST_SOURCE'] ?? ''),
             'source' => (string)$row['SOURCE'],
             'created_at' => (int)$row['CREATED_AT'],
         ];

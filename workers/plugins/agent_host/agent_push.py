@@ -101,17 +101,21 @@ def validate_task(body: Any) -> Tuple[Optional[Dict[str, Any]], str]:
         return None, "prompt_required"
     if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
         return None, "prompt_too_large"
+    inference = body.get("inference") if isinstance(body.get("inference"), dict) else {}
+    qa = body.get("qa") if isinstance(body.get("qa"), dict) else {}
     return {
         "uid": uid,
         "employee_id": int(emp.get("id") or 0),
         "name": str(emp.get("name") or "")[:120],
         "task_id": task_id,
         "title": str(task.get("title") or "")[:200],
-        "source": str(task.get("source") or "")[:16],
+        "source": str(task.get("source") or "")[:32],
         "lease_id": lease_id,
         "lease_expires_at": int(task.get("lease_expires_at") or 0),
         "attempts": max(0, int(task.get("attempts") or 0)),
         "prompt": prompt,
+        "inference": inference,
+        "qa": qa,
     }, ""
 
 
@@ -287,7 +291,19 @@ class CliTransport:
     def start(self, key: str, task: Dict[str, Any], entry: Dict[str, Any], on_exit: Callable[[str, int, str], None]) -> Tuple[bool, str]:
         if not Path(self.bin).exists():
             return False, "hermes_missing"
-        home = os.path.expanduser(str(entry.get("hermes_home") or self.default_home))
+        base_home = os.path.expanduser(str(entry.get("hermes_home") or self.default_home))
+        inference = task.get("inference") if isinstance(task.get("inference"), dict) else {}
+        qa = task.get("qa") if isinstance(task.get("qa"), dict) else {}
+        ephemeral = bool(qa.get("ephemeral_home")) or str(task.get("source") or "") == "qa_sandbox"
+        home = base_home
+        ephemeral_dir = ""
+        if ephemeral:
+            try:
+                from qa_ephemeral_home import prepare_ephemeral_home  # type: ignore
+
+                home, ephemeral_dir = prepare_ephemeral_home(base_home, inference)
+            except Exception as e:  # noqa: BLE001
+                return False, "ephemeral_home_failed:" + redact(str(e))[:80]
         env = os.environ.copy()
         env["HERMES_HOME"] = home
         usage_path = ""
@@ -299,6 +315,20 @@ class CliTransport:
         argv = [self.bin]
         if usage_path:
             argv.extend(["--usage-file", usage_path])
+        # Per-run model/provider/reasoning (does not rewrite prod config.yaml).
+        model = str(inference.get("model") or "").strip()
+        provider = str(inference.get("provider") or "").strip()
+        reasoning = str(inference.get("reasoning_effort") or "").strip()
+        api_base = str(inference.get("api_base") or "").strip()
+        if model:
+            argv.extend(["--model", model])
+        if provider:
+            argv.extend(["--provider", provider])
+        if reasoning:
+            argv.extend(["--reasoning", reasoning])
+        if api_base and provider == "custom":
+            # Hermes top-level custom endpoint flag (when supported).
+            argv.extend(["--base-url", api_base])
         argv.extend([a.replace("{prompt}", task["prompt"]) for a in self.args])
         try:
             proc = self.popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
@@ -308,14 +338,24 @@ class CliTransport:
                     os.unlink(usage_path)
                 except OSError:
                     pass
+            if ephemeral_dir:
+                try:
+                    from qa_ephemeral_home import cleanup_ephemeral_home  # type: ignore
+
+                    cleanup_ephemeral_home(ephemeral_dir)
+                except Exception:  # noqa: BLE001
+                    pass
             return False, "spawn_failed:" + redact(str(e))[:80]
         with self._lock:
             self._procs[key] = proc
             self._meta[key] = {
                 "task_id": int(task.get("task_id") or 0),
-                "hermes_home": home,
+                "hermes_home": base_home,  # usage_report credentials from prod home .env
                 "usage_path": usage_path,
                 "attempt": int(task.get("attempts") or 0) or 1,
+                "ephemeral_dir": ephemeral_dir,
+                "requested_provider": provider,
+                "requested_model": model,
             }
         threading.Thread(target=self._watch, args=(key, proc, on_exit), name=f"agent-run-{key}", daemon=True).start()
         return True, ""
@@ -358,10 +398,22 @@ class CliTransport:
             usage["error_summary"] = err_sum[:255]
         if int(meta.get("attempt") or 0) > 0:
             usage["attempt"] = int(meta["attempt"])
+        if meta.get("requested_provider") and not usage.get("requested_provider"):
+            usage["requested_provider"] = str(meta["requested_provider"])[:64]
+        if meta.get("requested_model") and not usage.get("requested_model"):
+            usage["requested_model"] = str(meta["requested_model"])[:128]
         if not usage.get("idempotency_key"):
             # Distinct key per process even when Hermes wrote no session_id (failed early).
             usage["idempotency_key"] = f"cli:{task_id}:{int(time.time())}:{code}"[:191]
         post_usage_report(home, task_id, usage)
+        eph = str(meta.get("ephemeral_dir") or "")
+        if eph:
+            try:
+                from qa_ephemeral_home import cleanup_ephemeral_home  # type: ignore
+
+                cleanup_ephemeral_home(eph)
+            except Exception:  # noqa: BLE001
+                pass
 
     def cancel(self, key: str) -> bool:
         with self._lock:

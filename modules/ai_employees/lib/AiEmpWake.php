@@ -177,6 +177,8 @@ final class AiEmpWake
             return 'gone';
         }
         $leaseId = (string)$task['LEASE_ID'];
+        $source = (string)($task['SOURCE'] ?? '');
+        $inference = self::resolveInference($emp, $task, $source);
         $payload = [
             'v' => 1,
             'employee' => [
@@ -187,14 +189,30 @@ final class AiEmpWake
             'task' => [
                 'id' => $taskId,
                 'title' => (string)($task['title'] ?? ''),
-                'source' => (string)($task['SOURCE'] ?? ''),
+                'source' => $source,
                 'priority' => (int)$task['PRIORITY'],
                 'attempts' => (int)($task['ATTEMPTS'] ?? 0),
                 'lease_id' => $leaseId,
                 'lease_expires_at' => (int)$task['LEASE_EXPIRES_AT'],
             ],
             'prompt' => self::buildPrompt($emp, $task),
+            'inference' => $inference,
         ];
+        if ($source === AiEmpQa::SOURCE) {
+            $qaSessionId = 0;
+            $qaSeriesId = 0;
+            if (preg_match('/qa_session_id=(\d+)/', (string)($task['PROGRESS_MD'] ?? ''), $m)) {
+                $qaSessionId = (int)$m[1];
+            }
+            if (preg_match('/qa_series_id=(\d+)/', (string)($task['PROGRESS_MD'] ?? ''), $m)) {
+                $qaSeriesId = (int)$m[1];
+            }
+            $payload['qa'] = [
+                'session_id' => $qaSessionId,
+                'series_id' => $qaSeriesId,
+                'ephemeral_home' => true,
+            ];
+        }
         $lastReason = '';
         foreach ($hosts as $h) {
             $path = EdgeHosts::path($h, self::SERVICE, '/tasks');
@@ -219,6 +237,12 @@ final class AiEmpWake
                     'version' => (string)($r['data']['version'] ?? 'push'),
                     'last_task_id' => $taskId,
                 ]);
+                // QA: no cron re-push / model escalation after the first accepted delivery.
+                if ($source === AiEmpQa::SOURCE) {
+                    Database::pdo()->prepare(
+                        'UPDATE base_ai_emp_task_leases SET ATTEMPTS = ? WHERE ID = ?'
+                    )->execute([self::MAX_ATTEMPTS, $taskId]);
+                }
                 AiEmpJournal::add($employeeId, 'state_note', 'Task pushed to runtime', (string)$h['NAME'], '', (int)($task['NEWS_ID'] ?? 0), 0);
                 EventBus::emit('ai_employees.task.pushed', [
                     'employee_id' => $employeeId,
@@ -246,6 +270,29 @@ final class AiEmpWake
             );
         }
         return 'failed';
+    }
+
+    /**
+     * Employee defaults merged with QA session overrides from PROGRESS_MD.
+     *
+     * @param array<string,mixed> $emp
+     * @param array<string,mixed> $task
+     * @return array<string,mixed>
+     */
+    public static function resolveInference(array $emp, array $task, string $source): array
+    {
+        $defaults = AiEmpInference::fromEmployee($emp);
+        $overrides = [];
+        if ($source === AiEmpQa::SOURCE) {
+            $progress = (string)($task['PROGRESS_MD'] ?? '');
+            if (preg_match('/<<<QA_INFERENCE\s*(.*?)\s*QA_INFERENCE>>>/s', $progress, $m)) {
+                $decoded = json_decode(trim($m[1]), true);
+                if (is_array($decoded)) {
+                    $overrides = $decoded;
+                }
+            }
+        }
+        return AiEmpInference::merge($defaults, $overrides);
     }
 
     /**

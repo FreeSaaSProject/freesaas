@@ -135,6 +135,7 @@ $allowed = [
     '/agent/bots/link-code' => ['methods' => ['POST'], 'why' => 'agent_token bots link-code'],
     '/agent/bots/unlink' => ['methods' => ['POST'], 'why' => 'agent_token bots unlink'],
     '/agent/mail/settings' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token mail settings'],
+    '/agent/ai-employees/settings' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token ai_employees OpenRouter/QA budget settings'],
     '/agent/mail/test' => ['methods' => ['POST'], 'why' => 'agent_token mail test send'],
     '/agent/mail/sends' => ['methods' => ['GET'], 'why' => 'agent_token mail queue list'],
     '/agent/advisor' => ['methods' => ['GET'], 'why' => 'agent_token advisor recommendations list'],

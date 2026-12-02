@@ -18,6 +18,28 @@
     <h2>#<?= (int)$session['ID'] ?> · <?= e((string)$session['TITLE']) ?>
       <span class="muted">(<?= e((string)$session['STATUS']) ?>)</span>
     </h2>
+    <?php
+      $telemetry = is_array($detail['telemetry'] ?? null) ? $detail['telemetry'] : [];
+      $inf = is_array($telemetry['inference_requested'] ?? null) ? $telemetry['inference_requested'] : [];
+      $totals = is_array($telemetry['totals'] ?? null) ? $telemetry['totals'] : [];
+    ?>
+    <?php if ($inf !== [] || $totals !== []): ?>
+      <p class="muted">
+        <?php if ($inf !== []): ?>
+          <strong><?= te('ai_employees.qa.inference') ?>:</strong>
+          <code><?= e((string)($inf['provider'] ?? '')) ?>/<?= e((string)($inf['model'] ?? '')) ?></code>
+        <?php endif; ?>
+        <?php if ($totals !== []): ?>
+          · <?= te('ai_employees.qa.telemetry') ?>:
+          in <?= (int)($totals['input_tokens'] ?? 0) ?> /
+          out <?= (int)($totals['output_tokens'] ?? 0) ?> /
+          cache <?= (int)($totals['cache_read_tokens'] ?? 0) ?>
+          <?php if (isset($totals['cost_usd'])): ?>
+            · $<?= e(number_format((float)$totals['cost_usd'], 4, '.', '')) ?>
+          <?php endif; ?>
+        <?php endif; ?>
+      </p>
+    <?php endif; ?>
     <?php if ($secrets !== [] || $isolation !== []): ?>
       <div class="ai-emp-qa-isolation">
         <?php if ($secrets !== []): ?>

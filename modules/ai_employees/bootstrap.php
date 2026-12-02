@@ -15,7 +15,14 @@ require_once __DIR__ . '/lib/AiEmpKnowledge.php';
 require_once __DIR__ . '/lib/AiEmpKnowledgePack.php';
 require_once __DIR__ . '/lib/AiEmpKnowledgeQuery.php';
 require_once __DIR__ . '/lib/AiEmpQaContext.php';
+require_once __DIR__ . '/lib/AiEmpConfig.php';
+require_once __DIR__ . '/lib/AiEmpInference.php';
+require_once __DIR__ . '/lib/AiEmpModels.php';
+require_once __DIR__ . '/lib/AiEmpQaBudget.php';
+require_once __DIR__ . '/lib/AiEmpQaSeries.php';
 require_once __DIR__ . '/lib/AiEmpQa.php';
+require_once __DIR__ . '/lib/AiEmpAgentOps.php';
+AiEmpAgentOps::register();
 require_once __DIR__ . '/lib/AiEmpGoals.php';
 require_once __DIR__ . '/lib/AiEmpTasks.php';
 require_once __DIR__ . '/lib/AiEmpUsage.php';
@@ -160,7 +167,11 @@ $pages = [
     '/ai-employees/{id}/connection-pack' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'connection_pack.php'],
     '/ai-employees/{id}/knowledge/search' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'knowledge_search.php'],
     '/ai-employees/{id}/qa' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa.php'],
+    '/ai-employees/{id}/qa/series' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa_series.php'],
+    '/ai-employees/{id}/qa/series/{series_id}' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa_series.php'],
     '/ai-employees/{id}/qa/{session_id}' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa.php'],
+    '/ai-employees/{id}/models/catalog' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'models.php'],
+    '/ai-employees/{id}/models' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'models.php'],
     '/ai-employees/{id}/resources' => ['permission' => 'ai_employees.view', 'methods' => ['GET'], 'file' => 'resources.php'],
 ];
 foreach ($pages as $path => $def) {

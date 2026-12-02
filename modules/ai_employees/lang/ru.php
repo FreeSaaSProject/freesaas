@@ -54,6 +54,10 @@ return [
     'ai_employees.qa.fire_deferred' => 'Симулировать наступление срока',
     'ai_employees.qa.fire_deferred_empty' => 'Нет отложенных касаний для симуляции',
     'ai_employees.qa.fire_deferred_done' => 'Симулировано отложенных: {n}',
+    'ai_employees.qa.budget_exhausted' => 'Бюджет QA исчерпан — платные LLM-вызовы для этой серии/сессии остановлены',
+    'ai_employees.qa.telemetry' => 'Телеметрия (токены / стоимость / модель)',
+    'ai_employees.qa.inference' => 'Переопределение модели сессии',
+    'ai_employees.models.saved' => 'Настройки модели сохранены',
 
     'ai_employees.err.generic' => 'Ошибка: {code}',
     'ai_employees.flash.decided' => 'Решение сохранено.',

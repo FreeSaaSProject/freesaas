@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.16",
+    "version": "0.4.17",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -40,8 +40,13 @@
             "/ai-employees/{id}/connection-pack",
             "/ai-employees/{id}/knowledge/search",
             "/ai-employees/{id}/qa",
+            "/ai-employees/{id}/qa/series",
+            "/ai-employees/{id}/qa/series/{series_id}",
             "/ai-employees/{id}/qa/{session_id}",
+            "/ai-employees/{id}/models/catalog",
+            "/ai-employees/{id}/models",
             "/ai-employees/{id}/resources",
+            "/agent/ai-employees/settings",
             "/ai-employees/api/knowledge/pack",
             "/ai-employees/api/context",
             "/ai-employees/api/heartbeat",
@@ -878,12 +883,105 @@
                 "assistant": true
             },
             {
+                "id": "ai_employees.models.list",
+                "method": "GET",
+                "path": "/ai-employees/{id}/models/catalog",
+                "permission": "ai_employees.manage",
+                "description": "OpenRouter model catalog (id, pricing, context, tool_calling) + configured providers; never returns API keys",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.models.get",
+                "method": "GET",
+                "path": "/ai-employees/{id}/models",
+                "permission": "ai_employees.manage",
+                "description": "Employee inference defaults (INFERENCE_JSON) + last used provider/model from usage",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.models.set",
+                "method": "POST",
+                "path": "/ai-employees/{id}/models",
+                "permission": "ai_employees.manage",
+                "side_effect": "write",
+                "description": "Set employee primary inference defaults (provider/model/reasoning/…). Does not rewrite Hermes config.yaml; next wakes pass CLI overrides. Does not change open QA session META.",
+                "assistant": true,
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "provider": {"type": "string"},
+                        "model": {"type": "string"},
+                        "reasoning_effort": {"type": "string"},
+                        "temperature": {"type": "number"},
+                        "max_output_tokens": {"type": "integer"},
+                        "max_tool_iterations": {"type": "integer"},
+                        "openrouter_provider": {"type": "string"},
+                        "allow_fallback": {"type": "boolean"},
+                        "api_base": {"type": "string"},
+                        "replace": {"type": "boolean", "description": "Replace defaults instead of merge"}
+                    },
+                    "additionalProperties": true
+                }
+            },
+            {
+                "id": "ai_employees.qa.series.create",
+                "method": "POST",
+                "path": "/ai-employees/{id}/qa/series",
+                "permission": "ai_employees.manage",
+                "side_effect": "write",
+                "description": "Start a comparative QA series with shared snapshot + USD budget (default/max from ai_employees.ini, first experiment $2)",
+                "assistant": true,
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"},
+                        "budget_usd": {"type": "number", "description": "Series budget; clamped to qa_series_budget_max_usd"}
+                    },
+                    "additionalProperties": true
+                }
+            },
+            {
+                "id": "ai_employees.qa.series.get",
+                "method": "GET",
+                "path": "/ai-employees/{id}/qa/series/{series_id}",
+                "permission": "ai_employees.manage",
+                "description": "QA series detail: budget spent/reserved, snapshot, child sessions",
+                "assistant": true
+            },
+            {
+                "id": "ai_employees.qa.series.finish",
+                "method": "POST",
+                "path": "/ai-employees/{id}/qa/series/{series_id}",
+                "permission": "ai_employees.manage",
+                "side_effect": "write",
+                "description": "Finish a QA series (action=finish)",
+                "assistant": true
+            },
+            {
                 "id": "ai_employees.qa.create",
                 "method": "POST",
                 "path": "/ai-employees/{id}/qa",
                 "permission": "ai_employees.manage",
-                "description": "Start a QA sandbox dialog with a synthetic client (isolated side effects)",
-                "assistant": true
+                "description": "Start a QA sandbox dialog; optional series_id + per-session provider/model/reasoning/budget (does not change employee defaults)",
+                "assistant": true,
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string"},
+                        "series_id": {"type": "integer"},
+                        "provider": {"type": "string"},
+                        "model": {"type": "string"},
+                        "reasoning_effort": {"type": "string"},
+                        "temperature": {"type": "number"},
+                        "max_output_tokens": {"type": "integer"},
+                        "max_tool_iterations": {"type": "integer"},
+                        "budget_usd": {"type": "number"},
+                        "openrouter_provider": {"type": "string"},
+                        "allow_fallback": {"type": "boolean"},
+                        "api_base": {"type": "string"}
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "ai_employees.qa.list",
@@ -898,7 +996,7 @@
                 "method": "GET",
                 "path": "/ai-employees/{id}/qa/{session_id}",
                 "permission": "ai_employees.manage",
-                "description": "QA session detail: messages, TOOL_LOG, isolation dry_runs/blocked/deferred, manager-only secrets (e.g. email_verify_code)",
+                "description": "QA session detail: messages, TOOL_LOG, isolation, secrets, telemetry (tokens/cost/requested vs actual model)",
                 "assistant": true
             },
             {
@@ -906,7 +1004,7 @@
                 "method": "POST",
                 "path": "/ai-employees/{id}/qa/{session_id}",
                 "permission": "ai_employees.manage",
-                "description": "Send next synthetic client message in a QA session (action=send)",
+                "description": "Send next synthetic client message in a QA session (action=send); enforces series/session budget",
                 "assistant": true
             },
             {
@@ -1445,6 +1543,7 @@
         "base_ai_emp_journal",
         "base_ai_emp_qa_sessions",
         "base_ai_emp_qa_messages",
+        "base_ai_emp_qa_series",
         "base_ai_emp_task_usage"
     ],
     "migrators": [
