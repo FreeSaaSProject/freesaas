@@ -156,7 +156,7 @@ return [
     'clients.setup.ask.ready' => 'Секреты не нужны — откройте список и при необходимости создайте первые записи.',
     'clients.setup.choice.open' => 'Открыть модуль',
     'clients.context.title' => 'Контекст общения',
-    'clients.context.lede' => 'Почта и связанная память по клиенту (мессенджеры позже).',
+    'clients.context.lede' => 'Почта, мессенджеры и связанная память по клиенту.',
     'clients.context.empty' => 'Пока нет записей контекста',
     'clients.context.dir.in' => 'Входящее',
     'clients.context.dir.out' => 'Исходящее',

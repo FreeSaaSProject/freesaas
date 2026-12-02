@@ -78,6 +78,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_mail_drafts` | mail | Outbound drafts (`STATUS` draft|pending_approval|approved|sent|rejected|discarded); send after outreach approval |
 | `base_mail_messages` | mail | Inbound IMAP messages; unique `(ACCOUNT_ID, IMAP_UID)`; optional `CLIENT_ID` |
 | `base_bot_chats` | bots | Known messenger group chats (targets for notify / staff bots) |
+| `base_bot_inbound` | bots | Thin inbound/outbound messenger journal for ClientContext + handoff threads |
 | `base_notify_rules` | notify | Notification/confirm rules (conditions, targets, stages, template) |
 | `base_notify_deliveries` | notify | Delivery journal (`CLIENT_ID` about / `RCPT_KIND`+`RCPT_ID` to whom) |
 | `base_notify_tasks` | notify | Confirmation tasks (stages, outcomes, bot message edit) |

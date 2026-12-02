@@ -2,7 +2,7 @@
     "id": "clients",
     "name": "clients.module.name",
     "description": "clients.module.description",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -84,7 +84,7 @@
                 "method": "GET",
                 "path": "/clients/{id}",
                 "permission": "clients.view",
-                "description": "Same as clients.get; use response.context for cross-channel client timeline (mail now; messengers later).",
+                "description": "Same as clients.get; use response.context for cross-channel client timeline (mail + messengers).",
                 "parameters": {
                     "type": "object",
                     "properties": {

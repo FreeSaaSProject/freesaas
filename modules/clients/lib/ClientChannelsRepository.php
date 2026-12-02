@@ -46,6 +46,12 @@ final class ClientChannelsRepository
             case 'telegram':
                 $v = preg_replace('#^(https?://)?(www\.)?(t\.me|telegram\.me)/#i', '', $v) ?? $v;
                 return strtolower(ltrim($v, '@'));
+            case 'max':
+                // Chat/user ids are numeric; usernames keep lowercase without @.
+                if (preg_match('/^-?\d+$/', $v)) {
+                    return $v;
+                }
+                return strtolower(ltrim($v, '@'));
             case 'email':
                 return strtolower($v);
             default:

@@ -604,6 +604,20 @@ final class BotWebhook
             }
 
             if ($user === null) {
+                if ($cfg['audience'] === 'client' && ($kind === 'text' || $kind === 'message')
+                    && trim((string)($payload['text'] ?? '')) !== ''
+                    && class_exists('BotInboundRepository', false)
+                ) {
+                    BotInboundRepository::add([
+                        'platform' => $platform,
+                        'bot_code' => (string)$cfg['code'],
+                        'chat_id' => $chatId,
+                        'client_id' => 0,
+                        'direction' => 'in',
+                        'text' => (string)$payload['text'],
+                        'external_mid' => (string)($payloadMid ?? ''),
+                    ]);
+                }
                 self::sendAuthPrompt($cfg, $platform, $chatId, $payloadMid);
                 return;
             }
@@ -616,6 +630,7 @@ final class BotWebhook
                 'user' => $user,
                 'token' => $cfg['token'],
                 'callback_data' => (string)($payload['callback_data'] ?? ''),
+                'callback_id' => (string)($payload['callback_id'] ?? ''),
                 'text' => (string)($payload['text'] ?? ''),
                 'message_id' => $payloadMid,
                 'raw' => $payload['raw'] ?? null,

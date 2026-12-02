@@ -111,12 +111,16 @@ final class BotIdentity
     /** @return 'ok'|'conflict'|'fail' */
     public static function bindClient(int $clientId, string $platform, string $chatId): string
     {
-        return BotLinksRepository::bindPlatform(
+        $result = BotLinksRepository::bindPlatform(
             BotLinksRepository::SOURCE_CLIENT,
             $clientId,
             $platform,
             $chatId
         );
+        if ($result === 'ok' && class_exists('ClientIdentity', false)) {
+            ClientIdentity::syncMessengerChannel($clientId, $platform, $chatId);
+        }
+        return $result;
     }
 
     public static function unbindClient(int $clientId, string $platform = ''): bool

@@ -156,7 +156,7 @@ return [
     'clients.setup.choice.open' => '打开模块',
     'clients.statuses.field.CLIENTS_CRM_ACCESS' => 'CRM 联系方式访问（电话、邮件）',
     'clients.context.title' => '沟通上下文',
-    'clients.context.lede' => '该客户的邮件与关联记忆（即时通讯稍后）。',
+    'clients.context.lede' => '该客户的邮件、即时通讯与关联记忆。',
     'clients.context.empty' => '暂无上下文记录',
     'clients.context.dir.in' => '收件',
     'clients.context.dir.out' => '发件',

@@ -22,7 +22,10 @@ final class ClientIdentity
     }
 
     /**
-     * @param array{email?:string,phone?:string,client_id?:int,write_channel?:bool} $in
+     * @param array{
+     *   email?:string,phone?:string,client_id?:int,write_channel?:bool,
+     *   max?:string,max_user_id?:string,telegram?:string,telegram_chat_id?:string
+     * } $in
      * @return array{
      *   status:'exact'|'ambiguous'|'none',
      *   client_id:int,
@@ -43,7 +46,9 @@ final class ClientIdentity
 
         $email = self::normalizeEmail((string)($in['email'] ?? $in['mail'] ?? ''));
         $phone = self::normalizePhone((string)($in['phone'] ?? $in['tel'] ?? ''));
-        if ($email === '' && (strlen($phone) < 10)) {
+        $max = self::normalizeMessenger('max', (string)($in['max'] ?? $in['max_user_id'] ?? ''));
+        $telegram = self::normalizeMessenger('telegram', (string)($in['telegram'] ?? $in['telegram_chat_id'] ?? ''));
+        if ($email === '' && strlen($phone) < 10 && $max === '' && $telegram === '') {
             return $empty;
         }
 
@@ -63,6 +68,22 @@ final class ClientIdentity
                 }
             }
         }
+        if ($max !== '') {
+            foreach (self::findIdsByMessenger('max', $max) as $id) {
+                $by[$id] = true;
+                if (!isset($matched[$id])) {
+                    $matched[$id] = 'max';
+                }
+            }
+        }
+        if ($telegram !== '') {
+            foreach (self::findIdsByMessenger('telegram', $telegram) as $id) {
+                $by[$id] = true;
+                if (!isset($matched[$id])) {
+                    $matched[$id] = 'telegram';
+                }
+            }
+        }
         $candidates = array_map('intval', array_keys($by));
         sort($candidates);
         if ($candidates === []) {
@@ -78,11 +99,9 @@ final class ClientIdentity
         }
         $id = $candidates[0];
         $write = !array_key_exists('write_channel', $in) || !empty($in['write_channel']);
-        if ($write && Auth::can('clients.edit')) {
-            self::ensureChannels($id, $email, $phone);
-        } elseif ($write && !Auth::check()) {
-            // Cron / IMAP poll: no session — still store channel when exact.
-            self::ensureChannels($id, $email, $phone);
+        if ($write && (Auth::can('clients.edit') || !Auth::check())) {
+            // Cron / IMAP / webhook: no session — still store channel when exact.
+            self::ensureChannels($id, $email, $phone, $max, $telegram);
         }
         return [
             'status' => 'exact',
@@ -90,6 +109,76 @@ final class ClientIdentity
             'matched' => (string)($matched[$id] ?? ''),
             'candidates' => [$id],
         ];
+    }
+
+    /** After a successful base_bot_links bind — merge CRM channel without duplicates. */
+    public static function syncMessengerChannel(int $clientId, string $platform, string $chatId): void
+    {
+        $platform = strtolower(trim($platform));
+        if ($clientId < 1 || ($platform !== 'max' && $platform !== 'telegram')) {
+            return;
+        }
+        $norm = self::normalizeMessenger($platform, $chatId);
+        if ($norm === '') {
+            return;
+        }
+        self::ensureChannels(
+            $clientId,
+            '',
+            '',
+            $platform === 'max' ? $norm : '',
+            $platform === 'telegram' ? $norm : ''
+        );
+    }
+
+    public static function normalizeMessenger(string $platform, string $value): string
+    {
+        $platform = strtolower(trim($platform));
+        $value = trim($value);
+        if ($value === '' || $value === '0') {
+            return '';
+        }
+        if ($platform === 'telegram' || $platform === 'max') {
+            return ClientChannelsRepository::normalize($platform, $value);
+        }
+        return '';
+    }
+
+    /** @return list<int> */
+    public static function findIdsByMessenger(string $platform, string $chatOrUsername): array
+    {
+        $platform = strtolower(trim($platform));
+        $norm = self::normalizeMessenger($platform, $chatOrUsername);
+        if ($norm === '' || ($platform !== 'max' && $platform !== 'telegram')) {
+            return [];
+        }
+        $ids = [];
+        if (class_exists('BotLinksRepository', false) && BotLinksRepository::tableReady()) {
+            $col = $platform === 'max' ? 'max_user_id' : 'telegram_chat_id';
+            $st = Database::pdo()->prepare(
+                'SELECT ID_ENTITY FROM base_bot_links WHERE BOT_SOURCE = ? AND `' . $col . '` = ? ORDER BY ID_ENTITY'
+            );
+            $st->execute([BotLinksRepository::SOURCE_CLIENT, $norm]);
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $id) {
+                $id = (int)$id;
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+        if (ClientChannelsRepository::tableReady()) {
+            $st = Database::pdo()->prepare(
+                'SELECT DISTINCT c.id FROM base_client_channels ch
+                 INNER JOIN base_clients c ON c.id = ch.client_id AND c.enabled = 1
+                 WHERE ch.type = ? AND ch.value_norm = ?
+                 ORDER BY c.id'
+            );
+            $st->execute([$platform, $norm]);
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $id) {
+                $ids[(int)$id] = (int)$id;
+            }
+        }
+        return array_values($ids);
     }
 
     /** Resolve email for mail linking; never creates a client. */
@@ -166,8 +255,13 @@ final class ClientIdentity
         return array_values($ids);
     }
 
-    private static function ensureChannels(int $clientId, string $email, string $phone): void
-    {
+    private static function ensureChannels(
+        int $clientId,
+        string $email,
+        string $phone,
+        string $max = '',
+        string $telegram = ''
+    ): void {
         if ($clientId < 1 || !ClientChannelsRepository::tableReady()) {
             return;
         }
@@ -186,6 +280,24 @@ final class ClientIdentity
                 'type' => 'phone',
                 'value' => '+' . $phone,
                 'value_norm' => $phone,
+                'label' => '',
+                'is_primary' => 0,
+            ];
+        }
+        if ($max !== '') {
+            $rows[] = [
+                'type' => 'max',
+                'value' => $max,
+                'value_norm' => $max,
+                'label' => '',
+                'is_primary' => 0,
+            ];
+        }
+        if ($telegram !== '') {
+            $rows[] = [
+                'type' => 'telegram',
+                'value' => $telegram,
+                'value_norm' => ClientChannelsRepository::normalize('telegram', $telegram),
                 'label' => '',
                 'is_primary' => 0,
             ];
