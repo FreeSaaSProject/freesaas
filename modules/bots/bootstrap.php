@@ -210,15 +210,38 @@ $botSaveFromPost = static function (int $source, int $entityId, array $post, boo
     if ($entityId < 1 || !BotLinksRepository::tableReady()) {
         return;
     }
+    // UI forms always send telegram_chat_id / max_user_id. Agent/MCP partial updates often omit
+    // them — must not wipe an existing messenger bind (delivery + resolveUser both use bot_links).
+    $hasTg = array_key_exists('telegram_chat_id', $post);
+    $hasMax = array_key_exists('max_user_id', $post);
+    $hasNoSend = $withNoSend && (array_key_exists('BOT_NO_SEND', $post) || array_key_exists('bot_no_send', $post));
+    if (!$hasTg && !$hasMax && !$hasNoSend) {
+        return;
+    }
+    $existing = BotLinksRepository::find($source, $entityId) ?? [
+        'telegram_chat_id' => '',
+        'max_user_id' => '',
+        'BOT_NO_SEND' => 0,
+    ];
     $data = [
-        'telegram_chat_id' => trim((string)($post['telegram_chat_id'] ?? '')),
-        'max_user_id' => trim((string)($post['max_user_id'] ?? '')),
+        'telegram_chat_id' => $hasTg
+            ? trim((string)$post['telegram_chat_id'])
+            : (string)($existing['telegram_chat_id'] ?? ''),
+        'max_user_id' => $hasMax
+            ? trim((string)$post['max_user_id'])
+            : (string)($existing['max_user_id'] ?? ''),
     ];
     if ($withNoSend) {
-        $data['BOT_NO_SEND'] = !empty($post['BOT_NO_SEND']) ? 1 : 0;
+        if ($hasNoSend) {
+            $data['BOT_NO_SEND'] = (!empty($post['BOT_NO_SEND']) || !empty($post['bot_no_send'])) ? 1 : 0;
+        } elseif ($hasTg && $hasMax) {
+            // Staff HTML form always posts both chat fields; unchecked BOT_NO_SEND is omitted → off.
+            $data['BOT_NO_SEND'] = (!empty($post['BOT_NO_SEND']) || !empty($post['bot_no_send'])) ? 1 : 0;
+        } else {
+            $data['BOT_NO_SEND'] = (int)($existing['BOT_NO_SEND'] ?? 0);
+        }
     } else {
-        $existing = BotLinksRepository::find($source, $entityId);
-        $data['BOT_NO_SEND'] = $existing['BOT_NO_SEND'] ?? 0;
+        $data['BOT_NO_SEND'] = (int)($existing['BOT_NO_SEND'] ?? 0);
     }
     BotLinksRepository::upsert($source, $entityId, $data);
 };

@@ -617,6 +617,8 @@ final class ClientMessengerHandoff
             . "Reply by commenting on the messenger ticket (core.news) so the client receives the message.\n"
             . "Clients often send several short messages in a row — read ALL recent inbound comments "
             . "(color m_in) on the ticket and answer once covering them; do not spawn parallel replies.\n"
+            . "When you learn the person's name, update clients.update: set name to the display FIO "
+            . "(not the phone), plus surname/pname/patronymic as known. Never clear max_user_id/telegram_chat_id.\n"
             . "If trust_tier=unverified and the lead claims a company, offer corporate email verification via clients.verify_email.send.\n"
             . "\nMessage:\n" . $text;
         try {
