@@ -44,6 +44,10 @@ class QaEphemeralHomeTest(unittest.TestCase):
                 self.assertIn("providers: []", text)
                 self.assertIn("temperature: 0.1", text)
             finally:
+                ok, why = qe.verify_inference_config(
+                    home, model="openai/gpt-oss-20b", provider="openrouter"
+                )
+                self.assertTrue(ok, why)
                 qe.cleanup_ephemeral_home(eph)
             self.assertFalse(Path(eph).exists())
 

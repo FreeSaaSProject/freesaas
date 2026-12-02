@@ -49,6 +49,37 @@ def cleanup_ephemeral_home(ephemeral_dir: str) -> None:
         shutil.rmtree(p, ignore_errors=True)
 
 
+def verify_inference_config(
+    hermes_home: str,
+    *,
+    model: str = "",
+    provider: str = "",
+) -> Tuple[bool, str]:
+    """Confirm the primary model: block matches requested overrides (pre-API fail-fast)."""
+    path = Path(os.path.expanduser(hermes_home)) / "config.yaml"
+    if not path.is_file():
+        return False, "config_missing"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as e:
+        return False, f"config_unreadable:{e}"
+    m = re.search(r"(?m)^model:\n((?:^[ \t]+.*\n)*)", text)
+    if not m:
+        return False, "model_block_missing"
+    block = m.group(0)
+    if model:
+        dm = re.search(r"(?m)^\s*default:\s*(.+)\s*$", block)
+        got = (dm.group(1).strip().strip("\"'") if dm else "")
+        if got != model:
+            return False, f"default={got or 'missing'}!={model}"
+    if provider:
+        pm = re.search(r"(?m)^\s*provider:\s*(.+)\s*$", block)
+        got_p = (pm.group(1).strip().strip("\"'") if pm else "")
+        if got_p != provider:
+            return False, f"provider={got_p or 'missing'}!={provider}"
+    return True, "ok"
+
+
 def _replace_model_block(
     text: str,
     *,

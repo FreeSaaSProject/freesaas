@@ -112,7 +112,9 @@ final class AiEmpQa
         }
 
         $budget = AiEmpQaBudget::reserveForSend($session);
-        $meta = AiEmpSupport::decode((string)($session['META_JSON'] ?? ''));
+        // Re-read META after reserve (budget mutates META_JSON) so inference is never stale/empty.
+        $fresh = self::getSession($sessionId);
+        $meta = AiEmpSupport::decode((string)(($fresh ?? $session)['META_JSON'] ?? ''));
         $inference = is_array($meta['inference'] ?? null) ? $meta['inference'] : [];
 
         AiEmpQaContext::enter((int)$session['ID'], (int)$session['EMPLOYEE_ID'], (int)$session['CLIENT_ID']);
@@ -138,6 +140,8 @@ final class AiEmpQa
                 'priority' => 85,
                 'source' => self::SOURCE,
                 'reply_user_id' => $managerUserId,
+                // Wake only after PROGRESS_MD carries <<<QA_INFERENCE>>> (create() would race).
+                'skip_wake' => true,
             ], $managerUserId);
             Database::pdo()->prepare(
                 'UPDATE base_ai_emp_qa_messages SET TASK_ID = ? WHERE ID = ?'

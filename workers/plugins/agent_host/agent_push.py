@@ -297,15 +297,41 @@ class CliTransport:
         ephemeral = bool(qa.get("ephemeral_home")) or str(task.get("source") or "") == "qa_sandbox"
         home = base_home
         ephemeral_dir = ""
+        model = str(inference.get("model") or "").strip()
+        provider = str(inference.get("provider") or "").strip()
+        reasoning = str(inference.get("reasoning_effort") or "").strip()
+        api_base = str(inference.get("api_base") or "").strip()
+        max_tools = inference.get("max_tool_iterations")
+        allow_fb = inference.get("allow_fallback")
+        forbid_fb = allow_fb is False or str(allow_fb).lower() in ("0", "false", "no")
+        # QA with an explicit model and fallback forbidden: never start without overrides
+        # (empty inference used to silently run the employee default / kimi).
+        if ephemeral and forbid_fb and not model and not provider:
+            return False, "inference_required_no_fallback"
         if ephemeral:
             try:
-                from qa_ephemeral_home import prepare_ephemeral_home  # type: ignore
+                from qa_ephemeral_home import prepare_ephemeral_home, verify_inference_config  # type: ignore
 
                 home, ephemeral_dir = prepare_ephemeral_home(base_home, inference)
+                if model or provider:
+                    ok_cfg, cfg_why = verify_inference_config(home, model=model, provider=provider)
+                    if not ok_cfg:
+                        try:
+                            from qa_ephemeral_home import cleanup_ephemeral_home  # type: ignore
+
+                            cleanup_ephemeral_home(ephemeral_dir)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        return False, "ephemeral_config_mismatch:" + cfg_why[:60]
             except Exception as e:  # noqa: BLE001
                 return False, "ephemeral_home_failed:" + redact(str(e))[:80]
         env = os.environ.copy()
         env["HERMES_HOME"] = home
+        # Pin provider/model for child processes that read env (belt; CLI remains primary).
+        if provider:
+            env["HERMES_PROVIDER"] = provider
+        if model:
+            env["HERMES_MODEL"] = model
         usage_path = ""
         try:
             fd, usage_path = tempfile.mkstemp(prefix=f"hermes-usage-{task.get('task_id', 0)}-", suffix=".json")
@@ -317,12 +343,6 @@ class CliTransport:
             argv.extend(["--usage-file", usage_path])
         # Per-run model/provider/reasoning (does not rewrite prod config.yaml).
         # Ephemeral QA also rewrites config.yaml model.* — CLI is belt-and-suspenders.
-        model = str(inference.get("model") or "").strip()
-        provider = str(inference.get("provider") or "").strip()
-        reasoning = str(inference.get("reasoning_effort") or "").strip()
-        api_base = str(inference.get("api_base") or "").strip()
-        max_tools = inference.get("max_tool_iterations")
-        allow_fb = inference.get("allow_fallback")
         if model:
             argv.extend(["--model", model])
         if provider:
@@ -334,17 +354,23 @@ class CliTransport:
         if api_base and provider == "custom":
             # Hermes top-level custom endpoint flag (when supported).
             argv.extend(["--base-url", api_base])
+        if forbid_fb and (model or provider) and ("--model" not in argv and "--provider" not in argv):
+            if ephemeral_dir:
+                try:
+                    from qa_ephemeral_home import cleanup_ephemeral_home  # type: ignore
+
+                    cleanup_ephemeral_home(ephemeral_dir)
+                except Exception:  # noqa: BLE001
+                    pass
+            return False, "cli_override_missing"
         argv.extend([a.replace("{prompt}", task["prompt"]) for a in self.args])
-        if ephemeral or model or provider:
-            bits = []
-            for flag, val in (("--model", model), ("--provider", provider), ("--reasoning", reasoning)):
-                if val:
-                    bits.append(f"{flag}={val}")
-            if isinstance(max_tools, int) and max_tools > 0:
-                bits.append(f"--max-turns={int(max_tools)}")
-            bits.append(f"allow_fallback={allow_fb}")
-            bits.append(f"ephemeral={bool(ephemeral_dir)}")
-            print(f"hermes_launch task={task.get('task_id')} " + " ".join(bits), flush=True)
+        bits = [f"home={home}", f"ephemeral={bool(ephemeral_dir)}", f"allow_fallback={allow_fb}"]
+        for flag, val in (("--model", model), ("--provider", provider), ("--reasoning", reasoning)):
+            if val:
+                bits.append(f"{flag}={val}")
+        if isinstance(max_tools, int) and max_tools > 0:
+            bits.append(f"--max-turns={int(max_tools)}")
+        print(f"hermes_launch task={task.get('task_id')} " + " ".join(bits), flush=True)
         try:
             proc = self.popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
         except OSError as e:

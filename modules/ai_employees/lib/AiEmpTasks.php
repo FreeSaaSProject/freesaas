@@ -62,8 +62,10 @@ final class AiEmpTasks
         $pdo->prepare("INSERT INTO base_ai_emp_task_leases ($cols) VALUES ($marks)")->execute($params);
         $taskId = (int)$pdo->lastInsertId();
         AiEmpJournal::add((int)$emp['ID'], 'state_note', 'Task assigned', $name, '', $newsId, $actorUserId);
-        // Push the work to the runtime right away (no-op without an enabled `agent` edge host).
-        AiEmpWake::kick((int)$emp['ID']);
+        // QA send sets PROGRESS_MD (<<<QA_INFERENCE>>>) before wake — early kick would push empty overrides.
+        if (empty($data['skip_wake'])) {
+            AiEmpWake::kick((int)$emp['ID']);
+        }
         return ['task_id' => $taskId, 'news_id' => $newsId];
     }
 

@@ -291,6 +291,31 @@ final class AiEmpWake
                     $overrides = $decoded;
                 }
             }
+            // Belt: session META if progress lost the block (legacy race / checkpoint wipe).
+            if ($overrides === []) {
+                $sessionId = 0;
+                if (preg_match('/qa_session_id=(\d+)/', $progress, $sm)) {
+                    $sessionId = (int)$sm[1];
+                }
+                if ($sessionId < 1) {
+                    $st = Database::pdo()->prepare(
+                        "SELECT SESSION_ID FROM base_ai_emp_qa_messages
+                         WHERE TASK_ID = ? AND ROLE = 'client' ORDER BY ID DESC LIMIT 1"
+                    );
+                    $st->execute([(int)($task['ID'] ?? 0)]);
+                    $sessionId = (int)($st->fetchColumn() ?: 0);
+                }
+                if ($sessionId > 0) {
+                    $st = Database::pdo()->prepare(
+                        'SELECT META_JSON FROM base_ai_emp_qa_sessions WHERE ID = ? LIMIT 1'
+                    );
+                    $st->execute([$sessionId]);
+                    $meta = AiEmpSupport::decode((string)($st->fetchColumn() ?: ''));
+                    if (is_array($meta['inference'] ?? null)) {
+                        $overrides = $meta['inference'];
+                    }
+                }
+            }
         }
         return AiEmpInference::merge($defaults, $overrides);
     }
