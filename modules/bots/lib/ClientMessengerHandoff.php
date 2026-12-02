@@ -290,17 +290,14 @@ final class ClientMessengerHandoff
         }
         $existing = BotInboundRepository::findOpenTicket($clientId);
         if ($existing > 0) {
+            self::ensureTicketStaffAccess($existing);
             return $existing;
         }
-        $authorId = self::systemAuthorId();
+        $staff = self::ticketStaffIds();
+        $authorId = $staff['author_id'];
         $name = $clientName !== ''
             ? t('bots.messenger.ticket_title', ['name' => $clientName])
             : t('bots.messenger.ticket_title_id', ['id' => $clientId]);
-        $resp = '';
-        $managerId = self::defaultManagerId();
-        if ($managerId > 0) {
-            $resp = '#' . $managerId . '#';
-        }
         return NewsRepository::create([
             'TYPE' => 2,
             'NAME' => $name,
@@ -309,10 +306,97 @@ final class ClientMessengerHandoff
                 'name' => $clientName !== '' ? $clientName : ('#' . $clientId),
                 'id' => $clientId,
             ]),
-            'USERS_RESP' => $resp,
-            'ID_CURATOR' => $managerId > 0 ? $managerId : $authorId,
+            // AI must be assignee + ACCESS_USER: canView needs ACCESS_USER (or SHOW_NEWS),
+            // canEdit TYPE=2 needs USERS_RESP / curator / author.
+            'USERS_RESP' => $staff['packed'],
+            'ACCESS_USER' => $staff['packed'],
+            'ID_CURATOR' => $staff['curator_id'],
             'PID' => 0,
         ], $authorId);
+    }
+
+    /**
+     * Merge AI employee + human manager into USERS_RESP / ACCESS_USER on an open ticket.
+     * Fixes tickets created before AI was pinned (or with only the manager assignee).
+     */
+    public static function ensureTicketStaffAccess(int $newsId): void
+    {
+        if ($newsId < 1 || !class_exists('NewsRepository', false)) {
+            return;
+        }
+        $row = NewsRepository::find($newsId);
+        if (!is_array($row) || (int)($row['TYPE'] ?? 0) !== 2) {
+            return;
+        }
+        $staff = self::ticketStaffIds();
+        $need = $staff['ids'];
+        if ($need === []) {
+            return;
+        }
+        $resp = NewsRepository::parseUserList((string)($row['USERS_RESP'] ?? ''));
+        $access = NewsRepository::parseUserList((string)($row['ACCESS_USER'] ?? ''));
+        $mergedResp = array_values(array_unique(array_merge($resp, $need)));
+        $mergedAccess = array_values(array_unique(array_merge($access, $need)));
+        $packedResp = NewsRepository::encodeIdList($mergedResp);
+        $packedAccess = NewsRepository::encodeIdList($mergedAccess);
+        $curator = (int)($row['ID_CURATOR'] ?? 0);
+        $newCurator = $curator > 0 ? $curator : $staff['curator_id'];
+        if (
+            $packedResp === (string)($row['USERS_RESP'] ?? '')
+            && $packedAccess === (string)($row['ACCESS_USER'] ?? '')
+            && $newCurator === $curator
+        ) {
+            return;
+        }
+        try {
+            NewsRepository::update($newsId, [
+                'USERS_RESP' => $packedResp,
+                'ACCESS_USER' => $packedAccess,
+                'ID_CURATOR' => $newCurator,
+            ], $staff['author_id'] > 0 ? $staff['author_id'] : 1);
+        } catch (Throwable $e) {
+            error_log('[bots] ensureTicketStaffAccess: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * AI employee user (preferred) + human manager for messenger ticket ACL.
+     *
+     * @return array{ids:list<int>,packed:string,curator_id:int,author_id:int}
+     */
+    private static function ticketStaffIds(): array
+    {
+        $ids = [];
+        $aiUser = 0;
+        $empId = self::aiEmployeeId();
+        if ($empId > 0 && class_exists('AiEmpEmployees', false)) {
+            $emp = AiEmpEmployees::find($empId);
+            $aiUser = (int)($emp['USER_ID'] ?? $emp['user_id'] ?? 0);
+            if ($aiUser > 0) {
+                $ids[] = $aiUser;
+            }
+        }
+        $managerId = self::defaultManagerId();
+        if ($managerId > 0 && !in_array($managerId, $ids, true)) {
+            $ids[] = $managerId;
+        }
+        if ($ids === [] && class_exists('UsersRepository', false)) {
+            foreach (UsersRepository::listEnabledStaff() as $u) {
+                $id = (int)($u['id'] ?? 0);
+                if ($id > 0) {
+                    $ids[] = $id;
+                    break;
+                }
+            }
+        }
+        $curator = $aiUser > 0 ? $aiUser : ($managerId > 0 ? $managerId : ($ids[0] ?? 1));
+        $author = $managerId > 0 ? $managerId : $curator;
+        return [
+            'ids' => $ids,
+            'packed' => NewsRepository::encodeIdList($ids),
+            'curator_id' => $curator,
+            'author_id' => $author,
+        ];
     }
 
     /** @param array<string,mixed> $payload */
