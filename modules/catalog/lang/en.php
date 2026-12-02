@@ -109,6 +109,7 @@ return [
     'catalog.product.name_price' => 'Price-list name',
     'catalog.product.dop_cat' => 'Extra categories',
     'catalog.product.description' => 'Short description',
+    'catalog.product.cover_url' => 'Cover image URL',
     'catalog.product.descr_proc' => 'Procedure description',
     'catalog.product.price_n' => 'Price {n}',
     'catalog.product.time_sec' => 'Time, sec',

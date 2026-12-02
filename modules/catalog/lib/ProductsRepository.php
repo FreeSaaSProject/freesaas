@@ -224,8 +224,9 @@ final class ProductsRepository
         if ($id < 1 || !Database::tableExists('base_products')) {
             return null;
         }
+        $cover = Database::columnExists('base_products', 'COVER_URL') ? ', COVER_URL AS cover_url' : '';
         $st = Database::pdo()->prepare(
-            'SELECT id, category, name, name_price, description, enabled, num,
+            'SELECT id, category, name, name_price, description' . $cover . ', enabled, num,
                     price, price2, price3, price4, price5,
                     is_material, type_id, time_sec, time_net, descr_proc,
                     unit_id, unit_use_id, supplier_id, stock_min, stock_max,
@@ -235,6 +236,9 @@ final class ProductsRepository
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
+        if ($row && $cover === '') {
+            $row['cover_url'] = '';
+        }
         return $row ?: null;
     }
 
@@ -322,7 +326,7 @@ final class ProductsRepository
         if ($name === '') {
             throw new InvalidArgumentException(t('catalog.product.err.name_required'));
         }
-        return [
+        $out = [
             'category' => max(0, (int)($post['category'] ?? 0)),
             'name' => mb_substr($name, 0, 255),
             'name_price' => mb_substr(trim((string)($post['name_price'] ?? '')), 0, 200),
@@ -348,6 +352,25 @@ final class ProductsRepository
             'hide_in_history' => !empty($post['hide_in_history']) ? 1 : 0,
             'dop_cat' => mb_substr(trim((string)($post['dop_cat'] ?? '')), 0, 255),
         ];
+        if (array_key_exists('cover_url', $post)) {
+            $out['cover_url'] = mb_substr(trim((string)$post['cover_url']), 0, 512);
+        }
+        return $out;
+    }
+
+    public static function setCoverUrl(int $id, string $coverUrl): void
+    {
+        if ($id < 1 || !Database::tableExists('base_products')) {
+            return;
+        }
+        if (!Database::columnExists('base_products', 'COVER_URL')) {
+            return;
+        }
+        $coverUrl = mb_substr(trim($coverUrl), 0, 512);
+        $st = Database::pdo()->prepare(
+            'UPDATE base_products SET COVER_URL = ?, last_admin_id = ?, last_admin_at = ? WHERE id = ?'
+        );
+        $st->execute([$coverUrl, Auth::userId(), time(), $id]);
     }
 
     /** @param array<string,mixed> $data */
@@ -400,7 +423,11 @@ final class ProductsRepository
             $adminId,
             $now,
         ]);
-        return (int)Database::pdo()->lastInsertId();
+        $newId = (int)Database::pdo()->lastInsertId();
+        if (array_key_exists('cover_url', $data)) {
+            self::setCoverUrl($newId, (string)$data['cover_url']);
+        }
+        return $newId;
     }
 
     /** @param array<string,mixed> $data */
@@ -448,6 +475,9 @@ final class ProductsRepository
             time(),
             $id,
         ]);
+        if (array_key_exists('cover_url', $data)) {
+            self::setCoverUrl($id, (string)$data['cover_url']);
+        }
     }
 
     /**

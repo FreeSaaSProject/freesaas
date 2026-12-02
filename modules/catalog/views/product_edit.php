@@ -60,6 +60,25 @@ $backHref = $backHref ?? '/catalog';
     <label><?= te('catalog.product.description') ?>
       <textarea name="description" rows="3"><?= e((string)($row['description'] ?? '')) ?></textarea>
     </label>
+    <label><?= te('catalog.product.cover_url') ?>
+      <input name="cover_url" maxlength="512" value="<?= e((string)($row['cover_url'] ?? '')) ?>" placeholder="/media/o/…">
+      <?php
+      if (class_exists('MediaUrlField', false)) {
+          if ($pid > 0) {
+              echo MediaUrlField::buttonFor('cover_url', [
+                  'owner_table' => 'base_products',
+                  'owner_id' => $pid,
+                  'kind' => 'cover',
+              ]);
+          } else {
+              echo MediaUrlField::buttonFor('cover_url', [
+                  'owner_table' => 'media_library',
+                  'kind' => 'image',
+              ]);
+          }
+      }
+      ?>
+    </label>
     <label><?= te('catalog.product.descr_proc') ?>
       <textarea name="descr_proc" rows="3"><?= e((string)($row['descr_proc'] ?? '')) ?></textarea>
     </label>

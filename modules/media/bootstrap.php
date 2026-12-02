@@ -1,18 +1,97 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/lib/MediaOwners.php';
 require_once __DIR__ . '/lib/MediaConfig.php';
 require_once __DIR__ . '/lib/MediaImage.php';
 require_once __DIR__ . '/lib/MediaStore.php';
+require_once __DIR__ . '/lib/MediaPublic.php';
 require_once __DIR__ . '/lib/MediaAttachmentsRepository.php';
 require_once __DIR__ . '/lib/MediaRequirementsRepository.php';
 require_once __DIR__ . '/lib/MediaAcl.php';
 require_once __DIR__ . '/lib/MediaGate.php';
 require_once __DIR__ . '/lib/MediaUpload.php';
+require_once __DIR__ . '/lib/MediaUrlField.php';
+require_once __DIR__ . '/lib/MediaAgentOps.php';
+
+MediaOwners::register('base_procedures', [
+    'kinds' => ['before', 'after', 'zone', 'other'],
+    'visibility' => 'private',
+    'allow_public' => false,
+    'replace_kinds' => [],
+    'upload_permission' => 'procedures.edit',
+]);
+
+MediaOwners::register(MediaOwners::LIBRARY, [
+    'kinds' => ['image', 'other'],
+    'visibility' => 'public',
+    'allow_public' => true,
+    'replace_kinds' => [],
+    'upload_permission' => 'media.upload',
+    'library' => true,
+]);
+
+if (Database::tableExists('base_users') && Database::columnExists('base_users', 'photo')) {
+    MediaOwners::register('base_users', [
+        'kinds' => ['avatar', 'image'],
+        'visibility' => 'public',
+        'allow_public' => true,
+        'replace_kinds' => ['avatar'],
+        'upload_permission' => 'core.users',
+    ]);
+}
+
+if (ModuleManager::isEnabled('catalog') && Database::tableExists('base_products')) {
+    MediaOwners::register('base_products', [
+        'kinds' => ['cover', 'gallery', 'image'],
+        'visibility' => 'public',
+        'allow_public' => true,
+        'replace_kinds' => ['cover'],
+        'upload_permission' => 'catalog.edit',
+    ]);
+}
+
+if (ModuleManager::isEnabled('sites')) {
+    if (Database::tableExists('base_page_categories')) {
+        MediaOwners::register('base_page_categories', [
+            'kinds' => ['bg', 'image'],
+            'visibility' => 'public',
+            'allow_public' => true,
+            'replace_kinds' => ['bg'],
+            'upload_permission' => 'sites.edit',
+        ]);
+    }
+    if (Database::tableExists('base_promopages')) {
+        MediaOwners::register('base_promopages', [
+            'kinds' => ['image'],
+            'visibility' => 'public',
+            'allow_public' => true,
+            'replace_kinds' => [],
+            'upload_permission' => 'sites.edit',
+        ]);
+    }
+}
 
 Assets::register('media', [
     'css' => ['media.css'],
 ]);
+
+MediaAgentOps::register();
+
+// Public object URL — both admin and storefront runtimes.
+ModuleManager::registerRoute('/media/o/{id}/{token}', [
+    'module' => 'media',
+    'methods' => ['GET'],
+    'public' => true,
+    'csrf' => false,
+    'handler' => static function (): void {
+        require base_path('modules/media/pages/public.php');
+    },
+]);
+
+if (!AppRuntime::isAdmin()) {
+    return;
+}
 
 BulkActions::register('media_attachments', 'delete', [
     'label' => 'media.bulk.delete',
@@ -45,8 +124,6 @@ ModuleManager::registerRoute('/media/settings', array_merge($super, [
     },
 ]));
 
-// Scope editors (procedure types / catalog) may POST; page enforces ACL.
-// Auth required (no permission key → any logged-in staff); ACL inside page.
 ModuleManager::registerRoute('/media/requirements', [
     'module' => 'media',
     'methods' => ['GET', 'POST'],
@@ -60,6 +137,22 @@ ModuleManager::registerRoute('/media/upload', [
     'methods' => ['POST'],
     'handler' => static function (): void {
         require base_path('modules/media/pages/upload.php');
+    },
+]);
+
+ModuleManager::registerRoute('/media/owners', [
+    'module' => 'media',
+    'methods' => ['GET'],
+    'handler' => static function (): void {
+        require base_path('modules/media/pages/owners.php');
+    },
+]);
+
+ModuleManager::registerRoute('/media/for-owner', [
+    'module' => 'media',
+    'methods' => ['GET'],
+    'handler' => static function (): void {
+        require base_path('modules/media/pages/for_owner.php');
     },
 ]);
 
@@ -82,23 +175,30 @@ ModuleManager::registerRoute('/media/thumb/{id}', [
 EventBus::on('media.owner.acl', static function (array $payload): array {
     $table = (string)($payload['owner_table'] ?? '');
     $id = (int)($payload['owner_id'] ?? 0);
-    if ($table !== 'base_procedures' || $id < 1) {
+    if ($table === 'base_procedures' && $id > 0) {
+        if (!class_exists('ProceduresRepository', false)
+            && is_file(base_path('modules/procedures/lib/ProceduresRepository.php'))
+        ) {
+            require_once base_path('modules/procedures/lib/ProceduresRepository.php');
+        }
+        if (class_exists('ProceduresRepository', false)) {
+            $row = ProceduresRepository::find($id);
+            $payload['allowed'] = $row !== null && ProceduresRepository::canViewRow($row);
+        }
         return $payload;
     }
-    if (!class_exists('ProceduresRepository', false)
-        && is_file(base_path('modules/procedures/lib/ProceduresRepository.php'))
-    ) {
-        require_once base_path('modules/procedures/lib/ProceduresRepository.php');
-    }
-    if (!class_exists('ProceduresRepository', false)) {
+    if ($table === 'base_users' && $id > 0) {
+        $payload['allowed'] = Auth::can('core.users');
         return $payload;
     }
-    $row = ProceduresRepository::find($id);
-    if ($row === null) {
-        $payload['allowed'] = false;
+    if ($table === 'base_products' && $id > 0) {
+        $payload['allowed'] = Auth::can('catalog.edit') || Auth::can('catalog.view');
         return $payload;
     }
-    $payload['allowed'] = ProceduresRepository::canViewRow($row);
+    if (($table === 'base_page_categories' || $table === 'base_promopages') && $id > 0) {
+        $payload['allowed'] = Auth::can('sites.edit') || Auth::can('sites.view');
+        return $payload;
+    }
     return $payload;
 });
 
@@ -129,7 +229,6 @@ EventBus::on('procedures.type_edit.sections', static function (array $payload): 
     if (!Auth::capability('SUPERADMIN_ACCESS') && !Auth::can('procedures.types')) {
         return $payload;
     }
-    // Requirements CRUD is director-oriented; types editors with procedures.types may set them.
     Assets::need('media');
     $items = MediaRequirementsRepository::listForScope('base_procedure_types', $id, false);
     $scope_table = 'base_procedure_types';

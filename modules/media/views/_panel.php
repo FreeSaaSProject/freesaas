@@ -49,7 +49,7 @@ $canUpload = $procId > 0 && MediaAcl::canUploadOwner('base_procedures', $procId)
     <div class="media-upload-row">
       <label class="media-upload-kind"><?= te('media.list.kind') ?>
         <select name="kind">
-          <?php foreach (MediaConfig::kinds() as $k): ?>
+          <?php foreach (MediaOwners::kindsFor('base_procedures') as $k): ?>
             <option value="<?= e($k) ?>"><?= te('media.kind.' . $k) ?></option>
           <?php endforeach; ?>
         </select>

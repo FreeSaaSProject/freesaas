@@ -21,7 +21,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_bitrix_id_map`, `base_bitrix_sync_state`, `base_bitrix_outbox`, `base_bitrix_webhook_events` | bitrix | Bitrix24 dual-run bridge maps |
 | `base_amocrm_id_map`, `base_amocrm_sync_state`, `base_amocrm_outbox`, `base_amocrm_webhook_events` | amocrm | AmoCRM/Kommo dual-run bridge maps |
 | `base_clientics_id_map`, `base_clientics_sync_state`, `base_clientics_outbox`, `base_clientics_webhook_events` | clientics | Clientics dual-run bridge (clients/appointments; optional WaitingList→CRM) |
-| `base_categories`, `base_products`, `base_product_relations` | catalog | Categories / products / relations. Column `base_products.onec_id` is written via `terminals` (product edit section); catalog create/update leave it untouched so values survive module disable. |
+| `base_categories`, `base_products`, `base_product_relations` | catalog | Categories / products / relations. Column `base_products.onec_id` is written via `terminals` (product edit section); catalog create/update leave it untouched so values survive module disable. Optional `COVER_URL` (storefront/cover image URL string). |
 | `base_units` | units | UoM dictionary |
 | `base_suppliers` | suppliers | Suppliers dictionary |
 | `base_stocks` | stocks | Warehouses + leftovers |
@@ -64,7 +64,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_procent_history` | rates | Specialist pay rates |
 | `base_staff_plans` | rates | Month plan ₽, norm ₽/hour, bonus tiers JSON; `SOURCE` (`manual\|budget`) is owned by rates — `budget` writes sums only via the `budget.income.saved` event |
 | `base_procedures*` | procedures | Types + journal + `base_procedure_restores` schema; restore UI/settlement in likespa |
-| `base_media_attachments` / `base_media_requirements` | media | Image attachments by owner table+id; photo requirements on type/product scopes |
+| `base_media_attachments` / `base_media_requirements` | media | Image attachments by owner table+id (`VISIBILITY`, `PUBLIC_TOKEN` for `/media/o/{id}/{token}`); photo requirements on type/product scopes |
 | `base_payments` | payments | Staff settlements |
 | `base_payment_move_links` | payments | Multi-allocation payments ↔ ledger moves |
 | `base_bonus_moves` | bonuses | Client loyalty ledger (credit/debit, event settle) |

@@ -284,9 +284,15 @@ EventBus::on('core.user_edit.save', static function ($payload) {
     }
     $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
     $post = is_array($payload['post'] ?? null) ? $payload['post'] : [];
-    $data['link_ok'] = trim((string)($post['link_ok'] ?? ''));
-    $data['photo'] = trim((string)($post['photo'] ?? ''));
-    $data['site_descr'] = trim((string)($post['site_descr'] ?? ''));
+    if (array_key_exists('link_ok', $post)) {
+        $data['link_ok'] = trim((string)$post['link_ok']);
+    }
+    if (array_key_exists('photo', $post)) {
+        $data['photo'] = trim((string)$post['photo']);
+    }
+    if (array_key_exists('site_descr', $post)) {
+        $data['site_descr'] = trim((string)$post['site_descr']);
+    }
     $payload['data'] = $data;
     return $payload;
 });

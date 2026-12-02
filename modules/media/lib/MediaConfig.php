@@ -9,7 +9,7 @@ final class MediaConfig
     /** @return list<string> */
     public static function ownerTables(): array
     {
-        return ['base_procedures'];
+        return MediaOwners::tables();
     }
 
     /** @return list<string> */
@@ -18,10 +18,15 @@ final class MediaConfig
         return ['base_procedure_types', 'base_products'];
     }
 
-    /** @return list<string> */
+    /**
+     * Procedure / requirement kinds (not the union of every owner).
+     *
+     * @return list<string>
+     */
     public static function kinds(): array
     {
-        return ['before', 'after', 'zone', 'other'];
+        $kinds = MediaOwners::kindsFor('base_procedures');
+        return $kinds !== [] ? $kinds : ['before', 'after', 'zone', 'other'];
     }
 
     public static function get(string $key, string $default = ''): string

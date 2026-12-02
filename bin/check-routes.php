@@ -357,6 +357,10 @@ $allowed = [
 
     // Course media HMAC download (enrollment-gated in handler)
     '/courses/media/{assetId}' => ['methods' => ['GET'], 'why' => 'signed course media proxy'],
+    '/media/o/{id}/{token}' => ['methods' => ['GET'], 'why' => 'public media object stream (token)'],
+    '/agent/media/owners' => ['methods' => ['GET'], 'why' => 'agent_token media owners catalog'],
+    '/agent/media/for-owner' => ['methods' => ['GET'], 'why' => 'agent_token media list for owner'],
+    '/agent/media/upload' => ['methods' => ['POST'], 'why' => 'agent_token media image upload'],
 ];
 
 $failed = 0;

@@ -5,7 +5,18 @@ final class MediaAcl
 {
     public static function canAccessOwner(string $ownerTable, int $ownerId): bool
     {
-        if ($ownerId < 1 || !in_array($ownerTable, MediaConfig::ownerTables(), true)) {
+        $ownerTable = MediaOwners::normalizeTable($ownerTable);
+        if (!MediaOwners::isRegistered($ownerTable)) {
+            return false;
+        }
+        if (MediaOwners::isLibrary($ownerTable)) {
+            return Auth::check() && (
+                Auth::capability('SUPERADMIN_ACCESS')
+                || Auth::can('media.manage')
+                || Auth::can('media.upload')
+            );
+        }
+        if ($ownerId < 1) {
             return false;
         }
         if (!Auth::check()) {
@@ -33,15 +44,27 @@ final class MediaAcl
 
     public static function canUploadOwner(string $ownerTable, int $ownerId): bool
     {
+        $ownerTable = MediaOwners::normalizeTable($ownerTable);
+        if (!MediaOwners::isRegistered($ownerTable)) {
+            return false;
+        }
         if (!self::canAccessOwner($ownerTable, $ownerId)) {
             return false;
         }
         if (Auth::capability('SUPERADMIN_ACCESS')) {
             return true;
         }
+        $perm = MediaOwners::uploadPermission($ownerTable);
+        if ($perm !== '' && Auth::can($perm)) {
+            return true;
+        }
         if ($ownerTable === 'base_procedures') {
             return Auth::can('procedures.edit');
         }
-        return false;
+        if (MediaOwners::isLibrary($ownerTable)) {
+            return Auth::can('media.upload') || Auth::can('media.manage');
+        }
+        // Fall back: EventBus may have allowed access; require an upload permission if set.
+        return $perm === '';
     }
 }

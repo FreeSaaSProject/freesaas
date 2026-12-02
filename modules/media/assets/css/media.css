@@ -1,3 +1,13 @@
+.media-url-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+.media-url-field-status {
+  font-size: 0.85em;
+}
 .media-panel {
   margin-top: 1.25rem;
   padding-top: 1rem;

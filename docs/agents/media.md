@@ -1,18 +1,52 @@
-# media — attachments & photo requirements
+# media — attachments & public image library
 
-Alpha module: store resized images (local `var/media` or FTP) keyed by **owner table + id** (`OWNER_TABLE` / `OWNER_ID`), plus **requirements** on scope tables (`base_procedure_types`, `base_products`).
+Alpha module: store resized images (local `var/media` or FTP) keyed by **owner table + id**, plus a **public library** for URL fields (staff photo, product cover, site `bg_url`, …). Photo **requirements** stay on scope tables (`base_procedure_types`, `base_products`).
 
 ## Access
 
 | Surface | Who |
 |---------|-----|
 | `/media`, `/media/requirements` journal, `/media/settings`, bulk delete | `SUPERADMIN_ACCESS` + `media.manage` |
-| Upload / view file | Logged-in; ACL via EventBus `media.owner.acl` (procedures → `ProceduresRepository::canViewRow`) |
-| Photo kinds (`before` / `after` / `zone` / `other`) | Fixed allowlist in `MediaConfig::kinds()` (+ i18n `media.kind.*`). Not editable in UI in v1. |
-| Requirement text (`LABEL`) | Set on procedure type or product card; shown in unmet badges on the procedure. |
-| Requirements form | Superadmin, or `procedures.types` / `catalog.edit` for that scope |
+| Upload / private file | Logged-in; ACL via EventBus `media.owner.acl` + owner `upload_permission` |
+| Public object URL `/media/o/{id}/{token}` | Anonymous (only `VISIBILITY=1` + matching token) |
+| Photo kinds for procedures (`before` / `after` / `zone` / `other`) | Fixed in `MediaOwners` for `base_procedures` |
+| Library kinds (`image` / `other`) | Public by default; owner_table=`media_library` |
 
-Files are **never** under the web root. Serve only `/media/file/{id}` and `/media/thumb/{id}` after ACL.
+Private files are **never** under the web root. Serve ACL paths `/media/file/{id}` and `/media/thumb/{id}`, or public `/media/o/{id}/{token}`.
+
+## Agent recipe (no FTP)
+
+1. Upload → get `public_url`
+2. Patch the entity URL field (`photo`, `cover_url`, `bg_url`, …)
+
+### Surface B (session / staff MCP)
+
+```http
+POST /media/upload
+Content-Type: application/json
+Accept: application/json
+
+{
+  "owner_table": "media_library",
+  "kind": "image",
+  "content_base64": "<…>",
+  "filename": "avatar.jpg"
+}
+```
+
+Response includes `public_url` (e.g. `/media/o/12/abcdef…`). Then:
+
+- Staff photo: `POST /users/{id}/edit` with `photo=<public_url>`
+- Product cover: `POST /products/{id}/edit` with `cover_url=<public_url>`
+- Page background: `POST` sites page update with `bg_url=<public_url>`
+
+Optional: bind upload to an owner (`owner_table=base_users`, `owner_id=…`, `kind=avatar`) for journal grouping; still set the VARCHAR yourself.
+
+List owners: `GET /media/owners`. List files: `GET /media/for-owner?owner_table=…&owner_id=…`.
+
+### Surface A (`X-FreeSaaS-Agent-Token`)
+
+Same contract under `/agent/media/upload`, `/agent/media/owners`, `/agent/media/for-owner` (see `MediaAgentOps`).
 
 ## Settings (`cfg/modules/media.ini`)
 
@@ -20,10 +54,10 @@ Files are **never** under the web root. Serve only `/media/file/{id}` and `/medi
 - Resize: `max_upload_bytes`, `max_edge_px` (default 2048), `thumb_edge_px` (400), `jpeg_quality`, `strip_exif`
 - FTP + **Copy FTP from audio/backups** (credentials; path `/freesaas-media`)
 
-## First consumer
+## Consumers
 
-Procedure edit embeds a panel (`procedures.edit.sections`). Unmet requirements show as badges (no hard block on save in v0.1).
+- Procedure edit panel (`procedures.edit.sections`) — private attachments
+- Soft upload buttons next to URL fields (users photo, product `COVER_URL`, sites `bg_url`) via `MediaUrlField`
+- Requirements editors on procedure type / product cards
 
-## Agent
-
-See `module.json` → `agent.ops`. Enable with risk ack: `module enable media --accept-risk`.
+Enable with risk ack: `module enable media --accept-risk`.

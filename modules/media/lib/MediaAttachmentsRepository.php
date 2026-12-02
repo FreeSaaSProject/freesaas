@@ -5,6 +5,22 @@ final class MediaAttachmentsRepository
 {
     public const OWNER_PROCEDURES = 'base_procedures';
 
+    private static function selectColumns(): string
+    {
+        $cols = 'a.ID AS id, a.DT_CREATE AS dt_create, a.ID_AUTHOR AS id_author,
+                    a.OWNER_TABLE AS owner_table, a.OWNER_ID AS owner_id, a.KIND AS kind,
+                    a.STORAGE_PATH AS storage_path, a.THUMB_PATH AS thumb_path,
+                    a.MIME AS mime, a.BYTES AS bytes, a.WIDTH AS width, a.HEIGHT AS height,
+                    a.ORIGINAL_NAME AS original_name, a.META_JSON AS meta_json';
+        if (Database::columnExists('base_media_attachments', 'VISIBILITY')) {
+            $cols .= ', a.VISIBILITY AS visibility';
+        }
+        if (Database::columnExists('base_media_attachments', 'PUBLIC_TOKEN')) {
+            $cols .= ', a.PUBLIC_TOKEN AS public_token';
+        }
+        return $cols;
+    }
+
     /**
      * @param array{
      *   owner_table?:string,
@@ -12,6 +28,7 @@ final class MediaAttachmentsRepository
      *   kind?:string,
      *   id_user?:int|null,
      *   q?:string,
+     *   visibility?:int|null,
      *   limit?:int,
      *   offset?:int
      * } $opts
@@ -29,15 +46,20 @@ final class MediaAttachmentsRepository
             $where[] = 'a.OWNER_TABLE = ?';
             $params[] = $ownerTable;
         }
-        $ownerId = (int)($opts['owner_id'] ?? 0);
-        if ($ownerId > 0) {
+        if (array_key_exists('owner_id', $opts) && $opts['owner_id'] !== null) {
             $where[] = 'a.OWNER_ID = ?';
-            $params[] = $ownerId;
+            $params[] = max(0, (int)$opts['owner_id']);
         }
         $kind = trim((string)($opts['kind'] ?? ''));
-        if ($kind !== '' && in_array($kind, MediaConfig::kinds(), true)) {
+        if ($kind !== '') {
             $where[] = 'a.KIND = ?';
             $params[] = $kind;
+        }
+        if (array_key_exists('visibility', $opts) && $opts['visibility'] !== null
+            && Database::columnExists('base_media_attachments', 'VISIBILITY')
+        ) {
+            $where[] = 'a.VISIBILITY = ?';
+            $params[] = (int)$opts['visibility'] === 1 ? 1 : 0;
         }
         $idUser = (int)($opts['id_user'] ?? 0);
         $join = '';
@@ -63,11 +85,7 @@ final class MediaAttachmentsRepository
         $limit = max(1, min(200, (int)($opts['limit'] ?? 50)));
         $offset = max(0, (int)($opts['offset'] ?? 0));
         $st = Database::pdo()->prepare(
-            'SELECT a.ID AS id, a.DT_CREATE AS dt_create, a.ID_AUTHOR AS id_author,
-                    a.OWNER_TABLE AS owner_table, a.OWNER_ID AS owner_id, a.KIND AS kind,
-                    a.STORAGE_PATH AS storage_path, a.THUMB_PATH AS thumb_path,
-                    a.MIME AS mime, a.BYTES AS bytes, a.WIDTH AS width, a.HEIGHT AS height,
-                    a.ORIGINAL_NAME AS original_name
+            'SELECT ' . self::selectColumns() . '
              FROM base_media_attachments a' . $join . '
              WHERE ' . $sqlWhere . '
              ORDER BY a.ID DESC
@@ -96,14 +114,30 @@ final class MediaAttachmentsRepository
             return null;
         }
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, DT_CREATE AS dt_create, ID_AUTHOR AS id_author,
-                    OWNER_TABLE AS owner_table, OWNER_ID AS owner_id, KIND AS kind,
-                    STORAGE_PATH AS storage_path, THUMB_PATH AS thumb_path,
-                    MIME AS mime, BYTES AS bytes, WIDTH AS width, HEIGHT AS height,
-                    ORIGINAL_NAME AS original_name, META_JSON AS meta_json
-             FROM base_media_attachments WHERE ID = ? LIMIT 1'
+            'SELECT ' . self::selectColumns() . '
+             FROM base_media_attachments a WHERE a.ID = ? LIMIT 1'
         );
         $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public static function findPublic(int $id, string $token): ?array
+    {
+        $token = strtolower(trim($token));
+        if ($id < 1 || !preg_match('/^[a-f0-9]{32}$/', $token)
+            || !Database::tableExists('base_media_attachments')
+            || !Database::columnExists('base_media_attachments', 'PUBLIC_TOKEN')
+        ) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ' . self::selectColumns() . '
+             FROM base_media_attachments a
+             WHERE a.ID = ? AND a.VISIBILITY = 1 AND a.PUBLIC_TOKEN = ?
+             LIMIT 1'
+        );
+        $st->execute([$id, $token]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
     }
@@ -113,28 +147,72 @@ final class MediaAttachmentsRepository
      */
     public static function create(array $data): int
     {
-        $st = Database::pdo()->prepare(
-            'INSERT INTO base_media_attachments
-             (DT_CREATE, ID_AUTHOR, OWNER_TABLE, OWNER_ID, KIND, STORAGE_PATH, THUMB_PATH,
-              MIME, BYTES, WIDTH, HEIGHT, ORIGINAL_NAME, META_JSON)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $st->execute([
-            time(),
-            max(0, (int)($data['id_author'] ?? 0)),
-            (string)$data['owner_table'],
-            max(0, (int)$data['owner_id']),
-            (string)$data['kind'],
-            (string)$data['storage_path'],
-            (string)($data['thumb_path'] ?? ''),
-            (string)($data['mime'] ?? ''),
-            max(0, (int)($data['bytes'] ?? 0)),
-            max(0, (int)($data['width'] ?? 0)),
-            max(0, (int)($data['height'] ?? 0)),
-            mb_substr((string)($data['original_name'] ?? ''), 0, 255),
-            isset($data['meta_json']) ? (string)$data['meta_json'] : null,
-        ]);
+        $hasVis = Database::columnExists('base_media_attachments', 'VISIBILITY');
+        $hasTok = Database::columnExists('base_media_attachments', 'PUBLIC_TOKEN');
+        if ($hasVis && $hasTok) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_media_attachments
+                 (DT_CREATE, ID_AUTHOR, OWNER_TABLE, OWNER_ID, KIND, VISIBILITY, PUBLIC_TOKEN,
+                  STORAGE_PATH, THUMB_PATH, MIME, BYTES, WIDTH, HEIGHT, ORIGINAL_NAME, META_JSON)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                time(),
+                max(0, (int)($data['id_author'] ?? 0)),
+                (string)$data['owner_table'],
+                max(0, (int)$data['owner_id']),
+                (string)$data['kind'],
+                !empty($data['visibility']) ? 1 : 0,
+                $data['public_token'] !== null && $data['public_token'] !== ''
+                    ? (string)$data['public_token']
+                    : null,
+                (string)$data['storage_path'],
+                (string)($data['thumb_path'] ?? ''),
+                (string)($data['mime'] ?? ''),
+                max(0, (int)($data['bytes'] ?? 0)),
+                max(0, (int)($data['width'] ?? 0)),
+                max(0, (int)($data['height'] ?? 0)),
+                mb_substr((string)($data['original_name'] ?? ''), 0, 255),
+                isset($data['meta_json']) ? (string)$data['meta_json'] : null,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_media_attachments
+                 (DT_CREATE, ID_AUTHOR, OWNER_TABLE, OWNER_ID, KIND, STORAGE_PATH, THUMB_PATH,
+                  MIME, BYTES, WIDTH, HEIGHT, ORIGINAL_NAME, META_JSON)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                time(),
+                max(0, (int)($data['id_author'] ?? 0)),
+                (string)$data['owner_table'],
+                max(0, (int)$data['owner_id']),
+                (string)$data['kind'],
+                (string)$data['storage_path'],
+                (string)($data['thumb_path'] ?? ''),
+                (string)($data['mime'] ?? ''),
+                max(0, (int)($data['bytes'] ?? 0)),
+                max(0, (int)($data['width'] ?? 0)),
+                max(0, (int)($data['height'] ?? 0)),
+                mb_substr((string)($data['original_name'] ?? ''), 0, 255),
+                isset($data['meta_json']) ? (string)$data['meta_json'] : null,
+            ]);
+        }
         return (int)Database::pdo()->lastInsertId();
+    }
+
+    public static function deleteForOwnerKind(string $ownerTable, int $ownerId, string $kind): int
+    {
+        if (!Database::tableExists('base_media_attachments')) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ID FROM base_media_attachments
+             WHERE OWNER_TABLE = ? AND OWNER_ID = ? AND KIND = ?'
+        );
+        $st->execute([$ownerTable, max(0, $ownerId), $kind]);
+        $ids = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN) ?: []);
+        return self::deleteByIds($ids);
     }
 
     public static function deleteByIds(array $ids): int
@@ -162,14 +240,14 @@ final class MediaAttachmentsRepository
     /** @return array<string,int> kind => count */
     public static function countsByKind(string $ownerTable, int $ownerId): array
     {
-        if ($ownerId < 1 || !Database::tableExists('base_media_attachments')) {
+        if (!Database::tableExists('base_media_attachments')) {
             return [];
         }
         $st = Database::pdo()->prepare(
             'SELECT KIND AS kind, COUNT(*) AS c FROM base_media_attachments
              WHERE OWNER_TABLE = ? AND OWNER_ID = ? GROUP BY KIND'
         );
-        $st->execute([$ownerTable, $ownerId]);
+        $st->execute([$ownerTable, max(0, $ownerId)]);
         $out = [];
         while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
             $out[(string)$row['kind']] = (int)$row['c'];

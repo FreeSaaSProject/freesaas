@@ -80,6 +80,23 @@ $translationOf = is_array($translationOf ?? null) ? $translationOf : null;
     </label>
     <label><?= te('sites.pages.field.bg_url') ?>
       <input name="bg_url" maxlength="255" value="<?= e((string)($row['bg_url'] ?? '')) ?>">
+      <?php
+      if (class_exists('MediaUrlField', false)) {
+          $pageId = (int)($row['id'] ?? 0);
+          if ($pageId > 0) {
+              echo MediaUrlField::buttonFor('bg_url', [
+                  'owner_table' => 'base_page_categories',
+                  'owner_id' => $pageId,
+                  'kind' => 'bg',
+              ]);
+          } else {
+              echo MediaUrlField::buttonFor('bg_url', [
+                  'owner_table' => 'media_library',
+                  'kind' => 'image',
+              ]);
+          }
+      }
+      ?>
     </label>
     <label><?= te('sites.pages.field.parent_to') ?>
       <select name="parent_to">

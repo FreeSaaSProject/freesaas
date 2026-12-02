@@ -7,7 +7,48 @@ declare(strict_types=1);
 final class MediaImage
 {
     /**
-     * @return array{path:string,thumb:string,mime:string,bytes:int,width:int,height:int}
+     * @return array{path:string,thumb:string,mime:string,bytes:int,width:int,height:int,work_dir:string,original_name:string}
+     */
+    public static function processBase64(string $contentBase64, string $originalName = 'upload.jpg'): array
+    {
+        $raw = trim($contentBase64);
+        if (str_starts_with($raw, 'data:') && str_contains($raw, 'base64,')) {
+            $raw = substr($raw, (int)strpos($raw, 'base64,') + 7);
+        }
+        $bin = base64_decode($raw, true);
+        if ($bin === false || $bin === '') {
+            throw new InvalidArgumentException(t('media.err.bad_base64'));
+        }
+        if (strlen($bin) > MediaConfig::maxUploadBytes()) {
+            throw new InvalidArgumentException(t('media.err.upload_too_large'));
+        }
+        $workDir = rtrim(sys_get_temp_dir(), '/') . '/freesaas_media_b64_' . bin2hex(random_bytes(4));
+        if (!@mkdir($workDir, 0700, true) && !is_dir($workDir)) {
+            throw new RuntimeException(t('media.err.temp_dir'));
+        }
+        $tmpPath = $workDir . '/src.bin';
+        if (@file_put_contents($tmpPath, $bin) === false) {
+            @rmdir($workDir);
+            throw new RuntimeException(t('media.err.storage_write'));
+        }
+        try {
+            $processed = self::processUpload($tmpPath, $originalName);
+            // Merge work dirs so cleanupTemp removes the base64 staging dir too.
+            $processed['work_dir_b64'] = $workDir;
+            return $processed;
+        } catch (Throwable $e) {
+            @unlink($tmpPath);
+            @rmdir($workDir);
+            throw $e;
+        } finally {
+            if (is_file($tmpPath)) {
+                @unlink($tmpPath);
+            }
+        }
+    }
+
+    /**
+     * @return array{path:string,thumb:string,mime:string,bytes:int,width:int,height:int,work_dir:string,original_name:string}
      */
     public static function processUpload(string $tmpPath, string $originalName): array
     {
@@ -133,15 +174,22 @@ final class MediaImage
 
     public static function cleanupTemp(array $processed): void
     {
-        $dir = (string)($processed['work_dir'] ?? '');
         foreach (['path', 'thumb'] as $k) {
             $p = (string)($processed[$k] ?? '');
             if ($p !== '' && is_file($p)) {
                 @unlink($p);
             }
         }
-        if ($dir !== '' && is_dir($dir)) {
-            @rmdir($dir);
+        foreach (['work_dir', 'work_dir_b64'] as $dk) {
+            $dir = (string)($processed[$dk] ?? '');
+            if ($dir !== '' && is_dir($dir)) {
+                foreach (glob($dir . '/*') ?: [] as $f) {
+                    if (is_file($f)) {
+                        @unlink($f);
+                    }
+                }
+                @rmdir($dir);
+            }
         }
     }
 }

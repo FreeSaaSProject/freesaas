@@ -109,6 +109,7 @@ return [
     'catalog.product.name_price' => '价目表名称',
     'catalog.product.dop_cat' => '附加分类',
     'catalog.product.description' => '简短说明',
+    'catalog.product.cover_url' => '封面图片 URL',
     'catalog.product.descr_proc' => '项目说明',
     'catalog.product.price_n' => '价格 {n}',
     'catalog.product.time_sec' => '时间，秒',

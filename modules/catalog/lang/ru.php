@@ -109,6 +109,7 @@ return [
     'catalog.product.name_price' => 'Имя в прайсе',
     'catalog.product.dop_cat' => 'Доп. категории',
     'catalog.product.description' => 'Краткое описание',
+    'catalog.product.cover_url' => 'URL обложки',
     'catalog.product.descr_proc' => 'Описание процедуры',
     'catalog.product.price_n' => 'Цена {n}',
     'catalog.product.time_sec' => 'Время, сек',

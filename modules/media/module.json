@@ -2,15 +2,16 @@
     "id": "media",
     "name": "media.module.name",
     "description": "media.module.description",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "type": "product",
-    "runtime": "admin",
+    "runtime": "both",
     "requires": {
         "core": ">=1.0.0"
     },
     "optionalRequires": {
         "procedures": ">=1.0.0",
         "catalog": ">=1.0.0",
+        "sites": ">=1.0.0",
         "audio": ">=1.0.0",
         "backups": ">=1.0.0"
     },
@@ -22,6 +23,10 @@
         {
             "id": "media.manage",
             "label": "media.perm.manage"
+        },
+        {
+            "id": "media.upload",
+            "label": "media.perm.upload"
         }
     ],
     "menu": [
@@ -59,7 +64,8 @@
     ],
     "hooks": {
         "publish": [
-            "media.owner.acl"
+            "media.owner.acl",
+            "media.attachment.created"
         ],
         "subscribe": [
             "procedures.edit.sections",
@@ -73,8 +79,14 @@
             "/media/settings",
             "/media/file/{id}",
             "/media/thumb/{id}",
+            "/media/o/{id}/{token}",
             "/media/upload",
-            "/media/requirements"
+            "/media/owners",
+            "/media/for-owner",
+            "/media/requirements",
+            "/agent/media/owners",
+            "/agent/media/for-owner",
+            "/agent/media/upload"
         ]
     },
     "agent": {
@@ -117,27 +129,64 @@
                 "description": "Save settings (action=save) or copy FTP (action=copy_ftp_audio|copy_ftp_backups)"
             },
             {
+                "id": "media.owners",
+                "method": "GET",
+                "path": "/media/owners",
+                "description": "Registered owners/kinds/visibility. Twin: GET /agent/media/owners"
+            },
+            {
+                "id": "media.for_owner",
+                "method": "GET",
+                "path": "/media/for-owner",
+                "description": "List attachments for owner_table+owner_id (ACL). Query: owner_table, owner_id, kind?. Twin: GET /agent/media/for-owner"
+            },
+            {
                 "id": "media.upload",
                 "method": "POST",
                 "path": "/media/upload",
-                "permission": "procedures.edit",
                 "side_effect": "write",
-                "assistant": false,
-                "description": "Upload image for owner_table+owner_id+kind. Session required; owner ACL (procedures: canViewRow + procedures.edit). Multipart file=…"
+                "description": "Upload image. Multipart file=… or JSON content_base64+filename. Body: owner_table (default media_library), owner_id, kind, visibility?. Returns public_url when public. Twin: POST /agent/media/upload",
+                "params": {
+                    "type": "object",
+                    "properties": {
+                        "owner_table": {
+                            "type": "string"
+                        },
+                        "owner_id": {
+                            "type": "integer"
+                        },
+                        "kind": {
+                            "type": "string"
+                        },
+                        "content_base64": {
+                            "type": "string"
+                        },
+                        "filename": {
+                            "type": "string"
+                        },
+                        "visibility": {
+                            "type": "string",
+                            "enum": [
+                                "public",
+                                "private"
+                            ]
+                        }
+                    }
+                }
             },
             {
                 "id": "media.file",
                 "method": "GET",
                 "path": "/media/file/{id}",
                 "permission": "procedures.view",
-                "description": "Stream master image if session user passes owner ACL"
+                "description": "Stream master image if session user passes owner ACL (private)"
             },
             {
                 "id": "media.thumb",
                 "method": "GET",
                 "path": "/media/thumb/{id}",
                 "permission": "procedures.view",
-                "description": "Stream thumb if session user passes owner ACL"
+                "description": "Stream thumb if session user passes owner ACL (private)"
             },
             {
                 "id": "media.requirements.list",
@@ -147,7 +196,6 @@
                 "capability": "SUPERADMIN_ACCESS",
                 "description": "Journal of all requirements (filters: scope_table, scope_id, kind, enabled, q). With scope_id also returns that scope (editor ACL)."
             },
-
             {
                 "id": "media.requirements.save",
                 "method": "POST",
@@ -156,6 +204,32 @@
                 "side_effect": "write",
                 "assistant": false,
                 "description": "Save or delete requirements for scope (action=save|delete; save body req[kind][on|min|label]; delete needs id)"
+            },
+            {
+                "id": "media.public",
+                "method": "GET",
+                "path": "/media/o/{id}/{token}",
+                "description": "Public stream of visibility=public attachment (token in path; optional ?thumb=1)"
+            },
+            {
+                "id": "media.agent.owners",
+                "method": "GET",
+                "path": "/agent/media/owners",
+                "description": "Surface A twin of media.owners (X-FreeSaaS-Agent-Token)"
+            },
+            {
+                "id": "media.agent.for_owner",
+                "method": "GET",
+                "path": "/agent/media/for-owner",
+                "description": "Surface A twin of media.for_owner (X-FreeSaaS-Agent-Token)"
+            },
+            {
+                "id": "media.agent.upload",
+                "method": "POST",
+                "path": "/agent/media/upload",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A twin of media.upload: content_base64 + owner_table/kind (X-FreeSaaS-Agent-Token)"
             }
         ]
     },

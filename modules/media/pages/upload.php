@@ -7,27 +7,43 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     return;
 }
 
-$ownerTable = trim((string)($_POST['owner_table'] ?? ''));
+$ownerTable = trim((string)($_POST['owner_table'] ?? MediaOwners::LIBRARY));
 $ownerId = (int)($_POST['owner_id'] ?? 0);
-$kind = trim((string)($_POST['kind'] ?? 'other'));
+$kind = trim((string)($_POST['kind'] ?? ''));
+$visibility = trim((string)($_POST['visibility'] ?? ''));
 $file = $_FILES['file'] ?? null;
-if (!is_array($file)) {
-    if ($wantsJson) {
-        AgentHttp::error(t('media.err.upload_empty'), 400);
-        return;
-    }
-    http_response_code(400);
-    echo t('media.err.upload_empty');
-    return;
+$b64 = (string)($_POST['content_base64'] ?? '');
+$filename = trim((string)($_POST['filename'] ?? 'upload.jpg'));
+
+if ($kind === '') {
+    $kinds = MediaOwners::kindsFor(MediaOwners::normalizeTable($ownerTable));
+    $kind = $kinds[0] ?? 'other';
+}
+
+$opts = [];
+if ($visibility !== '') {
+    $opts['visibility'] = $visibility;
 }
 
 try {
     if (!function_exists('imagecreatefromjpeg')) {
         throw new RuntimeException(t('media.err.gd_required'));
     }
-    $row = MediaUpload::fromUpload($ownerTable, $ownerId, $kind, $file);
+    if (is_array($file) && (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $row = MediaUpload::fromUpload($ownerTable, $ownerId, $kind, $file, $opts);
+    } elseif ($b64 !== '') {
+        $row = MediaUpload::fromBase64($ownerTable, $ownerId, $kind, $b64, $filename, $opts);
+    } else {
+        throw new InvalidArgumentException(t('media.err.upload_empty'));
+    }
     if ($wantsJson || !empty($_POST['ajax'])) {
-        AgentHttp::emit(['ok' => true, 'item' => $row, 'message' => t('media.flash.uploaded')]);
+        AgentHttp::emit([
+            'ok' => true,
+            'item' => $row,
+            'public_url' => $row['public_url'] ?? null,
+            'thumb_url' => $row['thumb_url'] ?? null,
+            'message' => t('media.flash.uploaded'),
+        ]);
         return;
     }
     $ret = trim((string)($_POST['ret'] ?? ''));
