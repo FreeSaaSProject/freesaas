@@ -94,11 +94,14 @@ final class AiEmpQa
                 'UPDATE base_ai_emp_task_leases SET PROGRESS_MD = ? WHERE ID = ?'
             )->execute(['qa_session_id=' . (int)$session['ID'] . "\nsent_at=" . $now, (int)$task['task_id']]);
 
-            AiEmpWake::kick((int)$emp['ID']);
-            return ['message_id' => $msgId, 'task_id' => (int)$task['task_id']];
+            // Wake AFTER leave(): kick → task.pushed → manager Max debug must not hit QA BotSend dry-run.
+            $employeeId = (int)$emp['ID'];
+            $out = ['message_id' => $msgId, 'task_id' => (int)$task['task_id']];
         } finally {
             AiEmpQaContext::leave();
         }
+        AiEmpWake::kick($employeeId);
+        return $out;
     }
 
     /**

@@ -58,16 +58,24 @@ final class BotSend
     public static function enqueue(array $opts): int
     {
         if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
-            // QA sandbox: never enqueue real messenger/email delivery.
-            AiEmpQaContext::noteBlocked('bot_send');
-            AiEmpQaContext::noteDryRun('bot_send', [
-                'ok' => true,
-                'dry_run' => true,
-                'qa' => true,
-                'queued_id' => 0,
-                'message' => 'qa_bot_send_simulated',
-            ]);
-            return 0;
+            // QA dry-run blocks client-facing bots only. Staff / ai_employees purpose stays live
+            // so manager Max still gets task.pushed / qa.replied debug acks.
+            $audience = (string)($opts['audience'] ?? '');
+            $purpose = (string)($opts['purpose'] ?? '');
+            $staffChannel = $audience === 'staff'
+                || $purpose === 'staff'
+                || $purpose === 'ai_employees';
+            if (!$staffChannel) {
+                AiEmpQaContext::noteBlocked('bot_send');
+                AiEmpQaContext::noteDryRun('bot_send', [
+                    'ok' => true,
+                    'dry_run' => true,
+                    'qa' => true,
+                    'queued_id' => 0,
+                    'message' => 'qa_bot_send_simulated',
+                ]);
+                return 0;
+            }
         }
         $res = EventBus::emit('bots.send', $opts);
         if (is_array($res) && (int)($res['queued_id'] ?? 0) > 0) {
