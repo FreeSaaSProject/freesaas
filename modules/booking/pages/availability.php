@@ -7,13 +7,23 @@ $date = trim((string)($_GET['date'] ?? ''));
 if ($date === '') {
     $date = date('Y-m-d');
 }
-$rawIds = trim((string)($_GET['product_ids'] ?? $_GET['products'] ?? ''));
+$rawProducts = $_GET['product_ids'] ?? $_GET['products'] ?? '';
 $productIds = [];
-if ($rawIds !== '') {
-    foreach (preg_split('/[,\s]+/', $rawIds) ?: [] as $part) {
+if (is_array($rawProducts)) {
+    foreach ($rawProducts as $part) {
         $id = (int)$part;
         if ($id > 0) {
             $productIds[] = $id;
+        }
+    }
+} else {
+    $rawIds = trim((string)$rawProducts);
+    if ($rawIds !== '') {
+        foreach (preg_split('/[,\s]+/', $rawIds) ?: [] as $part) {
+            $id = (int)$part;
+            if ($id > 0) {
+                $productIds[] = $id;
+            }
         }
     }
 }

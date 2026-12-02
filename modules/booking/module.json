@@ -2,7 +2,7 @@
     "id": "booking",
     "name": "booking.module.name",
     "description": "booking.module.description",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -60,7 +60,7 @@
                 "method": "GET",
                 "path": "/booking/availability",
                 "permission": "booking.view",
-                "description": "Slots for date + product_ids (+ optional operator_id); filters by rates/restrict/shifts like legacy shop"
+                "description": "Slots for date + product_ids (array or comma-separated) + optional operator_id; filters by rates/restrict/shifts like legacy shop"
             },
             {
                 "id": "booking.book",
