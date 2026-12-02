@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T15:14:56+00:00",
+    "generated_at": "2026-12-02T15:18:56+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -2028,7 +2028,7 @@
         },
         {
             "id": "media",
-            "version": "0.1.4",
+            "version": "0.1.5",
             "type": "product",
             "name": {
                 "en": "Media",

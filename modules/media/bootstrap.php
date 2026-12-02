@@ -31,17 +31,16 @@ MediaOwners::register(MediaOwners::LIBRARY, [
     'library' => true,
 ]);
 
-if (Database::tableExists('base_users') && Database::columnExists('base_users', 'photo')) {
-    MediaOwners::register('base_users', [
-        'kinds' => ['avatar', 'image'],
-        'visibility' => 'public',
-        'allow_public' => true,
-        'replace_kinds' => ['avatar'],
-        'upload_permission' => 'core.users',
-    ]);
-}
+// Owner registry at boot must not touch MySQL (static CI / module-validate have no DB).
+MediaOwners::register('base_users', [
+    'kinds' => ['avatar', 'image'],
+    'visibility' => 'public',
+    'allow_public' => true,
+    'replace_kinds' => ['avatar'],
+    'upload_permission' => 'core.users',
+]);
 
-if (ModuleManager::isEnabled('catalog') && Database::tableExists('base_products')) {
+if (ModuleManager::isEnabled('catalog')) {
     MediaOwners::register('base_products', [
         'kinds' => ['cover', 'gallery', 'image'],
         'visibility' => 'public',
@@ -52,24 +51,20 @@ if (ModuleManager::isEnabled('catalog') && Database::tableExists('base_products'
 }
 
 if (ModuleManager::isEnabled('sites')) {
-    if (Database::tableExists('base_page_categories')) {
-        MediaOwners::register('base_page_categories', [
-            'kinds' => ['bg', 'image'],
-            'visibility' => 'public',
-            'allow_public' => true,
-            'replace_kinds' => ['bg'],
-            'upload_permission' => 'sites.edit',
-        ]);
-    }
-    if (Database::tableExists('base_promopages')) {
-        MediaOwners::register('base_promopages', [
-            'kinds' => ['image'],
-            'visibility' => 'public',
-            'allow_public' => true,
-            'replace_kinds' => [],
-            'upload_permission' => 'sites.edit',
-        ]);
-    }
+    MediaOwners::register('base_page_categories', [
+        'kinds' => ['bg', 'image'],
+        'visibility' => 'public',
+        'allow_public' => true,
+        'replace_kinds' => ['bg'],
+        'upload_permission' => 'sites.edit',
+    ]);
+    MediaOwners::register('base_promopages', [
+        'kinds' => ['image'],
+        'visibility' => 'public',
+        'allow_public' => true,
+        'replace_kinds' => [],
+        'upload_permission' => 'sites.edit',
+    ]);
 }
 
 Assets::register('media', [

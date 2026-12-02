@@ -2,7 +2,7 @@
     "id": "media",
     "name": "media.module.name",
     "description": "media.module.description",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "type": "product",
     "runtime": "both",
     "requires": {
