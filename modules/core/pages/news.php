@@ -19,6 +19,7 @@ $pid = (int)($_GET['pid'] ?? 0);
 $unread = isset($_GET['unread']) && (string)$_GET['unread'] === '1' && $type >= 1 && $type <= 3;
 $unsigned = isset($_GET['unsigned']) && (string)$_GET['unsigned'] === '1' && $type >= 1 && $type <= 3;
 $overdue = isset($_GET['overdue']) && (string)$_GET['overdue'] === '1' && $type === 2;
+$mine = isset($_GET['mine']) && (string)$_GET['mine'] === '1' && $type === 2;
 if ($unread || $unsigned || $overdue) {
     $pid = 0; // flat list across folders (oper ANSTYPE=1 / 2 / overdue)
 }
@@ -58,6 +59,7 @@ $result = NewsRepository::list([
     'unread' => $unread,
     'unsigned' => $unsigned,
     'overdue' => $overdue,
+    'resp_user_id' => $mine ? (int)Auth::userId() : 0,
     'limit' => ListQuery::sqlLimit($lq),
     'offset' => $lq['offset'],
     'order' => $order,
@@ -92,6 +94,7 @@ $filters = array_merge([
     'unread' => $unread ? 1 : '',
     'unsigned' => $unsigned ? 1 : '',
     'overdue' => $overdue ? 1 : '',
+    'mine' => $mine ? 1 : '',
     'per_page' => $lq['per_page'],
 ], $explicitSort ? ['sort' => $lq['sort'], 'dir' => $lq['dir']] : []);
 if (!empty($lq['show_all'])) {
@@ -229,6 +232,7 @@ View::render('news', [
     'unread' => $unread,
     'unsigned' => $unsigned,
     'overdue' => $overdue,
+    'mine' => $mine,
     'breadcrumbs' => $breadcrumbs,
     'breadcrumbs_aria' => t('core.news.folder_aria'),
     'counts' => $counts,

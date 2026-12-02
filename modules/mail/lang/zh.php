@@ -239,4 +239,5 @@ return [
     'mail.settings.tab.accounts' => '邮箱',
     'mail.settings.tab.test' => '测试',
     'mail.settings.account.employee_shared' => '共享（无员工）',
+    'mail.migrator.backfill_message_clients' => '按发件人邮箱精确匹配将收件关联到客户',
 ];

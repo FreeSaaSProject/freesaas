@@ -210,6 +210,7 @@ final class DayRewardContract
             'DT_OFFER_ACCEPT' => time(),
             'DISABLED' => 0,
             'COLOR' => '1',
+            'touch_readers' => 'none',
         ];
         if ($acceptorId > 0) {
             $extra['ID_ACCEPTOR'] = $acceptorId;

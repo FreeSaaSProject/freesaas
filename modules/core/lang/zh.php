@@ -1266,4 +1266,11 @@ return [
     'core.advisor.recommend.title' => '建议启用“{module}”模块',
     'core.advisor.recommend.why' => '该模块适合你当前的模块组合，或属于基础防护与便利功能。',
     'core.advisor.recommend.risk' => '没有“{module}”，你没有充分利用系统；如果不需要，请隐藏此建议。',
+    'core.news.sys_archive.default' => '系统归档：{code}',
+    'core.news.sys_archive.ai_employees' => '数字员工 — 任务',
+    'core.news.sys_archive.staff_reports' => '员工报告 — 归档',
+    'core.news.sys_archive.body' => '机械工单。不计入未读；打开此文件夹可查看。',
+    'core.news.filter_mine_aria' => '我的任务',
+    'core.news.filter_mine_off' => '全部工单',
+    'core.news.filter_mine' => '指派给我',
 ];

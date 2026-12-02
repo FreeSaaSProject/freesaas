@@ -49,6 +49,7 @@ if (is_array($profile) && isset($profile['client']) && is_array($profile['client
 }
 
 $tagNames = ClientsRepository::tagNamesByClientIds([$id])[$id] ?? [];
+$context = ClientContext::collect($id, ['limit' => 40]);
 
 if ($wantsJson) {
     $item = ClientsRepository::forAgent($client, true);
@@ -59,6 +60,7 @@ if ($wantsJson) {
         'staff_name' => $staffName !== '' ? $staffName : null,
         'tag_names' => $tagNames,
         'can_edit' => Auth::can('clients.edit'),
+        'context' => $context,
     ];
     if (class_exists('EntityLinks', false)) {
         $emit += EntityLinks::openFields('clients', 'client', $id);
@@ -75,4 +77,5 @@ View::render('view', [
     'tagNames' => $tagNames,
     'canEdit' => Auth::can('clients.edit'),
     'extraHtml' => $extraHtml,
+    'context' => $context,
 ], 'layout', 'clients');

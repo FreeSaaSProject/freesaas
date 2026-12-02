@@ -766,6 +766,7 @@
         },
         "clients": {
             "ops": [
+                "clients.context.get",
                 "clients.create",
                 "clients.delete",
                 "clients.get",

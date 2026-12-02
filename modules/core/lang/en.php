@@ -1270,4 +1270,11 @@ return [
     'core.advisor.recommend.title' => 'We recommend enabling the "{module}" module',
     'core.advisor.recommend.why' => 'The module is recommended for your set of modules or as basic protection and convenience.',
     'core.advisor.recommend.risk' => 'Without "{module}" you use the system below its potential; if you do not need it, hide the recommendation.',
+    'core.news.sys_archive.default' => 'System archive: {code}',
+    'core.news.sys_archive.ai_employees' => 'Digital employees — tasks',
+    'core.news.sys_archive.staff_reports' => 'Staff reports — archive',
+    'core.news.sys_archive.body' => 'Mechanical tickets. Excluded from unread chips; open this folder to review.',
+    'core.news.filter_mine_aria' => 'My assignments',
+    'core.news.filter_mine_off' => 'All tickets',
+    'core.news.filter_mine' => 'Assigned to me',
 ];

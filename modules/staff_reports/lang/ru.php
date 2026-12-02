@@ -107,4 +107,5 @@ return [
     'staff_reports.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'staff_reports.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'staff_reports.setup.choice.open' => 'Открыть настройки',
+    'staff_reports.migrator.archive_report_tickets' => 'Перенести тикеты отчётов сотрудников в системный архив',
 ];

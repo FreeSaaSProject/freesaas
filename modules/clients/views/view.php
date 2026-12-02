@@ -104,3 +104,42 @@ $genderLabel = $gender === null || $gender === ''
     <?php endif; ?>
   </div>
 </div>
+
+<?php
+$context = is_array($context ?? null) ? $context : ['items' => [], 'sources' => []];
+$ctxItems = is_array($context['items'] ?? null) ? $context['items'] : [];
+?>
+<section class="widget" style="margin-top:1rem">
+  <h2><?= te('clients.context.title') ?></h2>
+  <p class="lede muted"><?= te('clients.context.lede') ?></p>
+  <?php if ($ctxItems === []): ?>
+    <p class="muted"><?= te('clients.context.empty') ?></p>
+  <?php else: ?>
+    <ul class="mail-thread-list" style="list-style:none;margin:0;padding:0;display:grid;gap:0.45rem">
+      <?php foreach ($ctxItems as $it): ?>
+        <?php
+          if (!is_array($it)) {
+              continue;
+          }
+          $dir = (string)($it['dir'] ?? '');
+          $href = (string)($it['href'] ?? '');
+          $title = (string)($it['title'] ?? $it['subject'] ?? '');
+          $src = (string)($it['source'] ?? '');
+          $at = (int)($it['at'] ?? 0);
+        ?>
+        <li style="border:1px solid var(--line);border-radius:var(--radius);padding:0.55rem 0.7rem;background:var(--bg-panel)">
+          <div class="muted" style="font-size:0.82rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+            <span><?= e($src !== '' ? $src : '—') ?></span>
+            <?php if ($dir !== ''): ?><span><?= $dir === 'out' ? te('clients.context.dir.out') : te('clients.context.dir.in') ?></span><?php endif; ?>
+            <span><?= $at > 0 ? e(date('Y-m-d H:i', $at)) : '—' ?></span>
+          </div>
+          <?php if ($href !== ''): ?>
+            <a href="<?= e($href) ?>"><?= e($title !== '' ? $title : ('#' . (int)($it['id'] ?? 0))) ?></a>
+          <?php else: ?>
+            <strong><?= e($title !== '' ? $title : '—') ?></strong>
+          <?php endif; ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  <?php endif; ?>
+</section>

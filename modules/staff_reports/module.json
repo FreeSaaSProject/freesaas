@@ -2,7 +2,7 @@
     "id": "staff_reports",
     "name": "staff_reports.module.name",
     "description": "staff_reports.module.description",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -129,7 +129,19 @@
     "tables": [
         "base_staff_report_profiles"
     ],
-    "migrators": [],
+    "migrators": [
+        {
+            "id": "archive_report_tickets",
+            "mode": "transform",
+            "source": [
+                "base_news"
+            ],
+            "target": [
+                "base_news"
+            ],
+            "description": "staff_reports.migrator.archive_report_tickets"
+        }
+    ],
     "hooks": {
         "subscribe": [
             "audio.settings.sections",

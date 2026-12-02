@@ -113,11 +113,41 @@ final class CommentsRepository
         ]);
         // Capture before other statements — DELETE can reset PDO lastInsertId (MyISAM).
         $newId = (int)Database::pdo()->lastInsertId();
-        if (Database::tableExists('base_views')) {
-            $del = Database::pdo()->prepare(
-                'DELETE FROM base_views WHERE ID_OBJ = ? AND TYPE_OBJ = ?'
-            );
-            $del->execute([$newsId, 'base_news']);
+        $touch = (string)($extra['touch_readers'] ?? 'assignees');
+        if ($touch === '' || $touch === 'all') {
+            $touch = 'all';
+        }
+        if (Database::tableExists('base_views') && $touch !== 'none') {
+            if ($touch === 'assignees' && class_exists('NewsRepository', false)) {
+                $news = NewsRepository::find($newsId);
+                $userIds = [];
+                if (is_array($news)) {
+                    foreach (NewsRepository::parseUserList((string)($news['USERS_RESP'] ?? '')) as $uid) {
+                        $userIds[(int)$uid] = (int)$uid;
+                    }
+                    $cur = (int)($news['ID_CURATOR'] ?? 0);
+                    if ($cur > 0) {
+                        $userIds[$cur] = $cur;
+                    }
+                    $author = (int)($news['ID_USER'] ?? 0);
+                    if ($author > 0) {
+                        $userIds[$author] = $author;
+                    }
+                }
+                unset($userIds[$userId]); // commenter already knows
+                if ($userIds !== []) {
+                    $ph = implode(',', array_fill(0, count($userIds), '?'));
+                    $del = Database::pdo()->prepare(
+                        "DELETE FROM base_views WHERE ID_OBJ = ? AND TYPE_OBJ = ? AND ID_USER IN ($ph)"
+                    );
+                    $del->execute(array_merge([$newsId, 'base_news'], array_values($userIds)));
+                }
+            } else {
+                $del = Database::pdo()->prepare(
+                    'DELETE FROM base_views WHERE ID_OBJ = ? AND TYPE_OBJ = ?'
+                );
+                $del->execute([$newsId, 'base_news']);
+            }
         }
         self::purgeOverLimit($newsId);
         EventBus::emit('comments.created', [

@@ -157,7 +157,7 @@ final class StaffDebtsRunner
             }
 
             try {
-                CommentsRepository::add($newsId, $authorId, $log);
+                CommentsRepository::add($newsId, $authorId, $log, ['touch_readers' => 'none']);
                 $posted++;
                 $lines[] = t('likespa.staff_debts.line.posted', [
                     'name' => $name,

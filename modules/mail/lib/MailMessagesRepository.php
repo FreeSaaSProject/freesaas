@@ -89,10 +89,16 @@ final class MailMessagesRepository
         $existing = $st->fetch(PDO::FETCH_ASSOC);
         $meta = is_array($data['meta'] ?? null) ? $data['meta'] : null;
         $metaJson = $meta ? (json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null) : null;
+        $fromAddr = mb_substr(trim((string)($data['from_addr'] ?? '')), 0, 255);
+        $clientId = max(0, (int)($data['client_id'] ?? 0));
+        if ($clientId < 1 && $fromAddr !== '' && class_exists('ClientIdentity', false)) {
+            $clientId = ClientIdentity::resolveEmail($fromAddr, true);
+        }
+        $hasClientCol = Database::columnExists('base_mail_messages', 'CLIENT_ID');
         $fields = [
             max(0, (int)($data['employee_id'] ?? 0)),
             mb_substr(trim((string)($data['message_id'] ?? '')), 0, 255),
-            mb_substr(trim((string)($data['from_addr'] ?? '')), 0, 255),
+            $fromAddr,
             mb_substr(trim((string)($data['from_name'] ?? '')), 0, 255),
             mb_substr(trim((string)($data['to_addrs'] ?? '')), 0, 500),
             mb_substr(trim((string)($data['cc_addrs'] ?? '')), 0, 500),
@@ -108,36 +114,70 @@ final class MailMessagesRepository
             $wasBroken = trim((string)($existing['SUBJECT'] ?? '')) === ''
                 || trim((string)($existing['FROM_ADDR'] ?? '')) === '';
             $nowGood = $fields[6] !== '' || $fields[2] !== '';
-            Database::pdo()->prepare(
-                'UPDATE base_mail_messages SET EMPLOYEE_ID=?, MESSAGE_ID=?, FROM_ADDR=?, FROM_NAME=?, TO_ADDRS=?, CC_ADDRS=?,
-                 SUBJECT=?, BODY_TEXT=?, BODY_HTML=?, RECEIVED_AT=?, SEEN=?, META_JSON=? WHERE ID=?'
-            )->execute([...$fields, $id]);
+            if ($hasClientCol) {
+                Database::pdo()->prepare(
+                    'UPDATE base_mail_messages SET EMPLOYEE_ID=?, MESSAGE_ID=?, FROM_ADDR=?, FROM_NAME=?, TO_ADDRS=?, CC_ADDRS=?,
+                     SUBJECT=?, BODY_TEXT=?, BODY_HTML=?, RECEIVED_AT=?, SEEN=?, META_JSON=?,
+                     CLIENT_ID = CASE WHEN CLIENT_ID > 0 THEN CLIENT_ID ELSE ? END WHERE ID=?'
+                )->execute([...$fields, $clientId, $id]);
+            } else {
+                Database::pdo()->prepare(
+                    'UPDATE base_mail_messages SET EMPLOYEE_ID=?, MESSAGE_ID=?, FROM_ADDR=?, FROM_NAME=?, TO_ADDRS=?, CC_ADDRS=?,
+                     SUBJECT=?, BODY_TEXT=?, BODY_HTML=?, RECEIVED_AT=?, SEEN=?, META_JSON=? WHERE ID=?'
+                )->execute([...$fields, $id]);
+            }
             return ['id' => $id, 'created' => false, 'repaired' => $wasBroken && $nowGood];
         }
 
         try {
-            Database::pdo()->prepare(
-                'INSERT INTO base_mail_messages
-                 (ACCOUNT_ID, EMPLOYEE_ID, IMAP_UID, MESSAGE_ID, FROM_ADDR, FROM_NAME, TO_ADDRS, CC_ADDRS,
-                  SUBJECT, BODY_TEXT, BODY_HTML, RECEIVED_AT, SEEN, META_JSON, CREATED_AT)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-            )->execute([
-                $accountId,
-                $fields[0],
-                $uid,
-                $fields[1],
-                $fields[2],
-                $fields[3],
-                $fields[4],
-                $fields[5],
-                $fields[6],
-                $fields[7],
-                $fields[8],
-                $fields[9],
-                $fields[10],
-                $fields[11],
-                time(),
-            ]);
+            if ($hasClientCol) {
+                Database::pdo()->prepare(
+                    'INSERT INTO base_mail_messages
+                     (ACCOUNT_ID, EMPLOYEE_ID, CLIENT_ID, IMAP_UID, MESSAGE_ID, FROM_ADDR, FROM_NAME, TO_ADDRS, CC_ADDRS,
+                      SUBJECT, BODY_TEXT, BODY_HTML, RECEIVED_AT, SEEN, META_JSON, CREATED_AT)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+                )->execute([
+                    $accountId,
+                    $fields[0],
+                    $clientId,
+                    $uid,
+                    $fields[1],
+                    $fields[2],
+                    $fields[3],
+                    $fields[4],
+                    $fields[5],
+                    $fields[6],
+                    $fields[7],
+                    $fields[8],
+                    $fields[9],
+                    $fields[10],
+                    $fields[11],
+                    time(),
+                ]);
+            } else {
+                Database::pdo()->prepare(
+                    'INSERT INTO base_mail_messages
+                     (ACCOUNT_ID, EMPLOYEE_ID, IMAP_UID, MESSAGE_ID, FROM_ADDR, FROM_NAME, TO_ADDRS, CC_ADDRS,
+                      SUBJECT, BODY_TEXT, BODY_HTML, RECEIVED_AT, SEEN, META_JSON, CREATED_AT)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+                )->execute([
+                    $accountId,
+                    $fields[0],
+                    $uid,
+                    $fields[1],
+                    $fields[2],
+                    $fields[3],
+                    $fields[4],
+                    $fields[5],
+                    $fields[6],
+                    $fields[7],
+                    $fields[8],
+                    $fields[9],
+                    $fields[10],
+                    $fields[11],
+                    time(),
+                ]);
+            }
             return ['id' => (int)Database::pdo()->lastInsertId(), 'created' => true, 'repaired' => false];
         } catch (PDOException $e) {
             if (str_contains($e->getMessage(), 'Duplicate') || str_contains($e->getMessage(), 'uq_mail_msg')) {
@@ -145,6 +185,40 @@ final class MailMessagesRepository
             }
             throw $e;
         }
+    }
+
+    /**
+     * Backfill CLIENT_ID from FROM_ADDR via ClientIdentity (exact only).
+     *
+     * @return array{scanned:int,linked:int,ambiguous:int,none:int}
+     */
+    public static function backfillClientIds(int $limit = 500): array
+    {
+        $out = ['scanned' => 0, 'linked' => 0, 'ambiguous' => 0, 'none' => 0];
+        if (!self::tableReady() || !Database::columnExists('base_mail_messages', 'CLIENT_ID')
+            || !class_exists('ClientIdentity', false)) {
+            return $out;
+        }
+        $limit = max(1, min(5000, $limit));
+        $st = Database::pdo()->query(
+            'SELECT ID, FROM_ADDR FROM base_mail_messages
+             WHERE CLIENT_ID = 0 AND FROM_ADDR <> \'\'
+             ORDER BY ID DESC LIMIT ' . $limit
+        );
+        $upd = Database::pdo()->prepare('UPDATE base_mail_messages SET CLIENT_ID = ? WHERE ID = ? AND CLIENT_ID = 0');
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $out['scanned']++;
+            $r = ClientIdentity::resolve(['email' => (string)$row['FROM_ADDR'], 'write_channel' => true]);
+            if ($r['status'] === 'exact' && (int)$r['client_id'] > 0) {
+                $upd->execute([(int)$r['client_id'], (int)$row['ID']]);
+                $out['linked']++;
+            } elseif ($r['status'] === 'ambiguous') {
+                $out['ambiguous']++;
+            } else {
+                $out['none']++;
+            }
+        }
+        return $out;
     }
 
     /**
@@ -305,6 +379,7 @@ final class MailMessagesRepository
             'id' => (int)$row['ID'],
             'account_id' => (int)$row['ACCOUNT_ID'],
             'employee_id' => (int)$row['EMPLOYEE_ID'],
+            'client_id' => (int)($row['CLIENT_ID'] ?? 0),
             'imap_uid' => (int)$row['IMAP_UID'],
             'message_id' => (string)$row['MESSAGE_ID'],
             'from' => (string)$row['FROM_ADDR'],

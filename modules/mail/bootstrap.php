@@ -143,6 +143,78 @@ EventBus::on('mail.send', static function ($payload) {
     return MailSend::onSend($payload);
 });
 
+EventBus::on('clients.context.collect', static function (array $payload): array {
+    $clientId = (int)($payload['client_id'] ?? 0);
+    if ($clientId < 1) {
+        return $payload;
+    }
+    $limit = max(1, min(200, (int)($payload['limit'] ?? 80)));
+    $items = is_array($payload['items'] ?? null) ? $payload['items'] : [];
+    $sources = is_array($payload['sources'] ?? null) ? $payload['sources'] : [];
+
+    if (MailMessagesRepository::tableReady() && Database::columnExists('base_mail_messages', 'CLIENT_ID')) {
+        $st = Database::pdo()->prepare(
+            'SELECT ID, SUBJECT, FROM_ADDR, FROM_NAME, RECEIVED_AT, SEEN
+             FROM base_mail_messages WHERE CLIENT_ID = ?
+             ORDER BY RECEIVED_AT DESC, ID DESC LIMIT ' . (int)$limit
+        );
+        $st->execute([$clientId]);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $items[] = [
+                'source' => 'mail_in',
+                'dir' => 'in',
+                'id' => (int)$row['ID'],
+                'at' => (int)($row['RECEIVED_AT'] ?? 0),
+                'subject' => (string)($row['SUBJECT'] ?? ''),
+                'title' => (string)($row['SUBJECT'] ?? ''),
+                'href' => '/mail/inbox/' . (int)$row['ID'],
+                'meta' => [
+                    'from' => (string)($row['FROM_ADDR'] ?? ''),
+                    'seen' => (int)($row['SEEN'] ?? 0) === 1,
+                ],
+            ];
+        }
+        $sources[] = 'mail';
+    }
+
+    if (MailSendsRepository::tableReady()) {
+        $st = Database::pdo()->prepare(
+            'SELECT ID, SUBJECT, TO_ADDR, STATUS, DTSEND, DTCREATE, ERROR
+             FROM base_mail_sends WHERE CLIENT_ID = ? AND STATUS IN (1,2,3)
+             ORDER BY CASE WHEN DTSEND > 0 THEN DTSEND ELSE DTCREATE END DESC, ID DESC
+             LIMIT ' . (int)$limit
+        );
+        $st->execute([$clientId]);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $at = (int)($row['DTSEND'] ?? 0);
+            if ($at < 1) {
+                $at = (int)($row['DTCREATE'] ?? 0);
+            }
+            $items[] = [
+                'source' => 'mail_out',
+                'dir' => 'out',
+                'id' => (int)$row['ID'],
+                'at' => $at,
+                'subject' => (string)($row['SUBJECT'] ?? ''),
+                'title' => (string)($row['SUBJECT'] ?? ''),
+                'href' => '/mail/sends/' . (int)$row['ID'],
+                'meta' => [
+                    'to' => (string)($row['TO_ADDR'] ?? ''),
+                    'status' => (int)($row['STATUS'] ?? 0),
+                    'error' => (string)($row['ERROR'] ?? ''),
+                ],
+            ];
+        }
+        if (!in_array('mail', $sources, true)) {
+            $sources[] = 'mail';
+        }
+    }
+
+    $payload['items'] = $items;
+    $payload['sources'] = $sources;
+    return $payload;
+});
+
 EventBus::on('ai_employees.approval.decided', [MailDrafts::class, 'onApprovalDecided']);
 
 BulkActions::register('mail_inbox', 'delete', [

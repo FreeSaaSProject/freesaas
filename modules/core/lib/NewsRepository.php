@@ -1020,16 +1020,107 @@ final class NewsRepository
         return $out;
     }
 
+    /** @var list<int>|null */
+    private static $archiveFolderIdsCache = null;
+    /** @var list<int>|null */
+    private static $archiveSubtreeIdsCache = null;
+
+    public static function clearArchiveFolderCache(): void
+    {
+        self::$archiveFolderIdsCache = null;
+        self::$archiveSubtreeIdsCache = null;
+    }
+
+    /**
+     * Idempotent TYPE=2 archive folder (IGNORE_FOLDER=1) marked SHORT=[sys:{code}].
+     * Mechanical tickets go here so they stay out of unread chips / flat feed.
+     */
+    public static function ensureSystemArchiveFolder(string $code, string $title = ''): int
+    {
+        $code = strtolower(preg_replace('/[^a-z0-9_]+/', '', $code) ?? '');
+        if ($code === '' || !Database::tableExists('base_news')) {
+            return 0;
+        }
+        $marker = '[sys:' . $code . ']';
+        $st = Database::pdo()->prepare(
+            "SELECT ID FROM base_news
+             WHERE TYPE = 2 AND HAS_CHILDREN = 1 AND DISABLED = 0 AND SHORT = ?
+             ORDER BY ID ASC LIMIT 1"
+        );
+        $st->execute([$marker]);
+        $id = (int)($st->fetchColumn() ?: 0);
+        if ($id > 0) {
+            // Ensure archive flag stays on.
+            if (Database::columnExists('base_news', 'IGNORE_FOLDER')) {
+                Database::pdo()->prepare(
+                    'UPDATE base_news SET IGNORE_FOLDER = 1 WHERE ID = ? AND IGNORE_FOLDER <> 1'
+                )->execute([$id]);
+                self::clearArchiveFolderCache();
+            }
+            return $id;
+        }
+        $name = trim($title);
+        if ($name === '') {
+            $name = t('core.news.sys_archive.' . $code);
+            if ($name === '' || $name === ('core.news.sys_archive.' . $code)) {
+                $name = t('core.news.sys_archive.default', ['code' => $code]);
+            }
+        }
+        $authorId = max(1, (int)Auth::userId());
+        $id = self::create([
+            'TYPE' => 2,
+            'NAME' => $name,
+            'SHORT' => $marker,
+            'BIG' => t('core.news.sys_archive.body'),
+            'HAS_CHILDREN' => 1,
+            'IGNORE_FOLDER' => 1,
+            'PID' => 0,
+            'COMMENTS_LOCKED' => 1,
+        ], $authorId);
+        self::clearArchiveFolderCache();
+        return $id;
+    }
+
+    /** Move leaf tickets into a system archive folder. @param list<int> $newsIds @return int moved */
+    public static function moveIntoArchiveFolder(array $newsIds, int $folderId): int
+    {
+        $folderId = max(0, $folderId);
+        if ($folderId < 1) {
+            return 0;
+        }
+        self::clearArchiveFolderCache();
+        $row = self::find($folderId);
+        if ($row === null || (int)($row['HAS_CHILDREN'] ?? 0) !== 1 || (int)($row['IGNORE_FOLDER'] ?? 0) !== 1) {
+            return 0;
+        }
+        $ids = [];
+        foreach ($newsIds as $id) {
+            $n = (int)$id;
+            if ($n > 0 && $n !== $folderId) {
+                $ids[$n] = $n;
+            }
+        }
+        $ids = array_values($ids);
+        if ($ids === []) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = Database::pdo()->prepare(
+            "UPDATE base_news SET PID = ? WHERE ID IN ($ph) AND HAS_CHILDREN = 0 AND IFNULL(PID,0) <> ?"
+        );
+        $st->execute(array_merge([$folderId], $ids, [$folderId]));
+        return $st->rowCount();
+    }
+
     /** Folder IDs with IGNORE_FOLDER=1 (oper archive / «не приглашать»). */
     public static function archiveFolderIds(): array
     {
-        static $cache = null;
-        if ($cache !== null) {
-            return $cache;
+        if (self::$archiveFolderIdsCache !== null) {
+            return self::$archiveFolderIdsCache;
         }
-        $cache = [];
+        self::$archiveFolderIdsCache = [];
         if (!Database::tableExists('base_news') || !Database::columnExists('base_news', 'IGNORE_FOLDER')) {
-            return $cache;
+            return self::$archiveFolderIdsCache;
         }
         $rows = Database::pdo()->query(
             'SELECT ID FROM base_news
@@ -1038,10 +1129,10 @@ final class NewsRepository
         foreach ($rows as $r) {
             $id = (int)$r['ID'];
             if ($id > 0) {
-                $cache[] = $id;
+                self::$archiveFolderIdsCache[] = $id;
             }
         }
-        return $cache;
+        return self::$archiveFolderIdsCache;
     }
 
     /**
@@ -1051,15 +1142,15 @@ final class NewsRepository
      */
     public static function archiveSubtreeFolderIds(): array
     {
-        static $cache = null;
-        if ($cache !== null) {
-            return $cache;
+        if (self::$archiveSubtreeIdsCache !== null) {
+            return self::$archiveSubtreeIdsCache;
         }
         $roots = self::archiveFolderIds();
         if ($roots === [] || !Database::tableExists('base_news')) {
-            $cache = [];
-            return $cache;
+            self::$archiveSubtreeIdsCache = [];
+            return self::$archiveSubtreeIdsCache;
         }
+        $cache =& self::$archiveSubtreeIdsCache;
         $parentOf = [];
         $st = Database::pdo()->query(
             'SELECT ID, IFNULL(PID, 0) AS PID FROM base_news

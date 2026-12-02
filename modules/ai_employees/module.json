@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.2",
+    "version": "0.4.3",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -1213,7 +1213,20 @@
         "base_ai_emp_approvals",
         "base_ai_emp_journal"
     ],
-    "migrators": [],
+    "migrators": [
+        {
+            "id": "archive_task_tickets",
+            "mode": "transform",
+            "source": [
+                "base_ai_emp_task_leases",
+                "base_news"
+            ],
+            "target": [
+                "base_news"
+            ],
+            "description": "ai_employees.migrator.archive_task_tickets"
+        }
+    ],
     "hooks": {
         "subscribe": [
             "llm.bearer.resolve",
@@ -1221,7 +1234,8 @@
             "llm.mcp.instructions",
             "ai_employees.wake",
             "ai_employees.approval.decided",
-            "mail.message.received"
+            "mail.message.received",
+            "clients.context.collect"
         ],
         "publish": [
             "ai_employees.approval.requested",

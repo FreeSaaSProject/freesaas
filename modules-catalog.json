@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T08:27:39+00:00",
+    "generated_at": "2026-12-02T08:51:27+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -166,7 +166,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.2",
+            "version": "0.4.3",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -508,7 +508,7 @@
         },
         {
             "id": "audio_llm",
-            "version": "0.1.20",
+            "version": "0.1.21",
             "type": "product",
             "name": {
                 "en": "Audio LLM studies",
@@ -1345,7 +1345,7 @@
         },
         {
             "id": "clients",
-            "version": "1.1.3",
+            "version": "1.1.4",
             "type": "product",
             "name": {
                 "en": "Clients",
@@ -1379,7 +1379,7 @@
         },
         {
             "id": "comments",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Comments",
@@ -1841,7 +1841,7 @@
         },
         {
             "id": "likespa",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "LikeSpa",
@@ -1956,7 +1956,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.6",
+            "version": "0.2.7",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -2605,7 +2605,7 @@
         },
         {
             "id": "staff_reports",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "Staff reports",

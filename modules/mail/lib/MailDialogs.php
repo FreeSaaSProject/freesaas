@@ -155,6 +155,9 @@ final class MailDialogs
                 if ($body === '' && trim((string)($row['BODY_HTML'] ?? '')) !== '') {
                     $body = trim(html_entity_decode(strip_tags((string)$row['BODY_HTML']), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
                 }
+                if ((int)($row['CLIENT_ID'] ?? 0) > 0 && $clientId < 1) {
+                    $clientId = (int)$row['CLIENT_ID'];
+                }
                 $items[] = [
                     'dir' => 'in',
                     'id' => (int)$row['ID'],
@@ -167,6 +170,9 @@ final class MailDialogs
                     'to' => (string)($row['TO_ADDRS'] ?? ''),
                 ];
             }
+        }
+        if ($clientId < 1 && class_exists('ClientIdentity', false)) {
+            $clientId = ClientIdentity::resolveEmail($peer, false);
         }
 
         if (MailUi::canViewSends() && MailSendsRepository::tableReady()) {
@@ -416,8 +422,9 @@ final class MailDialogs
             $params[] = (int)$scope['employee_id'];
         }
         $st = Database::pdo()->prepare(
-            'SELECT ID, FROM_ADDR, FROM_NAME, TO_ADDRS, SUBJECT, BODY_TEXT, BODY_HTML, RECEIVED_AT, SEEN
-             FROM base_mail_messages
+            'SELECT ID, FROM_ADDR, FROM_NAME, TO_ADDRS, SUBJECT, BODY_TEXT, BODY_HTML, RECEIVED_AT, SEEN'
+            . (Database::columnExists('base_mail_messages', 'CLIENT_ID') ? ', CLIENT_ID' : '')
+            . ' FROM base_mail_messages
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY RECEIVED_AT DESC, ID DESC
              LIMIT ' . (int)$limit

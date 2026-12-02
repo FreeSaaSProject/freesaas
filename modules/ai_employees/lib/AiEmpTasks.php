@@ -26,13 +26,17 @@ final class AiEmpTasks
         }
         $body = AiEmpSupport::str($data['body_md'] ?? '', 0);
         AiEmpSecretGuard::assertClean([$name, $body]);
+        $parentPid = AiEmpSupport::int($data['parent_news_id'] ?? 0, 0, PHP_INT_MAX, 0);
+        if ($parentPid < 1) {
+            $parentPid = NewsRepository::ensureSystemArchiveFolder('ai_employees');
+        }
         $newsId = NewsRepository::create([
             'TYPE' => 2,
             'NAME' => $name,
             'BIG' => $body,
             'USERS_RESP' => '#' . (int)$emp['USER_ID'] . '#',
             'DT_DEADLINE' => AiEmpSupport::int($data['due_at'] ?? 0, 0, PHP_INT_MAX, 0),
-            'PID' => AiEmpSupport::int($data['parent_news_id'] ?? 0, 0, PHP_INT_MAX, 0),
+            'PID' => $parentPid,
         ], $actorUserId);
         $now = AiEmpSupport::now();
         $pdo = Database::pdo();

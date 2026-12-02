@@ -107,4 +107,5 @@ return [
     'staff_reports.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'staff_reports.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'staff_reports.setup.choice.open' => 'Open settings',
+    'staff_reports.migrator.archive_report_tickets' => 'Move staff report tickets into the system archive folder',
 ];

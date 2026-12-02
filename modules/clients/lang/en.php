@@ -155,4 +155,9 @@ return [
     'clients.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'clients.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'clients.setup.choice.open' => 'Open module',
+    'clients.context.title' => 'Communication context',
+    'clients.context.lede' => 'Mail and linked memories for this client (messengers later).',
+    'clients.context.empty' => 'No context items yet',
+    'clients.context.dir.in' => 'Inbound',
+    'clients.context.dir.out' => 'Outbound',
 ];

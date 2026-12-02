@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.6",
+    "version": "0.2.7",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -789,11 +789,24 @@
         "base_mail_drafts",
         "base_mail_messages"
     ],
-    "migrators": [],
+    "migrators": [
+        {
+            "id": "backfill_message_clients",
+            "mode": "transform",
+            "source": [
+                "base_mail_messages"
+            ],
+            "target": [
+                "base_mail_messages"
+            ],
+            "description": "mail.migrator.backfill_message_clients"
+        }
+    ],
     "hooks": {
         "subscribe": [
             "advisor.collect",
             "mail.send",
+            "clients.context.collect",
             "client_portal.password_reset.channels",
             "client_portal.password_reset.notify",
             "ai_employees.approval.decided"

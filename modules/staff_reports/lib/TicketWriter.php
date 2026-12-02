@@ -87,6 +87,13 @@ final class TicketWriter
         $id = self::findTicketId($employeeId, $config);
         if ($id > 0) {
             self::ensureTicketMeta($id, $config);
+            $folderId = NewsRepository::ensureSystemArchiveFolder('staff_reports');
+            if ($folderId > 0) {
+                $row = NewsRepository::find($id);
+                if ($row !== null && (int)($row['PID'] ?? 0) !== $folderId) {
+                    NewsRepository::moveIntoArchiveFolder([$id], $folderId);
+                }
+            }
             return $id;
         }
         return self::createTicket($employeeId, $config);
@@ -122,7 +129,7 @@ final class TicketWriter
             'PID_CONTRACT' => max(0, (int)($config['managing_contract_id'] ?? 0)),
             'COMMENTS_LOCKED' => 0,
             'HAS_CHILDREN' => 0,
-            'PID' => 0,
+            'PID' => NewsRepository::ensureSystemArchiveFolder('staff_reports'),
         ], $authorId);
         // Author of ticket should be the employee (legacy parity) when robot created it.
         if ($id > 0 && Database::tableExists('base_news')) {
@@ -208,7 +215,8 @@ final class TicketWriter
             if ($textChanged) {
                 CommentsRepository::updateText($existing, $stored);
             }
-            $shouldClear = $clearViews === null ? $textChanged : $clearViews;
+            // Mechanical report tickets live under an archive folder — never bump unread.
+            $shouldClear = $clearViews === true;
             $viewsCleared = false;
             if ($shouldClear) {
                 NewsRepository::clearViewMarks($ticketId, true, false);
@@ -221,7 +229,7 @@ final class TicketWriter
                 'views_cleared' => $viewsCleared,
             ];
         }
-        $id = CommentsRepository::add($ticketId, $authorId, $stored);
+        $id = CommentsRepository::add($ticketId, $authorId, $stored, ['touch_readers' => 'none']);
         return ['comment_id' => $id, 'changed' => $id > 0, 'views_cleared' => false];
     }
 

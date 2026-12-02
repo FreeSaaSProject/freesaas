@@ -1270,4 +1270,11 @@ return [
     'core.advisor.recommend.title' => 'Рекомендуем включить модуль «{module}»',
     'core.advisor.recommend.why' => 'Модуль рекомендован для вашего набора модулей или как базовая защита и удобство.',
     'core.advisor.recommend.risk' => 'Без модуля «{module}» вы пользуетесь системой не в полную силу; если он вам не нужен, скройте рекомендацию.',
+    'core.news.sys_archive.default' => 'Системный архив: {code}',
+    'core.news.sys_archive.ai_employees' => 'Цифровые сотрудники — задачи',
+    'core.news.sys_archive.staff_reports' => 'Отчёты сотрудников — архив',
+    'core.news.sys_archive.body' => 'Механические заявки. Не попадают в непрочитанные; откройте папку, чтобы просмотреть.',
+    'core.news.filter_mine_aria' => 'Мои назначения',
+    'core.news.filter_mine_off' => 'Все заявки',
+    'core.news.filter_mine' => 'Назначены мне',
 ];

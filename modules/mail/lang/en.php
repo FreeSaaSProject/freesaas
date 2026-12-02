@@ -239,4 +239,5 @@ return [
     'mail.settings.tab.accounts' => 'Mailboxes',
     'mail.settings.tab.test' => 'Test',
     'mail.settings.account.employee_shared' => 'Shared (no employee)',
+    'mail.migrator.backfill_message_clients' => 'Link inbound mail FROM addresses to clients (exact match)',
 ];

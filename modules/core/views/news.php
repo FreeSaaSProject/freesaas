@@ -10,6 +10,7 @@ declare(strict_types=1);
 /** @var bool $unread */
 /** @var bool $unsigned */
 /** @var bool $overdue */
+/** @var bool $mine */
 /** @var list<array{label:string, href?:?string, current?:bool}> $breadcrumbs */
 /** @var array $counts */
 /** @var array $tabs */
@@ -32,6 +33,7 @@ $feedChips = $feedChips ?? [];
 $unread = !empty($unread);
 $unsigned = !empty($unsigned);
 $overdue = !empty($overdue);
+$mine = !empty($mine);
 $sort = $sort ?? '';
 $dir = $dir ?? 'desc';
 $page = $page ?? 1;
@@ -40,7 +42,7 @@ $showAll = !empty($showAll);
 $filters = $filters ?? [];
 $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, '/news', $filters, $showAll);
 
-$qsBase = static function (array $extra = []) use ($type, $status, $q, $pid, $unread, $unsigned, $overdue, $sort, $dir): string {
+$qsBase = static function (array $extra = []) use ($type, $status, $q, $pid, $unread, $unsigned, $overdue, $mine, $sort, $dir): string {
     $p = array_merge([
         'type' => $type,
         'status' => $overdue ? '' : ($status >= 0 ? $status : ''),
@@ -49,6 +51,7 @@ $qsBase = static function (array $extra = []) use ($type, $status, $q, $pid, $un
         'unread' => $unread ? 1 : '',
         'unsigned' => $unsigned ? 1 : '',
         'overdue' => $overdue ? 1 : '',
+        'mine' => $mine ? 1 : '',
     ], $extra);
     if ($sort !== '') {
         $p['sort'] = $sort;
@@ -139,6 +142,10 @@ $sortLabels = [
   </select>
   <?php endif; ?>
   <?php if ($type === 2): ?>
+  <select name="mine" data-auto-submit aria-label="<?= te('core.news.filter_mine_aria') ?>">
+    <option value=""<?= !$mine ? ' selected' : '' ?>><?= te('core.news.filter_mine_off') ?></option>
+    <option value="1"<?= $mine ? ' selected' : '' ?>><?= te('core.news.filter_mine') ?></option>
+  </select>
   <select name="status" data-auto-submit>
     <option value=""<?= $status < 0 ? ' selected' : '' ?>><?= te('core.news.any_status') ?></option>
     <?php foreach ($statuses as $sid => $st): ?>

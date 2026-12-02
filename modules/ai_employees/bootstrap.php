@@ -181,3 +181,38 @@ foreach ($aiEmpByPath as $path => $opsByMethod) {
         },
     ]);
 }
+
+EventBus::on('clients.context.collect', static function (array $payload): array {
+    $clientId = (int)($payload['client_id'] ?? 0);
+    if ($clientId < 1 || !Database::tableExists('base_ai_emp_memories')
+        || !Database::tableExists('base_ai_emp_memory_links')) {
+        return $payload;
+    }
+    $limit = max(1, min(100, (int)($payload['limit'] ?? 40)));
+    $items = is_array($payload['items'] ?? null) ? $payload['items'] : [];
+    $sources = is_array($payload['sources'] ?? null) ? $payload['sources'] : [];
+    $st = Database::pdo()->prepare(
+        "SELECT m.ID, m.EMPLOYEE_ID, m.TITLE, m.UPDATED_AT, LEFT(COALESCE(m.BODY_MD, ''), 220) AS BODY_MD
+         FROM base_ai_emp_memories m
+         INNER JOIN base_ai_emp_memory_links l ON l.MEMORY_ID = m.ID
+         WHERE m.STATUS = 'active' AND l.TARGET_TYPE = 'client' AND l.TARGET_ID = ?
+         ORDER BY m.UPDATED_AT DESC LIMIT " . (int)$limit
+    );
+    $st->execute([$clientId]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+        $items[] = [
+            'source' => 'ai_memory',
+            'dir' => '',
+            'id' => (int)$row['ID'],
+            'at' => (int)($row['UPDATED_AT'] ?? 0),
+            'title' => (string)($row['TITLE'] ?? ''),
+            'subject' => (string)($row['BODY_MD'] ?? ''),
+            'href' => '/ai-employees/' . (int)$row['EMPLOYEE_ID'],
+            'meta' => ['employee_id' => (int)$row['EMPLOYEE_ID']],
+        ];
+    }
+    $sources[] = 'ai_employees';
+    $payload['items'] = $items;
+    $payload['sources'] = $sources;
+    return $payload;
+});

@@ -2,7 +2,7 @@
     "id": "clients",
     "name": "clients.module.name",
     "description": "clients.module.description",
-    "version": "1.1.3",
+    "version": "1.1.4",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -77,7 +77,25 @@
                 "method": "GET",
                 "path": "/clients/{id}",
                 "permission": "clients.view",
-                "description": "One client card (password omitted); includes tag_ids and channels[] (type, value, label, is_primary)"
+                "description": "One client card (password omitted); includes tag_ids, channels[], and context (mail timeline + linked AI memories via clients.context.collect)."
+            },
+            {
+                "id": "clients.context.get",
+                "method": "GET",
+                "path": "/clients/{id}",
+                "permission": "clients.view",
+                "description": "Same as clients.get; use response.context for cross-channel client timeline (mail now; messengers later).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "clients.get_edit",
@@ -287,6 +305,7 @@
             "assistant.write.preview"
         ],
         "publish": [
+            "clients.context.collect",
             "clients.edit.sections",
             "clients.edit.save",
             "clients.view.profile",

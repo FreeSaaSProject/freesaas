@@ -239,4 +239,5 @@ return [
     'mail.settings.tab.accounts' => 'Ящики',
     'mail.settings.tab.test' => 'Тест',
     'mail.settings.account.employee_shared' => 'Общий (без сотрудника)',
+    'mail.migrator.backfill_message_clients' => 'Привязать входящие письма к клиентам по FROM (точное совпадение)',
 ];

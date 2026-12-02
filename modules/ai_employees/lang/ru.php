@@ -196,4 +196,5 @@ return [
     'ai_employees.tasks.cancel' => 'Отменить задачу',
     'ai_employees.tasks.cancel_confirm' => 'Отменить задачу? Сотрудник прекратит работу над ней.',
     'ai_employees.rule.open_url' => 'Ссылки на экраны FreeSaaS для менеджера берите только из абсолютных open_url инструментов (markdown [название](open_url)). Не выдумывайте пути админки.',
+    'ai_employees.migrator.archive_task_tickets' => 'Перенести задачи цифровых сотрудников в системный архив',
 ];

@@ -252,6 +252,7 @@ final class CyclicDayRunner
             self::tryAutoPay($existingId);
             return $existingId;
         }
+        $extra['touch_readers'] = 'none';
         $created = CommentsRepository::add($ticketId, $employeeId, $contractText, $extra);
         if ($created > 0) {
             self::tryAutoPay($created);
@@ -313,7 +314,7 @@ final class CyclicDayRunner
             . 'Цикл №' . $parentId . '.';
 
         $existingId = self::findCommentByMarkers($ticketId, [$marker]);
-        $extra = ['DISABLED' => 1, 'PID' => $contractCommentId];
+        $extra = ['DISABLED' => 1, 'PID' => $contractCommentId, 'touch_readers' => 'none'];
         if ($existingId > 0) {
             CommentsRepository::updateFields($existingId, $text, $extra);
             return $existingId;
