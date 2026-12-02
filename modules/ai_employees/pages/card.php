@@ -68,6 +68,11 @@ if ($wantsJson) {
             'due_at' => (int)($t['due_at'] ?? 0),
         ];
     }
+    $tasksDoneJson = [];
+    $donePack = AiEmpTasks::listForManager(['employee_id' => $id, 'status' => 'done', 'limit' => 20]);
+    foreach ($donePack['items'] as $t) {
+        $tasksDoneJson[] = AiEmpTasks::managerListItem($t);
+    }
     $journalJson = [];
     foreach (AiEmpJournal::list($id, 20) as $j) {
         $journalJson[] = [
@@ -93,8 +98,10 @@ if ($wantsJson) {
         'card' => AiEmpEmployees::publicCard($emp),
         'now' => AiEmpDigest::now($id),
         'tasks' => $tasksJson,
+        'tasks_done' => $tasksDoneJson,
         'approvals' => $approvalsJson,
         'journal' => $journalJson,
+        'hint' => 'Full assignment + result_md: GET /ai-employees/tasks/{task_id} (ai_employees.tasks.get)',
     ];
     if (class_exists('EntityLinks', false)) {
         $emit += EntityLinks::openFields('ai_employees', 'card', $id);

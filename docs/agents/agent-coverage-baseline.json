@@ -90,7 +90,9 @@
                 "ai_employees.tasks.checkpoint",
                 "ai_employees.tasks.claim",
                 "ai_employees.tasks.complete",
+                "ai_employees.tasks.get",
                 "ai_employees.tasks.list",
+                "ai_employees.tasks.list_manager",
                 "ai_employees.tasks.release",
                 "ai_employees.tasks.renew"
             ],
@@ -1333,9 +1335,15 @@
         },
         "media": {
             "ops": [
+                "media.agent.for_owner",
+                "media.agent.owners",
+                "media.agent.upload",
                 "media.delete",
                 "media.file",
+                "media.for_owner",
                 "media.list",
+                "media.owners",
+                "media.public",
                 "media.requirements.list",
                 "media.requirements.save",
                 "media.settings.get",

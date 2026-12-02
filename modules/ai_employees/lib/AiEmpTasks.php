@@ -224,6 +224,86 @@ final class AiEmpTasks
     }
 
     /**
+     * Manager lookup by lease id (any employee). Includes assignment body and result_md.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findAny(int $taskId): ?array
+    {
+        if ($taskId < 1 || !Database::tableExists('base_ai_emp_task_leases')) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT t.*, n.NAME AS title, n.BIG AS body_md, n.DT_DEADLINE AS due_at,
+                    u.name AS employee_name, e.USER_ID AS employee_user_id
+             FROM base_ai_emp_task_leases t
+             LEFT JOIN base_news n ON n.ID = t.NEWS_ID
+             LEFT JOIN base_ai_employees e ON e.ID = t.EMPLOYEE_ID
+             LEFT JOIN base_users u ON u.id = e.USER_ID
+             WHERE t.ID = ? LIMIT 1'
+        );
+        $st->execute([$taskId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Full manager DTO for one task (open or finished).
+     *
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
+    public static function managerView(array $row): array
+    {
+        return [
+            'task_id' => (int)($row['ID'] ?? 0),
+            'employee_id' => (int)($row['EMPLOYEE_ID'] ?? 0),
+            'employee_name' => (string)($row['employee_name'] ?? ''),
+            'employee_user_id' => (int)($row['employee_user_id'] ?? 0),
+            'news_id' => (int)($row['NEWS_ID'] ?? 0),
+            'title' => (string)($row['title'] ?? ''),
+            'body_md' => (string)($row['body_md'] ?? ''),
+            'status' => (string)($row['EXEC_STATUS'] ?? ''),
+            'priority' => (int)($row['PRIORITY'] ?? 0),
+            'progress_md' => (string)($row['PROGRESS_MD'] ?? ''),
+            'result_md' => (string)($row['RESULT_MD'] ?? ''),
+            'question' => (string)($row['WAIT_EVENT_NOTE'] ?? ''),
+            'source' => (string)($row['SOURCE'] ?? ''),
+            'uncertain_external_op' => (int)($row['UNCERTAIN_EXTERNAL_OP'] ?? 0) === 1,
+            'attempts' => (int)($row['ATTEMPTS'] ?? 0),
+            'created_at' => (int)($row['CREATED_AT'] ?? 0),
+            'updated_at' => (int)($row['UPDATED_AT'] ?? 0),
+            'due_at' => (int)($row['due_at'] ?? 0),
+        ];
+    }
+
+    /**
+     * Compact manager list row (result preview only; use managerView / tasks.get for full text).
+     *
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
+    public static function managerListItem(array $row): array
+    {
+        $result = (string)($row['RESULT_MD'] ?? '');
+        return [
+            'task_id' => (int)($row['ID'] ?? 0),
+            'employee_id' => (int)($row['EMPLOYEE_ID'] ?? 0),
+            'employee_name' => (string)($row['employee_name'] ?? ''),
+            'news_id' => (int)($row['NEWS_ID'] ?? 0),
+            'title' => (string)($row['title'] ?? ''),
+            'status' => (string)($row['EXEC_STATUS'] ?? ''),
+            'priority' => (int)($row['PRIORITY'] ?? 0),
+            'question' => (string)($row['WAIT_EVENT_NOTE'] ?? ''),
+            'uncertain_external_op' => (int)($row['UNCERTAIN_EXTERNAL_OP'] ?? 0) === 1,
+            'has_result' => $result !== '',
+            'result_preview' => AiEmpSupport::str($result, 400),
+            'updated_at' => (int)($row['UPDATED_AT'] ?? 0),
+            'created_at' => (int)($row['CREATED_AT'] ?? 0),
+        ];
+    }
+
+    /**
      * Take the best available task. Expired leases are reclaimed here; an expired lease with an
      * external operation in flight becomes waiting_approval (manual check, never a blind retry).
      *
@@ -350,7 +430,20 @@ final class AiEmpTasks
             AiEmpWake::kick($employeeId);
             return;
         }
-        AiEmpJournal::add($employeeId, 'report', 'Task done', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
+        // Journal summary = full result so managers see the answer without a separate task get;
+        // title keeps the assignment name for scanning the feed.
+        $doneTitle = trim((string)($row['title'] ?? '')) !== ''
+            ? (string)$row['title']
+            : ('Task #' . $taskId);
+        AiEmpJournal::add(
+            $employeeId,
+            'report',
+            $doneTitle,
+            AiEmpSupport::str($resultMd, 0) !== '' ? AiEmpSupport::str($resultMd, 0) : 'Task done',
+            '',
+            (int)($row['NEWS_ID'] ?? 0),
+            0
+        );
         AiEmpWake::kick($employeeId);
     }
 
@@ -487,7 +580,7 @@ final class AiEmpTasks
         $offset = AiEmpSupport::int($opts['offset'] ?? 0, 0, 1000000, 0);
         $st = $pdo->prepare(
             "SELECT t.ID, t.EMPLOYEE_ID, t.NEWS_ID, t.EXEC_STATUS, t.PRIORITY, t.WAIT_EVENT_NOTE, t.UNCERTAIN_EXTERNAL_OP,
-                    t.UPDATED_AT, n.NAME AS title, u.name AS employee_name
+                    t.RESULT_MD, t.CREATED_AT, t.UPDATED_AT, n.NAME AS title, u.name AS employee_name
              FROM base_ai_emp_task_leases t
              LEFT JOIN base_news n ON n.ID = t.NEWS_ID
              LEFT JOIN base_ai_employees e ON e.ID = t.EMPLOYEE_ID

@@ -143,9 +143,12 @@ EventBus::on('mail.message.received', static function ($payload) {
 });
 
 // Manager pages (session users with ai_employees.view / manage).
+// Static /ai-employees/tasks* must register before /ai-employees/{id} so "tasks" is not an id.
 $pages = [
     '/ai-employees' => ['permission' => 'ai_employees.view', 'methods' => ['GET', 'POST'], 'file' => 'list.php'],
     '/ai-employees/new' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'new.php'],
+    '/ai-employees/tasks' => ['permission' => 'ai_employees.view', 'methods' => ['GET'], 'file' => 'manager_tasks.php'],
+    '/ai-employees/tasks/{id}' => ['permission' => 'ai_employees.view', 'methods' => ['GET'], 'file' => 'manager_tasks.php'],
     '/ai-employees/{id}' => ['permission' => 'ai_employees.view', 'methods' => ['GET', 'POST'], 'file' => 'card.php'],
     '/ai-employees/{id}/export' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'export.php'],
     '/ai-employees/{id}/connection-pack' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'connection_pack.php'],

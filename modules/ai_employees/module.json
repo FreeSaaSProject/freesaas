@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.4",
+    "version": "0.4.5",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -33,6 +33,8 @@
         "pages": [
             "/ai-employees",
             "/ai-employees/new",
+            "/ai-employees/tasks",
+            "/ai-employees/tasks/{id}",
             "/ai-employees/{id}",
             "/ai-employees/{id}/export",
             "/ai-employees/{id}/connection-pack",
@@ -110,6 +112,51 @@
                 "path": "/ai-employees/{id}",
                 "permission": "ai_employees.view",
                 "description": "Employee card: persona, instructions, memory, skills, KB bindings, goals, tasks, journal, approvals, tokens"
+            },
+            {
+                "id": "ai_employees.tasks.list_manager",
+                "method": "GET",
+                "path": "/ai-employees/tasks",
+                "permission": "ai_employees.view",
+                "description": "Manager: list digital-employee tasks (open or finished). Query: employee_id, status=open|waiting|done|cancelled|<exec>|''(all), limit, offset. Items include result_preview; use tasks.get for full result_md",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "employee_id": {
+                            "type": "integer",
+                            "description": "Filter by digital employee card id"
+                        },
+                        "status": {
+                            "type": "string",
+                            "description": "open|waiting|done|cancelled|pending|running|… or empty for all"
+                        },
+                        "limit": {
+                            "type": "integer"
+                        },
+                        "offset": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "ai_employees.tasks.get",
+                "method": "GET",
+                "path": "/ai-employees/tasks/{id}",
+                "permission": "ai_employees.view",
+                "description": "Manager: one task by lease id — assignment (title, body_md), status, progress_md, full result_md (including done/cancelled)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Task lease id (e.g. 33)"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "ai_employees.card.action",
