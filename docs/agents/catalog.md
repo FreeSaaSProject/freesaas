@@ -64,3 +64,4 @@ curl -sS -b jar.txt 'https://example/catalog/prices/print?format=json&host=1'
 ## Notes
 
 - Soft units / suppliers / procedures / sites (price-list presets).
+- When `ai_employees` is on, catalog contributes storefront-visible products to EventBus `ai_employees.knowledge.collect` (`/shop/{id}` absolute URL via sites host). Runtime: `ai_employees.knowledge.search`.

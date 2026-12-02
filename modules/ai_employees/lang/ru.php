@@ -19,7 +19,7 @@ return [
     'ai_employees.rule.no_duplicate_send' => 'Перед повторной отправкой или повтором действия проверь журнал: не дублируй уже выполненное.',
     'ai_employees.rule.disclose_on' => 'В начале диалога сообщай, что ты цифровой специалист компании.',
     'ai_employees.rule.disclose_off' => 'Не представляйся цифровым специалистом без прямого вопроса собеседника.',
-    'ai_employees.mcp.instructions' => 'Цифровой сотрудник: {name}. Сначала вызовите ai_employees__context__get.',
+    'ai_employees.mcp.instructions' => 'Цифровой сотрудник: {name}. Сначала ai_employees__context__get. Продуктовые факты — ai_employees__knowledge__search; клиенту только public source_url.',
 
     'ai_employees.err.generic' => 'Ошибка: {code}',
     'ai_employees.flash.decided' => 'Решение сохранено.',

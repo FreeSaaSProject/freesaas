@@ -85,7 +85,7 @@ solely when undelivered tasks exist and a host is not backing off — an idle sy
 | Identity | `persona.get`, `persona.update` (only if the manager allowed self-edit), `instructions.get` |
 | Memory | `memory.search`, `memory.top`, `memory.changes`, `memory.by_entity`, `memory.get`, `memory.create`, `memory.update`, `memory.archive`, `memory.merge` |
 | Skills | `skills.search`, `skills.get`, `skills.export`, `skills.create`, `skills.update`, `skills.import` |
-| Knowledge | `kb.search`, `kb.get`, `kb.save` (personal only) |
+| Knowledge | `knowledge.search` (federated: sites + catalog + KB + skills + memory; hits with `level` + `source_url`), `kb.search`, `kb.get`, `kb.save` (personal only) |
 | Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
 | Tasks (runtime / self) | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
 | Tasks (manager) | `ai_employees.tasks.list_manager` (`GET /ai-employees/tasks?employee_id=&status=done\|open\|…`), `ai_employees.tasks.get` (`GET /ai-employees/tasks/{id}`) — assignment `body_md`, full `result_md`, lease fields, status including finished |
@@ -115,6 +115,9 @@ Events other modules can subscribe to: `ai_employees.approval.requested` / `.dec
 - **Locked memories and skills** cannot be changed or archived by the runtime (`memory_locked`, `skill_locked`).
 - **Corporate knowledge** is read-only for the runtime; it is granted by manager bindings. Every hit says
   `scope` and `fact_marking` (`corporate_curated` vs `personal_note`).
+- **Site as public SoT.** Do not copy published storefront articles into corporate KB. Call `knowledge.search`
+  for product facts; EventBus `ai_employees.knowledge.collect` lets `sites` / `catalog` contribute hits.
+  Cite only `level=public` `source_url` values to clients. Corporate / personal / job hits stay internal.
 - **Leases.** `tasks.claim` returns a task with `lease_id`; renew before expiry; checkpoint progress.
   An expired lease is requeued by the sweep, **unless an external operation was in flight**
   (`external_op: start` at checkpoint). Such a task moves to `waiting_approval` with `uncertain_external_op`
@@ -153,8 +156,9 @@ Read ops and bot pushes expose absolute `open_url` / Max URL buttons via `Entity
 FreeSaaS does not run an agent loop and does not call an LLM for an employee. Runtimes limit their own
 model calls. The following are still open:
 
-- Full MIME attachment storage on disk/S3, web search and page fetching,
+- Full MIME attachment storage on disk/S3, remote GitHub doc indexing,
   CRM qualification tools beyond the existing communications operations.
+  (`knowledge.search` covers published site/catalog + in-system KB; live web fetch is still out.)
 - Process supervision per employee in `agent_host` (push delivery exists; restarting a dead Hermes does not).
 - Additional callers of `ai_employees.wake` (lead monitors, etc.) beyond mail inbound.
 - Manager chat inside the FreeSaaS web UI (the messenger bot is the module `ai_employees_bot`).

@@ -61,6 +61,8 @@ final class AiEmpApi
                 'description' => 'One knowledge base item visible to you'],
             ['op' => 'kb.save', 'method' => 'POST', 'path' => "$p/kb", 'side' => 'write',
                 'description' => 'Save a personal knowledge base item (corporate items are manager-only)'],
+            ['op' => 'knowledge.search', 'method' => 'GET', 'path' => "$p/knowledge/search", 'side' => 'read',
+                'description' => 'Federated product knowledge: published site pages, catalog, corporate/personal KB, skills, memory; each hit has level + source_url (cite public URLs to clients)'],
             ['op' => 'journal.list', 'method' => 'GET', 'path' => "$p/journal", 'side' => 'read',
                 'description' => 'Own work journal, newest first; param limit'],
             ['op' => 'journal.add', 'method' => 'POST', 'path' => "$p/journal", 'side' => 'write',
@@ -231,6 +233,10 @@ final class AiEmpApi
 
             case 'kb.save':
                 self::emit(['ok' => true] + AiEmpKb::save($eid, $in, 'personal', $actor, $src, (int)($in['id'] ?? 0)));
+                return;
+
+            case 'knowledge.search':
+                self::emit(AiEmpKnowledge::search($eid, $in));
                 return;
 
             case 'journal.list':

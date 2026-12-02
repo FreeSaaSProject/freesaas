@@ -19,7 +19,7 @@ return [
     'ai_employees.rule.no_duplicate_send' => 'Before resending a message or repeating an action, check the journal: do not duplicate what was already done.',
     'ai_employees.rule.disclose_on' => 'At the start of a conversation, state that you are a digital specialist of the company.',
     'ai_employees.rule.disclose_off' => 'Do not introduce yourself as a digital specialist unless the counterpart asks directly.',
-    'ai_employees.mcp.instructions' => 'Digital employee: {name}. Call ai_employees__context__get first.',
+    'ai_employees.mcp.instructions' => 'Digital employee: {name}. Call ai_employees__context__get first. For product facts use ai_employees__knowledge__search; cite public source_url to clients only.',
 
     'ai_employees.err.generic' => 'Error: {code}',
     'ai_employees.flash.decided' => 'Decision saved.',

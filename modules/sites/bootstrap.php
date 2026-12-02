@@ -12,6 +12,7 @@ require_once __DIR__ . '/lib/SitesDiagnose.php';
 require_once __DIR__ . '/lib/SitesAgentOps.php';
 require_once __DIR__ . '/lib/SitesAdvisor.php';
 require_once __DIR__ . '/lib/SitesFront.php';
+require_once __DIR__ . '/lib/SitesKnowledge.php';
 require_once __DIR__ . '/lib/PageCategoriesRepository.php';
 require_once __DIR__ . '/lib/PromopageModules.php';
 require_once __DIR__ . '/lib/PromopageRenderer.php';
@@ -22,6 +23,8 @@ require_once __DIR__ . '/lib/SystemSite.php';
 Assets::register('sites', [
     'css' => ['sites.css'],
 ]);
+
+EventBus::on('ai_employees.knowledge.collect', [SitesKnowledge::class, 'onCollect']);
 
 ModuleManager::registerMenuGroup('sites.menu.group', 1450, '/sites/hosts', '🌐');
 

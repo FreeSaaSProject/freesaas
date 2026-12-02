@@ -67,6 +67,7 @@
                 "ai_employees.kb.get",
                 "ai_employees.kb.save",
                 "ai_employees.kb.search",
+                "ai_employees.knowledge.search",
                 "ai_employees.list",
                 "ai_employees.memory.archive",
                 "ai_employees.memory.by_entity",

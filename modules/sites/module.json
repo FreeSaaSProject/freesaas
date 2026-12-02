@@ -2,7 +2,7 @@
     "id": "sites",
     "name": "sites.module.name",
     "description": "sites.module.description",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -282,6 +282,7 @@
     "hooks": {
         "subscribe": [
             "advisor.collect",
+            "ai_employees.knowledge.collect",
             "router.not_found",
             "sites.page.inject",
             "calendar.settings.sections",

@@ -11,6 +11,7 @@ require_once __DIR__ . '/lib/AiEmpPersona.php';
 require_once __DIR__ . '/lib/AiEmpMemory.php';
 require_once __DIR__ . '/lib/AiEmpSkills.php';
 require_once __DIR__ . '/lib/AiEmpKb.php';
+require_once __DIR__ . '/lib/AiEmpKnowledge.php';
 require_once __DIR__ . '/lib/AiEmpGoals.php';
 require_once __DIR__ . '/lib/AiEmpTasks.php';
 require_once __DIR__ . '/lib/AiEmpWake.php';

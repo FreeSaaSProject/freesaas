@@ -88,10 +88,12 @@ curl -sS -H "X-FreeSaaS-Agent-Token: $TOKEN" "https://www.example.com/agent/heal
 | `/sitemap.xml`, `/robots.txt` | Current host. Sitemap = `/`, `/shop` (catalog on), enabled articles of the host, plus URLs from EventBus `sites.sitemap` (`urls[]`, paths or absolute) |
 | `/.well-known/ai-catalog.json` | Domain AI Catalog for agent discovery; entries from EventBus `sites.ai_catalog` (`identifier`, `type`, `url` or `data`); 404 when no module contributes (e.g. `client_mcp` adds its server card per host) |
 | `/llms.txt` | Site card for LLM readers ([llmstxt.org](https://llmstxt.org)): host name, summary, contacts, shop/cart links; modules append sections via EventBus `sites.llms_txt` (`sections[] = {title, lines[]}`) and may replace the one-line `summary` (default: host META description) |
-
-**Theme-independent chrome:** `SiteTheme::render` emits `sites.page.inject` (`view`, `layout`, `head`, `body_end`) and inserts the returned trusted HTML before `</head>` / `</body>` of any theme, including private ones. Sites itself adds `<link rel="alternate" type="text/markdown" href="/llms.txt">`. Escape everything you inject.
 | unknown path | Redirects (scoped) then page-by-link then 404 |
 | `/login` | Redirect to `admin_host` when set |
+
+**Public product knowledge (SoT for AI employees):** sites contributes published articles and promo LPs to EventBus `ai_employees.knowledge.collect` (absolute `source_url`). Prefer updating the storefront over copying the same text into corporate KB. Runtime op: `ai_employees.knowledge.search`.
+
+**Theme-independent chrome:** `SiteTheme::render` emits `sites.page.inject` (`view`, `layout`, `head`, `body_end`) and inserts the returned trusted HTML before `</head>` / `</body>` of any theme, including private ones. Sites itself adds `<link rel="alternate" type="text/markdown" href="/llms.txt">`. Escape everything you inject.
 
 ## Themes
 

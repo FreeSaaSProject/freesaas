@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.7",
+    "version": "0.4.8",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -60,6 +60,7 @@
             "/ai-employees/api/kb/search",
             "/ai-employees/api/kb/{id}",
             "/ai-employees/api/kb",
+            "/ai-employees/api/knowledge/search",
             "/ai-employees/api/journal",
             "/ai-employees/api/goals",
             "/ai-employees/api/goals/{id}/progress",
@@ -829,6 +830,38 @@
                 }
             },
             {
+                "id": "ai_employees.knowledge.search",
+                "method": "GET",
+                "path": "/ai-employees/api/knowledge/search",
+                "permission": "ai_employees.self",
+                "description": "Federated product knowledge: published site pages, catalog, corporate/personal KB, skills, memory; each hit has level + source_url (cite public URLs to clients)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "q": {
+                            "type": "string",
+                            "description": "Search text"
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "description": "Max hits (1–20)"
+                        },
+                        "levels": {
+                            "type": "string",
+                            "description": "Comma list: public,corporate,job,personal (default all)"
+                        },
+                        "host_id": {
+                            "type": "integer",
+                            "description": "Storefront host id for absolute public URLs (0 = default host)"
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "q"
+                    ]
+                }
+            },
+            {
                 "id": "ai_employees.kb.get",
                 "method": "GET",
                 "path": "/ai-employees/api/kb/{id}",
@@ -1289,6 +1322,7 @@
             "ai_employees.approval.decided",
             "ai_employees.chat.reply",
             "ai_employees.help_requested",
+            "ai_employees.knowledge.collect",
             "ai_employees.report.added",
             "ai_employees.status.changed",
             "ai_employees.task.answered",
