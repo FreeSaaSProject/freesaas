@@ -244,6 +244,8 @@ return [
     'bots.messenger.verify_ok' => '邮箱已确认。专家将在此继续。',
     'bots.messenger.verify_fail' => '无法确认该验证码。请重新申请或检查邮箱。',
     'bots.messenger.verify_sent' => '验证码已发送至 {email}。请在此粘贴 6 位数字以确认工作邮箱。',
+    'bots.messenger.linked_ai' => '聊天已绑定。专家即将接入——请说明您是谁以及我们能如何帮助。',
+    'bots.messenger.linked_human' => '聊天已绑定。请发送消息——经理会在此回复。',
     'bots.settings.sec.messenger' => '客户即时通讯漏斗',
     'bots.settings.client_auto_create' => '分享已验证手机号时创建客户卡片',
     'bots.settings.client_auto_create_hint' => '未知号码会成为 enabled 客户（trust_tier=unverified）并进入 CRM Leads。关闭后仅绑定已有客户。',

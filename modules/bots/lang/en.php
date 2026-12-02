@@ -244,6 +244,8 @@ return [
     'bots.messenger.verify_ok' => 'Email confirmed. A specialist will continue here.',
     'bots.messenger.verify_fail' => 'Could not confirm that code. Request a new one or check the email.',
     'bots.messenger.verify_sent' => 'We sent a code to {email}. Paste the 6-digit code here to confirm your work email.',
+    'bots.messenger.linked_ai' => 'Chat linked. A specialist will join shortly — tell us who you are and how we can help.',
+    'bots.messenger.linked_human' => 'Chat linked. Send a message — a manager will reply here.',
     'bots.settings.sec.messenger' => 'Client messenger funnel',
     'bots.settings.client_auto_create' => 'Create a client card when someone shares a verified phone',
     'bots.settings.client_auto_create_hint' => 'Unknown numbers become enabled clients with trust_tier=unverified and a CRM Leads deal. Turn off to keep link-only for existing clients.',

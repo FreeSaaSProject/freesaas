@@ -182,7 +182,7 @@ final class BotWebhook
                 }
                 self::tryLinkPhone($cfg, 'telegram', $chatId, $phone);
                 $user = self::resolveUser($cfg['audience'], 'telegram', $chatId);
-                self::sendCabinetOrAuth($cfg, 'telegram', $chatId, $user);
+                self::afterClientLinked($cfg, 'telegram', $chatId, $user);
             });
             return;
         }
@@ -193,7 +193,7 @@ final class BotWebhook
         if ($text !== '' && ($text[0] === '/' || mb_strtolower($text) === 'start')) {
             if (stripos($text, '/start') === 0 || mb_strtolower($text) === 'start') {
                 self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $user): void {
-                    self::sendCabinetOrAuth($cfg, 'telegram', $chatId, $user);
+                    self::afterClientLinked($cfg, 'telegram', $chatId, $user, 'start');
                 });
                 return;
             }
@@ -203,7 +203,7 @@ final class BotWebhook
             self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $text): void {
                 if (self::tryLinkCode($cfg, 'telegram', $chatId, $text)) {
                     $user = self::resolveUser($cfg['audience'], 'telegram', $chatId);
-                    self::sendCabinetOrAuth($cfg, 'telegram', $chatId, $user);
+                    self::afterClientLinked($cfg, 'telegram', $chatId, $user);
                     return;
                 }
                 if (BotIdentity::normalizePhone($text) !== null) {
@@ -322,14 +322,14 @@ final class BotWebhook
                 self::tryLinkPhone($cfg, 'max', $chatId, (string)$contact['verified']);
                 $linked = self::resolveUser($cfg['audience'], 'max', $chatId);
                 if ($linked !== null) {
-                    self::sendCabinetOrAuth($cfg, 'max', $chatId, $linked);
+                    self::afterClientLinked($cfg, 'max', $chatId, $linked);
                 }
             });
             return;
         }
         if ($contact['present'] && $user !== null) {
             self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $user): void {
-                self::sendCabinetOrAuth($cfg, 'max', $chatId, $user);
+                self::afterClientLinked($cfg, 'max', $chatId, $user, 'start');
             });
             return;
         }
@@ -357,7 +357,7 @@ final class BotWebhook
 
         if ($text !== '' && (stripos($text, '/start') === 0 || mb_strtolower($text) === 'start')) {
             self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $user): void {
-                self::sendCabinetOrAuth($cfg, 'max', $chatId, $user);
+                self::afterClientLinked($cfg, 'max', $chatId, $user, 'start');
             });
             return;
         }
@@ -365,7 +365,7 @@ final class BotWebhook
             self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $text): void {
                 if (self::tryLinkCode($cfg, 'max', $chatId, $text)) {
                     $user = self::resolveUser($cfg['audience'], 'max', $chatId);
-                    self::sendCabinetOrAuth($cfg, 'max', $chatId, $user);
+                    self::afterClientLinked($cfg, 'max', $chatId, $user);
                     return;
                 }
                 if (BotIdentity::normalizePhone($text) !== null) {
@@ -462,7 +462,7 @@ final class BotWebhook
             if ($who === null && $startPayload !== '' && self::tryLinkCode($cfg, 'max', $chatId, $startPayload)) {
                 $who = self::resolveUser($cfg['audience'], 'max', $chatId);
             }
-            self::sendCabinetOrAuth($cfg, 'max', $chatId, $who);
+            self::afterClientLinked($cfg, 'max', $chatId, $who, 'start');
         });
     }
 
@@ -609,7 +609,7 @@ final class BotWebhook
             $payloadMid = $payloadMid !== '' ? $payloadMid : $mid;
 
             if ($kind === 'callback' && (string)($payload['callback_data'] ?? '') === 'cabinet') {
-                self::sendCabinetOrAuth($cfg, $platform, $chatId, $user, $payloadMid);
+                self::afterClientLinked($cfg, $platform, $chatId, $user, 'start', $payloadMid);
                 return;
             }
 
@@ -647,13 +647,40 @@ final class BotWebhook
             ];
             $handled = BotPlugins::dispatch($kind, $ctx);
             if (!$handled && $kind === 'callback' && (string)$ctx['callback_data'] === 'cabinet') {
-                self::sendCabinetOrAuth($cfg, $platform, $chatId, $user, $payloadMid);
+                self::afterClientLinked($cfg, $platform, $chatId, $user, 'start', $payloadMid);
                 return;
             }
             if (!$handled && ($kind === 'text' || $kind === 'callback')) {
-                self::sendCabinetOrAuth($cfg, $platform, $chatId, $user, $payloadMid);
+                self::afterClientLinked($cfg, $platform, $chatId, $user, 'start', $payloadMid);
             }
         });
+    }
+
+    /**
+     * Messenger-purpose client bots: open ticket/deal + wake AI (no empty cabinet).
+     * Other client/staff bots keep the generic cabinet.
+     *
+     * @param array{audience:string,platform:string,token:string,webhook_secret:string,code?:string} $cfg
+     * @param array<string,mixed>|null $user
+     */
+    private static function afterClientLinked(
+        array $cfg,
+        string $platform,
+        string $chatId,
+        ?array $user,
+        string $reason = 'linked',
+        ?string $messageId = null
+    ): void {
+        if (
+            $user !== null
+            && ($cfg['audience'] ?? '') === 'client'
+            && class_exists('ClientMessengerHandoff', false)
+            && ClientMessengerHandoff::servesBot($cfg, $platform)
+        ) {
+            ClientMessengerHandoff::onClientLinked($cfg, $platform, $chatId, $user, $reason);
+            return;
+        }
+        self::sendCabinetOrAuth($cfg, $platform, $chatId, $user, $messageId);
     }
 
     /** @param callable():void $fn */

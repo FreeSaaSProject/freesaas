@@ -50,6 +50,141 @@ final class ClientMessengerHandoff
         return (string)Config::get('bots', 'client_auto_create_on_contact', '0') === '1';
     }
 
+    /**
+     * True when this bot channel serves purpose client_messenger
+     * (dedicated pin, or generic client bot while no dedicated pin exists).
+     *
+     * @param array{code?:string,platform?:string,audience?:string}|string $cfgOrCode
+     */
+    public static function servesBot($cfgOrCode, string $platform = ''): bool
+    {
+        if (!class_exists('BotRegistry', false)) {
+            return false;
+        }
+        $code = '';
+        if (is_array($cfgOrCode)) {
+            $code = (string)($cfgOrCode['code'] ?? '');
+            if ($platform === '') {
+                $platform = (string)($cfgOrCode['platform'] ?? '');
+            }
+        } else {
+            $code = (string)$cfgOrCode;
+        }
+        $code = trim($code);
+        $platform = trim($platform);
+        if ($code === '' || $platform === '') {
+            return false;
+        }
+        return BotRegistry::pluginAllowed(
+            ['purpose' => self::PURPOSE],
+            $code,
+            $platform
+        );
+    }
+
+    /**
+     * After verified phone link (or /start on a messenger bot): open ticket/deal, wake AI, greet.
+     * Replaces the empty generic cabinet for purpose client_messenger.
+     *
+     * @param array{audience:string,platform:string,token:string,code?:string} $cfg
+     * @param array<string,mixed> $user
+     */
+    public static function onClientLinked(
+        array $cfg,
+        string $platform,
+        string $chatId,
+        array $user,
+        string $reason = 'linked'
+    ): void {
+        if (($cfg['audience'] ?? '') !== 'client') {
+            return;
+        }
+        $clientId = (int)($user['id'] ?? 0);
+        if ($clientId < 1) {
+            return;
+        }
+        $bot = (string)($cfg['code'] ?? '');
+        $name = (string)($user['name'] ?? '');
+        if (class_exists('ClientIdentity', false) && $platform !== '' && $chatId !== '') {
+            ClientIdentity::syncChannel($clientId, $platform, $chatId);
+        }
+        $thread = self::bootstrapThread($clientId, $name, $platform, $bot, '');
+        $system = $reason === 'start'
+            ? '[system] Client opened the messenger bot (/start). Greet them, ask who they are and how you can help. trust_tier='
+            : '[system] Client just linked via verified share-phone. Greet them, ask who they are and how you can help. Do not show a menu. trust_tier=';
+        $trust = class_exists('ClientsRepository', false)
+            ? ClientsRepository::trustTierOf($clientId)
+            : 'verified';
+        self::wakeAi(
+            $clientId,
+            $name,
+            $platform,
+            (int)($thread['deal_id'] ?? 0),
+            (int)($thread['news_id'] ?? 0),
+            $system . $trust,
+            $bot
+        );
+        $token = (string)($cfg['token'] ?? '');
+        if ($token !== '' && $chatId !== '' && class_exists('BotClient', false)) {
+            // Always ack on link/start: AI wake may be delayed if the runtime is offline.
+            $msg = self::aiEmployeeId() > 0
+                ? t('bots.messenger.linked_ai')
+                : t('bots.messenger.linked_human');
+            BotClient::sendUiMessage(
+                $platform,
+                $token,
+                $chatId,
+                $msg,
+                null,
+                '',
+                null,
+                'client'
+            );
+        }
+    }
+
+    /**
+     * @return array{news_id:int,deal_id:int}
+     */
+    public static function bootstrapThread(
+        int $clientId,
+        string $clientName,
+        string $platform,
+        string $botCode,
+        string $inboundText = '',
+        int $inboundId = 0
+    ): array {
+        $newsId = self::ensureTicket($clientId, $clientName);
+        if ($newsId > 0 && $inboundId > 0) {
+            BotInboundRepository::setNewsId($inboundId, $newsId);
+        }
+        $trust = class_exists('ClientsRepository', false)
+            ? ClientsRepository::trustTierOf($clientId)
+            : 'verified';
+        $dealId = 0;
+        if (class_exists('ClientMessengerLead', false)) {
+            $lead = ClientMessengerLead::ensureLeadDeal(
+                $clientId,
+                $clientName,
+                $platform,
+                self::responsibleUserId(),
+                $trust
+            );
+            $dealId = (int)($lead['deal_id'] ?? 0);
+        }
+        if ($inboundText !== '' && $newsId > 0 && class_exists('CommentsRepository', false)) {
+            try {
+                CommentsRepository::add($newsId, self::systemAuthorId(), $inboundText, [
+                    'COLOR' => self::COLOR_IN,
+                    'touch_readers' => 'assignees',
+                ]);
+            } catch (Throwable $e) {
+                // keep inbound
+            }
+        }
+        return ['news_id' => $newsId, 'deal_id' => $dealId];
+    }
+
     /** @param array<string,mixed> $ctx */
     public static function handleText(array $ctx): ?bool
     {
@@ -119,40 +254,24 @@ final class ClientMessengerHandoff
             ClientIdentity::syncChannel($clientId, $platform, $chatId);
         }
 
-        $newsId = self::ensureTicket($clientId, (string)($user['name'] ?? ''));
-        if ($newsId > 0 && $inboundId > 0) {
-            BotInboundRepository::setNewsId($inboundId, $newsId);
-        }
+        $thread = self::bootstrapThread(
+            $clientId,
+            (string)($user['name'] ?? ''),
+            $platform,
+            $bot,
+            $text,
+            $inboundId
+        );
 
-        $trust = class_exists('ClientsRepository', false)
-            ? ClientsRepository::trustTierOf($clientId)
-            : 'verified';
-        $dealId = 0;
-        if (class_exists('ClientMessengerLead', false)) {
-            $respUserId = self::responsibleUserId();
-            $lead = ClientMessengerLead::ensureLeadDeal(
-                $clientId,
-                (string)($user['name'] ?? ''),
-                $platform,
-                $respUserId,
-                $trust
-            );
-            $dealId = (int)($lead['deal_id'] ?? 0);
-        }
-
-        if ($newsId > 0 && class_exists('CommentsRepository', false)) {
-            $authorId = self::systemAuthorId();
-            try {
-                CommentsRepository::add($newsId, $authorId, $text, [
-                    'COLOR' => self::COLOR_IN,
-                    'touch_readers' => 'assignees',
-                ]);
-            } catch (Throwable $e) {
-                // keep inbound even if comment fails
-            }
-        }
-
-        self::wakeAi($clientId, (string)($user['name'] ?? ''), $platform, $dealId, $newsId, $text, $bot);
+        self::wakeAi(
+            $clientId,
+            (string)($user['name'] ?? ''),
+            $platform,
+            (int)($thread['deal_id'] ?? 0),
+            (int)($thread['news_id'] ?? 0),
+            $text,
+            $bot
+        );
 
         // When an AI employee is pinned, skip static ack so the agent answer is the first reply.
         if (self::aiEmployeeId() < 1) {

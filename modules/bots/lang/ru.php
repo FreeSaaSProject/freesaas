@@ -244,6 +244,8 @@ return [
     'bots.messenger.verify_ok' => 'Email подтверждён. Специалист продолжит здесь.',
     'bots.messenger.verify_fail' => 'Не удалось подтвердить код. Запросите новый или проверьте почту.',
     'bots.messenger.verify_sent' => 'Мы отправили код на {email}. Вставьте 6-значный код сюда, чтобы подтвердить рабочую почту.',
+    'bots.messenger.linked_ai' => 'Чат привязан. Сейчас подключится специалист — напишите, кто вы и чем можем помочь.',
+    'bots.messenger.linked_human' => 'Чат привязан. Напишите сообщение — менеджер ответит здесь.',
     'bots.settings.sec.messenger' => 'Воронка клиентского мессенджера',
     'bots.settings.client_auto_create' => 'Создавать карточку клиента при «поделиться номером»',
     'bots.settings.client_auto_create_hint' => 'Неизвестные номера становятся enabled-клиентами с trust_tier=unverified и сделкой в CRM Leads. Выключите, чтобы привязывать только существующих.',
