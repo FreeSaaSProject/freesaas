@@ -134,9 +134,10 @@ final class AiEmpQaSeries
     private static function buildSnapshot(array $emp, int $clientId): array
     {
         $kbIds = [];
-        if (Database::tableExists('base_ai_emp_kb_bindings')) {
+        if (Database::tableExists('base_ai_emp_kb_bindings')
+            && Database::columnExists('base_ai_emp_kb_bindings', 'KB_ITEM_ID')) {
             $st = Database::pdo()->prepare(
-                'SELECT KB_ID FROM base_ai_emp_kb_bindings WHERE EMPLOYEE_ID = ? ORDER BY KB_ID ASC'
+                'SELECT KB_ITEM_ID FROM base_ai_emp_kb_bindings WHERE EMPLOYEE_ID = ? ORDER BY KB_ITEM_ID ASC'
             );
             $st->execute([(int)$emp['ID']]);
             foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $kid) {

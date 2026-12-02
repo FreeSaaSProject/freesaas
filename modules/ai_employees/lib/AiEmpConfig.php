@@ -8,7 +8,12 @@ final class AiEmpConfig
 
     public static function openrouterApiKey(): string
     {
-        return trim((string)Config::get(self::SECTION, 'openrouter_api_key', ''));
+        $key = trim((string)Config::get(self::SECTION, 'openrouter_api_key', ''));
+        // Ini may keep quotes around the value.
+        if ($key !== '' && (($key[0] === '"' && str_ends_with($key, '"')) || ($key[0] === "'" && str_ends_with($key, "'")))) {
+            $key = trim(substr($key, 1, -1));
+        }
+        return $key;
     }
 
     public static function seriesBudgetMaxUsd(): float

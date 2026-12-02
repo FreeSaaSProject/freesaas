@@ -43,9 +43,16 @@ final class AiEmpModels
         }
         $fetched = self::fetchOpenRouter($key);
         if (!$fetched['ok']) {
+            $err = ['ok' => false, 'error' => (string)($fetched['error'] ?? 'fetch_failed')];
+            if (isset($fetched['http'])) {
+                $err['http'] = (int)$fetched['http'];
+            }
+            if (isset($fetched['detail']) && (string)$fetched['detail'] !== '') {
+                $err['detail'] = (string)$fetched['detail'];
+            }
             return [
                 'configured_providers' => $configured,
-                'openrouter' => ['ok' => false, 'error' => (string)($fetched['error'] ?? 'fetch_failed')],
+                'openrouter' => $err,
             ];
         }
         self::writeCache($fetched['models']);
@@ -144,29 +151,91 @@ final class AiEmpModels
     }
 
     /**
-     * @return array{ok:bool,models?:list<array<string,mixed>>,error?:string}
+     * @return array{ok:bool,models?:list<array<string,mixed>>,error?:string,http?:int}
      */
     private static function fetchOpenRouter(string $apiKey): array
     {
-        $ctx = stream_context_create([
-            'http' => [
-                'method' => 'GET',
-                'header' => "Authorization: Bearer {$apiKey}\r\nAccept: application/json\r\n",
-                'timeout' => 20,
-                'ignore_errors' => true,
-            ],
-            'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
-        ]);
-        $raw = @file_get_contents(self::OR_MODELS_URL, false, $ctx);
-        if ($raw === false || $raw === '') {
-            return ['ok' => false, 'error' => 'openrouter_unreachable'];
+        $headers = [
+            'Accept: application/json',
+            'Authorization: Bearer ' . $apiKey,
+            'User-Agent: FreeSaaS-ai_employees/1.0',
+            'HTTP-Referer: https://freesaas.ru',
+            'X-Title: FreeSaaS ai_employees models.list',
+        ];
+        $raw = '';
+        $http = 0;
+        if (class_exists('SafeHttp', false)) {
+            // Catalog is ~1MB; allow up to 5MB, 45s (shared hosting can be slow outbound).
+            $res = SafeHttp::get(self::OR_MODELS_URL, 5 * 1024 * 1024, 45, 2, $headers);
+            $http = (int)($res['http'] ?? 0);
+            if (empty($res['ok'])) {
+                return [
+                    'ok' => false,
+                    'error' => 'openrouter_unreachable',
+                    'http' => $http,
+                    'detail' => AiEmpSupport::str((string)($res['error'] ?? ''), 200),
+                ];
+            }
+            $raw = (string)($res['body'] ?? '');
+        } else {
+            $ctx = stream_context_create([
+                'http' => [
+                    'method' => 'GET',
+                    'header' => implode("\r\n", $headers) . "\r\n",
+                    'timeout' => 45,
+                    'ignore_errors' => true,
+                ],
+                'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
+            ]);
+            $fetched = @file_get_contents(self::OR_MODELS_URL, false, $ctx);
+            if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', (string)$http_response_header[0], $m)) {
+                $http = (int)$m[1];
+            }
+            if ($fetched === false || $fetched === '') {
+                return ['ok' => false, 'error' => 'openrouter_unreachable', 'http' => $http];
+            }
+            $raw = $fetched;
+        }
+        if ($http >= 400) {
+            return [
+                'ok' => false,
+                'error' => 'openrouter_http_' . $http,
+                'http' => $http,
+                'detail' => AiEmpSupport::str(substr($raw, 0, 180), 180),
+            ];
         }
         $decoded = json_decode($raw, true);
-        if (!is_array($decoded) || !is_array($decoded['data'] ?? null)) {
-            return ['ok' => false, 'error' => 'openrouter_bad_response'];
+        if (!is_array($decoded)) {
+            return [
+                'ok' => false,
+                'error' => 'openrouter_bad_response',
+                'http' => $http,
+                'detail' => 'json_decode_failed:' . AiEmpSupport::str(substr($raw, 0, 120), 120),
+            ];
+        }
+        // OpenRouter returns {data:[...]} ; tolerate a bare list.
+        $rows = null;
+        if (is_array($decoded['data'] ?? null)) {
+            $rows = $decoded['data'];
+        } elseif (array_is_list($decoded) && $decoded !== [] && is_array($decoded[0] ?? null)) {
+            $rows = $decoded;
+        }
+        if (!is_array($rows)) {
+            $errMsg = '';
+            if (is_array($decoded['error'] ?? null)) {
+                $errMsg = (string)($decoded['error']['message'] ?? json_encode($decoded['error']));
+            } elseif (isset($decoded['error'])) {
+                $errMsg = (string)$decoded['error'];
+            }
+            return [
+                'ok' => false,
+                'error' => 'openrouter_bad_response',
+                'http' => $http,
+                'detail' => AiEmpSupport::str($errMsg !== '' ? $errMsg : ('keys:' . implode(',', array_keys($decoded))), 200),
+            ];
         }
         $models = [];
-        foreach ($decoded['data'] as $m) {
+        foreach ($rows as $m) {
             if (!is_array($m)) {
                 continue;
             }
