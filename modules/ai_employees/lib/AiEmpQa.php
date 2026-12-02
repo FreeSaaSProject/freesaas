@@ -103,6 +103,7 @@ final class AiEmpQa
      * Called from tasks.complete when SOURCE=qa_sandbox.
      *
      * @param array<string,mixed>|string|null $toolLog runtime-reported tool usage (optional)
+     * @return array{session_id:int,latency_ms:int}
      */
     public static function onTaskComplete(
         int $employeeId,
@@ -110,7 +111,7 @@ final class AiEmpQa
         string $resultMd,
         string $progressMd,
         $toolLog = null
-    ): void {
+    ): array {
         $sessionId = 0;
         if (preg_match('/qa_session_id=(\d+)/', $progressMd, $m)) {
             $sessionId = (int)$m[1];
@@ -129,7 +130,7 @@ final class AiEmpQa
             $clientCreatedAt = (int)($clientRow['CREATED_AT'] ?? 0);
         }
         if ($sessionId < 1) {
-            return;
+            return ['session_id' => 0, 'latency_ms' => 0];
         }
 
         // Prefer client message timestamp: checkpoints often overwrite PROGRESS_MD and drop sent_at.
@@ -154,6 +155,7 @@ final class AiEmpQa
             $log !== [] ? AiEmpSupport::json($log) : null,
             $now,
         ]);
+        return ['session_id' => $sessionId, 'latency_ms' => $latency];
     }
 
     /**

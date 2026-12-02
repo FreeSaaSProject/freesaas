@@ -206,6 +206,11 @@ final class AiEmpBotDebugLog
                 return $ts . ' ↑ ' . $who . 'task #' . (int)($payload['task_id'] ?? 0) . ' → ' . AiEmpBotText::plain((string)($payload['host'] ?? 'agent'), 40);
             case 'ai_employees.chat.reply':
                 return $ts . ' 💬 ' . $who . 'reply task #' . (int)($payload['task_id'] ?? 0) . ' — ' . AiEmpBotText::plain((string)($payload['text'] ?? ''), 120);
+            case 'ai_employees.qa.replied':
+                $sid = (int)($payload['session_id'] ?? 0);
+                return $ts . ' ✅ ' . $who . 'QA ready task #' . (int)($payload['task_id'] ?? 0)
+                    . ($sid > 0 ? ' session #' . $sid : '')
+                    . ' — ' . AiEmpBotText::plain((string)($payload['text'] ?? ''), 120);
             case 'ai_employees.help_requested':
                 return $ts . ' ❓ ' . $who . AiEmpBotText::plain((string)($payload['reason'] ?? 'help'), 40) . ' #' . (int)($payload['task_id'] ?? 0);
             case 'ai_employees.approval.requested':

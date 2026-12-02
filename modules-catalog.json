@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T16:47:38+00:00",
+    "generated_at": "2026-12-02T16:49:30+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -166,7 +166,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.12",
+            "version": "0.4.13",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -202,7 +202,7 @@
         },
         {
             "id": "ai_employees_bot",
-            "version": "0.3.1",
+            "version": "0.3.2",
             "type": "product",
             "name": {
                 "en": "Digital employees bot",

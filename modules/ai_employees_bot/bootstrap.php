@@ -54,6 +54,7 @@ EventBus::on('ai_employees.chat.reply', [AiEmpBotPush::class, 'onChatReply']);
 $debugEvents = [
     'ai_employees.task.pushed',
     'ai_employees.chat.reply',
+    'ai_employees.qa.replied',
     'ai_employees.help_requested',
     'ai_employees.approval.requested',
     'ai_employees.approval.decided',

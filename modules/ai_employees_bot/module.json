@@ -2,7 +2,7 @@
     "id": "ai_employees_bot",
     "name": "ai_employees_bot.module.name",
     "description": "ai_employees_bot.module.description",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -96,6 +96,7 @@
             "ai_employees.chat.reply",
             "ai_employees.status.changed",
             "ai_employees.task.pushed",
+            "ai_employees.qa.replied",
             "ai_employees.approval.decided",
             "ai_employees.task.answered",
             "ai_employees.wake"

@@ -463,14 +463,25 @@ final class AiEmpTasks
             return;
         }
         if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE) {
-            AiEmpQa::onTaskComplete(
+            $qaText = AiEmpSupport::str($resultMd, 0);
+            $qaMeta = AiEmpQa::onTaskComplete(
                 $employeeId,
                 $taskId,
-                AiEmpSupport::str($resultMd, 0),
+                $qaText,
                 (string)($row['PROGRESS_MD'] ?? ''),
                 $toolLog
             );
             AiEmpJournal::add($employeeId, 'state_note', 'QA reply', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
+            // Debug/bot trail: task.pushed already fired on wake; managers need a matching "ready" line.
+            EventBus::emit('ai_employees.qa.replied', [
+                'employee_id' => $employeeId,
+                'task_id' => $taskId,
+                'session_id' => (int)($qaMeta['session_id'] ?? 0),
+                'latency_ms' => (int)($qaMeta['latency_ms'] ?? 0),
+                'manager_user_id' => (int)($row['REPLY_USER_ID'] ?? 0),
+                'title' => (string)($row['title'] ?? ''),
+                'text' => $qaText,
+            ]);
             AiEmpWake::kick($employeeId);
             return;
         }
