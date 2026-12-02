@@ -188,6 +188,17 @@ BotSend::enqueue([
 
 Column `PLATFORM` on `base_telegram_sends` (migration `007_sends_platform`). Cron `bots.sends_drain` / `/bots/sends` drain.
 
+## Client messenger handoff (`client_messenger`)
+
+Dedicated Max/Telegram **client** bot with purpose `client_messenger` (plugin in `ClientMessengerHandoff`):
+
+1. Linked client DM → human TYPE=2 ticket (`SHORT=[messenger:{clientId}]`) + comment; inbound stored in `base_bot_inbound` and shown on the client card via `clients.context.collect`.
+2. Staff reply in ticket comments → outbound via the same purpose/bot to the client chat.
+3. Unlinked chat → auth prompt (share phone / link-code); inbound still journaled with `CLIENT_ID=0`.
+4. `ClientIdentity` resolves `max`/`telegram` (bot_links + channels) and syncs CRM channels on successful bind.
+
+Test seed migrator: `bots/seed_beautytime_messenger` (Beautytime client + `@se15234958_bot` placeholder). Replace the Max token, then subscribe `POST /bots/webhook/max/se15234958`.
+
 ## Bot registry: dedicated bots and purposes (`BotRegistry`)
 
 All bot credentials live in `bots`. Besides the legacy `staff` / `client` bots (virtual entries, **generic**: they serve every plugin) you can register **dedicated** bots in `cfg/modules/bots.ini` `[bots]`:
