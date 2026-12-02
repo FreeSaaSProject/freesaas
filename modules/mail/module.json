@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -556,6 +556,32 @@
                         "account_id": {
                             "type": "integer",
                             "description": "Optional: poll one account id; omit = all enabled"
+                        }
+                    },
+                    "required": [
+                        "action"
+                    ]
+                }
+            },
+            {
+                "id": "mail.imap.resync",
+                "method": "POST",
+                "path": "/mail/settings",
+                "permission": "mail.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Reset LAST_UID and re-fetch IMAP (action=imap_resync). Upserts messages and re-wakes employee when a broken (empty subject/from) row is repaired.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "imap_resync"
+                            ]
+                        },
+                        "account_id": {
+                            "type": "integer"
                         }
                     },
                     "required": [

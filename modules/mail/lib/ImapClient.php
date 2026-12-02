@@ -99,11 +99,8 @@ final class ImapClient
         stream_set_timeout($sock, $this->timeout);
         $this->sock = $sock;
         $greeting = $this->readLine();
-        if ($greeting === '' || stripos($greeting, 'OK') === false && $greeting[0] !== '*') {
-            // Still accept * OK / * PREAUTH
-            if ($greeting === '' || ($greeting[0] !== '*' && stripos($greeting, 'OK') === false)) {
-                throw new RuntimeException('IMAP bad greeting: ' . $greeting);
-            }
+        if ($greeting === '') {
+            throw new RuntimeException('IMAP empty greeting');
         }
         if ($encryption === 'tls') {
             $this->command('STARTTLS');
@@ -148,7 +145,6 @@ final class ImapClient
             }
         }
         sort($uids, SORT_NUMERIC);
-        // Cap one poll to avoid huge first sync.
         if (count($uids) > 50) {
             $uids = array_slice($uids, -50);
         }
@@ -158,28 +154,19 @@ final class ImapClient
     /** @return array<string,mixed>|null */
     private function uidFetch(int $uid): ?array
     {
-        $lines = $this->command('UID FETCH ' . $uid . ' (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID)] BODY.PEEK[TEXT])');
-        $raw = implode("\n", $lines);
+        // Full header + text; HEADER.FIELDS alone is easy to mis-parse across servers.
+        $raw = implode("\n", $this->command(
+            'UID FETCH ' . $uid . ' (UID FLAGS BODY.PEEK[HEADER] BODY.PEEK[TEXT])'
+        ));
         if ($raw === '') {
             return null;
         }
-        $headers = '';
-        $body = '';
-        if (preg_match('/BODY\[HEADER\.FIELDS[^\]]*\]\s*\{(\d+)\}\r?\n/i', $raw, $hm, PREG_OFFSET_CAPTURE)) {
-            $len = (int)$hm[1][0];
-            $start = $hm[0][1] + strlen($hm[0][0]);
-            $headers = substr($raw, $start, $len);
-        } elseif (preg_match('/BODY\[HEADER\.FIELDS[^\]]*\]\s*"([^"]*)"/i', $raw, $hm)) {
-            $headers = stripcslashes($hm[1]);
-        }
-        if (preg_match('/BODY\[TEXT\]\s*\{(\d+)\}\r?\n/i', $raw, $bm, PREG_OFFSET_CAPTURE)) {
-            $len = (int)$bm[1][0];
-            $start = $bm[0][1] + strlen($bm[0][0]);
-            $body = substr($raw, $start, $len);
-        } elseif (preg_match('/BODY\[TEXT\]\s*"([^"]*)"/i', $raw, $bm)) {
-            $body = stripcslashes($bm[1]);
-        }
+        $headers = self::extractBodySection($raw, 'HEADER');
+        $body = self::extractBodySection($raw, 'TEXT');
         $parsed = self::parseHeaders($headers);
+        $cte = strtolower($parsed['content_transfer_encoding']);
+        $ctype = strtolower($parsed['content_type']);
+        $bodyText = self::decodeBody($body, $cte, $ctype);
         $seen = (bool)preg_match('/\\\\Seen/i', $raw);
         return [
             'imap_uid' => $uid,
@@ -189,11 +176,15 @@ final class ImapClient
             'to_addrs' => $parsed['to'],
             'cc_addrs' => $parsed['cc'],
             'subject' => $parsed['subject'],
-            'body_text' => self::toText($body),
+            'body_text' => $bodyText,
             'body_html' => '',
             'received_at' => $parsed['date_ts'] > 0 ? $parsed['date_ts'] : time(),
             'seen' => $seen,
-            'meta' => ['attachments' => []],
+            'meta' => [
+                'attachments' => [],
+                'content_type' => $parsed['content_type'],
+                'content_transfer_encoding' => $parsed['content_transfer_encoding'],
+            ],
         ];
     }
 
@@ -224,26 +215,17 @@ final class ImapClient
         $tag = 'A' . $this->tag;
         fwrite($this->sock, $tag . ' ' . $cmd . "\r\n");
         $lines = [];
-        $literalLeft = 0;
         while (true) {
             $line = $this->readLine();
             if ($line === '' && feof($this->sock)) {
                 throw new RuntimeException('IMAP connection closed during ' . $cmd);
             }
-            if ($literalLeft > 0) {
-                $chunk = $line . "\n";
-                $literalLeft -= strlen($chunk);
-                $lines[count($lines) - 1] .= $chunk;
-                if ($literalLeft <= 0) {
-                    $literalLeft = 0;
-                }
+            if (preg_match('/\{(\d+)\}\s*$/', $line, $m)) {
+                $literal = $this->readBytes((int)$m[1]);
+                $lines[] = $line . "\n" . $literal;
                 continue;
             }
             $lines[] = $line;
-            if (preg_match('/\{(\d+)\}\s*$/', $line, $m)) {
-                $literalLeft = (int)$m[1];
-                continue;
-            }
             if (str_starts_with($line, $tag . ' ')) {
                 if (stripos($line, $tag . ' OK') !== 0) {
                     throw new RuntimeException('IMAP ' . $cmd . ' failed: ' . $line);
@@ -266,12 +248,56 @@ final class ImapClient
         return rtrim($line, "\r\n");
     }
 
+    private function readBytes(int $n): string
+    {
+        if (!is_resource($this->sock) || $n < 1) {
+            return '';
+        }
+        $buf = '';
+        while (strlen($buf) < $n) {
+            $chunk = fread($this->sock, $n - strlen($buf));
+            if ($chunk === false || $chunk === '') {
+                break;
+            }
+            $buf .= $chunk;
+        }
+        return $buf;
+    }
+
     private static function quote(string $s): string
     {
         return '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $s) . '"';
     }
 
-    /** @return array{from_addr:string,from_name:string,to:string,cc:string,subject:string,message_id:string,date_ts:int} */
+    /** Pull BODY[HEADER] / BODY[TEXT] literal (or quoted) from a FETCH response blob. */
+    private static function extractBodySection(string $raw, string $section): string
+    {
+        $section = strtoupper($section);
+        if (preg_match('/BODY\[' . $section . '\]\s*\{(\d+)\}\n/i', $raw, $m, PREG_OFFSET_CAPTURE)) {
+            $len = (int)$m[1][0];
+            $start = $m[0][1] + strlen($m[0][0]);
+            return substr($raw, $start, $len);
+        }
+        if (preg_match('/BODY\[' . $section . '\]\s*"((?:\\\\.|[^"\\\\])*)"/i', $raw, $m)) {
+            return stripcslashes($m[1]);
+        }
+        // Some servers answer BODY[HEADER.FIELDS (...)] when asked for HEADER — accept any HEADER* section.
+        if ($section === 'HEADER'
+            && preg_match('/BODY\[HEADER[^\]]*\]\s*\{(\d+)\}\n/i', $raw, $m, PREG_OFFSET_CAPTURE)
+        ) {
+            $len = (int)$m[1][0];
+            $start = $m[0][1] + strlen($m[0][0]);
+            return substr($raw, $start, $len);
+        }
+        return '';
+    }
+
+    /**
+     * @return array{
+     *   from_addr:string,from_name:string,to:string,cc:string,subject:string,message_id:string,
+     *   date_ts:int,content_type:string,content_transfer_encoding:string
+     * }
+     */
     private static function parseHeaders(string $headers): array
     {
         $headers = str_replace("\r\n", "\n", $headers);
@@ -282,7 +308,11 @@ final class ImapClient
                 continue;
             }
             [$k, $v] = explode(':', $line, 2);
-            $map[strtolower(trim($k))] = trim($v);
+            $key = strtolower(trim($k));
+            // First wins for Content-* duplicates; last for From/Subject is fine either way.
+            if (!isset($map[$key])) {
+                $map[$key] = trim($v);
+            }
         }
         $from = self::parseAddress($map['from'] ?? '');
         return [
@@ -293,6 +323,8 @@ final class ImapClient
             'subject' => self::decodeMimeHeader($map['subject'] ?? ''),
             'message_id' => trim($map['message-id'] ?? '', " \t<>"),
             'date_ts' => strtotime($map['date'] ?? '') ?: 0,
+            'content_type' => (string)($map['content-type'] ?? ''),
+            'content_transfer_encoding' => (string)($map['content-transfer-encoding'] ?? ''),
         ];
     }
 
@@ -310,7 +342,7 @@ final class ImapClient
 
     private static function decodeMimeHeader(string $s): string
     {
-        if (function_exists('iconv_mime_decode')) {
+        if ($s !== '' && function_exists('iconv_mime_decode')) {
             $d = @iconv_mime_decode($s, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
             if (is_string($d) && $d !== '') {
                 return $d;
@@ -319,15 +351,29 @@ final class ImapClient
         return $s;
     }
 
-    private static function toText(string $body): string
+    private static function decodeBody(string $body, string $cte, string $ctype): string
     {
         $body = str_replace("\r\n", "\n", $body);
-        // Quoted-printable soft breaks
-        $body = preg_replace("/=\n/", '', $body) ?? $body;
-        if (preg_match('/=[0-9A-F]{2}/i', $body)) {
+        if ($cte === 'base64' || ($cte === '' && preg_match('#^[\r\nA-Za-z0-9+/=]+$#', trim($body)) && strlen(trim($body)) > 40)) {
+            $decoded = base64_decode(preg_replace('/\s+/', '', $body) ?? $body, true);
+            if (is_string($decoded) && $decoded !== '') {
+                $body = $decoded;
+            }
+        } elseif ($cte === 'quoted-printable' || preg_match('/=[0-9A-F]{2}/i', $body)) {
+            $body = preg_replace("/=\n/", '', $body) ?? $body;
             $decoded = quoted_printable_decode($body);
             if (is_string($decoded) && $decoded !== '') {
                 $body = $decoded;
+            }
+        }
+        // charset from Content-Type
+        if (preg_match('/charset\s*=\s*"?([^\s";]+)"?/i', $ctype, $m)) {
+            $cs = strtoupper($m[1]);
+            if ($cs !== 'UTF-8' && $cs !== 'UTF8' && function_exists('mb_convert_encoding')) {
+                $conv = @mb_convert_encoding($body, 'UTF-8', $cs);
+                if (is_string($conv) && $conv !== '') {
+                    $body = $conv;
+                }
             }
         }
         return trim($body);

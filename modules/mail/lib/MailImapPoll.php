@@ -60,7 +60,7 @@ final class MailImapPoll
         $out['fetched'] = count($res['messages']);
         $employeeId = (int)($acc['EMPLOYEE_ID'] ?? 0);
         foreach ($res['messages'] as $msg) {
-            $newId = MailMessagesRepository::insertNew([
+            $up = MailMessagesRepository::upsertFromImap([
                 'account_id' => $id,
                 'employee_id' => $employeeId,
                 'imap_uid' => (int)($msg['imap_uid'] ?? 0),
@@ -76,10 +76,13 @@ final class MailImapPoll
                 'seen' => !empty($msg['seen']),
                 'meta' => is_array($msg['meta'] ?? null) ? $msg['meta'] : [],
             ]);
-            if ($newId > 0) {
+            $msgId = (int)($up['id'] ?? 0);
+            if ($msgId > 0 && !empty($up['created'])) {
                 $out['inserted']++;
+            }
+            if ($msgId > 0 && (!empty($up['created']) || !empty($up['repaired']))) {
                 EventBus::emit('mail.message.received', [
-                    'message_id' => $newId,
+                    'message_id' => $msgId,
                     'account_id' => $id,
                     'employee_id' => $employeeId,
                     'from' => (string)($msg['from_addr'] ?? ''),

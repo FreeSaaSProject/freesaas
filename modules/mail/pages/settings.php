@@ -43,12 +43,24 @@ if ($isPost) {
                 throw new InvalidArgumentException(t('mail.err.account_not_found'));
             }
             $message = t('mail.settings.account.deleted');
-        } elseif ($action === 'imap_poll') {
+        } elseif ($action === 'imap_poll' || $action === 'imap_resync') {
             $aid = (int)($_POST['account_id'] ?? 0);
+            if ($action === 'imap_resync') {
+                if ($aid > 0) {
+                    MailAccountsRepository::touchPoll($aid, 0, '');
+                } else {
+                    foreach (MailAccountsRepository::listEnabledForPoll() as $accRow) {
+                        MailAccountsRepository::touchPoll((int)$accRow['ID'], 0, '');
+                    }
+                }
+            }
             if ($aid > 0) {
                 $acc = MailAccountsRepository::find($aid);
                 if ($acc === null) {
                     throw new InvalidArgumentException(t('mail.err.account_not_found'));
+                }
+                if ($action === 'imap_resync') {
+                    $acc['LAST_UID'] = 0;
                 }
                 $pollResult = MailImapPoll::pollOne($acc);
                 $pollResult['accounts'] = 1;

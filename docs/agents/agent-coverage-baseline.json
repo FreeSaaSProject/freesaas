@@ -1073,6 +1073,28 @@
             ],
             "uncovered_actions": []
         },
+        "fp_berd": {
+            "ops": [
+                "fp_berd.accrue.preview",
+                "fp_berd.accrue.run",
+                "fp_berd.agent.accrue",
+                "fp_berd.agent.accrue.run",
+                "fp_berd.agent.funds",
+                "fp_berd.agent.loans",
+                "fp_berd.agent.loans.cancel",
+                "fp_berd.agent.seed_demo",
+                "fp_berd.agent.seed_funds",
+                "fp_berd.agent.settings",
+                "fp_berd.agent.settings.save",
+                "fp_berd.agent.status",
+                "fp_berd.loans.cancel",
+                "fp_berd.loans.list",
+                "fp_berd.settings.get",
+                "fp_berd.settings.save"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "funds": {
             "ops": [
                 "funds.accrual",
@@ -1272,6 +1294,7 @@
                 "mail.drafts.submit",
                 "mail.drafts.update",
                 "mail.imap.poll",
+                "mail.imap.resync",
                 "mail.inbox.get",
                 "mail.inbox.list",
                 "mail.inbox.mark_seen",

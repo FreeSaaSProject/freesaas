@@ -67,20 +67,54 @@ final class MailMessagesRepository
     }
 
     /**
-     * Insert if (account_id, imap_uid) is new. @param array<string,mixed> $data @return int id (0 if duplicate)
+     * Insert if (account_id, imap_uid) is new; otherwise refresh headers/body.
+     *
+     * @param array<string,mixed> $data
+     * @return array{id:int,created:bool,repaired:bool}
      */
-    public static function insertNew(array $data): int
+    public static function upsertFromImap(array $data): array
     {
         if (!self::tableReady()) {
-            return 0;
+            return ['id' => 0, 'created' => false, 'repaired' => false];
         }
         $accountId = (int)($data['account_id'] ?? 0);
         $uid = (int)($data['imap_uid'] ?? 0);
         if ($accountId < 1 || $uid < 1) {
-            return 0;
+            return ['id' => 0, 'created' => false, 'repaired' => false];
         }
+        $st = Database::pdo()->prepare(
+            'SELECT ID, SUBJECT, FROM_ADDR, BODY_TEXT FROM base_mail_messages WHERE ACCOUNT_ID = ? AND IMAP_UID = ? LIMIT 1'
+        );
+        $st->execute([$accountId, $uid]);
+        $existing = $st->fetch(PDO::FETCH_ASSOC);
         $meta = is_array($data['meta'] ?? null) ? $data['meta'] : null;
         $metaJson = $meta ? (json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null) : null;
+        $fields = [
+            max(0, (int)($data['employee_id'] ?? 0)),
+            mb_substr(trim((string)($data['message_id'] ?? '')), 0, 255),
+            mb_substr(trim((string)($data['from_addr'] ?? '')), 0, 255),
+            mb_substr(trim((string)($data['from_name'] ?? '')), 0, 255),
+            mb_substr(trim((string)($data['to_addrs'] ?? '')), 0, 500),
+            mb_substr(trim((string)($data['cc_addrs'] ?? '')), 0, 500),
+            mb_substr(trim((string)($data['subject'] ?? '')), 0, 500),
+            self::clipBody((string)($data['body_text'] ?? '')),
+            self::clipBody((string)($data['body_html'] ?? '')),
+            max(0, (int)($data['received_at'] ?? time())),
+            !empty($data['seen']) ? 1 : 0,
+            $metaJson,
+        ];
+        if (is_array($existing)) {
+            $id = (int)$existing['ID'];
+            $wasBroken = trim((string)($existing['SUBJECT'] ?? '')) === ''
+                || trim((string)($existing['FROM_ADDR'] ?? '')) === '';
+            $nowGood = $fields[6] !== '' || $fields[2] !== '';
+            Database::pdo()->prepare(
+                'UPDATE base_mail_messages SET EMPLOYEE_ID=?, MESSAGE_ID=?, FROM_ADDR=?, FROM_NAME=?, TO_ADDRS=?, CC_ADDRS=?,
+                 SUBJECT=?, BODY_TEXT=?, BODY_HTML=?, RECEIVED_AT=?, SEEN=?, META_JSON=? WHERE ID=?'
+            )->execute([...$fields, $id]);
+            return ['id' => $id, 'created' => false, 'repaired' => $wasBroken && $nowGood];
+        }
+
         try {
             Database::pdo()->prepare(
                 'INSERT INTO base_mail_messages
@@ -89,28 +123,37 @@ final class MailMessagesRepository
                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
             )->execute([
                 $accountId,
-                max(0, (int)($data['employee_id'] ?? 0)),
+                $fields[0],
                 $uid,
-                mb_substr(trim((string)($data['message_id'] ?? '')), 0, 255),
-                mb_substr(trim((string)($data['from_addr'] ?? '')), 0, 255),
-                mb_substr(trim((string)($data['from_name'] ?? '')), 0, 255),
-                mb_substr(trim((string)($data['to_addrs'] ?? '')), 0, 500),
-                mb_substr(trim((string)($data['cc_addrs'] ?? '')), 0, 500),
-                mb_substr(trim((string)($data['subject'] ?? '')), 0, 500),
-                self::clipBody((string)($data['body_text'] ?? '')),
-                self::clipBody((string)($data['body_html'] ?? '')),
-                max(0, (int)($data['received_at'] ?? time())),
-                !empty($data['seen']) ? 1 : 0,
-                $metaJson,
+                $fields[1],
+                $fields[2],
+                $fields[3],
+                $fields[4],
+                $fields[5],
+                $fields[6],
+                $fields[7],
+                $fields[8],
+                $fields[9],
+                $fields[10],
+                $fields[11],
                 time(),
             ]);
-            return (int)Database::pdo()->lastInsertId();
+            return ['id' => (int)Database::pdo()->lastInsertId(), 'created' => true, 'repaired' => false];
         } catch (PDOException $e) {
             if (str_contains($e->getMessage(), 'Duplicate') || str_contains($e->getMessage(), 'uq_mail_msg')) {
-                return 0;
+                return ['id' => 0, 'created' => false, 'repaired' => false];
             }
             throw $e;
         }
+    }
+
+    /**
+     * Insert if (account_id, imap_uid) is new. @param array<string,mixed> $data @return int id (0 if duplicate)
+     */
+    public static function insertNew(array $data): int
+    {
+        $r = self::upsertFromImap($data);
+        return !empty($r['created']) ? (int)$r['id'] : 0;
     }
 
     public static function markSeen(int $id, bool $seen = true): bool
