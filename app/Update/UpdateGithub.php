@@ -212,18 +212,32 @@ final class UpdateGithub
     {
         $api = 'https://api.github.com/repos/' . $repo . '/contents/' . implode('/', array_map('rawurlencode', explode('/', $path)))
             . '?ref=' . rawurlencode($ref);
-        $data = json_decode(UpdateGithub::httpGet($api, $token), true);
-        if (!is_array($data)) {
-            throw new RuntimeException('Cannot read ' . $path . ' @ ' . $ref);
+        try {
+            $data = json_decode(UpdateGithub::httpGet($api, $token), true);
+            if (!is_array($data)) {
+                throw new RuntimeException('Cannot read ' . $path . ' @ ' . $ref);
+            }
+            if (($data['encoding'] ?? '') === 'base64' && isset($data['content'])) {
+                $bin = base64_decode(preg_replace('/\s+/', '', (string)$data['content']) ?: '', true);
+                return is_string($bin) ? $bin : '';
+            }
+            if (!empty($data['download_url'])) {
+                return UpdateGithub::httpGet((string)$data['download_url'], $token);
+            }
+            throw new RuntimeException('Unexpected contents payload for ' . $path);
+        } catch (Throwable $e) {
+            // Shared hosting often hits anonymous Contents API 403; public raw CDN still works.
+            if ($token !== '') {
+                throw $e;
+            }
+            $raw = 'https://raw.githubusercontent.com/' . $repo . '/' . rawurlencode($ref) . '/'
+                . implode('/', array_map('rawurlencode', explode('/', $path)));
+            try {
+                return UpdateGithub::httpGet($raw, '');
+            } catch (Throwable $e2) {
+                throw $e;
+            }
         }
-        if (($data['encoding'] ?? '') === 'base64' && isset($data['content'])) {
-            $bin = base64_decode(preg_replace('/\s+/', '', (string)$data['content']) ?: '', true);
-            return is_string($bin) ? $bin : '';
-        }
-        if (!empty($data['download_url'])) {
-            return UpdateGithub::httpGet((string)$data['download_url'], $token);
-        }
-        throw new RuntimeException('Unexpected contents payload for ' . $path);
     }
 
     public static function commitSha(string $repo, string $ref, string $token): string
