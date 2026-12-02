@@ -85,6 +85,7 @@
                 "ai_employees.persona.update",
                 "ai_employees.qa.create",
                 "ai_employees.qa.finish",
+                "ai_employees.qa.fire_deferred",
                 "ai_employees.qa.get",
                 "ai_employees.qa.list",
                 "ai_employees.qa.send",

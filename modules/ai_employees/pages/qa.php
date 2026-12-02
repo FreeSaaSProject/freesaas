@@ -44,11 +44,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             redirect('/ai-employees/' . $id . '/qa/' . $sessionId);
         }
+        if ($action === 'fire_deferred' && $sessionId > 0) {
+            $fired = AiEmpQa::fireDeferred($sessionId, $actor);
+            if ($wantsJson) {
+                AgentHttp::emit($fired + AiEmpQa::get($sessionId));
+            }
+            flash_set('ok', t('ai_employees.qa.fire_deferred_done', ['n' => (int)$fired['fired']]));
+            redirect('/ai-employees/' . $id . '/qa/' . $sessionId);
+        }
     } catch (AiEmpException $e) {
         if ($wantsJson) {
             AgentHttp::error($e->getMessage(), $e->http, ['error_code' => $e->codeName]);
         }
-        flash_set('error', $e->getMessage());
+        $msg = $e->codeName === 'qa_no_deferred'
+            ? t('ai_employees.qa.fire_deferred_empty')
+            : $e->getMessage();
+        flash_set('error', $msg);
         redirect('/ai-employees/' . $id . '/qa' . ($sessionId > 0 ? '/' . $sessionId : ''));
     }
 }

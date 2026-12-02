@@ -119,6 +119,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         flash_set('ok', t('crm.quick.done'));
         redirect('/crm/deals/' . $dealId);
+    } catch (CrmQaDryRunException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($wantsJson) {
+            AgentHttp::emit($e->payload + [
+                'deal_id' => (int)($e->payload['deal_id'] ?? 0),
+                'company_id' => (int)($e->payload['company_id'] ?? 0),
+                'client_id' => (int)($e->payload['client_id'] ?? 0),
+                'created' => ['deal' => true, 'company' => true],
+                'matched' => [],
+            ]);
+            return;
+        }
+        flash_set('ok', (string)($e->payload['message'] ?? 'qa_crm_simulated'));
+        redirect('/crm/deals');
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();

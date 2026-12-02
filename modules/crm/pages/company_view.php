@@ -55,6 +55,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !Auth::can('crm.edit')) {
         }
         flash_set('ok', $message);
         redirect('/crm/companies/' . $id);
+    } catch (CrmQaDryRunException $e) {
+        if ($wantsJson) {
+            AgentHttp::emit($e->payload);
+            return;
+        }
+        flash_set('ok', (string)($e->payload['message'] ?? 'qa_crm_simulated'));
+        redirect('/crm/companies/' . $id);
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if ($wantsJson) {

@@ -15,6 +15,7 @@ require_once __DIR__ . '/lib/CrmLinksRepository.php';
 require_once __DIR__ . '/lib/CrmTickets.php';
 require_once __DIR__ . '/lib/CrmPolls.php';
 require_once __DIR__ . '/lib/CrmCommunicationsRepository.php';
+require_once __DIR__ . '/lib/CrmQa.php';
 
 Assets::register('crm', [
     'css' => ['crm.css'],

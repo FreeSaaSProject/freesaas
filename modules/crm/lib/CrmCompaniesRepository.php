@@ -248,6 +248,13 @@ final class CrmCompaniesRepository
         if ($companyId < 1 || $clientId < 1 || !Database::tableExists('base_crm_company_contacts')) {
             throw new InvalidArgumentException(t('crm.err.contact_required'));
         }
+        if (class_exists(CrmQa::class, false) && CrmQa::active()) {
+            CrmQa::refuseWrite('crm_company_add_contact', [
+                'company_id' => $companyId,
+                'client_id' => $clientId,
+                'role' => mb_substr(trim($role), 0, 64),
+            ]);
+        }
         if (self::find($companyId) === null) {
             throw new InvalidArgumentException('Invalid company id');
         }
@@ -355,6 +362,13 @@ final class CrmCompaniesRepository
         if ($name === '') {
             throw new InvalidArgumentException(t('crm.err.company_name'));
         }
+        if (class_exists(CrmQa::class, false) && CrmQa::active()) {
+            CrmQa::refuseWrite('crm_company_create', [
+                'id' => 0,
+                'item' => ['id' => 0, 'name' => $name] + $data,
+                'tag_ids' => is_array($data['tag_ids'] ?? null) ? $data['tag_ids'] : [],
+            ]);
+        }
         $now = time();
         $pdo = Database::pdo();
         $pdo->prepare(
@@ -400,6 +414,12 @@ final class CrmCompaniesRepository
         $name = trim((string)($data['name'] ?? ''));
         if ($name === '') {
             throw new InvalidArgumentException(t('crm.err.company_name'));
+        }
+        if (class_exists(CrmQa::class, false) && CrmQa::active()) {
+            CrmQa::refuseWrite('crm_company_update', [
+                'id' => $id,
+                'item' => ['id' => $id, 'name' => $name] + $data,
+            ]);
         }
         Database::pdo()->prepare(
             'UPDATE base_crm_companies SET

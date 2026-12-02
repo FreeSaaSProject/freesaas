@@ -117,6 +117,22 @@ final class CrmCommunicationsRepository
             throw new InvalidArgumentException('direction_invalid');
         }
         $clientId = max(0, (int)($data['client_id'] ?? 0));
+        $nextActionAt = max(0, (int)($data['next_action_at'] ?? 0));
+        if (class_exists(CrmQa::class, false) && CrmQa::active()) {
+            CrmQa::refuseWrite('crm_communications_log', [
+                'id' => 0,
+                'saved' => true,
+                'duplicate' => false,
+                'channel' => $channel,
+                'direction' => $direction,
+                'client_id' => $clientId,
+                'company_id' => max(0, (int)($data['company_id'] ?? 0)),
+                'deal_id' => max(0, (int)($data['deal_id'] ?? 0)),
+                'next_action_at' => $nextActionAt,
+                'summary' => mb_substr(trim((string)($data['summary'] ?? $data['subject'] ?? '')), 0, 255),
+                'subject' => mb_substr(trim((string)($data['subject'] ?? '')), 0, 255),
+            ]);
+        }
         $dedupe = trim((string)($data['dedupe_key'] ?? ''));
         $pdo = Database::pdo();
         if ($dedupe !== '') {

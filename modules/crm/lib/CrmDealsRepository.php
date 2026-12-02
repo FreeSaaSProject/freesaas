@@ -173,6 +173,13 @@ final class CrmDealsRepository
         if ($stageId < 1) {
             $stageId = CrmPipelinesRepository::firstStageId($pipelineId);
         }
+        if (class_exists(CrmQa::class, false) && CrmQa::active()) {
+            CrmQa::refuseWrite('crm_deal_create', [
+                'id' => 0,
+                'deal_id' => 0,
+                'item' => ['id' => 0, 'title' => $title, 'pipeline_id' => $pipelineId, 'stage_id' => $stageId] + $data,
+            ]);
+        }
         self::assertStageInPipeline($pipelineId, $stageId);
         $now = time();
         $pdo = Database::pdo();
@@ -223,6 +230,13 @@ final class CrmDealsRepository
         $stageId = (int)($data['stage_id'] ?? $prev['stage_id']);
         if ($pipelineId < 1) {
             throw new InvalidArgumentException(t('crm.err.pipeline_required'));
+        }
+        if (class_exists(CrmQa::class, false) && CrmQa::active()) {
+            CrmQa::refuseWrite('crm_deal_update', [
+                'id' => $id,
+                'deal_id' => $id,
+                'item' => ['id' => $id, 'title' => $title, 'pipeline_id' => $pipelineId, 'stage_id' => $stageId] + $data,
+            ]);
         }
         self::assertStageInPipeline($pipelineId, $stageId);
         $fromStage = (int)$prev['stage_id'];
@@ -357,6 +371,12 @@ final class CrmDealsRepository
     {
         if ($dealId < 1 || $clientId < 1 || !Database::tableExists('base_crm_deal_contacts')) {
             throw new InvalidArgumentException(t('crm.err.contact_required'));
+        }
+        if (class_exists(CrmQa::class, false) && CrmQa::active()) {
+            CrmQa::refuseWrite('crm_deal_add_contact', [
+                'deal_id' => $dealId,
+                'client_id' => $clientId,
+            ]);
         }
         if (self::find($dealId) === null) {
             throw new InvalidArgumentException('Invalid deal id');

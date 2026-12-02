@@ -20,6 +20,12 @@ final class AiEmpMemory
     {
         if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects($employeeId)) {
             AiEmpQaContext::noteBlocked('memory_write');
+            AiEmpQaContext::noteDryRun('memory_write', [
+                'ok' => true,
+                'dry_run' => true,
+                'qa' => true,
+                'message' => 'qa_memory_write_blocked',
+            ]);
             throw new AiEmpException('qa_memory_forbidden', 403);
         }
         $title = AiEmpSupport::str($data['title'] ?? '', 255);

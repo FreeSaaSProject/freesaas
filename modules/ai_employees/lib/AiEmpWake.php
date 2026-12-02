@@ -278,8 +278,10 @@ final class AiEmpWake
             '8. In result_md, link FreeSaaS screens only via absolute open_url / public source_url values (markdown [label](url)).',
         ];
         if ($source === AiEmpQa::SOURCE) {
-            $lines[] = '9. QA sandbox: this is a synthetic client. Do not treat it as a real messenger. Prefer local skill freesaas-knowledge; avoid real side effects.';
-            $lines[] = '10. On complete pass tool_log (object) with: used_local_skill (bool), used_knowledge_search (bool), calls (list of {name, args_summary?}). Managers audit TOOL_LOG_JSON from this.';
+            $lines[] = '9. QA sandbox: synthetic client. Tools that would write outside the contour return dry_run=true (booking, mail, CRM, bot, memory) — never promise a real send or DB change.';
+            $lines[] = '10. Email verification codes are not returned to you; the manager pastes them as the client message.';
+            $lines[] = '11. Prefer local skill freesaas-knowledge; knowledge.search only as fallback.';
+            $lines[] = '12. On complete pass tool_log (object) with: used_local_skill (bool), used_knowledge_search (bool), calls (list of {name, args_summary?}). Managers audit TOOL_LOG_JSON.isolation (blocked + dry_runs).';
         }
         if ($source === AiEmpTasks::SOURCE_MANAGER_CHAT) {
             $lines[] = '   result_md goes to your manager\'s messenger chat verbatim: answer him directly and briefly.';

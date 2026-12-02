@@ -22,6 +22,9 @@ final class MailSend
         if (!empty($payload['handled']) && (int)($payload['queued_id'] ?? 0) > 0) {
             return $payload;
         }
+        if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
+            return self::qaDryRunPayload($payload);
+        }
         try {
             $id = MailSendsRepository::enqueue(self::normalize($payload));
             $payload['queued_id'] = $id;
@@ -42,11 +45,41 @@ final class MailSend
      */
     public static function enqueue(array $opts): int
     {
+        if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
+            self::qaDryRunPayload($opts);
+            return 0;
+        }
         $res = EventBus::emit('mail.send', $opts);
         if (is_array($res) && (int)($res['queued_id'] ?? 0) > 0) {
             return (int)$res['queued_id'];
         }
         return MailSendsRepository::enqueue(self::normalize($opts));
+    }
+
+    /**
+     * @param array<string,mixed> $opts
+     * @return array<string,mixed>
+     */
+    private static function qaDryRunPayload(array $opts): array
+    {
+        $norm = self::normalize($opts);
+        AiEmpQaContext::noteBlocked('mail_send');
+        $result = [
+            'ok' => true,
+            'dry_run' => true,
+            'qa' => true,
+            'queued_id' => 0,
+            'to' => (string)($norm['to'] ?? ''),
+            'subject' => (string)($norm['subject'] ?? ''),
+            'message' => 'qa_mail_simulated',
+        ];
+        AiEmpQaContext::noteDryRun('mail_send', $result);
+        $opts['queued_id'] = 0;
+        $opts['handled'] = true;
+        $opts['dry_run'] = true;
+        $opts['qa'] = true;
+        $opts['error'] = '';
+        return $opts;
     }
 
     /**

@@ -58,6 +58,26 @@ final class ClientEmailVerification
         if ($domain === '' || self::isFreemail($domain)) {
             return ['ok' => false, 'error' => t('clients.verify.err.freemail')];
         }
+        if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
+            // QA: no SMTP, no verification row, no client mail patch. Code → manager secret only.
+            $code = self::generateCode();
+            $expires = time() + self::TTL_SECONDS;
+            AiEmpQaContext::setSecret('email_verify_code', $code);
+            AiEmpQaContext::setSecret('email_verify_email', $email);
+            AiEmpQaContext::noteBlocked('email_verify_send');
+            $payload = [
+                'ok' => true,
+                'dry_run' => true,
+                'qa' => true,
+                'verification_id' => 0,
+                'email' => $email,
+                'domain' => $domain,
+                'expires_at' => $expires,
+                'message' => 'qa_verify_sent',
+            ];
+            AiEmpQaContext::noteDryRun('email_verify_send', $payload);
+            return $payload;
+        }
         // Rate: one active pending per client; resend allowed after prior expires or 60s.
         $pending = self::findPending($clientId);
         if ($pending !== null) {
@@ -156,6 +176,25 @@ final class ClientEmailVerification
         $code = self::extractCode($text);
         if ($code === null) {
             return ['ok' => false, 'error' => 'not_code'];
+        }
+        if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
+            $expected = AiEmpQaContext::getSecret('email_verify_code');
+            if ($expected === '' || !hash_equals($expected, $code)) {
+                AiEmpQaContext::noteBlocked('email_verify_confirm');
+                $fail = ['ok' => false, 'dry_run' => true, 'qa' => true, 'error' => t('clients.verify.err.bad_code')];
+                AiEmpQaContext::noteDryRun('email_verify_confirm', $fail);
+                return $fail;
+            }
+            AiEmpQaContext::noteBlocked('email_verify_confirm');
+            $ok = [
+                'ok' => true,
+                'dry_run' => true,
+                'qa' => true,
+                'elevated' => true,
+                'message' => 'qa_verify_confirmed',
+            ];
+            AiEmpQaContext::noteDryRun('email_verify_confirm', $ok);
+            return $ok;
         }
         $pending = self::findPending($clientId);
         if ($pending === null) {

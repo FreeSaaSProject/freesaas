@@ -86,10 +86,24 @@ solely when undelivered tasks exist and a host is not backing off — an idle sy
 | Memory | `memory.search`, `memory.top`, `memory.changes`, `memory.by_entity`, `memory.get`, `memory.create`, `memory.update`, `memory.archive`, `memory.merge` |
 | Skills | `skills.search`, `skills.get`, `skills.export`, `skills.create`, `skills.update`, `skills.import` |
 | Knowledge | Managed **Knowledge Pack** (`context.get` → `versions.knowledge_pack` + download `knowledge.pack` zip: `SKILL.md` + `references/`; adapter sync into runtime skills). Fallback MCP `knowledge.search` (sites/catalog/KB; scored snippets). Manager probe `knowledge.search_as`. `kb.search` / `kb.get` / `kb.save` (personal only) |
-| QA sandbox | Manager `qa.create` / `qa.send` / `qa.get` / `qa.list` / `qa.finish` — synthetic client dialog; server blocks bot send, long-term memory, real booking. Employee replies store `LATENCY_MS` + `TOOL_LOG_JSON` (runtime `tool_log` on `tasks.complete` + server isolation counters) |
+| QA sandbox | Manager `qa.create` / `qa.send` / `qa.get` / `qa.list` / `qa.finish` / `qa.fire_deferred` — synthetic client dialog. Server dry-runs booking, mail, CRM writes, bot send, memory; verify-email codes go to manager secrets only. Replies store `LATENCY_MS` + `TOOL_LOG_JSON` (`runtime` + `isolation.blocked` / `isolation.dry_runs` / `isolation.deferred`) |
 | Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
 | Tasks (runtime / self) | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
 | Tasks (manager) | `ai_employees.tasks.list_manager` (`GET /ai-employees/tasks?employee_id=&status=done\|open\|…`), `ai_employees.tasks.get` (`GET /ai-employees/tasks/{id}`) — assignment `body_md`, full `result_md`, lease fields, status including finished |
+
+### QA isolation contract
+
+While the employee holds an open `SOURCE=qa_sandbox` lease (or the request entered via `AiEmpQaContext`), writes that would leave the contour are **simulated**:
+
+| Kind | Behaviour | Agent sees | Manager sees |
+|------|-----------|------------|--------------|
+| `booking` | No order / slot | `{ok, dry_run, qa, dt_start, …}` | `isolation.dry_runs[]` |
+| `mail_send` / `email_verify_*` | No SMTP; no trust_tier change | dry-run without code | `secrets.email_verify_code` + dry_runs |
+| `crm_*` / `crm_communications_log` | No `base_crm_*` rows | `{ok, dry_run, qa, id:0, …}` | dry_runs; `next_action_at` → `isolation.deferred[]` |
+| `task_defer` | `tasks.release(defer_until)` cancels lease, does not wake later | dry-run | deferred intent |
+| `bot_send` / `memory_write` | No queue / no memory row | blocked / exception | blocked + dry_runs |
+
+`TOOL_LOG_JSON.isolation` never includes `secrets`. `POST …/qa/{session}` `action=fire_deferred` turns unfired deferred intents into a new synthetic client message so the full cycle can be tested without waiting for the real date.
 
 Open tasks on the card JSON are only the active queue. Finished work stays in `base_ai_emp_task_leases` (`RESULT_MD`). List/card rows expose full **`result_md`** (plus a short `result_preview`); prefer **`tasks.get`** when you need the assignment text too. Journal previously showed only the task title.
 

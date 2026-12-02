@@ -510,10 +510,52 @@ final class AiEmpTasks
         if ((int)$row['EXTERNAL_OP_IN_FLIGHT'] === 1) {
             throw new AiEmpException('external_op_in_flight', 409);
         }
+        $deferUntil = max(0, $deferUntil);
+        // QA: never park a deferred follow-up in the real wake queue — record intent on the session.
+        if (
+            $deferUntil > 0
+            && (string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE
+            && class_exists(AiEmpQaContext::class, false)
+        ) {
+            $payload = [
+                'ok' => true,
+                'dry_run' => true,
+                'qa' => true,
+                'task_id' => $taskId,
+                'defer_until' => $deferUntil,
+                'message' => 'qa_defer_simulated',
+            ];
+            AiEmpQaContext::noteBlocked('task_defer');
+            AiEmpQaContext::noteDryRun('task_defer', $payload);
+            AiEmpQaContext::noteDeferred([
+                'kind' => 'task_defer',
+                'due_at' => $deferUntil,
+                'summary' => AiEmpSupport::str($reason !== '' ? $reason : ('Deferred task #' . $taskId), 500),
+                'payload' => ['task_id' => $taskId],
+            ]);
+            Database::pdo()->prepare(
+                "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'cancelled', DEFER_UNTIL = 0, LEASE_ID = '',
+                        LEASE_EXPIRES_AT = 0, RESULT_MD = ?, UPDATED_AT = ? WHERE ID = ?"
+            )->execute([
+                AiEmpSupport::str('QA deferred (simulated, not queued): ' . $reason, 0),
+                AiEmpSupport::now(),
+                $taskId,
+            ]);
+            AiEmpJournal::add(
+                $employeeId,
+                'state_note',
+                'QA defer simulated',
+                'due_at=' . $deferUntil . ' ' . AiEmpSupport::str($reason, 200),
+                '',
+                0,
+                0
+            );
+            return;
+        }
         Database::pdo()->prepare(
             "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = ?, DEFER_UNTIL = ?, LEASE_ID = '', LEASE_EXPIRES_AT = 0, UPDATED_AT = ?
              WHERE ID = ?"
-        )->execute([$deferUntil > 0 ? 'deferred' : 'pending', max(0, $deferUntil), AiEmpSupport::now(), $taskId]);
+        )->execute([$deferUntil > 0 ? 'deferred' : 'pending', $deferUntil, AiEmpSupport::now(), $taskId]);
         AiEmpJournal::add($employeeId, 'state_note', 'Task released', AiEmpSupport::str($reason, 255), '', 0, 0);
         if ($deferUntil <= 0) {
             AiEmpWake::kick($employeeId);

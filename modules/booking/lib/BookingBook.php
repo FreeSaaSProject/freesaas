@@ -34,7 +34,7 @@ final class BookingBook
             if ($phone === '' || $operatorId < 1 || $dtStart < 1 || $productIds === []) {
                 throw new InvalidArgumentException(t('booking.err.products'));
             }
-            return [
+            $payload = [
                 'ok' => true,
                 'dry_run' => true,
                 'qa' => true,
@@ -49,6 +49,8 @@ final class BookingBook
                 'phone' => $phone,
                 'message' => 'qa_booking_simulated',
             ];
+            AiEmpQaContext::noteDryRun('booking', $payload);
+            return $payload;
         }
         if (!class_exists(OrdersRepository::class, false) || !Database::tableExists('base_orders')) {
             throw new RuntimeException(t('booking.err.orders'));

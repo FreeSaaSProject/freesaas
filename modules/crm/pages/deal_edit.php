@@ -91,6 +91,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         flash_set('ok', t('crm.flash.saved'));
         redirect('/crm/deals/' . $id);
+    } catch (CrmQaDryRunException $e) {
+        if ($wantsJson) {
+            AgentHttp::emit($e->payload);
+            return;
+        }
+        flash_set('ok', (string)($e->payload['message'] ?? 'qa_crm_simulated'));
+        redirect('/crm/deals');
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if ($wantsJson) {

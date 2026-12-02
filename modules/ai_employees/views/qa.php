@@ -9,10 +9,39 @@
   </form>
 
   <?php if ($detail !== null): ?>
-    <?php $session = $detail['session']; $messages = $detail['messages']; ?>
+    <?php
+      $session = $detail['session'];
+      $messages = $detail['messages'];
+      $secrets = is_array($detail['secrets'] ?? null) ? $detail['secrets'] : [];
+      $isolation = is_array($detail['isolation'] ?? null) ? $detail['isolation'] : [];
+    ?>
     <h2>#<?= (int)$session['ID'] ?> · <?= e((string)$session['TITLE']) ?>
       <span class="muted">(<?= e((string)$session['STATUS']) ?>)</span>
     </h2>
+    <?php if ($secrets !== [] || $isolation !== []): ?>
+      <div class="ai-emp-qa-isolation">
+        <?php if ($secrets !== []): ?>
+          <p><strong><?= te('ai_employees.qa.secrets') ?></strong>
+            <?php foreach ($secrets as $sk => $sv): ?>
+              <code><?= e((string)$sk) ?>=<?= e((string)$sv) ?></code>
+            <?php endforeach; ?>
+            <span class="muted"><?= te('ai_employees.qa.secrets_hint') ?></span>
+          </p>
+        <?php endif; ?>
+        <?php if ($isolation !== []): ?>
+          <details class="muted">
+            <summary><?= te('ai_employees.qa.isolation') ?></summary>
+            <pre class="ai-emp-qa-tool-log"><?= e(json_encode($isolation, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '') ?></pre>
+          </details>
+        <?php endif; ?>
+        <?php if ((string)$session['STATUS'] === 'open'): ?>
+          <form method="post" action="/ai-employees/<?= (int)$id ?>/qa/<?= (int)$session['ID'] ?>" class="page-actions">
+            <input type="hidden" name="action" value="fire_deferred">
+            <button class="btn-secondary" type="submit"><?= te('ai_employees.qa.fire_deferred') ?></button>
+          </form>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
     <div class="ai-emp-qa-thread">
       <?php foreach ($messages as $m): ?>
         <div class="ai-emp-qa-msg role-<?= e((string)$m['ROLE']) ?>">

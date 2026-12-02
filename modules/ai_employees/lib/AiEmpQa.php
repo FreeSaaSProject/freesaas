@@ -74,6 +74,8 @@ final class AiEmpQa
                 'title' => 'QA client: ' . mb_substr($text, 0, 80, 'UTF-8'),
                 'body_md' => "QA sandbox session #" . (int)$session['ID'] . " (synthetic client).\n"
                     . "Do not treat this as a real messenger. Answer the client briefly.\n"
+                    . "Side effects are dry-run: booking/mail/CRM/bot/memory return dry_run=true — do not promise real delivery.\n"
+                    . "Email verify codes are never in tool results (manager pastes them as the client).\n"
                     . "Prefer local skill freesaas-knowledge; knowledge.search only as fallback.\n"
                     . "When calling tasks.complete, include tool_log: "
                     . "{\"used_local_skill\":true|false,\"used_knowledge_search\":true|false,"
@@ -191,6 +193,7 @@ final class AiEmpQa
             }
         }
         $joined = implode(' ', $names);
+        $dryRuns = is_array($isolation['dry_runs'] ?? null) ? $isolation['dry_runs'] : [];
         $out['summary'] = [
             'mcp_calls' => count($names),
             'used_local_skill' => (bool)($runtime['used_local_skill'] ?? false)
@@ -199,6 +202,7 @@ final class AiEmpQa
             'used_knowledge_search' => (bool)preg_match('/knowledge[._-]?search/i', $joined)
                 || !empty($runtime['used_knowledge_search']),
             'side_effects_blocked' => is_array($isolation['blocked'] ?? null) ? $isolation['blocked'] : [],
+            'dry_runs' => count($dryRuns),
         ];
         return $out;
     }
@@ -238,7 +242,12 @@ final class AiEmpQa
     }
 
     /**
-     * @return array{session:array<string,mixed>,messages:list<array<string,mixed>>}
+     * @return array{
+     *   session:array<string,mixed>,
+     *   messages:list<array<string,mixed>>,
+     *   isolation:array<string,mixed>,
+     *   secrets:array<string,string>
+     * }
      */
     public static function get(int $sessionId): array
     {
@@ -251,7 +260,12 @@ final class AiEmpQa
             'SELECT * FROM base_ai_emp_qa_messages WHERE SESSION_ID = ? ORDER BY ID ASC'
         );
         $st->execute([$sessionId]);
-        return ['session' => $session, 'messages' => $st->fetchAll(PDO::FETCH_ASSOC) ?: []];
+        return [
+            'session' => $session,
+            'messages' => $st->fetchAll(PDO::FETCH_ASSOC) ?: [],
+            'isolation' => AiEmpQaContext::isolationMeta($sessionId),
+            'secrets' => AiEmpQaContext::peekSecrets($sessionId),
+        ];
     }
 
     /** @return list<array<string,mixed>> */
@@ -286,6 +300,48 @@ final class AiEmpQa
             "UPDATE base_ai_emp_qa_sessions SET STATUS = 'finished', SCORE = ?, NOTES_MD = ?, FINISHED_AT = ? WHERE ID = ?"
         )->execute([$score, $notes, AiEmpSupport::now(), $sessionId]);
         return ['ok' => true];
+    }
+
+    /**
+     * Manager: fire deferred QA intents as a new synthetic client message (full cycle, no calendar wait).
+     *
+     * @return array{ok:true,fired:int,message_id?:int,task_id?:int}
+     */
+    public static function fireDeferred(int $sessionId, int $managerUserId, bool $forceAll = true): array
+    {
+        AiEmpOps::requireManage();
+        $session = self::getSession($sessionId);
+        if ($session === null) {
+            throw new AiEmpException('qa_session_not_found', 404);
+        }
+        if ((string)$session['STATUS'] !== 'open') {
+            throw new AiEmpException('qa_session_closed', 409);
+        }
+        $pending = [];
+        $now = AiEmpSupport::now();
+        foreach (AiEmpQaContext::deferredIntents($sessionId) as $i => $row) {
+            if (!empty($row['fired'])) {
+                continue;
+            }
+            $due = (int)($row['due_at'] ?? 0);
+            if ($forceAll || $due <= $now) {
+                $pending[] = $i;
+            }
+        }
+        if ($pending === []) {
+            throw new AiEmpException('qa_no_deferred', 404);
+        }
+        $fired = AiEmpQaContext::markDeferredFired($sessionId, $pending);
+        $lines = ['[QA] Simulated due follow-ups (' . count($fired) . '):'];
+        foreach ($fired as $row) {
+            $due = (int)($row['due_at'] ?? 0);
+            $lines[] = '- ' . (string)($row['kind'] ?? 'deferred')
+                . ' due ' . ($due > 0 ? gmdate('Y-m-d H:i', $due) . ' UTC' : '?')
+                . ': ' . (string)($row['summary'] ?? '');
+        }
+        $text = implode("\n", $lines);
+        $sent = self::send($sessionId, $text, $managerUserId);
+        return ['ok' => true, 'fired' => count($fired)] + $sent;
     }
 
     /** @return array<string,mixed>|null */

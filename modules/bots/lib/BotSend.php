@@ -60,6 +60,13 @@ final class BotSend
         if (class_exists(AiEmpQaContext::class, false) && AiEmpQaContext::blocksSideEffects()) {
             // QA sandbox: never enqueue real messenger/email delivery.
             AiEmpQaContext::noteBlocked('bot_send');
+            AiEmpQaContext::noteDryRun('bot_send', [
+                'ok' => true,
+                'dry_run' => true,
+                'qa' => true,
+                'queued_id' => 0,
+                'message' => 'qa_bot_send_simulated',
+            ]);
             return 0;
         }
         $res = EventBus::emit('bots.send', $opts);
