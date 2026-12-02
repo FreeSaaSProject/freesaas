@@ -255,6 +255,8 @@ final class AiEmpTasks
      */
     public static function managerView(array $row): array
     {
+        $now = AiEmpSupport::now();
+        $leaseExp = (int)($row['LEASE_EXPIRES_AT'] ?? 0);
         return [
             'task_id' => (int)($row['ID'] ?? 0),
             'employee_id' => (int)($row['EMPLOYEE_ID'] ?? 0),
@@ -271,6 +273,9 @@ final class AiEmpTasks
             'source' => (string)($row['SOURCE'] ?? ''),
             'uncertain_external_op' => (int)($row['UNCERTAIN_EXTERNAL_OP'] ?? 0) === 1,
             'attempts' => (int)($row['ATTEMPTS'] ?? 0),
+            'lease_runtime' => (string)($row['LEASE_RUNTIME'] ?? ''),
+            'lease_expires_at' => $leaseExp,
+            'lease_expired' => $leaseExp > 0 && $leaseExp < $now,
             'created_at' => (int)($row['CREATED_AT'] ?? 0),
             'updated_at' => (int)($row['UPDATED_AT'] ?? 0),
             'due_at' => (int)($row['due_at'] ?? 0),
@@ -278,7 +283,8 @@ final class AiEmpTasks
     }
 
     /**
-     * Compact manager list row (result preview only; use managerView / tasks.get for full text).
+     * Manager list row. Includes full result_md (ROP needs the answer without a second call);
+     * result_preview stays a short scan aid.
      *
      * @param array<string,mixed> $row
      * @return array<string,mixed>
@@ -286,6 +292,8 @@ final class AiEmpTasks
     public static function managerListItem(array $row): array
     {
         $result = (string)($row['RESULT_MD'] ?? '');
+        $now = AiEmpSupport::now();
+        $leaseExp = (int)($row['LEASE_EXPIRES_AT'] ?? 0);
         return [
             'task_id' => (int)($row['ID'] ?? 0),
             'employee_id' => (int)($row['EMPLOYEE_ID'] ?? 0),
@@ -298,6 +306,10 @@ final class AiEmpTasks
             'uncertain_external_op' => (int)($row['UNCERTAIN_EXTERNAL_OP'] ?? 0) === 1,
             'has_result' => $result !== '',
             'result_preview' => AiEmpSupport::str($result, 400),
+            'result_md' => $result,
+            'lease_runtime' => (string)($row['LEASE_RUNTIME'] ?? ''),
+            'lease_expires_at' => $leaseExp,
+            'lease_expired' => $leaseExp > 0 && $leaseExp < $now,
             'updated_at' => (int)($row['UPDATED_AT'] ?? 0),
             'created_at' => (int)($row['CREATED_AT'] ?? 0),
         ];
@@ -580,7 +592,8 @@ final class AiEmpTasks
         $offset = AiEmpSupport::int($opts['offset'] ?? 0, 0, 1000000, 0);
         $st = $pdo->prepare(
             "SELECT t.ID, t.EMPLOYEE_ID, t.NEWS_ID, t.EXEC_STATUS, t.PRIORITY, t.WAIT_EVENT_NOTE, t.UNCERTAIN_EXTERNAL_OP,
-                    t.RESULT_MD, t.CREATED_AT, t.UPDATED_AT, n.NAME AS title, u.name AS employee_name
+                    t.RESULT_MD, t.LEASE_RUNTIME, t.LEASE_EXPIRES_AT, t.CREATED_AT, t.UPDATED_AT,
+                    n.NAME AS title, u.name AS employee_name
              FROM base_ai_emp_task_leases t
              LEFT JOIN base_news n ON n.ID = t.NEWS_ID
              LEFT JOIN base_ai_employees e ON e.ID = t.EMPLOYEE_ID

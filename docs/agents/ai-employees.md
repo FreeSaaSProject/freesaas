@@ -88,9 +88,9 @@ solely when undelivered tasks exist and a host is not backing off — an idle sy
 | Knowledge | `kb.search`, `kb.get`, `kb.save` (personal only) |
 | Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
 | Tasks (runtime / self) | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
-| Tasks (manager) | `ai_employees.tasks.list_manager` (`GET /ai-employees/tasks?employee_id=&status=done\|open\|…`), `ai_employees.tasks.get` (`GET /ai-employees/tasks/{id}`) — assignment `body_md`, full `result_md`, status including finished |
+| Tasks (manager) | `ai_employees.tasks.list_manager` (`GET /ai-employees/tasks?employee_id=&status=done\|open\|…`), `ai_employees.tasks.get` (`GET /ai-employees/tasks/{id}`) — assignment `body_md`, full `result_md`, lease fields, status including finished |
 
-Open tasks on the card JSON are only the active queue. Finished work stays in `base_ai_emp_task_leases` (`RESULT_MD`); managers must use **`tasks.get`** (or card `tasks_done[]` previews) — the journal alone used to show only the task title.
+Open tasks on the card JSON are only the active queue. Finished work stays in `base_ai_emp_task_leases` (`RESULT_MD`). List/card rows expose full **`result_md`** (plus a short `result_preview`); prefer **`tasks.get`** when you need the assignment text too. Journal previously showed only the task title.
 
 Manager operations live on the card (`ai_employees.card.action`, field `action`): `card`, `persona`, `instructions`, `rollback`,
 `status`, `emergency_stop`, `token_issue`, `token_revoke`, `approval_decide`, `goal_save`, `memory_*`, `skill_*`, `kb_*`,

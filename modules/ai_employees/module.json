@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.5",
+    "version": "0.4.6",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -118,7 +118,7 @@
                 "method": "GET",
                 "path": "/ai-employees/tasks",
                 "permission": "ai_employees.view",
-                "description": "Manager: list digital-employee tasks (open or finished). Query: employee_id, status=open|waiting|done|cancelled|<exec>|''(all), limit, offset. Items include result_preview; use tasks.get for full result_md",
+                "description": "Manager: list digital-employee tasks (open or finished). Query: employee_id, status=open|waiting|done|cancelled|<exec>|''(all), limit, offset. Items include full result_md plus short result_preview; tasks.get also returns assignment body_md and lease fields",
                 "parameters": {
                     "type": "object",
                     "properties": {
