@@ -56,19 +56,24 @@ final class AiEmpUsage
         $existing->execute([$employeeId, $taskId, $idem]);
         $prevId = (int)($existing->fetchColumn() ?: 0);
         if ($prevId > 0) {
-            // Late deploy / retried usage_report: close a lease still stuck after process_exit.
+            // Late deploy / retried usage_report: close a lease still stuck after process exit
+            // (incl. outcome=completed without tasks.complete).
             $abandoned = false;
-            if ((string)($row['EXEC_STATUS'] ?? '') === 'running') {
+            if (self::shouldAbandonRunningLease($row, $usage)) {
                 $ust = Database::pdo()->prepare(
                     'SELECT * FROM base_ai_emp_task_usage WHERE ID = ? LIMIT 1'
                 );
                 $ust->execute([$prevId]);
                 $uro = $ust->fetch(PDO::FETCH_ASSOC);
-                if (is_array($uro) && strtolower((string)($uro['OUTCOME'] ?? '')) !== 'completed') {
+                if (is_array($uro)) {
                     $payload = self::publicRow($uro);
                     if (!empty($usage['stdout_tail'])) {
                         $payload['stdout_tail'] = (string)$usage['stdout_tail'];
                     }
+                    if (array_key_exists('exit_code', $usage)) {
+                        $payload['exit_code'] = $usage['exit_code'];
+                    }
+                    $payload['process_finished'] = true;
                     $abandoned = AiEmpTasks::abandonFromUsage($emp, $taskId, $payload);
                 }
             }
@@ -219,11 +224,13 @@ final class AiEmpUsage
                 ]);
             }
         }
-        // Hermes exited without tasks.complete (max_turns / crash / timeout): close the lease + QA turn.
+        // Hermes process finished without tasks.complete (max_turns / crash / timeout /
+        // or exit=0 with outcome=completed but no MCP complete): close the lease + QA turn.
         $abandoned = false;
-        if ($outcome !== 'completed' && (string)($row['EXEC_STATUS'] ?? '') === 'running') {
+        if (self::shouldAbandonRunningLease($row, $usage + ['outcome' => $outcome])) {
             $payload = $usage;
             $payload['outcome'] = $outcome;
+            $payload['process_finished'] = true;
             if ($mismatch !== null) {
                 $payload['error_class'] = AiEmpSupport::str((string)($usage['error_class'] ?? 'model_mismatch'), 64);
                 $payload['error_summary'] = AiEmpSupport::str((string)($usage['error_summary'] ?? $mismatch), 500);
@@ -238,6 +245,28 @@ final class AiEmpUsage
             'model_mismatch' => $mismatch !== null,
             'abandoned' => $abandoned,
         ];
+    }
+
+    /**
+     * Edge CLI watcher sets process_finished / exit_code after Hermes exits.
+     * Mid-flight MCP usage_report must NOT abandon a still-working lease.
+     *
+     * @param array<string,mixed> $taskRow
+     * @param array<string,mixed> $usage
+     */
+    private static function shouldAbandonRunningLease(array $taskRow, array $usage): bool
+    {
+        if ((string)($taskRow['EXEC_STATUS'] ?? '') !== 'running') {
+            return false;
+        }
+        if (!empty($usage['process_finished'])) {
+            return true;
+        }
+        // Legacy / repair payloads: explicit exit_code from the CLI watcher.
+        if (array_key_exists('exit_code', $usage) && $usage['exit_code'] !== null && $usage['exit_code'] !== '') {
+            return true;
+        }
+        return false;
     }
 
     /**

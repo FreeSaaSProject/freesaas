@@ -450,11 +450,16 @@ class CliTransport:
                 pass
         outcome, err_class, err_sum = outcome_from_exit(code, out)
         usage["outcome"] = outcome
+        # Marks this report as post-process (CLI watcher). Mid-flight MCP usage_report omits it
+        # so FreeSaaS does not abandon a still-working lease.
+        usage["process_finished"] = True
+        usage["exit_code"] = int(code)
         if err_class:
             usage["error_class"] = err_class
         if err_sum:
             usage["error_summary"] = err_sum[:255]
-        # Salvage oneshot stdout for FreeSaaS when Hermes exits without tasks.complete.
+        # Salvage oneshot stdout for FreeSaaS when Hermes exits without tasks.complete
+        # (including exit=0 / outcome=completed).
         out_s = str(out or "")
         if out_s.strip():
             usage["stdout_tail"] = out_s[-4000:]

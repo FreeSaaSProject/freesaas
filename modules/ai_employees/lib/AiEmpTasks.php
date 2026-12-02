@@ -495,10 +495,18 @@ final class AiEmpTasks
             $maxTools = (int)($inf['max_tool_iterations'] ?? 0);
         }
         $hitCap = $maxTools > 0 && $apiCalls >= $maxTools;
-        $banner = '[RUNTIME EXIT without tasks.complete] outcome=`' . $outcome . '`'
-            . ($errClass !== '' ? ' class=`' . $errClass . '`' : '')
-            . ($hitCap ? ' (api_calls=' . $apiCalls . ' ≥ max_tool_iterations=' . $maxTools . ')' : '')
-            . ".\n";
+        $exitCode = array_key_exists('exit_code', $usage) ? (string)$usage['exit_code'] : '';
+        if ($outcome === 'completed') {
+            $banner = '[RUNTIME EXIT] Hermes finished (outcome=completed'
+                . ($exitCode !== '' ? ', exit=' . $exitCode : '')
+                . ') but did **not** call tasks.complete — answer salvaged from stdout.\n';
+        } else {
+            $banner = '[RUNTIME EXIT without tasks.complete] outcome=`' . $outcome . '`'
+                . ($errClass !== '' ? ' class=`' . $errClass . '`' : '')
+                . ($exitCode !== '' ? ' exit=' . $exitCode : '')
+                . ($hitCap ? ' (api_calls=' . $apiCalls . ' ≥ max_tool_iterations=' . $maxTools . ')' : '')
+                . ".\n";
+        }
         $body = trim($stdout);
         // Drop leading Hermes install noise if a later answer exists.
         if (preg_match('/(?:^|\n)(#{1,3}\s|\*\*[A-Za-zА-Яа-я].{8,}|Your task is complete)/u', $body, $hm, PREG_OFFSET_CAPTURE)) {
@@ -513,9 +521,11 @@ final class AiEmpTasks
                 'outcome' => $outcome,
                 'error_class' => $errClass,
                 'error_summary' => $errSum,
+                'exit_code' => $exitCode !== '' ? (int)$exitCode : null,
                 'api_calls' => $apiCalls,
                 'max_tool_iterations' => $maxTools,
                 'hit_max_turns' => $hitCap,
+                'missing_complete' => true,
             ],
         ];
         self::markDone($emp, $taskId, $resultMd, $toolLog);
@@ -524,6 +534,7 @@ final class AiEmpTasks
             'error',
             'Runtime exit without complete',
             'Task #' . $taskId . ': ' . $outcome
+                . ($exitCode !== '' ? ' exit=' . $exitCode : '')
                 . ($hitCap ? ' (max_tool_iterations)' : '')
                 . ($errClass !== '' ? ' / ' . $errClass : ''),
             '',
