@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T17:07:30+00:00",
+    "generated_at": "2026-12-02T20:05:43+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -166,7 +166,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.13",
+            "version": "0.4.23",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -891,7 +891,7 @@
         },
         {
             "id": "booking",
-            "version": "1.0.9",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "Booking",
@@ -934,7 +934,7 @@
         },
         {
             "id": "bots",
-            "version": "1.1.12",
+            "version": "1.1.14",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -1222,7 +1222,7 @@
         },
         {
             "id": "client_mcp",
-            "version": "0.1.6",
+            "version": "0.1.7",
             "type": "product",
             "name": {
                 "en": "Client MCP",
@@ -1345,7 +1345,7 @@
         },
         {
             "id": "clients",
-            "version": "1.1.9",
+            "version": "1.1.10",
             "type": "product",
             "name": {
                 "en": "Clients",
@@ -1484,7 +1484,7 @@
         },
         {
             "id": "crm",
-            "version": "0.6.1",
+            "version": "0.6.2",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -1956,7 +1956,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.7",
+            "version": "0.2.8",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -2567,7 +2567,7 @@
         },
         {
             "id": "sites",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "Sites",

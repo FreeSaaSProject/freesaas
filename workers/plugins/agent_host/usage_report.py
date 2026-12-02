@@ -32,7 +32,11 @@ def _load_dotenv(home: Path) -> Dict[str, str]:
 
 
 def outcome_from_exit(code: int, tail: str = "") -> Tuple[str, str, str]:
-    """Return (outcome, error_class, error_summary)."""
+    """Return (outcome, error_class, error_summary).
+
+    For process_exit, summarize the *end* of stdout (oneshot answer); the start is often
+    Hermes install/update noise from ephemeral HOME.
+    """
     low = (tail or "").lower()
     if code == 0:
         return "completed", "", ""
@@ -42,7 +46,9 @@ def outcome_from_exit(code: int, tail: str = "") -> Tuple[str, str, str]:
         return "quota_exhausted", "rate_limit_429", "exceeded_current_quota_error"
     if code < 0:
         return "cancelled", "signal", f"signal_{-code}"
-    return "process_exit", f"exit_{code}", (tail or "")[:200]
+    text = tail or ""
+    summary = text[-220:] if len(text) > 220 else text
+    return "process_exit", f"exit_{code}", summary
 
 
 def _norm_id(value: str) -> str:

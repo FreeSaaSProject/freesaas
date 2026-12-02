@@ -56,7 +56,29 @@ final class AiEmpUsage
         $existing->execute([$employeeId, $taskId, $idem]);
         $prevId = (int)($existing->fetchColumn() ?: 0);
         if ($prevId > 0) {
-            return ['ok' => true, 'id' => $prevId, 'inserted' => false, 'duplicate' => true];
+            // Late deploy / retried usage_report: close a lease still stuck after process_exit.
+            $abandoned = false;
+            if ((string)($row['EXEC_STATUS'] ?? '') === 'running') {
+                $ust = Database::pdo()->prepare(
+                    'SELECT * FROM base_ai_emp_task_usage WHERE ID = ? LIMIT 1'
+                );
+                $ust->execute([$prevId]);
+                $uro = $ust->fetch(PDO::FETCH_ASSOC);
+                if (is_array($uro) && strtolower((string)($uro['OUTCOME'] ?? '')) !== 'completed') {
+                    $payload = self::publicRow($uro);
+                    if (!empty($usage['stdout_tail'])) {
+                        $payload['stdout_tail'] = (string)$usage['stdout_tail'];
+                    }
+                    $abandoned = AiEmpTasks::abandonFromUsage($emp, $taskId, $payload);
+                }
+            }
+            return [
+                'ok' => true,
+                'id' => $prevId,
+                'inserted' => false,
+                'duplicate' => true,
+                'abandoned' => $abandoned,
+            ];
         }
 
         $outcome = strtolower(AiEmpSupport::str((string)($usage['outcome'] ?? 'unknown'), 32));
@@ -197,12 +219,24 @@ final class AiEmpUsage
                 ]);
             }
         }
+        // Hermes exited without tasks.complete (max_turns / crash / timeout): close the lease + QA turn.
+        $abandoned = false;
+        if ($outcome !== 'completed' && (string)($row['EXEC_STATUS'] ?? '') === 'running') {
+            $payload = $usage;
+            $payload['outcome'] = $outcome;
+            if ($mismatch !== null) {
+                $payload['error_class'] = AiEmpSupport::str((string)($usage['error_class'] ?? 'model_mismatch'), 64);
+                $payload['error_summary'] = AiEmpSupport::str((string)($usage['error_summary'] ?? $mismatch), 500);
+            }
+            $abandoned = AiEmpTasks::abandonFromUsage($emp, $taskId, $payload);
+        }
         return [
             'ok' => true,
             'id' => $id,
             'inserted' => true,
             'duplicate' => false,
             'model_mismatch' => $mismatch !== null,
+            'abandoned' => $abandoned,
         ];
     }
 

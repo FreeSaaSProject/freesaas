@@ -149,6 +149,21 @@ def _set_agent_max_turns(text: str, max_turns: int) -> str:
     return text.rstrip() + f"\nagent:\n  max_turns: {max_turns}\n"
 
 
+def _replace_top_level_block(text: str, key: str, body_lines: list[str]) -> str:
+    """Replace the first top-level `key:` mapping (or append). Avoids duplicate YAML keys."""
+    body = "\n".join(body_lines).rstrip() + "\n"
+    block = f"{key}:\n{body}"
+    patched, n = re.subn(
+        rf"(?m)^{re.escape(key)}:\n(?:^[ \t]+.*\n)*",
+        block,
+        text,
+        count=1,
+    )
+    if n:
+        return patched
+    return text.rstrip() + "\n" + block
+
+
 def _patch_config(path: Path, inference: Dict[str, Any]) -> None:
     if not path.is_file():
         return
@@ -175,29 +190,38 @@ def _patch_config(path: Path, inference: Dict[str, Any]) -> None:
     max_tools = inference.get("max_tool_iterations")
     if isinstance(max_tools, int) and max_tools > 0:
         text = _set_agent_max_turns(text, int(max_tools))
+        # Upsert (never append a second tool_loop_guardrails — Hermes marks YAML corrupt).
+        text = _replace_top_level_block(
+            text,
+            "tool_loop_guardrails",
+            [
+                "  warnings_enabled: true",
+                "  hard_stop_enabled: true",
+                "  non_interactive_hard_stop_enabled: true",
+                "  hard_stop_after:",
+                f"    exact_failure: {int(max_tools)}",
+                f"    same_tool_failure: {int(max_tools)}",
+                f"    idempotent_no_progress: {int(max_tools)}",
+            ],
+        )
 
-    # Append QA overlay (no second model: block — YAML last-key would wipe default/provider).
-    lines = ["", "# --- FreeSaaS QA overlay (ephemeral) ---"]
     allow_fb = inference.get("allow_fallback")
     if allow_fb is False:
-        lines.append("fallback:")
-        lines.append("  providers: []")
-    if isinstance(max_tools, int) and max_tools > 0:
-        lines.append("tool_loop_guardrails:")
-        lines.append("  hard_stop_enabled: true")
-        lines.append("  non_interactive_hard_stop_enabled: true")
-        lines.append("  hard_stop_after:")
-        lines.append(f"    exact_failure: {int(max_tools)}")
-        lines.append(f"    same_tool_failure: {int(max_tools)}")
-        lines.append(f"    idempotent_no_progress: {int(max_tools)}")
+        text = _replace_top_level_block(text, "fallback", ["  providers: []"])
+
     or_prov = str(inference.get("openrouter_provider") or "").strip()
     if or_prov:
-        lines.append("openrouter:")
-        lines.append("  provider:")
-        lines.append(f"    order: [\"{or_prov.replace(chr(34), '')}\"]")
-        lines.append("    allow_fallbacks: false")
-    if len(lines) > 1:
-        text = text.rstrip() + "\n" + "\n".join(lines) + "\n"
+        safe = or_prov.replace('"', "")
+        text = _replace_top_level_block(
+            text,
+            "openrouter",
+            [
+                "  provider:",
+                f'    order: ["{safe}"]',
+                "    allow_fallbacks: false",
+            ],
+        )
+
     try:
         path.write_text(text, encoding="utf-8")
     except OSError:

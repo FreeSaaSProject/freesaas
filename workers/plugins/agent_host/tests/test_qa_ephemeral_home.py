@@ -43,6 +43,10 @@ class QaEphemeralHomeTest(unittest.TestCase):
                 self.assertIn("fallback:", text)
                 self.assertIn("providers: []", text)
                 self.assertIn("temperature: 0.1", text)
+                self.assertEqual(text.count("\ntool_loop_guardrails:"), 1)
+                self.assertEqual(text.count("\nfallback:"), 1)
+                self.assertIn("hard_stop_enabled: true", text)
+                self.assertNotIn("hard_stop_enabled: false", text)
             finally:
                 ok, why = qe.verify_inference_config(
                     home, model="openai/gpt-oss-20b", provider="openrouter"

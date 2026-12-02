@@ -451,11 +451,33 @@ final class AiEmpQa
             'cost_usd' => 0.0,
             'llm_calls' => 0,
         ];
+        $seenTasks = [];
         foreach ($messages as $m) {
-            if ((string)($m['ROLE'] ?? '') !== 'employee') {
+            $role = (string)($m['ROLE'] ?? '');
+            $tid = (int)($m['TASK_ID'] ?? 0);
+            // Prefer employee turns; also surface usage for client-only turns (runtime exit before reply).
+            if ($role === 'employee') {
+                // fall through
+            } elseif ($role === 'client' && $tid > 0 && !empty($usageByTask[$tid])) {
+                $hasEmployee = false;
+                foreach ($messages as $m2) {
+                    if ((string)($m2['ROLE'] ?? '') === 'employee' && (int)($m2['TASK_ID'] ?? 0) === $tid) {
+                        $hasEmployee = true;
+                        break;
+                    }
+                }
+                if ($hasEmployee) {
+                    continue;
+                }
+            } else {
                 continue;
             }
-            $tid = (int)($m['TASK_ID'] ?? 0);
+            if ($tid > 0 && isset($seenTasks[$tid]) && $role !== 'employee') {
+                continue;
+            }
+            if ($tid > 0) {
+                $seenTasks[$tid] = true;
+            }
             $rows = $usageByTask[$tid] ?? [];
             $toolLog = AiEmpSupport::decode((string)($m['TOOL_LOG_JSON'] ?? ''));
             $agg = [

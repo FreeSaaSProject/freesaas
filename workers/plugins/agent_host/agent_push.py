@@ -327,11 +327,12 @@ class CliTransport:
                 return False, "ephemeral_home_failed:" + redact(str(e))[:80]
         env = os.environ.copy()
         env["HERMES_HOME"] = home
-        # Pin provider/model for child processes that read env (belt; CLI remains primary).
+        # Hermes reads HERMES_INFERENCE_MODEL for -z/--oneshot; keep legacy aliases as belt.
         if provider:
             env["HERMES_PROVIDER"] = provider
         if model:
             env["HERMES_MODEL"] = model
+            env["HERMES_INFERENCE_MODEL"] = model
         usage_path = ""
         try:
             fd, usage_path = tempfile.mkstemp(prefix=f"hermes-usage-{task.get('task_id', 0)}-", suffix=".json")
@@ -343,14 +344,15 @@ class CliTransport:
             argv.extend(["--usage-file", usage_path])
         # Per-run model/provider/reasoning (does not rewrite prod config.yaml).
         # Ephemeral QA also rewrites config.yaml model.* — CLI is belt-and-suspenders.
+        # Do NOT pass --max-turns: Hermes has no such top-level flag; unknown option makes
+        # the numeric value the <command> ("'8' is not a hermes command"). Cap via
+        # config.yaml agent.max_turns (+ tool_loop_guardrails) only.
         if model:
             argv.extend(["--model", model])
         if provider:
             argv.extend(["--provider", provider])
         if reasoning:
             argv.extend(["--reasoning", reasoning])
-        if isinstance(max_tools, int) and max_tools > 0:
-            argv.extend(["--max-turns", str(int(max_tools))])
         if api_base and provider == "custom":
             # Hermes top-level custom endpoint flag (when supported).
             argv.extend(["--base-url", api_base])
@@ -369,7 +371,7 @@ class CliTransport:
             if val:
                 bits.append(f"{flag}={val}")
         if isinstance(max_tools, int) and max_tools > 0:
-            bits.append(f"--max-turns={int(max_tools)}")
+            bits.append(f"config.max_turns={int(max_tools)}")
         print(f"hermes_launch task={task.get('task_id')} " + " ".join(bits), flush=True)
         try:
             proc = self.popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
@@ -452,6 +454,10 @@ class CliTransport:
             usage["error_class"] = err_class
         if err_sum:
             usage["error_summary"] = err_sum[:255]
+        # Salvage oneshot stdout for FreeSaaS when Hermes exits without tasks.complete.
+        out_s = str(out or "")
+        if out_s.strip():
+            usage["stdout_tail"] = out_s[-4000:]
         if int(meta.get("attempt") or 0) > 0:
             usage["attempt"] = int(meta["attempt"])
         if meta.get("requested_provider") and not usage.get("requested_provider"):

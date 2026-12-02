@@ -452,12 +452,104 @@ final class AiEmpTasks
     {
         $employeeId = (int)$emp['ID'];
         self::assertLease($employeeId, $taskId, $leaseId);
+        self::markDone($emp, $taskId, $resultMd, $toolLog);
+    }
+
+    /**
+     * Edge posted usage after Hermes exited without tasks.complete (max_turns, crash, timeout…).
+     * Closes a still-running lease and delivers QA/manager side-effects as for a normal complete.
+     *
+     * @param array<string,mixed> $emp
+     * @param array<string,mixed> $usage normalized usage row fields + optional stdout_tail
+     * @return bool true when a running lease was closed
+     */
+    public static function abandonFromUsage(array $emp, int $taskId, array $usage): bool
+    {
+        $employeeId = (int)$emp['ID'];
+        $row = self::find($employeeId, $taskId);
+        if ($row === null) {
+            return false;
+        }
+        $status = (string)($row['EXEC_STATUS'] ?? '');
+        // Already finished by a racing tasks.complete — leave it.
+        if (!in_array($status, ['running', 'pending', 'deferred'], true)) {
+            return false;
+        }
+        $outcome = strtolower(AiEmpSupport::str((string)($usage['outcome'] ?? 'process_exit'), 32));
+        $errClass = AiEmpSupport::str((string)($usage['error_class'] ?? ''), 64);
+        $errSum = AiEmpSupport::str((string)($usage['error_summary'] ?? ''), 500);
+        $stdout = AiEmpSupport::str((string)($usage['stdout_tail'] ?? ''), 0);
+        if ($stdout === '') {
+            $stdout = $errSum;
+        }
+        $apiCalls = max(0, (int)($usage['api_calls'] ?? 0));
+        $maxTools = 0;
+        if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE) {
+            $inf = [];
+            if (preg_match('/<<<QA_INFERENCE\s*(.*?)\s*QA_INFERENCE>>>/s', (string)($row['PROGRESS_MD'] ?? ''), $im)) {
+                $decoded = json_decode(trim($im[1]), true);
+                if (is_array($decoded)) {
+                    $inf = $decoded;
+                }
+            }
+            $maxTools = (int)($inf['max_tool_iterations'] ?? 0);
+        }
+        $hitCap = $maxTools > 0 && $apiCalls >= $maxTools;
+        $banner = '[RUNTIME EXIT without tasks.complete] outcome=`' . $outcome . '`'
+            . ($errClass !== '' ? ' class=`' . $errClass . '`' : '')
+            . ($hitCap ? ' (api_calls=' . $apiCalls . ' ≥ max_tool_iterations=' . $maxTools . ')' : '')
+            . ".\n";
+        $body = trim($stdout);
+        // Drop leading Hermes install noise if a later answer exists.
+        if (preg_match('/(?:^|\n)(#{1,3}\s|\*\*[A-Za-zА-Яа-я].{8,}|Your task is complete)/u', $body, $hm, PREG_OFFSET_CAPTURE)) {
+            $cut = (int)$hm[0][1];
+            if ($cut > 80) {
+                $body = ltrim(substr($body, $cut));
+            }
+        }
+        $resultMd = $banner . ($body !== '' ? "\n" . $body : ($errSum !== '' ? "\n" . $errSum : "\n(no stdout)"));
+        $toolLog = [
+            'runtime_exit' => [
+                'outcome' => $outcome,
+                'error_class' => $errClass,
+                'error_summary' => $errSum,
+                'api_calls' => $apiCalls,
+                'max_tool_iterations' => $maxTools,
+                'hit_max_turns' => $hitCap,
+            ],
+        ];
+        self::markDone($emp, $taskId, $resultMd, $toolLog);
+        AiEmpJournal::add(
+            $employeeId,
+            'error',
+            'Runtime exit without complete',
+            'Task #' . $taskId . ': ' . $outcome
+                . ($hitCap ? ' (max_tool_iterations)' : '')
+                . ($errClass !== '' ? ' / ' . $errClass : ''),
+            '',
+            (int)($row['NEWS_ID'] ?? 0),
+            0
+        );
+        return true;
+    }
+
+    /**
+     * @param array<string,mixed> $emp
+     * @param array<string,mixed>|string|null $toolLog
+     */
+    private static function markDone(array $emp, int $taskId, string $resultMd, $toolLog = null): void
+    {
+        $employeeId = (int)$emp['ID'];
         AiEmpSecretGuard::assertClean([$resultMd]);
         Database::pdo()->prepare(
             "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'done', RESULT_MD = ?, LEASE_ID = '', LEASE_EXPIRES_AT = 0,
-                    EXTERNAL_OP_IN_FLIGHT = 0, UPDATED_AT = ? WHERE ID = ?"
+                    EXTERNAL_OP_IN_FLIGHT = 0, UPDATED_AT = ?
+             WHERE ID = ? AND EXEC_STATUS NOT IN ('done','cancelled')"
         )->execute([AiEmpSupport::str($resultMd, 0), AiEmpSupport::now(), $taskId]);
         $row = self::find($employeeId, $taskId);
+        if ($row === null) {
+            return;
+        }
         if ((string)($row['SOURCE'] ?? '') === self::SOURCE_MANAGER_CHAT) {
             // A chat answer is delivered to the asking manager (not a work report): state note + reply event.
             AiEmpJournal::add($employeeId, 'state_note', 'Replied to manager', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
@@ -473,13 +565,21 @@ final class AiEmpTasks
         }
         if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE) {
             $qaText = AiEmpSupport::str($resultMd, 0);
-            $qaMeta = AiEmpQa::onTaskComplete(
-                $employeeId,
-                $taskId,
-                $qaText,
-                (string)($row['PROGRESS_MD'] ?? ''),
-                $toolLog
+            // Idempotent if tasks.complete already wrote the employee turn.
+            $exists = Database::pdo()->prepare(
+                "SELECT 1 FROM base_ai_emp_qa_messages WHERE TASK_ID = ? AND ROLE = 'employee' LIMIT 1"
             );
+            $exists->execute([$taskId]);
+            $qaMeta = ['session_id' => 0, 'latency_ms' => 0];
+            if (!$exists->fetchColumn()) {
+                $qaMeta = AiEmpQa::onTaskComplete(
+                    $employeeId,
+                    $taskId,
+                    $qaText,
+                    (string)($row['PROGRESS_MD'] ?? ''),
+                    $toolLog
+                );
+            }
             AiEmpJournal::add($employeeId, 'state_note', 'QA reply', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
             // Debug/bot trail: task.pushed already fired on wake; managers need a matching "ready" line.
             EventBus::emit('ai_employees.qa.replied', [
