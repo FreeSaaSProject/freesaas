@@ -159,32 +159,19 @@ final class ActivityTargets
 
     public static function entityUrl(string $module, string $entity, int $entityId): ?string
     {
+        if (class_exists('EntityLinks', false)) {
+            return EntityLinks::path($module, $entity, $entityId);
+        }
         if ($entityId < 1) {
             return null;
         }
         switch ($module . ':' . $entity) {
             case 'clients:client':
                 return '/clients/' . $entityId;
-            case 'acquisition:call':
-                return '/acquisition/calls/' . $entityId . '/edit';
-            case 'acquisition:source':
-                return '/acquisition/sources/' . $entityId . '/edit';
             case 'crm:deal':
                 return '/crm/deals/' . $entityId;
             case 'crm:company':
                 return '/crm/companies/' . $entityId;
-            case 'calendar:event':
-                return '/calendar/events/' . $entityId . '/edit';
-            case 'orders:order':
-                return '/orders/' . $entityId;
-            case 'procedures:procedure':
-                return '/procedures/' . $entityId . '/edit';
-            case 'ledger:move':
-                return '/ledger/moves/' . $entityId . '/edit';
-            case 'ledger:account':
-                return '/accounts/' . $entityId . '/edit';
-            case 'docs:doc':
-                return '/documents/' . $entityId . '/edit';
             case 'core:ticket':
                 return '/news/' . $entityId;
             case 'core:user':

@@ -8,10 +8,17 @@ require_once __DIR__ . '/lib/MailDrain.php';
 require_once __DIR__ . '/lib/MailSend.php';
 require_once __DIR__ . '/lib/MailAgentOps.php';
 require_once __DIR__ . '/lib/MailAdvisor.php';
+require_once __DIR__ . '/lib/MailAccess.php';
+require_once __DIR__ . '/lib/MailAccountsRepository.php';
+require_once __DIR__ . '/lib/MailDraftsRepository.php';
+require_once __DIR__ . '/lib/MailMessagesRepository.php';
+require_once __DIR__ . '/lib/MailDrafts.php';
+require_once __DIR__ . '/lib/ImapClient.php';
+require_once __DIR__ . '/lib/MailImapPoll.php';
 
 MailAgentOps::register();
 
-ModuleManager::registerMenuGroup('mail.menu.group', 1110, '/mail/settings', '✉️');
+ModuleManager::registerMenuGroup('mail.menu.group', 1110, '/mail/sends', '✉️');
 
 $pages = [
     '/mail/settings' => [
@@ -24,6 +31,32 @@ $pages = [
         'permission' => 'mail.view',
         'methods' => ['GET'],
         'file' => 'sends.php',
+    ],
+    '/mail/drafts' => [
+        'permission' => 'mail.draft',
+        'methods' => ['GET'],
+        'file' => 'drafts.php',
+    ],
+    '/mail/drafts/{id}' => [
+        'permission' => 'mail.draft',
+        'methods' => ['GET', 'POST'],
+        'file' => 'draft.php',
+    ],
+    '/mail/api/drafts' => [
+        'permission' => 'mail.draft',
+        'methods' => ['GET', 'POST'],
+        'file' => 'drafts_api.php',
+        'csrf' => false,
+    ],
+    '/mail/inbox' => [
+        'permission' => 'mail.inbox',
+        'methods' => ['GET'],
+        'file' => 'inbox.php',
+    ],
+    '/mail/inbox/{id}' => [
+        'permission' => 'mail.inbox',
+        'methods' => ['GET', 'POST'],
+        'file' => 'inbox_message.php',
     ],
 ];
 
@@ -39,6 +72,9 @@ foreach ($pages as $path => $def) {
     ];
     if (!empty($def['capability'])) {
         $route['capability'] = $def['capability'];
+    }
+    if (array_key_exists('csrf', $def)) {
+        $route['csrf'] = $def['csrf'];
     }
     ModuleManager::registerRoute($path, $route);
 }
@@ -64,9 +100,29 @@ Cron::register('mail.sends_drain', [
     },
 ]);
 
+Cron::register('mail.imap_poll', [
+    'module' => 'mail',
+    'label' => 'mail.cron.imap_poll',
+    'every' => 5,
+    'handler' => static function (): array {
+        $r = MailImapPoll::run(20);
+        return [
+            'ok' => !empty($r['ok']),
+            'processed' => (int)($r['inserted'] ?? 0),
+            'accounts' => (int)($r['accounts'] ?? 0),
+            'fetched' => (int)($r['fetched'] ?? 0),
+            'inserted' => (int)($r['inserted'] ?? 0),
+            'errors' => (int)($r['errors'] ?? 0),
+            'message' => (string)($r['message'] ?? ''),
+        ];
+    },
+]);
+
 EventBus::on('mail.send', static function ($payload) {
     return MailSend::onSend($payload);
 });
+
+EventBus::on('ai_employees.approval.decided', [MailDrafts::class, 'onApprovalDecided']);
 
 // Cabinet password reset: offer email when SMTP is ready and the client has mail.
 EventBus::on('client_portal.password_reset.channels', static function ($payload) {

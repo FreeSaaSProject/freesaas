@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-01T18:34:53+00:00",
+    "generated_at": "2026-12-02T04:37:28+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -85,7 +85,7 @@
         },
         {
             "id": "activity",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Staff Activity",
@@ -166,7 +166,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.1",
+            "version": "0.4.2",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -202,7 +202,7 @@
         },
         {
             "id": "ai_employees_bot",
-            "version": "0.3.0",
+            "version": "0.3.1",
             "type": "product",
             "name": {
                 "en": "Digital employees bot",
@@ -1345,7 +1345,7 @@
         },
         {
             "id": "clients",
-            "version": "1.1.2",
+            "version": "1.1.3",
             "type": "product",
             "name": {
                 "en": "Clients",
@@ -1484,7 +1484,7 @@
         },
         {
             "id": "crm",
-            "version": "0.5.3",
+            "version": "0.5.4",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -1956,19 +1956,19 @@
         },
         {
             "id": "mail",
-            "version": "0.1.4",
+            "version": "0.2.0",
             "type": "product",
             "name": {
-                "en": "Email (SMTP)",
-                "ru": "Почта (SMTP)"
+                "en": "Email",
+                "ru": "Почта"
             },
             "description": {
-                "en": "SMTP email transport: outbound queue, mail.send event for other modules, settings and test send.",
-                "ru": "SMTP-транспорт почты: очередь исходящих, событие mail.send для других модулей, настройки и тестовая отправка."
+                "en": "SMTP outbound queue, drafts with outreach approval, IMAP inbox, mail.send for other modules.",
+                "ru": "Очередь SMTP, черновики с согласованием outreach, IMAP-входящие, mail.send для других модулей."
             },
             "summary": {
-                "en": "Enable to send email from FreeSaaS modules via your SMTP server. No module dependencies beyond core. Configure SMTP in cfg/modules/mail.ini (or /mail/settings), other modules enqueue through the mail.send event, cron drains the queue.",
-                "ru": "Включайте, чтобы отправлять письма из модулей FreeSaaS через ваш SMTP-сервер. Зависит только от core. SMTP — в cfg/modules/mail.ini (или /mail/settings), другие модули ставят письма в очередь через событие mail.send, cron сливает очередь."
+                "en": "Enable to send email via SMTP, let digital employees prepare many drafts (send only after manager approval), and poll IMAP mailboxes. Configure SMTP and IMAP accounts in /mail/settings. Cron drains the send queue and polls IMAP.",
+                "ru": "Включайте, чтобы отправлять почту через SMTP, давать цифровым сотрудникам готовить много черновиков (отправка только после согласования) и опрашивать IMAP. SMTP и ящики — в /mail/settings. Cron сливает очередь и опрашивает IMAP."
             },
             "requires": {
                 "core": ">=1.0.0"

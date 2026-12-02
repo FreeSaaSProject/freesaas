@@ -88,14 +88,18 @@ if ($wantsJson) {
             'created_at' => (int)$a['CREATED_AT'],
         ];
     }
-    AgentHttp::emit([
+    $emit = [
         'ok' => true,
         'card' => AiEmpEmployees::publicCard($emp),
         'now' => AiEmpDigest::now($id),
         'tasks' => $tasksJson,
         'approvals' => $approvalsJson,
         'journal' => $journalJson,
-    ]);
+    ];
+    if (class_exists('EntityLinks', false)) {
+        $emit += EntityLinks::openFields('ai_employees', 'card', $id);
+    }
+    AgentHttp::emit($emit);
     return;
 }
 

@@ -99,16 +99,45 @@ EventBus::on('ai_employees.approval.decided', static function ($payload) {
     }
     try {
         $note = trim((string)($payload['note'] ?? ''));
+        $aid = (int)($payload['approval_id'] ?? 0);
+        $open = class_exists('EntityLinks', false) ? EntityLinks::adminUrl('ai_employees', 'approval', $aid) : '';
         AiEmpWake::event(
             (int)$payload['employee_id'],
             'Approval decided: ' . (string)($payload['title'] ?? ''),
-            'Approval #' . (int)($payload['approval_id'] ?? 0) . ' («' . (string)($payload['title'] ?? '') . '») was '
+            'Approval #' . $aid . ' («' . (string)($payload['title'] ?? '') . '») was '
                 . (string)($payload['status'] ?? '') . ' by your manager.' . ($note !== '' ? "\nNote: " . $note : '')
-                . "\nContinue the work that waited for this decision.",
+                . "\nContinue the work that waited for this decision."
+                . ($open !== '' ? "\nOpen: " . $open : ''),
             70
         );
     } catch (Throwable $e) {
         error_log('[ai_employees] approval wake: ' . $e->getMessage());
+    }
+    return $payload;
+});
+
+// Inbound mail (mail.message.received) → wake the linked digital employee with untrusted DATA.
+EventBus::on('mail.message.received', static function ($payload) {
+    if (!is_array($payload) || (int)($payload['employee_id'] ?? 0) < 1) {
+        return $payload;
+    }
+    try {
+        $msgId = (int)($payload['message_id'] ?? 0);
+        $open = class_exists('EntityLinks', false) ? EntityLinks::adminUrl('mail', 'message', $msgId) : '';
+        $body = 'From: ' . (string)($payload['from'] ?? '')
+            . "\nSubject: " . (string)($payload['subject'] ?? '')
+            . "\n\n" . (string)($payload['preview'] ?? '')
+            . ($open !== '' ? "\n\nOpen: " . $open : '');
+        $res = AiEmpWake::event(
+            (int)$payload['employee_id'],
+            'Incoming email: ' . (string)($payload['subject'] ?? ('#' . $msgId)),
+            $body,
+            65
+        );
+        $payload['task_id'] = $res['task_id'] ?? 0;
+    } catch (Throwable $e) {
+        $payload['error'] = $e instanceof AiEmpException ? $e->getMessage() : 'wake_failed';
+        error_log('[ai_employees] mail wake: ' . $e->getMessage());
     }
     return $payload;
 });

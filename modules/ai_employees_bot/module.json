@@ -2,7 +2,7 @@
     "id": "ai_employees_bot",
     "name": "ai_employees_bot.module.name",
     "description": "ai_employees_bot.module.description",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",

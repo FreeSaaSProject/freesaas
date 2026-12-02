@@ -23,6 +23,7 @@ final class AiEmpPersona
             t('ai_employees.rule.untrusted'),
             t('ai_employees.rule.approvals'),
             t('ai_employees.rule.no_duplicate_send'),
+            t('ai_employees.rule.open_url'),
         ];
         $rules[] = $disclose
             ? t('ai_employees.rule.disclose_on')

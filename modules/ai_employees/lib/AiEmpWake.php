@@ -238,10 +238,11 @@ final class AiEmpWake
             '',
             'How to work:',
             '1. Call the MCP tool ai_employees__context__get first (persona, instructions, memory, goals).',
-            '2. Use your other FreeSaaS tools (CRM, clients, calendar…) for facts; do not guess.',
+            '2. Use your other FreeSaaS tools (CRM, clients, calendar, mail drafts/inbox…) for facts; do not guess.',
             '3. If you need more time than the lease, call ai_employees__tasks__renew(task_id, lease_id). Record progress with ai_employees__tasks__checkpoint.',
             '4. If you need a human decision or missing data, call ai_employees__tasks__ask and stop.',
             '5. Finish with ai_employees__tasks__complete(task_id, lease_id, result_md). Nothing is delivered until you call it.',
+            '6. In result_md, link FreeSaaS screens only via absolute open_url values returned by tools (markdown [label](url)).',
         ];
         if ($source === AiEmpTasks::SOURCE_MANAGER_CHAT) {
             $lines[] = '   result_md goes to your manager\'s messenger chat verbatim: answer him directly and briefly.';

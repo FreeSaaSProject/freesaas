@@ -74,6 +74,9 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_bot_links` | bots | Messenger chat ids for staff/clients (no ALTER `base_users` / `base_clients`) |
 | `base_bot_chat_state` | bots | Per-chat FSM pending mode for bot plugins |
 | `base_mail_sends` | mail | Outbound email queue (`STATUS` 1 pending, 2 sent, 3 error, 100 skipped) |
+| `base_mail_accounts` | mail | IMAP/From accounts (`EMPLOYEE_ID` 0 = shared; password masked in API) |
+| `base_mail_drafts` | mail | Outbound drafts (`STATUS` draft|pending_approval|approved|sent|rejected|discarded); send after outreach approval |
+| `base_mail_messages` | mail | Inbound IMAP messages; unique `(ACCOUNT_ID, IMAP_UID)` |
 | `base_bot_chats` | bots | Known messenger group chats (targets for notify / staff bots) |
 | `base_notify_rules` | notify | Notification/confirm rules (conditions, targets, stages, template) |
 | `base_notify_deliveries` | notify | Delivery journal (`CLIENT_ID` about / `RCPT_KIND`+`RCPT_ID` to whom) |

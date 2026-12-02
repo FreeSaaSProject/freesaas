@@ -2,7 +2,7 @@
     "id": "activity",
     "name": "activity.module.name",
     "description": "activity.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "recommend_reason": "activity.module.recommend_reason",
     "recommend_when": ["clients|crm"],
     "type": "product",

@@ -138,8 +138,8 @@ final class AiEmpBotText
     }
 
     /**
-     * @param list<list<array{text:string,callback_data:string}>> $rows
-     * @return array{inline_keyboard:list<list<array{text:string,callback_data:string}>>}
+     * @param list<list<array<string,mixed>>> $rows
+     * @return array{inline_keyboard:list<list<array<string,mixed>>>}
      */
     public static function markup(array $rows): array
     {
@@ -147,9 +147,18 @@ final class AiEmpBotText
         foreach ($rows as $row) {
             $clean = [];
             foreach ($row as $btn) {
+                if (!is_array($btn) || ($btn['text'] ?? '') === '') {
+                    continue;
+                }
+                $url = trim((string)($btn['url'] ?? ''));
+                if ($url !== '') {
+                    $clean[] = ['text' => (string)$btn['text'], 'url' => $url];
+                    continue;
+                }
                 // callback_data is limited to 64 bytes on Telegram; a longer one would break the whole keyboard.
-                if (strlen($btn['callback_data']) <= 64 && $btn['text'] !== '') {
-                    $clean[] = $btn;
+                $data = (string)($btn['callback_data'] ?? '');
+                if ($data !== '' && strlen($data) <= 64) {
+                    $clean[] = ['text' => (string)$btn['text'], 'callback_data' => $data];
                 }
             }
             if ($clean !== []) {
@@ -163,5 +172,11 @@ final class AiEmpBotText
     public static function btn(string $text, string $data): array
     {
         return ['text' => self::label($text, 40), 'callback_data' => $data];
+    }
+
+    /** Absolute URL button (Max link / Telegram url). @return array{text:string,url:string} */
+    public static function btnUrl(string $text, string $url): array
+    {
+        return ['text' => self::label($text, 40), 'url' => trim($url)];
     }
 }

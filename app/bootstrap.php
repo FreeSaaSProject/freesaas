@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/Config.php';
 require_once __DIR__ . '/AppRuntime.php';
+require_once __DIR__ . '/EntityLinks.php';
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/EventBus.php';
 require_once __DIR__ . '/Auth.php';

@@ -1,0 +1,162 @@
+<?php
+declare(strict_types=1);
+
+/** Inbound IMAP messages (base_mail_messages). */
+final class MailMessagesRepository
+{
+    public static function tableReady(): bool
+    {
+        return Database::tableExists('base_mail_messages');
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function find(int $id): ?array
+    {
+        if ($id < 1 || !self::tableReady()) {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT * FROM base_mail_messages WHERE ID = ? LIMIT 1');
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * @param array{account_id?:int,employee_id?:int,seen?:int,q?:string,limit?:int,offset?:int} $opts
+     * @return array{items:list<array<string,mixed>>,total:int}
+     */
+    public static function list(array $opts = []): array
+    {
+        if (!self::tableReady()) {
+            return ['items' => [], 'total' => 0];
+        }
+        $where = ['1=1'];
+        $params = [];
+        if (isset($opts['account_id']) && (int)$opts['account_id'] > 0) {
+            $where[] = 'ACCOUNT_ID = ?';
+            $params[] = (int)$opts['account_id'];
+        }
+        if (isset($opts['employee_id']) && (int)$opts['employee_id'] >= 0) {
+            $where[] = 'EMPLOYEE_ID = ?';
+            $params[] = (int)$opts['employee_id'];
+        }
+        if (array_key_exists('seen', $opts) && $opts['seen'] !== null && $opts['seen'] !== '') {
+            $where[] = 'SEEN = ?';
+            $params[] = (int)$opts['seen'] ? 1 : 0;
+        }
+        $q = trim((string)($opts['q'] ?? ''));
+        if ($q !== '') {
+            $where[] = '(FROM_ADDR LIKE ? OR SUBJECT LIKE ? OR CAST(ID AS CHAR) = ?)';
+            $like = '%' . $q . '%';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $q;
+        }
+        $sqlWhere = implode(' AND ', $where);
+        $st = Database::pdo()->prepare('SELECT COUNT(*) FROM base_mail_messages WHERE ' . $sqlWhere);
+        $st->execute($params);
+        $total = (int)$st->fetchColumn();
+        $limit = max(1, min(200, (int)($opts['limit'] ?? 50)));
+        $offset = max(0, (int)($opts['offset'] ?? 0));
+        $st = Database::pdo()->prepare(
+            'SELECT * FROM base_mail_messages WHERE ' . $sqlWhere
+            . ' ORDER BY RECEIVED_AT DESC, ID DESC LIMIT ' . $limit . ' OFFSET ' . $offset
+        );
+        $st->execute($params);
+        return ['items' => $st->fetchAll(PDO::FETCH_ASSOC) ?: [], 'total' => $total];
+    }
+
+    /**
+     * Insert if (account_id, imap_uid) is new. @param array<string,mixed> $data @return int id (0 if duplicate)
+     */
+    public static function insertNew(array $data): int
+    {
+        if (!self::tableReady()) {
+            return 0;
+        }
+        $accountId = (int)($data['account_id'] ?? 0);
+        $uid = (int)($data['imap_uid'] ?? 0);
+        if ($accountId < 1 || $uid < 1) {
+            return 0;
+        }
+        $meta = is_array($data['meta'] ?? null) ? $data['meta'] : null;
+        $metaJson = $meta ? (json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null) : null;
+        try {
+            Database::pdo()->prepare(
+                'INSERT INTO base_mail_messages
+                 (ACCOUNT_ID, EMPLOYEE_ID, IMAP_UID, MESSAGE_ID, FROM_ADDR, FROM_NAME, TO_ADDRS, CC_ADDRS,
+                  SUBJECT, BODY_TEXT, BODY_HTML, RECEIVED_AT, SEEN, META_JSON, CREATED_AT)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([
+                $accountId,
+                max(0, (int)($data['employee_id'] ?? 0)),
+                $uid,
+                mb_substr(trim((string)($data['message_id'] ?? '')), 0, 255),
+                mb_substr(trim((string)($data['from_addr'] ?? '')), 0, 255),
+                mb_substr(trim((string)($data['from_name'] ?? '')), 0, 255),
+                mb_substr(trim((string)($data['to_addrs'] ?? '')), 0, 500),
+                mb_substr(trim((string)($data['cc_addrs'] ?? '')), 0, 500),
+                mb_substr(trim((string)($data['subject'] ?? '')), 0, 500),
+                self::clipBody((string)($data['body_text'] ?? '')),
+                self::clipBody((string)($data['body_html'] ?? '')),
+                max(0, (int)($data['received_at'] ?? time())),
+                !empty($data['seen']) ? 1 : 0,
+                $metaJson,
+                time(),
+            ]);
+            return (int)Database::pdo()->lastInsertId();
+        } catch (PDOException $e) {
+            if (str_contains($e->getMessage(), 'Duplicate') || str_contains($e->getMessage(), 'uq_mail_msg')) {
+                return 0;
+            }
+            throw $e;
+        }
+    }
+
+    public static function markSeen(int $id, bool $seen = true): bool
+    {
+        if ($id < 1 || !self::tableReady()) {
+            return false;
+        }
+        $st = Database::pdo()->prepare('UPDATE base_mail_messages SET SEEN = ? WHERE ID = ?');
+        $st->execute([$seen ? 1 : 0, $id]);
+        return $st->rowCount() > 0;
+    }
+
+    /** @param array<string,mixed> $row @return array<string,mixed> */
+    public static function publicRow(array $row, bool $withBody = true): array
+    {
+        $out = [
+            'id' => (int)$row['ID'],
+            'account_id' => (int)$row['ACCOUNT_ID'],
+            'employee_id' => (int)$row['EMPLOYEE_ID'],
+            'imap_uid' => (int)$row['IMAP_UID'],
+            'message_id' => (string)$row['MESSAGE_ID'],
+            'from' => (string)$row['FROM_ADDR'],
+            'from_name' => (string)$row['FROM_NAME'],
+            'to' => (string)$row['TO_ADDRS'],
+            'cc' => (string)$row['CC_ADDRS'],
+            'subject' => (string)$row['SUBJECT'],
+            'received_at' => (int)$row['RECEIVED_AT'],
+            'seen' => (int)$row['SEEN'] === 1,
+        ];
+        if ($withBody) {
+            $out['text'] = (string)($row['BODY_TEXT'] ?? '');
+            $out['html'] = (string)($row['BODY_HTML'] ?? '');
+        }
+        return $out + EntityLinks::openFields('mail', 'message', (int)$row['ID']);
+    }
+
+    private static function clipBody(string $s): ?string
+    {
+        $s = trim($s);
+        if ($s === '') {
+            return null;
+        }
+        // Cap stored body to keep the journal/wake payload sane (~200 KB).
+        if (strlen($s) > 200000) {
+            $s = substr($s, 0, 200000) . "\n…";
+        }
+        return $s;
+    }
+}

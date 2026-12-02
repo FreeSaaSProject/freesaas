@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.1.4",
+    "version": "0.2.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -21,12 +21,25 @@
         {
             "id": "mail.view",
             "label": "mail.perm.view"
+        },
+        {
+            "id": "mail.draft",
+            "label": "mail.perm.draft"
+        },
+        {
+            "id": "mail.inbox",
+            "label": "mail.perm.inbox"
         }
     ],
     "routes": {
         "pages": [
             "/mail/settings",
             "/mail/sends",
+            "/mail/drafts",
+            "/mail/drafts/{id}",
+            "/mail/api/drafts",
+            "/mail/inbox",
+            "/mail/inbox/{id}",
             "/agent/mail/settings",
             "/agent/mail/test",
             "/agent/mail/sends"
@@ -182,14 +195,375 @@
                 "path": "/agent/mail/sends",
                 "permission": "public",
                 "description": "Agent-token: list outbound email queue"
+            },
+            {
+                "id": "mail.drafts.list",
+                "method": "GET",
+                "path": "/mail/drafts",
+                "permission": "mail.draft",
+                "description": "List outbound email drafts; filters: status, q. ACL by EMPLOYEE_ID unless mail.manage.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "type": "string"
+                        },
+                        "q": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "mail.drafts.get",
+                "method": "GET",
+                "path": "/mail/drafts/{id}",
+                "permission": "mail.draft",
+                "description": "Get one draft including open_url.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.drafts.create",
+                "method": "POST",
+                "path": "/mail/api/drafts",
+                "permission": "mail.draft",
+                "side_effect": "write",
+                "description": "Create a draft (status=draft). Body: action=create, to, subject, text|html, optional cc/bcc/to_name/client_id/account_id/idempotency_key. Many drafts allowed; no send.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "create"
+                            ]
+                        },
+                        "to": {
+                            "type": "string"
+                        },
+                        "to_name": {
+                            "type": "string"
+                        },
+                        "cc": {
+                            "type": "string"
+                        },
+                        "bcc": {
+                            "type": "string"
+                        },
+                        "subject": {
+                            "type": "string"
+                        },
+                        "text": {
+                            "type": "string"
+                        },
+                        "html": {
+                            "type": "string"
+                        },
+                        "client_id": {
+                            "type": "integer"
+                        },
+                        "account_id": {
+                            "type": "integer"
+                        },
+                        "idempotency_key": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "to",
+                        "subject"
+                    ]
+                }
+            },
+            {
+                "id": "mail.drafts.update",
+                "method": "POST",
+                "path": "/mail/api/drafts",
+                "permission": "mail.draft",
+                "side_effect": "write",
+                "description": "Update a draft while status=draft. Body: action=update, id, fields…",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "update"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        },
+                        "to": {
+                            "type": "string"
+                        },
+                        "subject": {
+                            "type": "string"
+                        },
+                        "text": {
+                            "type": "string"
+                        },
+                        "html": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.drafts.discard",
+                "method": "POST",
+                "path": "/mail/api/drafts",
+                "permission": "mail.draft",
+                "side_effect": "write",
+                "description": "Discard a draft (draft|rejected → discarded). Body: action=discard, id.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "discard"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.drafts.submit",
+                "method": "POST",
+                "path": "/mail/api/drafts",
+                "permission": "mail.draft",
+                "side_effect": "write",
+                "description": "Submit draft for manager outreach approval (ai_employees). Body: action=submit, id, idempotency_key?.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "submit"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        },
+                        "idempotency_key": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.inbox.list",
+                "method": "GET",
+                "path": "/mail/inbox",
+                "permission": "mail.inbox",
+                "description": "List inbound IMAP messages; filters: seen (0|1), q. ACL by EMPLOYEE_ID unless mail.manage.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "seen": {
+                            "type": "integer",
+                            "enum": [
+                                0,
+                                1
+                            ]
+                        },
+                        "q": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "mail.inbox.get",
+                "method": "GET",
+                "path": "/mail/inbox/{id}",
+                "permission": "mail.inbox",
+                "description": "Read one inbound message (marks seen); includes open_url.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.inbox.mark_seen",
+                "method": "POST",
+                "path": "/mail/inbox/{id}",
+                "permission": "mail.inbox",
+                "side_effect": "write",
+                "description": "Mark inbound message seen. Body: action=mark_seen.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "mark_seen"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.accounts.save",
+                "method": "POST",
+                "path": "/mail/settings",
+                "permission": "mail.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Create/update IMAP account. Body: action=account_save, account_id (0=new), name, employee_id, from_*, imap_*, enabled. Masked imap_pass keeps password.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "account_save"
+                            ]
+                        },
+                        "account_id": {
+                            "type": "integer"
+                        },
+                        "name": {
+                            "type": "string"
+                        },
+                        "employee_id": {
+                            "type": "integer"
+                        },
+                        "from_email": {
+                            "type": "string"
+                        },
+                        "from_name": {
+                            "type": "string"
+                        },
+                        "imap_host": {
+                            "type": "string"
+                        },
+                        "imap_port": {
+                            "type": "integer"
+                        },
+                        "imap_encryption": {
+                            "type": "string",
+                            "enum": [
+                                "ssl",
+                                "tls",
+                                "none"
+                            ]
+                        },
+                        "imap_user": {
+                            "type": "string"
+                        },
+                        "imap_pass": {
+                            "type": "string"
+                        },
+                        "imap_folder": {
+                            "type": "string"
+                        },
+                        "enabled": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "action"
+                    ]
+                }
+            },
+            {
+                "id": "mail.accounts.delete",
+                "method": "POST",
+                "path": "/mail/settings",
+                "permission": "mail.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Delete IMAP account. Body: action=account_delete, account_id.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "account_delete"
+                            ]
+                        },
+                        "account_id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "account_id"
+                    ]
+                }
             }
         ]
     },
     "jobs": [
         "platform Cron::register mail.sends_drain → /cron/tick",
+        "platform Cron::register mail.imap_poll → /cron/tick",
         "POST /mail/settings action=test (session)"
     ],
     "menu": [
+        {
+            "group": "mail.menu.group",
+            "kind": "work",
+            "num": 5,
+            "path": "/mail/inbox",
+            "icon": "📥",
+            "title": "mail.menu.inbox",
+            "permission": "mail.inbox"
+        },
+        {
+            "group": "mail.menu.group",
+            "kind": "work",
+            "num": 8,
+            "path": "/mail/drafts",
+            "icon": "📝",
+            "title": "mail.menu.drafts",
+            "permission": "mail.draft"
+        },
         {
             "group": "mail.menu.group",
             "kind": "work",
@@ -212,7 +586,10 @@
     ],
     "configSchema": [],
     "tables": [
-        "base_mail_sends"
+        "base_mail_sends",
+        "base_mail_accounts",
+        "base_mail_drafts",
+        "base_mail_messages"
     ],
     "migrators": [],
     "hooks": {
@@ -220,10 +597,12 @@
             "advisor.collect",
             "mail.send",
             "client_portal.password_reset.channels",
-            "client_portal.password_reset.notify"
+            "client_portal.password_reset.notify",
+            "ai_employees.approval.decided"
         ],
         "publish": [
-            "mail.send"
+            "mail.send",
+            "mail.message.received"
         ]
     },
     "catalog": {

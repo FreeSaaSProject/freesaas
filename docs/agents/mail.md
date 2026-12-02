@@ -1,6 +1,6 @@
-# Email transport (SMTP)
+# Email (SMTP + drafts + IMAP)
 
-Product module `mail` (alpha): pure-PHP SMTP client, outbound queue `base_mail_sends`, `mail.send` EventBus enqueue, cron drain. Domain modules never talk SMTP — they enqueue.
+Product module `mail` (alpha): pure-PHP SMTP client, outbound queue `base_mail_sends`, drafts with outreach approval (`base_mail_drafts`), IMAP inbox (`base_mail_accounts` / `base_mail_messages`), `mail.send` EventBus enqueue, cron drain + IMAP poll. Domain modules never talk SMTP — they enqueue. Binary attachment storage is out of scope for this stage (attachment metadata may live in `META_JSON`).
 
 ## Enable
 
@@ -15,6 +15,34 @@ php bin/smoke.php
 ```
 
 Config keys (`[mail]`): `smtp_host`, `smtp_port` (587), `smtp_encryption` (`tls` STARTTLS · `ssl` implicit TLS · `none`), `smtp_user`, `smtp_pass`, `from_email`, `from_name`, `reply_to`. SMTP is "configured" when host and a valid `from_email` are set; until then queued mail stays pending.
+
+IMAP accounts are rows in `base_mail_accounts` (UI `/mail/settings`, SUPERADMIN): per digital employee (`EMPLOYEE_ID`) or shared (`0`). Instance SMTP is used for all outbound; From/Reply-To may come from the account.
+
+## Permissions
+
+| Permission | Who |
+|------------|-----|
+| `mail.manage` | Director: SMTP/IMAP settings (also `SUPERADMIN_ACCESS` on `/mail/settings`) |
+| `mail.view` | Outbound queue `/mail/sends` |
+| `mail.draft` | Drafts list/API; digital employees create many drafts without sending |
+| `mail.inbox` | IMAP inbox list/read |
+
+Employees should get `mail.view` + `mail.draft` + `mail.inbox` — not `mail.manage`.
+
+## Drafts → approval → send
+
+1. Create any number of drafts (`status=draft`) via `mail.drafts.create` / UI.
+2. `mail.drafts.submit` → `pending_approval` + `AiEmpApprovals::request` category `outreach` (payload `{kind:mail_draft,draft_id}`).
+3. Manager approves/rejects (UI or Max bot). On `ai_employees.approval.decided`:
+   - **approve** → `MailSend::enqueue` → draft `sent` (+ `SEND_ID`); enqueue errors keep draft as `approved` with error in `META_JSON`.
+   - **reject** → draft `rejected`.
+4. Cron `mail.sends_drain` sends `base_mail_sends` as before (does not touch drafts).
+
+ACL: employees see only their `EMPLOYEE_ID`; `mail.manage` / SUPERADMIN see all. There is no “send without approve” path for employees.
+
+## IMAP inbound
+
+Cron `mail.imap_poll` (every 5): enabled accounts → UID fetch → `base_mail_messages` → `EventBus::emit('mail.message.received')`. `ai_employees` listens and wakes the linked employee with the body as untrusted EVENT data. Absolute `open_url` for the message is included when available.
 
 ## Enqueue from another module
 
@@ -38,12 +66,13 @@ Drain: platform cron job `mail.sends_drain` (every 5 min via `/cron/tick`). Forc
 
 | Op | Route | Permission |
 |----|-------|------------|
-| `mail.settings.get` | `GET /mail/settings` | `mail.manage` + SUPERADMIN |
-| `mail.settings.save` | `POST /mail/settings` (`action=save`) | `mail.manage` + SUPERADMIN |
-| `mail.send.test` | `POST /mail/settings` (`action=test`, `to`, `subject?`, `text?`) | `mail.manage` + SUPERADMIN |
-| `mail.queue.list` | `GET /mail/sends?status=&q=` | `mail.view` |
+| `mail.settings.get` / `.save` / `mail.send.test` | `/mail/settings` | `mail.manage` + SUPERADMIN |
+| `mail.queue.list` | `GET /mail/sends` | `mail.view` |
+| `mail.drafts.list` / `.get` | `/mail/drafts`, `/mail/drafts/{id}` | `mail.draft` |
+| `mail.drafts.create` / `.update` / `.discard` / `.submit` | `POST /mail/api/drafts` (`action=…`) | `mail.draft` |
+| `mail.inbox.list` / `.get` / `.mark_seen` | `/mail/inbox`, `/mail/inbox/{id}` | `mail.inbox` |
 
-Add `?format=json` or `Accept: application/json`.
+Read ops return absolute **`open_url`** (via `EntityLinks`) when the admin base URL is known. Add `?format=json` or `Accept: application/json`.
 
 ## Platform agent ops (Surface A — `agent_token`)
 
@@ -66,9 +95,15 @@ curl -sS -H "X-FreeSaaS-Agent-Token: $TOKEN" "https://example.com/agent/mail/sen
 | `mail.test` | `POST /agent/mail/test` | Body `to`, optional `subject`, `text`; sends synchronously, returns `ok`, `id`, `error`, `message_id` |
 | `mail.sends.list` | `GET /agent/mail/sends` | `status`, `q`, `limit` (≤200), `page`; no bodies |
 
+## Deep links
+
+`app/EntityLinks.php` builds relative paths and absolute admin URLs for mail drafts/messages/sends, AI employee cards/approvals/tasks, CRM, clients, and other Activity targets. Digital-employee prompts require markdown links in `result_md` to use tool `open_url` values only. Max bot approval / chat pushes may include URL buttons to the admin card, approval, or draft.
+
 ## Diagnose
 
 - Test send fails with `STARTTLS` / handshake error → wrong `smtp_encryption` for the port (587 → `tls`, 465 → `ssl`); certificate must be valid for `smtp_host`.
 - `535` → bad credentials / app password required.
 - Rows stay `pending` → SMTP not configured, or cron tick not running (`/cron` journal).
 - A row claimed by a crashed worker is retried after 10 minutes.
+- Drafts submit fails with «linked digital employee» → staff user has no `base_ai_employees` card.
+- IMAP poll errors → check account host/user/pass/folder on `/mail/settings`; `LAST_ERROR` on the account row.

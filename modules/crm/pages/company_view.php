@@ -77,7 +77,7 @@ $cfValues = CrmCustomFieldsRepository::valuesFor('company', $id);
 $deals = CrmUi::withResponsibleNames(CrmDealsRepository::list(['company_id' => $id, 'limit' => 50, 'offset' => 0])['items']);
 
 if ($wantsJson) {
-    AgentHttp::emit([
+    $emit = [
         'ok' => true,
         'item' => $row,
         'contacts' => $contacts,
@@ -85,7 +85,11 @@ if ($wantsJson) {
         'custom_fields' => $cfDefs,
         'custom_values' => $cfValues,
         'deals' => $deals,
-    ]);
+    ];
+    if (class_exists('EntityLinks', false)) {
+        $emit += EntityLinks::openFields('crm', 'company', $id);
+    }
+    AgentHttp::emit($emit);
     return;
 }
 

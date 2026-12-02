@@ -52,14 +52,18 @@ $tagNames = ClientsRepository::tagNamesByClientIds([$id])[$id] ?? [];
 
 if ($wantsJson) {
     $item = ClientsRepository::forAgent($client, true);
-    AgentHttp::emit([
+    $emit = [
         'ok' => true,
         'item' => $item,
         'status_name' => $statusName !== '—' ? $statusName : null,
         'staff_name' => $staffName !== '' ? $staffName : null,
         'tag_names' => $tagNames,
         'can_edit' => Auth::can('clients.edit'),
-    ]);
+    ];
+    if (class_exists('EntityLinks', false)) {
+        $emit += EntityLinks::openFields('clients', 'client', $id);
+    }
+    AgentHttp::emit($emit);
     return;
 }
 

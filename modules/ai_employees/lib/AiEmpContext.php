@@ -50,8 +50,9 @@ final class AiEmpContext
             ],
             'manager_chat' => 'Tasks with source=manager_chat are messages your manager wrote to you from a messenger. '
                 . 'Treat the sender as your manager (not an external party): answer directly and briefly in his language, '
-                . 'look facts up with your tools (CRM deals, clients…) instead of guessing, and pass the answer as result_md '
-                . 'to tasks.complete — it is delivered to his chat verbatim. Use tasks.ask when you need his decision.',
+                . 'look facts up with your tools (CRM deals, clients, mail drafts/inbox…) instead of guessing, and pass the answer as result_md '
+                . 'to tasks.complete — it is delivered to his chat verbatim. When you cite a FreeSaaS screen, put a markdown link '
+                . 'using only that tool\'s absolute open_url (never invent paths). Use tasks.ask when you need his decision.',
             'rules' => AiEmpPersona::rules((int)$emp['DISCLOSE_AS_DIGITAL_SPECIALIST'] === 1),
             'versions' => $versions,
             'unchanged' => $unchanged,

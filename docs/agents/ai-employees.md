@@ -128,15 +128,23 @@ php bin/freesaas.php ai-employees preset-apply --employee=<id|uid> --preset=free
 
 Presets live in `modules/ai_employees/presets/*.json`. Their content is product data (currently Russian).
 
+## Mail (with module `mail`)
+
+When `mail` is enabled, employees with `mail.draft` / `mail.inbox` can create many outbound drafts
+(without sending), submit one for outreach approval, and read IMAP inbox messages. Approve enqueues
+SMTP; new IMAP mail emits `mail.message.received` and wakes the linked employee (untrusted EVENT body).
+Read ops and bot pushes expose absolute `open_url` / Max URL buttons via `EntityLinks`. See
+[`docs/agents/mail.md`](mail.md). Attachment binary store and per-employee SMTP are still out of scope.
+
 ## Not in this release (planned)
 
 FreeSaaS does not run an agent loop and does not call an LLM for an employee. Runtimes limit their own
 model calls. The following are still open:
 
-- Mail accounts per employee (IMAP polling, threads, attachments), web search and page fetching,
+- Full MIME attachment storage on disk/S3, web search and page fetching,
   CRM qualification tools beyond the existing communications operations.
 - Process supervision per employee in `agent_host` (push delivery exists; restarting a dead Hermes does not).
-- Callers of `ai_employees.wake` (mail replies, lead monitors) — the hook is ready, the producers are not.
+- Additional callers of `ai_employees.wake` (lead monitors, etc.) beyond mail inbound.
 - Manager chat inside the FreeSaaS web UI (the messenger bot is the module `ai_employees_bot`).
 - The end-to-end `verify-portability` acceptance run (needs a disposable database).
 - The `backups.sources` hook (tables are already listed in `module.json`, so CDC/backups cover them).

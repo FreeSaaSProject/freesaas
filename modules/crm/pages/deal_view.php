@@ -123,7 +123,7 @@ $polls = array_values(array_map(static fn(array $it): array => $it['poll'], arra
 )));
 
 if ($wantsJson) {
-    AgentHttp::emit([
+    $emit = [
         'ok' => true,
         'item' => $row,
         'tickets' => $tickets,
@@ -136,7 +136,11 @@ if ($wantsJson) {
         'timeline' => $timeline,
         'notes' => CrmNotesRepository::listFor('deal', $id),
         'stage_history' => CrmDealsRepository::stageHistory($id),
-    ]);
+    ];
+    if (class_exists('EntityLinks', false)) {
+        $emit += EntityLinks::openFields('crm', 'deal', $id);
+    }
+    AgentHttp::emit($emit);
     return;
 }
 

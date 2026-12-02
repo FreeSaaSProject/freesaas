@@ -32,6 +32,33 @@ final class AiEmpBotPush
                  AiEmpBotText::btn('❌ ' . t('ai_employees_bot.btn.reject'), AiEmpBotCallback::build('ad', $aid, 'r'))],
                 [AiEmpBotText::btn('📂 ' . t('ai_employees_bot.btn.open'), AiEmpBotCallback::build('ap', $aid))],
             ];
+            $adminUrl = class_exists('EntityLinks', false)
+                ? EntityLinks::adminUrl('ai_employees', 'approval', $aid)
+                : '';
+            if ($adminUrl === '' && class_exists('EntityLinks', false)) {
+                $adminUrl = EntityLinks::adminUrl('ai_employees', 'card', $eid);
+            }
+            // Optional draft deep-link from outreach payload.
+            $draftUrl = '';
+            if (class_exists('EntityLinks', false) && class_exists('AiEmpApprovals', false) && $aid > 0) {
+                $appr = AiEmpApprovals::find($aid);
+                if ($appr !== null) {
+                    $decoded = json_decode((string)($appr['PAYLOAD_JSON'] ?? ''), true);
+                    if (is_array($decoded) && ($decoded['kind'] ?? '') === 'mail_draft') {
+                        $draftUrl = EntityLinks::adminUrl('mail', 'draft', (int)($decoded['draft_id'] ?? 0));
+                    }
+                }
+            }
+            $linkRow = [];
+            if ($adminUrl !== '') {
+                $linkRow[] = AiEmpBotText::btnUrl('🔗 ' . t('ai_employees_bot.btn.open_web'), $adminUrl);
+            }
+            if ($draftUrl !== '') {
+                $linkRow[] = AiEmpBotText::btnUrl('✉️ ' . t('ai_employees_bot.btn.open_draft'), $draftUrl);
+            }
+            if ($linkRow !== []) {
+                $rows[] = $linkRow;
+            }
             self::toManagers($eid, 'ap' . $aid, $text, $rows);
         });
         return $payload;
@@ -115,6 +142,16 @@ final class AiEmpBotPush
                 AiEmpBotText::btn('💬 ' . t('ai_employees_bot.btn.chat_reply'), AiEmpBotCallback::build('c', $eid)),
                 AiEmpBotText::btn('📋 ' . t('ai_employees_bot.btn.message'), AiEmpBotCallback::build('td', $tid)),
             ]];
+            $cardUrl = class_exists('EntityLinks', false)
+                ? EntityLinks::adminUrl('ai_employees', 'card', $eid)
+                : '';
+            if ($cardUrl !== '') {
+                $rows[] = [AiEmpBotText::btnUrl('🔗 ' . t('ai_employees_bot.btn.open_web'), $cardUrl)];
+            }
+            // Prefer absolute https links already present in result_md for a Max url button.
+            if (preg_match('#https?://[^\s)\]<>"\']+#u', (string)($payload['text'] ?? ''), $m)) {
+                $rows[] = [AiEmpBotText::btnUrl('🔗 ' . t('ai_employees_bot.btn.open_link'), $m[0])];
+            }
             if ($uid < 1 || !self::send($uid, $text, $rows, 'aie:cr' . $tid)) {
                 // Asker has no linked chat any more: fall back to the employee's managers so the answer is not lost.
                 self::toManagers($eid, 'cr' . $tid, $text, $rows);

@@ -200,4 +200,7 @@ return [
     'ai_employees_bot.settings.debug_chat' => 'Debug log to chat (20s debounce)',
     'ai_employees_bot.settings.digest_at' => 'Digest time (HH:MM)',
     'ai_employees_bot.settings.digest_at_help' => 'Applies from the next request.',
+    'ai_employees_bot.btn.open_web' => 'Open in admin',
+    'ai_employees_bot.btn.open_draft' => 'Open draft',
+    'ai_employees_bot.btn.open_link' => 'Open link',
 ];

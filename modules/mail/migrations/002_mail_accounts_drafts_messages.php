@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Per-employee (or shared) mailboxes, outbound drafts, and IMAP inbound messages.
+ */
+return static function (PDO $pdo): void {
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `base_mail_accounts` (
+            `ID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `EMPLOYEE_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `NAME` VARCHAR(191) NOT NULL DEFAULT '',
+            `FROM_EMAIL` VARCHAR(255) NOT NULL DEFAULT '',
+            `FROM_NAME` VARCHAR(255) NOT NULL DEFAULT '',
+            `IMAP_HOST` VARCHAR(255) NOT NULL DEFAULT '',
+            `IMAP_PORT` SMALLINT UNSIGNED NOT NULL DEFAULT 993,
+            `IMAP_ENCRYPTION` VARCHAR(8) NOT NULL DEFAULT 'ssl',
+            `IMAP_USER` VARCHAR(255) NOT NULL DEFAULT '',
+            `IMAP_PASS` VARCHAR(512) NOT NULL DEFAULT '',
+            `IMAP_FOLDER` VARCHAR(191) NOT NULL DEFAULT 'INBOX',
+            `ENABLED` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            `LAST_UID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `LAST_POLL_AT` INT UNSIGNED NOT NULL DEFAULT 0,
+            `LAST_ERROR` VARCHAR(512) NOT NULL DEFAULT '',
+            `CREATED_AT` INT UNSIGNED NOT NULL DEFAULT 0,
+            `UPDATED_AT` INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (`ID`),
+            INDEX (`EMPLOYEE_ID`),
+            INDEX (`ENABLED`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `base_mail_drafts` (
+            `ID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `ACCOUNT_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `EMPLOYEE_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `USER_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `TO_ADDR` VARCHAR(255) NOT NULL DEFAULT '',
+            `TO_NAME` VARCHAR(255) NOT NULL DEFAULT '',
+            `CC_ADDR` VARCHAR(500) NOT NULL DEFAULT '',
+            `BCC_ADDR` VARCHAR(500) NOT NULL DEFAULT '',
+            `SUBJECT` VARCHAR(500) NOT NULL DEFAULT '',
+            `BODY_TEXT` MEDIUMTEXT NULL,
+            `BODY_HTML` MEDIUMTEXT NULL,
+            `STATUS` VARCHAR(32) NOT NULL DEFAULT 'draft',
+            `APPROVAL_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `SEND_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `CLIENT_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `IDEMPOTENCY_KEY` VARCHAR(96) NULL DEFAULT NULL,
+            `META_JSON` TEXT NULL,
+            `CREATED_AT` INT UNSIGNED NOT NULL DEFAULT 0,
+            `UPDATED_AT` INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (`ID`),
+            INDEX (`EMPLOYEE_ID`, `STATUS`),
+            INDEX (`USER_ID`),
+            INDEX (`STATUS`),
+            INDEX (`APPROVAL_ID`),
+            UNIQUE KEY `uq_mail_draft_idem` (`EMPLOYEE_ID`, `IDEMPOTENCY_KEY`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `base_mail_messages` (
+            `ID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `ACCOUNT_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `EMPLOYEE_ID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `IMAP_UID` INT UNSIGNED NOT NULL DEFAULT 0,
+            `MESSAGE_ID` VARCHAR(255) NOT NULL DEFAULT '',
+            `FROM_ADDR` VARCHAR(255) NOT NULL DEFAULT '',
+            `FROM_NAME` VARCHAR(255) NOT NULL DEFAULT '',
+            `TO_ADDRS` VARCHAR(500) NOT NULL DEFAULT '',
+            `CC_ADDRS` VARCHAR(500) NOT NULL DEFAULT '',
+            `SUBJECT` VARCHAR(500) NOT NULL DEFAULT '',
+            `BODY_TEXT` MEDIUMTEXT NULL,
+            `BODY_HTML` MEDIUMTEXT NULL,
+            `RECEIVED_AT` INT UNSIGNED NOT NULL DEFAULT 0,
+            `SEEN` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            `META_JSON` TEXT NULL,
+            `CREATED_AT` INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (`ID`),
+            UNIQUE KEY `uq_mail_msg_uid` (`ACCOUNT_ID`, `IMAP_UID`),
+            INDEX (`EMPLOYEE_ID`, `RECEIVED_AT`),
+            INDEX (`ACCOUNT_ID`, `SEEN`),
+            INDEX (`MESSAGE_ID`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+
+    Database::clearSchemaCache();
+};

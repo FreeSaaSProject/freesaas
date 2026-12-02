@@ -195,4 +195,5 @@ return [
     'ai_employees.field.manager_none' => '— none (all managers) —',
     'ai_employees.tasks.cancel' => 'Cancel task',
     'ai_employees.tasks.cancel_confirm' => 'Cancel this task? The employee will stop working on it.',
+    'ai_employees.rule.open_url' => 'When linking a FreeSaaS screen to your manager, use only absolute open_url values returned by your tools (markdown [label](open_url)). Never invent admin paths.',
 ];

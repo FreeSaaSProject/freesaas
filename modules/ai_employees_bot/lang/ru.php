@@ -200,4 +200,7 @@ return [
     'ai_employees_bot.settings.debug_chat' => 'Отладочный лог в чат (debounce 20 с)',
     'ai_employees_bot.settings.digest_at' => 'Время дайджеста (ЧЧ:ММ)',
     'ai_employees_bot.settings.digest_at_help' => 'Применяется со следующего запроса.',
+    'ai_employees_bot.btn.open_web' => 'Открыть в админке',
+    'ai_employees_bot.btn.open_draft' => 'Открыть черновик',
+    'ai_employees_bot.btn.open_link' => 'Открыть ссылку',
 ];

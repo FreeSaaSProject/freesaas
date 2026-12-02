@@ -9,8 +9,8 @@
                 "acquiring.status",
                 "acquiring.webhook"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "acquisition": {
             "ops": [
@@ -22,8 +22,8 @@
                 "acquisition.sources.list",
                 "acquisition.sources.save"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "activity": {
             "ops": [
@@ -32,8 +32,8 @@
                 "activity.settings.save",
                 "activity.summary.list"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "advisor": {
             "ops": [
@@ -44,8 +44,8 @@
                 "advisor.token.list",
                 "advisor.unhide"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "ai_employees": {
             "ops": [
@@ -94,16 +94,16 @@
                 "ai_employees.tasks.release",
                 "ai_employees.tasks.renew"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "ai_employees_bot": {
             "ops": [
                 "ai_employees_bot.settings.save",
                 "ai_employees_bot.status"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "amocrm": {
             "ops": [
@@ -114,17 +114,17 @@
                 "amocrm.settings.save",
                 "amocrm.status"
             ],
-            "uncovered_actions": [
-                "job_cancel",
-                "job_start",
-                "job_tick"
-            ],
             "uncovered_routes": [
                 "/amocrm/import/longjob",
                 "/amocrm/jobs/import",
                 "/amocrm/jobs/outbox",
                 "/amocrm/jobs/ping",
                 "/amocrm/webhook"
+            ],
+            "uncovered_actions": [
+                "job_cancel",
+                "job_start",
+                "job_tick"
             ]
         },
         "asr": {
@@ -134,14 +134,14 @@
                 "asr.voice_queue_purge",
                 "asr.voice_queue_requeue"
             ],
-            "uncovered_actions": [
-                "next",
-                "submit"
-            ],
             "uncovered_routes": [
                 "/asr/voice-transcribe/file",
                 "/audio/voice-transcribe/file",
                 "/audio/voice-transcribe/worker"
+            ],
+            "uncovered_actions": [
+                "next",
+                "submit"
             ]
         },
         "assistant": {
@@ -153,16 +153,16 @@
                 "assistant.prefs.get",
                 "assistant.prefs.save"
             ],
+            "uncovered_routes": [
+                "/assistant",
+                "/assistant/eval",
+                "/assistant/fab/hide"
+            ],
             "uncovered_actions": [
                 "catalog",
                 "run_all",
                 "run_one",
                 "save"
-            ],
-            "uncovered_routes": [
-                "/assistant",
-                "/assistant/eval",
-                "/assistant/fab/hide"
             ]
         },
         "assistant_groups": {
@@ -171,6 +171,9 @@
                 "assistant_groups.settings.update",
                 "assistant_groups.status"
             ],
+            "uncovered_routes": [
+                "/assistant-groups/webhook/max"
+            ],
             "uncovered_actions": [
                 "discover_add",
                 "discover_dismiss",
@@ -178,9 +181,6 @@
                 "lookup_chat",
                 "subscribe",
                 "unsubscribe"
-            ],
-            "uncovered_routes": [
-                "/assistant-groups/webhook/max"
             ]
         },
         "audio": {
@@ -203,17 +203,17 @@
                 "audio.settings.save",
                 "audio.transcripts.batch"
             ],
+            "uncovered_routes": [
+                "/agent/audio/video-effects",
+                "/audio/ingest",
+                "/audio/play"
+            ],
             "uncovered_actions": [
                 "claim_badge_orphans",
                 "job_cancel",
                 "job_start",
                 "job_tick",
                 "worker_token_generate"
-            ],
-            "uncovered_routes": [
-                "/agent/audio/video-effects",
-                "/audio/ingest",
-                "/audio/play"
             ]
         },
         "audio_diarize": {
@@ -234,8 +234,8 @@
                 "audio_diarize.voice_profiles.longjob",
                 "audio_diarize.voice_profiles.samples"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "audio_dicts": {
             "ops": [
@@ -287,16 +287,16 @@
                 "audio_dicts.trashes.list",
                 "audio_dicts.trashes.update"
             ],
+            "uncovered_routes": [
+                "/audio/dicts/longjob",
+                "/audio/keys/check-overlap"
+            ],
             "uncovered_actions": [
                 "publish",
                 "reorder",
                 "restore",
                 "set_valid_from",
                 "toggle_disabled"
-            ],
-            "uncovered_routes": [
-                "/audio/dicts/longjob",
-                "/audio/keys/check-overlap"
             ]
         },
         "audio_llm": {
@@ -308,12 +308,12 @@
                 "audio_llm.studies.longjob",
                 "audio_llm.studies.work"
             ],
+            "uncovered_routes": [],
             "uncovered_actions": [
                 "delete",
                 "process_all",
                 "save_cyclic"
-            ],
-            "uncovered_routes": []
+            ]
         },
         "audio_phrases": {
             "ops": [
@@ -321,8 +321,8 @@
                 "audio_phrases.list",
                 "audio_phrases.status"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "audio_pipeline": {
             "ops": [
@@ -349,8 +349,8 @@
                 "audio_pipeline.media_probe",
                 "audio_pipeline.record_get"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "audio_reports": {
             "ops": [
@@ -364,17 +364,17 @@
                 "audio_reports.summaries.save",
                 "audio_reports.summaries.work"
             ],
+            "uncovered_routes": [
+                "/audio/calendar/reparse",
+                "/audio/collections",
+                "/audio/collections/{id}"
+            ],
             "uncovered_actions": [
                 "delete",
                 "month",
                 "preview",
                 "propose",
                 "save"
-            ],
-            "uncovered_routes": [
-                "/audio/calendar/reparse",
-                "/audio/collections",
-                "/audio/collections/{id}"
             ]
         },
         "audio_script_coach": {
@@ -385,11 +385,11 @@
                 "audio_script_coach.run",
                 "audio_script_coach.work"
             ],
+            "uncovered_routes": [],
             "uncovered_actions": [
                 "accept_all",
                 "advance"
-            ],
-            "uncovered_routes": []
+            ]
         },
         "backups": {
             "ops": [
@@ -409,6 +409,13 @@
                 "backups.settings.save",
                 "backups.standby.status"
             ],
+            "uncovered_routes": [
+                "/agent/backups/cdc/install",
+                "/agent/backups/cdc/uninstall",
+                "/agent/backups/check",
+                "/agent/backups/standby/sync",
+                "/backups/cdc/longjob"
+            ],
             "uncovered_actions": [
                 "cdc_install",
                 "cdc_uninstall",
@@ -422,13 +429,6 @@
                 "pull_tick",
                 "test_ftp",
                 "test_notify"
-            ],
-            "uncovered_routes": [
-                "/agent/backups/cdc/install",
-                "/agent/backups/cdc/uninstall",
-                "/agent/backups/check",
-                "/agent/backups/standby/sync",
-                "/backups/cdc/longjob"
             ]
         },
         "banks": {
@@ -452,13 +452,6 @@
                 "banks.sync",
                 "banks.sync.account"
             ],
-            "uncovered_actions": [
-                "job_cancel",
-                "job_start",
-                "job_tick",
-                "probe_scopes",
-                "save_common"
-            ],
             "uncovered_routes": [
                 "/agent/banks/certs",
                 "/agent/banks/csr",
@@ -472,6 +465,13 @@
                 "/banks/longjob",
                 "/banks/oauth/{provider}/callback",
                 "/banks/relink-orphans"
+            ],
+            "uncovered_actions": [
+                "job_cancel",
+                "job_start",
+                "job_tick",
+                "probe_scopes",
+                "save_common"
             ]
         },
         "bi": {
@@ -487,7 +487,6 @@
                 "bi.share.list",
                 "bi.share.revoke"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/agent/bi/families",
                 "/agent/bi/family",
@@ -498,7 +497,8 @@
                 "/agent/bi/run",
                 "/bi/run",
                 "/bi/s/{token}"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "bitrix": {
             "ops": [
@@ -509,17 +509,17 @@
                 "bitrix.settings.save",
                 "bitrix.status"
             ],
-            "uncovered_actions": [
-                "job_cancel",
-                "job_start",
-                "job_tick"
-            ],
             "uncovered_routes": [
                 "/bitrix/import/longjob",
                 "/bitrix/jobs/import",
                 "/bitrix/jobs/outbox",
                 "/bitrix/jobs/ping",
                 "/bitrix/webhook"
+            ],
+            "uncovered_actions": [
+                "job_cancel",
+                "job_start",
+                "job_tick"
             ]
         },
         "bonuses": {
@@ -530,10 +530,10 @@
                 "bonuses.list",
                 "bonuses.quote"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/bonuses/{id}/edit"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "booking": {
             "ops": [
@@ -544,11 +544,11 @@
                 "booking.new",
                 "booking.orders"
             ],
-            "uncovered_actions": [
-                "book"
-            ],
             "uncovered_routes": [
                 "/booking/settings"
+            ],
+            "uncovered_actions": [
+                "book"
             ]
         },
         "bots": {
@@ -574,7 +574,6 @@
                 "bots.test.send",
                 "bots.type.get"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/agent/bots/link-code",
                 "/agent/bots/settings",
@@ -582,7 +581,8 @@
                 "/agent/bots/webhook/subscribe",
                 "/bots/webhook/max/{channel}",
                 "/bots/webhook/telegram/{channel}"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "branches": {
             "ops": [
@@ -598,8 +598,8 @@
                 "branches.readiness.assign",
                 "branches.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "budget": {
             "ops": [
@@ -634,8 +634,8 @@
                 "budget.settings.save",
                 "budget.sheet"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "cabinets": {
             "ops": [
@@ -644,8 +644,8 @@
                 "cabinets.list",
                 "cabinets.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "calendar": {
             "ops": [
@@ -663,10 +663,10 @@
                 "calendar.week",
                 "calendar.week.date"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/calendar/nazop"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "catalog": {
             "ops": [
@@ -683,15 +683,15 @@
                 "catalog.products.get_edit",
                 "catalog.products.update"
             ],
+            "uncovered_routes": [
+                "/categories",
+                "/products"
+            ],
             "uncovered_actions": [
                 "add_relation",
                 "delete_relation",
                 "recalc_components",
                 "toggle_relation"
-            ],
-            "uncovered_routes": [
-                "/categories",
-                "/products"
             ]
         },
         "certificates": {
@@ -704,22 +704,22 @@
                 "certificates.quote",
                 "certificates.update"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/certificates/cart/apply",
                 "/certificates/cart/reset"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "client_mcp": {
             "ops": [
                 "client_mcp.settings.get",
                 "client_mcp.settings.save"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/mcp",
                 "/mcp/server-card"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "client_portal": {
             "ops": [
@@ -735,8 +735,8 @@
                 "client_portal.settings.save",
                 "client_portal.status"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "clientics": {
             "ops": [
@@ -754,14 +754,14 @@
                 "clientics.settings.save",
                 "clientics.status"
             ],
+            "uncovered_routes": [
+                "/clientics/import/longjob",
+                "/clientics/webhook"
+            ],
             "uncovered_actions": [
                 "job_cancel",
                 "job_start",
                 "job_tick"
-            ],
-            "uncovered_routes": [
-                "/clientics/import/longjob",
-                "/clientics/webhook"
             ]
         },
         "clients": {
@@ -781,23 +781,23 @@
                 "clients.tags.update",
                 "clients.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "comments": {
             "ops": [],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "contracts": {
             "ops": [
                 "contracts.action",
                 "contracts.list"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/contracts/settings"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "core": {
             "ops": [
@@ -842,47 +842,6 @@
                 "core.users.get_edit",
                 "core.users.list",
                 "core.users.update"
-            ],
-            "uncovered_actions": [
-                "__forbidden__",
-                "agent_token_generate",
-                "apply",
-                "apply_role_pack",
-                "bot_link_code",
-                "checklist_add",
-                "checklist_delete",
-                "checklist_rename",
-                "checklist_sort_done",
-                "checklist_toggle",
-                "db_check",
-                "db_delete_dump",
-                "db_drop",
-                "db_job_cancel",
-                "db_job_start",
-                "db_optimize",
-                "db_repair",
-                "disable",
-                "enable",
-                "favorite",
-                "finish",
-                "grant",
-                "grant_skip",
-                "job_cancel",
-                "job_start",
-                "job_tick",
-                "leave_disabled",
-                "like",
-                "login_link",
-                "logout_all",
-                "mode",
-                "restore_version",
-                "run_all",
-                "run_one",
-                "setup_defer_all",
-                "setup_step",
-                "skip_enable",
-                "toggle_user",
-                "unlock"
             ],
             "uncovered_routes": [
                 "/",
@@ -933,6 +892,47 @@
                 "/modules/uninstall/longjob",
                 "/ops/access-extend",
                 "/splash/ack"
+            ],
+            "uncovered_actions": [
+                "__forbidden__",
+                "agent_token_generate",
+                "apply",
+                "apply_role_pack",
+                "bot_link_code",
+                "checklist_add",
+                "checklist_delete",
+                "checklist_rename",
+                "checklist_sort_done",
+                "checklist_toggle",
+                "db_check",
+                "db_delete_dump",
+                "db_drop",
+                "db_job_cancel",
+                "db_job_start",
+                "db_optimize",
+                "db_repair",
+                "disable",
+                "enable",
+                "favorite",
+                "finish",
+                "grant",
+                "grant_skip",
+                "job_cancel",
+                "job_start",
+                "job_tick",
+                "leave_disabled",
+                "like",
+                "login_link",
+                "logout_all",
+                "mode",
+                "restore_version",
+                "run_all",
+                "run_one",
+                "setup_defer_all",
+                "setup_step",
+                "skip_enable",
+                "toggle_user",
+                "unlock"
             ]
         },
         "courses": {
@@ -953,8 +953,8 @@
                 "courses.status",
                 "courses.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "crm": {
             "ops": [
@@ -1002,15 +1002,15 @@
                 "crm.stages.create",
                 "crm.stages.update"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/crm"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "demo": {
             "ops": [],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "docs": {
             "ops": [
@@ -1036,14 +1036,14 @@
                 "docs.settings",
                 "docs.update"
             ],
-            "uncovered_actions": [
-                "accept",
-                "upload"
-            ],
             "uncovered_routes": [
                 "/documents/clients/{id}/medcard",
                 "/documents/defs/import/sample",
                 "/documents/qr/{hash}"
+            ],
+            "uncovered_actions": [
+                "accept",
+                "upload"
             ]
         },
         "egisz": {
@@ -1061,17 +1061,17 @@
                 "egisz.status",
                 "egisz.term.lookup"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "finance": {
             "ops": [
                 "finance.balance"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/finance"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "funds": {
             "ops": [
@@ -1120,8 +1120,8 @@
                 "funds.type_map.save",
                 "funds.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "gcal": {
             "ops": [
@@ -1132,13 +1132,13 @@
                 "gcal.sync.enqueue",
                 "gcal.user.connect_status"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/agent/gcal/queue/drain",
                 "/agent/gcal/settings",
                 "/agent/gcal/status",
                 "/gcal/oauth"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "laundry": {
             "ops": [
@@ -1148,7 +1148,6 @@
                 "laundry.ship.create",
                 "laundry.shipments.list"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/laundry",
                 "/laundry/accounts",
@@ -1158,7 +1157,8 @@
                 "/laundry/types",
                 "/laundry/types/new",
                 "/laundry/types/{id}/edit"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "ledger": {
             "ops": [
@@ -1180,10 +1180,10 @@
                 "ledger.types.list",
                 "ledger.types.save"
             ],
+            "uncovered_routes": [],
             "uncovered_actions": [
                 "convert_to_transfer"
-            ],
-            "uncovered_routes": []
+            ]
         },
         "likespa": {
             "ops": [
@@ -1198,7 +1198,6 @@
                 "likespa.staff_debts.run",
                 "likespa.staff_debts.status"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/api.php",
                 "/api1c.php",
@@ -1206,7 +1205,8 @@
                 "/api_termy.php",
                 "/likespa/term-scans",
                 "/m"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "liquid_assets": {
             "ops": [
@@ -1217,13 +1217,13 @@
                 "liquid_assets.report",
                 "liquid_assets.sync"
             ],
+            "uncovered_routes": [
+                "/liquid-assets/longjob"
+            ],
             "uncovered_actions": [
                 "job_cancel",
                 "job_start",
                 "job_tick"
-            ],
-            "uncovered_routes": [
-                "/liquid-assets/longjob"
             ]
         },
         "llm": {
@@ -1233,11 +1233,6 @@
                 "llm.oauth.revoke_connection",
                 "llm.tokens.list",
                 "llm.tokens.save"
-            ],
-            "uncovered_actions": [
-                "delete",
-                "deny",
-                "rotate"
             ],
             "uncovered_routes": [
                 "/.well-known/oauth-authorization-server",
@@ -1259,10 +1254,26 @@
                 "/oauth/register",
                 "/oauth/revoke",
                 "/oauth/token"
+            ],
+            "uncovered_actions": [
+                "delete",
+                "deny",
+                "rotate"
             ]
         },
         "mail": {
             "ops": [
+                "mail.accounts.delete",
+                "mail.accounts.save",
+                "mail.drafts.create",
+                "mail.drafts.discard",
+                "mail.drafts.get",
+                "mail.drafts.list",
+                "mail.drafts.submit",
+                "mail.drafts.update",
+                "mail.inbox.get",
+                "mail.inbox.list",
+                "mail.inbox.mark_seen",
                 "mail.queue.list",
                 "mail.send.test",
                 "mail.settings.get",
@@ -1272,16 +1283,16 @@
                 "mail.token.settings.save",
                 "mail.token.test"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "medcard_audio": {
             "ops": [
                 "medcard_audio.settings",
                 "medcard_audio.settings.save"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "media": {
             "ops": [
@@ -1295,8 +1306,8 @@
                 "media.thumb",
                 "media.upload"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "norms": {
             "ops": [
@@ -1305,8 +1316,8 @@
                 "norms.list",
                 "norms.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "notify": {
             "ops": [
@@ -1341,8 +1352,8 @@
                 "notify.token.tasks",
                 "notify.token.tasks.resolve"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "orders": {
             "ops": [
@@ -1352,13 +1363,13 @@
                 "orders.list",
                 "orders.update"
             ],
+            "uncovered_routes": [
+                "/orders/settings"
+            ],
             "uncovered_actions": [
                 "block_online",
                 "save",
                 "set_client_status"
-            ],
-            "uncovered_routes": [
-                "/orders/settings"
             ]
         },
         "payments": {
@@ -1372,12 +1383,12 @@
                 "payments.transfer",
                 "payments.update"
             ],
+            "uncovered_routes": [],
             "uncovered_actions": [
                 "cancel",
                 "request",
                 "verify_pin"
-            ],
-            "uncovered_routes": []
+            ]
         },
         "poll_invites": {
             "ops": [
@@ -1390,16 +1401,16 @@
                 "poll_invites.refill",
                 "poll_invites.unviewed.mark"
             ],
+            "uncovered_routes": [
+                "/poll-invites/unviewed",
+                "/poll-invites/{id}",
+                "/poll-invites/{id}/edit"
+            ],
             "uncovered_actions": [
                 "poll_invites_job_cancel",
                 "poll_invites_job_start",
                 "poll_invites_job_tick",
                 "set_score"
-            ],
-            "uncovered_routes": [
-                "/poll-invites/unviewed",
-                "/poll-invites/{id}",
-                "/poll-invites/{id}/edit"
             ]
         },
         "poll_speech": {
@@ -1408,8 +1419,8 @@
                 "poll_speech.settings",
                 "poll_speech.settings.save"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "polls": {
             "ops": [
@@ -1421,8 +1432,8 @@
                 "polls.settings.save",
                 "polls.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "procedures": {
             "ops": [
@@ -1438,10 +1449,10 @@
                 "procedures.types.update",
                 "procedures.update"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/procedures/{id}"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "procents": {
             "ops": [
@@ -1449,8 +1460,8 @@
                 "procents.days_audit",
                 "procents.report"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "rates": {
             "ops": [
@@ -1466,18 +1477,18 @@
                 "rates.skill.search",
                 "rates.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "recons": {
             "ops": [
                 "recons.day",
                 "recons.day.write"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/recons"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "remittances": {
             "ops": [
@@ -1486,8 +1497,8 @@
                 "remittances.move_action",
                 "remittances.save"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "resources": {
             "ops": [
@@ -1497,8 +1508,8 @@
                 "resources.list",
                 "resources.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "sites": {
             "ops": [
@@ -1519,7 +1530,6 @@
                 "sites.settings.save",
                 "sites.status"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/.well-known/ai-catalog.json",
                 "/agent/sites/hosts",
@@ -1538,7 +1548,8 @@
                 "/sites/promopages/{id}/edit",
                 "/sites/redirects/new",
                 "/sites/redirects/{id}/edit"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "staff_reports": {
             "ops": [
@@ -1549,8 +1560,8 @@
                 "staff_reports.profiles.save",
                 "staff_reports.rewards"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "stickers": {
             "ops": [
@@ -1579,8 +1590,8 @@
                 "stickers.writeoffs.list",
                 "stickers.writeoffs.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "stocks": {
             "ops": [
@@ -1590,8 +1601,8 @@
                 "stocks.list",
                 "stocks.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "suppliers": {
             "ops": [
@@ -1600,8 +1611,8 @@
                 "suppliers.list",
                 "suppliers.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "tables": {
             "ops": [
@@ -1610,8 +1621,8 @@
                 "tables.list",
                 "tables.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "terminals": {
             "ops": [
@@ -1636,15 +1647,15 @@
                 "terminals.termloads.day",
                 "terminals.update"
             ],
-            "uncovered_actions": [
-                "job_cancel",
-                "job_start",
-                "job_tick"
-            ],
             "uncovered_routes": [
                 "/t",
                 "/terminals/1c/{mode}",
                 "/terminals/fullstats/oasis-backfill"
+            ],
+            "uncovered_actions": [
+                "job_cancel",
+                "job_start",
+                "job_tick"
             ]
         },
         "units": {
@@ -1655,8 +1666,8 @@
                 "units.list",
                 "units.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "updates": {
             "ops": [
@@ -1669,6 +1680,7 @@
                 "updates.sources.save",
                 "updates.status"
             ],
+            "uncovered_routes": [],
             "uncovered_actions": [
                 "conflict_resolve",
                 "update_apply",
@@ -1678,8 +1690,7 @@
                 "update_job_cancel",
                 "update_job_start",
                 "update_job_tick"
-            ],
-            "uncovered_routes": []
+            ]
         },
         "vacations": {
             "ops": [
@@ -1694,8 +1705,8 @@
                 "vacations.update",
                 "vacations.withdraw"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "video": {
             "ops": [
@@ -1728,13 +1739,6 @@
                 "video.train.list",
                 "video.train.start"
             ],
-            "uncovered_actions": [
-                "finish",
-                "pause",
-                "phase_other",
-                "phase_solo",
-                "resume"
-            ],
             "uncovered_routes": [
                 "/agent/video/alerts",
                 "/agent/video/enqueue",
@@ -1755,6 +1759,13 @@
                 "/video/worker/frame",
                 "/video/worker/hello",
                 "/video/worker/result"
+            ],
+            "uncovered_actions": [
+                "finish",
+                "pause",
+                "phase_other",
+                "phase_solo",
+                "resume"
             ]
         },
         "video_label": {
@@ -1776,6 +1787,9 @@
                 "video_label.workspace.ingest_zip",
                 "video_label.workspace.save_labels"
             ],
+            "uncovered_routes": [
+                "/video-label/media"
+            ],
             "uncovered_actions": [
                 "bulk",
                 "clear_predictions",
@@ -1783,9 +1797,6 @@
                 "promote_preds",
                 "set_split",
                 "upload"
-            ],
-            "uncovered_routes": [
-                "/video-label/media"
             ]
         },
         "wellness": {
@@ -1828,10 +1839,10 @@
                 "wellness.workouts.list",
                 "wellness.workouts.update"
             ],
-            "uncovered_actions": [],
             "uncovered_routes": [
                 "/wellness/food-diary"
-            ]
+            ],
+            "uncovered_actions": []
         },
         "workweeks": {
             "ops": [
@@ -1847,8 +1858,8 @@
                 "workweeks.settings.update",
                 "workweeks.update"
             ],
-            "uncovered_actions": [],
-            "uncovered_routes": []
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "yclients": {
             "ops": [
@@ -1863,13 +1874,13 @@
                 "yclients.settings.save",
                 "yclients.status"
             ],
+            "uncovered_routes": [
+                "/yclients/import/longjob"
+            ],
             "uncovered_actions": [
                 "job_cancel",
                 "job_start",
                 "job_tick"
-            ],
-            "uncovered_routes": [
-                "/yclients/import/longjob"
             ]
         }
     }
