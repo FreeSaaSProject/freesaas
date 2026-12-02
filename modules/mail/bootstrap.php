@@ -34,16 +34,16 @@ $pages = [
     ],
     '/mail/sends' => [
         // Auth only; page enforces MailUi::canViewSends() (view|draft|manage|superadmin).
-        'methods' => ['GET'],
+        'methods' => ['GET', 'POST'],
         'file' => 'sends.php',
     ],
     '/mail/sends/{id}' => [
-        'methods' => ['GET'],
+        'methods' => ['GET', 'POST'],
         'file' => 'send.php',
     ],
     '/mail/drafts' => [
         'permission' => 'mail.draft',
-        'methods' => ['GET'],
+        'methods' => ['GET', 'POST'],
         'file' => 'drafts.php',
     ],
     '/mail/drafts/{id}' => [
@@ -59,7 +59,7 @@ $pages = [
     ],
     '/mail/inbox' => [
         'permission' => 'mail.inbox',
-        'methods' => ['GET'],
+        'methods' => ['GET', 'POST'],
         'file' => 'inbox.php',
     ],
     '/mail/inbox/{id}' => [
@@ -134,6 +134,168 @@ EventBus::on('mail.send', static function ($payload) {
 });
 
 EventBus::on('ai_employees.approval.decided', [MailDrafts::class, 'onApprovalDecided']);
+
+BulkActions::register('mail_inbox', 'delete', [
+    'label' => 'core.bulk.delete',
+    'permission' => 'mail.inbox',
+    'confirm' => 'core.bulk.confirm_delete',
+    'run' => static function (array $ids, array $params): array {
+        $scope = MailAccess::bulkEmployeeScope();
+        return ['done' => MailMessagesRepository::deleteByIds($ids, $scope), 'skipped' => []];
+    },
+]);
+BulkActions::register('mail_inbox', 'mark_seen', [
+    'label' => 'mail.bulk.mark_seen',
+    'permission' => 'mail.inbox',
+    'run' => static function (array $ids, array $params): array {
+        $scope = MailAccess::bulkEmployeeScope();
+        return ['done' => MailMessagesRepository::markSeenByIds($ids, true, $scope), 'skipped' => []];
+    },
+]);
+BulkActions::register('mail_inbox', 'mark_unseen', [
+    'label' => 'mail.bulk.mark_unseen',
+    'permission' => 'mail.inbox',
+    'run' => static function (array $ids, array $params): array {
+        $scope = MailAccess::bulkEmployeeScope();
+        return ['done' => MailMessagesRepository::markSeenByIds($ids, false, $scope), 'skipped' => []];
+    },
+]);
+
+BulkActions::register('mail_sends', 'delete', [
+    'label' => 'core.bulk.delete',
+    'confirm' => 'core.bulk.confirm_delete',
+    'run' => static function (array $ids, array $params): array {
+        if (!MailUi::canViewSends()) {
+            $skipped = [];
+            foreach ($ids as $id) {
+                $skipped[] = ['id' => (int)$id, 'reason' => t('core.common.forbidden')];
+            }
+            return ['done' => 0, 'skipped' => $skipped];
+        }
+        return ['done' => MailSendsRepository::deleteByIds($ids), 'skipped' => []];
+    },
+]);
+BulkActions::register('mail_sends', 'requeue', [
+    'label' => 'mail.bulk.requeue',
+    'confirm' => 'mail.bulk.confirm_requeue',
+    'run' => static function (array $ids, array $params): array {
+        if (!MailUi::canViewSends()) {
+            $skipped = [];
+            foreach ($ids as $id) {
+                $skipped[] = ['id' => (int)$id, 'reason' => t('core.common.forbidden')];
+            }
+            return ['done' => 0, 'skipped' => $skipped];
+        }
+        $skipped = [];
+        foreach ($ids as $raw) {
+            $id = (int)$raw;
+            $row = MailSendsRepository::find($id);
+            if ($row === null) {
+                $skipped[] = ['id' => $id, 'reason' => t('mail.err.send_not_found')];
+                continue;
+            }
+            if ((int)$row['STATUS'] !== MailSendsRepository::STATUS_ERROR) {
+                $skipped[] = ['id' => $id, 'reason' => t('mail.bulk.err.not_error')];
+            }
+        }
+        return ['done' => MailSendsRepository::requeueErrorsByIds($ids), 'skipped' => $skipped];
+    },
+]);
+
+BulkActions::register('mail_drafts', 'delete', [
+    'label' => 'core.bulk.delete',
+    'permission' => 'mail.draft',
+    'confirm' => 'core.bulk.confirm_delete',
+    'run' => static function (array $ids, array $params): array {
+        $done = 0;
+        $skipped = [];
+        $manager = MailAccess::isManager();
+        $eid = MailAccess::currentEmployeeId();
+        foreach ($ids as $raw) {
+            $id = (int)$raw;
+            if ($id < 1) {
+                continue;
+            }
+            $row = MailDraftsRepository::find($id);
+            if ($row === null) {
+                $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_not_found')];
+                continue;
+            }
+            $st = (string)($row['STATUS'] ?? '');
+            try {
+                if (in_array($st, [MailDraftsRepository::STATUS_DRAFT, MailDraftsRepository::STATUS_REJECTED], true)) {
+                    MailDrafts::discard($id, $eid, $manager);
+                    $done++;
+                } elseif ($st === MailDraftsRepository::STATUS_DISCARDED) {
+                    if (!$manager && !MailAccess::canAccessEmployeeRow((int)($row['EMPLOYEE_ID'] ?? 0))) {
+                        $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_forbidden')];
+                        continue;
+                    }
+                    if (!$manager) {
+                        $uid = (int)Auth::userId();
+                        $rowUid = (int)($row['USER_ID'] ?? 0);
+                        $rowEid = (int)($row['EMPLOYEE_ID'] ?? 0);
+                        if ($eid > 0 && $rowEid !== $eid && !($rowEid === 0 && $rowUid === $uid)) {
+                            $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_forbidden')];
+                            continue;
+                        }
+                        if ($eid < 1 && $rowUid !== $uid) {
+                            $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_forbidden')];
+                            continue;
+                        }
+                    }
+                    $done += MailDraftsRepository::deleteByIds([$id]);
+                } else {
+                    $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_locked')];
+                }
+            } catch (Throwable $e) {
+                $skipped[] = ['id' => $id, 'reason' => $e->getMessage()];
+            }
+        }
+        return ['done' => $done, 'skipped' => $skipped];
+    },
+]);
+
+EventBus::on('core.bulk.check_item', static function (array $payload): array {
+    $listId = (string)($payload['list_id'] ?? '');
+    if ($listId === 'mail_inbox') {
+        if (MailAccess::isManager()) {
+            return $payload;
+        }
+        $row = MailMessagesRepository::find((int)($payload['id'] ?? 0));
+        if ($row === null || !MailAccess::canAccessEmployeeRow((int)($row['EMPLOYEE_ID'] ?? 0))) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('mail.err.draft_forbidden');
+        }
+        return $payload;
+    }
+    if ($listId === 'mail_drafts') {
+        if (MailAccess::isManager()) {
+            return $payload;
+        }
+        $row = MailDraftsRepository::find((int)($payload['id'] ?? 0));
+        if ($row === null) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('mail.err.draft_not_found');
+            return $payload;
+        }
+        $eid = MailAccess::currentEmployeeId();
+        $uid = (int)Auth::userId();
+        $rowEid = (int)($row['EMPLOYEE_ID'] ?? 0);
+        $rowUid = (int)($row['USER_ID'] ?? 0);
+        $ok = ($eid > 0 && $rowEid === $eid) || ($eid < 1 && $rowUid === $uid);
+        if (!$ok) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('mail.err.draft_forbidden');
+        }
+        return $payload;
+    }
+    if ($listId === 'mail_sends' && !MailUi::canViewSends()) {
+        $payload['blocked'] = true;
+        $payload['reason'] = t('core.common.forbidden');
+    }
+    return $payload;
+});
 
 // Cabinet password reset: offer email when SMTP is ready and the client has mail.
 EventBus::on('client_portal.password_reset.channels', static function ($payload) {

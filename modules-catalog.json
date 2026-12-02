@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T08:12:10+00:00",
+    "generated_at": "2026-12-02T08:22:01+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -1956,7 +1956,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.4",
+            "version": "0.2.5",
             "type": "product",
             "name": {
                 "en": "Email",

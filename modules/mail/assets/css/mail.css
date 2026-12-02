@@ -1,24 +1,5 @@
 /* Mail module chrome: tabs already use .type-tabs; this covers lists/read/settings. */
 
-.mail-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem 0.85rem;
-  align-items: end;
-  margin: 0.35rem 0 0.85rem;
-}
-.mail-filters label {
-  display: grid;
-  gap: 0.25rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-  min-width: 9rem;
-}
-.mail-filters label > :is(input, select) {
-  min-width: 11rem;
-  color: var(--text);
-}
-
 .mail-status {
   display: inline-flex;
   align-items: center;
@@ -37,11 +18,41 @@
 .mail-status.is-rejected { border-color: color-mix(in srgb, #c44 45%, var(--line)); }
 .mail-status.is-draft { opacity: 0.9; }
 
-.data-table tr.mail-unread td {
+.mail-row {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.mail-row-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mail-row-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.mail-row-error {
+  color: color-mix(in srgb, #c44 85%, var(--text));
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+table.data tr.mail-unread td {
   font-weight: 650;
 }
-.data-table tr.mail-unread td:first-child {
+table.data tr.mail-unread td:nth-child(2) {
   box-shadow: inset 3px 0 0 var(--accent);
+}
+table.data tr.mail-is-error td {
+  background: color-mix(in srgb, #c44 8%, transparent);
+}
+table.data tr.mail-is-error td:nth-child(2) {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, #c44 75%, var(--line));
 }
 
 .mail-read {

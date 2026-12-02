@@ -32,6 +32,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash_set('ok', t('mail.inbox.flash.seen'));
         redirect('/mail/inbox/' . $id);
     }
+    if ($action === 'delete') {
+        $scope = MailAccess::bulkEmployeeScope();
+        MailMessagesRepository::deleteByIds([$id], $scope);
+        if (AgentHttp::wantsJson()) {
+            AgentHttp::emit(['ok' => true, 'id' => $id, 'deleted' => true]);
+        }
+        flash_set('ok', t('mail.inbox.flash.deleted'));
+        redirect('/mail/inbox');
+    }
 }
 
 if ((int)$row['SEEN'] !== 1) {

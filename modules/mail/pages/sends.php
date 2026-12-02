@@ -30,6 +30,8 @@ if (!empty($lq['show_all'])) {
     $filters['page'] = 'all';
 }
 
+BulkActions::tryHandle($listId, $path, $filters);
+
 $result = MailSendsRepository::list([
     'status' => $status,
     'q' => $q,
@@ -67,9 +69,13 @@ if (AgentHttp::wantsJson()) {
     ]);
 }
 
+$bulkFlash = BulkActions::consumeFlash();
+
 View::render('sends', [
     'title' => t('mail.sends.title'),
     'path' => $path,
+    'listId' => $listId,
+    'actionUrl' => $path,
     'items' => $result['items'],
     'total' => $result['total'],
     'status' => $status,
@@ -80,6 +86,7 @@ View::render('sends', [
     'filters' => $filters,
     'pending' => MailSendsRepository::countPending(),
     'operatorNames' => $operatorNames,
+    'bulkFlash' => $bulkFlash,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.sends'), 'current' => true],
     ]),

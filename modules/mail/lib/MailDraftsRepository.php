@@ -241,6 +241,29 @@ final class MailDraftsRepository
         Database::pdo()->prepare('UPDATE base_mail_drafts SET ' . implode(', ', $sets) . ' WHERE ID = ?')->execute($params);
     }
 
+    /**
+     * @param list<int> $ids
+     * @return int rows deleted
+     */
+    public static function deleteByIds(array $ids): int
+    {
+        $out = [];
+        foreach ($ids as $id) {
+            $n = (int)$id;
+            if ($n > 0) {
+                $out[$n] = $n;
+            }
+        }
+        $ids = array_values($out);
+        if ($ids === [] || !self::tableReady()) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = Database::pdo()->prepare('DELETE FROM base_mail_drafts WHERE ID IN (' . $ph . ')');
+        $st->execute($ids);
+        return $st->rowCount();
+    }
+
     /** @param array<string,mixed> $row @return array<string,mixed> */
     public static function publicRow(array $row): array
     {

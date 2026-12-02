@@ -8,11 +8,21 @@ if (!MailAccess::canDraft()) {
 }
 
 $path = '/mail/drafts';
+$listId = 'mail_drafts';
 $status = trim((string)($_GET['status'] ?? ''));
 $q = trim((string)($_GET['q'] ?? ''));
 $employeeId = max(0, (int)($_GET['employee_id'] ?? 0));
 $scope = MailAccess::listScope();
 $isManager = !empty($scope['manager']);
+
+$filters = array_filter([
+    'status' => $status !== '' ? $status : null,
+    'q' => $q !== '' ? $q : null,
+    'employee_id' => $isManager && $employeeId > 0 ? $employeeId : null,
+], static fn ($v) => $v !== null && $v !== '');
+
+BulkActions::tryHandle($listId, $path, $filters);
+
 $opts = [
     'status' => $status,
     'q' => $q,
@@ -53,9 +63,13 @@ if (AgentHttp::wantsJson()) {
     ]);
 }
 
+$bulkFlash = BulkActions::consumeFlash();
+
 View::render('drafts', [
     'title' => t('mail.drafts.title'),
     'path' => $path,
+    'listId' => $listId,
+    'actionUrl' => $path,
     'items' => $items,
     'total' => $result['total'],
     'status' => $status,
@@ -64,6 +78,7 @@ View::render('drafts', [
     'employees' => $employees,
     'employeeNames' => $employeeNames,
     'isManager' => $isManager,
+    'bulkFlash' => $bulkFlash,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.drafts'), 'current' => true],
     ]),

@@ -26,6 +26,11 @@ $fromLabel = $from !== '' ? ($from . ' <' . $fromAddr . '>') : $fromAddr;
       <?php if (is_array($neighbors['next'] ?? null)): ?>
         <a class="btn" href="/mail/inbox/<?= (int)$neighbors['next']['ID'] ?>"><?= te('mail.inbox.nav_newer') ?></a>
       <?php endif; ?>
+      <form method="post" class="inline-form" onsubmit="return confirm(<?= json_encode(t('mail.inbox.confirm_delete'), JSON_UNESCAPED_UNICODE) ?>)">
+        <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+        <input type="hidden" name="action" value="delete">
+        <button class="btn-danger" type="submit"><?= te('mail.btn.delete') ?></button>
+      </form>
     </div>
     <h2 class="mail-read-subject"><?= e((string)($message['subject'] ?? '')) ?></h2>
     <div class="mail-read-meta">

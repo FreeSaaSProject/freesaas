@@ -8,6 +8,7 @@ if (!MailAccess::canInbox()) {
 }
 
 $path = '/mail/inbox';
+$listId = 'mail_inbox';
 $q = trim((string)($_GET['q'] ?? ''));
 $seenRaw = $_GET['seen'] ?? '';
 $seen = $seenRaw === '' ? null : ((int)$seenRaw ? 1 : 0);
@@ -15,6 +16,16 @@ $accountId = max(0, (int)($_GET['account_id'] ?? 0));
 $employeeId = max(0, (int)($_GET['employee_id'] ?? 0));
 $scope = MailAccess::listScope();
 $isManager = !empty($scope['manager']);
+
+$filters = array_filter([
+    'q' => $q !== '' ? $q : null,
+    'seen' => $seenRaw !== '' ? (string)$seenRaw : null,
+    'account_id' => $accountId > 0 ? $accountId : null,
+    'employee_id' => $isManager && $employeeId > 0 ? $employeeId : null,
+], static fn ($v) => $v !== null && $v !== '');
+
+BulkActions::tryHandle($listId, $path, $filters);
+
 $opts = [
     'q' => $q,
     'seen' => $seen,
@@ -64,9 +75,13 @@ if (AgentHttp::wantsJson()) {
     ]);
 }
 
+$bulkFlash = BulkActions::consumeFlash();
+
 View::render('inbox', [
     'title' => t('mail.inbox.title'),
     'path' => $path,
+    'listId' => $listId,
+    'actionUrl' => $path,
     'items' => $items,
     'total' => $result['total'],
     'q' => $q,
@@ -78,6 +93,7 @@ View::render('inbox', [
     'accountNames' => $accountNames,
     'employeeNames' => $employeeNames,
     'isManager' => $isManager,
+    'bulkFlash' => $bulkFlash,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.inbox'), 'current' => true],
     ]),

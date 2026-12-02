@@ -15,6 +15,30 @@ if ($row === null) {
     return;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = (string)($_POST['action'] ?? '');
+    if ($action === 'delete') {
+        MailSendsRepository::deleteByIds([$id]);
+        if (AgentHttp::wantsJson()) {
+            AgentHttp::emit(['ok' => true, 'id' => $id, 'deleted' => true]);
+        }
+        flash_set('ok', t('mail.sends.flash.deleted'));
+        redirect('/mail/sends');
+    }
+    if ($action === 'requeue') {
+        $n = MailSendsRepository::requeueErrorsByIds([$id]);
+        if (AgentHttp::wantsJson()) {
+            AgentHttp::emit(['ok' => $n > 0, 'id' => $id, 'requeued' => $n > 0]);
+        }
+        if ($n > 0) {
+            flash_set('ok', t('mail.sends.flash.requeued'));
+        } else {
+            flash_set('err', t('mail.bulk.err.not_error'));
+        }
+        redirect('/mail/sends/' . $id);
+    }
+}
+
 $operatorId = (int)($row['ID_OPERATOR'] ?? 0);
 $operatorName = '';
 if ($operatorId > 0 && class_exists('UsersRepository', false)) {

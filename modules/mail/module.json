@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -453,6 +453,84 @@
                             "type": "string",
                             "enum": [
                                 "mark_seen"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.inbox.delete",
+                "method": "POST",
+                "path": "/mail/inbox/{id}",
+                "permission": "mail.inbox",
+                "side_effect": "write",
+                "description": "Delete inbound message (local copy). Body: action=delete. Bulk via BulkActions mail_inbox delete on POST /mail/inbox.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "delete"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.sends.delete",
+                "method": "POST",
+                "path": "/mail/sends/{id}",
+                "permission": "mail.view",
+                "side_effect": "write",
+                "description": "Delete outbound queue item. Body: action=delete. Bulk via BulkActions mail_sends delete on POST /mail/sends.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "delete"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "mail.sends.requeue",
+                "method": "POST",
+                "path": "/mail/sends/{id}",
+                "permission": "mail.view",
+                "side_effect": "write",
+                "description": "Re-queue a failed send (STATUS_ERROR→pending). Body: action=requeue. Bulk via BulkActions mail_sends requeue.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "requeue"
                             ]
                         },
                         "id": {

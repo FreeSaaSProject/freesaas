@@ -11,6 +11,10 @@ declare(strict_types=1);
 /** @var array<int,string> $accountNames */
 /** @var array<int,string> $employeeNames */
 /** @var bool $isManager */
+/** @var string $path */
+/** @var string $listId */
+/** @var string $actionUrl */
+/** @var array|null $bulkFlash */
 $q = (string)($q ?? '');
 $seen = (string)($seen ?? '');
 $accountId = (int)($accountId ?? 0);
@@ -20,58 +24,57 @@ $employees = is_array($employees ?? null) ? $employees : [];
 $accountNames = is_array($accountNames ?? null) ? $accountNames : [];
 $employeeNames = is_array($employeeNames ?? null) ? $employeeNames : [];
 $isManager = !empty($isManager);
+$path = (string)($path ?? '/mail/inbox');
+$listId = (string)($listId ?? 'mail_inbox');
+$actionUrl = (string)($actionUrl ?? $path);
 $mailTab = 'inbox';
 require __DIR__ . '/_nav.php';
 ?>
 <section class="page-head">
   <p class="lede"><?= te('mail.inbox.lede') ?></p>
-  <form method="get" class="mail-filters" data-auto-filter>
-    <?php if ($isManager && $employees !== []): ?>
-    <label><?= te('mail.filter.employee') ?>
-      <select name="employee_id" data-auto-submit>
-        <option value=""><?= te('mail.filter.employee_all') ?></option>
-        <?php foreach ($employees as $opt): ?>
-          <option value="<?= (int)$opt['id'] ?>"<?= $employeeId === (int)$opt['id'] ? ' selected' : '' ?>><?= e((string)$opt['label']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <?php endif; ?>
-    <?php if ($accounts !== []): ?>
-    <label><?= te('mail.filter.account') ?>
-      <select name="account_id" data-auto-submit>
-        <option value=""><?= te('mail.filter.account_all') ?></option>
-        <?php foreach ($accounts as $opt): ?>
-          <option value="<?= (int)$opt['id'] ?>"<?= $accountId === (int)$opt['id'] ? ' selected' : '' ?>><?= e((string)$opt['label']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <?php endif; ?>
-    <label><?= te('mail.inbox.filter_seen') ?>
-      <select name="seen" data-auto-submit>
-        <option value=""><?= te('mail.inbox.seen_all') ?></option>
-        <option value="0"<?= $seen === '0' ? ' selected' : '' ?>><?= te('mail.inbox.seen_unread') ?></option>
-        <option value="1"<?= $seen === '1' ? ' selected' : '' ?>><?= te('mail.inbox.seen_read') ?></option>
-      </select>
-    </label>
-    <label><?= te('mail.sends.filter_q') ?>
-      <input name="q" value="<?= e($q) ?>" placeholder="<?= te('mail.inbox.filter_q_ph') ?>" data-filter-debounce>
-    </label>
-  </form>
 </section>
+
+<?php if (!empty($bulkFlash)): ?>
+  <?= BulkActions::flashHtml($bulkFlash) ?>
+<?php endif; ?>
+
+<form class="filters" method="get" action="<?= e($path) ?>" data-auto-filter>
+  <?php if ($isManager && $employees !== []): ?>
+  <select name="employee_id" data-auto-submit aria-label="<?= te('mail.filter.employee') ?>">
+    <option value=""><?= te('mail.filter.employee_all') ?></option>
+    <?php foreach ($employees as $opt): ?>
+      <option value="<?= (int)$opt['id'] ?>"<?= $employeeId === (int)$opt['id'] ? ' selected' : '' ?>><?= e((string)$opt['label']) ?></option>
+    <?php endforeach; ?>
+  </select>
+  <?php endif; ?>
+  <?php if ($accounts !== []): ?>
+  <select name="account_id" data-auto-submit aria-label="<?= te('mail.filter.account') ?>">
+    <option value=""><?= te('mail.filter.account_all') ?></option>
+    <?php foreach ($accounts as $opt): ?>
+      <option value="<?= (int)$opt['id'] ?>"<?= $accountId === (int)$opt['id'] ? ' selected' : '' ?>><?= e((string)$opt['label']) ?></option>
+    <?php endforeach; ?>
+  </select>
+  <?php endif; ?>
+  <select name="seen" data-auto-submit aria-label="<?= te('mail.inbox.filter_seen') ?>">
+    <option value=""><?= te('mail.inbox.seen_all') ?></option>
+    <option value="0"<?= $seen === '0' ? ' selected' : '' ?>><?= te('mail.inbox.seen_unread') ?></option>
+    <option value="1"<?= $seen === '1' ? ' selected' : '' ?>><?= te('mail.inbox.seen_read') ?></option>
+  </select>
+  <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('mail.inbox.filter_q_ph') ?>" data-filter-debounce>
+</form>
 
 <?php if ($items === []): ?>
   <p class="muted"><?= te('mail.inbox.empty') ?></p>
 <?php else: ?>
-<table class="data-table">
+<?= BulkActions::beginForm($listId, $actionUrl) ?>
+<?= BulkActions::bar($listId) ?>
+<div class="table-wrap">
+<table class="data">
   <thead>
     <tr>
-      <th><?= te('mail.sends.col.id') ?></th>
-      <?php if ($isManager): ?><th><?= te('mail.filter.employee') ?></th><?php endif; ?>
-      <th><?= te('mail.filter.account') ?></th>
-      <th><?= te('mail.inbox.col.from') ?></th>
-      <th><?= te('mail.sends.col.subject') ?></th>
-      <th><?= te('mail.inbox.col.received') ?></th>
-      <th><?= te('mail.inbox.col.seen') ?></th>
+      <?= BulkActions::th($listId) ?>
+      <th><?= te('mail.col.message') ?></th>
+      <th><?= te('mail.col.when') ?></th>
     </tr>
   </thead>
   <tbody>
@@ -80,20 +83,39 @@ require __DIR__ . '/_nav.php';
       $eid = (int)($row['employee_id'] ?? 0);
       $aid = (int)($row['account_id'] ?? 0);
       $from = (string)($row['from_name'] !== '' ? $row['from_name'] . ' <' . $row['from'] . '>' : $row['from']);
+      $unread = empty($row['seen']);
+      $meta = [];
+      if ($from !== '') {
+          $meta[] = $from;
+      }
+      if ($aid > 0) {
+          $meta[] = (string)($accountNames[$aid] ?? ('#' . $aid));
+      }
+      if ($isManager && $eid > 0) {
+          $meta[] = (string)($employeeNames[$eid] ?? ('#' . $eid));
+      }
+      $trClass = $unread ? ' class="mail-unread"' : '';
     ?>
-    <tr<?= empty($row['seen']) ? ' class="mail-unread"' : '' ?>>
-      <td><a href="/mail/inbox/<?= (int)$row['id'] ?>"><?= (int)$row['id'] ?></a></td>
-      <?php if ($isManager): ?>
-        <td><?= e($eid > 0 ? (string)($employeeNames[$eid] ?? ('#' . $eid)) : '—') ?></td>
-      <?php endif; ?>
-      <td><?= e($aid > 0 ? (string)($accountNames[$aid] ?? ('#' . $aid)) : '—') ?></td>
-      <td><?= e($from) ?></td>
-      <td><a href="/mail/inbox/<?= (int)$row['id'] ?>"><?= e((string)$row['subject']) ?></a></td>
-      <td><?= (int)$row['received_at'] > 0 ? e(date('Y-m-d H:i', (int)$row['received_at'])) : '—' ?></td>
-      <td><?= !empty($row['seen']) ? te('mail.inbox.seen_yes') : te('mail.inbox.seen_no') ?></td>
+    <tr<?= $trClass ?>>
+      <?= BulkActions::td($listId, (int)$row['id']) ?>
+      <td>
+        <div class="mail-row">
+          <a class="mail-row-title" href="/mail/inbox/<?= (int)$row['id'] ?>"><?= e((string)($row['subject'] !== '' ? $row['subject'] : t('mail.col.no_subject'))) ?></a>
+          <?php if ($meta !== []): ?>
+            <div class="mail-row-meta"><?= e(implode(' · ', $meta)) ?></div>
+          <?php endif; ?>
+          <div class="mail-row-meta">
+            <span class="mail-status <?= $unread ? 'is-pending' : 'is-ok' ?>"><?= $unread ? te('mail.inbox.seen_no') : te('mail.inbox.seen_yes') ?></span>
+            <span class="muted">#<?= (int)$row['id'] ?></span>
+          </div>
+        </div>
+      </td>
+      <td class="muted"><?= (int)$row['received_at'] > 0 ? e(date('Y-m-d H:i', (int)$row['received_at'])) : '—' ?></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
 </table>
+</div>
+<?= BulkActions::endForm($listId) ?>
 <p class="muted"><?= te('mail.inbox.total', ['n' => (string)(int)$total]) ?></p>
 <?php endif; ?>

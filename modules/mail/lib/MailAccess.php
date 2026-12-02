@@ -51,4 +51,23 @@ final class MailAccess
         }
         return ['manager' => false, 'employee_id' => $eid];
     }
+
+    /** Employee-scoped row (inbox/drafts): managers always; others only own EMPLOYEE_ID. */
+    public static function canAccessEmployeeRow(int $employeeIdOnRow): bool
+    {
+        if (self::isManager()) {
+            return true;
+        }
+        $scope = self::listScope();
+        return $employeeIdOnRow === (int)($scope['employee_id'] ?? 0);
+    }
+
+    /** Scope filter for bulk DELETE/UPDATE: null = no extra filter (manager). */
+    public static function bulkEmployeeScope(): ?int
+    {
+        if (self::isManager()) {
+            return null;
+        }
+        return (int)(self::listScope()['employee_id'] ?? 0);
+    }
 }

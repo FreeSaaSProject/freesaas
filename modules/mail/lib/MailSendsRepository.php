@@ -246,4 +246,55 @@ final class MailSendsRepository
             $id,
         ]);
     }
+
+    /**
+     * @param list<int> $ids
+     * @return int rows deleted
+     */
+    public static function deleteByIds(array $ids): int
+    {
+        $ids = self::normalizeIds($ids);
+        if ($ids === [] || !self::tableReady()) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = Database::pdo()->prepare('DELETE FROM base_mail_sends WHERE ID IN (' . $ph . ')');
+        $st->execute($ids);
+        return $st->rowCount();
+    }
+
+    /**
+     * Re-queue failed sends (STATUS_ERROR → STATUS_PENDING).
+     *
+     * @param list<int> $ids
+     * @return int rows updated
+     */
+    public static function requeueErrorsByIds(array $ids): int
+    {
+        $ids = self::normalizeIds($ids);
+        if ($ids === [] || !self::tableReady()) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $params = array_merge([self::STATUS_PENDING, time()], $ids, [self::STATUS_ERROR]);
+        $st = Database::pdo()->prepare(
+            'UPDATE base_mail_sends SET STATUS = ?, DTSEND = ?, STATUS_DESCR = NULL, ERROR = NULL
+             WHERE ID IN (' . $ph . ') AND STATUS = ?'
+        );
+        $st->execute($params);
+        return $st->rowCount();
+    }
+
+    /** @param list<mixed> $ids @return list<int> */
+    private static function normalizeIds(array $ids): array
+    {
+        $out = [];
+        foreach ($ids as $id) {
+            $n = (int)$id;
+            if ($n > 0) {
+                $out[$n] = $n;
+            }
+        }
+        return array_values($out);
+    }
 }

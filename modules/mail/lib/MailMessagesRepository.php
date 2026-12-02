@@ -167,6 +167,65 @@ final class MailMessagesRepository
     }
 
     /**
+     * @param list<int> $ids
+     * @return int rows updated
+     */
+    public static function markSeenByIds(array $ids, bool $seen = true, ?int $employeeId = null): int
+    {
+        $ids = self::normalizeIds($ids);
+        if ($ids === [] || !self::tableReady()) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $params = array_merge([$seen ? 1 : 0], $ids);
+        $sql = 'UPDATE base_mail_messages SET SEEN = ? WHERE ID IN (' . $ph . ')';
+        if ($employeeId !== null) {
+            $sql .= ' AND EMPLOYEE_ID = ?';
+            $params[] = $employeeId;
+        }
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        return $st->rowCount();
+    }
+
+    /**
+     * Hard-delete local IMAP copies (does not touch the remote mailbox).
+     *
+     * @param list<int> $ids
+     * @return int rows deleted
+     */
+    public static function deleteByIds(array $ids, ?int $employeeId = null): int
+    {
+        $ids = self::normalizeIds($ids);
+        if ($ids === [] || !self::tableReady()) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $params = $ids;
+        $sql = 'DELETE FROM base_mail_messages WHERE ID IN (' . $ph . ')';
+        if ($employeeId !== null) {
+            $sql .= ' AND EMPLOYEE_ID = ?';
+            $params[] = $employeeId;
+        }
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        return $st->rowCount();
+    }
+
+    /** @param list<mixed> $ids @return list<int> */
+    private static function normalizeIds(array $ids): array
+    {
+        $out = [];
+        foreach ($ids as $id) {
+            $n = (int)$id;
+            if ($n > 0) {
+                $out[$n] = $n;
+            }
+        }
+        return array_values($out);
+    }
+
+    /**
      * Previous / next message in the same mailbox (by received time).
      *
      * @return array{prev:?array<string,mixed>,next:?array<string,mixed>}

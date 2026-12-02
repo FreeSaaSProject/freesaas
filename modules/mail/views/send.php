@@ -54,6 +54,18 @@ require __DIR__ . '/_nav.php';
       <?php if ((int)($item['draft_id'] ?? 0) > 0 && MailAccess::canDraft()): ?>
         <a class="btn" href="/mail/drafts/<?= (int)$item['draft_id'] ?>"><?= te('mail.draft.link') ?></a>
       <?php endif; ?>
+      <?php if ($st === 3): ?>
+      <form method="post" class="inline-form" onsubmit="return confirm(<?= json_encode(t('mail.bulk.confirm_requeue'), JSON_UNESCAPED_UNICODE) ?>)">
+        <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+        <input type="hidden" name="action" value="requeue">
+        <button class="btn" type="submit"><?= te('mail.bulk.requeue') ?></button>
+      </form>
+      <?php endif; ?>
+      <form method="post" class="inline-form" onsubmit="return confirm(<?= json_encode(t('mail.sends.confirm_delete'), JSON_UNESCAPED_UNICODE) ?>)">
+        <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+        <input type="hidden" name="action" value="delete">
+        <button class="btn-danger" type="submit"><?= te('mail.btn.delete') ?></button>
+      </form>
     </div>
   </header>
   <pre class="mail-read-body"><?= e($body !== '' ? $body : t('mail.send.empty_body')) ?></pre>
