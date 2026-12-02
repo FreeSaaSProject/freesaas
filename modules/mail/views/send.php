@@ -51,6 +51,12 @@ require __DIR__ . '/_nav.php';
     </div>
     <div class="mail-read-nav page-actions">
       <a class="btn" href="/mail/sends"><?= te('mail.send.back') ?></a>
+      <?php
+        $dialogPeer = MailDialogs::normalizePeer((string)($item['to'] ?? ''));
+        if ($dialogPeer !== '' && MailDialogs::canUse()):
+      ?>
+        <a class="btn" href="<?= e(MailDialogs::dialogUrl($dialogPeer)) ?>"><?= te('mail.dialogs.open') ?></a>
+      <?php endif; ?>
       <?php if ((int)($item['draft_id'] ?? 0) > 0 && MailAccess::canDraft()): ?>
         <a class="btn" href="/mail/drafts/<?= (int)$item['draft_id'] ?>"><?= te('mail.draft.link') ?></a>
       <?php endif; ?>

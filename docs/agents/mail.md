@@ -75,6 +75,7 @@ Staff MCP (`/llm/mcp`, OAuth) and the in-system assistant expose the same ops wh
 | `mail.drafts.list` / `.get` | `/mail/drafts`, `/mail/drafts/{id}` | `mail.draft` | yes |
 | `mail.drafts.create` / `.update` / `.discard` / `.submit` | `POST /mail/api/drafts` (`action=…`) | `mail.draft` | yes |
 | `mail.inbox.list` / `.get` / `.mark_seen` | `/mail/inbox`, `/mail/inbox/{id}` | `mail.inbox` | yes |
+| `mail.dialogs.list` / `.get` | `/mail/dialogs`, `/mail/dialogs/{key}` | inbox and/or view | yes (merged peer timeline) |
 | `mail.token.*` | `/agent/mail/*` | agent_token | **no** (platform Surface A only) |
 
 Typical MCP setup for a director: `mail.settings.save` → `mail.send.test` → `mail.accounts.save` (bind `employee_id`) → `mail.imap.poll` → grant the employee `mail.view` + `mail.draft` + `mail.inbox` via `core.users.update` (never `mail.manage`).

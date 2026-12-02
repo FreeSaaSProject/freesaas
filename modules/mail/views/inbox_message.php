@@ -26,6 +26,12 @@ $fromLabel = $from !== '' ? ($from . ' <' . $fromAddr . '>') : $fromAddr;
       <?php if (is_array($neighbors['next'] ?? null)): ?>
         <a class="btn" href="/mail/inbox/<?= (int)$neighbors['next']['ID'] ?>"><?= te('mail.inbox.nav_newer') ?></a>
       <?php endif; ?>
+      <?php
+        $dialogPeer = MailDialogs::normalizePeer((string)($message['from'] ?? ''));
+        if ($dialogPeer !== '' && MailDialogs::canUse()):
+      ?>
+        <a class="btn" href="<?= e(MailDialogs::dialogUrl($dialogPeer)) ?>"><?= te('mail.dialogs.open') ?></a>
+      <?php endif; ?>
       <form method="post" class="inline-form" onsubmit="return confirm(<?= json_encode(t('mail.inbox.confirm_delete'), JSON_UNESCAPED_UNICODE) ?>)">
         <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
         <input type="hidden" name="action" value="delete">

@@ -16,6 +16,7 @@ require_once __DIR__ . '/lib/MailDrafts.php';
 require_once __DIR__ . '/lib/ImapClient.php';
 require_once __DIR__ . '/lib/MailImapPoll.php';
 require_once __DIR__ . '/lib/MailUi.php';
+require_once __DIR__ . '/lib/MailDialogs.php';
 
 MailAgentOps::register();
 
@@ -23,7 +24,7 @@ Assets::register('mail', [
     'css' => ['mail.css'],
 ]);
 
-ModuleManager::registerMenuGroup('mail.menu.group', 1110, '/mail/inbox', '✉️');
+ModuleManager::registerMenuGroup('mail.menu.group', 1110, '/mail/dialogs', '✉️');
 
 $pages = [
     '/mail/settings' => [
@@ -31,6 +32,15 @@ $pages = [
         'capability' => 'SUPERADMIN_ACCESS',
         'methods' => ['GET', 'POST'],
         'file' => 'settings.php',
+    ],
+    '/mail/dialogs' => [
+        // Auth only; page enforces MailDialogs::canUse() (inbox|view|draft|manage).
+        'methods' => ['GET'],
+        'file' => 'dialogs.php',
+    ],
+    '/mail/dialogs/{key}' => [
+        'methods' => ['GET'],
+        'file' => 'dialog.php',
     ],
     '/mail/sends' => [
         // Auth only; page enforces MailUi::canViewSends() (view|draft|manage|superadmin).

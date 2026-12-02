@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.5",
+    "version": "0.2.6",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -41,6 +41,8 @@
             "/mail/api/drafts",
             "/mail/inbox",
             "/mail/inbox/{id}",
+            "/mail/dialogs",
+            "/mail/dialogs/{key}",
             "/agent/mail/settings",
             "/agent/mail/test",
             "/agent/mail/sends"
@@ -400,6 +402,45 @@
                 }
             },
             {
+                "id": "mail.dialogs.list",
+                "method": "GET",
+                "path": "/mail/dialogs",
+                "permission": "mail.inbox",
+                "description": "List counterparty dialogs (merged inbound+outbound by peer email). Filters: q, employee_id (managers). Needs mail.inbox and/or mail.view.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "q": {
+                            "type": "string"
+                        },
+                        "employee_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "mail.dialogs.get",
+                "method": "GET",
+                "path": "/mail/dialogs/{key}",
+                "permission": "mail.inbox",
+                "description": "Timeline for one peer. Path {key}=base64url(email). Chronological inbound+outbound bubbles with previews.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "key": {
+                            "type": "string"
+                        },
+                        "employee_id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "key"
+                    ]
+                }
+            },
+            {
                 "id": "mail.inbox.list",
                 "method": "GET",
                 "path": "/mail/inbox",
@@ -695,6 +736,14 @@
         "POST /mail/settings action=test (session)"
     ],
     "menu": [
+        {
+            "group": "mail.menu.group",
+            "kind": "work",
+            "num": 3,
+            "path": "/mail/dialogs",
+            "icon": "💬",
+            "title": "mail.menu.dialogs"
+        },
         {
             "group": "mail.menu.group",
             "kind": "work",

@@ -1292,6 +1292,8 @@
             "ops": [
                 "mail.accounts.delete",
                 "mail.accounts.save",
+                "mail.dialogs.get",
+                "mail.dialogs.list",
                 "mail.drafts.create",
                 "mail.drafts.discard",
                 "mail.drafts.get",

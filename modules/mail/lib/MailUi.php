@@ -12,12 +12,15 @@ final class MailUi
             || Auth::capability('SUPERADMIN_ACCESS');
     }
 
-    /** @return 'inbox'|'drafts'|'sends'|'settings'|'' */
+    /** @return 'dialogs'|'inbox'|'drafts'|'sends'|'settings'|'' */
     public static function currentTab(): string
     {
         $path = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
         if (str_starts_with($path, '/mail/settings')) {
             return 'settings';
+        }
+        if (str_starts_with($path, '/mail/dialogs')) {
+            return 'dialogs';
         }
         if (str_starts_with($path, '/mail/inbox')) {
             return 'inbox';

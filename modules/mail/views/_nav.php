@@ -3,6 +3,9 @@ declare(strict_types=1);
 /** @var string $mailTab */
 $mailTab = (string)($mailTab ?? MailUi::currentTab());
 $tabs = [];
+if (MailDialogs::canUse()) {
+    $tabs['dialogs'] = ['/mail/dialogs', 'mail.menu.dialogs'];
+}
 if (MailAccess::canInbox()) {
     $tabs['inbox'] = ['/mail/inbox', 'mail.menu.inbox'];
 }
