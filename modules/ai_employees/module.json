@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.15",
+    "version": "0.4.16",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -41,6 +41,7 @@
             "/ai-employees/{id}/knowledge/search",
             "/ai-employees/{id}/qa",
             "/ai-employees/{id}/qa/{session_id}",
+            "/ai-employees/{id}/resources",
             "/ai-employees/api/knowledge/pack",
             "/ai-employees/api/context",
             "/ai-employees/api/heartbeat",
@@ -74,6 +75,7 @@
             "/ai-employees/api/tasks/{id}/renew",
             "/ai-employees/api/tasks/{id}/checkpoint",
             "/ai-employees/api/tasks/{id}/complete",
+            "/ai-employees/api/tasks/{id}/usage",
             "/ai-employees/api/tasks/{id}/release",
             "/ai-employees/api/tasks/{id}/ask"
         ]
@@ -162,6 +164,13 @@
                         "id"
                     ]
                 }
+            },
+            {
+                "id": "ai_employees.resources.summary",
+                "method": "GET",
+                "path": "/ai-employees/{id}/resources",
+                "permission": "ai_employees.view",
+                "description": "Manager: token usage totals (24h/7d), recent attempts, per-task rollups including failed/429 runs"
             },
             {
                 "id": "ai_employees.card.action",
@@ -1258,12 +1267,90 @@
                         "tool_log_json": {
                             "type": "string",
                             "description": "Optional JSON string alias of tool_log"
+                        },
+                        "usage": {
+                            "type": "object",
+                            "description": "Optional session token usage (same shape as tasks.usage_report); idempotent",
+                            "additionalProperties": true
                         }
                     },
                     "additionalProperties": true,
                     "required": [
                         "id",
                         "lease_id"
+                    ]
+                }
+            },
+            {
+                "id": "ai_employees.tasks.usage_report",
+                "method": "POST",
+                "path": "/ai-employees/api/tasks/{id}/usage",
+                "permission": "ai_employees.self",
+                "side_effect": "write",
+                "description": "Report token usage for one task attempt (any outcome: completed/error/quota_exhausted/timeout/cancelled). Idempotent on idempotency_key or session_id:provider:model",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Task lease id"
+                        },
+                        "idempotency_key": {
+                            "type": "string"
+                        },
+                        "outcome": {
+                            "type": "string",
+                            "description": "completed|error|timeout|cancelled|quota_exhausted|process_exit|unknown"
+                        },
+                        "attempt": {
+                            "type": "integer"
+                        },
+                        "session_id": {
+                            "type": "string"
+                        },
+                        "provider": {
+                            "type": "string"
+                        },
+                        "model": {
+                            "type": "string"
+                        },
+                        "api_calls": {
+                            "type": "integer"
+                        },
+                        "api_calls_error": {
+                            "type": "integer",
+                            "description": "Failed LLM HTTP calls if known; omit if unknown"
+                        },
+                        "input_tokens": {
+                            "type": "integer"
+                        },
+                        "output_tokens": {
+                            "type": "integer"
+                        },
+                        "cache_read_tokens": {
+                            "type": "integer"
+                        },
+                        "cache_write_tokens": {
+                            "type": "integer"
+                        },
+                        "reasoning_tokens": {
+                            "type": "integer"
+                        },
+                        "error_class": {
+                            "type": "string"
+                        },
+                        "error_summary": {
+                            "type": "string"
+                        },
+                        "usage": {
+                            "type": "object",
+                            "description": "Optional nested alias of the same fields",
+                            "additionalProperties": true
+                        }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                        "id"
                     ]
                 }
             },
@@ -1357,7 +1444,8 @@
         "base_ai_emp_approvals",
         "base_ai_emp_journal",
         "base_ai_emp_qa_sessions",
-        "base_ai_emp_qa_messages"
+        "base_ai_emp_qa_messages",
+        "base_ai_emp_task_usage"
     ],
     "migrators": [
         {

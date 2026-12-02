@@ -88,8 +88,15 @@ solely when undelivered tasks exist and a host is not backing off — an idle sy
 | Knowledge | Managed **Knowledge Pack** (`context.get` → `versions.knowledge_pack` + download `knowledge.pack` zip: `SKILL.md` + `references/`; adapter sync into runtime skills). Fallback MCP `knowledge.search` (sites/catalog/KB; scored snippets). Manager probe `knowledge.search_as`. `kb.search` / `kb.get` / `kb.save` (personal only) |
 | QA sandbox | Manager `qa.create` / `qa.send` / `qa.get` / `qa.list` / `qa.finish` / `qa.fire_deferred` — synthetic client dialog. Server dry-runs booking, mail, CRM writes, bot send, memory; verify-email codes go to manager secrets only. Replies store `LATENCY_MS` + `TOOL_LOG_JSON` (`runtime` + `isolation.blocked` / `isolation.dry_runs` / `isolation.deferred`) |
 | Journal / goals / approvals | `journal.list`, `journal.add`, `goals.list`, `goals.progress`, `approvals.list`, `approvals.request` |
-| Tasks (runtime / self) | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete`, `tasks.release`, `tasks.ask` |
+| Tasks (runtime / self) | `tasks.list`, `tasks.claim`, `tasks.renew`, `tasks.checkpoint`, `tasks.complete` (optional `usage`), `tasks.usage_report`, `tasks.release`, `tasks.ask` |
 | Tasks (manager) | `ai_employees.tasks.list_manager` (`GET /ai-employees/tasks?employee_id=&status=done\|open\|…`), `ai_employees.tasks.get` (`GET /ai-employees/tasks/{id}`) — assignment `body_md`, full `result_md`, lease fields, status including finished |
+| Resources (manager) | `ai_employees.resources.summary` (`GET /ai-employees/{id}/resources`) — 24h/7d token totals, attempts (incl. failed/429), `api_calls_error` when known; card tab **Resources** |
+
+### Runtime token usage (`base_ai_emp_task_usage`)
+
+Edge `agent_host` (CLI transport) always runs Hermes with `--usage-file` and **POSTs** `tasks.usage_report` after every process exit (success, 429/quota, timeout, cancel) — not only when the agent calls `tasks.complete`. Multiple rows per task (one per attempt/session); idempotent on `(employee, task, idempotency_key)` (`session_id:provider:model` or edge-generated key). Optional `usage` on `tasks.complete` uses the same ingest (no-op if already reported).
+
+Fields: `outcome` (`completed`|`error`|`timeout`|`cancelled`|`quota_exhausted`|`process_exit`|`unknown`), `api_calls`, optional `api_calls_error`, `input_tokens` / `output_tokens` / `cache_read_tokens` / `cache_write_tokens` / `reasoning_tokens`. **Note:** Hermes treats `input` and `cache_read` as separate prompt buckets (not additive full-price tokens).
 
 ### QA isolation contract
 
@@ -171,7 +178,7 @@ Read ops and bot pushes expose absolute `open_url` / Max URL buttons via `Entity
 ## Not in this release (planned)
 
 FreeSaaS does not run an agent loop and does not call an LLM for an employee. Runtimes limit their own
-model calls. The following are still open:
+model calls; FreeSaaS stores per-attempt usage when the edge reports it. The following are still open:
 
 - Full MIME attachment storage on disk/S3, remote GitHub doc indexing,
   CRM qualification tools beyond the existing communications operations.

@@ -89,6 +89,7 @@
                 "ai_employees.qa.get",
                 "ai_employees.qa.list",
                 "ai_employees.qa.send",
+                "ai_employees.resources.summary",
                 "ai_employees.skills.create",
                 "ai_employees.skills.export",
                 "ai_employees.skills.get",
@@ -103,7 +104,8 @@
                 "ai_employees.tasks.list",
                 "ai_employees.tasks.list_manager",
                 "ai_employees.tasks.release",
-                "ai_employees.tasks.renew"
+                "ai_employees.tasks.renew",
+                "ai_employees.tasks.usage_report"
             ],
             "uncovered_routes": [],
             "uncovered_actions": [

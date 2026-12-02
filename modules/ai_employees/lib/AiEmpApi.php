@@ -86,7 +86,9 @@ final class AiEmpApi
             ['op' => 'tasks.checkpoint', 'method' => 'POST', 'path' => "$p/tasks/{id}/checkpoint", 'side' => 'write',
                 'description' => 'Save task progress; param lease_id, progress_md, external_op start|end'],
             ['op' => 'tasks.complete', 'method' => 'POST', 'path' => "$p/tasks/{id}/complete", 'side' => 'write',
-                'description' => 'Complete a task you hold; params lease_id, result_md; for QA also tool_log (calls / used_local_skill)'],
+                'description' => 'Complete a task you hold; params lease_id, result_md; for QA also tool_log; optional usage object'],
+            ['op' => 'tasks.usage_report', 'method' => 'POST', 'path' => "$p/tasks/{id}/usage", 'side' => 'write',
+                'description' => 'Report token usage for a task attempt (any outcome: completed/error/429/timeout); idempotent'],
             ['op' => 'tasks.release', 'method' => 'POST', 'path' => "$p/tasks/{id}/release", 'side' => 'write',
                 'description' => 'Give a task back to the queue; params lease_id, reason, defer_until'],
             ['op' => 'tasks.ask', 'method' => 'POST', 'path' => "$p/tasks/{id}/ask", 'side' => 'write',
@@ -328,7 +330,21 @@ final class AiEmpApi
                     (string)($in['result_md'] ?? ''),
                     $in['tool_log'] ?? $in['tool_log_json'] ?? null
                 );
-                self::emit(['ok' => true, 'id' => $id, 'status' => 'done']);
+                $usageOut = null;
+                if (is_array($in['usage'] ?? null)) {
+                    $u = $in['usage'];
+                    if (!isset($u['outcome']) || (string)$u['outcome'] === '') {
+                        $u['outcome'] = 'completed';
+                    }
+                    $usageOut = AiEmpUsage::report($emp, $id, $u);
+                }
+                self::emit(['ok' => true, 'id' => $id, 'status' => 'done', 'usage' => $usageOut]);
+                return;
+
+            case 'tasks.usage_report':
+                $payload = is_array($in['usage'] ?? null) ? $in['usage'] : $in;
+                $usageOut = AiEmpUsage::report($emp, $id, is_array($payload) ? $payload : []);
+                self::emit(['ok' => true, 'id' => $id] + $usageOut);
                 return;
 
             case 'tasks.release':

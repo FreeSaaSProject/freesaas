@@ -130,6 +130,7 @@ $tasks = AiEmpTasks::openForEmployee($id, 100);
 $journal = AiEmpJournal::list($id, 60);
 $approvals = AiEmpApprovals::list($id, '', 100);
 $tokens = AiEmpTokens::listFor($id);
+$resources = AiEmpUsage::summaryForEmployee($id);
 
 View::render('card', [
     'title' => (string)($emp['user_name'] ?? '') !== '' ? (string)$emp['user_name'] : '#' . $id,
@@ -149,6 +150,7 @@ View::render('card', [
     'journal' => $journal,
     'approvals' => $approvals,
     'tokens' => $tokens,
+    'resources' => $resources,
     'presets' => AiEmpPresets::list(),
     'newToken' => $newToken,
     'canManage' => $canManage,

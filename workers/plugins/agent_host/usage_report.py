@@ -1,0 +1,138 @@
+"""Post Hermes session usage to FreeSaaS after a task attempt (any exit code).
+
+Reads FREESAAS_BASE_URL + FREESAAS_EMPLOYEE_TOKEN from the employee HERMES_HOME .env
+(same as knowledge_pack_sync). Idempotent on the FreeSaaS side.
+"""
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
+
+
+def _load_dotenv(home: Path) -> Dict[str, str]:
+    env: Dict[str, str] = {}
+    path = home / ".env"
+    if not path.is_file():
+        return env
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, _, v = line.partition("=")
+            env[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        return env
+    return env
+
+
+def outcome_from_exit(code: int, tail: str = "") -> Tuple[str, str, str]:
+    """Return (outcome, error_class, error_summary)."""
+    low = (tail or "").lower()
+    if code == 0:
+        return "completed", "", ""
+    if code == 124:
+        return "timeout", "timeout", "cli_timeout"
+    if "429" in low or "quota" in low or "rate limit" in low or "exceeded_current_quota" in low:
+        return "quota_exhausted", "rate_limit_429", "exceeded_current_quota_error"
+    if code < 0:
+        return "cancelled", "signal", f"signal_{-code}"
+    return "process_exit", f"exit_{code}", (tail or "")[:200]
+
+
+def parse_usage_file(path: Path) -> Dict[str, Any]:
+    """Normalize hermes --usage-file JSON into FreeSaaS usage fields."""
+    if not path.is_file():
+        return {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+
+    def _i(*keys: str) -> int:
+        for k in keys:
+            if k in raw and raw[k] is not None:
+                try:
+                    return max(0, int(raw[k]))
+                except (TypeError, ValueError):
+                    pass
+        return 0
+
+    session_id = str(raw.get("session_id") or raw.get("session") or "")[:128]
+    provider = str(raw.get("provider") or raw.get("billing_provider") or "")[:64]
+    model = str(raw.get("model") or "")[:128]
+    api_calls = _i("api_calls", "api_call_count", "calls")
+    api_err: Optional[int] = None
+    if raw.get("api_calls_error") is not None or raw.get("failed_api_calls") is not None:
+        try:
+            api_err = max(0, int(raw.get("api_calls_error") if raw.get("api_calls_error") is not None else raw.get("failed_api_calls")))
+        except (TypeError, ValueError):
+            api_err = None
+
+    out: Dict[str, Any] = {
+        "schema": 1,
+        "session_id": session_id,
+        "provider": provider,
+        "model": model,
+        "api_calls": api_calls,
+        "input_tokens": _i("input_tokens", "input", "prompt_tokens_uncached"),
+        "output_tokens": _i("output_tokens", "output", "completion_tokens"),
+        "cache_read_tokens": _i("cache_read_tokens", "cache_read"),
+        "cache_write_tokens": _i("cache_write_tokens", "cache_write"),
+        "reasoning_tokens": _i("reasoning_tokens", "reasoning"),
+    }
+    if api_err is not None:
+        out["api_calls_error"] = api_err
+    if session_id or provider or model:
+        out["idempotency_key"] = f"{session_id or 'nosession'}:{provider or 'provider'}:{model or 'model'}"[:191]
+    return out
+
+
+def post_usage_report(
+    hermes_home: str,
+    task_id: int,
+    usage: Dict[str, Any],
+    *,
+    base_url: str = "",
+    token: str = "",
+    timeout: float = 20.0,
+) -> Dict[str, Any]:
+    """POST /ai-employees/api/tasks/{id}/usage. Returns {ok, skipped?, status?, error?}."""
+    if task_id < 1:
+        return {"ok": False, "error": "bad_task_id"}
+    home = Path(os.path.expanduser(hermes_home)).resolve()
+    dotenv = _load_dotenv(home)
+    base = (base_url or dotenv.get("FREESAAS_BASE_URL") or dotenv.get("FREESAAS_URL") or "").rstrip("/")
+    tok = token or dotenv.get("FREESAAS_EMPLOYEE_TOKEN") or dotenv.get("FREESAAS_TOKEN") or ""
+    if not base or not tok:
+        return {"ok": True, "skipped": True, "reason": "no_base_or_token"}
+    if not usage:
+        return {"ok": True, "skipped": True, "reason": "empty_usage"}
+
+    url = f"{base}/ai-employees/api/tasks/{int(task_id)}/usage"
+    body = json.dumps(usage, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={
+            "Authorization": f"Bearer {tok}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "freesaas-agent-host-usage/1",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return {"ok": True, "status": int(resp.status), "body": resp.read()[:500]}
+    except urllib.error.HTTPError as e:
+        err_body = e.read()[:300] if hasattr(e, "read") else b""
+        return {"ok": False, "status": int(e.code), "error": err_body.decode("utf-8", "replace")}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": str(e)[:200]}

@@ -18,6 +18,7 @@ require_once __DIR__ . '/lib/AiEmpQaContext.php';
 require_once __DIR__ . '/lib/AiEmpQa.php';
 require_once __DIR__ . '/lib/AiEmpGoals.php';
 require_once __DIR__ . '/lib/AiEmpTasks.php';
+require_once __DIR__ . '/lib/AiEmpUsage.php';
 require_once __DIR__ . '/lib/AiEmpWake.php';
 require_once __DIR__ . '/lib/AiEmpApprovals.php';
 require_once __DIR__ . '/lib/AiEmpContext.php';
@@ -160,6 +161,7 @@ $pages = [
     '/ai-employees/{id}/knowledge/search' => ['permission' => 'ai_employees.manage', 'methods' => ['GET'], 'file' => 'knowledge_search.php'],
     '/ai-employees/{id}/qa' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa.php'],
     '/ai-employees/{id}/qa/{session_id}' => ['permission' => 'ai_employees.manage', 'methods' => ['GET', 'POST'], 'file' => 'qa.php'],
+    '/ai-employees/{id}/resources' => ['permission' => 'ai_employees.view', 'methods' => ['GET'], 'file' => 'resources.php'],
 ];
 foreach ($pages as $path => $def) {
     $file = (string)$def['file'];

@@ -15,8 +15,9 @@ Two transports to Hermes, chosen per config (`push.transport`):
            202 at once and runs the turn inside its gateway, so the session/context lives there.
   cli      spawn `hermes --oneshot <prompt>` (HERMES_HOME of the employee) and watch the process.
 
-The runtime reports back by itself (MCP tool ai_employees__tasks__complete with the lease id);
-this plugin never talks to FreeSaaS and holds no FreeSaaS token.
+The runtime normally finishes via MCP `ai_employees__tasks__complete`. Independently, the CLI
+transport posts `tasks.usage_report` after every oneshot exit (ok / 429 / timeout) using the
+employee token from HERMES_HOME/.env — same credentials as knowledge_pack_sync.
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -108,6 +110,7 @@ def validate_task(body: Any) -> Tuple[Optional[Dict[str, Any]], str]:
         "source": str(task.get("source") or "")[:16],
         "lease_id": lease_id,
         "lease_expires_at": int(task.get("lease_expires_at") or 0),
+        "attempts": max(0, int(task.get("attempts") or 0)),
         "prompt": prompt,
     }, ""
 
@@ -256,7 +259,7 @@ class WebhookTransport:
 
 
 class CliTransport:
-    """`hermes --oneshot <prompt>`. The process is only watched; the result goes to FreeSaaS via MCP."""
+    """`hermes --oneshot <prompt>` + `--usage-file`. Watched process; usage posted on any exit."""
 
     name = "cli"
 
@@ -274,6 +277,7 @@ class CliTransport:
         self.timeout = max(60, int(timeout_sec))
         self.popen = popen
         self._procs: Dict[str, Any] = {}
+        self._meta: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.Lock()
 
     def running(self) -> int:
@@ -283,15 +287,36 @@ class CliTransport:
     def start(self, key: str, task: Dict[str, Any], entry: Dict[str, Any], on_exit: Callable[[str, int, str], None]) -> Tuple[bool, str]:
         if not Path(self.bin).exists():
             return False, "hermes_missing"
+        home = os.path.expanduser(str(entry.get("hermes_home") or self.default_home))
         env = os.environ.copy()
-        env["HERMES_HOME"] = os.path.expanduser(str(entry.get("hermes_home") or self.default_home))
-        argv = [self.bin] + [a.replace("{prompt}", task["prompt"]) for a in self.args]
+        env["HERMES_HOME"] = home
+        usage_path = ""
+        try:
+            fd, usage_path = tempfile.mkstemp(prefix=f"hermes-usage-{task.get('task_id', 0)}-", suffix=".json")
+            os.close(fd)
+        except OSError:
+            usage_path = ""
+        argv = [self.bin]
+        if usage_path:
+            argv.extend(["--usage-file", usage_path])
+        argv.extend([a.replace("{prompt}", task["prompt"]) for a in self.args])
         try:
             proc = self.popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
         except OSError as e:
+            if usage_path:
+                try:
+                    os.unlink(usage_path)
+                except OSError:
+                    pass
             return False, "spawn_failed:" + redact(str(e))[:80]
         with self._lock:
             self._procs[key] = proc
+            self._meta[key] = {
+                "task_id": int(task.get("task_id") or 0),
+                "hermes_home": home,
+                "usage_path": usage_path,
+                "attempt": int(task.get("attempts") or 0) or 1,
+            }
         threading.Thread(target=self._watch, args=(key, proc, on_exit), name=f"agent-run-{key}", daemon=True).start()
         return True, ""
 
@@ -305,7 +330,38 @@ class CliTransport:
             code = 124
         with self._lock:
             self._procs.pop(key, None)
+            meta = self._meta.pop(key, {}) or {}
+        try:
+            self._report_usage(meta, code, str(out or ""))
+        except Exception:  # noqa: BLE001 — never hide process exit from store
+            pass
         on_exit(key, code, redact(str(out or ""))[-400:])
+
+    def _report_usage(self, meta: Dict[str, Any], code: int, out: str) -> None:
+        from usage_report import outcome_from_exit, parse_usage_file, post_usage_report  # type: ignore
+
+        usage_path = str(meta.get("usage_path") or "")
+        task_id = int(meta.get("task_id") or 0)
+        home = str(meta.get("hermes_home") or self.default_home)
+        usage: Dict[str, Any] = {}
+        if usage_path:
+            usage = parse_usage_file(Path(usage_path))
+            try:
+                os.unlink(usage_path)
+            except OSError:
+                pass
+        outcome, err_class, err_sum = outcome_from_exit(code, out)
+        usage["outcome"] = outcome
+        if err_class:
+            usage["error_class"] = err_class
+        if err_sum:
+            usage["error_summary"] = err_sum[:255]
+        if int(meta.get("attempt") or 0) > 0:
+            usage["attempt"] = int(meta["attempt"])
+        if not usage.get("idempotency_key"):
+            # Distinct key per process even when Hermes wrote no session_id (failed early).
+            usage["idempotency_key"] = f"cli:{task_id}:{int(time.time())}:{code}"[:191]
+        post_usage_report(home, task_id, usage)
 
     def cancel(self, key: str) -> bool:
         with self._lock:

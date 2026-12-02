@@ -34,10 +34,23 @@ $sections = [
     'kb' => 'ai_employees.tab.kb',
     'goals' => 'ai_employees.tab.goals',
     'tasks' => 'ai_employees.tab.tasks',
+    'resources' => 'ai_employees.tab.resources',
     'journal' => 'ai_employees.tab.journal',
     'approvals' => 'ai_employees.tab.approvals',
     'access' => 'ai_employees.tab.access',
 ];
+/** @var array{windows:array<string,array<string,int|null>>,recent:list<array<string,mixed>>,by_task:list<array<string,mixed>>} $resources */
+$resources = is_array($resources ?? null) ? $resources : [
+    'windows' => ['24h' => [], '7d' => []],
+    'recent' => [],
+    'by_task' => [],
+];
+$fmtN = static function ($n): string {
+    if ($n === null) {
+        return '—';
+    }
+    return number_format((int)$n, 0, '.', ' ');
+};
 ?>
 <section class="page-head">
   <div class="page-head-row">
@@ -447,6 +460,116 @@ $sections = [
     <div class="page-actions"><button class="btn-primary" type="submit"><?= te('ai_employees.tasks.create') ?></button></div>
   </form>
   <?php endif; ?>
+</section>
+
+<!-- RESOURCES -->
+<section id="resources" class="ai-emp-section">
+  <h2><?= te('ai_employees.tab.resources') ?></h2>
+  <p class="muted"><?= te('ai_employees.resources.lede') ?></p>
+  <?php
+    $w24 = is_array($resources['windows']['24h'] ?? null) ? $resources['windows']['24h'] : [];
+    $w7 = is_array($resources['windows']['7d'] ?? null) ? $resources['windows']['7d'] : [];
+  ?>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr>
+        <th><?= te('ai_employees.resources.col.window') ?></th>
+        <th><?= te('ai_employees.resources.col.attempts') ?></th>
+        <th><?= te('ai_employees.resources.col.failed') ?></th>
+        <th><?= te('ai_employees.resources.col.api_calls') ?></th>
+        <th><?= te('ai_employees.resources.col.api_errors') ?></th>
+        <th><?= te('ai_employees.resources.col.input') ?></th>
+        <th><?= te('ai_employees.resources.col.output') ?></th>
+        <th><?= te('ai_employees.resources.col.cache_read') ?></th>
+        <th><?= te('ai_employees.resources.col.reasoning') ?></th>
+      </tr></thead>
+      <tbody>
+      <?php foreach (['24h' => $w24, '7d' => $w7] as $label => $w): ?>
+        <tr>
+          <td><?= e($label) ?></td>
+          <td><?= e($fmtN($w['attempts'] ?? 0)) ?></td>
+          <td><?= e($fmtN($w['failed_attempts'] ?? 0)) ?></td>
+          <td><?= e($fmtN($w['api_calls'] ?? 0)) ?></td>
+          <td><?= e($fmtN($w['api_calls_error'] ?? null)) ?></td>
+          <td><?= e($fmtN($w['input_tokens'] ?? 0)) ?></td>
+          <td><?= e($fmtN($w['output_tokens'] ?? 0)) ?></td>
+          <td><?= e($fmtN($w['cache_read_tokens'] ?? 0)) ?></td>
+          <td><?= e($fmtN($w['reasoning_tokens'] ?? 0)) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <h3><?= te('ai_employees.resources.by_task') ?></h3>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr>
+        <th><?= te('ai_employees.resources.col.task') ?></th>
+        <th><?= te('ai_employees.resources.col.attempts') ?></th>
+        <th><?= te('ai_employees.resources.col.failed') ?></th>
+        <th><?= te('ai_employees.resources.col.api_calls') ?></th>
+        <th><?= te('ai_employees.resources.col.api_errors') ?></th>
+        <th><?= te('ai_employees.resources.col.input') ?></th>
+        <th><?= te('ai_employees.resources.col.cache_read') ?></th>
+        <th><?= te('ai_employees.resources.col.last') ?></th>
+      </tr></thead>
+      <tbody>
+      <?php foreach (($resources['by_task'] ?? []) as $bt): ?>
+        <tr>
+          <td><a href="/ai-employees/tasks/<?= (int)$bt['task_id'] ?>">#<?= (int)$bt['task_id'] ?></a></td>
+          <td><?= e($fmtN($bt['attempts'] ?? 0)) ?></td>
+          <td><?= e($fmtN($bt['failed_attempts'] ?? 0)) ?></td>
+          <td><?= e($fmtN($bt['api_calls'] ?? 0)) ?></td>
+          <td><?= e($fmtN($bt['api_calls_error'] ?? null)) ?></td>
+          <td><?= e($fmtN($bt['input_tokens'] ?? 0)) ?></td>
+          <td><?= e($fmtN($bt['cache_read_tokens'] ?? 0)) ?></td>
+          <td><?= e($fmt((int)($bt['last_at'] ?? 0))) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (($resources['by_task'] ?? []) === []): ?>
+        <tr><td colspan="8" class="muted"><?= te('ai_employees.resources.empty') ?></td></tr>
+      <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+  <h3><?= te('ai_employees.resources.recent') ?></h3>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr>
+        <th><?= te('ai_employees.resources.col.task') ?></th>
+        <th><?= te('ai_employees.resources.col.attempt') ?></th>
+        <th><?= te('ai_employees.resources.col.outcome') ?></th>
+        <th><?= te('ai_employees.resources.col.model') ?></th>
+        <th><?= te('ai_employees.resources.col.api_calls') ?></th>
+        <th><?= te('ai_employees.resources.col.api_errors') ?></th>
+        <th><?= te('ai_employees.resources.col.input') ?></th>
+        <th><?= te('ai_employees.resources.col.cache_read') ?></th>
+        <th><?= te('ai_employees.resources.col.last') ?></th>
+      </tr></thead>
+      <tbody>
+      <?php foreach (($resources['recent'] ?? []) as $ru): ?>
+        <tr>
+          <td><a href="/ai-employees/tasks/<?= (int)$ru['task_id'] ?>">#<?= (int)$ru['task_id'] ?></a></td>
+          <td><?= e($fmtN($ru['attempt'] ?? 0)) ?></td>
+          <td><span class="badge"><?= e((string)($ru['outcome'] ?? '')) ?></span>
+            <?php if ((string)($ru['error_class'] ?? '') !== ''): ?>
+              <div class="muted"><?= e((string)$ru['error_class']) ?><?= (string)($ru['error_summary'] ?? '') !== '' ? ': ' . e((string)$ru['error_summary']) : '' ?></div>
+            <?php endif; ?>
+          </td>
+          <td><?= e(trim((string)($ru['provider'] ?? '') . ' / ' . (string)($ru['model'] ?? ''), ' /')) ?></td>
+          <td><?= e($fmtN($ru['api_calls'] ?? 0)) ?></td>
+          <td><?= e($fmtN($ru['api_calls_error'] ?? null)) ?></td>
+          <td><?= e($fmtN($ru['input_tokens'] ?? 0)) ?></td>
+          <td><?= e($fmtN($ru['cache_read_tokens'] ?? 0)) ?></td>
+          <td><?= e($fmt((int)($ru['created_at'] ?? 0))) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (($resources['recent'] ?? []) === []): ?>
+        <tr><td colspan="9" class="muted"><?= te('ai_employees.resources.empty') ?></td></tr>
+      <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <!-- JOURNAL -->

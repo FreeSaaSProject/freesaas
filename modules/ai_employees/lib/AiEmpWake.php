@@ -189,6 +189,7 @@ final class AiEmpWake
                 'title' => (string)($task['title'] ?? ''),
                 'source' => (string)($task['SOURCE'] ?? ''),
                 'priority' => (int)$task['PRIORITY'],
+                'attempts' => (int)($task['ATTEMPTS'] ?? 0),
                 'lease_id' => $leaseId,
                 'lease_expires_at' => (int)$task['LEASE_EXPIRES_AT'],
             ],
