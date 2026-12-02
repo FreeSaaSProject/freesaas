@@ -1,2 +1,4 @@
 # False positive: Path to a throwaway self-signed test key (tls_key=key), not a secret.
 c51e9864ecbc032f47846346c8cf2718086fa9c0:workers/core/tests/test_gateway.py:generic-api-key:66
+# False positive: deleted one-shot migrator built a PLACEHOLDER_MAX_* string (not a real token).
+d09cf62ceebdd50652fa59a11712452b5577b9ef:modules/bots/migrators/seed_beautytime_messenger.php:generic-api-key:157
