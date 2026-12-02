@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.25",
+    "version": "0.4.26",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -1585,6 +1585,20 @@
                 "base_news"
             ],
             "description": "ai_employees.migrator.archive_task_tickets"
+        },
+        {
+            "id": "refund_zero_inference_reserve",
+            "mode": "transform",
+            "source": [
+                "base_ai_emp_task_usage",
+                "base_ai_emp_qa_sessions",
+                "base_ai_emp_qa_series"
+            ],
+            "target": [
+                "base_ai_emp_qa_sessions",
+                "base_ai_emp_qa_series"
+            ],
+            "description": "ai_employees.migrator.refund_zero_inference_reserve"
         }
     ],
     "hooks": {

@@ -90,6 +90,114 @@ final class AiEmpQaBudget
     }
 
     /**
+     * Undo a settle that charged the attempt reserve because cost_usd was missing on a
+     * zero-inference crash (pre-0.4.25). Idempotent via settled_usage_ids refund key.
+     *
+     * @return array{ok:bool,refunded:float,session_id:int,reason?:string}
+     */
+    public static function refundZeroInferenceCharge(int $usageRowId): array
+    {
+        if ($usageRowId < 1 || !Database::tableExists('base_ai_emp_task_usage')) {
+            return ['ok' => false, 'refunded' => 0.0, 'session_id' => 0, 'reason' => 'bad_usage'];
+        }
+        $st = Database::pdo()->prepare('SELECT * FROM base_ai_emp_task_usage WHERE ID = ? LIMIT 1');
+        $st->execute([$usageRowId]);
+        $usage = $st->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($usage)) {
+            return ['ok' => false, 'refunded' => 0.0, 'session_id' => 0, 'reason' => 'missing'];
+        }
+        $api = (int)($usage['API_CALLS'] ?? 0);
+        $tokens = (int)($usage['INPUT_TOKENS'] ?? 0)
+            + (int)($usage['OUTPUT_TOKENS'] ?? 0)
+            + (int)($usage['CACHE_READ_TOKENS'] ?? 0)
+            + (int)($usage['CACHE_WRITE_TOKENS'] ?? 0)
+            + (int)($usage['REASONING_TOKENS'] ?? 0);
+        $costRaw = $usage['COST_USD'] ?? null;
+        $hasCost = $costRaw !== null && $costRaw !== '';
+        $cost = $hasCost ? (float)$costRaw : null;
+        if ($api > 0 || $tokens > 0 || ($cost !== null && $cost > 0.0000001)) {
+            return ['ok' => true, 'refunded' => 0.0, 'session_id' => 0, 'reason' => 'real_spend'];
+        }
+        $taskId = (int)($usage['TASK_ID'] ?? 0);
+        $sessionId = self::sessionIdForTask($taskId);
+        if ($sessionId < 1) {
+            return ['ok' => false, 'refunded' => 0.0, 'session_id' => 0, 'reason' => 'no_session'];
+        }
+        $settleKey = 'usage:' . $usageRowId;
+        $refundKey = 'refund_zero_inf:' . $usageRowId;
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            $st = $pdo->prepare('SELECT * FROM base_ai_emp_qa_sessions WHERE ID = ? FOR UPDATE');
+            $st->execute([$sessionId]);
+            $session = $st->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($session)) {
+                $pdo->commit();
+                return ['ok' => false, 'refunded' => 0.0, 'session_id' => $sessionId, 'reason' => 'session_gone'];
+            }
+            $meta = AiEmpSupport::decode((string)($session['META_JSON'] ?? ''));
+            $settled = is_array($meta['settled_usage_ids'] ?? null) ? $meta['settled_usage_ids'] : [];
+            if (in_array($refundKey, $settled, true)) {
+                $pdo->commit();
+                return ['ok' => true, 'refunded' => 0.0, 'session_id' => $sessionId, 'reason' => 'already'];
+            }
+            if (!in_array($settleKey, $settled, true) && !in_array($usageRowId, $settled, true)) {
+                $pdo->commit();
+                return ['ok' => true, 'refunded' => 0.0, 'session_id' => $sessionId, 'reason' => 'not_settled'];
+            }
+            $spent = (float)($meta['spent_usd'] ?? 0);
+            if ($spent <= 0.0000001) {
+                $settled[] = $refundKey;
+                $meta['settled_usage_ids'] = $settled;
+                $pdo->prepare('UPDATE base_ai_emp_qa_sessions SET META_JSON = ? WHERE ID = ?')
+                    ->execute([AiEmpSupport::json($meta), $sessionId]);
+                $pdo->commit();
+                return ['ok' => true, 'refunded' => 0.0, 'session_id' => $sessionId, 'reason' => 'spent_zero'];
+            }
+            // Pre-fix charged the released reserve (per-call default, or the send hold).
+            $refund = min($spent, AiEmpConfig::perCallReserveUsd());
+            // Session 12 held $0.25 before the default was $0.15 — refund the whole false spend
+            // when this usage is the only settle that contributed.
+            $otherSettles = 0;
+            foreach ($settled as $k) {
+                $ks = (string)$k;
+                if ($ks === $settleKey || $ks === (string)$usageRowId || str_starts_with($ks, 'refund_')) {
+                    continue;
+                }
+                if (str_starts_with($ks, 'usage:') || ctype_digit($ks)) {
+                    $otherSettles++;
+                }
+            }
+            if ($otherSettles === 0) {
+                $refund = $spent;
+            }
+            $meta['spent_usd'] = max(0.0, round($spent - $refund, 6));
+            $settled[] = $refundKey;
+            if (count($settled) > 200) {
+                $settled = array_slice($settled, -200);
+            }
+            $meta['settled_usage_ids'] = $settled;
+            $pdo->prepare('UPDATE base_ai_emp_qa_sessions SET META_JSON = ? WHERE ID = ?')
+                ->execute([AiEmpSupport::json($meta), $sessionId]);
+            $seriesId = (int)($session['SERIES_ID'] ?? 0);
+            if ($seriesId > 0 && $refund > 0 && Database::tableExists('base_ai_emp_qa_series')) {
+                $pdo->prepare(
+                    'UPDATE base_ai_emp_qa_series
+                     SET SPENT_USD = GREATEST(0, SPENT_USD - ?)
+                     WHERE ID = ?'
+                )->execute([$refund, $seriesId]);
+            }
+            $pdo->commit();
+            return ['ok' => true, 'refunded' => $refund, 'session_id' => $sessionId];
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return ['ok' => false, 'refunded' => 0.0, 'session_id' => $sessionId, 'reason' => $e->getMessage()];
+        }
+    }
+
+    /**
      * Settle after usage ingest. Idempotent per usage row id via META settled_usage_ids.
      *
      * @param string $settledKey Override idempotency key (default: usage row id).
