@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -48,6 +49,75 @@ def cleanup_ephemeral_home(ephemeral_dir: str) -> None:
         shutil.rmtree(p, ignore_errors=True)
 
 
+def _replace_model_block(
+    text: str,
+    *,
+    model: str = "",
+    provider: str = "",
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+) -> str:
+    """Force fields in the primary top-level model: block (never append a second model:)."""
+
+    def upsert(block: str, key: str, value: str) -> str:
+        if re.search(rf"(?m)^\s*{re.escape(key)}:\s*", block):
+            # Use a callable: replacement `\1openai/gpt-oss-20b` would treat `\20` as a group ref.
+            return re.sub(
+                rf"(?m)^(\s*{re.escape(key)}:\s*).*$",
+                lambda m: m.group(1) + value,
+                block,
+                count=1,
+            )
+        return block.rstrip() + f"\n  {key}: {value}\n"
+
+    def repl(m: re.Match[str]) -> str:
+        block = m.group(0)
+        if model:
+            block = upsert(block, "default", model)
+        if provider:
+            block = upsert(block, "provider", provider)
+        if temperature is not None:
+            block = upsert(block, "temperature", str(float(temperature)))
+        if max_tokens is not None and max_tokens > 0:
+            block = upsert(block, "max_tokens", str(int(max_tokens)))
+        return block
+
+    patched, n = re.subn(r"(?m)^model:\n(?:^[ \t]+.*\n)*", repl, text, count=1)
+    if n:
+        return patched
+    lines = ["model:"]
+    if model:
+        lines.append(f"  default: {model}")
+    if provider:
+        lines.append(f"  provider: {provider}")
+    if temperature is not None:
+        lines.append(f"  temperature: {float(temperature)}")
+    if max_tokens is not None and max_tokens > 0:
+        lines.append(f"  max_tokens: {int(max_tokens)}")
+    return "\n".join(lines) + "\n" + text
+
+
+def _set_agent_max_turns(text: str, max_turns: int) -> str:
+    if max_turns < 1:
+        return text
+
+    def repl(m: re.Match[str]) -> str:
+        block = m.group(0)
+        if re.search(r"(?m)^\s*max_turns:\s*", block):
+            return re.sub(
+                r"(?m)^(\s*max_turns:\s*).*$",
+                lambda mm: mm.group(1) + str(max_turns),
+                block,
+                count=1,
+            )
+        return block.rstrip() + f"\n  max_turns: {max_turns}\n"
+
+    patched, n = re.subn(r"(?m)^agent:\n(?:^[ \t]+.*\n)*", repl, text, count=1)
+    if n:
+        return patched
+    return text.rstrip() + f"\nagent:\n  max_turns: {max_turns}\n"
+
+
 def _patch_config(path: Path, inference: Dict[str, Any]) -> None:
     if not path.is_file():
         return
@@ -55,24 +125,32 @@ def _patch_config(path: Path, inference: Dict[str, Any]) -> None:
         text = path.read_text(encoding="utf-8")
     except OSError:
         return
-    # Minimal YAML surgery: append QA overlay block. Hermes merges model.* from file;
-    # CLI --model/--provider already override for the run. We clear fallbacks and apply
-    # temperature / tool loop caps when requested.
+
+    model = str(inference.get("model") or "").strip()
+    provider = str(inference.get("provider") or "").strip()
+    temp = inference.get("temperature")
+    temp_f = float(temp) if isinstance(temp, (int, float)) else None
+    max_out = inference.get("max_output_tokens")
+    max_out_i = int(max_out) if isinstance(max_out, int) and max_out > 0 else None
+    if model or provider or temp_f is not None or max_out_i is not None:
+        text = _replace_model_block(
+            text,
+            model=model,
+            provider=provider,
+            temperature=temp_f,
+            max_tokens=max_out_i,
+        )
+
+    max_tools = inference.get("max_tool_iterations")
+    if isinstance(max_tools, int) and max_tools > 0:
+        text = _set_agent_max_turns(text, int(max_tools))
+
+    # Append QA overlay (no second model: block — YAML last-key would wipe default/provider).
     lines = ["", "# --- FreeSaaS QA overlay (ephemeral) ---"]
     allow_fb = inference.get("allow_fallback")
     if allow_fb is False:
         lines.append("fallback:")
         lines.append("  providers: []")
-    temp = inference.get("temperature")
-    if isinstance(temp, (int, float)):
-        lines.append("model:")
-        lines.append(f"  temperature: {float(temp)}")
-    max_out = inference.get("max_output_tokens")
-    if isinstance(max_out, int) and max_out > 0:
-        if "model:" not in "\n".join(lines):
-            lines.append("model:")
-        lines.append(f"  max_tokens: {int(max_out)}")
-    max_tools = inference.get("max_tool_iterations")
     if isinstance(max_tools, int) and max_tools > 0:
         lines.append("tool_loop_guardrails:")
         lines.append("  hard_stop_enabled: true")
@@ -88,7 +166,8 @@ def _patch_config(path: Path, inference: Dict[str, Any]) -> None:
         lines.append(f"    order: [\"{or_prov.replace(chr(34), '')}\"]")
         lines.append("    allow_fallbacks: false")
     if len(lines) > 1:
-        try:
-            path.write_text(text.rstrip() + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
-        except OSError:
-            pass
+        text = text.rstrip() + "\n" + "\n".join(lines) + "\n"
+    try:
+        path.write_text(text, encoding="utf-8")
+    except OSError:
+        pass

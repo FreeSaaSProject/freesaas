@@ -244,6 +244,57 @@ final class AiEmpQa
     }
 
     /**
+     * Usage ingest detected actual provider/model ≠ requested with allow_fallback=false.
+     * Annotate the employee QA turn and journal; answer may already be stored (edge reports after complete).
+     *
+     * @param array{requested_provider?:string,requested_model?:string,provider?:string,model?:string,summary?:string} $info
+     */
+    public static function onModelMismatch(int $employeeId, int $taskId, array $info): void
+    {
+        $summary = AiEmpSupport::str((string)($info['summary'] ?? 'model_mismatch'), 255);
+        $req = trim((string)($info['requested_provider'] ?? '') . '/' . (string)($info['requested_model'] ?? ''), '/');
+        $act = trim((string)($info['provider'] ?? '') . '/' . (string)($info['model'] ?? ''), '/');
+        AiEmpJournal::add(
+            $employeeId,
+            'error',
+            'QA model mismatch (fallback forbidden)',
+            'Task #' . $taskId . ': requested ' . $req . ', actual ' . $act . '. ' . $summary,
+            '',
+            0,
+            0
+        );
+        $st = Database::pdo()->prepare(
+            "SELECT ID, TOOL_LOG_JSON, BODY_MD FROM base_ai_emp_qa_messages
+             WHERE TASK_ID = ? AND ROLE = 'employee' ORDER BY ID DESC LIMIT 1"
+        );
+        $st->execute([$taskId]);
+        $msg = $st->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($msg)) {
+            return;
+        }
+        $log = AiEmpSupport::decode((string)($msg['TOOL_LOG_JSON'] ?? ''));
+        if (!is_array($log)) {
+            $log = [];
+        }
+        $log['model_mismatch'] = [
+            'requested_provider' => (string)($info['requested_provider'] ?? ''),
+            'requested_model' => (string)($info['requested_model'] ?? ''),
+            'provider' => (string)($info['provider'] ?? ''),
+            'model' => (string)($info['model'] ?? ''),
+            'summary' => $summary,
+        ];
+        $body = (string)($msg['BODY_MD'] ?? '');
+        $banner = "[MODEL MISMATCH allow_fallback=false] requested `{$req}`, actual `{$act}`. "
+            . "This reply must not be scored as the requested model.\n\n";
+        if (!str_contains($body, 'MODEL MISMATCH')) {
+            $body = $banner . $body;
+        }
+        Database::pdo()->prepare(
+            'UPDATE base_ai_emp_qa_messages SET TOOL_LOG_JSON = ?, BODY_MD = ? WHERE ID = ?'
+        )->execute([AiEmpSupport::json($log), AiEmpSupport::str($body, 0), (int)$msg['ID']]);
+    }
+
+    /**
      * @param array<string,mixed>|string|null $toolLog
      * @return array<string,mixed>
      */
@@ -421,10 +472,14 @@ final class AiEmpQa
                 'cost_status' => '',
                 'outcome' => '',
                 'error_class' => '',
+                'model_mismatch' => false,
                 'tool_log' => $toolLog,
                 'isolation_slice' => is_array($toolLog['isolation'] ?? null) ? $toolLog['isolation'] : [],
                 'attempts' => $rows,
             ];
+            if (is_array($toolLog['model_mismatch'] ?? null)) {
+                $agg['model_mismatch'] = true;
+            }
             $errKnown = false;
             $errSum = 0;
             $costSum = 0.0;
@@ -454,6 +509,11 @@ final class AiEmpQa
                 $agg['outcome'] = (string)($u['outcome'] ?? $agg['outcome']);
                 $agg['error_class'] = (string)($u['error_class'] ?? $agg['error_class']);
                 $agg['cost_status'] = (string)($u['cost_status'] ?? $agg['cost_status']);
+                if ((string)($u['error_class'] ?? '') === 'model_mismatch' || (string)($u['outcome'] ?? '') === 'error') {
+                    if ((string)($u['error_class'] ?? '') === 'model_mismatch') {
+                        $agg['model_mismatch'] = true;
+                    }
+                }
             }
             $agg['api_calls_error'] = $errKnown ? $errSum : null;
             $agg['cost_usd'] = $hasCost ? round($costSum, 6) : null;

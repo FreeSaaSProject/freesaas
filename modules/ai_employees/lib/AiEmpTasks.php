@@ -420,15 +420,22 @@ final class AiEmpTasks
         Database::pdo()->prepare('UPDATE base_ai_emp_task_leases SET ' . implode(', ', $sets) . ' WHERE ID = ?')->execute($params);
     }
 
-    /** Keep qa_session_id / sent_at lines when the runtime overwrites progress. */
+    /**
+     * Keep QA header lines + <<<QA_INFERENCE>>> when the runtime overwrites progress.
+     * Without this, a re-push after checkpoint loses session model overrides.
+     */
     private static function mergeQaProgressHeader(string $previous, string $next): string
     {
         $keep = [];
-        foreach (['qa_session_id', 'sent_at'] as $key) {
+        foreach (['qa_session_id', 'sent_at', 'qa_series_id', 'qa_reserve_usd'] as $key) {
             if (preg_match('/^' . preg_quote($key, '/') . '=.*$/m', $previous, $m)
                 && !preg_match('/^' . preg_quote($key, '/') . '=/m', $next)) {
                 $keep[] = $m[0];
             }
+        }
+        $hasInfNext = (bool)preg_match('/<<<QA_INFERENCE\b/', $next);
+        if (!$hasInfNext && preg_match('/<<<QA_INFERENCE\s*.*?\s*QA_INFERENCE>>>/s', $previous, $im)) {
+            $keep[] = trim($im[0]);
         }
         if ($keep === []) {
             return $next;

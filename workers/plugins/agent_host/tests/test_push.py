@@ -177,7 +177,11 @@ class CliTest(unittest.TestCase):
                 break
             import time
             time.sleep(0.02)
-        self.assertEqual(seen["argv"], [str(fake_bin), "--oneshot", "Do the thing"])
+        argv = seen["argv"]
+        self.assertEqual(argv[0], str(fake_bin))
+        self.assertIn("--oneshot", argv)
+        self.assertEqual(argv[argv.index("--oneshot") + 1], "Do the thing")
+        self.assertIn("--usage-file", argv)
         self.assertEqual(seen["env"]["HERMES_HOME"], str(tmp / "home"))
         self.assertEqual(rec.get("state"), "done")
 

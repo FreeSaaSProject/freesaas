@@ -316,20 +316,35 @@ class CliTransport:
         if usage_path:
             argv.extend(["--usage-file", usage_path])
         # Per-run model/provider/reasoning (does not rewrite prod config.yaml).
+        # Ephemeral QA also rewrites config.yaml model.* — CLI is belt-and-suspenders.
         model = str(inference.get("model") or "").strip()
         provider = str(inference.get("provider") or "").strip()
         reasoning = str(inference.get("reasoning_effort") or "").strip()
         api_base = str(inference.get("api_base") or "").strip()
+        max_tools = inference.get("max_tool_iterations")
+        allow_fb = inference.get("allow_fallback")
         if model:
             argv.extend(["--model", model])
         if provider:
             argv.extend(["--provider", provider])
         if reasoning:
             argv.extend(["--reasoning", reasoning])
+        if isinstance(max_tools, int) and max_tools > 0:
+            argv.extend(["--max-turns", str(int(max_tools))])
         if api_base and provider == "custom":
             # Hermes top-level custom endpoint flag (when supported).
             argv.extend(["--base-url", api_base])
         argv.extend([a.replace("{prompt}", task["prompt"]) for a in self.args])
+        if ephemeral or model or provider:
+            bits = []
+            for flag, val in (("--model", model), ("--provider", provider), ("--reasoning", reasoning)):
+                if val:
+                    bits.append(f"{flag}={val}")
+            if isinstance(max_tools, int) and max_tools > 0:
+                bits.append(f"--max-turns={int(max_tools)}")
+            bits.append(f"allow_fallback={allow_fb}")
+            bits.append(f"ephemeral={bool(ephemeral_dir)}")
+            print(f"hermes_launch task={task.get('task_id')} " + " ".join(bits), flush=True)
         try:
             proc = self.popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
         except OSError as e:
@@ -356,6 +371,7 @@ class CliTransport:
                 "ephemeral_dir": ephemeral_dir,
                 "requested_provider": provider,
                 "requested_model": model,
+                "allow_fallback": allow_fb,
             }
         threading.Thread(target=self._watch, args=(key, proc, on_exit), name=f"agent-run-{key}", daemon=True).start()
         return True, ""
@@ -379,6 +395,7 @@ class CliTransport:
 
     def _report_usage(self, meta: Dict[str, Any], code: int, out: str) -> None:
         from usage_report import (  # type: ignore
+            enforce_model_match,
             outcome_from_exit,
             parse_usage_file,
             post_usage_report,
@@ -415,10 +432,10 @@ class CliTransport:
             usage["requested_provider"] = str(meta["requested_provider"])[:64]
         if meta.get("requested_model") and not usage.get("requested_model"):
             usage["requested_model"] = str(meta["requested_model"])[:128]
-        if not usage.get("provider") and usage.get("requested_provider"):
-            usage["provider"] = usage["requested_provider"]
-        if not usage.get("model") and usage.get("requested_model"):
-            usage["model"] = usage["requested_model"]
+        if "allow_fallback" in meta and "allow_fallback" not in usage:
+            usage["allow_fallback"] = meta.get("allow_fallback")
+        # Never copy requested → actual: empty actual must stay empty (fail-fast / telemetry).
+        usage = enforce_model_match(usage, exit_code=code)
         if not usage.get("idempotency_key"):
             # Distinct key per process even when Hermes wrote no session_id (failed early).
             usage["idempotency_key"] = f"cli:{task_id}:{int(time.time())}:{code}"[:191]

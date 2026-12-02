@@ -89,6 +89,31 @@ final class AiEmpUsage
         $costSource = AiEmpSupport::str((string)($usage['cost_source'] ?? ''), 64);
         $reqProvider = AiEmpSupport::str((string)($usage['requested_provider'] ?? ''), 64);
         $reqModel = AiEmpSupport::str((string)($usage['requested_model'] ?? ''), 128);
+        // QA session META is source of truth for requested_* when edge omitted them.
+        $qaInference = [];
+        $allowFallback = array_key_exists('allow_fallback', $usage) ? $usage['allow_fallback'] : null;
+        if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE) {
+            $qaInference = self::qaInferenceForTask($taskId);
+            if ($reqProvider === '' && isset($qaInference['provider'])) {
+                $reqProvider = AiEmpSupport::str((string)$qaInference['provider'], 64);
+            }
+            if ($reqModel === '' && isset($qaInference['model'])) {
+                $reqModel = AiEmpSupport::str((string)$qaInference['model'], 128);
+            }
+            if ($allowFallback === null && array_key_exists('allow_fallback', $qaInference)) {
+                $allowFallback = $qaInference['allow_fallback'];
+            }
+        }
+        $mismatch = self::detectModelMismatch($reqProvider, $reqModel, $provider, $model, $allowFallback);
+        if ($mismatch !== null) {
+            $outcome = 'error';
+            if (AiEmpSupport::str((string)($usage['error_class'] ?? ''), 64) === '') {
+                $usage['error_class'] = 'model_mismatch';
+            }
+            if (AiEmpSupport::str((string)($usage['error_summary'] ?? ''), 255) === '') {
+                $usage['error_summary'] = $mismatch;
+            }
+        }
 
         $hasCostCols = Database::columnExists('base_ai_emp_task_usage', 'COST_USD');
         $now = AiEmpSupport::now();
@@ -159,9 +184,90 @@ final class AiEmpUsage
         $id = (int)Database::pdo()->lastInsertId();
         if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE || (string)($usage['source'] ?? '') === AiEmpQa::SOURCE) {
             $reserveHint = isset($usage['reserve_usd']) ? (float)$usage['reserve_usd'] : 0.0;
-            AiEmpQaBudget::settleFromUsage($taskId, $id, $costUsd, $reserveHint);
+            // Mismatch: release reserve but do not attribute foreign-model spend to the series budget.
+            $settleCost = $mismatch !== null ? 0.0 : $costUsd;
+            AiEmpQaBudget::settleFromUsage($taskId, $id, $settleCost, $reserveHint);
+            if ($mismatch !== null) {
+                AiEmpQa::onModelMismatch($employeeId, $taskId, [
+                    'requested_provider' => $reqProvider,
+                    'requested_model' => $reqModel,
+                    'provider' => $provider,
+                    'model' => $model,
+                    'summary' => $mismatch,
+                ]);
+            }
         }
-        return ['ok' => true, 'id' => $id, 'inserted' => true, 'duplicate' => false];
+        return [
+            'ok' => true,
+            'id' => $id,
+            'inserted' => true,
+            'duplicate' => false,
+            'model_mismatch' => $mismatch !== null,
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private static function qaInferenceForTask(int $taskId): array
+    {
+        $st = Database::pdo()->prepare(
+            "SELECT s.META_JSON FROM base_ai_emp_qa_messages m
+             INNER JOIN base_ai_emp_qa_sessions s ON s.ID = m.SESSION_ID
+             WHERE m.TASK_ID = ? AND m.ROLE = 'client' ORDER BY m.ID DESC LIMIT 1"
+        );
+        $st->execute([$taskId]);
+        $metaJson = (string)($st->fetchColumn() ?: '');
+        $meta = AiEmpSupport::decode($metaJson);
+        return is_array($meta['inference'] ?? null) ? $meta['inference'] : [];
+    }
+
+    /**
+     * @param mixed $allowFallback
+     */
+    private static function detectModelMismatch(
+        string $reqProvider,
+        string $reqModel,
+        string $actProvider,
+        string $actModel,
+        $allowFallback
+    ): ?string {
+        $forbid = $allowFallback === false || $allowFallback === 0 || $allowFallback === '0'
+            || (is_string($allowFallback) && in_array(strtolower($allowFallback), ['false', 'no'], true));
+        if (!$forbid) {
+            return null;
+        }
+        if ($reqProvider === '' && $reqModel === '') {
+            return null;
+        }
+        if ($actProvider === '' && $actModel === '') {
+            return null;
+        }
+        $reasons = [];
+        if ($reqProvider !== '' && $actProvider !== '' && !self::idsMatch($reqProvider, $actProvider)) {
+            $reasons[] = 'provider:' . $actProvider . '!=' . $reqProvider;
+        }
+        if ($reqModel !== '' && $actModel !== '' && !self::idsMatch($reqModel, $actModel)) {
+            $reasons[] = 'model:' . $actModel . '!=' . $reqModel;
+        }
+        if ($reasons === []) {
+            return null;
+        }
+        return 'model_mismatch:' . implode(',', $reasons);
+    }
+
+    private static function idsMatch(string $requested, string $actual): bool
+    {
+        $r = strtolower(preg_replace('/\s+/', '', $requested) ?? '');
+        $a = strtolower(preg_replace('/\s+/', '', $actual) ?? '');
+        if ($r === '' || $a === '') {
+            return $r === '';
+        }
+        if ($r === $a) {
+            return true;
+        }
+        return str_ends_with($a, '/' . $r) || str_ends_with($r, '/' . $a)
+            || str_ends_with($a, $r) || str_ends_with($r, $a);
     }
 
     /**

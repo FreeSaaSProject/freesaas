@@ -1,4 +1,4 @@
-"""Ephemeral HERMES_HOME for QA."""
+"""Ephemeral HERMES_HOME: model rewrite + cleanup."""
 from __future__ import annotations
 
 import sys
@@ -12,21 +12,45 @@ sys.path.insert(0, str(PLUGIN))
 import qa_ephemeral_home as qe  # noqa: E402
 
 
-class EphemeralHomeTest(unittest.TestCase):
-    def test_prepare_and_cleanup(self) -> None:
-        with tempfile.TemporaryDirectory() as base:
-            bp = Path(base)
-            (bp / "config.yaml").write_text("model:\n  default: x\n", encoding="utf-8")
-            (bp / ".env").write_text("OPENROUTER_API_KEY=sk-test\n", encoding="utf-8")
-            home, td = qe.prepare_ephemeral_home(str(bp), {"allow_fallback": False, "temperature": 0.1})
-            self.assertTrue(Path(home).is_dir())
-            self.assertTrue((Path(home) / "config.yaml").is_file())
-            cfg = (Path(home) / "config.yaml").read_text(encoding="utf-8")
-            self.assertIn("FreeSaaS QA overlay", cfg)
-            self.assertIn("providers: []", cfg)
-            self.assertFalse((Path(home) / "state.db").exists())
+class QaEphemeralHomeTest(unittest.TestCase):
+    def test_prepare_rewrites_model_and_max_turns(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            bp = Path(td) / "base"
+            bp.mkdir()
+            (bp / ".env").write_text("KIMI_API_KEY=x\nOPENROUTER_API_KEY=y\n", encoding="utf-8")
+            (bp / "config.yaml").write_text(
+                "model:\n  default: kimi-for-coding\n  provider: kimi-coding\n"
+                "agent:\n  max_turns: 500\n"
+                "tool_loop_guardrails:\n  hard_stop_enabled: false\n",
+                encoding="utf-8",
+            )
+            home, eph = qe.prepare_ephemeral_home(
+                str(bp),
+                {
+                    "provider": "openrouter",
+                    "model": "openai/gpt-oss-20b",
+                    "allow_fallback": False,
+                    "max_tool_iterations": 8,
+                    "temperature": 0.1,
+                },
+            )
+            try:
+                text = Path(home, "config.yaml").read_text(encoding="utf-8")
+                self.assertIn("default: openai/gpt-oss-20b", text)
+                self.assertIn("provider: openrouter", text)
+                self.assertNotIn("default: kimi-for-coding", text)
+                self.assertIn("max_turns: 8", text)
+                self.assertIn("fallback:", text)
+                self.assertIn("providers: []", text)
+                self.assertIn("temperature: 0.1", text)
+            finally:
+                qe.cleanup_ephemeral_home(eph)
+            self.assertFalse(Path(eph).exists())
+
+    def test_cleanup_ignores_foreign_dirs(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="not-hermes-") as td:
             qe.cleanup_ephemeral_home(td)
-            self.assertFalse(Path(td).exists())
+            self.assertTrue(Path(td).is_dir())
 
 
 if __name__ == "__main__":

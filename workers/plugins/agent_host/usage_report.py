@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -42,6 +43,74 @@ def outcome_from_exit(code: int, tail: str = "") -> Tuple[str, str, str]:
     if code < 0:
         return "cancelled", "signal", f"signal_{-code}"
     return "process_exit", f"exit_{code}", (tail or "")[:200]
+
+
+def _norm_id(value: str) -> str:
+    return re.sub(r"\s+", "", (value or "").strip().lower())
+
+
+def models_match(requested: str, actual: str) -> bool:
+    """Loose equality: exact, or actual endswith requested (OpenRouter id variants)."""
+    r = _norm_id(requested)
+    a = _norm_id(actual)
+    if not r or not a:
+        return not r  # no request → no mismatch
+    if r == a:
+        return True
+    # openai/gpt-oss-20b vs gpt-oss-20b
+    if a.endswith("/" + r) or r.endswith("/" + a) or a.endswith(r) or r.endswith(a):
+        return True
+    return False
+
+
+def _allow_fallback_false(value: Any) -> bool:
+    if value is False:
+        return True
+    if isinstance(value, (int, float)) and int(value) == 0:
+        return True
+    if isinstance(value, str) and value.strip().lower() in ("0", "false", "no"):
+        return True
+    return False
+
+
+def enforce_model_match(usage: Dict[str, Any], *, exit_code: int = 0) -> Dict[str, Any]:
+    """If allow_fallback is false and actual provider/model ≠ requested, force error outcome.
+
+    Does not invent actual from requested. Call after Hermes usage is parsed.
+    """
+    del exit_code  # reserved for future empty-usage heuristics
+    if not _allow_fallback_false(usage.get("allow_fallback")):
+        return usage
+
+    req_p = str(usage.get("requested_provider") or "").strip()
+    req_m = str(usage.get("requested_model") or "").strip()
+    act_p = str(usage.get("provider") or "").strip()
+    act_m = str(usage.get("model") or "").strip()
+    if not req_p and not req_m:
+        return usage
+    if not act_p and not act_m:
+        return usage
+
+    reasons: list[str] = []
+    if req_p and act_p and not models_match(req_p, act_p):
+        reasons.append(f"provider:{act_p}!={req_p}")
+    if req_m and act_m and not models_match(req_m, act_m):
+        reasons.append(f"model:{act_m}!={req_m}")
+    if not reasons:
+        return usage
+
+    usage["outcome"] = "error"
+    usage["error_class"] = "model_mismatch"
+    usage["error_summary"] = ("model_mismatch:" + ",".join(reasons))[:255]
+    usage["model_mismatch"] = True
+    try:
+        print(
+            f"model_mismatch requested={req_p}/{req_m} actual={act_p}/{act_m}",
+            flush=True,
+        )
+    except Exception:  # noqa: BLE001
+        pass
+    return usage
 
 
 def parse_usage_file(path: Path) -> Dict[str, Any]:

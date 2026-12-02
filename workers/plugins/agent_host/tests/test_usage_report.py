@@ -78,5 +78,50 @@ class ValidateTaskInferenceTest(unittest.TestCase):
         self.assertTrue(task["qa"]["ephemeral_home"])
 
 
+class ModelMatchTest(unittest.TestCase):
+    def test_enforce_mismatch_when_fallback_forbidden(self) -> None:
+        u = ur.enforce_model_match(
+            {
+                "requested_provider": "openrouter",
+                "requested_model": "openai/gpt-oss-20b",
+                "provider": "kimi-coding",
+                "model": "kimi-for-coding",
+                "allow_fallback": False,
+                "outcome": "completed",
+                "api_calls": 12,
+            }
+        )
+        self.assertEqual(u["outcome"], "error")
+        self.assertEqual(u["error_class"], "model_mismatch")
+        self.assertTrue(u.get("model_mismatch"))
+
+    def test_enforce_ok_when_matches(self) -> None:
+        u = ur.enforce_model_match(
+            {
+                "requested_provider": "openrouter",
+                "requested_model": "openai/gpt-oss-20b",
+                "provider": "openrouter",
+                "model": "openai/gpt-oss-20b",
+                "allow_fallback": False,
+                "outcome": "completed",
+            }
+        )
+        self.assertEqual(u["outcome"], "completed")
+        self.assertNotEqual(u.get("error_class"), "model_mismatch")
+
+    def test_no_enforce_when_fallback_allowed(self) -> None:
+        u = ur.enforce_model_match(
+            {
+                "requested_provider": "openrouter",
+                "requested_model": "openai/gpt-oss-20b",
+                "provider": "kimi-coding",
+                "model": "kimi-for-coding",
+                "allow_fallback": True,
+                "outcome": "completed",
+            }
+        )
+        self.assertEqual(u["outcome"], "completed")
+
+
 if __name__ == "__main__":
     unittest.main()
