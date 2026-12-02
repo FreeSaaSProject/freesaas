@@ -96,7 +96,10 @@ final class ClientMessengerLead
         }
     }
 
-    /** Move open Leads deal from UNVERIFIED → NEW after email elevation. */
+    /**
+     * After corporate email elevation: UNVERIFIED → NEW, ensure CRM company from email domain,
+     * bind company to the open Leads deal (+ contact), refresh deal title when it was a phone stub.
+     */
     public static function elevateDeal(int $clientId): int
     {
         if ($clientId < 1 || !self::crmReady()) {
@@ -112,19 +115,127 @@ final class ClientMessengerLead
         }
         $pipeId = (int)($deal['pipeline_id'] ?? 0);
         $code = strtoupper((string)($deal['stage_code'] ?? ''));
-        if ($code !== '' && $code !== 'UNVERIFIED') {
-            return $dealId;
-        }
-        $newId = CrmPipelinesRepository::stageIdByCode($pipeId, 'NEW');
-        if ($newId < 1) {
-            return $dealId;
+        if ($code === '' || $code === 'UNVERIFIED') {
+            $newId = CrmPipelinesRepository::stageIdByCode($pipeId, 'NEW');
+            if ($newId > 0) {
+                try {
+                    CrmDealsRepository::moveStage($dealId, $newId);
+                    $deal = CrmDealsRepository::find($dealId) ?: $deal;
+                } catch (Throwable $e) {
+                    error_log('[bots] elevateDeal stage: ' . $e->getMessage());
+                }
+            }
         }
         try {
-            CrmDealsRepository::moveStage($dealId, $newId);
+            self::ensureCompanyOnDeal($clientId, $dealId, is_array($deal) ? $deal : []);
         } catch (Throwable $e) {
-            error_log('[bots] elevateDeal: ' . $e->getMessage());
+            error_log('[bots] elevateDeal company: ' . $e->getMessage());
         }
         return $dealId;
+    }
+
+    /**
+     * Create or reuse a company from the client's verified corporate email domain and attach to the deal.
+     *
+     * @param array<string,mixed> $deal
+     */
+    public static function ensureCompanyOnDeal(int $clientId, int $dealId, array $deal = []): int
+    {
+        if ($clientId < 1 || $dealId < 1 || !self::crmReady() || !class_exists('CrmCompaniesRepository', false)) {
+            return 0;
+        }
+        if ($deal === []) {
+            $found = CrmDealsRepository::find($dealId);
+            $deal = is_array($found) ? $found : [];
+        }
+        if ($deal === []) {
+            return 0;
+        }
+        $client = class_exists('ClientsRepository', false) ? ClientsRepository::find($clientId) : null;
+        if (!is_array($client)) {
+            return 0;
+        }
+        $email = trim((string)($client['mail'] ?? ''));
+        $domain = class_exists('ClientEmailVerification', false)
+            ? ClientEmailVerification::domainOf($email)
+            : '';
+        if ($domain === '' || (class_exists('ClientEmailVerification', false) && ClientEmailVerification::isFreemail($domain))) {
+            return (int)($deal['company_id'] ?? 0);
+        }
+
+        $companyId = (int)($deal['company_id'] ?? 0);
+        if ($companyId < 1) {
+            $companyId = self::findCompanyIdForDomain($domain);
+        }
+        if ($companyId < 1) {
+            $companyId = CrmCompaniesRepository::create([
+                'name' => $domain,
+                'email' => $email,
+                'website' => 'https://' . $domain,
+                'enabled' => 1,
+                'responsible_user_id' => (int)($deal['responsible_user_id'] ?? 0),
+                'notes' => 'messenger_verify:' . $domain,
+            ], [$clientId], $clientId);
+        } else {
+            if (!CrmCompaniesRepository::isContact($companyId, $clientId)) {
+                CrmCompaniesRepository::addContact($companyId, $clientId, '', false);
+            }
+        }
+        if ($companyId < 1) {
+            return 0;
+        }
+
+        $title = trim((string)($deal['title'] ?? ''));
+        $clientName = trim((string)($client['name'] ?? ''));
+        $tel = trim((string)($client['tel'] ?? ''));
+        $newTitle = $title;
+        if (
+            $clientName !== ''
+            && (
+                $title === ''
+                || $title === $tel
+                || (class_exists('ClientsRepository', false) && ClientsRepository::looksLikePhoneLabel($title))
+            )
+        ) {
+            $newTitle = $clientName . ' · ' . $domain;
+        } elseif ($title !== '' && stripos($title, $domain) === false) {
+            $newTitle = $title . ' · ' . $domain;
+        }
+
+        $patch = $deal;
+        $patch['company_id'] = $companyId;
+        $patch['title'] = $newTitle !== '' ? $newTitle : (string)($deal['title'] ?? $domain);
+        try {
+            CrmDealsRepository::update($dealId, $patch, null, $clientId);
+        } catch (Throwable $e) {
+            error_log('[bots] ensureCompanyOnDeal update: ' . $e->getMessage());
+        }
+        return $companyId;
+    }
+
+    private static function findCompanyIdForDomain(string $domain): int
+    {
+        $domain = strtolower(trim($domain));
+        if ($domain === '' || !Database::tableExists('base_crm_companies')) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT id FROM base_crm_companies
+             WHERE enabled = 1 AND (
+               LOWER(name) = ?
+               OR LOWER(website) LIKE ?
+               OR LOWER(website) LIKE ?
+               OR LOWER(email) LIKE ?
+             )
+             ORDER BY id ASC LIMIT 1'
+        );
+        $st->execute([
+            $domain,
+            '%' . $domain . '%',
+            '%://' . $domain . '%',
+            '%@' . $domain,
+        ]);
+        return (int)($st->fetchColumn() ?: 0);
     }
 
     /** Move stale open UNVERIFIED deals to JUNK. Returns count moved. */

@@ -365,6 +365,33 @@ EventBus::on('clients.edit.save', static function ($payload) use ($botSaveFromPo
     return $payload;
 });
 
+EventBus::on('clients.deleted', static function ($payload) {
+    if (!is_array($payload) || !BotLinksRepository::tableReady()) {
+        return $payload;
+    }
+    $ids = [];
+    foreach ((array)($payload['ids'] ?? []) as $id) {
+        $id = (int)$id;
+        if ($id > 0) {
+            $ids[] = $id;
+        }
+    }
+    if ($ids === []) {
+        return $payload;
+    }
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $params = array_merge([BotLinksRepository::SOURCE_CLIENT], $ids);
+    Database::pdo()->prepare(
+        "DELETE FROM base_bot_links WHERE BOT_SOURCE = ? AND ID_ENTITY IN ($placeholders)"
+    )->execute($params);
+    if (class_exists('BotInboundRepository', false) && BotInboundRepository::tableReady()) {
+        Database::pdo()->prepare(
+            "DELETE FROM base_bot_inbound WHERE CLIENT_ID IN (" . implode(',', array_fill(0, count($ids), '?')) . ")"
+        )->execute($ids);
+    }
+    return $payload;
+});
+
 EventBus::on('clients.view.profile', static function ($payload) {
     if (!is_array($payload)) {
         return $payload;

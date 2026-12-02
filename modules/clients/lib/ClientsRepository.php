@@ -484,6 +484,7 @@ final class ClientsRepository
             'subscribe' => !empty($post['subscribe']) ? 1 : 0,
             'notes' => $nullStr('notes'),
         ];
+        $data['name'] = self::preferFioDisplayName($data);
 
         $pass = (string)($post['password'] ?? '');
         if ($pass !== '') {
@@ -491,6 +492,52 @@ final class ClientsRepository
         }
 
         return $data;
+    }
+
+    /**
+     * Surname + first + patronymic for card title when name is still a phone placeholder.
+     *
+     * @param array<string,mixed> $data
+     */
+    public static function composeFio(array $data): string
+    {
+        return trim(implode(' ', array_filter([
+            trim((string)($data['surname'] ?? '')),
+            trim((string)($data['pname'] ?? '')),
+            trim((string)($data['patronymic'] ?? '')),
+        ], static fn (string $p): bool => $p !== '')));
+    }
+
+    public static function looksLikePhoneLabel(string $name): bool
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return false;
+        }
+        $digits = preg_replace('/\D+/', '', $name);
+        if ($digits === null || strlen($digits) < 10 || strlen($digits) > 15) {
+            return false;
+        }
+        return (bool)preg_match('/^\+?[\d\s\-().]+$/u', $name);
+    }
+
+    /**
+     * If FIO parts are set and name is empty / phone / equals tel — use FIO as display name.
+     *
+     * @param array<string,mixed> $data
+     */
+    public static function preferFioDisplayName(array $data): string
+    {
+        $fio = self::composeFio($data);
+        if ($fio === '') {
+            return trim((string)($data['name'] ?? ''));
+        }
+        $name = trim((string)($data['name'] ?? ''));
+        $tel = trim((string)($data['tel'] ?? ''));
+        if ($name === '' || self::looksLikePhoneLabel($name) || ($tel !== '' && $name === $tel)) {
+            return $fio;
+        }
+        return $name;
     }
 
     /** @param array<string,mixed> $data */
@@ -595,6 +642,7 @@ final class ClientsRepository
         if ($id < 1) {
             throw new InvalidArgumentException('Invalid client id');
         }
+        $data['name'] = self::preferFioDisplayName($data);
         $sets = [
             'name = ?', 'tel = ?', 'mail = ?', 'birthday = ?', 'gender = ?', 'enabled = ?',
             'status_id = ?', 'staff_user_id = ?',
@@ -686,9 +734,14 @@ final class ClientsRepository
         if (class_exists('ClientChannelsRepository')) {
             ClientChannelsRepository::deleteForClients($ids);
         }
+        if (Database::tableExists('base_client_verifications')) {
+            $pdo->prepare("DELETE FROM base_client_verifications WHERE client_id IN ($placeholders)")->execute($ids);
+        }
         $st = $pdo->prepare("DELETE FROM base_clients WHERE id IN ($placeholders)");
         $st->execute($ids);
-        return $st->rowCount();
+        $deleted = $st->rowCount();
+        EventBus::emit('clients.deleted', ['ids' => $ids]);
+        return $deleted;
     }
 
     /**

@@ -150,7 +150,11 @@ final class BotLinksRepository
         }
         $entity = self::loadEntity($source, $entityId);
         if ($entity === null) {
-            return null;
+            // Orphan link after entity delete — drop it and look for another row with this chat.
+            Database::pdo()->prepare(
+                'DELETE FROM base_bot_links WHERE BOT_SOURCE = ? AND ID_ENTITY = ?'
+            )->execute([$source, $entityId]);
+            return self::findEntityByChat($source, $platform, $chatId);
         }
         if ((string)($entity['enabled'] ?? '') !== '1') {
             return null;
