@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 $body = $_POST;
 if (AgentHttp::wantsJson()) {
-    $raw = file_get_contents('php://input');
-    if (is_string($raw) && $raw !== '') {
+    $raw = request_raw_body();
+    if ($raw !== '') {
         $decoded = json_decode($raw, true);
         if (is_array($decoded)) {
             $body = array_merge($body, $decoded);

@@ -39,6 +39,14 @@ final class BookingBook
                 'dry_run' => true,
                 'qa' => true,
                 'order_id' => 0,
+                'uid' => 'qa-dry-run',
+                'dt_start' => $dtStart,
+                'operator_id' => $operatorId,
+                'summ' => 0.0,
+                'client_id' => 0,
+                'client_created' => false,
+                'product_ids' => $productIds,
+                'phone' => $phone,
                 'message' => 'qa_booking_simulated',
             ];
         }

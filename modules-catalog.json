@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T16:53:40+00:00",
+    "generated_at": "2026-12-02T17:07:30+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -891,7 +891,7 @@
         },
         {
             "id": "booking",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "Booking",

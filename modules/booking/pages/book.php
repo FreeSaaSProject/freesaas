@@ -5,8 +5,9 @@ $wantsJson = AgentHttp::wantsJson();
 
 $body = [];
 if ($wantsJson) {
-    $raw = file_get_contents('php://input');
-    if (is_string($raw) && $raw !== '') {
+    // request_raw_body() respects FREESAAS_RAW_BODY_OVERRIDE (MCP / assistant in-process dispatch).
+    $raw = request_raw_body();
+    if ($raw !== '') {
         $decoded = json_decode($raw, true);
         if (is_array($decoded)) {
             $body = $decoded;
@@ -67,4 +68,7 @@ if ($wantsJson) {
     AgentHttp::emit(['ok' => true, 'booking' => $result]);
 }
 
+if (!empty($result['dry_run']) || (int)($result['order_id'] ?? 0) < 1) {
+    return;
+}
 redirect('/orders/' . (int)$result['order_id']);
