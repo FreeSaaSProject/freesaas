@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 
+if (!MailUi::canViewSends()) {
+    http_response_code(403);
+    echo t('core.common.forbidden');
+    return;
+}
+
 $path = '/mail/sends';
 $listId = 'mail_sends';
 
@@ -32,6 +38,23 @@ $result = MailSendsRepository::list([
     'order' => $lq['order_sql'],
 ]);
 
+$operatorNames = [];
+$opIds = [];
+foreach ($result['items'] as $row) {
+    $oid = (int)($row['ID_OPERATOR'] ?? 0);
+    if ($oid > 0) {
+        $opIds[$oid] = true;
+    }
+}
+if ($opIds !== [] && class_exists('UsersRepository', false)) {
+    foreach (array_keys($opIds) as $oid) {
+        $u = UsersRepository::find((int)$oid);
+        if (is_array($u)) {
+            $operatorNames[(int)$oid] = trim((string)($u['name'] ?? $u['login'] ?? '')) ?: ('#' . $oid);
+        }
+    }
+}
+
 if (AgentHttp::wantsJson()) {
     AgentHttp::emit([
         'ok' => true,
@@ -56,6 +79,7 @@ View::render('sends', [
     'showAll' => $lq['show_all'],
     'filters' => $filters,
     'pending' => MailSendsRepository::countPending(),
+    'operatorNames' => $operatorNames,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.sends'), 'current' => true],
     ]),

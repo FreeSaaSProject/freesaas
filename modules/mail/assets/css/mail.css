@@ -1,0 +1,197 @@
+/* Mail module chrome: tabs already use .type-tabs; this covers lists/read/settings. */
+
+.mail-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.85rem;
+  align-items: end;
+  margin: 0.35rem 0 0.85rem;
+}
+.mail-filters label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-width: 9rem;
+}
+.mail-filters label > :is(input, select) {
+  min-width: 11rem;
+  color: var(--text);
+}
+
+.mail-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mail-status.is-pending { border-color: color-mix(in srgb, #c98a2e 45%, var(--line)); }
+.mail-status.is-sent,
+.mail-status.is-ok { border-color: color-mix(in srgb, #2f9e6b 45%, var(--line)); }
+.mail-status.is-error,
+.mail-status.is-rejected { border-color: color-mix(in srgb, #c44 45%, var(--line)); }
+.mail-status.is-draft { opacity: 0.9; }
+
+.data-table tr.mail-unread td {
+  font-weight: 650;
+}
+.data-table tr.mail-unread td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.mail-read {
+  display: grid;
+  gap: 1rem;
+  max-width: 58rem;
+}
+.mail-read-head {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+.mail-read-subject {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.mail-read-meta {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.mail-read-meta strong { color: var(--text); font-weight: 600; }
+.mail-read-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.mail-read-body {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.mail-thread {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-panel);
+}
+.mail-thread h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+}
+.mail-thread-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.mail-thread-list a {
+  display: grid;
+  gap: 0.1rem;
+  text-decoration: none;
+  padding: 0.45rem 0.55rem;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid transparent;
+}
+.mail-thread-list a:hover { border-color: var(--line); background: var(--bg-elev); }
+.mail-thread-list a.is-current {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--accent-soft);
+}
+.mail-thread-list .mail-thread-when {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.mail-draft-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 960px) {
+  .mail-draft-layout.is-split {
+    grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 0.7fr);
+    align-items: start;
+  }
+}
+.mail-side-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.mail-side-card h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.mail-side-card .kv {
+  margin: 0;
+}
+
+.mail-account-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  padding: 1rem 1.1rem;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.mail-account-card .form-grid {
+  margin: 0;
+}
+.mail-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.mail-add-account {
+  margin-top: 0.5rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  background: var(--bg-elev);
+}
+.mail-add-account > summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mail-add-account > summary::-webkit-details-marker { display: none; }
+.mail-add-account[open] > summary { margin-bottom: 0.85rem; }
+
+.mail-settings-panel {
+  display: grid;
+  gap: 1rem;
+}
+.mail-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}

@@ -90,6 +90,19 @@ $accounts = [];
 foreach (MailAccountsRepository::list() as $row) {
     $accounts[] = MailAccountsRepository::publicRow($row);
 }
+$settingsTab = trim((string)($_POST['tab'] ?? $_GET['tab'] ?? 'smtp'));
+if (!in_array($settingsTab, ['smtp', 'accounts', 'test'], true)) {
+    if ($isPost) {
+        $action = (string)($_POST['action'] ?? 'save');
+        $settingsTab = match ($action) {
+            'test' => 'test',
+            'account_save', 'account_delete', 'imap_poll', 'imap_resync' => 'accounts',
+            default => 'smtp',
+        };
+    } else {
+        $settingsTab = 'smtp';
+    }
+}
 
 if (AgentHttp::wantsJson()) {
     if ($isPost && $error !== '') {
@@ -116,6 +129,8 @@ View::render('settings', [
     'values' => $values,
     'pending' => $pending,
     'accounts' => $accounts,
+    'settingsTab' => $settingsTab,
+    'employees' => MailUi::employeeOptions(),
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.settings'), 'current' => true],
     ]),

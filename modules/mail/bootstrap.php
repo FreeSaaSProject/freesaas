@@ -15,10 +15,15 @@ require_once __DIR__ . '/lib/MailMessagesRepository.php';
 require_once __DIR__ . '/lib/MailDrafts.php';
 require_once __DIR__ . '/lib/ImapClient.php';
 require_once __DIR__ . '/lib/MailImapPoll.php';
+require_once __DIR__ . '/lib/MailUi.php';
 
 MailAgentOps::register();
 
-ModuleManager::registerMenuGroup('mail.menu.group', 1110, '/mail/sends', '✉️');
+Assets::register('mail', [
+    'css' => ['mail.css'],
+]);
+
+ModuleManager::registerMenuGroup('mail.menu.group', 1110, '/mail/inbox', '✉️');
 
 $pages = [
     '/mail/settings' => [
@@ -28,9 +33,13 @@ $pages = [
         'file' => 'settings.php',
     ],
     '/mail/sends' => [
-        'permission' => 'mail.view',
+        // Auth only; page enforces MailUi::canViewSends() (view|draft|manage|superadmin).
         'methods' => ['GET'],
         'file' => 'sends.php',
+    ],
+    '/mail/sends/{id}' => [
+        'methods' => ['GET'],
+        'file' => 'send.php',
     ],
     '/mail/drafts' => [
         'permission' => 'mail.draft',

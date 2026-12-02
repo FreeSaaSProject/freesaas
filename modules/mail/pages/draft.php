@@ -77,14 +77,23 @@ if (AgentHttp::wantsJson()) {
     AgentHttp::emit(['ok' => true, 'draft' => $pub]);
 }
 
+$employeeNames = MailUi::employeeNamesById();
+$employeeLabel = '';
+$draftEid = (int)($pub['employee_id'] ?? 0);
+if ($draftEid > 0) {
+    $employeeLabel = (string)($employeeNames[$draftEid] ?? ('#' . $draftEid));
+}
+
 View::render('draft', [
     'title' => t('mail.draft.title', ['id' => (string)$id]),
     'draft' => $pub,
     'row' => $row,
     'can_submit' => $eid > 0 && (string)$row['STATUS'] === MailDraftsRepository::STATUS_DRAFT,
     'can_edit' => (string)$row['STATUS'] === MailDraftsRepository::STATUS_DRAFT,
+    'employeeLabel' => $employeeLabel,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.drafts'), 'href' => '/mail/drafts'],
         ['label' => '#' . $id, 'current' => true],
     ]),
 ], 'layout', 'mail');
+

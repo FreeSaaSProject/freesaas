@@ -40,13 +40,30 @@ if ((int)$row['SEEN'] !== 1) {
 }
 
 $pub = MailMessagesRepository::publicRow($row, true);
+$accountId = (int)$row['ACCOUNT_ID'];
+$neighbors = MailMessagesRepository::neighbors($accountId, $id, (int)$row['RECEIVED_AT']);
+$thread = MailMessagesRepository::threadBySubject($accountId, (string)$row['SUBJECT'], 40);
+$accountNames = MailUi::accountNamesById();
+$accountLabel = (string)($accountNames[$accountId] ?? '');
+
 if (AgentHttp::wantsJson()) {
-    AgentHttp::emit(['ok' => true, 'message' => $pub]);
+    AgentHttp::emit([
+        'ok' => true,
+        'message' => $pub,
+        'neighbors' => [
+            'prev_id' => is_array($neighbors['prev'] ?? null) ? (int)$neighbors['prev']['ID'] : null,
+            'next_id' => is_array($neighbors['next'] ?? null) ? (int)$neighbors['next']['ID'] : null,
+        ],
+        'thread_ids' => array_map(static fn(array $t): int => (int)$t['ID'], $thread),
+    ]);
 }
 
 View::render('inbox_message', [
     'title' => t('mail.inbox.message_title', ['id' => (string)$id]),
     'message' => $pub,
+    'neighbors' => $neighbors,
+    'thread' => $thread,
+    'accountLabel' => $accountLabel,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.inbox'), 'href' => '/mail/inbox'],
         ['label' => '#' . $id, 'current' => true],

@@ -10,15 +10,19 @@ declare(strict_types=1);
 /** @var array $filters */
 /** @var string $path */
 /** @var int $pending */
+/** @var array<int,string> $operatorNames */
 $path = (string)($path ?? '/mail/sends');
 $showAll = !empty($showAll);
 $filters = is_array($filters ?? null) ? $filters : [];
 $perPage = (int)($perPage ?? 50);
+$operatorNames = is_array($operatorNames ?? null) ? $operatorNames : [];
 $pager = ListQuery::pager((int)$total, (int)$page, $perPage, $path, $filters, $showAll);
+$mailTab = 'sends';
+require __DIR__ . '/_nav.php';
 ?>
 <section class="page-head">
-  <p class="lede"><?= te('mail.sends.title') ?> · <?= te('mail.health.queue', ['n' => (string)(int)$pending]) ?></p>
-  <form method="get" class="filters-row" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:end" data-auto-filter>
+  <p class="lede"><?= te('mail.sends.lede') ?> · <?= te('mail.health.queue', ['n' => (string)(int)$pending]) ?></p>
+  <form method="get" class="mail-filters" data-auto-filter>
     <?= ListQuery::sortHiddenInputs((string)($filters['sort'] ?? 'id'), (string)($filters['dir'] ?? 'desc'), $perPage) ?>
     <label><?= te('mail.sends.filter_status') ?>
       <select name="status" data-auto-submit>
@@ -32,9 +36,6 @@ $pager = ListQuery::pager((int)$total, (int)$page, $perPage, $path, $filters, $s
       <input name="q" value="<?= e($q) ?>" placeholder="<?= te('mail.sends.filter_q_ph') ?>" data-filter-debounce>
     </label>
   </form>
-  <?php if (Auth::capability('SUPERADMIN_ACCESS')): ?>
-    <p><a href="/mail/settings"><?= te('mail.menu.settings') ?></a></p>
-  <?php endif; ?>
 </section>
 
 <?= $pager ?>
@@ -48,16 +49,21 @@ $pager = ListQuery::pager((int)$total, (int)$page, $perPage, $path, $filters, $s
       <th><?= te('mail.sends.col.id') ?></th>
       <th><?= te('mail.sends.col.to') ?></th>
       <th><?= te('mail.sends.col.subject') ?></th>
+      <th><?= te('mail.sends.col.operator') ?></th>
       <th><?= te('mail.sends.col.status') ?></th>
-      <th><?= te('mail.sends.col.dtcreate') ?></th>
       <th><?= te('mail.sends.col.dtsend') ?></th>
-      <th><?= te('mail.sends.col.error') ?></th>
     </tr>
   </thead>
   <tbody>
   <?php foreach ($items as $row): ?>
     <?php
       $st = (int)($row['STATUS'] ?? 0);
+      $statusClass = match ($st) {
+          1 => 'is-pending',
+          2 => 'is-sent',
+          3 => 'is-error',
+          default => '',
+      };
       $subject = (string)($row['SUBJECT'] ?? '');
       if (mb_strlen($subject) > 100) {
           $subject = mb_substr($subject, 0, 100) . '…';
@@ -66,15 +72,17 @@ $pager = ListQuery::pager((int)$total, (int)$page, $perPage, $path, $filters, $s
       if ((string)($row['TO_NAME'] ?? '') !== '') {
           $toLabel = (string)$row['TO_NAME'] . ' <' . $toLabel . '>';
       }
+      $opId = (int)($row['ID_OPERATOR'] ?? 0);
+      $opName = $opId > 0 ? (string)($operatorNames[$opId] ?? ('#' . $opId)) : '—';
+      $sid = (int)$row['ID'];
     ?>
     <tr>
-      <td><?= (int)$row['ID'] ?></td>
+      <td><a href="/mail/sends/<?= $sid ?>"><?= $sid ?></a></td>
       <td><?= e($toLabel) ?></td>
-      <td><?= e($subject) ?></td>
-      <td><?= te('mail.sends.status.' . $st) ?></td>
-      <td><?= ((int)($row['DTCREATE'] ?? 0) > 0) ? e(I18n::formatDate((int)$row['DTCREATE'], 'datetime')) : '—' ?></td>
+      <td><a href="/mail/sends/<?= $sid ?>"><?= e($subject) ?></a></td>
+      <td><?= e($opName) ?></td>
+      <td><span class="mail-status <?= e($statusClass) ?>"><?= te('mail.sends.status.' . $st) ?></span></td>
       <td><?= ((int)($row['DTSEND'] ?? 0) > 0) ? e(I18n::formatDate((int)$row['DTSEND'], 'datetime')) : '—' ?></td>
-      <td><?= e((string)($row['ERROR'] ?? $row['STATUS_DESCR'] ?? '')) ?></td>
     </tr>
   <?php endforeach; ?>
   </tbody>

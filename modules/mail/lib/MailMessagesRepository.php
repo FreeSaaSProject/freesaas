@@ -166,6 +166,79 @@ final class MailMessagesRepository
         return $st->rowCount() > 0;
     }
 
+    /**
+     * Previous / next message in the same mailbox (by received time).
+     *
+     * @return array{prev:?array<string,mixed>,next:?array<string,mixed>}
+     */
+    public static function neighbors(int $accountId, int $id, int $receivedAt): array
+    {
+        $empty = ['prev' => null, 'next' => null];
+        if ($accountId < 1 || $id < 1 || !self::tableReady()) {
+            return $empty;
+        }
+        $pdo = Database::pdo();
+        // prev = older; next = newer (same mailbox).
+        $prev = $pdo->prepare(
+            'SELECT ID, SUBJECT, FROM_ADDR, FROM_NAME, RECEIVED_AT, SEEN
+             FROM base_mail_messages
+             WHERE ACCOUNT_ID = ?
+               AND (RECEIVED_AT < ? OR (RECEIVED_AT = ? AND ID < ?))
+             ORDER BY RECEIVED_AT DESC, ID DESC LIMIT 1'
+        );
+        $prev->execute([$accountId, $receivedAt, $receivedAt, $id]);
+        $prevRow = $prev->fetch(PDO::FETCH_ASSOC);
+        $next = $pdo->prepare(
+            'SELECT ID, SUBJECT, FROM_ADDR, FROM_NAME, RECEIVED_AT, SEEN
+             FROM base_mail_messages
+             WHERE ACCOUNT_ID = ?
+               AND (RECEIVED_AT > ? OR (RECEIVED_AT = ? AND ID > ?))
+             ORDER BY RECEIVED_AT ASC, ID ASC LIMIT 1'
+        );
+        $next->execute([$accountId, $receivedAt, $receivedAt, $id]);
+        $nextRow = $next->fetch(PDO::FETCH_ASSOC);
+        return [
+            'prev' => is_array($prevRow) ? $prevRow : null,
+            'next' => is_array($nextRow) ? $nextRow : null,
+        ];
+    }
+
+    /**
+     * Same-mailbox conversation by normalized subject (Re:/Fwd: stripped).
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function threadBySubject(int $accountId, string $subject, int $limit = 40): array
+    {
+        if ($accountId < 1 || !self::tableReady()) {
+            return [];
+        }
+        $norm = MailUi::normalizeSubject($subject);
+        if ($norm === '') {
+            return [];
+        }
+        $limit = max(1, min(80, $limit));
+        $st = Database::pdo()->prepare(
+            'SELECT ID, SUBJECT, FROM_ADDR, FROM_NAME, RECEIVED_AT, SEEN
+             FROM base_mail_messages
+             WHERE ACCOUNT_ID = ?
+             ORDER BY RECEIVED_AT ASC, ID ASC
+             LIMIT 400'
+        );
+        $st->execute([$accountId]);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            if (MailUi::normalizeSubject((string)($row['SUBJECT'] ?? '')) !== $norm) {
+                continue;
+            }
+            $out[] = $row;
+            if (count($out) >= $limit) {
+                break;
+            }
+        }
+        return $out;
+    }
+
     /** @param array<string,mixed> $row @return array<string,mixed> */
     public static function publicRow(array $row, bool $withBody = true): array
     {

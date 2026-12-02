@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -35,6 +35,7 @@
         "pages": [
             "/mail/settings",
             "/mail/sends",
+            "/mail/sends/{id}",
             "/mail/drafts",
             "/mail/drafts/{id}",
             "/mail/api/drafts",
@@ -160,6 +161,25 @@
                             "type": "string"
                         }
                     }
+                }
+            },
+            {
+                "id": "mail.sends.get",
+                "method": "GET",
+                "path": "/mail/sends/{id}",
+                "permission": "mail.view",
+                "side_effect": "read",
+                "description": "One outbound queue item with body text/html, status, operator, optional draft link (dedupe draft-N).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
                 }
             },
             {

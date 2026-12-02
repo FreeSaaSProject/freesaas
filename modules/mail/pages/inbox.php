@@ -11,14 +11,24 @@ $path = '/mail/inbox';
 $q = trim((string)($_GET['q'] ?? ''));
 $seenRaw = $_GET['seen'] ?? '';
 $seen = $seenRaw === '' ? null : ((int)$seenRaw ? 1 : 0);
+$accountId = max(0, (int)($_GET['account_id'] ?? 0));
+$employeeId = max(0, (int)($_GET['employee_id'] ?? 0));
 $scope = MailAccess::listScope();
+$isManager = !empty($scope['manager']);
 $opts = [
     'q' => $q,
     'seen' => $seen,
     'limit' => 50,
     'offset' => 0,
 ];
-if (!$scope['manager']) {
+if ($accountId > 0) {
+    $opts['account_id'] = $accountId;
+}
+if ($isManager) {
+    if ($employeeId > 0) {
+        $opts['employee_id'] = $employeeId;
+    }
+} else {
     $opts['employee_id'] = (int)($scope['employee_id'] ?? 0);
 }
 
@@ -28,11 +38,29 @@ foreach ($result['items'] as $row) {
     $items[] = MailMessagesRepository::publicRow($row, false);
 }
 
+$employees = $isManager ? MailUi::employeeOptions() : [];
+$accountScope = null;
+if ($isManager) {
+    $accountScope = $employeeId > 0 ? $employeeId : null;
+} else {
+    $ownEid = (int)($scope['employee_id'] ?? 0);
+    $accountScope = $ownEid > 0 ? $ownEid : null;
+}
+$accounts = MailUi::accountOptions($accountScope);
+$employeeNames = MailUi::employeeNamesById();
+$accountNames = MailUi::accountNamesById();
+
 if (AgentHttp::wantsJson()) {
     AgentHttp::emit([
         'ok' => true,
         'total' => $result['total'],
         'items' => $items,
+        'filters' => [
+            'q' => $q,
+            'seen' => $seenRaw,
+            'account_id' => $accountId,
+            'employee_id' => $employeeId,
+        ],
     ]);
 }
 
@@ -43,6 +71,13 @@ View::render('inbox', [
     'total' => $result['total'],
     'q' => $q,
     'seen' => $seenRaw,
+    'accountId' => $accountId,
+    'employeeId' => $employeeId,
+    'accounts' => $accounts,
+    'employees' => $employees,
+    'accountNames' => $accountNames,
+    'employeeNames' => $employeeNames,
+    'isManager' => $isManager,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.inbox'), 'current' => true],
     ]),

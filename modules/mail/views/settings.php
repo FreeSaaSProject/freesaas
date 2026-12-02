@@ -5,30 +5,45 @@ declare(strict_types=1);
 /** @var array<string,mixed> $values */
 /** @var int $pending */
 /** @var list<array<string,mixed>> $accounts */
+/** @var string $settingsTab */
+/** @var list<array{id:int,label:string}> $employees */
 $values = is_array($values ?? null) ? $values : [];
 $accounts = is_array($accounts ?? null) ? $accounts : [];
+$employees = is_array($employees ?? null) ? $employees : [];
 $enc = (string)($values['smtp_encryption'] ?? 'tls');
+$settingsTab = (string)($settingsTab ?? 'smtp');
+if (!in_array($settingsTab, ['smtp', 'accounts', 'test'], true)) {
+    $settingsTab = 'smtp';
+}
+$mailTab = 'settings';
+require __DIR__ . '/_nav.php';
 ?>
 <section class="page-head">
   <p class="lede"><?= te('mail.settings.lede') ?></p>
   <p class="muted"><?= te('mail.settings.ini_hint') ?></p>
-  <p>
-    <a href="/mail/sends"><?= te('mail.menu.sends') ?></a>
-    · <a href="/mail/drafts"><?= te('mail.menu.drafts') ?></a>
-    · <a href="/mail/inbox"><?= te('mail.menu.inbox') ?></a>
-    · <?= te('mail.health.queue', ['n' => (string)(int)($pending ?? 0)]) ?>
+  <div class="mail-pill-row">
+    <?= te('mail.health.queue', ['n' => (string)(int)($pending ?? 0)]) ?>
     <?php if (empty($values['configured'])): ?>
-      · <span class="flash flash-warn" style="display:inline;padding:0.15rem 0.5rem"><?= te('mail.settings.not_configured') ?></span>
+      <span class="flash flash-warn" style="display:inline;padding:0.15rem 0.5rem"><?= te('mail.settings.not_configured') ?></span>
     <?php endif; ?>
-  </p>
+  </div>
 </section>
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
 
+<nav class="type-tabs" role="tablist" aria-label="<?= te('mail.settings.tabs_aria') ?>">
+  <a class="type-tab<?= $settingsTab === 'smtp' ? ' is-active' : '' ?>" href="/mail/settings?tab=smtp" <?= $settingsTab === 'smtp' ? 'aria-current="page"' : '' ?>><?= te('mail.settings.tab.smtp') ?></a>
+  <a class="type-tab<?= $settingsTab === 'accounts' ? ' is-active' : '' ?>" href="/mail/settings?tab=accounts" <?= $settingsTab === 'accounts' ? 'aria-current="page"' : '' ?>><?= te('mail.settings.tab.accounts') ?></a>
+  <a class="type-tab<?= $settingsTab === 'test' ? ' is-active' : '' ?>" href="/mail/settings?tab=test" <?= $settingsTab === 'test' ? 'aria-current="page"' : '' ?>><?= te('mail.settings.tab.test') ?></a>
+</nav>
+
+<?php if ($settingsTab === 'smtp'): ?>
+<div class="mail-settings-panel">
 <form method="post" class="form-grid">
   <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
   <input type="hidden" name="action" value="save">
+  <input type="hidden" name="tab" value="smtp">
   <fieldset>
     <legend><?= te('mail.settings.sec.smtp') ?></legend>
     <label><?= te('mail.settings.smtp_host') ?>
@@ -68,10 +83,15 @@ $enc = (string)($values['smtp_encryption'] ?? 'tls');
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
   </div>
 </form>
+</div>
+<?php endif; ?>
 
+<?php if ($settingsTab === 'test'): ?>
+<div class="mail-settings-panel">
 <form method="post" class="form-grid">
   <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
   <input type="hidden" name="action" value="test">
+  <input type="hidden" name="tab" value="test">
   <fieldset>
     <legend><?= te('mail.settings.sec.test') ?></legend>
     <p class="muted"><?= te('mail.settings.test_hint') ?></p>
@@ -86,35 +106,43 @@ $enc = (string)($values['smtp_encryption'] ?? 'tls');
     </label>
   </fieldset>
   <div class="page-actions">
-    <button class="btn" type="submit"><?= te('mail.settings.test_btn') ?></button>
+    <button class="btn-primary" type="submit"><?= te('mail.settings.test_btn') ?></button>
   </div>
 </form>
+</div>
+<?php endif; ?>
 
-<form method="post" class="form-grid" style="margin-top:1rem">
-  <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
-  <input type="hidden" name="action" value="imap_poll">
-  <div class="page-actions">
+<?php if ($settingsTab === 'accounts'): ?>
+<div class="mail-settings-panel">
+  <p class="muted"><?= te('mail.settings.accounts_hint') ?></p>
+
+  <form method="post" class="page-actions">
+    <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+    <input type="hidden" name="action" value="imap_poll">
+    <input type="hidden" name="tab" value="accounts">
     <button class="btn" type="submit"><?= te('mail.settings.imap_poll_btn') ?></button>
-  </div>
-</form>
+  </form>
 
-<section class="form-grid" style="margin-top:2rem">
-  <fieldset>
-    <legend><?= te('mail.settings.sec.accounts') ?></legend>
-    <p class="muted"><?= te('mail.settings.accounts_hint') ?></p>
-    <?php if ($accounts === []): ?>
-      <p class="muted"><?= te('mail.settings.accounts_empty') ?></p>
-    <?php else: ?>
-      <?php foreach ($accounts as $acc): ?>
-        <form method="post" class="form-grid" style="border-top:1px solid var(--border, #ddd);padding-top:1rem;margin-top:1rem">
+  <?php if ($accounts === []): ?>
+    <p class="muted"><?= te('mail.settings.accounts_empty') ?></p>
+  <?php else: ?>
+    <?php foreach ($accounts as $acc): ?>
+      <section class="mail-account-card">
+        <form method="post" class="form-grid">
           <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
           <input type="hidden" name="action" value="account_save">
+          <input type="hidden" name="tab" value="accounts">
           <input type="hidden" name="account_id" value="<?= (int)$acc['id'] ?>">
           <label><?= te('mail.settings.account.name') ?>
             <input name="name" value="<?= e((string)$acc['name']) ?>">
           </label>
           <label><?= te('mail.settings.account.employee_id') ?>
-            <input name="employee_id" type="number" min="0" value="<?= (int)$acc['employee_id'] ?>">
+            <select name="employee_id">
+              <option value="0"><?= te('mail.settings.account.employee_shared') ?></option>
+              <?php foreach ($employees as $opt): ?>
+                <option value="<?= (int)$opt['id'] ?>"<?= (int)$acc['employee_id'] === (int)$opt['id'] ? ' selected' : '' ?>><?= e((string)$opt['label']) ?></option>
+              <?php endforeach; ?>
+            </select>
           </label>
           <label><?= te('mail.settings.account.from_email') ?>
             <input name="from_email" type="email" value="<?= e((string)$acc['from_email']) ?>">
@@ -151,29 +179,38 @@ $enc = (string)($values['smtp_encryption'] ?? 'tls');
               · <?= te('mail.settings.account.last_error') ?>: <?= e((string)$acc['last_error']) ?>
             <?php endif; ?>
           </p>
-          <div class="page-actions">
-            <button type="submit"><?= te('mail.settings.account.save') ?></button>
+          <div class="mail-account-actions page-actions">
+            <button class="btn-primary" type="submit"><?= te('mail.settings.account.save') ?></button>
           </div>
         </form>
-        <form method="post" style="display:inline" onsubmit="return confirm(<?= json_encode(t('mail.settings.account.confirm_delete'), JSON_UNESCAPED_UNICODE) ?>)">
+        <form method="post" class="inline-form" onsubmit="return confirm(<?= json_encode(t('mail.settings.account.confirm_delete'), JSON_UNESCAPED_UNICODE) ?>)">
           <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
           <input type="hidden" name="action" value="account_delete">
+          <input type="hidden" name="tab" value="accounts">
           <input type="hidden" name="account_id" value="<?= (int)$acc['id'] ?>">
-          <button type="submit" class="danger"><?= te('mail.settings.account.delete') ?></button>
+          <button class="btn-danger" type="submit"><?= te('mail.settings.account.delete') ?></button>
         </form>
-      <?php endforeach; ?>
-    <?php endif; ?>
+      </section>
+    <?php endforeach; ?>
+  <?php endif; ?>
 
-    <form method="post" class="form-grid" style="border-top:1px solid var(--border, #ddd);padding-top:1rem;margin-top:1.5rem">
+  <details class="mail-add-account">
+    <summary class="btn"><?= te('mail.settings.account.add') ?></summary>
+    <form method="post" class="form-grid">
       <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
       <input type="hidden" name="action" value="account_save">
+      <input type="hidden" name="tab" value="accounts">
       <input type="hidden" name="account_id" value="0">
-      <h3><?= te('mail.settings.account.add') ?></h3>
       <label><?= te('mail.settings.account.name') ?>
         <input name="name" required>
       </label>
       <label><?= te('mail.settings.account.employee_id') ?>
-        <input name="employee_id" type="number" min="0" value="0">
+        <select name="employee_id">
+          <option value="0"><?= te('mail.settings.account.employee_shared') ?></option>
+          <?php foreach ($employees as $opt): ?>
+            <option value="<?= (int)$opt['id'] ?>"><?= e((string)$opt['label']) ?></option>
+          <?php endforeach; ?>
+        </select>
       </label>
       <label><?= te('mail.settings.account.from_email') ?>
         <input name="from_email" type="email">
@@ -203,10 +240,11 @@ $enc = (string)($values['smtp_encryption'] ?? 'tls');
       <label><?= te('mail.settings.account.imap_folder') ?>
         <input name="imap_folder" value="INBOX">
       </label>
-      <label><input type="checkbox" name="enabled" value="1"> <?= te('mail.settings.account.enabled') ?></label>
+      <label><input type="checkbox" name="enabled" value="1" checked> <?= te('mail.settings.account.enabled') ?></label>
       <div class="page-actions">
         <button class="btn-primary" type="submit"><?= te('mail.settings.account.add') ?></button>
       </div>
     </form>
-  </fieldset>
-</section>
+  </details>
+</div>
+<?php endif; ?>
