@@ -1042,10 +1042,19 @@ final class BotWebhook
         }
     }
 
-    /** @param array{audience:string,platform:string,token:string,webhook_secret:string} $cfg */
+    /** @param array{audience:string,platform:string,token:string,webhook_secret:string,code?:string} $cfg */
     private static function replyBindResult(array $cfg, string $platform, string $chatId, string $result): void
     {
         if ($result === 'ok') {
+            // client_messenger: afterClientLinked / onClientLinked already greets — skip
+            // «Linked. Opening menu…» (+ chrome Menu button).
+            if (
+                ($cfg['audience'] ?? '') === 'client'
+                && class_exists('ClientMessengerHandoff', false)
+                && ClientMessengerHandoff::servesBot($cfg, $platform)
+            ) {
+                return;
+            }
             BotClient::sendUiMessage(
                 $platform,
                 $cfg['token'],

@@ -518,12 +518,14 @@ final class ClientMessengerHandoff
                 ],
             ];
         }
+        // Queue rows: only pending/error. Successful sends are already in messenger_out
+        // (onCommentCreated journals outbound) — including STATUS=2 duplicated every reply on the card.
         if (class_exists('BotSendsRepository', false) && BotSendsRepository::tableReady()) {
             $botCol = Database::columnExists('base_telegram_sends', 'BOT_CODE') ? ', BOT_CODE' : '';
             $st = Database::pdo()->prepare(
                 'SELECT ID, TEXT, STATUS, DTSEND, DTCREATE' . $botCol . '
                  FROM base_telegram_sends
-                 WHERE BOT_SOURCE = ? AND ID_USER = ? AND STATUS IN (1,2,3)
+                 WHERE BOT_SOURCE = ? AND ID_USER = ? AND STATUS IN (1,3)
                  ORDER BY CASE WHEN DTSEND > 0 THEN DTSEND ELSE DTCREATE END DESC, ID DESC
                  LIMIT ' . (int)$limit
             );
