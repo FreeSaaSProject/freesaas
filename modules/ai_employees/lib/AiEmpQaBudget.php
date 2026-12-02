@@ -135,11 +135,12 @@ final class AiEmpQaBudget
             $release = 0.0;
             if ($sessionReserved > 0) {
                 $release = $fallbackReserve > 0 ? min($sessionReserved, $fallbackReserve) : min($sessionReserved, AiEmpConfig::perCallReserveUsd());
-                // If we know cost, release one reserve slot but spend actual cost.
+                // Always free the attempt reserve; spend is only actual reported cost.
                 $meta['reserved_usd'] = max(0, round($sessionReserved - $release, 6));
             }
-            // complete_release without cost: free reserve only (spent += 0).
-            $spend = $cost !== null ? $cost : ($usageRowId > 0 ? $release : 0.0);
+            // Missing cost (crash / update_paused / no inference) must refund reserve, not charge it.
+            // Known cost (including 0.0) is attributed; complete_release passes cost=null → spend 0.
+            $spend = $cost !== null ? $cost : 0.0;
             $meta['spent_usd'] = round((float)($meta['spent_usd'] ?? 0) + $spend, 6);
             $settled[] = $settledKey;
             if (count($settled) > 200) {

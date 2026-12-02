@@ -454,6 +454,14 @@ class CliTransport:
         # so FreeSaaS does not abandon a still-working lease.
         usage["process_finished"] = True
         usage["exit_code"] = int(code)
+        # Crash / fence / no-inference exits often omit cost: send explicit 0 so QA settle
+        # refunds the reserve instead of treating missing cost as "charge the reserve".
+        if "cost_usd" not in usage:
+            usage["cost_usd"] = 0.0
+            if not usage.get("cost_status"):
+                usage["cost_status"] = "none"
+            if not usage.get("cost_source"):
+                usage["cost_source"] = "process_exit"
         if err_class:
             usage["error_class"] = err_class
         if err_sum:
