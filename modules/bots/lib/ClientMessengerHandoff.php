@@ -76,7 +76,7 @@ final class ClientMessengerHandoff
         }
 
         if (class_exists('ClientIdentity', false) && $platform !== '' && $chatId !== '') {
-            ClientIdentity::syncMessengerChannel($clientId, $platform, $chatId);
+            ClientIdentity::syncChannel($clientId, $platform, $chatId);
         }
 
         $newsId = self::ensureTicket($clientId, (string)($user['name'] ?? ''));

@@ -237,7 +237,6 @@ return [
     'bots.messenger.ticket_title_id' => 'Мессенджер: клиент #{id}',
     'bots.messenger.ticket_body' => 'Диалог Max/Telegram с {name} (клиент #{id}). Ответ в комментариях уйдёт клиенту в мессенджер.',
     'bots.messenger.context_empty_body' => '(пустое сообщение)',
-    'bots.migrator.seed_beautytime_messenger' => 'Сиды «Бьютайм»: клиент + Max-бот @se15234958_bot (placeholder-токен)',
 
     'bots.advisor.no_token.title' => 'Не задан токен ни одного бота',
     'bots.advisor.no_token.detail' => 'Создайте бота в Telegram (BotFather) или Max и впишите токен в настройках.',

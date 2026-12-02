@@ -197,7 +197,9 @@ Dedicated Max/Telegram **client** bot with purpose `client_messenger` (plugin in
 3. Unlinked chat → auth prompt (share phone / link-code); inbound still journaled with `CLIENT_ID=0`.
 4. `ClientIdentity` resolves `max`/`telegram` (bot_links + channels) and syncs CRM channels on successful bind.
 
-Test seed migrator: `bots/seed_beautytime_messenger` (Beautytime client + `@se15234958_bot` placeholder). Replace the Max token, then subscribe `POST /bots/webhook/max/se15234958`.
+Webhook for a dedicated client bot: `POST /bots/webhook/<platform>/<code>`. Replace the token in `/bots/settings`, then subscribe.
+
+Identity: bots contribute chat-id matches via EventBus `clients.identity.candidates` (CRM channels stay generic in `ClientIdentity` — no Max/Telegram hardcode in `clients`).
 
 ## Bot registry: dedicated bots and purposes (`BotRegistry`)
 

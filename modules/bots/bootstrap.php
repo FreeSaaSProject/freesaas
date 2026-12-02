@@ -27,6 +27,37 @@ require_once __DIR__ . '/lib/BotsAdvisor.php';
 BotsAgentOps::register();
 ClientMessengerHandoff::register();
 
+// Delivery chat ids live in base_bot_links — contribute candidates without hardcoding in clients.
+EventBus::on('clients.identity.candidates', static function (array $payload): array {
+    $type = strtolower(trim((string)($payload['type'] ?? '')));
+    $norm = trim((string)($payload['value_norm'] ?? $payload['value'] ?? ''));
+    if ($norm === '' || !BotLinksRepository::tableReady()) {
+        return $payload;
+    }
+    $col = BotLinksRepository::columnForChannelType($type);
+    if ($col === '') {
+        return $payload;
+    }
+    $ids = is_array($payload['client_ids'] ?? null) ? $payload['client_ids'] : [];
+    $have = [];
+    foreach ($ids as $id) {
+        $have[(int)$id] = true;
+    }
+    $st = Database::pdo()->prepare(
+        'SELECT ID_ENTITY FROM base_bot_links WHERE BOT_SOURCE = ? AND `' . $col . '` = ? ORDER BY ID_ENTITY'
+    );
+    $st->execute([BotLinksRepository::SOURCE_CLIENT, $norm]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $id) {
+        $id = (int)$id;
+        if ($id > 0 && empty($have[$id])) {
+            $ids[] = $id;
+            $have[$id] = true;
+        }
+    }
+    $payload['client_ids'] = array_values(array_map('intval', $ids));
+    return $payload;
+});
+
 Assets::register('bots', ['css' => ['bots.css']]);
 
 ModuleManager::registerMenuGroup('bots.menu.group', 1100, '/bots/types/staff', '🤖');

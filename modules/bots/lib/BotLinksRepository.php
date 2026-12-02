@@ -22,6 +22,22 @@ final class BotLinksRepository
     }
 
     /**
+     * Map CRM channel type → base_bot_links column for delivery chat ids.
+     * Extend here when a new messenger gets a link column (clients stays generic).
+     */
+    public static function columnForChannelType(string $type): string
+    {
+        $type = strtolower(trim($type));
+        if ($type === 'max') {
+            return 'max_user_id';
+        }
+        if ($type === 'telegram') {
+            return 'telegram_chat_id';
+        }
+        return '';
+    }
+
+    /**
      * @return array{telegram_chat_id:string,max_user_id:string,BOT_NO_SEND:int}|null
      */
     public static function find(int $source, int $entityId): ?array

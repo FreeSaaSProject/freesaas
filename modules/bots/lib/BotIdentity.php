@@ -118,7 +118,8 @@ final class BotIdentity
             $chatId
         );
         if ($result === 'ok' && class_exists('ClientIdentity', false)) {
-            ClientIdentity::syncMessengerChannel($clientId, $platform, $chatId);
+            // Channel type = transport platform id (extensible; clients does not hardcode messengers).
+            ClientIdentity::syncChannel($clientId, $platform, $chatId);
         }
         return $result;
     }

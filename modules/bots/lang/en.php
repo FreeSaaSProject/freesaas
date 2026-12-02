@@ -237,7 +237,6 @@ return [
     'bots.messenger.ticket_title_id' => 'Messenger: client #{id}',
     'bots.messenger.ticket_body' => 'Inbound Max/Telegram dialog with {name} (client #{id}). Reply in comments to send back to the client.',
     'bots.messenger.context_empty_body' => '(empty message)',
-    'bots.migrator.seed_beautytime_messenger' => 'Seed Beautytime test client + Max bot @se15234958_bot (placeholder token)',
 
     'bots.advisor.no_token.title' => 'No bot token is set',
     'bots.advisor.no_token.detail' => 'Create a bot in Telegram (BotFather) or Max and enter the token in settings.',

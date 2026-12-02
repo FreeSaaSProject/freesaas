@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -273,18 +273,7 @@
         "base_bot_chats",
         "base_bot_inbound"
     ],
-    "migrators": [
-        {
-            "id": "seed_beautytime_messenger",
-            "mode": "transform",
-            "source": [],
-            "target": [
-                "base_clients",
-                "base_bot_links"
-            ],
-            "description": "bots.migrator.seed_beautytime_messenger"
-        }
-    ],
+    "migrators": [],
     "hooks": {
         "subscribe": [
             "advisor.collect",
@@ -297,6 +286,7 @@
             "clients.view.profile",
             "clients.list",
             "clients.context.collect",
+            "clients.identity.candidates",
             "comments.created",
             "bots.send",
             "notify.send",

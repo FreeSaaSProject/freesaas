@@ -237,7 +237,6 @@ return [
     'bots.messenger.ticket_title_id' => '即时通讯：客户 #{id}',
     'bots.messenger.ticket_body' => '与 {name}（客户 #{id}）的 Max/Telegram 对话。在评论中回复将发送给客户。',
     'bots.messenger.context_empty_body' => '（空消息）',
-    'bots.migrator.seed_beautytime_messenger' => '播种 Beautytime 测试客户 + Max 机器人 @se15234958_bot（占位令牌）',
 
     'bots.advisor.no_token.title' => '未设置任何机器人令牌',
     'bots.advisor.no_token.detail' => '请在 Telegram（BotFather）或 Max 创建机器人，并在设置中填写令牌。',
