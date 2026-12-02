@@ -282,6 +282,27 @@ final class BotClient
      * @param array<string,mixed>|null $replyMarkup
      * @return array{ok:bool,data:?array,error:string}
      */
+    /** When true, sendUiMessage does not attach the chrome «Menu» button. */
+    private static bool $uiSkipMenu = false;
+
+    /**
+     * Run UI sends without the automatic «Menu» (cabinet) button — used by client_messenger
+     * so a leftover Menu does not re-fire onClientLinked / «chat linked» spam.
+     *
+     * @param callable():mixed $fn
+     * @return mixed
+     */
+    public static function withoutUiMenu(callable $fn)
+    {
+        $prev = self::$uiSkipMenu;
+        self::$uiSkipMenu = true;
+        try {
+            return $fn();
+        } finally {
+            self::$uiSkipMenu = $prev;
+        }
+    }
+
     public static function sendUiMessage(
         string $platform,
         string $token,
@@ -308,7 +329,11 @@ final class BotClient
         if ($audience === '' && self::$uiActive) {
             $audience = self::$uiAudience;
         }
-        $replyMarkup = self::ensureUiReturnButton($replyMarkup);
+        if (!self::$uiSkipMenu) {
+            $replyMarkup = self::ensureUiReturnButton($replyMarkup);
+        } elseif ($replyMarkup === null) {
+            $replyMarkup = ['inline_keyboard' => []];
+        }
         if ($platform === 'max') {
             return self::maxSendUiReplace($token, $chatId, $text, $replyMarkup, $currentMessageId, $audience);
         }

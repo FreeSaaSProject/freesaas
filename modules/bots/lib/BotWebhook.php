@@ -609,6 +609,14 @@ final class BotWebhook
             $payloadMid = $payloadMid !== '' ? $payloadMid : $mid;
 
             if ($kind === 'callback' && (string)($payload['callback_data'] ?? '') === 'cabinet') {
+                // Messenger bots have no product cabinet — ignore leftover «Menu» presses.
+                if (
+                    ($cfg['audience'] ?? '') === 'client'
+                    && class_exists('ClientMessengerHandoff', false)
+                    && ClientMessengerHandoff::servesBot($cfg, $platform)
+                ) {
+                    return;
+                }
                 self::afterClientLinked($cfg, $platform, $chatId, $user, 'start', $payloadMid);
                 return;
             }
@@ -647,10 +655,27 @@ final class BotWebhook
             ];
             $handled = BotPlugins::dispatch($kind, $ctx);
             if (!$handled && $kind === 'callback' && (string)$ctx['callback_data'] === 'cabinet') {
+                if (
+                    ($cfg['audience'] ?? '') === 'client'
+                    && class_exists('ClientMessengerHandoff', false)
+                    && ClientMessengerHandoff::servesBot($cfg, $platform)
+                ) {
+                    return;
+                }
                 self::afterClientLinked($cfg, $platform, $chatId, $user, 'start', $payloadMid);
                 return;
             }
-            if (!$handled && ($kind === 'text' || $kind === 'callback')) {
+            // Messenger text is handled by ClientMessengerHandoff plugin; do not fall through to
+            // onClientLinked (that re-sends «chat linked»). Other bots keep cabinet on idle.
+            if (
+                !$handled
+                && ($kind === 'text' || $kind === 'callback')
+                && !(
+                    ($cfg['audience'] ?? '') === 'client'
+                    && class_exists('ClientMessengerHandoff', false)
+                    && ClientMessengerHandoff::servesBot($cfg, $platform)
+                )
+            ) {
                 self::afterClientLinked($cfg, $platform, $chatId, $user, 'start', $payloadMid);
             }
         });

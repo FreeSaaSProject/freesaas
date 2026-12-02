@@ -111,6 +111,8 @@ final class ClientMessengerHandoff
         if (class_exists('ClientIdentity', false) && $platform !== '' && $chatId !== '') {
             ClientIdentity::syncChannel($clientId, $platform, $chatId);
         }
+        $hadTicket = class_exists('BotInboundRepository', false)
+            && BotInboundRepository::findOpenTicket($clientId) > 0;
         $thread = self::bootstrapThread($clientId, $name, $platform, $bot, '');
         $system = $reason === 'start'
             ? '[system] Client opened the messenger bot (/start). Greet them, ask who they are and how you can help. trust_tier='
@@ -127,22 +129,26 @@ final class ClientMessengerHandoff
             $system . $trust,
             $bot
         );
+        // Static greeting only on first bind (or first /start with no ticket yet).
+        // Menu/cabinet callbacks use reason=start and must NOT re-send «chat linked».
         $token = (string)($cfg['token'] ?? '');
-        if ($token !== '' && $chatId !== '' && class_exists('BotClient', false)) {
-            // Always ack on link/start: AI wake may be delayed if the runtime is offline.
+        $shouldGreet = $reason === 'linked' || ($reason === 'start' && !$hadTicket);
+        if ($shouldGreet && $token !== '' && $chatId !== '' && class_exists('BotClient', false)) {
             $msg = self::aiEmployeeId() > 0
                 ? t('bots.messenger.linked_ai')
                 : t('bots.messenger.linked_human');
-            BotClient::sendUiMessage(
-                $platform,
-                $token,
-                $chatId,
-                $msg,
-                null,
-                '',
-                null,
-                'client'
-            );
+            BotClient::withoutUiMenu(static function () use ($platform, $token, $chatId, $msg): void {
+                BotClient::sendUiMessage(
+                    $platform,
+                    $token,
+                    $chatId,
+                    $msg,
+                    null,
+                    '',
+                    null,
+                    'client'
+                );
+            });
         }
     }
 
@@ -231,7 +237,9 @@ final class ClientMessengerHandoff
             if (!empty($vr['ok']) && !empty($vr['elevated'])) {
                 $token = (string)($ctx['token'] ?? '');
                 if ($token !== '' && $chatId !== '' && class_exists('BotClient', false)) {
-                    BotClient::replyUi($ctx, t('bots.messenger.verify_ok'), null);
+                    BotClient::withoutUiMenu(static function () use ($ctx): void {
+                        BotClient::replyUi($ctx, t('bots.messenger.verify_ok'), null);
+                    });
                 }
                 self::wakeAi(
                     $clientId,
@@ -276,7 +284,9 @@ final class ClientMessengerHandoff
             $bot
         );
 
-        self::ackClientInbound($ctx, $clientId, $woke);
+        BotClient::withoutUiMenu(static function () use ($ctx, $clientId, $woke): void {
+            self::ackClientInbound($ctx, $clientId, $woke);
+        });
         return true;
     }
 
@@ -617,9 +627,12 @@ final class ClientMessengerHandoff
             . "Reply by commenting on the messenger ticket (core.news) so the client receives the message.\n"
             . "Clients often send several short messages in a row — read ALL recent inbound comments "
             . "(color m_in) on the ticket and answer once covering them; do not spawn parallel replies.\n"
-            . "When you learn the person's name, update clients.update: set name to the display FIO "
-            . "(not the phone), plus surname/pname/patronymic as known. Never clear max_user_id/telegram_chat_id.\n"
-            . "If trust_tier=unverified and the lead claims a company, offer corporate email verification via clients.verify_email.send.\n"
+            . "When you learn the person's name, update clients.update: set surname/pname/patronymic "
+            . "(display name is derived automatically). Never send trust_tier in clients.update — "
+            . "never clear max_user_id/telegram_chat_id.\n"
+            . "If trust_tier=unverified: do NOT move the CRM deal off UNVERIFIED and do NOT set trust yourself. "
+            . "When they name a company, offer corporate email verification via clients.verify_email.send; "
+            . "after they paste the code, the platform elevates trust, moves the deal to NEW, and creates the company from the email domain.\n"
             . "\nMessage:\n" . $text;
         try {
             EventBus::emit('ai_employees.wake', [

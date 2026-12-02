@@ -2,7 +2,7 @@
     "id": "clients",
     "name": "clients.module.name",
     "description": "clients.module.description",
-    "version": "1.1.8",
+    "version": "1.1.9",
     "type": "product",
     "runtime": "both",
     "requires": {

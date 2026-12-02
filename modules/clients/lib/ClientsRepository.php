@@ -468,7 +468,6 @@ final class ClientsRepository
             'birthday' => $birthdayDate,
             'gender' => $gender,
             'enabled' => !empty($post['enabled']) ? 1 : 0,
-            'trust_tier' => self::normalizeTrustTier((string)($post['trust_tier'] ?? self::TRUST_VERIFIED)),
             'status_id' => max(0, (int)($post['status_id'] ?? 0)),
             'staff_user_id' => $staffUserId,
             'surname' => $nullStr('surname'),
@@ -484,6 +483,11 @@ final class ClientsRepository
             'subscribe' => !empty($post['subscribe']) ? 1 : 0,
             'notes' => $nullStr('notes'),
         ];
+        // Only when explicitly posted. Agent/MCP partial edits must not reset unverified → verified
+        // (elevation goes through ClientEmailVerification::setTrustTier / clients.verify_email).
+        if (array_key_exists('trust_tier', $post)) {
+            $data['trust_tier'] = self::normalizeTrustTier((string)$post['trust_tier']);
+        }
         $data['name'] = self::preferFioDisplayName($data);
 
         $pass = (string)($post['password'] ?? '');
