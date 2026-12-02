@@ -237,12 +237,6 @@ final class AiEmpWake
                     'version' => (string)($r['data']['version'] ?? 'push'),
                     'last_task_id' => $taskId,
                 ]);
-                // QA: no cron re-push / model escalation after the first accepted delivery.
-                if ($source === AiEmpQa::SOURCE) {
-                    Database::pdo()->prepare(
-                        'UPDATE base_ai_emp_task_leases SET ATTEMPTS = ? WHERE ID = ?'
-                    )->execute([self::MAX_ATTEMPTS, $taskId]);
-                }
                 AiEmpJournal::add($employeeId, 'state_note', 'Task pushed to runtime', (string)$h['NAME'], '', (int)($task['NEWS_ID'] ?? 0), 0);
                 EventBus::emit('ai_employees.task.pushed', [
                     'employee_id' => $employeeId,
@@ -256,6 +250,12 @@ final class AiEmpWake
             $lastReason = AiEmpSupport::str((string)($r['data']['reason'] ?? 'refused'), 64);
         }
         AiEmpTasks::unlease($employeeId, $taskId, $leaseId);
+        // QA: do not cron-retry after a refused/failed push (no silent model escalation).
+        if ($source === AiEmpQa::SOURCE) {
+            Database::pdo()->prepare(
+                'UPDATE base_ai_emp_task_leases SET ATTEMPTS = ? WHERE ID = ?'
+            )->execute([self::MAX_ATTEMPTS, $taskId]);
+        }
         if ($lastReason !== '') {
             AiEmpJournal::add(
                 $employeeId,

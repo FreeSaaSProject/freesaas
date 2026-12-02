@@ -378,17 +378,30 @@ class CliTransport:
         on_exit(key, code, redact(str(out or ""))[-400:])
 
     def _report_usage(self, meta: Dict[str, Any], code: int, out: str) -> None:
-        from usage_report import outcome_from_exit, parse_usage_file, post_usage_report  # type: ignore
+        from usage_report import (  # type: ignore
+            outcome_from_exit,
+            parse_usage_file,
+            post_usage_report,
+            usage_from_hermes_home,
+        )
 
         usage_path = str(meta.get("usage_path") or "")
         task_id = int(meta.get("task_id") or 0)
         home = str(meta.get("hermes_home") or self.default_home)
+        eph = str(meta.get("ephemeral_dir") or "")
+        eph_home = str(Path(eph) / "home") if eph else ""
         usage: Dict[str, Any] = {}
         if usage_path:
             usage = parse_usage_file(Path(usage_path))
             try:
                 os.unlink(usage_path)
             except OSError:
+                pass
+        # Ephemeral QA: usage-file may be empty; fall back to the temp state.db before delete.
+        if (not usage.get("api_calls") and not usage.get("input_tokens")) and eph_home:
+            try:
+                usage = {**usage_from_hermes_home(eph_home), **{k: v for k, v in usage.items() if v}}
+            except Exception:  # noqa: BLE001
                 pass
         outcome, err_class, err_sum = outcome_from_exit(code, out)
         usage["outcome"] = outcome
@@ -402,11 +415,24 @@ class CliTransport:
             usage["requested_provider"] = str(meta["requested_provider"])[:64]
         if meta.get("requested_model") and not usage.get("requested_model"):
             usage["requested_model"] = str(meta["requested_model"])[:128]
+        if not usage.get("provider") and usage.get("requested_provider"):
+            usage["provider"] = usage["requested_provider"]
+        if not usage.get("model") and usage.get("requested_model"):
+            usage["model"] = usage["requested_model"]
         if not usage.get("idempotency_key"):
             # Distinct key per process even when Hermes wrote no session_id (failed early).
             usage["idempotency_key"] = f"cli:{task_id}:{int(time.time())}:{code}"[:191]
-        post_usage_report(home, task_id, usage)
-        eph = str(meta.get("ephemeral_dir") or "")
+        result = post_usage_report(home, task_id, usage)
+        if not result.get("ok") or result.get("skipped"):
+            # Visible in agent_host.log — silent CSRF/skips were the telemetry outage root cause.
+            try:
+                print(
+                    f"usage_report task={task_id} ok={result.get('ok')} skipped={result.get('skipped')} "
+                    f"status={result.get('status')} reason={result.get('reason') or result.get('error')}",
+                    flush=True,
+                )
+            except Exception:  # noqa: BLE001
+                pass
         if eph:
             try:
                 from qa_ephemeral_home import cleanup_ephemeral_home  # type: ignore

@@ -81,12 +81,34 @@ final class AiEmpQaBudget
     }
 
     /**
-     * Settle after usage ingest. Idempotent per usage row id via META settled_usage_ids.
+     * Release reserved budget when a QA task finishes without a usage row (edge report failed).
      */
-    public static function settleFromUsage(int $taskId, int $usageRowId, ?float $costUsd, float $fallbackReserve = 0.0): void
+    public static function releaseReserveForTask(int $taskId, float $reserveHint = 0.0): void
     {
-        if ($taskId < 1 || $usageRowId < 1) {
+        // Synthetic settled key so complete + later usage_report do not double-release.
+        self::settleFromUsage($taskId, 0, null, $reserveHint, 'complete_release:' . $taskId);
+    }
+
+    /**
+     * Settle after usage ingest. Idempotent per usage row id via META settled_usage_ids.
+     *
+     * @param string $settledKey Override idempotency key (default: usage row id).
+     */
+    public static function settleFromUsage(
+        int $taskId,
+        int $usageRowId,
+        ?float $costUsd,
+        float $fallbackReserve = 0.0,
+        string $settledKey = ''
+    ): void {
+        if ($taskId < 1) {
             return;
+        }
+        if ($settledKey === '') {
+            if ($usageRowId < 1) {
+                return;
+            }
+            $settledKey = 'usage:' . $usageRowId;
         }
         $sessionId = self::sessionIdForTask($taskId);
         if ($sessionId < 1) {
@@ -104,7 +126,7 @@ final class AiEmpQaBudget
             }
             $meta = AiEmpSupport::decode((string)($session['META_JSON'] ?? ''));
             $settled = is_array($meta['settled_usage_ids'] ?? null) ? $meta['settled_usage_ids'] : [];
-            if (in_array($usageRowId, $settled, true)) {
+            if (in_array($settledKey, $settled, true) || ($usageRowId > 0 && in_array($usageRowId, $settled, true))) {
                 $pdo->commit();
                 return;
             }
@@ -116,9 +138,10 @@ final class AiEmpQaBudget
                 // If we know cost, release one reserve slot but spend actual cost.
                 $meta['reserved_usd'] = max(0, round($sessionReserved - $release, 6));
             }
-            $spend = $cost !== null ? $cost : $release;
+            // complete_release without cost: free reserve only (spent += 0).
+            $spend = $cost !== null ? $cost : ($usageRowId > 0 ? $release : 0.0);
             $meta['spent_usd'] = round((float)($meta['spent_usd'] ?? 0) + $spend, 6);
-            $settled[] = $usageRowId;
+            $settled[] = $settledKey;
             if (count($settled) > 200) {
                 $settled = array_slice($settled, -200);
             }

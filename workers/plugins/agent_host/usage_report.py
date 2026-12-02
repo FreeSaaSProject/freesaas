@@ -111,6 +111,59 @@ def parse_usage_file(path: Path) -> Dict[str, Any]:
     return out
 
 
+def usage_from_hermes_home(hermes_home: str) -> Dict[str, Any]:
+    """Best-effort read of the latest session_model_usage row from HERMES_HOME/state.db."""
+    import sqlite3
+
+    db = Path(os.path.expanduser(hermes_home)) / "state.db"
+    if not db.is_file():
+        return {}
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        row = con.execute(
+            """
+            SELECT session_id, model, billing_provider, api_call_count,
+                   input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
+                   reasoning_tokens, estimated_cost_usd, actual_cost_usd, cost_status, cost_source
+            FROM session_model_usage
+            ORDER BY last_seen DESC, first_seen DESC
+            LIMIT 1
+            """
+        ).fetchone()
+        con.close()
+    except Exception:  # noqa: BLE001
+        return {}
+    if not row:
+        return {}
+    cost = row[10] if row[10] not in (None, 0) else row[9]
+    out: Dict[str, Any] = {
+        "session_id": str(row[0] or "")[:128],
+        "model": str(row[1] or "")[:128],
+        "provider": str(row[2] or "")[:64],
+        "api_calls": int(row[3] or 0),
+        "input_tokens": int(row[4] or 0),
+        "output_tokens": int(row[5] or 0),
+        "cache_read_tokens": int(row[6] or 0),
+        "cache_write_tokens": int(row[7] or 0),
+        "reasoning_tokens": int(row[8] or 0),
+    }
+    if cost is not None:
+        try:
+            out["cost_usd"] = max(0.0, float(cost))
+        except (TypeError, ValueError):
+            pass
+    if row[11]:
+        out["cost_status"] = str(row[11])[:32]
+    if row[12]:
+        out["cost_source"] = str(row[12])[:64]
+    if out.get("session_id") or out.get("provider") or out.get("model"):
+        out["idempotency_key"] = (
+            f"{out.get('session_id') or 'nosession'}:{out.get('provider') or 'provider'}:"
+            f"{out.get('model') or 'model'}"
+        )[:191]
+    return out
+
+
 def post_usage_report(
     hermes_home: str,
     task_id: int,

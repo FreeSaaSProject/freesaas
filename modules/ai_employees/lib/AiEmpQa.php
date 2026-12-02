@@ -222,6 +222,24 @@ final class AiEmpQa
             $log !== [] ? AiEmpSupport::json($log) : null,
             $now,
         ]);
+        // If edge usage_report never landed (e.g. CSRF), still release the QA budget reserve.
+        if (class_exists(AiEmpQaBudget::class, false)) {
+            $hasUsage = false;
+            if (Database::tableExists('base_ai_emp_task_usage')) {
+                $chk = Database::pdo()->prepare(
+                    'SELECT 1 FROM base_ai_emp_task_usage WHERE TASK_ID = ? LIMIT 1'
+                );
+                $chk->execute([$taskId]);
+                $hasUsage = (bool)$chk->fetchColumn();
+            }
+            if (!$hasUsage) {
+                $reserveHint = 0.0;
+                if (preg_match('/qa_reserve_usd=([0-9.]+)/', $progressMd, $rm)) {
+                    $reserveHint = (float)$rm[1];
+                }
+                AiEmpQaBudget::releaseReserveForTask($taskId, $reserveHint);
+            }
+        }
         return ['session_id' => $sessionId, 'latency_ms' => $latency];
     }
 

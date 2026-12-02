@@ -134,6 +134,8 @@ final class Csrf
             '/amocrm/jobs/',
             '/core/jobs/',
             '/llm/api/',
+            // Digital employee runtime (fsae_* bearer): agent_host usage_report / knowledge pack / self API.
+            '/ai-employees/api/',
             '/acquiring/webhook/',
         ];
         foreach ($prefixes as $p) {

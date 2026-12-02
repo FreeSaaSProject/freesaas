@@ -200,6 +200,7 @@ foreach ($aiEmpByPath as $path => $opsByMethod) {
         'module' => 'ai_employees',
         'methods' => array_keys($opsByMethod),
         'public' => true,
+        'csrf' => false, // fsae_* bearer; also covered by Csrf::isExemptPath /ai-employees/api/
         'handler' => static function () use ($opsByMethod): void {
             if (!class_exists('BearerAuth', false)) {
                 AgentHttp::error('bearer_unavailable', 503, ['error_code' => 'bearer_unavailable']);
