@@ -9,7 +9,10 @@ final class ClientMessengerHandoff
     public const PURPOSE = 'client_messenger';
     public const PLUGIN = 'client_messenger';
     public const COLOR_IN = 'm_in';
-    private const WAKE_THROTTLE_SEC = 60;
+    /** Suppress extra wakes while the AI is likely still working on the previous one. */
+    private const WAKE_COOLDOWN_SEC = 180;
+    /** Soft «noted» ack for line-by-line follow-ups during the wait. */
+    private const ACK_FOLLOWUP_SEC = 90;
 
     public static function register(): void
     {
@@ -263,7 +266,7 @@ final class ClientMessengerHandoff
             $inboundId
         );
 
-        self::wakeAi(
+        $woke = self::wakeAi(
             $clientId,
             (string)($user['name'] ?? ''),
             $platform,
@@ -273,13 +276,7 @@ final class ClientMessengerHandoff
             $bot
         );
 
-        // When an AI employee is pinned, skip static ack so the agent answer is the first reply.
-        if (self::aiEmployeeId() < 1) {
-            $token = (string)($ctx['token'] ?? '');
-            if ($token !== '' && $chatId !== '' && class_exists('BotClient', false)) {
-                BotClient::replyUi($ctx, t('bots.messenger.ack'), null);
-            }
-        }
+        self::ackClientInbound($ctx, $clientId, $woke);
         return true;
     }
 
@@ -456,6 +453,27 @@ final class ClientMessengerHandoff
                     'text' => $text,
                 ]);
             }
+            // Reply reached the queue: open the door for the next wake, and catch up if the
+            // client kept typing while the specialist was preparing this answer.
+            $hadExtra = self::consumePendingExtra($clientId);
+            self::clearClientWaitState($clientId);
+            if ($hadExtra) {
+                $targets = class_exists('BotIdentity', false)
+                    ? BotIdentity::clientTargets($clientId)
+                    : ['max' => '', 'telegram' => ''];
+                $plat = $targets['max'] !== '' ? 'max' : ($targets['telegram'] !== '' ? 'telegram' : 'max');
+                self::wakeAi(
+                    $clientId,
+                    '',
+                    $plat,
+                    0,
+                    $newsId,
+                    '[system] Client sent additional messages while you were preparing a reply. '
+                    . 'Read ALL recent inbound ticket comments (color m_in) and answer once covering them.',
+                    $botCode,
+                    true
+                );
+            }
         } catch (Throwable $e) {
             // queue may fail without token — ticket comment still saved
         }
@@ -527,6 +545,37 @@ final class ClientMessengerHandoff
         return $payload;
     }
 
+    /**
+     * Immediate client-facing ack while the specialist (human or AI) prepares a real reply.
+     *
+     * @param array<string,mixed> $ctx
+     */
+    private static function ackClientInbound(array $ctx, int $clientId, bool $woke): void
+    {
+        $token = (string)($ctx['token'] ?? '');
+        $chatId = (string)($ctx['chat_id'] ?? '');
+        if ($token === '' || $chatId === '' || !class_exists('BotClient', false)) {
+            return;
+        }
+        if (self::aiEmployeeId() < 1) {
+            BotClient::replyUi($ctx, t('bots.messenger.ack'), null);
+            return;
+        }
+        if ($woke || !self::hasRecentMarker($clientId, 'ack', self::WAKE_COOLDOWN_SEC)) {
+            BotClient::replyUi($ctx, t('bots.messenger.ack_ai'), null);
+            self::setMarker($clientId, 'ack');
+            self::clearMarker($clientId, 'ack_more');
+            return;
+        }
+        if (!self::hasRecentMarker($clientId, 'ack_more', self::ACK_FOLLOWUP_SEC)) {
+            BotClient::replyUi($ctx, t('bots.messenger.ack_ai_more'), null);
+            self::setMarker($clientId, 'ack_more');
+        }
+    }
+
+    /**
+     * @return bool True when a new wake task was emitted.
+     */
     private static function wakeAi(
         int $clientId,
         string $clientName,
@@ -534,17 +583,19 @@ final class ClientMessengerHandoff
         int $dealId,
         int $newsId,
         string $text,
-        string $botCode
-    ): void {
+        string $botCode,
+        bool $force = false
+    ): bool {
         $empId = self::aiEmployeeId();
         if ($empId < 1 || $clientId < 1) {
-            return;
+            return false;
         }
         if (!class_exists('EventBus', false)) {
-            return;
+            return false;
         }
-        if (self::wakeThrottled($clientId)) {
-            return;
+        if (!$force && self::wakeThrottled($clientId)) {
+            self::markPendingExtra($clientId);
+            return false;
         }
         $trust = class_exists('ClientsRepository', false)
             ? ClientsRepository::trustTierOf($clientId)
@@ -564,6 +615,8 @@ final class ClientMessengerHandoff
             . ($dealUrl !== '' ? 'open_deal: ' . $dealUrl . "\n" : '')
             . ($ticketUrl !== '' ? 'open_ticket: ' . $ticketUrl . "\n" : '')
             . "Reply by commenting on the messenger ticket (core.news) so the client receives the message.\n"
+            . "Clients often send several short messages in a row — read ALL recent inbound comments "
+            . "(color m_in) on the ticket and answer once covering them; do not spawn parallel replies.\n"
             . "If trust_tier=unverified and the lead claims a company, offer corporate email verification via clients.verify_email.send.\n"
             . "\nMessage:\n" . $text;
         try {
@@ -574,56 +627,103 @@ final class ClientMessengerHandoff
                 'priority' => 70,
             ]);
             self::markWake($clientId);
+            self::clearMarker($clientId, 'extra');
+            return true;
         } catch (Throwable $e) {
             error_log('[bots] messenger wake: ' . $e->getMessage());
+            return false;
         }
     }
 
     private static function wakeThrottled(int $clientId): bool
     {
-        $key = 'bots_messenger_wake_' . $clientId;
-        $last = 0;
-        if (isset($_SESSION) && is_array($_SESSION)) {
-            $last = (int)($_SESSION[$key] ?? 0);
-        }
-        // Prefer APCu/file-less: use DB-less static for same request + session if any.
-        static $mem = [];
-        if (isset($mem[$clientId]) && (time() - $mem[$clientId]) < self::WAKE_THROTTLE_SEC) {
-            return true;
-        }
-        if ($last > 0 && (time() - $last) < self::WAKE_THROTTLE_SEC) {
-            return true;
-        }
-        // Persistent throttle via base_bot_inbound meta is heavy; use Config runtime cache table if absent — skip.
-        // Use a tiny file in sys temp keyed by install.
-        $path = self::throttlePath($clientId);
-        if (is_file($path)) {
-            $ts = (int)@file_get_contents($path);
-            if ($ts > 0 && (time() - $ts) < self::WAKE_THROTTLE_SEC) {
-                return true;
-            }
-        }
-        return false;
+        return self::hasRecentMarker($clientId, 'wake', self::WAKE_COOLDOWN_SEC);
     }
 
     private static function markWake(int $clientId): void
     {
-        static $mem = [];
-        $mem[$clientId] = time();
+        self::setMarker($clientId, 'wake');
         if (isset($_SESSION) && is_array($_SESSION)) {
             $_SESSION['bots_messenger_wake_' . $clientId] = time();
         }
-        $path = self::throttlePath($clientId);
-        @file_put_contents($path, (string)time());
     }
 
-    private static function throttlePath(int $clientId): string
+    private static function markPendingExtra(int $clientId): void
+    {
+        self::setMarker($clientId, 'extra');
+    }
+
+    private static function consumePendingExtra(int $clientId): bool
+    {
+        $path = self::markerPath($clientId, 'extra');
+        if (!is_file($path)) {
+            return false;
+        }
+        @unlink($path);
+        return true;
+    }
+
+    private static function clearClientWaitState(int $clientId): void
+    {
+        self::clearMarker($clientId, 'wake');
+        self::clearMarker($clientId, 'ack');
+        self::clearMarker($clientId, 'ack_more');
+        if (isset($_SESSION) && is_array($_SESSION)) {
+            unset($_SESSION['bots_messenger_wake_' . $clientId]);
+        }
+    }
+
+    private static function hasRecentMarker(int $clientId, string $kind, int $ttlSec): bool
+    {
+        if ($ttlSec < 1 || $clientId < 1) {
+            return false;
+        }
+        static $mem = [];
+        $key = $kind . ':' . $clientId;
+        if (isset($mem[$key]) && (time() - $mem[$key]) < $ttlSec) {
+            return true;
+        }
+        if ($kind === 'wake' && isset($_SESSION) && is_array($_SESSION)) {
+            $last = (int)($_SESSION['bots_messenger_wake_' . $clientId] ?? 0);
+            if ($last > 0 && (time() - $last) < $ttlSec) {
+                return true;
+            }
+        }
+        $path = self::markerPath($clientId, $kind);
+        if (!is_file($path)) {
+            return false;
+        }
+        $ts = (int)@file_get_contents($path);
+        if ($ts > 0 && (time() - $ts) < $ttlSec) {
+            $mem[$key] = $ts;
+            return true;
+        }
+        return false;
+    }
+
+    private static function setMarker(int $clientId, string $kind): void
+    {
+        static $mem = [];
+        $mem[$kind . ':' . $clientId] = time();
+        @file_put_contents(self::markerPath($clientId, $kind), (string)time());
+    }
+
+    private static function clearMarker(int $clientId, string $kind): void
+    {
+        $path = self::markerPath($clientId, $kind);
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    }
+
+    private static function markerPath(int $clientId, string $kind): string
     {
         $dir = sys_get_temp_dir() . '/freesaas_bots_wake';
         if (!is_dir($dir)) {
             @mkdir($dir, 0700, true);
         }
-        return $dir . '/c' . $clientId . '.ts';
+        $safe = preg_replace('/[^a-z0-9_]+/i', '', $kind) ?: 'x';
+        return $dir . '/c' . $clientId . '.' . $safe;
     }
 
     private static function lastBotCodeForClient(int $clientId): string

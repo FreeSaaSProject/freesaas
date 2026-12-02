@@ -237,6 +237,8 @@ return [
     'bots.purpose.client_messenger' => '客户即时通讯（私聊 → 经理工单）',
     'bots.plugin.client_messenger' => '客户消息交接',
     'bots.messenger.ack' => '已收到 — 经理会在此回复。',
+    'bots.messenger.ack_ai' => '已收到。专家会尽快在此回复——如需补充细节请继续发送，我们会合并成一条回复。',
+    'bots.messenger.ack_ai_more' => '已记下补充，将一并回复。',
     'bots.messenger.ticket_title' => '即时通讯：{name}',
     'bots.messenger.ticket_title_id' => '即时通讯：客户 #{id}',
     'bots.messenger.ticket_body' => '与 {name}（客户 #{id}）的 Max/Telegram 对话。在评论中回复将发送给客户。',
@@ -253,7 +255,7 @@ return [
     'bots.settings.messenger_manager_none' => '— 首位员工 —',
     'bots.settings.messenger_ai' => '处理入站私信的数字员工',
     'bots.settings.messenger_ai_none' => '— 无（仅人工确认） —',
-    'bots.settings.messenger_ai_hint' => '设置后，入站私信会唤醒该员工；通过工单评论回复。将跳过静态“已收到”。',
+    'bots.settings.messenger_ai_hint' => '设置后，入站私信会唤醒该员工；通过工单评论回复。客户端会立即收到确认；等待期间的补充消息会合并为同一任务。',
     'bots.settings.unverified_ttl_days' => '未验证线索转入 Junk 的天数',
     'bots.settings.purge_unverified' => '硬删除过期未验证客户（危险；默认关闭）',
 

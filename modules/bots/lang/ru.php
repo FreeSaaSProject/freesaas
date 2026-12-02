@@ -237,6 +237,8 @@ return [
     'bots.purpose.client_messenger' => 'Мессенджер клиента (ЛС → заявка менеджеру)',
     'bots.plugin.client_messenger' => 'Переписка клиента → менеджер',
     'bots.messenger.ack' => 'Принято — менеджер ответит здесь.',
+    'bots.messenger.ack_ai' => 'Получили ваше сообщение. Специалист ответит здесь в ближайшее время — если нужно, допишите детали, учтём в одном ответе.',
+    'bots.messenger.ack_ai_more' => 'Учли дополнение — ответим одним сообщением.',
     'bots.messenger.ticket_title' => 'Мессенджер: {name}',
     'bots.messenger.ticket_title_id' => 'Мессенджер: клиент #{id}',
     'bots.messenger.ticket_body' => 'Диалог Max/Telegram с {name} (клиент #{id}). Ответ в комментариях уйдёт клиенту в мессенджер.',
@@ -253,7 +255,7 @@ return [
     'bots.settings.messenger_manager_none' => '— первый сотрудник —',
     'bots.settings.messenger_ai' => 'Цифровой сотрудник для входящих',
     'bots.settings.messenger_ai_none' => '— нет (только ack человеку) —',
-    'bots.settings.messenger_ai_hint' => 'Если задан, входящие ЛС будят этого сотрудника; ответ — комментарием в messenger-тикете. Статический «Принято» не шлётся.',
+    'bots.settings.messenger_ai_hint' => 'Если задан, входящие ЛС будят этого сотрудника; ответ — комментарием в messenger-тикете. Клиенту сразу уходит ack; повторные сообщения в окне ожидания не плодят новые задачи.',
     'bots.settings.unverified_ttl_days' => 'Дней до перевода unverified-лидов в Junk',
     'bots.settings.purge_unverified' => 'Жёстко удалять протухших unverified (опасно; по умолчанию выкл.)',
 

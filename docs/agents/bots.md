@@ -205,7 +205,7 @@ Dedicated Max/Telegram **client** bot with purpose `client_messenger` (plugin in
 1. Registry bot (audience `client`, purpose `client_messenger`) + webhook subscribe.
 2. `/bots/settings` → Extra: `client_auto_create_on_contact=1`, pin `messenger_ai_employee_id` (sales digital employee with `crm.*`, `clients.*`, `core.news`, flag `CLIENTS_CRM_ACCESS`), optional `messenger_manager_user_id`, TTL days.
 3. CRM module on (seeded Leads + stage `UNVERIFIED`); mail module on for corporate email challenge (`clients.verify_email.send`).
-4. AI replies by commenting on the messenger ticket; when AI is pinned, the static «Got it» ack is skipped.
+4. AI replies by commenting on the messenger ticket. With AI pinned, the client gets an immediate waiting ack; further inbound lines during the ~3 min wake cooldown stay on the ticket (soft «noted» ack) and do not spawn parallel tasks — after the specialist replies, a catch-up wake runs if extras arrived.
 5. Unverified leads: consult OK; elevation via 6-digit code from corporate email pasted in chat. Daily cron `clients.unverified_cleanup` moves stale `UNVERIFIED` deals to `JUNK` (hard purge only if `purge_unverified=1`).
 
 Webhook for a dedicated client bot: `POST /bots/webhook/<platform>/<code>`. Replace the token in `/bots/settings`, then subscribe.

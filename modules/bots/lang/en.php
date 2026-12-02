@@ -237,6 +237,8 @@ return [
     'bots.purpose.client_messenger' => 'Client messenger (DM → manager ticket)',
     'bots.plugin.client_messenger' => 'Client messenger handoff',
     'bots.messenger.ack' => 'Got it — a manager will reply here.',
+    'bots.messenger.ack_ai' => 'Got your message. A specialist will reply here shortly — feel free to add details; we will cover them in one reply.',
+    'bots.messenger.ack_ai_more' => 'Noted — we will include that in one reply.',
     'bots.messenger.ticket_title' => 'Messenger: {name}',
     'bots.messenger.ticket_title_id' => 'Messenger: client #{id}',
     'bots.messenger.ticket_body' => 'Inbound Max/Telegram dialog with {name} (client #{id}). Reply in comments to send back to the client.',
@@ -253,7 +255,7 @@ return [
     'bots.settings.messenger_manager_none' => '— first staff user —',
     'bots.settings.messenger_ai' => 'Digital employee for inbound chats',
     'bots.settings.messenger_ai_none' => '— none (human ack only) —',
-    'bots.settings.messenger_ai_hint' => 'When set, inbound DMs wake this employee; reply by commenting on the messenger ticket. Static «Got it» ack is skipped.',
+    'bots.settings.messenger_ai_hint' => 'When set, inbound DMs wake this employee; reply by commenting on the messenger ticket. Clients get an immediate ack; follow-ups during the wait coalesce into one task.',
     'bots.settings.unverified_ttl_days' => 'Days before unverified leads move to Junk',
     'bots.settings.purge_unverified' => 'Hard-delete purged unverified clients (dangerous; default off)',
 
