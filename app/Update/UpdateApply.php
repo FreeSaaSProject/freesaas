@@ -183,6 +183,11 @@ final class UpdateApply
         if (!empty($source['catalog_install']) && $got !== '') {
             return $got;
         }
+        // Contents API can lag behind the zipball of the same commit (report older version).
+        // If the archive is newer, trust the zip; refuse only when the zip is older (stale CDN).
+        if ($got !== '' && UpdateVersions::isNewer($got, $want)) {
+            return $got;
+        }
         throw new RuntimeException(sprintf(
             'Downloaded archive for %s contains version %s, expected %s (GitHub cache lag%s). Nothing was installed — run Check again and retry in a minute.',
             $id,
