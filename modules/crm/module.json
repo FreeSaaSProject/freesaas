@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.5.4",
+    "version": "0.6.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -51,6 +51,9 @@
             "/crm/companies/new",
             "/crm/companies/{id}",
             "/crm/companies/{id}/edit",
+            "/crm/company-tags",
+            "/crm/company-tags/new",
+            "/crm/company-tags/{id}/edit",
             "/crm/deals",
             "/crm/deals/new",
             "/crm/deals/quick",
@@ -75,7 +78,7 @@
                 "path": "/crm/companies",
                 "permission": "crm.view",
                 "side_effect": "read",
-                "description": "List CRM companies; filters: q, enabled (default 1; empty=all)"
+                "description": "List CRM companies; items include has_inn/email/phone/website/address/contact/deals, deals_count, tag_ids, tag_names. Filters: q, enabled (default 1; empty=all), tag_id, has_inn|has_email|has_phone|has_website|has_address|has_contact|has_deals (0|1). Sort: name, has_*, deals_count, …"
             },
             {
                 "id": "crm.companies.get",
@@ -91,7 +94,7 @@
                 "path": "/crm/companies/{id}/edit",
                 "permission": "crm.edit",
                 "side_effect": "read",
-                "description": "Company edit payload + custom field defs"
+                "description": "Company edit payload + custom field defs + tags + tag_ids"
             },
             {
                 "id": "crm.companies.create",
@@ -99,7 +102,7 @@
                 "path": "/crm/companies/new",
                 "permission": "crm.edit",
                 "side_effect": "write",
-                "description": "Create company. client_ids=comma ids; primary_client_id; cf[field_id]=value",
+                "description": "Create company. client_ids=comma ids; primary_client_id; cf[field_id]=value; tag_ids[]",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -146,6 +149,13 @@
                         },
                         "primary_client_id": {
                             "type": "integer"
+                        },
+                        "tag_ids": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            },
+                            "description": "Company tag ids to assign"
                         }
                     }
                 }
@@ -156,7 +166,7 @@
                 "path": "/crm/companies/{id}/edit",
                 "permission": "crm.edit",
                 "side_effect": "write",
-                "description": "Update company — PATCH: send only changed fields (same as create); absent keys keep stored values; client_ids only replaces contacts when sent"
+                "description": "Update company — PATCH: send only changed fields (same as create); absent keys keep stored values; client_ids only replaces contacts when sent; tag_ids[] replaces tags when sent"
             },
             {
                 "id": "crm.companies.add_contact",
@@ -350,6 +360,64 @@
                         }
                     }
                 }
+            },
+            {
+                "id": "crm.company_tags.list",
+                "method": "GET",
+                "path": "/crm/company-tags",
+                "permission": "crm.edit",
+                "side_effect": "read",
+                "description": "List company tag dictionary; filter q"
+            },
+            {
+                "id": "crm.company_tags.get",
+                "method": "GET",
+                "path": "/crm/company-tags/{id}/edit",
+                "permission": "crm.edit",
+                "side_effect": "read",
+                "description": "One company tag (edit form payload)"
+            },
+            {
+                "id": "crm.company_tags.create",
+                "method": "POST",
+                "path": "/crm/company-tags/new",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Create company tag; fields: name, enabled",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "name"
+                    ],
+                    "properties": {
+                        "name": {
+                            "type": "string"
+                        },
+                        "enabled": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.company_tags.update",
+                "method": "POST",
+                "path": "/crm/company-tags/{id}/edit",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Update company tag; fields: name, enabled"
+            },
+            {
+                "id": "crm.company_tags.delete",
+                "method": "POST",
+                "path": "/crm/company-tags/{id}/edit",
+                "permission": "crm.delete",
+                "side_effect": "write",
+                "description": "Delete company tag (EntityDelete); removes links"
             },
             {
                 "id": "crm.deals.list",
@@ -1202,6 +1270,14 @@
         },
         {
             "group": "crm.menu.group",
+            "num": 85,
+            "path": "/crm/company-tags",
+            "icon": "🏷️",
+            "title": "crm.menu.company_tags",
+            "kind": "settings"
+        },
+        {
+            "group": "crm.menu.group",
             "num": 80,
             "path": "/crm/pipelines",
             "icon": "🔀",
@@ -1247,6 +1323,8 @@
     "tables": [
         "base_crm_companies",
         "base_crm_company_contacts",
+        "base_crm_company_tags",
+        "base_crm_company_tag_links",
         "base_crm_pipelines",
         "base_crm_stages",
         "base_crm_deals",
@@ -1287,6 +1365,18 @@
     "bulkActions": [
         {
             "list_id": "crm_companies",
+            "action": "delete"
+        },
+        {
+            "list_id": "crm_companies",
+            "action": "assign_tag"
+        },
+        {
+            "list_id": "crm_companies",
+            "action": "unassign_tag"
+        },
+        {
+            "list_id": "crm_company_tags",
             "action": "delete"
         },
         {

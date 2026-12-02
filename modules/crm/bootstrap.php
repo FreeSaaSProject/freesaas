@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/CrmSyncContext.php';
 require_once __DIR__ . '/lib/CrmPipelinesRepository.php';
 require_once __DIR__ . '/lib/CrmCompaniesRepository.php';
+require_once __DIR__ . '/lib/CrmCompanyTagsRepository.php';
 require_once __DIR__ . '/lib/CrmDealsRepository.php';
 require_once __DIR__ . '/lib/CrmCustomFieldsRepository.php';
 require_once __DIR__ . '/lib/CrmNotesRepository.php';
@@ -28,6 +29,9 @@ $pages = [
     '/crm/companies/new' => ['permission' => 'crm.edit', 'methods' => ['GET', 'POST'], 'file' => 'company_edit.php'],
     '/crm/companies/{id}' => ['permission' => 'crm.view', 'methods' => ['GET', 'POST'], 'file' => 'company_view.php'],
     '/crm/companies/{id}/edit' => ['permission' => 'crm.edit', 'methods' => ['GET', 'POST'], 'file' => 'company_edit.php'],
+    '/crm/company-tags' => ['permission' => 'crm.edit', 'methods' => ['GET', 'POST'], 'file' => 'company_tags.php'],
+    '/crm/company-tags/new' => ['permission' => 'crm.edit', 'methods' => ['GET', 'POST'], 'file' => 'company_tag_edit.php'],
+    '/crm/company-tags/{id}/edit' => ['permission' => 'crm.edit', 'methods' => ['GET', 'POST'], 'file' => 'company_tag_edit.php'],
     '/crm/deals' => ['permission' => 'crm.view', 'methods' => ['GET', 'POST'], 'file' => 'deals_list.php'],
     '/crm/deals/new' => ['permission' => 'crm.edit', 'methods' => ['GET', 'POST'], 'file' => 'deal_edit.php'],
     '/crm/deals/quick' => ['permission' => 'crm.edit', 'methods' => ['GET', 'POST'], 'file' => 'deal_quick.php'],
@@ -87,6 +91,58 @@ BulkActions::register('crm_companies', 'delete', [
     'confirm' => 'core.bulk.confirm_delete',
     'run' => static function (array $ids, array $params): array {
         return ['done' => CrmCompaniesRepository::deleteByIds($ids), 'skipped' => []];
+    },
+]);
+BulkActions::register('crm_companies', 'assign_tag', [
+    'label' => 'crm.bulk.assign_tag',
+    'permission' => 'crm.edit',
+    'fields' => [
+        [
+            'name' => 'tag_id',
+            'type' => 'select',
+            'label' => 'crm.tag.name',
+            'required' => true,
+            'options' => static function (): array {
+                return CrmCompanyTagsRepository::names(true);
+            },
+        ],
+    ],
+    'run' => static function (array $ids, array $params): array {
+        $tagId = (int)($params['tag_id'] ?? 0);
+        if ($tagId < 1) {
+            return ['done' => 0, 'skipped' => $ids];
+        }
+        return ['done' => CrmCompaniesRepository::addTagToCompanies($ids, $tagId), 'skipped' => []];
+    },
+]);
+BulkActions::register('crm_companies', 'unassign_tag', [
+    'label' => 'crm.bulk.unassign_tag',
+    'permission' => 'crm.edit',
+    'fields' => [
+        [
+            'name' => 'tag_id',
+            'type' => 'select',
+            'label' => 'crm.tag.name',
+            'required' => true,
+            'options' => static function (): array {
+                return CrmCompanyTagsRepository::names(false);
+            },
+        ],
+    ],
+    'run' => static function (array $ids, array $params): array {
+        $tagId = (int)($params['tag_id'] ?? 0);
+        if ($tagId < 1) {
+            return ['done' => 0, 'skipped' => $ids];
+        }
+        return ['done' => CrmCompaniesRepository::removeTagFromCompanies($ids, $tagId), 'skipped' => []];
+    },
+]);
+BulkActions::register('crm_company_tags', 'delete', [
+    'label' => 'core.bulk.delete',
+    'permission' => 'crm.delete',
+    'confirm' => 'core.bulk.confirm_delete',
+    'run' => static function (array $ids, array $params): array {
+        return ['done' => CrmCompanyTagsRepository::deleteByIds($ids), 'skipped' => []];
     },
 ]);
 BulkActions::register('crm_deals', 'delete', [

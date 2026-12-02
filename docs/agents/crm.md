@@ -9,7 +9,7 @@ Bridges: [`bitrix`](bitrix.md), [`amocrm`](amocrm.md). Dual-run (bidirectional s
 | FreeSaaS | Table(s) | Bitrix REST | Amo / Kommo v4 |
 |----------|----------|-------------|----------------|
 | Contact | `base_clients` | `crm.contact.*` | `/api/v4/contacts` |
-| Company | `base_crm_companies` + `base_crm_company_contacts` | `crm.company.*` (+ requisites → CF/INN cols) | `/api/v4/companies` |
+| Company | `base_crm_companies` + `base_crm_company_contacts` + `base_crm_company_tags` / `_tag_links` | `crm.company.*` (+ requisites → CF/INN cols) | `/api/v4/companies` |
 | Deal (sale) | `base_crm_deals` (`pipeline.kind=sale`) | `crm.deal.*` | `/api/v4/leads` |
 | Lead | same `base_crm_deals` (`pipeline.kind=lead`) | `crm.lead.*` | (no separate entity — map to lead pipeline) |
 | Pipeline | `base_crm_pipelines` | `crm.category.*` / deal categories | `/api/v4/leads/pipelines` |
@@ -48,6 +48,8 @@ Contact add/remove/role/primary on a company or deal also emit `crm.company.upda
 - Contacts on deal/company cards show all channels from `clients` (`base_client_channels`) as links; "New contact" accepts the same channels.
 - `/crm/deals/{id}` — card: stage bar on top (click = move stage), left column details (amount, pipeline, responsible, source, typed custom fields, description) + contacts (role from company, primary, add from company / by phone, unlink), right column note form + timeline (notes + stage changes with author, newest first; other modules extend via `crm.deal.timeline`).
 - `/crm/deals/{id}/edit`, `/crm/companies/{id}/edit` — responsible is a staff picker (`UsersRepository::staffNamesIncluding`), custom fields render by type (`bool` checkbox, `enum` select from `enums_json`, `text` textarea, `number`). Contacts are managed on the card, not in the form.
+- `/crm/companies` — list with completeness icons (INN / email / phone / website / address / contact), company tags, funnel participation (`deals_count`). Filters: `q`, `enabled`, `tag_id`, `has_inn|has_email|has_phone|has_website|has_address|has_contact|has_deals` (`0`|`1`). Sort by `has_*` / `deals_count`. Bulk: assign/unassign tag, delete.
+- `/crm/company-tags` — dictionary of company tags (separate from client labels).
 - `/crm/companies/{id}` — card with contacts + role (`base_crm_company_contacts.role`, e.g. "decision maker", "contact person"), deals of the company, notes.
 - **Meetings / tasks** on the deal card: "Meetings and tasks" creates a core ticket (`base_news` TYPE=2; assignee = deal responsible by default, curator = you) linked via `base_crm_links` (`entity=deal`, `target=ticket`); link an existing ticket by number, unlink keeps the ticket. Comments, status, deadline and assignees stay on the ticket (`/news/{id}`, `comments` module); Google Calendar sync is the usual `gcal` path. Ticket card shows "CRM deals" (hook `core.news_item.section`); ticket JSON carries `extensions.crm.deals` (`core.news_item.agent`). Needs `core.news` in addition to `crm.edit`.
 - **Questionnaires** on the deal card (soft `poll_invites`): "Questionnaires" → choose a poll + deal contact + personal intro → personal public link `/q/{code}` to send (copy field). States: sent / started / completed / expired; answers summary inline; "Repeat questionnaire" = new link with previous answers prefilled (history kept). B2B stages advance automatically, forward only: send → `QUESTIONNAIRE_SENT`, respondent completes → `QUESTIONNAIRE_DONE`. Placeholders for the respondent page: `{client.name}`, `{company.name}`, `{deal.title}`, `{manager.name}`. Needs `poll_invites.edit`.
@@ -99,7 +101,8 @@ Same routes as UI; `?format=json` or `Accept: application/json`. Catalog: `modul
 | Questionnaire for a deal contact | `polls.list` (or build one: `polls.create` root → questions → options) → `crm.deals.send_poll` (returns `url` to send) → `crm.deals.get` `polls[].state` / `answers` → `crm.deals.refill_poll` for a follow-up |
 | Contacts | `crm.companies.add_contact` / `set_contact_role` / `set_primary_contact` / `remove_contact`; `crm.deals.add_contact` (`link_company=1`) / `remove_contact` / `set_primary_contact` |
 | Classic forms | `crm.deals.new_form` → `crm.deals.create`; companies + `crm.pipelines.list` |
-| Dictionaries | `crm.pipelines.*`, `crm.stages.*`, `crm.fields.*` |
+| Dictionaries | `crm.pipelines.*`, `crm.stages.*`, `crm.fields.*`, `crm.company_tags.*` |
+| Company tags | `crm.company_tags.list/create/update`; assign via `crm.companies.create|update` `tag_ids[]` or list bulk `assign_tag` / `unassign_tag` |
 | Bitrix dual-run | `bitrix.settings.save` (rest_url + tokens) → `bitrix.ping` → `bitrix.import` with `dry_run=1` then `0` |
 | Amo dual-run | `amocrm.settings.save` → `amocrm.ping` → `amocrm.import` dry_run then write |
 

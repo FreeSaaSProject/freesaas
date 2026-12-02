@@ -43,6 +43,23 @@ $respId = (int)($row['responsible_user_id'] ?? 0);
     <input name="address" value="<?= e((string)($row['address'] ?? '')) ?>">
   </label>
   <?php require __DIR__ . '/_cf_fields.php'; ?>
+  <?php
+    $tagOptions = is_array($tagOptions ?? null) ? $tagOptions : [];
+    $selectedTagIds = is_array($selectedTagIds ?? null) ? $selectedTagIds : [];
+  ?>
+  <?php if ($tagOptions): ?>
+  <div class="crm-span-2">
+    <h2 class="form-section-title"><?= te('crm.edit.tags') ?></h2>
+    <div class="check-grid">
+      <?php foreach ($tagOptions as $tid => $tname): ?>
+        <label class="check">
+          <input type="checkbox" name="tag_ids[]" value="<?= (int)$tid ?>"<?= in_array((int)$tid, $selectedTagIds, true) ? ' checked' : '' ?>>
+          <?= e($tname) ?>
+        </label>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <?php endif; ?>
   <label class="crm-span-2"><?= te('crm.col.description') ?>
     <textarea name="notes" rows="4"><?= e((string)($row['notes'] ?? '')) ?></textarea>
   </label>

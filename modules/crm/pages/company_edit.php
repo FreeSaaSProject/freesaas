@@ -56,6 +56,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $postedIds = $clientIds;
             }
         }
+        // Form always posts tag_ids[] (possibly empty). Agent JSON: only replace when key present.
+        if (array_key_exists('tag_ids', $_POST) || !$wantsJson || $isNew) {
+            $tagIdsRaw = $_POST['tag_ids'] ?? [];
+            $tagIds = [];
+            if (is_array($tagIdsRaw)) {
+                foreach ($tagIdsRaw as $tid) {
+                    $tid = (int)$tid;
+                    if ($tid > 0) {
+                        $tagIds[] = $tid;
+                    }
+                }
+            }
+            $data['tag_ids'] = $tagIds;
+        }
         if ($isNew) {
             $id = CrmCompaniesRepository::create($data, $postedIds ?? [], $primaryClientId);
             $isNew = false;
@@ -68,7 +82,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $row = CrmCompaniesRepository::find($id);
         if ($wantsJson) {
-            AgentHttp::emit(['ok' => true, 'id' => $id, 'item' => $row]);
+            AgentHttp::emit([
+                'ok' => true,
+                'id' => $id,
+                'item' => $row,
+                'tag_ids' => CrmCompaniesRepository::tagIdsForCompany($id),
+            ]);
             return;
         }
         flash_set('ok', t('crm.flash.saved'));
@@ -86,6 +105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $cfDefs = CrmCustomFieldsRepository::listFields('company', true);
 $cfValues = $isNew ? [] : CrmCustomFieldsRepository::valuesFor('company', $id);
 $staff = CrmUi::staffOptions([(int)($row['responsible_user_id'] ?? 0)]);
+$tagOptions = CrmCompanyTagsRepository::names(true);
+$selectedTagIds = $isNew ? [] : CrmCompaniesRepository::tagIdsForCompany($id);
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['tag_ids']) && is_array($_POST['tag_ids'])) {
+    $selectedTagIds = array_values(array_filter(array_map('intval', $_POST['tag_ids']), static fn (int $x): bool => $x > 0));
+}
 
 if ($wantsJson && $_SERVER['REQUEST_METHOD'] === 'GET') {
     AgentHttp::emit([
@@ -96,6 +120,8 @@ if ($wantsJson && $_SERVER['REQUEST_METHOD'] === 'GET') {
         'staff' => $staff,
         'custom_fields' => $cfDefs,
         'custom_values' => $cfValues,
+        'tag_ids' => $selectedTagIds,
+        'tags' => $tagOptions,
     ]);
     return;
 }
@@ -115,6 +141,8 @@ View::render('company_edit', [
     'staff' => $staff,
     'cfDefs' => $cfDefs,
     'cfValues' => $cfValues,
+    'tagOptions' => $tagOptions,
+    'selectedTagIds' => $selectedTagIds,
     'message' => $message,
     'error' => $error,
     'canDelete' => !$isNew && Auth::can('crm.delete'),

@@ -11,16 +11,70 @@ final class CrmCompaniesRepository
     /** @return array<string,string> */
     public static function listSortMap(): array
     {
+        $contactExists = self::contactExistsSql('c.id');
+        $dealsCount = self::dealsCountSql('c.id');
         return [
             'id' => 'c.id',
             'name' => 'c.name',
             'inn' => 'c.inn',
             'updated_at' => 'c.updated_at',
+            'has_inn' => self::filledExpr('c.inn'),
+            'has_email' => self::filledExpr('c.email'),
+            'has_phone' => self::filledExpr('c.phone'),
+            'has_website' => self::filledExpr('c.website'),
+            'has_address' => self::filledExpr('c.address'),
+            'has_contact' => $contactExists,
+            'has_deals' => '(' . $dealsCount . ' > 0)',
+            'deals_count' => $dealsCount,
         ];
     }
 
+    private static function filledExpr(string $col): string
+    {
+        return '(TRIM(' . $col . ') <> \'\')';
+    }
+
+    private static function contactExistsSql(string $companyIdExpr): string
+    {
+        if (!Database::tableExists('base_crm_company_contacts')) {
+            return '0';
+        }
+        return 'EXISTS (SELECT 1 FROM base_crm_company_contacts cc WHERE cc.company_id = ' . $companyIdExpr . ')';
+    }
+
+    private static function dealsCountSql(string $companyIdExpr): string
+    {
+        if (!Database::tableExists('base_crm_deals')) {
+            return '0';
+        }
+        return '(SELECT COUNT(*) FROM base_crm_deals d WHERE d.company_id = ' . $companyIdExpr . ')';
+    }
+
     /**
-     * @param array{q?:string,enabled?:string,order?:string,limit?:int,offset?:int} $opts
+     * Apply tri-state has_* filter: "1" = filled/present, "0" = empty/absent, else ignore.
+     *
+     * @param list<string> $where
+     * @param list<mixed> $params
+     */
+    private static function applyHasFilter(array &$where, array &$params, $raw, string $presentSql): void
+    {
+        if ($raw === null || $raw === '') {
+            return;
+        }
+        $v = (string)$raw;
+        if ($v === '1') {
+            $where[] = $presentSql;
+        } elseif ($v === '0') {
+            $where[] = 'NOT (' . $presentSql . ')';
+        }
+    }
+
+    /**
+     * @param array{
+     *   q?:string,enabled?:string,order?:string,limit?:int,offset?:int,tag_id?:int|null,
+     *   has_inn?:string,has_email?:string,has_phone?:string,has_website?:string,
+     *   has_address?:string,has_contact?:string,has_deals?:string
+     * } $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -41,6 +95,27 @@ final class CrmCompaniesRepository
             $where[] = 'c.enabled = ?';
             $params[] = ((string)$opts['enabled'] === '1') ? 1 : 0;
         }
+
+        self::applyHasFilter($where, $params, $opts['has_inn'] ?? null, self::filledExpr('c.inn'));
+        self::applyHasFilter($where, $params, $opts['has_email'] ?? null, self::filledExpr('c.email'));
+        self::applyHasFilter($where, $params, $opts['has_phone'] ?? null, self::filledExpr('c.phone'));
+        self::applyHasFilter($where, $params, $opts['has_website'] ?? null, self::filledExpr('c.website'));
+        self::applyHasFilter($where, $params, $opts['has_address'] ?? null, self::filledExpr('c.address'));
+        self::applyHasFilter($where, $params, $opts['has_contact'] ?? null, self::contactExistsSql('c.id'));
+        self::applyHasFilter($where, $params, $opts['has_deals'] ?? null, '(' . self::dealsCountSql('c.id') . ' > 0)');
+
+        $tagId = array_key_exists('tag_id', $opts) ? $opts['tag_id'] : null;
+        if (
+            $tagId !== null && $tagId !== '' && (int)$tagId > 0
+            && Database::tableExists('base_crm_company_tag_links')
+        ) {
+            $where[] = 'EXISTS (
+                SELECT 1 FROM base_crm_company_tag_links tl
+                WHERE tl.company_id = c.id AND tl.tag_id = ?
+            )';
+            $params[] = (int)$tagId;
+        }
+
         $sqlWhere = implode(' AND ', $where);
         $stc = $pdo->prepare("SELECT COUNT(*) FROM base_crm_companies c WHERE $sqlWhere");
         $stc->execute($params);
@@ -52,15 +127,48 @@ final class CrmCompaniesRepository
         }
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
+        $contactSql = self::contactExistsSql('c.id');
+        $dealsSql = self::dealsCountSql('c.id');
         $sql = "SELECT c.id, c.name, c.inn, c.kpp, c.phone, c.email, c.website, c.address,
-                       c.enabled, c.responsible_user_id, c.created_at, c.updated_at
+                       c.enabled, c.responsible_user_id, c.created_at, c.updated_at,
+                       " . self::filledExpr('c.inn') . " AS has_inn,
+                       " . self::filledExpr('c.email') . " AS has_email,
+                       " . self::filledExpr('c.phone') . " AS has_phone,
+                       " . self::filledExpr('c.website') . " AS has_website,
+                       " . self::filledExpr('c.address') . " AS has_address,
+                       ($contactSql) AS has_contact,
+                       ($dealsSql) AS deals_count
                 FROM base_crm_companies c WHERE $sqlWhere ORDER BY $order";
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
         }
         $st = $pdo->prepare($sql);
         $st->execute($params);
-        return ['items' => $st->fetchAll(PDO::FETCH_ASSOC) ?: [], 'total' => $total];
+        $items = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $ids = [];
+        foreach ($items as &$row) {
+            $row['has_inn'] = !empty($row['has_inn']) ? 1 : 0;
+            $row['has_email'] = !empty($row['has_email']) ? 1 : 0;
+            $row['has_phone'] = !empty($row['has_phone']) ? 1 : 0;
+            $row['has_website'] = !empty($row['has_website']) ? 1 : 0;
+            $row['has_address'] = !empty($row['has_address']) ? 1 : 0;
+            $row['has_contact'] = !empty($row['has_contact']) ? 1 : 0;
+            $row['deals_count'] = (int)($row['deals_count'] ?? 0);
+            $row['has_deals'] = $row['deals_count'] > 0 ? 1 : 0;
+            $ids[] = (int)$row['id'];
+        }
+        unset($row);
+
+        $tagNames = self::tagNamesByCompanyIds($ids);
+        $tagIdsMap = self::tagIdsByCompanyIds($ids);
+        foreach ($items as &$row) {
+            $cid = (int)$row['id'];
+            $row['tag_names'] = $tagNames[$cid] ?? [];
+            $row['tag_ids'] = $tagIdsMap[$cid] ?? [];
+        }
+        unset($row);
+
+        return ['items' => $items, 'total' => $total];
     }
 
     public static function find(int $id): ?array
@@ -269,6 +377,9 @@ final class CrmCompaniesRepository
         ]);
         $id = (int)$pdo->lastInsertId();
         self::setContacts($id, $clientIds, $primaryClientId);
+        if (array_key_exists('tag_ids', $data) && is_array($data['tag_ids'])) {
+            self::setTagIds($id, array_map('intval', $data['tag_ids']));
+        }
         $row = self::find($id);
         EventBus::emit('crm.company.created', CrmSyncContext::withOrigin([
             'id' => $id,
@@ -311,6 +422,9 @@ final class CrmCompaniesRepository
         ]);
         if ($clientIds !== null) {
             self::setContacts($id, $clientIds, $primaryClientId);
+        }
+        if (array_key_exists('tag_ids', $data) && is_array($data['tag_ids'])) {
+            self::setTagIds($id, array_map('intval', $data['tag_ids']));
         }
         $row = self::find($id);
         EventBus::emit('crm.company.updated', CrmSyncContext::withOrigin([
@@ -360,6 +474,9 @@ final class CrmCompaniesRepository
         $pdo = Database::pdo();
         if (Database::tableExists('base_crm_company_contacts')) {
             $pdo->prepare('DELETE FROM base_crm_company_contacts WHERE company_id = ?')->execute([$id]);
+        }
+        if (Database::tableExists('base_crm_company_tag_links')) {
+            $pdo->prepare('DELETE FROM base_crm_company_tag_links WHERE company_id = ?')->execute([$id]);
         }
         $pdo->prepare('DELETE FROM base_crm_companies WHERE id = ?')->execute([$id]);
         if (class_exists('CrmLinksRepository')) {
@@ -420,5 +537,153 @@ final class CrmCompaniesRepository
         );
         $st->execute([$clientId]);
         return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    /** @return list<int> */
+    public static function tagIdsForCompany(int $companyId): array
+    {
+        if ($companyId < 1 || !Database::tableExists('base_crm_company_tag_links')) {
+            return [];
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT tag_id FROM base_crm_company_tag_links WHERE company_id = ? ORDER BY tag_id ASC'
+        );
+        $st->execute([$companyId]);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $tid) {
+            $out[] = (int)$tid;
+        }
+        return $out;
+    }
+
+    /**
+     * @param list<int> $companyIds
+     * @return array<int,list<int>>
+     */
+    public static function tagIdsByCompanyIds(array $companyIds): array
+    {
+        $companyIds = array_values(array_unique(array_filter(array_map('intval', $companyIds), static function (int $id): bool {
+            return $id > 0;
+        })));
+        if ($companyIds === [] || !Database::tableExists('base_crm_company_tag_links')) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
+        $st = Database::pdo()->prepare(
+            "SELECT company_id, tag_id FROM base_crm_company_tag_links
+             WHERE company_id IN ($placeholders) ORDER BY tag_id ASC"
+        );
+        $st->execute($companyIds);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $cid = (int)$r['company_id'];
+            if (!isset($out[$cid])) {
+                $out[$cid] = [];
+            }
+            $out[$cid][] = (int)$r['tag_id'];
+        }
+        return $out;
+    }
+
+    /** @param list<int> $tagIds */
+    public static function setTagIds(int $companyId, array $tagIds): void
+    {
+        if ($companyId < 1 || !Database::tableExists('base_crm_company_tag_links')) {
+            return;
+        }
+        $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds), static function (int $id): bool {
+            return $id > 0;
+        })));
+        $pdo = Database::pdo();
+        $pdo->prepare('DELETE FROM base_crm_company_tag_links WHERE company_id = ?')->execute([$companyId]);
+        if ($tagIds === []) {
+            return;
+        }
+        $st = $pdo->prepare(
+            'INSERT INTO base_crm_company_tag_links (company_id, tag_id) VALUES (?, ?)'
+        );
+        foreach ($tagIds as $tid) {
+            $st->execute([$companyId, $tid]);
+        }
+    }
+
+    /**
+     * @param list<int> $companyIds
+     * @return int number of newly inserted links
+     */
+    public static function addTagToCompanies(array $companyIds, int $tagId): int
+    {
+        $companyIds = array_values(array_unique(array_filter(array_map('intval', $companyIds), static function (int $id): bool {
+            return $id > 0;
+        })));
+        if ($companyIds === [] || $tagId < 1 || !Database::tableExists('base_crm_company_tag_links')) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'INSERT IGNORE INTO base_crm_company_tag_links (company_id, tag_id) VALUES (?, ?)'
+        );
+        $done = 0;
+        foreach ($companyIds as $cid) {
+            $st->execute([$cid, $tagId]);
+            $done += $st->rowCount();
+        }
+        return $done;
+    }
+
+    /**
+     * @param list<int> $companyIds
+     * @return int deleted link count
+     */
+    public static function removeTagFromCompanies(array $companyIds, int $tagId): int
+    {
+        $companyIds = array_values(array_unique(array_filter(array_map('intval', $companyIds), static function (int $id): bool {
+            return $id > 0;
+        })));
+        if ($companyIds === [] || $tagId < 1 || !Database::tableExists('base_crm_company_tag_links')) {
+            return 0;
+        }
+        $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
+        $params = array_merge([$tagId], $companyIds);
+        $st = Database::pdo()->prepare(
+            "DELETE FROM base_crm_company_tag_links WHERE tag_id = ? AND company_id IN ($placeholders)"
+        );
+        $st->execute($params);
+        return $st->rowCount();
+    }
+
+    /**
+     * @param list<int> $companyIds
+     * @return array<int,list<string>> company_id => tag names
+     */
+    public static function tagNamesByCompanyIds(array $companyIds): array
+    {
+        $companyIds = array_values(array_unique(array_filter(array_map('intval', $companyIds), static function (int $id): bool {
+            return $id > 0;
+        })));
+        if (
+            $companyIds === []
+            || !Database::tableExists('base_crm_company_tag_links')
+            || !Database::tableExists('base_crm_company_tags')
+        ) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
+        $st = Database::pdo()->prepare(
+            "SELECT l.company_id, t.name AS name
+             FROM base_crm_company_tag_links l
+             INNER JOIN base_crm_company_tags t ON t.id = l.tag_id
+             WHERE l.company_id IN ($placeholders)
+             ORDER BY t.name ASC"
+        );
+        $st->execute($companyIds);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $cid = (int)$r['company_id'];
+            if (!isset($out[$cid])) {
+                $out[$cid] = [];
+            }
+            $out[$cid][] = (string)$r['name'];
+        }
+        return $out;
     }
 }
