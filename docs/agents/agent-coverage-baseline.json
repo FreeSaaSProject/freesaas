@@ -780,7 +780,8 @@
                 "clients.tags.get",
                 "clients.tags.list",
                 "clients.tags.update",
-                "clients.update"
+                "clients.update",
+                "clients.verify_email.send"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []

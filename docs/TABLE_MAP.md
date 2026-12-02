@@ -11,7 +11,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_users` site/tips (`photo`, `site_descr`, `link_ok`) | likespa (columns + UI) | Added by likespa migration; staff edit via `core.user_edit.*` |
 | `base_users` procedure restricts (`RESTRICT_TYPES*`, `RESTRICT_PROCS`) | procedures (columns + UI) | Added by procedures migration; only when procedures enabled |
 | `base_staff_bracelets` | terminals | Staff NFC UID ↔ user (no column on `base_users`) |
-| `base_clients`, `base_client_statuses`, `base_shopusers_tags`, `base_client_tag_links`, `base_client_channels` | clients | CRM clients; login = phone (optional — any channel is enough); `base_client_channels` = Telegram/Max/WhatsApp/email/extra phones; `base_client_statuses.block_online` gates storefront booking |
+| `base_clients`, `base_client_statuses`, `base_shopusers_tags`, `base_client_tag_links`, `base_client_channels`, `base_client_verifications` | clients | CRM clients; login = phone (optional — any channel is enough); `base_client_channels` = Telegram/Max/WhatsApp/email/extra phones; `base_client_statuses.block_online` gates storefront booking; `trust_tier` = verified\|unverified for messenger inbound; `base_client_verifications` = corporate email challenge codes |
 | `base_clients` source columns (`source_id`, `source_descr`, `referred_by_client_id`) | acquisition (ALTER + UI) | Soft; only when acquisition enabled; not in acquisition `tables[]` |
 | `base_promo_sources`, `base_calls` | acquisition | First-touch channels + inquiry/call journal |
 | `base_account_moves.ID_SOURCE` | acquisition (ALTER + UI) | Soft ROMI tag on DPS; not owned by acquisition |

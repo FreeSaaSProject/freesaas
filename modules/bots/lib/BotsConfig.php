@@ -163,6 +163,28 @@ final class BotsConfig
             }
             Config::set('bots', 'client_max_bot_url', $url);
         }
+        if (!$fromOtherTab) {
+            if (array_key_exists('tab', $post) || array_key_exists('client_auto_create_on_contact', $post)) {
+                Config::set(
+                    'bots',
+                    'client_auto_create_on_contact',
+                    !empty($post['client_auto_create_on_contact']) ? '1' : '0'
+                );
+            }
+            if (array_key_exists('tab', $post) || array_key_exists('purge_unverified', $post)) {
+                Config::set('bots', 'purge_unverified', !empty($post['purge_unverified']) ? '1' : '0');
+            }
+        }
+        if (array_key_exists('messenger_manager_user_id', $post)) {
+            Config::set('bots', 'messenger_manager_user_id', (string)max(0, (int)$post['messenger_manager_user_id']));
+        }
+        if (array_key_exists('messenger_ai_employee_id', $post)) {
+            Config::set('bots', 'messenger_ai_employee_id', (string)max(0, (int)$post['messenger_ai_employee_id']));
+        }
+        if (array_key_exists('unverified_ttl_days', $post)) {
+            $days = max(1, min(365, (int)$post['unverified_ttl_days']));
+            Config::set('bots', 'unverified_ttl_days', (string)$days);
+        }
     }
 
     /** Public @username for client Telegram bot deep links (no @). */

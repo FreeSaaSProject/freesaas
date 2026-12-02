@@ -75,6 +75,22 @@ final class BotInboundRepository
         Database::pdo()->prepare('UPDATE base_bot_inbound SET CLIENT_ID = ? WHERE ID = ?')->execute([$clientId, $id]);
     }
 
+    /** Attach client_id to prior unlinked lines for this chat. */
+    public static function backfillClientId(string $platform, string $chatId, int $clientId): int
+    {
+        $platform = strtolower(trim($platform));
+        $chatId = mb_substr(trim($chatId), 0, 64);
+        if ($platform === '' || $chatId === '' || $clientId < 1 || !self::tableReady()) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'UPDATE base_bot_inbound SET CLIENT_ID = ?
+             WHERE PLATFORM = ? AND CHAT_ID = ? AND CLIENT_ID = 0'
+        );
+        $st->execute([$clientId, $platform, $chatId]);
+        return $st->rowCount();
+    }
+
     /** Open messenger handoff ticket for client (SHORT marker). */
     public static function findOpenTicket(int $clientId): int
     {

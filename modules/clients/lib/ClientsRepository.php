@@ -14,18 +14,55 @@ final class ClientsRepository
     }
 
     /**
-     * Non-super: only clients with an event or order touching today (local day).
-     * Superadmin: unrestricted.
+     * Non-super / non-CRM: only clients with an event or order touching today (local day).
+     * SUPERADMIN_ACCESS and CLIENTS_CRM_ACCESS: unrestricted (sales + digital employees).
      */
     public static function canAccessClient(int $id): bool
     {
         if ($id < 1) {
             return false;
         }
-        if (Auth::capability('SUPERADMIN_ACCESS')) {
+        if (Auth::capability('SUPERADMIN_ACCESS') || Auth::capability('CLIENTS_CRM_ACCESS')) {
             return true;
         }
         return self::clientIdsActiveOnDay(self::todayBounds(), [$id]) !== [];
+    }
+
+    public const TRUST_VERIFIED = 'verified';
+    public const TRUST_UNVERIFIED = 'unverified';
+
+    public static function normalizeTrustTier(string $tier): string
+    {
+        $tier = strtolower(trim($tier));
+        return $tier === self::TRUST_UNVERIFIED ? self::TRUST_UNVERIFIED : self::TRUST_VERIFIED;
+    }
+
+    public static function hasTrustTierColumn(): bool
+    {
+        return Database::tableExists('base_clients')
+            && Database::columnExists('base_clients', 'trust_tier');
+    }
+
+    public static function setTrustTier(int $clientId, string $tier): void
+    {
+        if ($clientId < 1 || !self::hasTrustTierColumn()) {
+            return;
+        }
+        $tier = self::normalizeTrustTier($tier);
+        Database::pdo()->prepare('UPDATE base_clients SET trust_tier = ? WHERE id = ?')
+            ->execute([$tier, $clientId]);
+        EventBus::emit('clients.updated', ['id' => $clientId, 'data' => ['trust_tier' => $tier]]);
+    }
+
+    public static function trustTierOf(int $clientId): string
+    {
+        if ($clientId < 1 || !self::hasTrustTierColumn()) {
+            return self::TRUST_VERIFIED;
+        }
+        $st = Database::pdo()->prepare('SELECT trust_tier FROM base_clients WHERE id = ? LIMIT 1');
+        $st->execute([$clientId]);
+        $raw = (string)($st->fetchColumn() ?: '');
+        return self::normalizeTrustTier($raw);
     }
 
     /**
@@ -176,12 +213,20 @@ final class ClientsRepository
                 $params[] = ctype_digit($q) ? (int)$q : 0;
             }
         }
-        if (!Auth::capability('SUPERADMIN_ACCESS')) {
+        if (!Auth::capability('SUPERADMIN_ACCESS') && !Auth::capability('CLIENTS_CRM_ACCESS')) {
             $activeIds = self::clientIdsActiveOnDay(self::todayBounds());
             if ($activeIds === []) {
                 return ['items' => [], 'total' => 0];
             }
             $where[] = 'c.id IN (' . implode(',', array_map('intval', $activeIds)) . ')';
+        }
+        $trustTier = $opts['trust_tier'] ?? null;
+        if (
+            is_string($trustTier) && $trustTier !== ''
+            && self::hasTrustTierColumn()
+        ) {
+            $where[] = 'c.trust_tier = ?';
+            $params[] = self::normalizeTrustTier($trustTier);
         }
         $sqlWhere = implode(' AND ', $where);
         $pdo = Database::pdo();
@@ -196,8 +241,10 @@ final class ClientsRepository
             ? ' LEFT JOIN base_client_statuses s ON s.id = c.status_id'
             : '';
 
+        $trustSelect = self::hasTrustTierColumn() ? ', c.trust_tier' : ", 'verified' AS trust_tier";
         $sql = "SELECT c.id, c.name, c.tel, c.mail, c.birthday, c.gender, c.enabled, c.status_id,
                     c.staff_user_id, c.subscribe, c.registered_at
+                    $trustSelect
                     $statusSelect
              FROM base_clients c
              $statusJoin
@@ -421,6 +468,7 @@ final class ClientsRepository
             'birthday' => $birthdayDate,
             'gender' => $gender,
             'enabled' => !empty($post['enabled']) ? 1 : 0,
+            'trust_tier' => self::normalizeTrustTier((string)($post['trust_tier'] ?? self::TRUST_VERIFIED)),
             'status_id' => max(0, (int)($post['status_id'] ?? 0)),
             'staff_user_id' => $staffUserId,
             'surname' => $nullStr('surname'),
@@ -449,44 +497,88 @@ final class ClientsRepository
     public static function create(array $data): int
     {
         $pdo = Database::pdo();
-        $st = $pdo->prepare(
-            'INSERT INTO base_clients (
-                name, tel, mail, password, birthday, gender, enabled, registered_at, status_id,
-                staff_user_id, surname, pname, patronymic,
-                passport_serie, passport_number, passport_issued_by, passport_issued_at, passport_birthday,
-                address_passport, address_fact, subscribe, notes
-            ) VALUES (
-                ?,?,?,?,?,?,?,?,?,
-                ?,?,?,?,
-                ?,?,?,?,?,
-                ?,?,?,?
-            )'
-        );
-        $st->execute([
-            $data['name'],
-            $data['tel'],
-            $data['mail'],
-            (string)($data['password'] ?? ''),
-            $data['birthday'],
-            $data['gender'],
-            $data['enabled'],
-            time(),
-            $data['status_id'],
-            $data['staff_user_id'],
-            $data['surname'],
-            $data['pname'],
-            $data['patronymic'],
-            $data['passport_serie'],
-            $data['passport_number'],
-            $data['passport_issued_by'],
-            $data['passport_issued_at'],
-            $data['passport_birthday'],
-            $data['address_passport'],
-            $data['address_fact'],
-            $data['subscribe'],
-            $data['notes'],
-        ]);
+        $withTrust = self::hasTrustTierColumn();
+        $trust = self::normalizeTrustTier((string)($data['trust_tier'] ?? self::TRUST_VERIFIED));
+        if ($withTrust) {
+            $st = $pdo->prepare(
+                'INSERT INTO base_clients (
+                    name, tel, mail, password, birthday, gender, enabled, trust_tier, registered_at, status_id,
+                    staff_user_id, surname, pname, patronymic,
+                    passport_serie, passport_number, passport_issued_by, passport_issued_at, passport_birthday,
+                    address_passport, address_fact, subscribe, notes
+                ) VALUES (
+                    ?,?,?,?,?,?,?,?,?,?,
+                    ?,?,?,?,
+                    ?,?,?,?,?,
+                    ?,?,?,?
+                )'
+            );
+            $st->execute([
+                $data['name'],
+                $data['tel'],
+                $data['mail'],
+                (string)($data['password'] ?? ''),
+                $data['birthday'],
+                $data['gender'],
+                $data['enabled'],
+                $trust,
+                time(),
+                $data['status_id'],
+                $data['staff_user_id'],
+                $data['surname'],
+                $data['pname'],
+                $data['patronymic'],
+                $data['passport_serie'],
+                $data['passport_number'],
+                $data['passport_issued_by'],
+                $data['passport_issued_at'],
+                $data['passport_birthday'],
+                $data['address_passport'],
+                $data['address_fact'],
+                $data['subscribe'],
+                $data['notes'],
+            ]);
+        } else {
+            $st = $pdo->prepare(
+                'INSERT INTO base_clients (
+                    name, tel, mail, password, birthday, gender, enabled, registered_at, status_id,
+                    staff_user_id, surname, pname, patronymic,
+                    passport_serie, passport_number, passport_issued_by, passport_issued_at, passport_birthday,
+                    address_passport, address_fact, subscribe, notes
+                ) VALUES (
+                    ?,?,?,?,?,?,?,?,?,
+                    ?,?,?,?,
+                    ?,?,?,?,?,
+                    ?,?,?,?
+                )'
+            );
+            $st->execute([
+                $data['name'],
+                $data['tel'],
+                $data['mail'],
+                (string)($data['password'] ?? ''),
+                $data['birthday'],
+                $data['gender'],
+                $data['enabled'],
+                time(),
+                $data['status_id'],
+                $data['staff_user_id'],
+                $data['surname'],
+                $data['pname'],
+                $data['patronymic'],
+                $data['passport_serie'],
+                $data['passport_number'],
+                $data['passport_issued_by'],
+                $data['passport_issued_at'],
+                $data['passport_birthday'],
+                $data['address_passport'],
+                $data['address_fact'],
+                $data['subscribe'],
+                $data['notes'],
+            ]);
+        }
         $id = (int)$pdo->lastInsertId();
+        $data['trust_tier'] = $trust;
         $payload = ['id' => $id, 'data' => $data];
         if (class_exists('CrmSyncContext', false) && CrmSyncContext::isExternal()) {
             $payload = CrmSyncContext::withOrigin($payload);
@@ -534,6 +626,10 @@ final class ClientsRepository
             $data['subscribe'],
             $data['notes'],
         ];
+        if (self::hasTrustTierColumn() && array_key_exists('trust_tier', $data)) {
+            $sets[] = 'trust_tier = ?';
+            $params[] = self::normalizeTrustTier((string)$data['trust_tier']);
+        }
         if (array_key_exists('password', $data)) {
             $sets[] = 'password = ?';
             $params[] = $data['password'];

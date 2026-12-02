@@ -195,9 +195,18 @@ Column `PLATFORM` on `base_telegram_sends` (migration `007_sends_platform`). Cro
 Dedicated Max/Telegram **client** bot with purpose `client_messenger` (plugin in `ClientMessengerHandoff`):
 
 1. Linked client DM → human TYPE=2 ticket (`SHORT=[messenger:{clientId}]`) + comment; inbound stored in `base_bot_inbound` and shown on the client card via `clients.context.collect`.
-2. Staff reply in ticket comments → outbound via the same purpose/bot to the client chat.
-3. Unlinked chat → auth prompt (share phone only; no admin link-code for clients); inbound still journaled with `CLIENT_ID=0`.
-4. `ClientIdentity` resolves `max`/`telegram` (bot_links + channels) and syncs CRM channels on successful bind.
+2. Soft CRM: open deal on pipeline **Leads** (`UNVERIFIED` when `trust_tier=unverified`, else `NEW`); source `bot:{platform}`.
+3. Staff **or digital employee** reply in ticket comments → outbound via purpose `client_messenger` (bot code taken from the last inbound row; no hardcoded registry code).
+4. Unlinked chat → auth prompt (share phone only; no admin link-code for clients); inbound still journaled with `CLIENT_ID=0`.
+5. `ClientIdentity` resolves `max`/`telegram` (bot_links + channels) and syncs CRM channels on successful bind.
+
+### Publish checklist (public inbound → AI funnel)
+
+1. Registry bot (audience `client`, purpose `client_messenger`) + webhook subscribe.
+2. `/bots/settings` → Extra: `client_auto_create_on_contact=1`, pin `messenger_ai_employee_id` (sales digital employee with `crm.*`, `clients.*`, `core.news`, flag `CLIENTS_CRM_ACCESS`), optional `messenger_manager_user_id`, TTL days.
+3. CRM module on (seeded Leads + stage `UNVERIFIED`); mail module on for corporate email challenge (`clients.verify_email.send`).
+4. AI replies by commenting on the messenger ticket; when AI is pinned, the static «Got it» ack is skipped.
+5. Unverified leads: consult OK; elevation via 6-digit code from corporate email pasted in chat. Daily cron `clients.unverified_cleanup` moves stale `UNVERIFIED` deals to `JUNK` (hard purge only if `purge_unverified=1`).
 
 Webhook for a dedicated client bot: `POST /bots/webhook/<platform>/<code>`. Replace the token in `/bots/settings`, then subscribe.
 
@@ -249,5 +258,6 @@ Staff/client messenger fields: `bots` via EventBus — `core.user_edit.*`, `core
 
 - `base_telegram_sends` — outbound queue (`BOT_SOURCE` 1=client, 2=staff; STATUS 1/2/3/100; optional `PLATFORM` for direct `CHAT_ID`; optional `BOT_CODE` pins a registry bot)
 - `base_bot_links` — messenger identities (`BOT_SOURCE`, `ID_ENTITY`, `telegram_chat_id`, `max_user_id`, `BOT_NO_SEND`)
+- `base_bot_inbound` — thin inbound/outbound journal for ClientContext + messenger tickets
 
 Legacy columns on `base_users` / `base_clients` (if present) are copied then dropped by migration `002_bot_links_extract`. Fresh installs never add them.

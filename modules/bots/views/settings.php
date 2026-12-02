@@ -331,6 +331,37 @@ $tabItems = [
         <span><?= te('bots.settings.max_ssl_insecure') ?></span>
       </label>
     </section>
+    <section class="bots-card bots-section">
+      <h3><?= te('bots.settings.sec.messenger') ?></h3>
+      <label class="bots-check">
+        <input type="checkbox" name="client_auto_create_on_contact" value="1"<?= !empty($clientAutoCreate) ? ' checked' : '' ?>>
+        <span><?= te('bots.settings.client_auto_create') ?><br><span class="muted"><?= te('bots.settings.client_auto_create_hint') ?></span></span>
+      </label>
+      <label class="bots-field"><?= te('bots.settings.messenger_manager') ?>
+        <select name="messenger_manager_user_id">
+          <option value="0"><?= te('bots.settings.messenger_manager_none') ?></option>
+          <?php foreach (($staffOptions ?? []) as $u): ?>
+            <option value="<?= (int)$u['id'] ?>"<?= (int)($messengerManagerId ?? 0) === (int)$u['id'] ? ' selected' : '' ?>><?= e((string)$u['name']) ?> (#<?= (int)$u['id'] ?>)</option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <label class="bots-field"><?= te('bots.settings.messenger_ai') ?>
+        <select name="messenger_ai_employee_id">
+          <option value="0"><?= te('bots.settings.messenger_ai_none') ?></option>
+          <?php foreach (($aiEmployees ?? []) as $emp): ?>
+            <option value="<?= (int)$emp['id'] ?>"<?= (int)($messengerAiId ?? 0) === (int)$emp['id'] ? ' selected' : '' ?>><?= e((string)$emp['label']) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <span class="muted"><?= te('bots.settings.messenger_ai_hint') ?></span>
+      </label>
+      <label class="bots-field"><?= te('bots.settings.unverified_ttl_days') ?>
+        <input type="number" name="unverified_ttl_days" min="1" max="365" value="<?= (int)($unverifiedTtlDays ?? 7) ?>">
+      </label>
+      <label class="bots-check">
+        <input type="checkbox" name="purge_unverified" value="1"<?= !empty($purgeUnverified) ? ' checked' : '' ?>>
+        <span><?= te('bots.settings.purge_unverified') ?></span>
+      </label>
+    </section>
     <div class="page-actions">
       <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
     </div>

@@ -9,6 +9,8 @@ require_once __DIR__ . '/lib/ClientStatusesRepository.php';
 require_once __DIR__ . '/lib/ClientTagsRepository.php';
 require_once __DIR__ . '/lib/ClientBotPlugin.php';
 require_once __DIR__ . '/lib/ClientsAssistantPreview.php';
+require_once __DIR__ . '/lib/ClientEmailVerification.php';
+require_once __DIR__ . '/lib/ClientUnverifiedCleanup.php';
 
 EventBus::on('assistant.write.preview', static function ($payload) {
     if (!is_array($payload)) {
@@ -16,6 +18,8 @@ EventBus::on('assistant.write.preview', static function ($payload) {
     }
     return ClientsAssistantPreview::onWritePreview($payload);
 });
+
+ClientUnverifiedCleanup::register();
 
 ModuleManager::registerMenuGroup('clients.menu.group', 400, '/clients', '👤');
 
@@ -32,6 +36,7 @@ $pages = [
     '/clients/new' => ['permission' => 'clients.edit', 'methods' => ['GET', 'POST'], 'file' => 'edit.php'],
     '/clients/{id}' => ['permission' => 'clients.view', 'methods' => ['GET'], 'file' => 'view.php'],
     '/clients/{id}/edit' => ['permission' => 'clients.edit', 'methods' => ['GET', 'POST'], 'file' => 'edit.php'],
+    '/clients/{id}/verify-email' => ['permission' => 'clients.edit', 'methods' => ['POST'], 'file' => 'verify_email.php'],
     '/client-statuses' => ['permission' => 'clients.statuses', 'methods' => ['GET'], 'file' => 'statuses.php'],
     '/client-statuses/new' => ['permission' => 'clients.statuses', 'methods' => ['GET', 'POST'], 'file' => 'status_edit.php'],
     '/client-statuses/{id}/edit' => ['permission' => 'clients.statuses', 'methods' => ['GET', 'POST'], 'file' => 'status_edit.php'],

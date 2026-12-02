@@ -2,7 +2,7 @@
     "id": "clients",
     "name": "clients.module.name",
     "description": "clients.module.description",
-    "version": "1.1.6",
+    "version": "1.1.7",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -54,6 +54,7 @@
             "/clients/new",
             "/clients/{id}",
             "/clients/{id}/edit",
+            "/clients/{id}/verify-email",
             "/client-statuses",
             "/client-statuses/new",
             "/client-statuses/{id}/edit",
@@ -187,6 +188,29 @@
                 "description": "Update client; empty password keeps previous. channels[] (same shape as create) replaces the channel list only when sent; omit it to keep channels."
             },
             {
+                "id": "clients.verify_email.send",
+                "method": "POST",
+                "path": "/clients/{id}/verify-email",
+                "permission": "clients.edit",
+                "description": "Send a corporate email challenge code (rejects freemail). Client pastes the 6-digit code in the messenger to elevate trust_tier unverified→verified and move Leads deal UNVERIFIED→NEW.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        },
+                        "email": {
+                            "type": "string",
+                            "description": "Corporate email to challenge"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "email"
+                    ]
+                }
+            },
+            {
                 "id": "clients.statuses.list",
                 "method": "GET",
                 "path": "/client-statuses",
@@ -295,7 +319,8 @@
         "base_client_statuses",
         "base_shopusers_tags",
         "base_client_tag_links",
-        "base_client_channels"
+        "base_client_channels",
+        "base_client_verifications"
     ],
     "migrators": [],
     "hooks": {

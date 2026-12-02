@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.6.0",
+    "version": "0.6.1",
     "type": "product",
     "runtime": "both",
     "requires": {

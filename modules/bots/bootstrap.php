@@ -20,6 +20,7 @@ require_once __DIR__ . '/lib/BotWebhookUpdatesRepository.php';
 require_once __DIR__ . '/lib/BotLinkCodesRepository.php';
 require_once __DIR__ . '/lib/BotChatState.php';
 require_once __DIR__ . '/lib/BotInboundRepository.php';
+require_once __DIR__ . '/lib/ClientMessengerLead.php';
 require_once __DIR__ . '/lib/ClientMessengerHandoff.php';
 require_once __DIR__ . '/lib/BotsAgentOps.php';
 require_once __DIR__ . '/lib/BotsAdvisor.php';

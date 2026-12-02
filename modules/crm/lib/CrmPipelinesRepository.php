@@ -192,4 +192,45 @@ final class CrmPipelinesRepository
         }
         return $out;
     }
+
+    /** First enabled pipeline with kind=lead (seed name «Leads» preferred). */
+    public static function leadsPipelineId(): int
+    {
+        if (!self::tableReady()) {
+            return 0;
+        }
+        $prefer = 0;
+        $any = 0;
+        foreach (self::listPipelines(true) as $p) {
+            if ((string)($p['kind'] ?? '') !== 'lead') {
+                continue;
+            }
+            $id = (int)($p['id'] ?? 0);
+            if ($id < 1) {
+                continue;
+            }
+            if ($any < 1) {
+                $any = $id;
+            }
+            if (strcasecmp((string)($p['name'] ?? ''), 'Leads') === 0) {
+                $prefer = $id;
+                break;
+            }
+        }
+        return $prefer > 0 ? $prefer : $any;
+    }
+
+    public static function stageIdByCode(int $pipelineId, string $code): int
+    {
+        $code = strtoupper(trim($code));
+        if ($pipelineId < 1 || $code === '') {
+            return 0;
+        }
+        foreach (self::listStages($pipelineId, true) as $s) {
+            if (strcasecmp((string)($s['code'] ?? ''), $code) === 0) {
+                return (int)$s['id'];
+            }
+        }
+        return 0;
+    }
 }

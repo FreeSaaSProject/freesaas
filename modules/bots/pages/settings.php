@@ -192,6 +192,31 @@ $telegramMe = $needStatus ? [
     'client' => BotClient::telegramGetMe('client'),
 ] : [];
 
+$clientAutoCreate = (string)Config::get('bots', 'client_auto_create_on_contact', '0') === '1';
+$messengerManagerId = (int)Config::get('bots', 'messenger_manager_user_id', 0);
+$messengerAiId = (int)Config::get('bots', 'messenger_ai_employee_id', 0);
+$unverifiedTtlDays = max(1, (int)Config::get('bots', 'unverified_ttl_days', 7));
+$purgeUnverified = (string)Config::get('bots', 'purge_unverified', '0') === '1';
+$staffOptions = class_exists('UsersRepository', false) ? UsersRepository::listEnabledStaff() : [];
+$aiEmployees = [];
+if (class_exists('AiEmpEmployees', false) && AiEmpEmployees::tableReady()) {
+    foreach (AiEmpEmployees::list(['limit' => 200])['items'] as $emp) {
+        $eid = (int)($emp['ID'] ?? 0);
+        if ($eid < 1) {
+            continue;
+        }
+        $label = trim((string)($emp['user_name'] ?? ''));
+        $role = trim((string)($emp['ROLE_TITLE'] ?? ''));
+        if ($role !== '') {
+            $label = $label !== '' ? ($label . ' — ' . $role) : $role;
+        }
+        if ($label === '') {
+            $label = (string)($emp['UID'] ?? ('#' . $eid));
+        }
+        $aiEmployees[] = ['id' => $eid, 'label' => $label];
+    }
+}
+
 if (AgentHttp::wantsJson()) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $error !== '') {
         AgentHttp::error($error, 400, $testResult !== null ? ['test' => $testResult] : []);
@@ -207,6 +232,11 @@ if (AgentHttp::wantsJson()) {
         'purposes' => array_keys($purposeCatalog),
         'client_telegram_username' => BotsConfig::clientTelegramUsername(),
         'client_max_bot_url' => BotsConfig::clientMaxBotUrl(),
+        'client_auto_create_on_contact' => $clientAutoCreate,
+        'messenger_manager_user_id' => $messengerManagerId,
+        'messenger_ai_employee_id' => $messengerAiId,
+        'unverified_ttl_days' => $unverifiedTtlDays,
+        'purge_unverified' => $purgeUnverified,
         'telegram_webhooks' => $telegramWebhooks,
         'telegram_me' => $telegramMe,
     ]);
@@ -225,6 +255,13 @@ View::render('settings', [
     'tab' => $tab,
     'clientTelegramUsername' => BotsConfig::clientTelegramUsername(),
     'clientMaxBotUrl' => BotsConfig::clientMaxBotUrl(),
+    'clientAutoCreate' => $clientAutoCreate,
+    'messengerManagerId' => $messengerManagerId,
+    'messengerAiId' => $messengerAiId,
+    'unverifiedTtlDays' => $unverifiedTtlDays,
+    'purgeUnverified' => $purgeUnverified,
+    'staffOptions' => $staffOptions,
+    'aiEmployees' => $aiEmployees,
     'telegramWebhooks' => $telegramWebhooks,
     'telegramMe' => $telegramMe,
     'breadcrumbs' => Breadcrumbs::withHome([

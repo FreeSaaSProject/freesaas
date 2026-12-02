@@ -909,6 +909,9 @@ final class BotWebhook
         }
         if ($cfg['audience'] === 'client') {
             $row = BotIdentity::findClientByPhone($tel);
+            if ($row === null && class_exists('ClientMessengerHandoff', false) && ClientMessengerHandoff::autoCreateOnContact()) {
+                $row = self::autoCreateClientFromContact($tel, $cfg, $platform, $chatId);
+            }
             if ($row === null) {
                 BotClient::sendUiMessage(
                     $platform,
@@ -923,6 +926,9 @@ final class BotWebhook
                 return;
             }
             $result = BotIdentity::bindClient((int)$row['id'], $platform, $chatId);
+            if ($result === 'ok' && class_exists('BotInboundRepository', false)) {
+                BotInboundRepository::backfillClientId($platform, $chatId, (int)$row['id']);
+            }
             self::replyBindResult($cfg, $platform, $chatId, $result);
             return;
         }
@@ -942,6 +948,46 @@ final class BotWebhook
         }
         $result = BotIdentity::bindStaff((int)$row['id'], $platform, $chatId);
         self::replyBindResult($cfg, $platform, $chatId, $result);
+    }
+
+    /**
+     * Create an enabled unverified client from a verified messenger contact card.
+     *
+     * @param array{audience:string,platform:string,token:string,webhook_secret:string} $cfg
+     * @return array<string,mixed>|null
+     */
+    private static function autoCreateClientFromContact(
+        string $tel,
+        array $cfg,
+        string $platform,
+        string $chatId,
+        string $displayName = ''
+    ): ?array {
+        if (!class_exists('ClientsRepository', false) || $tel === '') {
+            return null;
+        }
+        $name = trim($displayName);
+        if ($name === '') {
+            $name = $tel;
+        }
+        try {
+            $id = ClientsRepository::create(ClientsRepository::dataFromPost([
+                'name' => $name,
+                'tel' => $tel,
+                'enabled' => 1,
+                'trust_tier' => ClientsRepository::TRUST_UNVERIFIED,
+            ]));
+            if ($id < 1) {
+                return null;
+            }
+            if (class_exists('ClientIdentity', false) && $platform !== '' && $chatId !== '') {
+                ClientIdentity::syncChannel($id, $platform, $chatId);
+            }
+            return BotIdentity::findClientByPhone($tel);
+        } catch (Throwable $e) {
+            error_log('[bots] autoCreateClientFromContact: ' . $e->getMessage());
+            return null;
+        }
     }
 
     /** @param array{audience:string,platform:string,token:string,webhook_secret:string} $cfg */
