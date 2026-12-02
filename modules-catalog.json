@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T08:51:27+00:00",
+    "generated_at": "2026-12-02T09:03:32+00:00",
     "modules": [
         {
             "id": "acquiring",
@@ -2605,7 +2605,7 @@
         },
         {
             "id": "staff_reports",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "Staff reports",

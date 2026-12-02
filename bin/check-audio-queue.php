@@ -5,7 +5,8 @@ declare(strict_types=1);
 /**
  * AudioJobQueue stem RMW: concurrent enqueue must not be wiped by head drop.
  * Late ASR result defers the record's own past day (no postpone on repeat); morning sweep queues yesterday now.
- * Staff report comment change clears ticket read marks.
+ * Staff report comments: clearViews=true clears read marks; null/false keep them
+ * (archive mechanical tickets must not bump unread).
  * Exit: 0 ok, 1 fail; SKIP if audio_pipeline disabled.
  */
 require_once dirname(__DIR__) . '/app/bootstrap.php';
@@ -131,7 +132,7 @@ try {
     }
 }
 
-// Day report comments: null clearViews → clear only when HTML changed;
+// Day report comments: null clearViews → keep marks (archive tickets);
 // explicit true/false overrides (reward sum change vs text-only reparse).
 if (ModuleManager::isEnabled('staff_reports')
     && class_exists('TicketWriter', false)
@@ -169,8 +170,8 @@ if (ModuleManager::isEnabled('staff_reports')
         $assert($viewCount() === 1, 'same text keeps read mark');
         $up3 = TicketWriter::upsertReportComment($ticketId, $userId, $marker, $marker . ' v2');
         $assert(!empty($up3['changed']), 'new text → changed=true');
-        $assert($viewCount() === 0, 'new text clears read mark');
-        $markRead();
+        $assert($viewCount() === 1, 'new text keeps read mark (archive default)');
+        $assert(empty($up3['views_cleared']), 'null clearViews does not clear');
         $up4 = TicketWriter::upsertReportComment($ticketId, $userId, $marker, $marker . ' v2', true);
         $assert(empty($up4['changed']), 'same text + clearViews=true → changed=false');
         $assert($viewCount() === 0, 'clearViews=true clears even when text same');

@@ -179,7 +179,8 @@ final class TicketWriter
     }
 
     /**
-     * @param bool|null $clearViews null = clear read marks only when HTML changed (legacy);
+     * @param bool|null $clearViews null = never clear (mechanical tickets live in the archive
+     *                              folder and must not bump unread chips);
      *                              true = always clear (e.g. reward sum changed);
      *                              false = never clear (e.g. text-only reparse, sum unchanged).
      * @return array{comment_id:int,changed:bool,views_cleared:bool}
