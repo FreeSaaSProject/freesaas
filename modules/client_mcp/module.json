@@ -3,7 +3,7 @@
     "name": "client_mcp.module.name",
     "description": "client_mcp.module.description",
     "summary": "client_mcp.module.summary",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "recommend_reason": "client_mcp.module.recommend_reason",
     "recommend_when": ["sites"],
     "type": "product",

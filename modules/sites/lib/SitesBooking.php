@@ -298,7 +298,7 @@ final class SitesBooking
      * Slots follow booking_slot_interval_min; assertSlot uses the same channel grid.
      *
      * @param array<string,mixed> $data BookingAvailability::forDay result
-     * @return list<array{id:int,display_name:string,photo:string,initial:string,slots:list<int>,slots_hhmm:list<string>}>
+     * @return list<array{id:int,display_name:string,photo:string,initial:string,slots:list<int>,slots_hhmm:list<string>,slots_detail:list<array{time:string,dt_start:int}>}>
      */
     public static function publicOperatorsFromDay(array $data): array
     {
@@ -313,14 +313,11 @@ final class SitesBooking
             }
             $card = self::operatorPublicCard($id, (string)($op['name'] ?? ''));
             $rawSlots = array_values(array_map('intval', $op['slots'] ?? []));
-            $slots = self::filterClientSlots($rawSlots);
-            $hhmm = [];
-            foreach ($slots as $ts) {
-                $hhmm[] = date('H:i', $ts);
-            }
+            $decorated = BookingAvailability::decorateSlots(self::filterClientSlots($rawSlots));
             $ops[] = $card + [
-                'slots' => $slots,
-                'slots_hhmm' => $hhmm,
+                'slots' => $decorated['slots'],
+                'slots_hhmm' => $decorated['slots_hhmm'],
+                'slots_detail' => $decorated['slots_detail'],
             ];
         }
         return $ops;

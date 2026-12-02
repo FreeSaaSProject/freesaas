@@ -17,6 +17,7 @@ final class BookingAvailability
      *        interval_sec — slot step (5/10/15/20/30 min as seconds); default engine 5 min
      * @return array{
      *   date:string,
+     *   timezone:string,
      *   day_start:int,
      *   day_end:int,
      *   products:list<array{id:int,name:string,time_sec:int,time_net:int,type_id:int}>,
@@ -26,6 +27,7 @@ final class BookingAvailability
      *     name:string,
      *     slots:list<int>,
      *     slots_hhmm:list<string>,
+     *     slots_detail:list<array{time:string,dt_start:int}>,
      *     available:bool
      *   }>
      * }
@@ -81,6 +83,7 @@ final class BookingAvailability
         if (!$allowPastLead && $dayStart < $todayStart) {
             return [
                 'date' => $dateYmd,
+                'timezone' => self::timezoneName(),
                 'day_start' => $dayStart,
                 'day_end' => $dayEnd,
                 'products' => $products,
@@ -156,17 +159,15 @@ final class BookingAvailability
             );
             $slots = array_values($check['timeSlots']);
             sort($slots);
-            $hhmm = [];
-            foreach ($slots as $ts) {
-                $hhmm[] = date('H:i', $ts);
-            }
+            $decorated = self::decorateSlots($slots);
             $operatorsOut[] = [
                 'id' => $opId,
                 'name' => trim((string)($shift['operator_name'] ?? '')) !== ''
                     ? (string)$shift['operator_name']
                     : ('#' . $opId),
-                'slots' => $slots,
-                'slots_hhmm' => $hhmm,
+                'slots' => $decorated['slots'],
+                'slots_hhmm' => $decorated['slots_hhmm'],
+                'slots_detail' => $decorated['slots_detail'],
                 'available' => $check['result'],
                 'total_time' => $check['totalTime'],
                 'time_chill' => $check['timeChill'],
@@ -206,6 +207,7 @@ final class BookingAvailability
 
         return [
             'date' => date('Y-m-d', $dayStart),
+            'timezone' => self::timezoneName(),
             'day_start' => $dayStart,
             'day_end' => $dayEnd,
             'products' => $products,
@@ -215,6 +217,67 @@ final class BookingAvailability
             'eligible_on_day' => $eligibleCount,
             'empty_reason' => $reason,
         ];
+    }
+
+    /** PHP timezone id used for wall-clock slot labels (same for every slot of the day). */
+    public static function timezoneName(): string
+    {
+        $tz = date_default_timezone_get();
+        return $tz !== '' ? $tz : 'UTC';
+    }
+
+    /**
+     * Pair unix starts with local HH:MM for agents (avoid zip of parallel arrays).
+     *
+     * @param list<int>|array<int,int> $slots
+     * @return array{
+     *   slots:list<int>,
+     *   slots_hhmm:list<string>,
+     *   slots_detail:list<array{time:string,dt_start:int}>
+     * }
+     */
+    public static function decorateSlots(array $slots): array
+    {
+        $unix = [];
+        $hhmm = [];
+        $detail = [];
+        foreach ($slots as $ts) {
+            $ts = (int)$ts;
+            if ($ts < 1) {
+                continue;
+            }
+            $time = date('H:i', $ts);
+            $unix[] = $ts;
+            $hhmm[] = $time;
+            $detail[] = ['time' => $time, 'dt_start' => $ts];
+        }
+        return [
+            'slots' => $unix,
+            'slots_hhmm' => $hhmm,
+            'slots_detail' => $detail,
+        ];
+    }
+
+    /**
+     * Thin listing slots (15-min grid + first + after gap) and refresh hhmm/detail in place.
+     *
+     * @param array<string,mixed> $data forDay() payload
+     */
+    public static function applyListFilter(array &$data): void
+    {
+        foreach ($data['operators'] ?? [] as $i => $op) {
+            if (!is_array($op)) {
+                continue;
+            }
+            $decorated = self::decorateSlots(BookingSlots::filterListSlots(array_map('intval', $op['slots'] ?? [])));
+            $data['operators'][$i]['slots'] = $decorated['slots'];
+            $data['operators'][$i]['slots_hhmm'] = $decorated['slots_hhmm'];
+            $data['operators'][$i]['slots_detail'] = $decorated['slots_detail'];
+            $data['operators'][$i]['available'] = $decorated['slots'] !== [];
+        }
+        if (!isset($data['timezone']) || !is_string($data['timezone']) || $data['timezone'] === '') {
+            $data['timezone'] = self::timezoneName();
+        }
     }
 
     /** True when the day has shifts not attached to any branch (instance not yet migrated to branches). */

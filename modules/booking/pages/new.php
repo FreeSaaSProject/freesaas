@@ -74,16 +74,7 @@ if ($productIds !== []) {
             null,
             $branchId > 0 ? ['branch_id' => $branchId] : []
         );
-        foreach ($availability['operators'] as $i => $op) {
-            $slots = BookingSlots::filterListSlots(array_map('intval', $op['slots'] ?? []));
-            $hhmm = [];
-            foreach ($slots as $ts) {
-                $hhmm[] = date('H:i', $ts);
-            }
-            $availability['operators'][$i]['slots'] = $slots;
-            $availability['operators'][$i]['slots_hhmm'] = $hhmm;
-            $availability['operators'][$i]['available'] = $slots !== [];
-        }
+        BookingAvailability::applyListFilter($availability);
     } catch (InvalidArgumentException $e) {
         $error = $e->getMessage();
     }

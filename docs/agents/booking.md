@@ -53,6 +53,8 @@ Grant staff `booking.view` / `booking.edit` (or use SUPERADMIN).
 
 **List vs pack grid:** packing stays **5 min**. Listing thins via `BookingSlots::filterListSlots` (first free + `:00/:15/:30/:45` + first after a gap). `BookingValidate::assertSlot` always uses the dense grid so a non-round 5-min `dt_start` still books.
 
+**Agent-friendly slots:** `BookingAvailability::forDay` (and listing endpoints after `applyListFilter`) include `timezone` (PHP id, once per day) plus per operator `slots` (unix), `slots_hhmm` (HH:MM), and **`slots_detail`** — `[{time, dt_start}, …]` so runtimes copy `dt_start` from the chosen wall-clock without zipping parallel arrays or inventing offsets. Legacy `slots` / `slots_hhmm` stay.
+
 **Date-only change policy:** if staff is not on shift / cannot do services / slot busy on the new datetime → **reject** with a clear error. Staff is **not** cleared automatically; pick another specialist or another time.
 
 **Client:** `/booking/clients?q=digits` search; book creates `base_clients` when no match.
@@ -83,6 +85,22 @@ curl -sS -X POST -H "Cookie: …" -H "Content-Type: application/json" \
 ```
 
 JSON: send `Accept: application/json` (or AgentHttp session). Permissions: `booking.view` / `booking.edit`.
+
+Example operator slot shape (additive; do not drop the parallel arrays):
+
+```json
+{
+  "timezone": "Europe/Samara",
+  "operators": [{
+    "id": 1,
+    "slots": [1796292000],
+    "slots_hhmm": ["14:00"],
+    "slots_detail": [{"time": "14:00", "dt_start": 1796292000}]
+  }]
+}
+```
+
+When booking: pick the `slots_detail` row whose `time` the client asked for and pass that `dt_start` to `booking.book`. Tell the client the same `time` — system labels are already in `timezone`.
 
 Hooks: `booking.book.before` / `booking.book.after` (product modules may overlay order payload).
 

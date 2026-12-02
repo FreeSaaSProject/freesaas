@@ -83,7 +83,9 @@ final class ClientMcpBookingTools
             'name' => 'get_availability',
             'title' => 'Free time slots',
             'description' => 'Without date: dates with free slots in the booking horizon. With date (YYYY-MM-DD): free local start '
-                . 'times (HH:MM) per specialist plus any_specialist_slots (union). operator_id narrows to one specialist (0 = any).',
+                . 'times per specialist. Prefer slots_detail[{time,dt_start}] (paired) over parallel HH:MM lists; timezone is on the '
+                . 'response (do not recompute offsets). any_specialist_slots / any_specialist_slots_detail are the union. '
+                . 'operator_id narrows to one specialist (0 = any).',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
@@ -105,7 +107,8 @@ final class ClientMcpBookingTools
             'name' => 'create_booking',
             'title' => 'Book the appointment',
             'description' => 'Create the booking after the user confirmed service, date, time and specialist. '
-                . 'Pass date + time exactly as returned by get_availability (or dt_start in unix seconds). '
+                . 'Prefer dt_start copied from get_availability slots_detail for the chosen time (same object). '
+                . 'Or pass date + time exactly as returned. Do not convert timezones yourself. '
                 . 'Returns order id, summary and payment block (show payment data to the user if present).',
             'inputSchema' => [
                 'type' => 'object',
@@ -304,33 +307,37 @@ final class ClientMcpBookingTools
         $union = [];
         foreach (SitesBooking::publicOperatorsFromDay($data) as $op) {
             $slots = [];
+            $detail = is_array($op['slots_detail'] ?? null) ? $op['slots_detail'] : [];
             foreach ($op['slots'] as $ts) {
                 $ts = (int)$ts;
                 $slots[] = date('H:i', $ts);
                 $union[$ts] = true;
+            }
+            if ($detail === []) {
+                $detail = BookingAvailability::decorateSlots(array_map('intval', $op['slots'] ?? []))['slots_detail'];
             }
             $specialists[] = [
                 'operator_id' => (int)$op['id'],
                 'name' => (string)$op['display_name'],
                 'photo' => ClientMcpContext::absoluteUrl((string)($op['photo'] ?? '')),
                 'slots' => $slots,
+                'slots_detail' => $detail,
             ];
         }
         ksort($union, SORT_NUMERIC);
-        $any = [];
-        foreach (array_keys($union) as $ts) {
-            $any[] = date('H:i', (int)$ts);
-        }
+        $anyDecorated = BookingAvailability::decorateSlots(array_map('intval', array_keys($union)));
 
         return [
             'ok' => true,
             'mode' => 'day',
             'date' => (string)($data['date'] ?? $date),
+            'timezone' => (string)($data['timezone'] ?? BookingAvailability::timezoneName()),
             'weekday' => date('l', $dayStart),
             'product_ids' => $productIds,
             'duration_min' => (int)round(((int)($data['total_time'] ?? 0)) / 60),
             'specialists' => $specialists,
-            'any_specialist_slots' => $any,
+            'any_specialist_slots' => $anyDecorated['slots_hhmm'],
+            'any_specialist_slots_detail' => $anyDecorated['slots_detail'],
             'empty_reason' => $specialists === [] ? (string)($data['empty_reason'] ?? 'no_slots') : '',
         ];
     }
