@@ -157,6 +157,21 @@ final class AiEmpWake
     private static function push(array $emp, array $hosts, int $taskId, int $freeAfter): string
     {
         $employeeId = (int)$emp['ID'];
+        // Without an active fsae_* token the host may still HTTP-accept the push, but Hermes cannot
+        // call MCP as this employee — managers see only «pushed» and never a result. Block early.
+        if (class_exists('AiEmpTokens', false) && !AiEmpTokens::hasActive($employeeId)) {
+            AiEmpJournal::add(
+                $employeeId,
+                'error',
+                'Push skipped: no runtime token',
+                'Issue a token on the card (Access) and put it into Hermes MCP for uid '
+                    . (string)($emp['UID'] ?? '') . ' on the edge host. Task #' . $taskId . ' left queued.',
+                '',
+                0,
+                0
+            );
+            return 'failed';
+        }
         $task = AiEmpTasks::leaseTask($emp, $taskId, 'push', self::LEASE_TTL);
         if ($task === null) {
             return 'gone';
@@ -179,6 +194,7 @@ final class AiEmpWake
             ],
             'prompt' => self::buildPrompt($emp, $task),
         ];
+        $lastReason = '';
         foreach ($hosts as $h) {
             $path = EdgeHosts::path($h, self::SERVICE, '/tasks');
             if ($path === null) {
@@ -191,6 +207,7 @@ final class AiEmpWake
                 if ($hard) {
                     EdgeHosts::noteFailure((int)$h['ID'], 'agent push: ' . $r['error']);
                 }
+                $lastReason = 'http_' . (int)$r['http'] . ':' . AiEmpSupport::str((string)($r['error'] ?? ''), 120);
                 continue;
             }
             $accepted = !empty($r['data']['accepted']) || (string)($r['data']['reason'] ?? '') === 'duplicate';
@@ -211,8 +228,22 @@ final class AiEmpWake
                 return 'sent';
             }
             // Refused (employee_unknown on this host, busy…): the next host may serve it.
+            $lastReason = AiEmpSupport::str((string)($r['data']['reason'] ?? 'refused'), 64);
         }
         AiEmpTasks::unlease($employeeId, $taskId, $leaseId);
+        if ($lastReason !== '') {
+            AiEmpJournal::add(
+                $employeeId,
+                'error',
+                'Push refused by runtime host',
+                'Task #' . $taskId . ': ' . $lastReason
+                    . '. Check agent_host employees map for uid ' . (string)($emp['UID'] ?? '')
+                    . ' (or "*") and Hermes webhook/cli on the edge host.',
+                '',
+                (int)($task['NEWS_ID'] ?? 0),
+                0
+            );
+        }
         return 'failed';
     }
 

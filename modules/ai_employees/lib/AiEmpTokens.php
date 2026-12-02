@@ -67,6 +67,22 @@ final class AiEmpTokens
         return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /** True when the employee has at least one non-revoked, non-expired runtime token. */
+    public static function hasActive(int $employeeId): bool
+    {
+        if ($employeeId < 1 || !Database::tableExists('base_ai_emp_tokens')) {
+            return false;
+        }
+        $now = AiEmpSupport::now();
+        $st = Database::pdo()->prepare(
+            'SELECT 1 FROM base_ai_emp_tokens
+             WHERE EMPLOYEE_ID = ? AND REVOKED_AT = 0 AND (EXPIRES_AT = 0 OR EXPIRES_AT >= ?)
+             LIMIT 1'
+        );
+        $st->execute([$employeeId, $now]);
+        return (bool)$st->fetchColumn();
+    }
+
     /**
      * Active token row by plaintext (not revoked, not expired).
      *
