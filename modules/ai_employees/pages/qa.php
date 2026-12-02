@@ -12,22 +12,42 @@ if ($emp === null) {
 AiEmpOps::requireManage();
 $actor = AiEmpOps::actorUserId();
 
+$wantsJson = AgentHttp::wantsJson();
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    // Assistant/MCP may omit action; map by op path (create vs session send/finish).
     $action = (string)($_POST['action'] ?? '');
+    if ($action === '' && $wantsJson) {
+        $action = $sessionId > 0
+            ? ((isset($_POST['score']) || isset($_POST['notes'])) ? 'finish' : 'send')
+            : 'create';
+    }
     try {
         if ($action === 'create') {
             $created = AiEmpQa::create($id, $actor, (string)($_POST['title'] ?? ''));
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true] + $created + AiEmpQa::get((int)$created['session_id']));
+            }
             redirect('/ai-employees/' . $id . '/qa/' . (int)$created['session_id']);
         }
         if ($action === 'send' && $sessionId > 0) {
-            AiEmpQa::send($sessionId, (string)($_POST['text'] ?? ''), $actor);
+            $sent = AiEmpQa::send($sessionId, (string)($_POST['text'] ?? ''), $actor);
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true] + $sent + AiEmpQa::get($sessionId));
+            }
             redirect('/ai-employees/' . $id . '/qa/' . $sessionId);
         }
         if ($action === 'finish' && $sessionId > 0) {
             AiEmpQa::finish($sessionId, (int)($_POST['score'] ?? 0), (string)($_POST['notes'] ?? ''));
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true] + AiEmpQa::get($sessionId));
+            }
             redirect('/ai-employees/' . $id . '/qa/' . $sessionId);
         }
     } catch (AiEmpException $e) {
+        if ($wantsJson) {
+            AgentHttp::error($e->getMessage(), $e->http, ['error_code' => $e->codeName]);
+        }
         flash_set('error', $e->getMessage());
         redirect('/ai-employees/' . $id . '/qa' . ($sessionId > 0 ? '/' . $sessionId : ''));
     }
@@ -36,7 +56,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 $sessions = AiEmpQa::listForEmployee($id);
 $detail = $sessionId > 0 ? AiEmpQa::get($sessionId) : null;
 
-if (AgentHttp::wantsJson()) {
+if ($wantsJson) {
     if ($sessionId > 0) {
         AgentHttp::emit(['ok' => true] + ($detail ?? []));
     } else {
