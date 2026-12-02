@@ -25,6 +25,12 @@ final class BotsAgentOps
                 'client_max_bot_url',
                 'allow_unsigned_webhooks',
                 'max_ssl_insecure',
+                'max_contact_link',
+                'client_auto_create_on_contact',
+                'messenger_manager_user_id',
+                'messenger_ai_employee_id',
+                'unverified_ttl_days',
+                'purge_unverified',
             ],
         ]);
         AgentOps::registerModuleOp('GET', '/agent/bots/registry', 'bots.registry.get', [self::class, 'registryGet'], [
@@ -82,6 +88,12 @@ final class BotsAgentOps
             'client_max_bot_url' => BotsConfig::clientMaxBotUrl(),
             'allow_unsigned_webhooks' => BotsConfig::allowUnsignedWebhooks(),
             'max_ssl_insecure' => BotsConfig::maxSslInsecure(),
+            'max_contact_link' => BotsConfig::maxContactLink(),
+            'client_auto_create_on_contact' => (string)Config::get('bots', 'client_auto_create_on_contact', '0') === '1',
+            'messenger_manager_user_id' => (int)Config::get('bots', 'messenger_manager_user_id', 0),
+            'messenger_ai_employee_id' => (int)Config::get('bots', 'messenger_ai_employee_id', 0),
+            'unverified_ttl_days' => max(1, (int)Config::get('bots', 'unverified_ttl_days', 7)),
+            'purge_unverified' => (string)Config::get('bots', 'purge_unverified', '0') === '1',
             'missing_secrets' => BotsConfig::channelsMissingSecret(),
             'http' => 200,
         ];
