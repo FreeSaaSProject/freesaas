@@ -576,6 +576,14 @@ final class AiEmpTasks
         }
         if ((string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE) {
             $qaText = AiEmpSupport::str($resultMd, 0);
+            if (class_exists(AiEmpQaContext::class, false) && !AiEmpQaContext::active()) {
+                AiEmpQaContext::bindFromTaskProgress(
+                    $employeeId,
+                    $taskId,
+                    (string)($row['PROGRESS_MD'] ?? ''),
+                    (int)($row['ATTEMPTS'] ?? 0)
+                );
+            }
             // Idempotent if tasks.complete already wrote the employee turn.
             $exists = Database::pdo()->prepare(
                 "SELECT 1 FROM base_ai_emp_qa_messages WHERE TASK_ID = ? AND ROLE = 'employee' LIMIT 1"
@@ -590,6 +598,9 @@ final class AiEmpTasks
                     (string)($row['PROGRESS_MD'] ?? ''),
                     $toolLog
                 );
+            }
+            if (class_exists(AiEmpTokens::class, false)) {
+                AiEmpTokens::revokeQaForTask($employeeId, $taskId, 0);
             }
             AiEmpJournal::add($employeeId, 'state_note', 'QA reply', (string)($row['title'] ?? ''), '', (int)($row['NEWS_ID'] ?? 0), 0);
             // Debug/bot trail: task.pushed already fired on wake; managers need a matching "ready" line.
@@ -637,6 +648,14 @@ final class AiEmpTasks
             && (string)($row['SOURCE'] ?? '') === AiEmpQa::SOURCE
             && class_exists(AiEmpQaContext::class, false)
         ) {
+            if (!AiEmpQaContext::active()) {
+                AiEmpQaContext::bindFromTaskProgress(
+                    $employeeId,
+                    $taskId,
+                    (string)($row['PROGRESS_MD'] ?? ''),
+                    (int)($row['ATTEMPTS'] ?? 0)
+                );
+            }
             $payload = [
                 'ok' => true,
                 'dry_run' => true,
@@ -646,12 +665,18 @@ final class AiEmpTasks
                 'message' => 'qa_defer_simulated',
             ];
             AiEmpQaContext::noteBlocked('task_defer');
-            AiEmpQaContext::noteDryRun('task_defer', $payload);
-            AiEmpQaContext::noteDeferred([
+            $deferredId = AiEmpQaContext::noteDeferred([
                 'kind' => 'task_defer',
                 'due_at' => $deferUntil,
                 'summary' => AiEmpSupport::str($reason !== '' ? $reason : ('Deferred task #' . $taskId), 500),
                 'payload' => ['task_id' => $taskId],
+                'idempotency_key' => 'task_defer:' . $taskId . ':' . $deferUntil,
+            ]);
+            $payload['deferred_id'] = $deferredId;
+            AiEmpQaContext::noteDryRun('task_defer', $payload, [
+                'task_id' => $taskId,
+                'defer_until' => $deferUntil,
+                'reason' => AiEmpSupport::str($reason, 200),
             ]);
             Database::pdo()->prepare(
                 "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'cancelled', DEFER_UNTIL = 0, LEASE_ID = '',

@@ -408,7 +408,14 @@ class CliTransport:
             try:
                 from qa_ephemeral_home import prepare_ephemeral_home, verify_inference_config  # type: ignore
 
-                home, ephemeral_dir = prepare_ephemeral_home(base_home, inference)
+                runtime_token = str(qa.get("runtime_token") or "").strip()
+                if str(task.get("source") or "") == "qa_sandbox" and not runtime_token:
+                    self.gate.release(install_root)
+                    on_exit(key, 1, "qa_scoped_token_required")
+                    return
+                home, ephemeral_dir = prepare_ephemeral_home(
+                    base_home, inference, runtime_token=runtime_token
+                )
                 if model or provider:
                     ok_cfg, cfg_why = verify_inference_config(home, model=model, provider=provider)
                     if not ok_cfg:

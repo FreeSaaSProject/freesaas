@@ -29,13 +29,21 @@ final class AiEmpBearer
             if ($emp === null) {
                 return $payload;
             }
-            $payload['ctx'] = [
+            $ctx = [
                 'user_id' => (int)$emp['USER_ID'],
                 'client_id' => AiEmpTokens::CLIENT_PREFIX . (string)$emp['UID'],
                 'scope' => (string)$tok['SCOPES'],
                 'employee_id' => (int)$emp['ID'],
                 'token_id' => (int)$tok['ID'],
             ];
+            $qa = AiEmpTokens::qaBinding($tok);
+            if ($qa['qa_session_id'] > 0) {
+                $ctx['qa_session_id'] = $qa['qa_session_id'];
+                $ctx['qa_task_id'] = $qa['qa_task_id'];
+                $ctx['qa_attempt_id'] = $qa['qa_attempt_id'];
+                $ctx['qa_series_id'] = $qa['qa_series_id'];
+            }
+            $payload['ctx'] = $ctx;
         } catch (Throwable $e) {
             // Tables not installed yet: treat as unknown token.
             return $payload;
@@ -73,6 +81,9 @@ final class AiEmpBearer
         }
         AiEmpTokens::touch((int)$ctx['token_id'], (string)($_SERVER['REMOTE_ADDR'] ?? ''));
         AiEmpEmployees::touchRuntime((int)$emp['ID'], [], true);
+        if (class_exists(AiEmpQaContext::class, false) && (int)($ctx['qa_session_id'] ?? 0) > 0) {
+            AiEmpQaContext::bindFromBearer($ctx);
+        }
         return $payload;
     }
 
@@ -101,5 +112,12 @@ final class AiEmpBearer
     {
         $ctx = BearerAuth::current();
         return is_array($ctx) ? (int)($ctx['employee_id'] ?? 0) : 0;
+    }
+
+    /** QA session bound to the current scoped runtime token (0 = production / unbound). */
+    public static function currentQaSessionId(): int
+    {
+        $ctx = BearerAuth::current();
+        return is_array($ctx) ? (int)($ctx['qa_session_id'] ?? 0) : 0;
     }
 }

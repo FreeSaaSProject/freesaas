@@ -60,6 +60,32 @@ class QaEphemeralHomeTest(unittest.TestCase):
             qe.cleanup_ephemeral_home(td)
             self.assertTrue(Path(td).is_dir())
 
+    def test_prepare_injects_scoped_runtime_token(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            bp = Path(td) / "base"
+            bp.mkdir()
+            (bp / ".env").write_text(
+                "FREESAAS_EMPLOYEE_TOKEN=fsae_prod_shared\nFREESAAS_TOKEN=fsae_prod_shared\n",
+                encoding="utf-8",
+            )
+            (bp / "config.yaml").write_text(
+                "model:\n  default: x\n  provider: y\n",
+                encoding="utf-8",
+            )
+            scoped = "fsae_qa_session_60_task_114"
+            home, eph = qe.prepare_ephemeral_home(
+                str(bp),
+                {"provider": "openrouter", "model": "openai/gpt-oss-20b"},
+                runtime_token=scoped,
+            )
+            try:
+                env = Path(home, ".env").read_text(encoding="utf-8")
+                self.assertIn(f"FREESAAS_EMPLOYEE_TOKEN={scoped}", env)
+                self.assertIn(f"FREESAAS_TOKEN={scoped}", env)
+                self.assertNotIn("fsae_prod_shared", env)
+            finally:
+                qe.cleanup_ephemeral_home(eph)
+
 
 if __name__ == "__main__":
     unittest.main()

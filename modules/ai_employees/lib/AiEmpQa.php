@@ -133,9 +133,8 @@ final class AiEmpQa
                     . "Side effects are dry-run: booking/mail/CRM/bot/memory return dry_run=true — do not promise real delivery.\n"
                     . "Email verify codes are never in tool results (manager pastes them as the client).\n"
                     . "Prefer local skill freesaas-knowledge; knowledge.search only as fallback.\n"
-                    . "When calling tasks.complete, include tool_log: "
-                    . "{\"used_local_skill\":true|false,\"used_knowledge_search\":true|false,"
-                    . "\"calls\":[{\"name\":\"tool_or_skill\"},...]}.\n\n"
+                    . "Finish with tasks.complete(lease_id, result_md). tool_log is optional; "
+                    . "the server records MCP dry-runs in TOOL_LOG_JSON.isolation.\n\n"
                     . "<<<CLIENT\n" . $text . "\nCLIENT>>>",
                 'priority' => 85,
                 'source' => self::SOURCE,
@@ -319,21 +318,33 @@ final class AiEmpQa
             'latency_ms' => $latencyMs,
             'runtime' => $runtime,
             'isolation' => $isolation,
+            // Model-authored tool_log is explanatory; server tool_calls / dry_runs are authoritative.
+            'runtime_authoritative' => false,
+            'server_authoritative' => true,
         ];
-        // Convenience flags for managers / acceptance.
+        // Prefer server tool_calls for summary; fall back to model-reported calls.
+        $serverCalls = is_array($isolation['tool_calls'] ?? null) ? $isolation['tool_calls'] : [];
         $calls = is_array($runtime['calls'] ?? null) ? $runtime['calls'] : [];
         $names = [];
-        foreach ($calls as $c) {
+        foreach ($serverCalls as $c) {
             if (is_array($c) && isset($c['name'])) {
                 $names[] = (string)$c['name'];
-            } elseif (is_string($c)) {
-                $names[] = $c;
+            }
+        }
+        if ($names === []) {
+            foreach ($calls as $c) {
+                if (is_array($c) && isset($c['name'])) {
+                    $names[] = (string)$c['name'];
+                } elseif (is_string($c)) {
+                    $names[] = $c;
+                }
             }
         }
         $joined = implode(' ', $names);
         $dryRuns = is_array($isolation['dry_runs'] ?? null) ? $isolation['dry_runs'] : [];
         $out['summary'] = [
             'mcp_calls' => count($names),
+            'server_tool_calls' => count($serverCalls),
             'used_local_skill' => (bool)($runtime['used_local_skill'] ?? false)
                 || str_contains(strtolower($joined), 'freesaas-knowledge')
                 || !empty($runtime['local_skill']),

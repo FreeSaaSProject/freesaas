@@ -32,10 +32,10 @@ final class CrmQa
         ], $extra);
         if (class_exists(AiEmpQaContext::class, false)) {
             AiEmpQaContext::noteBlocked($kind);
-            AiEmpQaContext::noteDryRun($kind, $payload);
             $due = (int)($extra['next_action_at'] ?? 0);
+            $deferredId = '';
             if ($due > 0) {
-                AiEmpQaContext::noteDeferred([
+                $deferredId = AiEmpQaContext::noteDeferred([
                     'kind' => 'crm_next_action',
                     'due_at' => $due,
                     'summary' => (string)($extra['summary'] ?? $extra['subject'] ?? $kind),
@@ -44,8 +44,19 @@ final class CrmQa
                         'company_id' => (int)($extra['company_id'] ?? 0),
                         'client_id' => (int)($extra['client_id'] ?? 0),
                     ],
+                    'idempotency_key' => trim((string)($extra['idempotency_key'] ?? '')),
                 ]);
+                if ($deferredId !== '') {
+                    $payload['deferred_id'] = $deferredId;
+                }
             }
+            AiEmpQaContext::noteDryRun($kind, $payload, [
+                'kind' => $kind,
+                'deal_id' => (int)($extra['deal_id'] ?? 0),
+                'company_id' => (int)($extra['company_id'] ?? 0),
+                'client_id' => (int)($extra['client_id'] ?? 0),
+                'next_action_at' => $due,
+            ]);
         }
         throw new CrmQaDryRunException($payload);
     }

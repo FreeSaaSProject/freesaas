@@ -86,7 +86,7 @@ final class AiEmpApi
             ['op' => 'tasks.checkpoint', 'method' => 'POST', 'path' => "$p/tasks/{id}/checkpoint", 'side' => 'write',
                 'description' => 'Save task progress; param lease_id, progress_md, external_op start|end'],
             ['op' => 'tasks.complete', 'method' => 'POST', 'path' => "$p/tasks/{id}/complete", 'side' => 'write',
-                'description' => 'Complete a task you hold; params lease_id, result_md; for QA also tool_log; optional usage object'],
+                'description' => 'Complete a task you hold; params lease_id, result_md; optional tool_log (explanatory only — server records isolation); optional usage object'],
             ['op' => 'tasks.usage_report', 'method' => 'POST', 'path' => "$p/tasks/{id}/usage", 'side' => 'write',
                 'description' => 'Report token usage for a task attempt (any outcome: completed/error/429/timeout); idempotent'],
             ['op' => 'tasks.release', 'method' => 'POST', 'path' => "$p/tasks/{id}/release", 'side' => 'write',

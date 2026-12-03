@@ -105,17 +105,19 @@ Fields: `outcome` (`completed`|`error`|`timeout`|`cancelled`|`quota_exhausted`|`
 
 ### QA isolation contract
 
-While the employee holds an open `SOURCE=qa_sandbox` lease (or the request entered via `AiEmpQaContext`), writes that would leave the contour are **simulated**:
+A QA push mints a **short-lived scoped runtime token** (`fsae_*` with `QA_SESSION_ID` / `QA_TASK_ID`) and injects it into the ephemeral Hermes `.env`. MCP calls on that token bind `AiEmpQaContext` to that session/task only. Production long-lived tokens are **not** blocked by a sibling QA lease (prod + QA can run together). There is **no** “latest open session for employee” fallback — unbound writes never attribute into another session’s `isolation`.
+
+While the request is QA-bound (`AiEmpQaContext` / scoped token), writes that would leave the contour are **simulated**:
 
 | Kind | Behaviour | Agent sees | Manager sees |
 |------|-----------|------------|--------------|
-| `booking` | No order / slot | `{ok, dry_run, qa, dt_start, …}` | `isolation.dry_runs[]` |
+| `booking` | No order / slot | `{ok, dry_run, qa, dt_start, …}` | `isolation.dry_runs[]` + `tool_calls[]` |
 | `mail_send` / `email_verify_*` | No SMTP; no trust_tier change | dry-run without code | `secrets.email_verify_code` + dry_runs |
-| `crm_*` / `crm_communications_log` | No `base_crm_*` rows | `{ok, dry_run, qa, id:0, …}` | dry_runs; `next_action_at` → `isolation.deferred[]` |
+| `crm_*` / `crm_communications_log` | No `base_crm_*` rows | `{ok, dry_run, qa, id:0, …}` | dry_runs; `next_action_at` → `isolation.deferred[]` (idempotent) |
 | `task_defer` | `tasks.release(defer_until)` cancels lease, does not wake later | dry-run | deferred intent |
 | `bot_send` / `memory_write` | No queue / no memory row | blocked / exception | blocked + dry_runs |
 
-`TOOL_LOG_JSON.isolation` never includes `secrets`. `POST …/qa/{session}` `action=fire_deferred` turns unfired deferred intents into a new synthetic client message so the full cycle can be tested without waiting for the real date.
+Server `isolation.tool_calls` is authoritative (call id, task/attempt, safe request, result, dry-run). Model `tool_log` on `tasks.complete` is optional and explanatory. `TOOL_LOG_JSON.isolation` never includes `secrets`. `POST …/qa/{session}` `action=fire_deferred` turns unfired deferred intents **of that session only** into a new synthetic client message.
 
 Open tasks on the card JSON are only the active queue. Finished work stays in `base_ai_emp_task_leases` (`RESULT_MD`). List/card rows expose full **`result_md`** (plus a short `result_preview`); prefer **`tasks.get`** when you need the assignment text too. Journal previously showed only the task title.
 

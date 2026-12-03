@@ -9,8 +9,17 @@ from pathlib import Path
 from typing import Any, Dict, Tuple
 
 
-def prepare_ephemeral_home(base_home: str, inference: Dict[str, Any] | None = None) -> Tuple[str, str]:
-    """Return (hermes_home_path, ephemeral_dir_to_cleanup)."""
+def prepare_ephemeral_home(
+    base_home: str,
+    inference: Dict[str, Any] | None = None,
+    *,
+    runtime_token: str = "",
+) -> Tuple[str, str]:
+    """Return (hermes_home_path, ephemeral_dir_to_cleanup).
+
+    When runtime_token is set (QA-scoped fsae_*), rewrite FREESAAS_EMPLOYEE_TOKEN in the
+    ephemeral .env so MCP calls bind to that session/task only.
+    """
     base = Path(os.path.expanduser(base_home)).resolve()
     if not base.is_dir():
         raise FileNotFoundError(f"hermes_home_missing:{base}")
@@ -38,9 +47,44 @@ def prepare_ephemeral_home(base_home: str, inference: Dict[str, Any] | None = No
                 elif src.is_file():
                     shutil.copy2(src, dst)
 
+    tok = (runtime_token or "").strip()
+    if tok:
+        _patch_env_token(home / ".env", tok)
+
     _patch_config(home / "config.yaml", inference or {})
     # Empty session DB: leave absent so Hermes creates a fresh one.
     return str(home), td
+
+
+def _patch_env_token(path: Path, token: str) -> None:
+    """Force FREESAAS_EMPLOYEE_TOKEN / FREESAAS_TOKEN to the QA-scoped value."""
+    lines: list[str] = []
+    if path.is_file():
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            lines = []
+    keys = ("FREESAAS_EMPLOYEE_TOKEN", "FREESAAS_TOKEN")
+    seen = {k: False for k in keys}
+    out: list[str] = []
+    for line in lines:
+        replaced = False
+        for key in keys:
+            if re.match(rf"^\s*{re.escape(key)}\s*=", line):
+                out.append(f"{key}={token}")
+                seen[key] = True
+                replaced = True
+                break
+        if not replaced:
+            out.append(line)
+    if not seen["FREESAAS_EMPLOYEE_TOKEN"]:
+        out.append(f"FREESAAS_EMPLOYEE_TOKEN={token}")
+    if not seen["FREESAAS_TOKEN"]:
+        out.append(f"FREESAAS_TOKEN={token}")
+    try:
+        path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    except OSError:
+        pass
 
 
 def cleanup_ephemeral_home(ephemeral_dir: str) -> None:

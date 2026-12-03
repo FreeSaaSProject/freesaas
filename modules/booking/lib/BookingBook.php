@@ -49,7 +49,12 @@ final class BookingBook
                 'phone' => $phone,
                 'message' => 'qa_booking_simulated',
             ];
-            AiEmpQaContext::noteDryRun('booking', $payload);
+            AiEmpQaContext::noteDryRun('booking', $payload, [
+                'dt_start' => $dtStart,
+                'operator_id' => $operatorId,
+                'product_ids' => $productIds,
+                'phone' => $phone,
+            ]);
             return $payload;
         }
         if (!class_exists(OrdersRepository::class, false) || !Database::tableExists('base_orders')) {

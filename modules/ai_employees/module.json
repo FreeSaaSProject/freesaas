@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.27",
+    "version": "0.4.28",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -1369,7 +1369,7 @@
                 "path": "/ai-employees/api/tasks/{id}/complete",
                 "permission": "ai_employees.self",
                 "side_effect": "write",
-                "description": "Complete a task you hold; params lease_id, result_md; for QA sandbox also tool_log (used_local_skill, calls)",
+                "description": "Complete a task you hold; params lease_id, result_md; optional tool_log (explanatory — server isolation.tool_calls is authoritative)",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -1386,7 +1386,7 @@
                         },
                         "tool_log": {
                             "type": "object",
-                            "description": "QA audit: used_local_skill, used_knowledge_search, calls[{name}]",
+                            "description": "Optional explanatory runtime notes (used_local_skill, calls). Server isolation is authoritative.",
                             "additionalProperties": true
                         },
                         "tool_log_json": {

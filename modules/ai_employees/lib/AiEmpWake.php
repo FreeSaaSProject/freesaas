@@ -202,17 +202,58 @@ final class AiEmpWake
         if ($source === AiEmpQa::SOURCE) {
             $qaSessionId = 0;
             $qaSeriesId = 0;
-            if (preg_match('/qa_session_id=(\d+)/', (string)($task['PROGRESS_MD'] ?? ''), $m)) {
+            $progressMd = (string)($task['PROGRESS_MD'] ?? '');
+            if (preg_match('/qa_session_id=(\d+)/', $progressMd, $m)) {
                 $qaSessionId = (int)$m[1];
             }
-            if (preg_match('/qa_series_id=(\d+)/', (string)($task['PROGRESS_MD'] ?? ''), $m)) {
+            if (preg_match('/qa_series_id=(\d+)/', $progressMd, $m)) {
                 $qaSeriesId = (int)$m[1];
+            }
+            if ($qaSessionId < 1 && Database::tableExists('base_ai_emp_qa_messages')) {
+                $st = Database::pdo()->prepare(
+                    "SELECT SESSION_ID FROM base_ai_emp_qa_messages
+                     WHERE TASK_ID = ? AND ROLE = 'client' ORDER BY ID DESC LIMIT 1"
+                );
+                $st->execute([$taskId]);
+                $qaSessionId = (int)$st->fetchColumn();
             }
             $payload['qa'] = [
                 'session_id' => $qaSessionId,
                 'series_id' => $qaSeriesId,
+                'task_id' => $taskId,
+                'attempt_id' => (int)($task['ATTEMPTS'] ?? 0),
                 'ephemeral_home' => true,
             ];
+            // Scoped runtime token: each parallel Hermes oneshot attributes MCP writes
+            // to this session/task only (never the shared long-lived fsae_* token).
+            if ($qaSessionId > 0 && class_exists(AiEmpTokens::class, false)) {
+                try {
+                    $issued = AiEmpTokens::issueQaScoped(
+                        $employeeId,
+                        (int)$emp['USER_ID'],
+                        $qaSessionId,
+                        $taskId,
+                        self::LEASE_TTL + 600,
+                        0,
+                        (int)($task['ATTEMPTS'] ?? 0),
+                        $qaSeriesId
+                    );
+                    $payload['qa']['runtime_token'] = $issued['token'];
+                    $payload['qa']['runtime_token_id'] = $issued['id'];
+                    $payload['qa']['runtime_token_expires_at'] = $issued['expires_at'];
+                } catch (Throwable $e) {
+                    AiEmpJournal::add(
+                        $employeeId,
+                        'error',
+                        'QA scoped token failed',
+                        'Task #' . $taskId . ' session #' . $qaSessionId . ': ' . $e->getMessage(),
+                        '',
+                        0,
+                        0
+                    );
+                    return 'failed';
+                }
+            }
         }
         $lastReason = '';
         foreach ($hosts as $h) {
@@ -360,7 +401,7 @@ final class AiEmpWake
             $lines[] = '9. QA sandbox: synthetic client. Tools that would write outside the contour return dry_run=true (booking, mail, CRM, bot, memory) — never promise a real send or DB change.';
             $lines[] = '10. Email verification codes are not returned to you; the manager pastes them as the client message.';
             $lines[] = '11. Prefer local skill freesaas-knowledge; knowledge.search only as fallback.';
-            $lines[] = '12. On complete pass tool_log (object) with: used_local_skill (bool), used_knowledge_search (bool), calls (list of {name, args_summary?}). Managers audit TOOL_LOG_JSON.isolation (blocked + dry_runs).';
+            $lines[] = '12. On complete pass result_md (client reply). Optional tool_log is explanatory only — the server records isolation.tool_calls / dry_runs itself.';
         }
         if ($source === AiEmpTasks::SOURCE_MANAGER_CHAT) {
             $lines[] = '   result_md goes to your manager\'s messenger chat verbatim: answer him directly and briefly.';
