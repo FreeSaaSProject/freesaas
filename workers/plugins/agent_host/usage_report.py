@@ -44,6 +44,16 @@ def outcome_from_exit(code: int, tail: str = "") -> Tuple[str, str, str]:
         return "timeout", "timeout", "cli_timeout"
     if "429" in low or "quota" in low or "rate limit" in low or "exceeded_current_quota" in low:
         return "quota_exhausted", "rate_limit_429", "exceeded_current_quota_error"
+    # Shared-checkout update fence / unfinished source-update — infrastructure, not the model.
+    if (
+        "update_paused" in low
+        or "an update is still running" in low
+        or "source-update completion failed" in low
+        or "gateway draining" in low
+    ):
+        text = tail or ""
+        summary = text[-220:] if len(text) > 220 else text
+        return "process_exit", "infra_update_paused", summary
     if code < 0:
         return "cancelled", "signal", f"signal_{-code}"
     text = tail or ""

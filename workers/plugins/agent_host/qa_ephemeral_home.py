@@ -23,8 +23,10 @@ def prepare_ephemeral_home(base_home: str, inference: Dict[str, Any] | None = No
         src = base / name
         if src.is_file():
             shutil.copy2(src, home / name)
-    # Symlink skills / installs / shared assets when present.
-    for name in ("skills", "installs", "hermes-agent", ".hermes"):
+    # Symlink shared install assets. hermes-agent / installs / tools are owned by the
+    # employee HOME (often shared across Anna/Ivan via symlink) — never copy them.
+    # Do NOT copy state.db: comparability + no memory bleed between QA sessions.
+    for name in ("skills", "installs", "hermes-agent", ".hermes", "tools"):
         src = base / name
         dst = home / name
         if src.exists() and not dst.exists():

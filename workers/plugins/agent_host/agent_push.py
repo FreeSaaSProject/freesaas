@@ -263,7 +263,12 @@ class WebhookTransport:
 
 
 class CliTransport:
-    """`hermes --oneshot <prompt>` + `--usage-file`. Watched process; usage posted on any exit."""
+    """`hermes --oneshot <prompt>` + `--usage-file`. Watched process; usage posted on any exit.
+
+    Parallel oneshots that share one ``hermes-agent`` checkout (common when Anna→Ivan
+    symlink + ephemeral QA HOMEs) must not race Hermes' ``hermes-update.lock``. We queue
+    per install root and skip lazy source-update completion on ephemeral launches.
+    """
 
     name = "cli"
 
@@ -274,24 +279,115 @@ class CliTransport:
         default_home: str,
         timeout_sec: int,
         popen: Callable[..., Any] = subprocess.Popen,
+        *,
+        max_per_install: int = 1,
+        queue_wait_sec: int = 3600,
+        infra_retries: int = 2,
     ):
+        from hermes_install import InstallSlotGate  # type: ignore
+
         self.bin = hermes_bin
         self.args = args_template or ["--oneshot", "{prompt}"]
         self.default_home = default_home
         self.timeout = max(60, int(timeout_sec))
         self.popen = popen
+        self.queue_wait_sec = max(0, int(queue_wait_sec))
+        self.infra_retries = max(0, int(infra_retries))
+        self.gate = InstallSlotGate(max_per_install=max_per_install)
         self._procs: Dict[str, Any] = {}
         self._meta: Dict[str, Dict[str, Any]] = {}
+        self._queued: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.Lock()
+        self._dispatch = threading.Condition(self._lock)
+        self._dispatcher_started = False
 
     def running(self) -> int:
+        with self._lock:
+            live = sum(1 for p in self._procs.values() if p.poll() is None)
+            return live + len(self._queued)
+
+    def inflight_processes(self) -> int:
         with self._lock:
             return sum(1 for p in self._procs.values() if p.poll() is None)
 
     def start(self, key: str, task: Dict[str, Any], entry: Dict[str, Any], on_exit: Callable[[str, int, str], None]) -> Tuple[bool, str]:
         if not Path(self.bin).exists():
             return False, "hermes_missing"
+        from hermes_install import resolve_install_root  # type: ignore
+
         base_home = os.path.expanduser(str(entry.get("hermes_home") or self.default_home))
+        install_root = resolve_install_root(base_home)
+        with self._lock:
+            if key in self._procs or key in self._queued:
+                return False, "duplicate"
+            self._queued[key] = {
+                "task": task,
+                "entry": entry,
+                "on_exit": on_exit,
+                "base_home": base_home,
+                "install_root": install_root,
+                "queued_at": time.time(),
+            }
+            if not self._dispatcher_started:
+                self._dispatcher_started = True
+                threading.Thread(target=self._dispatch_loop, name="agent-cli-dispatch", daemon=True).start()
+            self._dispatch.notify_all()
+        print(
+            f"hermes_queue task={task.get('task_id')} install={install_root} "
+            f"queued={len(self._queued)} active={self.gate.active(install_root)}",
+            flush=True,
+        )
+        return True, ""
+
+    def _dispatch_loop(self) -> None:
+        while True:
+            job: Optional[Dict[str, Any]] = None
+            key = ""
+            with self._dispatch:
+                while True:
+                    for k, item in list(self._queued.items()):
+                        install = str(item.get("install_root") or "")
+                        if self.gate.active(install) < self.gate.max_per_install:
+                            key = k
+                            job = self._queued.pop(k)
+                            break
+                    if job is not None:
+                        break
+                    self._dispatch.wait(timeout=1.0)
+            if job is None:
+                continue
+            install = str(job.get("install_root") or "")
+            ok_slot, waited = self.gate.acquire(install, timeout_sec=float(self.queue_wait_sec) or 0.1)
+            if not ok_slot:
+                on_exit = job["on_exit"]
+                try:
+                    on_exit(key, 1, "queue_timeout: install slot not free")
+                except Exception:  # noqa: BLE001
+                    pass
+                continue
+            queued_at = float(job.get("queued_at") or time.time())
+            job["queue_wait_sec"] = round(max(waited, time.time() - queued_at), 3)
+            try:
+                self._run_job(key, job)
+            except Exception as e:  # noqa: BLE001
+                self.gate.release(install)
+                try:
+                    job["on_exit"](key, 1, "dispatch_error:" + redact(str(e))[:120])
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def _run_job(self, key: str, job: Dict[str, Any]) -> None:
+        from hermes_install import reclaim_dead_update_locks  # type: ignore
+
+        task = job["task"]
+        entry = job["entry"]
+        on_exit = job["on_exit"]
+        base_home = str(job["base_home"])
+        install_root = str(job["install_root"])
+        cleared = reclaim_dead_update_locks(install_root)
+        if cleared:
+            print(f"hermes_lock_reclaim task={task.get('task_id')} cleared={cleared}", flush=True)
+
         inference = task.get("inference") if isinstance(task.get("inference"), dict) else {}
         qa = task.get("qa") if isinstance(task.get("qa"), dict) else {}
         ephemeral = bool(qa.get("ephemeral_home")) or str(task.get("source") or "") == "qa_sandbox"
@@ -304,10 +400,10 @@ class CliTransport:
         max_tools = inference.get("max_tool_iterations")
         allow_fb = inference.get("allow_fallback")
         forbid_fb = allow_fb is False or str(allow_fb).lower() in ("0", "false", "no")
-        # QA with an explicit model and fallback forbidden: never start without overrides
-        # (empty inference used to silently run the employee default / kimi).
         if ephemeral and forbid_fb and not model and not provider:
-            return False, "inference_required_no_fallback"
+            self.gate.release(install_root)
+            on_exit(key, 1, "inference_required_no_fallback")
+            return
         if ephemeral:
             try:
                 from qa_ephemeral_home import prepare_ephemeral_home, verify_inference_config  # type: ignore
@@ -322,12 +418,73 @@ class CliTransport:
                             cleanup_ephemeral_home(ephemeral_dir)
                         except Exception:  # noqa: BLE001
                             pass
-                        return False, "ephemeral_config_mismatch:" + cfg_why[:60]
+                        self.gate.release(install_root)
+                        on_exit(key, 1, "ephemeral_config_mismatch:" + cfg_why[:60])
+                        return
             except Exception as e:  # noqa: BLE001
-                return False, "ephemeral_home_failed:" + redact(str(e))[:80]
+                self.gate.release(install_root)
+                on_exit(key, 1, "ephemeral_home_failed:" + redact(str(e))[:80])
+                return
+
+        meta_base = {
+            "task_id": int(task.get("task_id") or 0),
+            "employee_id": int(task.get("employee_id") or 0),
+            "qa_session_id": int((qa or {}).get("session_id") or 0),
+            "hermes_home": base_home,
+            "install_root": install_root,
+            "attempt": int(task.get("attempts") or 0) or 1,
+            "ephemeral_dir": ephemeral_dir,
+            "requested_provider": provider,
+            "requested_model": model,
+            "allow_fallback": allow_fb,
+            "queue_wait_sec": float(job.get("queue_wait_sec") or 0),
+            "queued_at": float(job.get("queued_at") or 0),
+            "launch_at": time.time(),
+            "infra_attempt": 0,
+        }
+        self._spawn_attempt(
+            key,
+            task=task,
+            home=home,
+            ephemeral=ephemeral,
+            ephemeral_dir=ephemeral_dir,
+            model=model,
+            provider=provider,
+            reasoning=reasoning,
+            api_base=api_base,
+            max_tools=max_tools,
+            allow_fb=allow_fb,
+            forbid_fb=forbid_fb,
+            install_root=install_root,
+            meta=meta_base,
+            on_exit=on_exit,
+        )
+
+    def _spawn_attempt(
+        self,
+        key: str,
+        *,
+        task: Dict[str, Any],
+        home: str,
+        ephemeral: bool,
+        ephemeral_dir: str,
+        model: str,
+        provider: str,
+        reasoning: str,
+        api_base: str,
+        max_tools: Any,
+        allow_fb: Any,
+        forbid_fb: bool,
+        install_root: str,
+        meta: Dict[str, Any],
+        on_exit: Callable[[str, int, str], None],
+    ) -> None:
         env = os.environ.copy()
         env["HERMES_HOME"] = home
-        # Hermes reads HERMES_INFERENCE_MODEL for -z/--oneshot; keep legacy aliases as belt.
+        # Ephemeral HOMEs are "borrowed" data roots: Hermes would otherwise sync deps under
+        # the shared checkout lock on every launch. Prod employee HOME already has a current venv.
+        if ephemeral:
+            env["HERMES_DISABLE_LAZY_INSTALLS"] = "1"
         if provider:
             env["HERMES_PROVIDER"] = provider
         if model:
@@ -342,11 +499,6 @@ class CliTransport:
         argv = [self.bin]
         if usage_path:
             argv.extend(["--usage-file", usage_path])
-        # Per-run model/provider/reasoning (does not rewrite prod config.yaml).
-        # Ephemeral QA also rewrites config.yaml model.* — CLI is belt-and-suspenders.
-        # Do NOT pass --max-turns: Hermes has no such top-level flag; unknown option makes
-        # the numeric value the <command> ("'8' is not a hermes command"). Cap via
-        # config.yaml agent.max_turns (+ tool_loop_guardrails) only.
         if model:
             argv.extend(["--model", model])
         if provider:
@@ -354,7 +506,6 @@ class CliTransport:
         if reasoning:
             argv.extend(["--reasoning", reasoning])
         if api_base and provider == "custom":
-            # Hermes top-level custom endpoint flag (when supported).
             argv.extend(["--base-url", api_base])
         if forbid_fb and (model or provider) and ("--model" not in argv and "--provider" not in argv):
             if ephemeral_dir:
@@ -364,9 +515,18 @@ class CliTransport:
                     cleanup_ephemeral_home(ephemeral_dir)
                 except Exception:  # noqa: BLE001
                     pass
-            return False, "cli_override_missing"
+            self.gate.release(install_root)
+            on_exit(key, 1, "cli_override_missing")
+            return
         argv.extend([a.replace("{prompt}", task["prompt"]) for a in self.args])
-        bits = [f"home={home}", f"ephemeral={bool(ephemeral_dir)}", f"allow_fallback={allow_fb}"]
+        bits = [
+            f"home={home}",
+            f"ephemeral={bool(ephemeral_dir)}",
+            f"allow_fallback={allow_fb}",
+            f"queue_wait_s={meta.get('queue_wait_sec')}",
+            f"infra_attempt={meta.get('infra_attempt')}",
+            f"disable_lazy={env.get('HERMES_DISABLE_LAZY_INSTALLS')}",
+        ]
         for flag, val in (("--model", model), ("--provider", provider), ("--reasoning", reasoning)):
             if val:
                 bits.append(f"{flag}={val}")
@@ -374,37 +534,65 @@ class CliTransport:
             bits.append(f"config.max_turns={int(max_tools)}")
         print(f"hermes_launch task={task.get('task_id')} " + " ".join(bits), flush=True)
         try:
-            proc = self.popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+            proc = self.popen(
+                argv,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                text=True,
+            )
         except OSError as e:
             if usage_path:
                 try:
                     os.unlink(usage_path)
                 except OSError:
                     pass
-            if ephemeral_dir:
+            if ephemeral_dir and int(meta.get("infra_attempt") or 0) >= self.infra_retries:
                 try:
                     from qa_ephemeral_home import cleanup_ephemeral_home  # type: ignore
 
                     cleanup_ephemeral_home(ephemeral_dir)
                 except Exception:  # noqa: BLE001
                     pass
-            return False, "spawn_failed:" + redact(str(e))[:80]
+            self.gate.release(install_root)
+            on_exit(key, 1, "spawn_failed:" + redact(str(e))[:80])
+            return
+        meta = {
+            **meta,
+            "usage_path": usage_path,
+            "ephemeral_dir": ephemeral_dir,
+            "home_run": home,
+            "ephemeral": ephemeral,
+            "model": model,
+            "provider": provider,
+            "reasoning": reasoning,
+            "api_base": api_base,
+            "max_tools": max_tools,
+            "allow_fb": allow_fb,
+            "forbid_fb": forbid_fb,
+            "task": task,
+            "first_llm_at": 0.0,
+        }
         with self._lock:
             self._procs[key] = proc
-            self._meta[key] = {
-                "task_id": int(task.get("task_id") or 0),
-                "hermes_home": base_home,  # usage_report credentials from prod home .env
-                "usage_path": usage_path,
-                "attempt": int(task.get("attempts") or 0) or 1,
-                "ephemeral_dir": ephemeral_dir,
-                "requested_provider": provider,
-                "requested_model": model,
-                "allow_fallback": allow_fb,
-            }
-        threading.Thread(target=self._watch, args=(key, proc, on_exit), name=f"agent-run-{key}", daemon=True).start()
-        return True, ""
+            self._meta[key] = meta
+        threading.Thread(
+            target=self._watch,
+            args=(key, proc, on_exit, install_root),
+            name=f"agent-run-{key}",
+            daemon=True,
+        ).start()
 
-    def _watch(self, key: str, proc: Any, on_exit: Callable[[str, int, str], None]) -> None:
+    def _watch(
+        self,
+        key: str,
+        proc: Any,
+        on_exit: Callable[[str, int, str], None],
+        install_root: str,
+    ) -> None:
+        from hermes_install import is_update_paused_output, reclaim_dead_update_locks  # type: ignore
+
         try:
             out, _ = proc.communicate(timeout=self.timeout)
             code = int(proc.returncode or 0)
@@ -412,14 +600,48 @@ class CliTransport:
             proc.kill()
             out, _ = proc.communicate()
             code = 124
+        out_s = str(out or "")
         with self._lock:
             self._procs.pop(key, None)
             meta = self._meta.pop(key, {}) or {}
+        # Transient infra: update fence / stale source-update — retry without burning the QA turn.
+        infra_n = int(meta.get("infra_attempt") or 0)
+        if code != 0 and is_update_paused_output(out_s) and infra_n < self.infra_retries:
+            reclaim_dead_update_locks(install_root)
+            meta["infra_attempt"] = infra_n + 1
+            backoff = min(30.0, 2.0 * (2 ** infra_n))
+            print(
+                f"hermes_infra_retry task={meta.get('task_id')} attempt={meta['infra_attempt']} "
+                f"backoff_s={backoff}",
+                flush=True,
+            )
+            time.sleep(backoff)
+            self._spawn_attempt(
+                key,
+                task=meta.get("task") or {},
+                home=str(meta.get("home_run") or meta.get("hermes_home") or self.default_home),
+                ephemeral=bool(meta.get("ephemeral")),
+                ephemeral_dir=str(meta.get("ephemeral_dir") or ""),
+                model=str(meta.get("model") or ""),
+                provider=str(meta.get("provider") or ""),
+                reasoning=str(meta.get("reasoning") or ""),
+                api_base=str(meta.get("api_base") or ""),
+                max_tools=meta.get("max_tools"),
+                allow_fb=meta.get("allow_fb"),
+                forbid_fb=bool(meta.get("forbid_fb")),
+                install_root=install_root,
+                meta=meta,
+                on_exit=on_exit,
+            )
+            return
         try:
-            self._report_usage(meta, code, str(out or ""))
+            self._report_usage(meta, code, out_s)
         except Exception:  # noqa: BLE001 — never hide process exit from store
             pass
-        on_exit(key, code, redact(str(out or ""))[-400:])
+        self.gate.release(install_root)
+        with self._dispatch:
+            self._dispatch.notify_all()
+        on_exit(key, code, redact(out_s)[-400:])
 
     def _report_usage(self, meta: Dict[str, Any], code: int, out: str) -> None:
         from usage_report import (  # type: ignore
@@ -466,6 +688,21 @@ class CliTransport:
             usage["error_class"] = err_class
         if err_sum:
             usage["error_summary"] = err_sum[:255]
+        # Concurrency / timing telemetry (no secrets).
+        launch_at = float(meta.get("launch_at") or 0)
+        finished_at = time.time()
+        usage["telemetry"] = {
+            "employee_id": int(meta.get("employee_id") or 0),
+            "qa_session_id": int(meta.get("qa_session_id") or 0),
+            "install_root": str(meta.get("install_root") or "")[-120:],
+            "queue_wait_sec": float(meta.get("queue_wait_sec") or 0),
+            "launch_at": int(launch_at) if launch_at else 0,
+            "finished_at": int(finished_at),
+            "runtime_sec": round(finished_at - launch_at, 3) if launch_at else None,
+            "infra_attempts": int(meta.get("infra_attempt") or 0) + 1,
+            "ephemeral": bool(meta.get("ephemeral")),
+            "pid": os.getpid(),
+        }
         # Salvage oneshot stdout for FreeSaaS when Hermes exits without tasks.complete
         # (including exit=0 / outcome=completed).
         out_s = str(out or "")
@@ -529,7 +766,10 @@ class AgentApi:
         self.enabled = bool(push.get("enabled", False))
         self.kind = str(push.get("transport") or "webhook")
         self.employees: Dict[str, Any] = push.get("employees") if isinstance(push.get("employees"), dict) else {}
-        self.max_parallel = max(1, int(push.get("max_parallel") or 2))
+        # Soft global cap (queued + running). Per shared hermes-agent checkout we serialize
+        # oneshots (max_parallel_per_install, default 1) so Hermes update locks never race.
+        self.max_parallel = max(1, int(push.get("max_parallel") or 8))
+        self.max_parallel_per_install = max(1, int(push.get("max_parallel_per_install") or 1))
         self.default_hermes_home = str(cfg.get("hermes_home") or "~/.hermes")
         self.store = store
         self.version = version
@@ -545,6 +785,9 @@ class AgentApi:
                     [str(a) for a in (push.get("cli_args") or [])],
                     self.default_hermes_home,
                     int(push.get("cli_timeout_sec") or 3600),
+                    max_per_install=self.max_parallel_per_install,
+                    queue_wait_sec=int(push.get("cli_queue_wait_sec") or 3600),
+                    infra_retries=int(push.get("cli_infra_retries") or 2),
                 )
             else:
                 self.transport = WebhookTransport(str(push.get("webhook_url") or "http://127.0.0.1:8644"))
@@ -557,6 +800,12 @@ class AgentApi:
 
     def status(self) -> Dict[str, Any]:
         inflight = self._inflight()
+        procs = (
+            self.transport.inflight_processes()
+            if isinstance(self.transport, CliTransport)
+            else inflight
+        )
+        gates = self.transport.gate.snapshot() if isinstance(self.transport, CliTransport) else {}
         return {
             "ok": True,
             "api": API_VERSION,
@@ -568,7 +817,10 @@ class AgentApi:
             "free_slots": max(0, self.max_parallel - inflight) if self.enabled else 0,
             "at": int(time.time()),
             "inflight": inflight,
+            "inflight_processes": procs,
             "max_parallel": self.max_parallel,
+            "max_parallel_per_install": self.max_parallel_per_install,
+            "install_gates": gates,
             "employees": sorted(k for k in self.employees if k != "*"),
             "any_employee": "*" in self.employees,
             "counts": self.store.counts(),

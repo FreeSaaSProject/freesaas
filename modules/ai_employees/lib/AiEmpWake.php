@@ -24,7 +24,8 @@ final class AiEmpWake
         EdgeHosts::registerService(self::SERVICE, [
             'module' => 'ai_employees',
             'label' => 'ai_employees.edge.service',
-            'max_inflight' => 2,
+            // Edge queues CLI oneshots per shared hermes-agent; allow several leased pushes.
+            'max_inflight' => 8,
         ]);
     }
 
@@ -250,8 +251,13 @@ final class AiEmpWake
             $lastReason = AiEmpSupport::str((string)($r['data']['reason'] ?? 'refused'), 64);
         }
         AiEmpTasks::unlease($employeeId, $taskId, $leaseId);
-        // QA: do not cron-retry after a refused/failed push (no silent model escalation).
-        if ($source === AiEmpQa::SOURCE) {
+        // Transient host capacity: keep attempts so cron can retry (edge queues per install).
+        $transient = in_array($lastReason, ['busy', 'refused'], true)
+            || str_starts_with($lastReason, 'http_503')
+            || str_starts_with($lastReason, 'http_502');
+        // QA: permanent refuse (unknown employee / bad route) must not silent-retry forever.
+        // Do not burn MAX_ATTEMPTS on busy — that was aborting parallel comparative runs.
+        if ($source === AiEmpQa::SOURCE && !$transient) {
             Database::pdo()->prepare(
                 'UPDATE base_ai_emp_task_leases SET ATTEMPTS = ? WHERE ID = ?'
             )->execute([self::MAX_ATTEMPTS, $taskId]);
@@ -259,8 +265,8 @@ final class AiEmpWake
         if ($lastReason !== '') {
             AiEmpJournal::add(
                 $employeeId,
-                'error',
-                'Push refused by runtime host',
+                $transient ? 'state_note' : 'error',
+                $transient ? 'Push deferred (host busy)' : 'Push refused by runtime host',
                 'Task #' . $taskId . ': ' . $lastReason
                     . '. Check agent_host employees map for uid ' . (string)($emp['UID'] ?? '')
                     . ' (or "*") and Hermes webhook/cli on the edge host.',
@@ -269,7 +275,7 @@ final class AiEmpWake
                 0
             );
         }
-        return 'failed';
+        return $transient ? 'deferred' : 'failed';
     }
 
     /**

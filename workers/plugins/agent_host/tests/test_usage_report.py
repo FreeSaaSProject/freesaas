@@ -19,6 +19,10 @@ class UsageReportTest(unittest.TestCase):
         self.assertEqual(ur.outcome_from_exit(124)[0], "timeout")
         self.assertEqual(ur.outcome_from_exit(2, "HTTP 429 exceeded_current_quota")[0], "quota_exhausted")
         self.assertEqual(ur.outcome_from_exit(1, "boom")[0], "process_exit")
+        self.assertEqual(
+            ur.outcome_from_exit(1, "Error: Gateway draining: update_paused")[1],
+            "infra_update_paused",
+        )
         long_out = ("install noise\n" * 40) + "Your task is complete.\n"
         _o, _c, summary = ur.outcome_from_exit(2, long_out)
         self.assertIn("Your task is complete", summary)
