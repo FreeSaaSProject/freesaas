@@ -164,9 +164,7 @@ final class ImapClient
         $headers = self::extractBodySection($raw, 'HEADER');
         $body = self::extractBodySection($raw, 'TEXT');
         $parsed = self::parseHeaders($headers);
-        $cte = strtolower($parsed['content_transfer_encoding']);
-        $ctype = strtolower($parsed['content_type']);
-        $bodyText = self::decodeBody($body, $cte, $ctype);
+        $bodies = self::extractBodies($body, $parsed['content_type'], $parsed['content_transfer_encoding']);
         $seen = (bool)preg_match('/\\\\Seen/i', $raw);
         return [
             'imap_uid' => $uid,
@@ -176,16 +174,127 @@ final class ImapClient
             'to_addrs' => $parsed['to'],
             'cc_addrs' => $parsed['cc'],
             'subject' => $parsed['subject'],
-            'body_text' => $bodyText,
-            'body_html' => '',
+            'body_text' => $bodies['text'],
+            'body_html' => $bodies['html'],
             'received_at' => $parsed['date_ts'] > 0 ? $parsed['date_ts'] : time(),
             'seen' => $seen,
             'meta' => [
                 'attachments' => [],
                 'content_type' => $parsed['content_type'],
                 'content_transfer_encoding' => $parsed['content_transfer_encoding'],
+                'multipart' => $bodies['multipart'],
             ],
         ];
+    }
+
+    /**
+     * Decode a stored BODY_TEXT that may still be a raw multipart MIME blob
+     * (legacy IMAP poll before multipart walking). Returns improved text/html when possible.
+     *
+     * @return array{text:string,html:string,changed:bool}
+     */
+    public static function repairStoredBodies(string $text, string $html = '', string $contentType = ''): array
+    {
+        $text = str_replace("\r\n", "\n", $text);
+        $html = str_replace("\r\n", "\n", $html);
+        $looksMime = $text !== '' && (
+            str_starts_with(ltrim($text), '--')
+            || stripos($text, 'Content-Transfer-Encoding:') !== false
+            || stripos($text, 'Content-Type:') !== false
+        );
+        if (!$looksMime) {
+            return ['text' => trim($text), 'html' => trim($html), 'changed' => false];
+        }
+        $ctype = $contentType;
+        if ($ctype === '' && preg_match('/^--([^\s]+)/', ltrim($text), $m)) {
+            $ctype = 'multipart/mixed; boundary="' . $m[1] . '"';
+        }
+        $bodies = self::extractBodies($text, $ctype, '');
+        $newText = $bodies['text'] !== '' ? $bodies['text'] : trim($text);
+        $newHtml = $bodies['html'] !== '' ? $bodies['html'] : trim($html);
+        $changed = $newText !== trim($text) || $newHtml !== trim($html);
+        return ['text' => $newText, 'html' => $newHtml, 'changed' => $changed];
+    }
+
+    /**
+     * Walk a MIME body (single part or multipart) into plain + HTML.
+     *
+     * @return array{text:string,html:string,multipart:bool}
+     */
+    public static function extractBodies(string $body, string $contentType, string $cte = ''): array
+    {
+        $body = str_replace("\r\n", "\n", $body);
+        $ctype = strtolower(trim($contentType));
+        if ($ctype === '' && preg_match('/^--([^\s]+)/', ltrim($body), $m)) {
+            $ctype = 'multipart/mixed; boundary="' . $m[1] . '"';
+        }
+        if (str_starts_with($ctype, 'multipart/') && preg_match('/boundary\s*=\s*"?([^";\s]+)"?/i', $contentType !== '' ? $contentType : $ctype, $bm)) {
+            $parts = self::splitMultipart($body, $bm[1]);
+            $text = '';
+            $html = '';
+            foreach ($parts as $part) {
+                $ph = self::parseHeaders($part['headers']);
+                $pct = strtolower($ph['content_type']);
+                $decoded = self::decodeBody($part['body'], strtolower($ph['content_transfer_encoding']), $ph['content_type']);
+                if (str_starts_with($pct, 'multipart/')) {
+                    $nested = self::extractBodies($part['body'], $ph['content_type'], $ph['content_transfer_encoding']);
+                    if ($text === '' && $nested['text'] !== '') {
+                        $text = $nested['text'];
+                    }
+                    if ($html === '' && $nested['html'] !== '') {
+                        $html = $nested['html'];
+                    }
+                    continue;
+                }
+                if (str_starts_with($pct, 'text/plain') && $text === '') {
+                    $text = $decoded;
+                } elseif (str_starts_with($pct, 'text/html') && $html === '') {
+                    $html = $decoded;
+                } elseif ($pct === '' && $text === '' && $decoded !== '' && !str_starts_with(ltrim($decoded), '<')) {
+                    $text = $decoded;
+                }
+            }
+            if ($text === '' && $html !== '') {
+                $text = trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            }
+            return ['text' => trim($text), 'html' => trim($html), 'multipart' => true];
+        }
+        $decoded = self::decodeBody($body, strtolower($cte), $contentType !== '' ? $contentType : $ctype);
+        $isHtml = str_starts_with($ctype, 'text/html') || (str_starts_with(ltrim($decoded), '<') && stripos($decoded, '<html') !== false);
+        if ($isHtml) {
+            $plain = trim(html_entity_decode(strip_tags($decoded), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            return ['text' => $plain, 'html' => trim($decoded), 'multipart' => false];
+        }
+        return ['text' => trim($decoded), 'html' => '', 'multipart' => false];
+    }
+
+    /**
+     * @return list<array{headers:string,body:string}>
+     */
+    private static function splitMultipart(string $body, string $boundary): array
+    {
+        $boundary = trim($boundary, " \t\"'");
+        if ($boundary === '') {
+            return [];
+        }
+        $body = str_replace("\r\n", "\n", $body);
+        $chunks = explode('--' . $boundary, $body);
+        $out = [];
+        foreach ($chunks as $chunk) {
+            $chunk = ltrim($chunk, "\n");
+            if ($chunk === '' || str_starts_with($chunk, '--')) {
+                continue;
+            }
+            $sep = strpos($chunk, "\n\n");
+            if ($sep === false) {
+                continue;
+            }
+            $out[] = [
+                'headers' => substr($chunk, 0, $sep),
+                'body' => ltrim(substr($chunk, $sep + 2), "\n"),
+            ];
+        }
+        return $out;
     }
 
     private function logout(): void

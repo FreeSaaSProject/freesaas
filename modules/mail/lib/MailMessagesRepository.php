@@ -391,8 +391,31 @@ final class MailMessagesRepository
             'seen' => (int)$row['SEEN'] === 1,
         ];
         if ($withBody) {
-            $out['text'] = (string)($row['BODY_TEXT'] ?? '');
-            $out['html'] = (string)($row['BODY_HTML'] ?? '');
+            $text = (string)($row['BODY_TEXT'] ?? '');
+            $html = (string)($row['BODY_HTML'] ?? '');
+            $meta = [];
+            if (!empty($row['META_JSON'])) {
+                $decoded = json_decode((string)$row['META_JSON'], true);
+                $meta = is_array($decoded) ? $decoded : [];
+            }
+            if (class_exists('ImapClient', false)) {
+                $ctype = (string)($meta['content_type'] ?? '');
+                $fixed = ImapClient::repairStoredBodies($text, $html, $ctype);
+                if (!empty($fixed['changed'])) {
+                    $text = $fixed['text'];
+                    $html = $fixed['html'];
+                    // Persist once so dialogs/list/search see plain text too.
+                    try {
+                        Database::pdo()->prepare(
+                            'UPDATE base_mail_messages SET BODY_TEXT = ?, BODY_HTML = ? WHERE ID = ?'
+                        )->execute([self::clipBody($text), self::clipBody($html), (int)$row['ID']]);
+                    } catch (Throwable $e) {
+                        // read path must not fail if persist is denied
+                    }
+                }
+            }
+            $out['text'] = $text;
+            $out['html'] = $html;
         }
         return $out + EntityLinks::openFields('mail', 'message', (int)$row['ID']);
     }
