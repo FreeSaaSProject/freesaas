@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.6.2",
+    "version": "0.6.3",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -1217,7 +1217,7 @@
                 "path": "/crm/communications/check",
                 "permission": "crm.view",
                 "side_effect": "read",
-                "description": "Check before an outbound touch: opt_out (stop-list), outbound touches in 7 days vs limit, can_contact + reason. Call with client_id."
+                "description": "Check before a proactive outbound touch: opt_out (stop-list), initiative outbound touches in 7 days vs limit, can_contact + reason. Call with client_id. Pass touch_kind=reply (or is_reply=1) for answers to inbound — contact_limit does not apply."
             },
             {
                 "id": "crm.communications.log",
@@ -1225,13 +1225,15 @@
                 "path": "/crm/communications/log",
                 "permission": "crm.edit",
                 "side_effect": "write",
-                "description": "Log a communication (channel mail|tel|max|telegram|whatsapp|meeting|web|other, direction in|out, subject, summary, body, agreements, objections, refusal_reason, next_action_at, deal_id, company_id, client_id, external_id). Refused with error_code opt_out or contact_limit. dedupe_key makes retries idempotent.",
+                "description": "Log a communication (channel mail|tel|max|telegram|whatsapp|meeting|web|other, direction in|out, touch_kind initiative|reply, subject, summary, body, agreements, objections, refusal_reason, next_action_at, deal_id, company_id, client_id, external_id). Use touch_kind=reply (or is_reply=1) for answers to inbound mail/calls. Journal never refuses contact_limit (frequency gate is check_contact only). Initiative outbound may refuse opt_out. dedupe_key makes retries idempotent.",
                 "parameters": {
                     "type": "object",
                     "required": ["channel", "direction"],
                     "properties": {
                         "channel": {"type": "string", "enum": ["mail", "tel", "max", "telegram", "whatsapp", "meeting", "web", "other"]},
                         "direction": {"type": "string", "enum": ["in", "out"]},
+                        "touch_kind": {"type": "string", "enum": ["initiative", "reply"]},
+                        "is_reply": {"type": "string", "enum": ["0", "1"]},
                         "client_id": {"type": "integer"},
                         "company_id": {"type": "integer"},
                         "deal_id": {"type": "integer"},

@@ -9,7 +9,7 @@ try {
         AgentHttp::error('client_id_required', 400);
         return;
     }
-    AgentHttp::emit(['ok' => true] + CrmCommunicationsRepository::checkContact($clientId));
+    AgentHttp::emit(['ok' => true] + CrmCommunicationsRepository::checkContact($clientId, $_GET));
 } catch (Throwable $e) {
     AgentHttp::rethrowIfCapture($e);
     AgentHttp::error($e->getMessage(), 400);

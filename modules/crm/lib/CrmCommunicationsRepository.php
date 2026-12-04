@@ -4,14 +4,20 @@ declare(strict_types=1);
 /**
  * Communication log (base_crm_communications) with stop-list and contact-frequency checks.
  *
- * Agents (ai_employees and other MCP clients) must call check_contact before an outbound touch:
- * an opted-out client or too many outbound touches in the window refuse the log entry.
+ * Frequency limit (CONTACT_LIMIT / 7 days) applies only to **initiative** outbound touches.
+ * Replies to inbound mail/calls and journal of already-happened traffic must always be
+ * recordable — otherwise CRM stops reflecting reality.
+ *
+ * Agents call checkContact before a proactive outreach. Logging itself never refuses
+ * with contact_limit; opt_out still blocks new initiative outbound (not replies).
  */
 final class CrmCommunicationsRepository
 {
     public const CHANNELS = ['mail', 'tel', 'max', 'telegram', 'whatsapp', 'meeting', 'web', 'other'];
     public const DIRECTIONS = ['in', 'out'];
-    /** Outbound touches allowed per client inside CONTACT_WINDOW_SEC. */
+    /** Proactive outreach vs answer to an inbound touch. */
+    public const TOUCH_KINDS = ['initiative', 'reply'];
+    /** Initiative outbound touches allowed per client inside CONTACT_WINDOW_SEC. */
     public const CONTACT_LIMIT = 3;
     public const CONTACT_WINDOW_SEC = 604800; // 7 days
 
@@ -54,12 +60,37 @@ final class CrmCommunicationsRepository
     }
 
     /**
-     * Stop-list and frequency status of a client for an outbound touch.
+     * Normalize touch_kind. Accepts touch_kind=initiative|reply or is_reply=1.
      *
-     * @return array{client_id:int,opt_out:bool,outbound_in_window:int,limit:int,can_contact:bool,reason:string,last_contact_at:int}
+     * @param array<string,mixed> $data
      */
-    public static function checkContact(int $clientId): array
+    public static function resolveTouchKind(array $data, string $direction = 'out'): string
     {
+        if ($direction === 'in') {
+            // Inbound is never initiative outreach for the frequency budget.
+            return 'reply';
+        }
+        $raw = strtolower(trim((string)($data['touch_kind'] ?? '')));
+        if ($raw === '' && !empty($data['is_reply'])) {
+            $raw = 'reply';
+        }
+        if (in_array($raw, self::TOUCH_KINDS, true)) {
+            return $raw;
+        }
+        return 'initiative';
+    }
+
+    /**
+     * Stop-list and frequency status of a client before a proactive outbound touch.
+     * Pass touch_kind=reply (or is_reply=1) when planning an answer to inbound traffic:
+     * contact_limit does not apply; opt_out is still reported.
+     *
+     * @param array{touch_kind?:string,is_reply?:mixed} $opts
+     * @return array{client_id:int,opt_out:bool,outbound_in_window:int,limit:int,can_contact:bool,reason:string,last_contact_at:int,touch_kind:string}
+     */
+    public static function checkContact(int $clientId, array $opts = []): array
+    {
+        $touchKind = self::resolveTouchKind($opts, 'out');
         $out = [
             'client_id' => $clientId,
             'opt_out' => false,
@@ -68,6 +99,7 @@ final class CrmCommunicationsRepository
             'can_contact' => true,
             'reason' => '',
             'last_contact_at' => 0,
+            'touch_kind' => $touchKind,
         ];
         if ($clientId < 1 || !self::tableReady()) {
             return $out;
@@ -77,19 +109,26 @@ final class CrmCommunicationsRepository
         $st->execute([$clientId]);
         if ((int)$st->fetchColumn() > 0) {
             $out['opt_out'] = true;
-            $out['can_contact'] = false;
-            $out['reason'] = 'opt_out';
+            // Stop-list blocks new initiative outreach; replies to their inbound still OK.
+            if ($touchKind === 'initiative') {
+                $out['can_contact'] = false;
+                $out['reason'] = 'opt_out';
+            }
         }
         $since = time() - self::CONTACT_WINDOW_SEC;
+        // Only initiative outbound consumes the frequency budget.
         $st = $pdo->prepare(
             "SELECT COUNT(*), MAX(created_at) FROM base_crm_communications
-             WHERE client_id = ? AND direction = 'out' AND created_at >= ?"
+             WHERE client_id = ? AND direction = 'out' AND touch_kind = 'initiative' AND created_at >= ?"
         );
         $st->execute([$clientId, $since]);
         [$cnt, $last] = $st->fetch(PDO::FETCH_NUM) ?: [0, 0];
         $out['outbound_in_window'] = (int)$cnt;
         $out['last_contact_at'] = (int)$last;
-        if ($out['can_contact'] && (int)$cnt >= self::CONTACT_LIMIT) {
+        if ($touchKind === 'initiative'
+            && $out['can_contact']
+            && (int)$cnt >= self::CONTACT_LIMIT
+        ) {
             $out['can_contact'] = false;
             $out['reason'] = 'contact_limit';
         }
@@ -98,7 +137,10 @@ final class CrmCommunicationsRepository
 
     /**
      * Log a communication. Returns ['id'=>int,'duplicate'=>bool] or throws InvalidArgumentException /
-     * RuntimeException with a machine-readable message (opt_out, contact_limit).
+     * RuntimeException with a machine-readable message (opt_out only for new initiative outbound).
+     *
+     * Never refuses with contact_limit: the journal must reflect traffic that already happened.
+     * Frequency gating belongs to checkContact (before initiating outreach).
      *
      * @param array<string,mixed> $data
      * @return array{id:int,duplicate:bool}
@@ -116,6 +158,7 @@ final class CrmCommunicationsRepository
         if (!in_array($direction, self::DIRECTIONS, true)) {
             throw new InvalidArgumentException('direction_invalid');
         }
+        $touchKind = self::resolveTouchKind($data, $direction);
         $clientId = max(0, (int)($data['client_id'] ?? 0));
         $nextActionAt = max(0, (int)($data['next_action_at'] ?? 0));
         if (class_exists(CrmQa::class, false) && CrmQa::active()) {
@@ -125,6 +168,7 @@ final class CrmCommunicationsRepository
                 'duplicate' => false,
                 'channel' => $channel,
                 'direction' => $direction,
+                'touch_kind' => $touchKind,
                 'client_id' => $clientId,
                 'company_id' => max(0, (int)($data['company_id'] ?? 0)),
                 'deal_id' => max(0, (int)($data['deal_id'] ?? 0)),
@@ -144,17 +188,21 @@ final class CrmCommunicationsRepository
             }
         }
         $optOut = !empty($data['opt_out']) ? 1 : 0;
-        if ($direction === 'out' && $optOut === 0 && $clientId > 0) {
-            $check = self::checkContact($clientId);
-            if (!$check['can_contact']) {
-                throw new RuntimeException($check['reason'] !== '' ? $check['reason'] : 'contact_blocked');
+        // Stop-list: block new initiative outbound only. Replies and inbound always log;
+        // contact_limit never blocks the journal.
+        if ($direction === 'out' && $touchKind === 'initiative' && $optOut === 0 && $clientId > 0) {
+            $pdoOpt = Database::pdo();
+            $st = $pdoOpt->prepare('SELECT COUNT(*) FROM base_crm_communications WHERE client_id = ? AND opt_out = 1');
+            $st->execute([$clientId]);
+            if ((int)$st->fetchColumn() > 0) {
+                throw new RuntimeException('opt_out');
             }
         }
         $st = $pdo->prepare(
             'INSERT INTO base_crm_communications
-             (company_id, deal_id, client_id, channel, direction, external_id, subject, summary, body,
+             (company_id, deal_id, client_id, channel, direction, touch_kind, external_id, subject, summary, body,
               agreements, objections, refusal_reason, next_action_at, opt_out, dedupe_key, author_user_id, created_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         );
         $st->execute([
             max(0, (int)($data['company_id'] ?? 0)),
@@ -162,6 +210,7 @@ final class CrmCommunicationsRepository
             $clientId,
             $channel,
             $direction,
+            $touchKind,
             mb_substr(trim((string)($data['external_id'] ?? '')), 0, 191),
             mb_substr(trim((string)($data['subject'] ?? '')), 0, 255),
             self::nullable($data['summary'] ?? null),
