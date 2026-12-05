@@ -101,23 +101,55 @@ curl -sS -b jar.txt -H 'Accept: application/json' 'https://example/bi/shares'
 
 ### Chart sections
 
-Recipe `sections[]` may use `type: chart` (Chart.js 4.4.1, lazy CDN from `bi.js`):
+Recipe `sections[]` may use `type: chart` (Apache ECharts 5.6, vendored under `modules/bi/assets/vendor/echarts/`, lazy-loaded by `bi.js` — never from a CDN):
 
 ```json
 {
   "type": "chart",
   "title": "Daily trend",
-  "chart_type": "line",
+  "width": "full",
+  "chart_type": "area",
   "from": "day_frame",
   "x": "date",
   "series": [
     {"field": "fish", "label": "Sales", "chart_type": "bar"},
     {"field": "invites", "label": "Invites", "y_axis": "right"}
-  ]
+  ],
+  "options": {"smooth": true, "height": "l", "palette": "ocean"}
 }
 ```
 
-`chart_type`: `line` | `bar` | `doughnut`. Per-series optional `chart_type` and `y_axis` (`left`|`right`) for dual-axis overlays. Engine fills `labels` + `datasets` (numeric); Excel export writes the same series as a table. UI boots charts after iframe inject (`biWorkDone` → `renderCharts`).
+`chart_type`: `line` | `bar` | `doughnut` | `area` | `pie` | `funnel` | `radar` | `gauge` | `heatmap` | `treemap` | `sankey`. Per-series optional `chart_type`, `y_axis` (`left`|`right`), `color`. Section `options`: `stacked`, `horizontal`, `smooth`, `show_values`, `height` (`s|m|l`), `palette`, `target`. Special charts use `value`/`y`/`source`/`target`/`group` as documented in `/bi/legend`. Engine fills `labels` + `datasets` (or `gauge` / `special`); Excel exports series as tables. UI boots charts after iframe inject (`biWorkDone` → ECharts).
+
+### How to build a presentation dashboard
+
+Use `legend.design_guide` and example `showcase_dashboard`. Practical order:
+
+1. **KPI row** (`type: metrics`, `width: full`) — 3–4 items with `format`, `compare` + `good` (`up`|`down`), optional `spark` and `link`.
+2. **Hero chart** (`width: full`, `height: l`) — one clear story (trend or mix).
+3. **Detail pair** — two `half` charts or a chart + short text.
+4. **Table last** — `format: int|money|dec1`, optional `bar` / `heat` for scanability.
+
+Compare frames: set query `"period": "prev"` (previous month/year by grain) or `"period": "prev_year"`. Do not invent SQL.
+
+### Outbound links into system sections
+
+Never put a free-form URL in a recipe. Pick a target from `legend.link_targets` (owner modules publish via EventBus `bi.link_targets`).
+
+```json
+"links": [{
+  "target": "procedures.list",
+  "label": "Open journal",
+  "params": {
+    "date_from": {"period": "start"},
+    "date_to": {"period": "end"},
+    "id_operator": {"param": "id_operator"},
+    "enabled": 1
+  }
+}]
+```
+
+Value kinds: literal; `{"period":"start"|"end"}` → `Y-m-d`; `{"param":"…"}` from run filters; `{"field":"col"}` from the row (table cell / chart click). Place on `sections.links[]`, `metrics.items[].link`, `columns[].link`, or `chart.link` (point click). Rendered as `target="_blank"`; omitted on guest shares; staff needs `Auth::can`; agent_token only checks the target module is enabled. Resolved `href` is in the report JSON for agents.
 
 Audio dictionary hits (invites / tracking): datasets `record_instances` (period `DT_START`), `record_keys`, `record_dictionaries` — filter e.g. `record_keys.id_dict = 10` after joining keys. Counts are raw instance hits (same as `/audio/calendar` tracking), not SummaryRunner cooldown.
 
@@ -193,12 +225,18 @@ Full allowlist: **`GET /bi/legend`** (`agent_howto`, `recipe_shape`, `datasets`,
 
 | Id | Owner | Path |
 |----|-------|------|
-| `demo_counts` | procedures | `modules/procedures/recipes/bi/` |
-| `staff_kpi` | procedures | same |
-| `masseur_shifts` | workweeks | `modules/workweeks/recipes/bi/` |
+| `doctor_rebook` | procedures | `modules/procedures/recipes/bi/` — primary vs repeat by specialist |
+| `doctor_avg_check` | procedures | same |
+| `clinic_daily_dynamics` | procedures | same — presentation day trend |
+| `clinic_rev_by_specialist` | procedures | same — presentation specialist revenue |
+| `clinic_services_by_type` | procedures | same — presentation service mix |
+| `clinic_client_base` | procedures | same — new / repeat / rebooked patients |
+| `admin_funnel` | acquisition | `modules/acquisition/recipes/bi/` — inquiry/call results |
 | `admin_conversion` | terminals | `modules/terminals/recipes/bi/` |
 | `tickets_oasis` | terminals | same — oasis vs regular ticket counts |
 | `audio_desk_month` | audio_reports | `modules/audio_reports/recipes/bi/` |
+
+On-disk but not shipped by default (spa / marketing drafts): `masseur_shifts`, `romi_by_source`, `demo_counts`, `staff_kpi`.
 
 `/audio/summaries` (summary profiles UI) remains available alongside the BI family for comparison / gradual migration.
 

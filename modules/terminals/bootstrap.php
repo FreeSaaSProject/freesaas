@@ -52,6 +52,28 @@ LongJob::register(OasisBackfillLongJob::TYPE, [
 
 EventBus::on('bi.datasets', [TerminalsBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [TerminalsBiContrib::class, 'onRecipes']);
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'terminals.fullstats',
+        'module' => 'terminals',
+        'permission' => 'terminals.view',
+        'path' => '/terminals/fullstats',
+        'label' => 'terminals.menu.fullstats',
+        'params' => [
+            'day' => ['type' => 'date'],
+            'from' => ['type' => 'date'],
+            'to' => ['type' => 'date'],
+            'mark' => ['type' => 'string'],
+            'q' => ['type' => 'string'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
 
 Assets::register('terminals', [
     'css' => ['terminals.css'],

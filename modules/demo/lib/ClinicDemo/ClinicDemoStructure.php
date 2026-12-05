@@ -29,20 +29,26 @@ final class ClinicDemoStructure
         $catIds = $this->ensureCategories();
         $unitId = $this->ensureUnit();
         $productIds = $this->ensureProducts($typeIds, $catIds, $unitId);
+        $materials = $this->ensureMaterials($catIds);
+        $norms = $this->ensureNorms($productIds, $materials);
         $cabinetIds = $this->ensureCabinets();
         $statusIds = $this->ensureRoles();
         $staffIds = $this->ensureStaff($statusIds);
         $rates = $this->ensureRates($typeIds, $staffIds);
+        $receipts = $this->ensureMaterialReceipts($materials, $staffIds);
         $shifts = $this->assignShifts($staffIds);
 
         return [
             'types' => $typeIds,
             'categories' => $catIds,
             'products' => $productIds,
+            'materials' => $materials,
+            'norms' => $norms,
             'cabinets' => $cabinetIds,
             'statuses' => $statusIds,
             'staff' => $staffIds,
             'rates' => $rates,
+            'receipts' => $receipts,
             'shifts' => $shifts,
             'docs_org' => ClinicDemoPlan::org(),
         ];
@@ -96,12 +102,15 @@ final class ClinicDemoStructure
                     'descr' => ClinicDemoPlan::copyStr('catalog_descr', ['org' => ClinicDemoPlan::org()]),
                     'bonus_procent' => 30,
                     'multiwork' => 0,
-                    'is_medical' => in_array($key, ['consult_th', 'consult_cd', 'consult_nr', 'cosmo'], true) ? 1 : 0,
+                    'is_medical' => in_array($key, ['consult_th', 'consult_cd', 'consult_nr', 'cosmo', 'dentistry'], true) ? 1 : 0,
                     'parallels' => 0,
                     'bonus_procent_out' => 0,
                     'site_amo_show' => 0,
                     'cons_req_amo' => 0,
                 ]);
+            }
+            if ($id < 1) {
+                throw new RuntimeException('procedure type create failed for ' . $key . ' / ' . $name);
             }
             $this->m->add('procedure_types', $id);
             $out[$key] = $id;
@@ -139,12 +148,18 @@ final class ClinicDemoStructure
         return $out;
     }
 
-    /** @return array<string,true> category name (from the locale pack services) */
+    /** @return array<string,true> category name (from the locale pack services + materials) */
     private function serviceCategories(): array
     {
         $out = [];
         foreach (ClinicDemoPlan::services() as $svc) {
             $name = (string)($svc['category'] ?? '');
+            if ($name !== '') {
+                $out[$name] = true;
+            }
+        }
+        foreach (ClinicDemoPlan::materials() as $mat) {
+            $name = (string)($mat['category'] ?? '');
             if ($name !== '') {
                 $out[$name] = true;
             }
@@ -164,6 +179,137 @@ final class ClinicDemoStructure
         return $id;
     }
 
+    /** Ensure a named unit of measure; reuses by NAME. */
+    private function ensureNamedUnit(string $name): int
+    {
+        require_once base_path('modules/units/lib/UnitsRepository.php');
+        $id = $this->findId('base_units', 'NAME', $name);
+        if ($id < 1) {
+            $id = UnitsRepository::create(['name' => $name, 'weight_req' => 0]);
+        }
+        $this->m->add('units', $id);
+        return $id;
+    }
+
+    /**
+     * Material (is_material=1) catalog rows for dentistry / lab consumables.
+     *
+     * @param array<string,int> $catIds
+     * @return array<string,int> material code => product id
+     */
+    private function ensureMaterials(array $catIds): array
+    {
+        $materials = ClinicDemoPlan::materials();
+        if ($materials === []) {
+            return [];
+        }
+        if (!class_exists('ProductsRepository', false)) {
+            require_once base_path('modules/catalog/lib/ProductsRepository.php');
+        }
+        $out = [];
+        $num = 500;
+        foreach ($materials as $mat) {
+            $code = (string)($mat['code'] ?? '');
+            $name = (string)($mat['name'] ?? '');
+            if ($code === '' || $name === '') {
+                continue;
+            }
+            $id = $this->findId('base_products', 'name', $name);
+            if ($id < 1) {
+                $catId = (int)($catIds[(string)($mat['category'] ?? '')] ?? 0);
+                if ($catId < 1) {
+                    continue;
+                }
+                $unitId = $this->ensureNamedUnit((string)($mat['unit'] ?? 'шт'));
+                $price = (float)($mat['price'] ?? 0);
+                $id = ProductsRepository::create([
+                    'category' => $catId,
+                    'name' => $name,
+                    'name_price' => $name,
+                    'description' => (string)($mat['category'] ?? ''),
+                    'enabled' => 1,
+                    'num' => $num,
+                    'price' => $price,
+                    'price2' => $price,
+                    'price3' => $price,
+                    'price4' => $price,
+                    'price5' => $price,
+                    'is_material' => 1,
+                    'type_id' => 0,
+                    'time_sec' => 0,
+                    'time_net' => 0,
+                    'descr_proc' => '',
+                    'unit_id' => $unitId,
+                    'unit_use_id' => 0,
+                    'supplier_id' => 0,
+                    'stock_min' => (int)($mat['stock_min'] ?? 0),
+                    'stock_max' => (int)($mat['stock_max'] ?? 0),
+                    'hide_on_site' => 1,
+                    'hide_in_history' => 0,
+                    'dop_cat' => '',
+                ]);
+            }
+            $this->m->add('products', $id);
+            $out[$code] = $id;
+            $num += 10;
+        }
+        $this->m->set('index.materials', $out);
+        return $out;
+    }
+
+    /**
+     * Default consumption norms linking service products to materials.
+     *
+     * @param array<string,int> $productIds
+     * @param array<string,int> $materialIds
+     * @return int norms created
+     */
+    private function ensureNorms(array $productIds, array $materialIds): int
+    {
+        if ($materialIds === [] || !ModuleManager::isEnabled('norms')) {
+            return 0;
+        }
+        if (!class_exists('NormsRepository', false)) {
+            require_once base_path('modules/norms/lib/NormsRepository.php');
+        }
+        if (!Database::tableExists('base_good_defaults')) {
+            return 0;
+        }
+        $created = 0;
+        foreach (ClinicDemoPlan::materialNorms() as $svcCode => $rows) {
+            $procId = (int)($productIds[$svcCode] ?? 0);
+            if ($procId < 1) {
+                continue;
+            }
+            foreach ($rows as $row) {
+                $matCode = (string)($row[0] ?? '');
+                $qty = (float)($row[1] ?? 0);
+                $goodId = (int)($materialIds[$matCode] ?? 0);
+                if ($goodId < 1 || $qty <= 0) {
+                    continue;
+                }
+                $exists = Database::pdo()->prepare(
+                    'SELECT ID FROM base_good_defaults WHERE ID_PROC = ? AND ID_GOOD = ? LIMIT 1'
+                );
+                $exists->execute([$procId, $goodId]);
+                $id = (int)$exists->fetchColumn();
+                if ($id < 1) {
+                    $id = NormsRepository::create([
+                        'id_proc' => $procId,
+                        'id_good' => $goodId,
+                        'qtyu' => (int)round($qty),
+                        'qtyu2' => $qty,
+                    ]);
+                    $created++;
+                }
+                if ($id > 0) {
+                    $this->m->add('norms', $id);
+                }
+            }
+        }
+        return $created;
+    }
+
     /**
      * @param array<string,int> $typeIds
      * @param array<string,int> $catIds
@@ -179,10 +325,45 @@ final class ClinicDemoStructure
             $name = (string)$svc['name'];
             $id = $this->findId('base_products', 'name', $name);
             if ($id < 1) {
-                $typeId = (int)($typeIds[(string)$svc['type']] ?? 0);
-                $catId = (int)($catIds[(string)$svc['category']] ?? 0);
+                $typeKey = (string)$svc['type'];
+                $catName = (string)$svc['category'];
+                $typeId = (int)($typeIds[$typeKey] ?? 0);
+                $catId = (int)($catIds[$catName] ?? 0);
+                if ($typeId < 1 && $typeKey !== '') {
+                    // Recover if procedureTypes()/ensureProcedureTypes drifted from services().
+                    $typeName = (string)(ClinicDemoPlan::procedureTypes()[$typeKey] ?? '');
+                    if ($typeName !== '') {
+                        $typeId = $this->findId('base_procedure_types', 'TYPE', $typeName);
+                    }
+                }
+                if ($catId < 1 && $catName !== '') {
+                    $catId = $this->findId('base_categories', 'name', $catName);
+                    if ($catId < 1) {
+                        if (!class_exists('CategoriesRepository', false)) {
+                            require_once base_path('modules/catalog/lib/CategoriesRepository.php');
+                        }
+                        $catId = CategoriesRepository::create([
+                            'name' => $catName,
+                            'name_short' => mb_substr($catName, 0, 20),
+                            'parent_id' => 0,
+                            'num' => 900 + $num,
+                            'hidden' => 0,
+                            'no_cart' => 0,
+                            'executors' => '',
+                            'review' => '',
+                        ]);
+                        if ($catId > 0) {
+                            $this->m->add('categories', $catId);
+                            $catIds[$catName] = $catId;
+                        }
+                    }
+                }
                 if ($typeId < 1 || $catId < 1) {
-                    throw new RuntimeException("catalog wiring failed for {$code}");
+                    throw new RuntimeException(
+                        "catalog wiring failed for {$code}: type={$typeKey}/{$typeId}, category={$catName}/{$catId}; "
+                        . 'types=[' . implode(',', array_keys($typeIds)) . '] '
+                        . 'cats=[' . implode(',', array_keys($catIds)) . ']'
+                    );
                 }
                 $price = (float)$svc['price'];
                 $id = ProductsRepository::create([
@@ -378,6 +559,10 @@ final class ClinicDemoStructure
             $manager['budget.view'] = 1;
             $manager['budget.edit'] = 1;
         }
+        if (ModuleManager::get('abcd') !== null) {
+            $manager['abcd.view'] = 1;
+            $manager['abcd.manage'] = 1;
+        }
         switch ($role) {
             case 'director':
                 return $manager + [
@@ -403,72 +588,98 @@ final class ClinicDemoStructure
     }
 
     /**
+     * Ensure a rates profile at exact DT for an operator (idempotent by operator+DT).
+     *
+     * @param array<int,float> $content
+     * @param array<string,mixed> $extra
+     */
+    private function ensureRateRow(
+        int $operatorId,
+        int $dt,
+        string $descr,
+        array $content,
+        array $extra = []
+    ): int {
+        require_once base_path('modules/rates/lib/RatesRepository.php');
+        $st = Database::pdo()->prepare(
+            'SELECT ID FROM base_procent_history WHERE ID_OPERATOR = ? AND DT = ? ORDER BY ID DESC LIMIT 1'
+        );
+        $st->execute([$operatorId, $dt]);
+        $existing = (int)$st->fetchColumn();
+        if ($existing > 0) {
+            return $existing;
+        }
+        $id = RatesRepository::create([
+            'operator_id' => $operatorId,
+            'dt' => $dt,
+            'descr' => $descr,
+            'content' => $content,
+            'content_sales' => $extra['content_sales'] ?? $content,
+            'content_income' => $extra['content_income'] ?? [],
+            'content_terminal' => $extra['content_terminal'] ?? $content,
+            'ban_booking' => $extra['ban_booking'] ?? [],
+            'ban_online' => $extra['ban_online'] ?? [],
+            'ban_procs' => $extra['ban_procs'] ?? [],
+            'loss' => 0.0,
+            'loss_fix' => 0.0,
+            'offers' => 0,
+            'audio_hour_rate' => 0.0,
+            'script_score_rate' => 0.0,
+        ]);
+        if ($id > 0) {
+            $this->m->add('rates', $id);
+        }
+        return $id;
+    }
+
+    /**
      * @param array<string,int> $typeIds
      * @param array<string,int> $staffIds
-     * @return array<string,int> staff key => rate id
+     * @return array<string,int> staff key => latest rate id
      */
     private function ensureRates(array $typeIds, array $staffIds): array
     {
-        require_once base_path('modules/rates/lib/RatesRepository.php');
         $out = [];
-        $effective = (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00') - 86400;
-        $descr = ClinicDemoPlan::copyStr('rates_descr', [
+        // Cover the whole clinical year: base from Jan 1 (or history start), raise from boost month.
+        $baseFrom = ClinicDemoPlan::preHistoryFrom();
+        $baseDt = (int)strtotime($baseFrom . ' 00:00:00');
+        $boostDt = (int)strtotime(ClinicDemoPlan::boostMonthStart() . ' 00:00:00');
+        $baseDescr = ClinicDemoPlan::copyStr('rates_descr', [
             'org' => ClinicDemoPlan::org(),
-            'from' => ClinicDemoPlan::historyFrom(),
+            'from' => $baseFrom,
         ]);
-        foreach (ClinicDemoPlan::rates() as $key => $map) {
-            $operatorId = (int)($staffIds[$key] ?? 0);
-            if ($operatorId < 1) {
-                continue;
-            }
-            $content = [];
-            foreach ($map as $typeKey => $pct) {
-                $tid = (int)($typeIds[$typeKey] ?? 0);
-                if ($tid > 0) {
-                    $content[$tid] = (float)$pct;
+        $boostDescr = ClinicDemoPlan::copyStr('rates_boost_descr', [
+            'org' => ClinicDemoPlan::org(),
+            'from' => ClinicDemoPlan::boostMonthStart(),
+        ]);
+        $versions = [
+            [$baseDt, $baseDescr, ClinicDemoPlan::rates()],
+            [$boostDt, $boostDescr, ClinicDemoPlan::ratesBoost()],
+        ];
+        foreach ($versions as [$dt, $descr, $maps]) {
+            foreach ($maps as $key => $map) {
+                $operatorId = (int)($staffIds[$key] ?? 0);
+                if ($operatorId < 1) {
+                    continue;
                 }
+                $content = [];
+                foreach ($map as $typeKey => $pct) {
+                    $tid = (int)($typeIds[$typeKey] ?? 0);
+                    if ($tid > 0) {
+                        $content[$tid] = (float)$pct;
+                    }
+                }
+                if ($content === []) {
+                    continue;
+                }
+                $out[$key] = $this->ensureRateRow($operatorId, $dt, $descr, $content);
             }
-            $existing = (int)Database::pdo()->query(
-                'SELECT ID FROM base_procent_history WHERE ID_OPERATOR = ' . $operatorId
-                . ' ORDER BY DT DESC, ID DESC LIMIT 1'
-            )->fetchColumn();
-            if ($existing > 0) {
-                $out[$key] = $existing;
-                continue;
-            }
-            $id = RatesRepository::create([
-                'operator_id' => $operatorId,
-                'dt' => $effective,
-                'descr' => $descr,
-                'content' => $content,
-                'content_sales' => $content,
-                'content_income' => [],
-                'content_terminal' => $content,
-                'ban_booking' => [],
-                'ban_online' => [],
-                'ban_procs' => [],
-                'loss' => 0.0,
-                'loss_fix' => 0.0,
-                'offers' => 0,
-                'audio_hour_rate' => 0.0,
-                'script_score_rate' => 0.0,
-            ]);
-            $out[$key] = $id;
-            $this->m->add('rates', $id);
         }
 
         // Reception: registration % only (content_terminal). Not bookable as operators.
         foreach (ClinicDemoPlan::adminTerminalRates() as $key => $pct) {
             $operatorId = (int)($staffIds[$key] ?? 0);
             if ($operatorId < 1) {
-                continue;
-            }
-            $existing = (int)Database::pdo()->query(
-                'SELECT ID FROM base_procent_history WHERE ID_OPERATOR = ' . $operatorId
-                . ' ORDER BY DT DESC, ID DESC LIMIT 1'
-            )->fetchColumn();
-            if ($existing > 0) {
-                $out[$key] = $existing;
                 continue;
             }
             $terminal = [];
@@ -484,28 +695,150 @@ final class ClinicDemoStructure
             if ($terminal === []) {
                 continue;
             }
-            $id = RatesRepository::create([
-                'operator_id' => $operatorId,
-                'dt' => $effective,
-                'descr' => $descr,
-                'content' => [],
+            $out[$key] = $this->ensureRateRow($operatorId, $baseDt, $baseDescr, [], [
                 'content_sales' => [],
                 'content_income' => [],
                 'content_terminal' => $terminal,
                 'ban_booking' => $ban,
                 'ban_online' => $ban,
-                'ban_procs' => [],
-                'loss' => 0.0,
-                'loss_fix' => 0.0,
-                'offers' => 0,
-                'audio_hour_rate' => 0.0,
-                'script_score_rate' => 0.0,
             ]);
-            $out[$key] = $id;
-            $this->m->add('rates', $id);
         }
 
         $this->m->set('index.rates', $out);
+        return $out;
+    }
+
+    /**
+     * Warehouse + supplier + dated receipt stickers so ABCD can resolve material unit cost.
+     * Two dated batches: history start (base price) and boost month (+15%) for month-aware cost.
+     *
+     * @param array<string,int> $materialIds
+     * @param array<string,int> $staffIds
+     * @return array{stock_id:int,supplier_id:int,stickers:int}
+     */
+    private function ensureMaterialReceipts(array $materialIds, array $staffIds): array
+    {
+        $out = ['stock_id' => 0, 'supplier_id' => 0, 'stickers' => 0];
+        if ($materialIds === [] || !ModuleManager::isEnabled('stickers') || !Database::tableExists('base_good_sticker_ins')) {
+            return $out;
+        }
+        if (!ModuleManager::isEnabled('stocks') || !Database::tableExists('base_stocks')) {
+            return $out;
+        }
+        require_once base_path('modules/stocks/lib/StocksRepository.php');
+        if (ModuleManager::isEnabled('suppliers') && class_exists('SuppliersRepository', false) === false) {
+            require_once base_path('modules/suppliers/lib/SuppliersRepository.php');
+        }
+
+        $stockName = ClinicDemoPlan::org() . ' · main';
+        $stockId = $this->findId('base_stocks', 'NAME', $stockName);
+        if ($stockId < 1) {
+            $stockId = StocksRepository::create([
+                'name' => $stockName,
+                'descr' => 'Clinic demo warehouse',
+                'operative' => 1,
+                'id_cabinet' => 0,
+                'id_branch' => 0,
+            ]);
+        }
+        $out['stock_id'] = $stockId;
+        $this->m->kv('index.stock', $stockId);
+
+        $supplierId = 0;
+        if (Database::tableExists('base_suppliers')) {
+            $supName = 'МедСнаб';
+            if (ClinicDemoPlan::locale() === 'en') {
+                $supName = 'MedSupply';
+            }
+            $supplierId = $this->findId('base_suppliers', 'NAME', $supName);
+            if ($supplierId < 1 && class_exists('SuppliersRepository', false)) {
+                $supplierId = SuppliersRepository::create([
+                    'name' => $supName,
+                    'descr' => 'Clinic demo consumables',
+                    'enabled' => 1,
+                    'dogovor' => '',
+                    'ur_name' => $supName,
+                    'inn' => '',
+                    'kpp' => '',
+                    'rs' => '',
+                    'ks' => '',
+                    'bik' => '',
+                    'bank' => '',
+                    'summ_free_deliv' => 0,
+                    'contact_data' => '',
+                    'is_goods_sup' => 1,
+                ]);
+            }
+        }
+        $out['supplier_id'] = $supplierId;
+        $this->m->kv('index.supplier', $supplierId);
+
+        $userId = (int)($staffIds['director'] ?? $staffIds['manager'] ?? 0);
+        if ($userId < 1) {
+            $userId = (int)(Database::pdo()->query('SELECT id FROM base_users ORDER BY id ASC LIMIT 1')->fetchColumn() ?: 0);
+        }
+
+        $prices = [];
+        foreach (ClinicDemoPlan::materials() as $mat) {
+            $code = (string)($mat['code'] ?? '');
+            if ($code !== '' && isset($materialIds[$code])) {
+                $prices[$materialIds[$code]] = (float)($mat['price'] ?? 0);
+            }
+        }
+
+        $batches = [
+            [(int)strtotime(ClinicDemoPlan::historyFrom() . ' 10:00:00'), 1.0, 'demo receipt base'],
+            [(int)strtotime(ClinicDemoPlan::boostMonthStart() . ' 10:00:00'), 1.15, 'demo receipt boost'],
+        ];
+        $pdo = Database::pdo();
+        $ins = $pdo->prepare(
+            'INSERT INTO base_good_sticker_ins
+             (ID_USER_CREATE, ID_ACT, ID_GOOD, ID_STOCK, ID_SUPPLIER, DT_CREATE, DT_EXPIRE,
+              DT_REVISION, DT_MOVEMENT, DT_PRINT, DT_REPRINT, PIN, HASH, LOG, PRICE, QTY,
+              QTYU_IN, QTYU_OUT, QTY_QTYU_RATE, DESCR_STOCK, DESCR, IS_STRANGE, WEIGHT_START, TOKEN)
+             VALUES (?, 0, ?, ?, ?, ?, 0, 0, 0, ?, 0, ?, ?, ?, ?, 1, 1, 0, 1, ?, ?, \'\', 0, \'\')'
+        );
+        foreach ($batches as [$dt, $mult, $descr]) {
+            foreach ($materialIds as $code => $goodId) {
+                $base = (float)($prices[$goodId] ?? 0);
+                if ($goodId < 1 || $base <= 0) {
+                    continue;
+                }
+                $chk = $pdo->prepare(
+                    'SELECT COUNT(*) FROM base_good_sticker_ins
+                      WHERE ID_GOOD = ? AND ID_STOCK = ? AND DESCR = ? AND DT_CREATE = ?'
+                );
+                $chk->execute([$goodId, $stockId, $descr, $dt]);
+                if ((int)$chk->fetchColumn() > 0) {
+                    continue;
+                }
+                $price = round($base * $mult, 2);
+                // A few twin units so AVG unit cost is stable.
+                for ($i = 0; $i < 5; $i++) {
+                    $pin = (string)random_int(1000, 9999);
+                    $hash = sha1($pin . '|' . $dt . '|' . $goodId . '|' . $i);
+                    $ins->execute([
+                        $userId,
+                        $goodId,
+                        $stockId,
+                        $supplierId,
+                        $dt,
+                        $dt,
+                        $pin,
+                        $hash,
+                        '',
+                        $price,
+                        $descr . ' · ' . $code,
+                        $descr,
+                    ]);
+                    $sid = (int)$pdo->lastInsertId();
+                    if ($sid > 0) {
+                        $this->m->add('sticker_ins', $sid);
+                        $out['stickers']++;
+                    }
+                }
+            }
+        }
         return $out;
     }
 

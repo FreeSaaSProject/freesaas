@@ -55,7 +55,11 @@ $today = date('Y-m-d');
   <div class="wellness-chart-wrap wellness-chart-weight"><canvas id="wellnessWeightChart" height="80"></canvas></div>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<?php
+$chartJsPath = base_path('assets/vendor/chartjs/chart.umd.min.js');
+$chartJsVer = is_file($chartJsPath) ? (int)@filemtime($chartJsPath) : 0;
+?>
+<script src="/assets/vendor/chartjs/chart.umd.min.js?v=<?= (int)$chartJsVer ?>"></script>
 <script>
 window.WELLNESS_CALENDAR = <?= json_encode($chartPayload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS) ?>;
 </script>

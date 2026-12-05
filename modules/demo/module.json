@@ -2,7 +2,7 @@
     "id": "demo",
     "name": "demo.module.name",
     "description": "demo.module.description",
-    "version": "1.1.0",
+    "version": "1.1.11",
     "type": "product",
     "catalog": {
         "categories": [
@@ -34,12 +34,15 @@
         "docs": ">=0.1.0",
         "funds": ">=1.0.0",
         "ledger": ">=1.0.0",
+        "norms": ">=1.0.0",
+        "abcd": ">=0.1.0",
         "orders": ">=1.0.0",
         "payments": ">=1.0.0",
         "procedures": ">=1.0.0",
         "procents": ">=1.0.0",
         "rates": ">=1.0.0",
         "stocks": ">=1.0.0",
+        "suppliers": ">=1.0.0",
         "units": ">=1.0.0",
         "workweeks": ">=1.0.0"
     },

@@ -2,7 +2,7 @@
     "id": "clients",
     "name": "clients.module.name",
     "description": "clients.module.description",
-    "version": "1.1.10",
+    "version": "1.1.11",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -327,7 +327,8 @@
         "subscribe": [
             "core.dashboard.catalog",
             "core.dashboard.widgets",
-            "assistant.write.preview"
+            "assistant.write.preview",
+            "bi.link_targets"
         ],
         "publish": [
             "clients.context.collect",

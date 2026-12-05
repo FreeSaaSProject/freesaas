@@ -2,7 +2,7 @@
     "id": "finance",
     "name": "finance.module.name",
     "description": "finance.module.description",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "type": "product",
     "catalog": {
         "categories": [
@@ -15,7 +15,7 @@
         "screenshots": []
     },
     "requires": {
-        "core": ">=1.0.0",
+        "core": ">=1.1.24",
         "ledger": ">=1.0.0"
     },
     "optionalRequires": {

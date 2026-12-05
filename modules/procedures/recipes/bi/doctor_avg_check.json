@@ -1,49 +1,143 @@
 {
   "v": 1,
   "id": "doctor_avg_check",
-  "title": "Doctor average check",
-  "requires": ["procedures"],
+  "title": "Средний чек по специалистам",
+  "requires": ["procedures", "users_staff"],
   "queries": [
     {
-      "as": "procs_raw",
+      "as": "now",
       "from": "procedures",
       "where": [
         {"field": "summ", "op": ">", "value": 0},
-        {"field": "enabled", "op": ">", "value": 0}
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "restored", "op": "<", "value": 1}
       ],
       "select": [
-        {"field": "id", "as": "proc_id"},
-        {"field": "id_operator", "as": "id_operator"},
-        {"field": "id_user", "as": "id_user"},
-        {"field": "summ", "as": "summ"}
+        {"agg": "count", "as": "procs"},
+        {"agg": "sum", "field": "summ", "as": "revenue"},
+        {"agg": "avg", "field": "summ", "as": "avg_check"}
+      ]
+    },
+    {
+      "as": "prev",
+      "from": "procedures",
+      "period": "prev",
+      "where": [
+        {"field": "summ", "op": ">", "value": 0},
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "restored", "op": "<", "value": 1}
       ],
-      "limit": 100000
+      "select": [
+        {"agg": "count", "as": "procs"},
+        {"agg": "sum", "field": "summ", "as": "revenue"},
+        {"agg": "avg", "field": "summ", "as": "avg_check"}
+      ]
+    },
+    {
+      "as": "by_op",
+      "from": "procedures",
+      "join": [
+        {"dataset": "users_staff", "left": "id_operator", "right": "id"}
+      ],
+      "where": [
+        {"field": "summ", "op": ">", "value": 0},
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "restored", "op": "<", "value": 1}
+      ],
+      "group_by": ["id_operator", "op_name", "op_color"],
+      "select": [
+        {"field": "id_operator"},
+        {"field": "users_staff.name", "as": "op_name"},
+        {"field": "users_staff.color", "as": "op_color"},
+        {"agg": "count", "as": "procs"},
+        {"agg": "sum", "field": "summ", "as": "revenue"},
+        {"agg": "avg", "field": "summ", "as": "avg_check"},
+        {"agg": "count_distinct", "field": "id_user", "as": "guests"}
+      ],
+      "order_by": [{"field": "avg_check", "dir": "desc"}],
+      "limit": 200
     }
   ],
   "derive": [
     {
-      "as": "by_op",
-      "from": "procs_raw",
-      "group_by": ["id_operator"],
-      "aggs": [
-        {"op": "count", "field": "proc_id", "as": "procs"},
-        {"op": "sum", "field": "summ", "as": "revenue"},
-        {"op": "avg", "field": "summ", "as": "avg_check"},
-        {"op": "count_distinct", "field": "id_user", "as": "guests"}
-      ]
+      "as": "ranked",
+      "from": "by_op",
+      "select": ["*"],
+      "compute": [
+        {
+          "as": "avg_check",
+          "expr": {
+            "round": [
+              {"field": "avg_check"},
+              {"lit": 0}
+            ]
+          }
+        }
+      ],
+      "sort": [{"field": "avg_check", "dir": "desc"}]
     }
   ],
   "sections": [
     {
+      "type": "metrics",
+      "title": "Сводка",
+      "width": "full",
+      "items": [
+        {
+          "label": "Средний чек",
+          "from": "now",
+          "field": "avg_check",
+          "format": "money",
+          "compare": {"from": "prev", "field": "avg_check"},
+          "good": "up"
+        },
+        {
+          "label": "Выручка",
+          "from": "now",
+          "field": "revenue",
+          "format": "money",
+          "compare": {"from": "prev", "field": "revenue"},
+          "good": "up"
+        },
+        {
+          "label": "Процедуры",
+          "from": "now",
+          "field": "procs",
+          "format": "int",
+          "compare": {"from": "prev", "field": "procs"},
+          "good": "up"
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "Средний чек",
+      "width": "full",
+      "chart_type": "bar",
+      "from": "ranked",
+      "x": "op_name",
+      "series": [
+        {"field": "avg_check", "label": "Средний чек", "format": "money"},
+        {"field": "procs", "label": "Процедуры", "format": "int", "y_axis": "right", "chart_type": "line"}
+      ],
+      "options": {
+        "height": "l",
+        "palette": "default",
+        "color_by": "field",
+        "color_field": "op_color",
+        "show_values": true
+      }
+    },
+    {
       "type": "table",
-      "title": "Average check by specialist",
-      "from": "by_op",
+      "title": "По специалистам",
+      "from": "ranked",
       "columns": [
-        {"id": "id_operator", "label": "Operator", "format": "user_badge"},
-        {"id": "procs", "label": "Procedures"},
-        {"id": "guests", "label": "Guests"},
-        {"id": "revenue", "label": "Revenue"},
-        {"id": "avg_check", "label": "Avg check"}
+        {"id": "id_operator", "label": "Специалист", "format": "user_badge"},
+        {"id": "procs", "label": "Процедуры", "format": "int", "bar": true},
+        {"id": "guests", "label": "Пациенты", "format": "int"},
+        {"id": "revenue", "label": "Выручка", "format": "money", "bar": true},
+        {"id": "avg_check", "label": "Средний чек", "format": "money", "heat": true}
       ]
     }
   ]

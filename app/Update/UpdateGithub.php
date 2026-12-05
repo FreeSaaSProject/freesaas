@@ -447,7 +447,20 @@ final class UpdateGithub
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err = (string)curl_error($ch);
         if ($body === false || $code < 200 || $code >= 300) {
-            throw new RuntimeException('HTTP GET failed ' . $code . ' for ' . $url . ($err !== '' ? (': ' . $err) : ''));
+            $hint = '';
+            if (is_string($body) && $body !== '') {
+                $j = json_decode($body, true);
+                if (is_array($j) && isset($j['message']) && is_string($j['message']) && $j['message'] !== '') {
+                    $hint = ': ' . $j['message'];
+                    if (!empty($j['documentation_url']) && is_string($j['documentation_url'])) {
+                        $hint .= ' (' . $j['documentation_url'] . ')';
+                    }
+                }
+            }
+            if ($hint === '' && $err !== '') {
+                $hint = ': ' . $err;
+            }
+            throw new RuntimeException('HTTP GET failed ' . $code . $hint . ' for ' . $url);
         }
         return (string)$body;
     }

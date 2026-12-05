@@ -1,0 +1,133 @@
+{
+  "v": 1,
+  "id": "clinic_services_by_type",
+  "title": "Объём услуг по направлениям",
+  "requires": ["procedures", "procedure_types"],
+  "queries": [
+    {
+      "as": "now",
+      "from": "procedures",
+      "where": [
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "summ", "op": ">", "value": 0}
+      ],
+      "select": [
+        {"agg": "count", "as": "procs"},
+        {"agg": "sum", "field": "summ", "as": "revenue"}
+      ]
+    },
+    {
+      "as": "prev",
+      "from": "procedures",
+      "period": "prev",
+      "where": [
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "summ", "op": ">", "value": 0}
+      ],
+      "select": [
+        {"agg": "count", "as": "procs"},
+        {"agg": "sum", "field": "summ", "as": "revenue"}
+      ]
+    },
+    {
+      "as": "by_type",
+      "from": "procedures",
+      "join": [
+        {"dataset": "procedure_types", "left": "type", "right": "id"}
+      ],
+      "where": [
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "summ", "op": ">", "value": 0}
+      ],
+      "group_by": ["type", "type_code"],
+      "select": [
+        {"field": "type"},
+        {"field": "procedure_types.code", "as": "type_code"},
+        {"agg": "count", "as": "procs"},
+        {"agg": "sum", "field": "summ", "as": "revenue"},
+        {"agg": "count_distinct", "field": "id_user", "as": "patients"}
+      ],
+      "order_by": [{"field": "revenue", "dir": "desc"}],
+      "limit": 50
+    }
+  ],
+  "derive": [
+    {
+      "as": "typed",
+      "from": "by_type",
+      "select": ["*"],
+      "compute": [
+        {
+          "as": "avg_check",
+          "expr": {
+            "round": [
+              {"div": [{"field": "revenue"}, {"nullif": [{"field": "procs"}, {"lit": 0}]}]},
+              {"lit": 0}
+            ]
+          }
+        }
+      ],
+      "sort": [{"field": "revenue", "dir": "desc"}]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Итого",
+      "width": "full",
+      "items": [
+        {
+          "label": "Выручка",
+          "from": "now",
+          "field": "revenue",
+          "format": "money",
+          "compare": {"from": "prev", "field": "revenue"},
+          "good": "up"
+        },
+        {
+          "label": "Процедуры",
+          "from": "now",
+          "field": "procs",
+          "format": "int",
+          "compare": {"from": "prev", "field": "procs"},
+          "good": "up"
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "Структура выручки",
+      "width": "half",
+      "chart_type": "doughnut",
+      "from": "typed",
+      "x": "type_code",
+      "series": [{"field": "revenue", "label": "Выручка", "format": "money"}],
+      "options": {"height": "l", "palette": "default", "color_by": "category", "show_values": true}
+    },
+    {
+      "type": "chart",
+      "title": "Объём по направлениям",
+      "width": "half",
+      "chart_type": "bar",
+      "from": "typed",
+      "x": "type_code",
+      "series": [
+        {"field": "procs", "label": "Процедуры", "format": "int"},
+        {"field": "patients", "label": "Пациенты", "format": "int", "y_axis": "right", "chart_type": "line"}
+      ],
+      "options": {"height": "l", "palette": "default", "color_by": "series"}
+    },
+    {
+      "type": "table",
+      "title": "По направлениям",
+      "from": "typed",
+      "columns": [
+        {"id": "type_code", "label": "Направление"},
+        {"id": "procs", "label": "Процедуры", "format": "int", "bar": true},
+        {"id": "patients", "label": "Пациенты", "format": "int"},
+        {"id": "revenue", "label": "Выручка", "format": "money", "bar": true},
+        {"id": "avg_check", "label": "Средний чек", "format": "money", "heat": true}
+      ]
+    }
+  ]
+}

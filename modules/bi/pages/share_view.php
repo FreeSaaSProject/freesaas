@@ -41,6 +41,11 @@ if ($audience === 'staff') {
         $renderShareError('bi.share.forbidden', 'bi.share.forbidden', 403);
         return;
     }
+    if (class_exists('BiLinkTargets', false)) {
+        BiLinkTargets::setContext('staff');
+    }
+} elseif (class_exists('BiLinkTargets', false)) {
+    BiLinkTargets::setContext('guest');
 }
 
 $familyId = (string)($share['FAMILY'] ?? '');

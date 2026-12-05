@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "type": "product",
     "description": "ledger.module.description",
     "catalog": {
@@ -214,12 +214,24 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "type_id": {"type": "integer"},
-                        "account_id": {"type": "integer"},
-                        "direction": {"type": "integer"},
-                        "summ": {"type": "string"},
-                        "dt": {"type": "string"},
-                        "id": {"type": "integer"}
+                        "type_id": {
+                            "type": "integer"
+                        },
+                        "account_id": {
+                            "type": "integer"
+                        },
+                        "direction": {
+                            "type": "integer"
+                        },
+                        "summ": {
+                            "type": "string"
+                        },
+                        "dt": {
+                            "type": "string"
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
                     }
                 }
             },
@@ -364,7 +376,8 @@
     "hooks": {
         "subscribe": [
             "core.notices.collect",
-            "assistant.write.preview"
+            "assistant.write.preview",
+            "bi.link_targets"
         ],
         "publish": [
             "ledger.accounts.badges",

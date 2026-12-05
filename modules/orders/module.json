@@ -2,7 +2,7 @@
     "id": "orders",
     "name": "orders.module.name",
     "description": "orders.module.description",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -263,7 +263,8 @@
             "notify.catalog",
             "notify.options",
             "notify.scan",
-            "notify.task.resolved"
+            "notify.task.resolved",
+            "bi.link_targets"
         ],
         "publish": [
             "notify.event",

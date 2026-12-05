@@ -45,3 +45,25 @@ AcquisitionCalendarHooks::register();
 
 EventBus::on('bi.datasets', [AcquisitionBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [AcquisitionBiContrib::class, 'onRecipes']);
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'acquisition.calls',
+        'module' => 'acquisition',
+        'permission' => 'acquisition.view',
+        'path' => '/acquisition/calls',
+        'label' => 'acquisition.menu.calls',
+        'params' => [
+            'date_from' => ['type' => 'date'],
+            'date_to' => ['type' => 'date'],
+            'day' => ['type' => 'date'],
+            'result' => ['type' => 'int'],
+            'q' => ['type' => 'string'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});

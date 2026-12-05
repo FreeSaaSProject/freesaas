@@ -2,7 +2,7 @@
     "id": "updates",
     "name": "updates.module.name",
     "description": "updates.module.description",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "recommended": true,
     "recommend_reason": "updates.module.recommend_reason",
     "type": "product",

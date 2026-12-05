@@ -18,6 +18,26 @@ require_once __DIR__ . '/lib/CalendarAssistantPreflight.php';
 require_once __DIR__ . '/lib/CalendarBiContrib.php';
 
 EventBus::on('bi.datasets', [CalendarBiContrib::class, 'onDatasets']);
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'calendar.day',
+        'module' => 'calendar',
+        'permission' => 'calendar.view',
+        'path' => '/calendar/day/{date}',
+        'label' => 'calendar.menu.week',
+        'params' => [
+            'date' => ['type' => 'date', 'required' => true],
+            'staff' => ['type' => 'int'],
+            'branch' => ['type' => 'int'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
 
 EventBus::on('assistant.write.preview', static function ($payload) {
     if (!is_array($payload)) {

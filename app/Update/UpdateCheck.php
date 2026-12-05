@@ -330,10 +330,27 @@ final class UpdateCheck
             }
             $now = UpdateCheck::persistCheckResults($targets, $target !== null && trim((string)$target) !== '' && strtolower(trim((string)$target)) !== 'all');
             $installable = UpdateCatalog::availableToInstall(false);
-            return [
-                'ok' => true,
+            $hard = UpdateCheck::hardCheckErrors($targets);
+            $okRemote = 0;
+            $coreHard = false;
+            foreach ($targets as $row) {
+                if ((string)($row['remote_version'] ?? '') !== '') {
+                    $okRemote++;
+                }
+            }
+            foreach ($hard as $h) {
+                if (($h['id'] ?? '') === 'core') {
+                    $coreHard = true;
+                    break;
+                }
+            }
+            $fatal = $hard !== [] && ($okRemote === 0 || $coreHard || count($packages) === 1);
+            $out = [
+                'ok' => !$fatal,
                 'targets' => $targets,
                 'last_check' => $now,
+                'check_errors' => $hard,
+                'check_errors_count' => count($hard),
                 'installable_count' => count($installable),
                 'installable' => array_map(static function (array $row): array {
                     $iid = (string)($row['id'] ?? '');
@@ -343,8 +360,19 @@ final class UpdateCheck
                         'maturity' => (string)($row['maturity'] ?? 'beta'),
                     ];
                 }, $installable),
-                'http' => 200,
+                'http' => $fatal ? 502 : 200,
             ];
+            if ($fatal) {
+                $first = $hard[0];
+                $out['error'] = t('updates.check.failed', [
+                    'n' => (string)count($hard),
+                    'name' => (string)($first['label'] ?? $first['id']),
+                    'error' => (string)($first['error'] ?? ''),
+                ]);
+            } elseif ($hard !== []) {
+                $out['warning'] = t('updates.check.ok_with_errors', ['n' => (string)count($hard)]);
+            }
+            return $out;
         } catch (Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage(), 'targets' => [], 'last_check' => '', 'http' => 400];
         }
@@ -435,10 +463,12 @@ final class UpdateCheck
                 'commit' => $remote['commit'] ?? null,
             ]);
         } catch (Throwable $e) {
-            // Local-only / not yet pushed to the monorepo ref — do not abort the whole check.
+            // Soft 404 = local-only *module* (not on the remote ref). Never soft-fail core/themes
+            // from private sources — a 404 there is misconfig / auth, not “no updates”.
             $msg = $e->getMessage();
-            $missing = (bool)preg_match('/\b404\b/', $msg)
-                || stripos($msg, 'not found') !== false;
+            $kind = (string)($p['kind'] ?? '');
+            $allowSoft = $id !== 'core' && $kind !== 'theme' && $kind !== 'core';
+            $missing = $allowSoft && UpdateCheck::isSoftRemoteMiss($msg);
             return UpdateCheck::enrichStatusRow([
                 'id' => $id,
                 'kind' => $p['kind'],
@@ -450,9 +480,75 @@ final class UpdateCheck
                 'remote_version' => '',
                 'update_available' => false,
                 'remote_missing' => $missing,
+                'check_failed' => !$missing,
                 'check_error' => $msg,
             ]);
         }
+    }
+
+    /** True when remote simply has no such package (expected for instance-only modules). */
+    public static function isSoftRemoteMiss(string $msg): bool
+    {
+        if ($msg === '') {
+            return false;
+        }
+        if (preg_match('/\b404\b/', $msg)) {
+            return true;
+        }
+        $lower = strtolower($msg);
+        return strpos($lower, 'not found') !== false
+            || strpos($lower, 'release not found') !== false;
+    }
+
+    /** Compact error for UI / job message (drop long URL noise). */
+    public static function shortCheckError(string $msg): string
+    {
+        $msg = trim($msg);
+        if ($msg === '') {
+            return '';
+        }
+        // "HTTP GET failed 403: Bad credentials for https://…" → keep code + GitHub message.
+        if (preg_match('/^HTTP GET failed (\d+)((?::\s*[^(\n]+?)?)(?:\s+\(|$)/', $msg, $m)) {
+            $code = $m[1];
+            $rest = trim((string)($m[2] ?? ''), ": \t");
+            if ($rest !== '') {
+                $rest = preg_replace('/\s+for\s+https?:\/\/\S+/i', '', $rest) ?? $rest;
+                return 'HTTP ' . $code . ': ' . trim($rest);
+            }
+            return 'HTTP ' . $code;
+        }
+        if (strlen($msg) > 220) {
+            return substr($msg, 0, 217) . '…';
+        }
+        return $msg;
+    }
+
+    /**
+     * @param list<array<string,mixed>> $results
+     * @return list<array{id:string,label:string,error:string}>
+     */
+    public static function hardCheckErrors(array $results): array
+    {
+        $out = [];
+        foreach ($results as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $err = trim((string)($row['check_error'] ?? ''));
+            if ($err === '' || !empty($row['remote_missing'])) {
+                continue;
+            }
+            if (empty($row['check_failed']) && UpdateCheck::isSoftRemoteMiss($err)) {
+                continue;
+            }
+            $id = (string)($row['id'] ?? '');
+            $out[] = [
+                'id' => $id,
+                'label' => (string)($row['label'] ?? UpdateVersions::packageLabel($id)),
+                'error' => UpdateCheck::shortCheckError($err),
+            ];
+        }
+        return $out;
     }
 
     /** Progressive check for UI (one package per tick). */
@@ -506,11 +602,42 @@ final class UpdateCheck
         if ($ti >= $n) {
             $results = is_array($job['results'] ?? null) ? $job['results'] : [];
             $now = UpdateCheck::persistCheckResults($results, !empty($job['partial']));
-            $job['status'] = 'done';
+            $hard = UpdateCheck::hardCheckErrors($results);
+            $okRemote = 0;
+            $coreHard = false;
+            foreach ($results as $row) {
+                if (is_array($row) && (string)($row['remote_version'] ?? '') !== '') {
+                    $okRemote++;
+                }
+            }
+            foreach ($hard as $h) {
+                if (($h['id'] ?? '') === 'core') {
+                    $coreHard = true;
+                    break;
+                }
+            }
+            $job['check_errors'] = $hard;
             $job['progress'] = 100;
-            $job['message'] = t('updates.check_ok');
             $job['last_check'] = $now;
             $job['updated_at'] = time();
+            // GitHub auth/rate-limit must not finish as a quiet “no updates”.
+            $fatal = $hard !== [] && ($okRemote === 0 || $coreHard || $n === 1);
+            if ($fatal) {
+                $first = $hard[0];
+                $job['status'] = 'error';
+                $job['error'] = t('updates.check.failed', [
+                    'n' => (string)count($hard),
+                    'name' => (string)($first['label'] ?? $first['id']),
+                    'error' => (string)($first['error'] ?? ''),
+                ]);
+                $job['message'] = $job['error'];
+            } else {
+                $job['status'] = 'done';
+                $job['error'] = '';
+                $job['message'] = $hard !== []
+                    ? t('updates.check.ok_with_errors', ['n' => (string)count($hard)])
+                    : t('updates.check_ok');
+            }
             UpdateApply::jobSave($job);
             return $job;
         }

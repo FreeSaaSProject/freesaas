@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/BiDatasetCatalog.php';
 require_once __DIR__ . '/lib/BiDeriveRegistry.php';
 require_once __DIR__ . '/lib/BiExpr.php';
 require_once __DIR__ . '/lib/BiSafeHtml.php';
+require_once __DIR__ . '/lib/BiLinkTargets.php';
 require_once __DIR__ . '/lib/BiQueryBuilder.php';
 require_once __DIR__ . '/lib/BiText.php';
 require_once __DIR__ . '/lib/BiRecipeEngine.php';

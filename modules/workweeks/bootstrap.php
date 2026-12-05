@@ -12,6 +12,27 @@ require_once __DIR__ . '/lib/WorkweeksBiContrib.php';
 EventBus::on('bi.datasets', [WorkweeksBiContrib::class, 'onDatasets']);
 EventBus::on('bi.derive_steps', [WorkweeksBiContrib::class, 'onDeriveSteps']);
 EventBus::on('bi.recipes', [WorkweeksBiContrib::class, 'onRecipes']);
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'workweeks.list',
+        'module' => 'workweeks',
+        'permission' => 'workweeks.view',
+        'path' => '/workweeks',
+        'label' => 'workweeks.menu.list',
+        'params' => [
+            'date_from' => ['type' => 'date'],
+            'date_to' => ['type' => 'date'],
+            'user_id' => ['type' => 'int'],
+            'q' => ['type' => 'string'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
 
 EventBus::on('assistant.write.preview', static function ($payload) {
     if (!is_array($payload)) {

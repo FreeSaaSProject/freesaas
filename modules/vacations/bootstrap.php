@@ -11,6 +11,30 @@ require_once __DIR__ . '/lib/VacationsWizard.php';
 VacationsNotifyProvider::register();
 
 EventBus::on('bi.datasets', [VacationsBiContrib::class, 'onDatasets']);
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'vacations.list',
+        'module' => 'vacations',
+        'permission' => 'vacations.view',
+        'path' => '/vacations',
+        'label' => 'vacations.menu.list',
+        'params' => [
+            'user_id' => ['type' => 'int'],
+            'year' => ['type' => 'int'],
+            'month' => ['type' => 'int'],
+            'sign' => ['type' => 'int'],
+            'id_type' => ['type' => 'int'],
+            'direction' => ['type' => 'int'],
+            'q' => ['type' => 'string'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
 
 Cron::register('vacations.upcoming_remind', [
     'module' => 'vacations',

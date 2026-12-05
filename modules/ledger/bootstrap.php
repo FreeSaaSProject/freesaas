@@ -7,6 +7,34 @@ require_once __DIR__ . '/lib/LedgerReconciliationsRepository.php';
 require_once __DIR__ . '/lib/LedgerMovesRepository.php';
 require_once __DIR__ . '/lib/LedgerAssistantPreview.php';
 
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'ledger.moves',
+        'module' => 'ledger',
+        'permission' => 'ledger.view',
+        'path' => '/ledger/moves',
+        'label' => 'ledger.menu.moves',
+        'params' => [
+            'date_from' => ['type' => 'date'],
+            'date_to' => ['type' => 'date'],
+            'year' => ['type' => 'int'],
+            'month' => ['type' => 'int'],
+            'account_id' => ['type' => 'int'],
+            'type_ids' => ['type' => 'int_list'],
+            'direction' => ['type' => 'int'],
+            'payment_id' => ['type' => 'int'],
+            'supplier_id' => ['type' => 'int'],
+            'q' => ['type' => 'string'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
+
 EventBus::on('assistant.write.preview', static function ($payload) {
     if (!is_array($payload)) {
         return [];

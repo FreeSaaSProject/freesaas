@@ -37,13 +37,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 throw new RuntimeException((string)($report['error'] ?? t('updates.apply_fail')));
             }
             $updateCheckRows = is_array($report['targets'] ?? null) ? $report['targets'] : [];
-            $message = t('updates.check_ok');
+            $errN = (int)($report['check_errors_count'] ?? 0);
+            $message = $errN > 0
+                ? (string)($report['warning'] ?? t('updates.check.ok_with_errors', ['n' => (string)$errN]))
+                : t('updates.check_ok');
             if ($wantsJson) {
                 AgentHttp::emit([
                     'ok' => true,
                     'action' => 'update_check',
                     'message' => $message,
                     'targets' => $updateCheckRows,
+                    'check_errors' => $report['check_errors'] ?? [],
+                    'check_errors_count' => $errN,
                     'last_check' => $report['last_check'] ?? null,
                 ]);
             }

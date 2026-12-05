@@ -1,0 +1,740 @@
+{
+  "v": 1,
+  "id": "clinic_client_base",
+  "title": "Клиентская база: первичные, повторные, перезаписанные",
+  "requires": [
+    "procedures"
+  ],
+  "queries": [
+    {
+      "as": "now_totals",
+      "from": "procedures",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "id_user",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "procs"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ]
+    },
+    {
+      "as": "prev_totals",
+      "from": "procedures",
+      "period": "prev",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "id_user",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "procs"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ]
+    },
+    {
+      "as": "new_clients",
+      "from": "procedures",
+      "period": false,
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "id_user",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        }
+      ],
+      "group_by": [
+        "id_user"
+      ],
+      "select": [
+        {
+          "field": "id_user"
+        },
+        {
+          "agg": "min",
+          "field": "dtstart",
+          "as": "lifetime_first"
+        }
+      ],
+      "having": [
+        {
+          "field": "lifetime_first",
+          "op": ">=",
+          "value": {
+            "period": "start"
+          }
+        },
+        {
+          "field": "lifetime_first",
+          "op": "<",
+          "value": {
+            "period": "end"
+          }
+        }
+      ],
+      "limit": 50000
+    },
+    {
+      "as": "procs_raw",
+      "from": "procedures",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "id_user",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "field": "id",
+          "as": "proc_id"
+        },
+        {
+          "field": "dtstart",
+          "as": "dtstart"
+        },
+        {
+          "field": "id_operator",
+          "as": "id_operator"
+        },
+        {
+          "field": "id_user",
+          "as": "id_user"
+        },
+        {
+          "field": "summ",
+          "as": "summ"
+        }
+      ],
+      "limit": 100000
+    }
+  ],
+  "derive": [
+    {
+      "as": "client_visits",
+      "from": "procs_raw",
+      "group_by": [
+        "id_user"
+      ],
+      "aggs": [
+        {
+          "op": "count",
+          "field": "proc_id",
+          "as": "visits"
+        },
+        {
+          "op": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "op": "min",
+          "field": "dtstart",
+          "as": "first_in_period"
+        }
+      ]
+    },
+    {
+      "as": "clients_flagged",
+      "from": "client_visits",
+      "join_frame": {
+        "frame": "new_clients",
+        "type": "left",
+        "left": "id_user",
+        "right": "id_user"
+      },
+      "compute": [
+        {
+          "as": "is_new",
+          "expr": {
+            "if": [
+              {
+                "gt": [
+                  {
+                    "coalesce": [
+                      {
+                        "field": "lifetime_first"
+                      },
+                      {
+                        "lit": 0
+                      }
+                    ]
+                  },
+                  {
+                    "lit": 0
+                  }
+                ]
+              },
+              {
+                "lit": 1
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        },
+        {
+          "as": "is_rebook",
+          "expr": {
+            "if": [
+              {
+                "gte": [
+                  {
+                    "field": "visits"
+                  },
+                  {
+                    "lit": 2
+                  }
+                ]
+              },
+              {
+                "lit": 1
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        },
+        {
+          "as": "segment",
+          "expr": {
+            "if": [
+              {
+                "eq": [
+                  {
+                    "field": "is_new"
+                  },
+                  {
+                    "lit": 1
+                  }
+                ]
+              },
+              {
+                "lit": "Первичные"
+              },
+              {
+                "lit": "Повторные"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "new_stats",
+      "from": "new_clients",
+      "aggs": [
+        {
+          "op": "count",
+          "field": "id_user",
+          "as": "new_n"
+        }
+      ],
+      "group_by": []
+    },
+    {
+      "as": "rebook_stats",
+      "from": "clients_flagged",
+      "filter": {
+        "eq": [
+          {
+            "field": "is_rebook"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "aggs": [
+        {
+          "op": "count",
+          "field": "id_user",
+          "as": "rebook_n"
+        }
+      ],
+      "group_by": []
+    },
+    {
+      "as": "repeat_stats",
+      "from": "clients_flagged",
+      "filter": {
+        "eq": [
+          {
+            "field": "is_new"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "aggs": [
+        {
+          "op": "count",
+          "field": "id_user",
+          "as": "repeat_n"
+        }
+      ],
+      "group_by": []
+    },
+    {
+      "as": "by_segment",
+      "from": "clients_flagged",
+      "group_by": [
+        "segment"
+      ],
+      "aggs": [
+        {
+          "op": "count",
+          "field": "id_user",
+          "as": "clients"
+        },
+        {
+          "op": "sum",
+          "field": "revenue",
+          "as": "revenue"
+        },
+        {
+          "op": "sum",
+          "field": "visits",
+          "as": "visits"
+        }
+      ],
+      "sort": [
+        {
+          "field": "clients",
+          "dir": "desc"
+        }
+      ]
+    },
+    {
+      "as": "by_day",
+      "from": "procs_raw",
+      "compute": [
+        {
+          "as": "day_ts",
+          "expr": {
+            "day_start": [
+              {
+                "field": "dtstart"
+              }
+            ]
+          }
+        },
+        {
+          "as": "day",
+          "expr": {
+            "day_label": [
+              {
+                "field": "dtstart"
+              }
+            ]
+          }
+        }
+      ],
+      "group_by": [
+        "day_ts",
+        "day"
+      ],
+      "aggs": [
+        {
+          "op": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        },
+        {
+          "op": "count",
+          "field": "proc_id",
+          "as": "procs"
+        },
+        {
+          "op": "sum",
+          "field": "summ",
+          "as": "revenue"
+        }
+      ],
+      "sort": [
+        {
+          "field": "day_ts",
+          "dir": "asc"
+        }
+      ],
+      "limit": 400
+    },
+    {
+      "as": "by_doctor",
+      "from": "procs_raw",
+      "join_frame": {
+        "frame": "new_clients",
+        "type": "left",
+        "left": "id_user",
+        "right": "id_user"
+      },
+      "compute": [
+        {
+          "as": "is_primary_visit",
+          "expr": {
+            "if": [
+              {
+                "eq": [
+                  {
+                    "field": "dtstart"
+                  },
+                  {
+                    "field": "lifetime_first"
+                  }
+                ]
+              },
+              {
+                "lit": 1
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        }
+      ],
+      "group_by": [
+        "id_operator"
+      ],
+      "aggs": [
+        {
+          "op": "count",
+          "field": "proc_id",
+          "as": "visits"
+        },
+        {
+          "op": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        },
+        {
+          "op": "count_where",
+          "field": "proc_id",
+          "as": "primary_visits",
+          "where": {
+            "eq": [
+              {
+                "field": "is_primary_visit"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "op": "sum",
+          "field": "summ",
+          "as": "revenue"
+        }
+      ],
+      "compute_after": [
+        {
+          "as": "repeat_visits",
+          "expr": {
+            "sub": [
+              {
+                "field": "visits"
+              },
+              {
+                "field": "primary_visits"
+              }
+            ]
+          }
+        },
+        {
+          "as": "primary_share",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "field": "primary_visits"
+                      },
+                      {
+                        "nullif": [
+                          {
+                            "field": "visits"
+                          },
+                          {
+                            "lit": 0
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "lit": 100
+                  }
+                ]
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        }
+      ],
+      "sort": [
+        {
+          "field": "patients",
+          "dir": "desc"
+        }
+      ],
+      "limit": 50
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Клиентская база месяца",
+      "width": "full",
+      "items": [
+        {
+          "label": "Уникальные пациенты",
+          "from": "now_totals",
+          "field": "patients",
+          "format": "int",
+          "compare": {
+            "from": "prev_totals",
+            "field": "patients"
+          },
+          "good": "up",
+          "spark": {
+            "from": "by_day",
+            "field": "patients"
+          }
+        },
+        {
+          "label": "Первичные",
+          "from": "new_stats",
+          "field": "new_n",
+          "format": "int",
+          "good": "up"
+        },
+        {
+          "label": "Повторные",
+          "from": "repeat_stats",
+          "field": "repeat_n",
+          "format": "int",
+          "good": "up"
+        },
+        {
+          "label": "Перезаписанные (≥2 визита)",
+          "from": "rebook_stats",
+          "field": "rebook_n",
+          "format": "int",
+          "good": "up"
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "Первичные vs повторные",
+      "width": "half",
+      "chart_type": "doughnut",
+      "from": "by_segment",
+      "x": "segment",
+      "series": [
+        {
+          "field": "clients",
+          "label": "Пациенты"
+        }
+      ],
+      "options": {
+        "height": "l",
+        "palette": "ocean",
+        "show_values": true
+      }
+    },
+    {
+      "type": "chart",
+      "title": "Выручка по сегменту",
+      "width": "half",
+      "chart_type": "bar",
+      "from": "by_segment",
+      "x": "segment",
+      "series": [
+        {
+          "field": "revenue",
+          "label": "Выручка"
+        },
+        {
+          "field": "visits",
+          "label": "Визиты",
+          "y_axis": "right",
+          "chart_type": "line"
+        }
+      ],
+      "options": {
+        "height": "l",
+        "palette": "forest"
+      }
+    },
+    {
+      "type": "chart",
+      "title": "Пациенты по дням",
+      "width": "full",
+      "chart_type": "area",
+      "from": "by_day",
+      "x": "day",
+      "series": [
+        {
+          "field": "patients",
+          "label": "Пациенты"
+        },
+        {
+          "field": "procs",
+          "label": "Процедуры",
+          "y_axis": "right",
+          "chart_type": "bar"
+        }
+      ],
+      "options": {
+        "smooth": true,
+        "height": "l",
+        "palette": "ocean"
+      }
+    },
+    {
+      "type": "table",
+      "title": "По специалистам: первичные визиты",
+      "width": "full",
+      "from": "by_doctor",
+      "columns": [
+        {
+          "id": "id_operator",
+          "label": "Специалист",
+          "format": "user_badge"
+        },
+        {
+          "id": "patients",
+          "label": "Пациенты",
+          "format": "int",
+          "bar": true
+        },
+        {
+          "id": "visits",
+          "label": "Визиты",
+          "format": "int"
+        },
+        {
+          "id": "primary_visits",
+          "label": "Первичные визиты",
+          "format": "int"
+        },
+        {
+          "id": "repeat_visits",
+          "label": "Повторные визиты",
+          "format": "int"
+        },
+        {
+          "id": "primary_share",
+          "label": "Доля первичных, %",
+          "format": "dec1",
+          "heat": true
+        },
+        {
+          "id": "revenue",
+          "label": "Выручка",
+          "format": "money",
+          "bar": true
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "title": "Как считаем",
+      "body": "Первичные — пациенты, у которых первый визит в клинике попал в выбранный период. Повторные — были в клинике раньше и снова пришли в периоде. Перезаписанные — ≥2 визита внутри периода (могут быть и первичными, и повторными). Доли считаются от уникальных пациентов месяца."
+    }
+  ]
+}

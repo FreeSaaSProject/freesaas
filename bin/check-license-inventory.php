@@ -20,6 +20,8 @@ $md = (string)file_get_contents($third);
 $mustMention = [
     'phpMorphy' => 'modules/audio_pipeline/vendor/phpmorphy',
     'phpqrcode' => 'modules/stickers/lib/phpqrcode',
+    'Chart.js' => 'assets/vendor/chartjs',
+    'ECharts' => 'modules/bi/assets/vendor/echarts',
 ];
 foreach ($mustMention as $name => $path) {
     if (stripos($md, $name) === false) {
@@ -53,7 +55,7 @@ foreach ($mustMention as $name => $path) {
 }
 
 // Docs-only mentions (no LICENSE tree under workers — pip install on operator host).
-$docsOnly = ['Feather', 'Ultralytics', 'requests', 'urllib3'];
+$docsOnly = ['Feather', 'Ultralytics', 'requests', 'urllib3', 'Google Fonts'];
 foreach ($docsOnly as $name) {
     if (stripos($md, $name) === false) {
         echo "FAIL THIRD_PARTY.md missing mention of {$name}\n";

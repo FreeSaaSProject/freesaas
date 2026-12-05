@@ -28,13 +28,22 @@ $products = $products ?? BiFilterOptions::products();
   require __DIR__ . '/_run_filters.php';
   ?>
 
+  <?php
+  $echartsPath = base_path('modules/bi/assets/vendor/echarts/echarts.min.js');
+  $echartsVer = is_file($echartsPath) ? (int)@filemtime($echartsPath) : 0;
+  $echartsUrl = '/modules/bi/assets/vendor/echarts/echarts.min.js?v=' . $echartsVer;
+  ?>
   <script>
   window.biWorkConfig = {
     workUrl: <?= json_encode($workUrl, JSON_UNESCAPED_UNICODE) ?>,
     family: <?= json_encode($familyId, JSON_UNESCAPED_UNICODE) ?>,
     shareMode: true,
     action: 'run',
-    autoRun: true
+    autoRun: true,
+    echartsUrl: <?= json_encode($echartsUrl, JSON_UNESCAPED_UNICODE) ?>,
+    i18n: {
+      chartUnavailable: <?= json_encode(t('bi.chart.unavailable'), JSON_UNESCAPED_UNICODE) ?>
+    }
   };
   </script>
 </div>

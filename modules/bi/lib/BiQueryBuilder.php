@@ -57,12 +57,22 @@ final class BiQueryBuilder
         $args = [];
         $whereParts = [];
 
-        // Period injection (skip when query sets period: false)
+        // Period injection (skip when query sets period: false; prev|prev_year shift bounds)
         $periodField = $ds['period_field'] ?? null;
         $periodKind = $ds['period_kind'] ?? null;
-        $applyPeriod = ($query['period'] ?? true) !== false;
+        $periodMode = $query['period'] ?? true;
+        $applyPeriod = $periodMode !== false;
+        $boundParams = $params;
+        if (is_string($periodMode)) {
+            $mode = strtolower(trim($periodMode));
+            if ($mode === 'prev' || $mode === 'prev_year') {
+                $boundParams = ReportParams::shiftParams($params, $mode);
+            } elseif ($mode === 'false' || $mode === '0' || $mode === 'off') {
+                $applyPeriod = false;
+            }
+        }
         if ($applyPeriod && is_string($periodField) && $periodField !== '' && is_string($periodKind)) {
-            $bounds = self::boundsFor($params, $periodKind);
+            $bounds = self::boundsFor($boundParams, $periodKind);
             if ($bounds !== null) {
                 $col = $fromAlias . '.`' . self::ident($periodField) . '`';
                 if ($periodKind === 'overlap_dt') {

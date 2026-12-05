@@ -24,6 +24,29 @@ AudioReportsAgentOps::register();
 
 EventBus::on('bi.datasets', [AudioReportsBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [AudioReportsBiContrib::class, 'onRecipes']);
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'audio_reports.calendar',
+        'module' => 'audio_reports',
+        'permission' => 'audio_reports.view',
+        'path' => '/audio/calendar',
+        'label' => 'audio_reports.menu.calendar',
+        'params' => [
+            'year' => ['type' => 'int'],
+            'month' => ['type' => 'int'],
+            'admin' => ['type' => 'int'],
+            'badge' => ['type' => 'int'],
+            'position' => ['type' => 'int'],
+            'scripts' => ['type' => 'int'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
 
 Assets::register('audio_reports', [
     'css' => ['audio_reports.css'],

@@ -377,6 +377,9 @@ final class UpdateApply
                 'remote_version' => (string)($row['remote_version'] ?? ''),
             ];
         }
+        $checkErrors = is_array($job['check_errors'] ?? null)
+            ? $job['check_errors']
+            : UpdateCheck::hardCheckErrors($results);
         return [
             'id' => (string)($job['id'] ?? ''),
             'kind' => (string)($job['kind'] ?? 'apply'),
@@ -392,6 +395,8 @@ final class UpdateApply
             'results' => $results,
             'found' => $found,
             'found_count' => count($found),
+            'check_errors' => $checkErrors,
+            'check_errors_count' => count($checkErrors),
             'last_check' => $job['last_check'] ?? null,
             'rolled_back' => !empty($job['rolled_back']),
             'needs_manual_db_review' => !empty($job['needs_manual_db_review']),

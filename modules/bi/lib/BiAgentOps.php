@@ -277,6 +277,9 @@ final class BiAgentOps
         }
 
         $params = ReportParams::normalize($in);
+        if (class_exists('BiLinkTargets', false)) {
+            BiLinkTargets::setContext('agent');
+        }
         ReportProgress::beginCollect();
         try {
             $report = ReportRegistry::run($familyId, $params);

@@ -23,6 +23,20 @@ final class ClinicDemoMoney
         $this->rng = new ClinicDemoRng('money', (int)$manifest->get('seed', ClinicDemoPlan::SEED));
     }
 
+    /**
+     * Idempotent chart of accounts + move types (and manifest index). Safe to call from the budget stage
+     * when an older clinic seed only created a subset of types (no salary_doc / it / hr / …).
+     *
+     * @return array<string,int> type key => id
+     */
+    public function syncTypes(): array
+    {
+        require_once base_path('modules/ledger/lib/LedgerAccountsRepository.php');
+        require_once base_path('modules/ledger/lib/AccountMoveTypesRepository.php');
+        $accounts = $this->ensureAccounts();
+        return $this->ensureTypes($accounts);
+    }
+
     /** @return array<string,mixed> */
     public function run(): array
     {
@@ -40,6 +54,8 @@ final class ClinicDemoMoney
         $expenses = $this->postExpenses($accounts, $types);
         $payroll = $this->postPayroll($accounts, $types);
         $transfer = $this->sweepCash($accounts, $types);
+        $funds = $this->seedRevenueFunds($types);
+        // Clinical-window accrual only; prehistory re-runs accrueRevenueFunds() after its DPS.
 
         return [
             'accounts' => $accounts,
@@ -49,7 +65,129 @@ final class ClinicDemoMoney
             'expenses' => $expenses,
             'payroll' => $payroll,
             'transfer' => $transfer,
+            'funds' => $funds,
         ];
+    }
+
+    /**
+     * Debit funds «Laboratory» / «Dentistry» with monthly % rules on the matching revenue types.
+     *
+     * @param array<string,int> $types
+     * @return array<string,mixed>
+     */
+    public function seedRevenueFunds(array $types = []): array
+    {
+        $out = ['funds' => 0, 'rules' => 0, 'accrual' => null, 'skipped' => ''];
+        if (!ModuleManager::isEnabled('funds')) {
+            $out['skipped'] = 'funds_off';
+            return $out;
+        }
+        if (!class_exists('FundsRepository', false)) {
+            require_once base_path('modules/funds/lib/FundsRepository.php');
+        }
+        if (!class_exists('FundRulesRepository', false)) {
+            require_once base_path('modules/funds/lib/FundRulesRepository.php');
+        }
+        if (!Database::tableExists('base_funds') || !FundRulesRepository::tableReady()) {
+            $out['skipped'] = 'tables';
+            return $out;
+        }
+        if ($types === []) {
+            $types = array_map('intval', (array)$this->m->get('index.move_types', []));
+        }
+        $index = (array)$this->m->get('index.funds', []);
+        foreach (ClinicDemoPlan::revenueFunds() as $key => $def) {
+            $name = (string)$def['name'];
+            $fundId = (int)($index[$key] ?? 0);
+            if ($fundId < 1) {
+                $fundId = $this->findId('base_funds', 'NAME', $name);
+            }
+            if ($fundId < 1) {
+                $fundId = FundsRepository::create([
+                    'name' => $name,
+                    'pid' => 0,
+                    'type' => 2,
+                    'amt_out' => 0,
+                    'inventory_req' => 0,
+                    'real_price' => 0,
+                    'dt_create' => ClinicDemoPlan::ledgerOpenTs(),
+                    'user_create' => Auth::userId(),
+                ]);
+                $out['funds']++;
+            }
+            $this->m->add('funds', $fundId);
+            $index[$key] = $fundId;
+
+            $baseKey = (string)$def['base'];
+            $baseTypeId = (int)($types[$baseKey] ?? 0);
+            if ($baseTypeId < 1) {
+                continue;
+            }
+            $ruleName = (string)$def['rule'];
+            $ruleId = 0;
+            $st = Database::pdo()->prepare(
+                'SELECT ID FROM base_fund_rules WHERE ID_FUND = ? AND NAME = ? LIMIT 1'
+            );
+            $st->execute([$fundId, $ruleName]);
+            $ruleId = (int)$st->fetchColumn();
+            if ($ruleId < 1) {
+                $ruleId = FundRulesRepository::create([
+                    'fund_id' => $fundId,
+                    'name' => $ruleName,
+                    'kind' => FundRulesRepository::KIND_PERCENT,
+                    'percent' => (float)$def['percent'],
+                    'fixed_sum' => 0.0,
+                    'period' => FundRulesRepository::PERIOD_MONTH,
+                    'base_mode' => FundRulesRepository::BASE_TYPES,
+                    'base_types' => (string)$baseTypeId,
+                    'dt_from' => ClinicDemoPlan::ledgerOpenTs(),
+                    'dt_to' => 0,
+                    'enabled' => 1,
+                    'note' => ClinicDemoPlan::org(),
+                ]);
+                $out['rules']++;
+            }
+            if ($ruleId > 0) {
+                $this->m->add('fund_rules', $ruleId);
+            }
+        }
+        $this->m->set('index.funds', $index);
+        $out['accrual'] = $this->accrueRevenueFunds();
+        return $out;
+    }
+
+    /**
+     * Idempotent monthly accrual into the demo revenue funds for the whole seeded ledger window.
+     *
+     * @return array<string,mixed>
+     */
+    public function accrueRevenueFunds(): array
+    {
+        if (!ModuleManager::isEnabled('funds')) {
+            return ['skipped' => 'funds_off'];
+        }
+        if (!class_exists('FundAccrualRunner', false)) {
+            require_once base_path('modules/funds/lib/FundAccrualRunner.php');
+        }
+        if (!class_exists('FundRulesRepository', false)) {
+            require_once base_path('modules/funds/lib/FundRulesRepository.php');
+        }
+        if (!FundRulesRepository::tableReady()) {
+            return ['skipped' => 'tables'];
+        }
+        $ruleIds = $this->m->ids('fund_rules');
+        if ($ruleIds === []) {
+            return ['skipped' => 'no_rules'];
+        }
+        $from = ClinicDemoPlan::ledgerOpenTs();
+        $to = ClinicDemoPlan::anchorTs();
+        return FundAccrualRunner::run([
+            'from' => $from,
+            'to' => $to,
+            'now' => $to,
+            'include_open' => true,
+            'rule_ids' => $ruleIds,
+        ]);
     }
 
     /** @return array{bank:int,cash:int} */
@@ -92,6 +230,8 @@ final class ClinicDemoMoney
         $folderFin = $this->ensureFolder((string)($L['folder_fin'] ?? 'Financing'), 80);
         $spec = [
             'revenue' => [(string)($L['revenue'] ?? 'Revenue'), +1, 1, 0, $accounts['bank'], 10, 0, 0, $folderOps],
+            'revenue_lab' => [(string)($L['revenue_lab'] ?? 'Laboratory revenue'), +1, 1, 0, $accounts['bank'], 11, 0, 0, $folderOps],
+            'revenue_dent' => [(string)($L['revenue_dent'] ?? 'Dentistry revenue'), +1, 1, 0, $accounts['bank'], 12, 0, 0, $folderOps],
             'rent' => [(string)($L['rent'] ?? 'Rent'), -1, 1, 0, $accounts['bank'], 20, 0, 0, $folderOps],
             'ads' => [(string)($L['ads'] ?? 'Ads'), -1, 1, 0, $accounts['bank'], 30, 0, 0, $folderOps],
             'supplies' => [(string)($L['supplies'] ?? 'Supplies'), -1, 1, 0, $accounts['bank'], 40, 0, 0, $folderOps],
@@ -196,6 +336,7 @@ final class ClinicDemoMoney
 
     /**
      * Daily revenue split between cash desk and bank, with an accrual share.
+     * Lab / dentistry procedure types post to dedicated income move types for fund accrual.
      *
      * @param array{bank:int,cash:int} $accounts
      * @param array<string,int> $types
@@ -209,18 +350,30 @@ final class ClinicDemoMoney
             return ['days' => 0, 'revenue' => 0.0, 'promised' => 0];
         }
         $in = implode(',', array_map('intval', $events));
-        $rows = $pdo->query(
-            'SELECT FROM_UNIXTIME(DTSTART, "%Y-%m-%d") AS d, SUM(SUMM) AS s, COUNT(*) AS n
-               FROM base_procedures
-              WHERE ID_EVENT_PARENT IN (' . $in . ') AND ENABLED = 1
-              GROUP BY d ORDER BY d'
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $hasType = Database::columnExists('base_products', 'type_id');
+        $sql = $hasType
+            ? 'SELECT FROM_UNIXTIME(p.DTSTART, "%Y-%m-%d") AS d, COALESCE(g.type_id, 0) AS type_id,
+                      SUM(p.SUMM) AS s, COUNT(*) AS n
+                 FROM base_procedures p
+                 LEFT JOIN base_products g ON g.id = p.ID_GOOD
+                WHERE p.ID_EVENT_PARENT IN (' . $in . ') AND p.ENABLED = 1
+                GROUP BY d, type_id ORDER BY d'
+            : 'SELECT FROM_UNIXTIME(DTSTART, "%Y-%m-%d") AS d, 0 AS type_id, SUM(SUMM) AS s, COUNT(*) AS n
+                 FROM base_procedures
+                WHERE ID_EVENT_PARENT IN (' . $in . ') AND ENABLED = 1
+                GROUP BY d ORDER BY d';
+        $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 
         $finance = ClinicDemoPlan::finance();
         $share = (array)($finance['receivable_share'] ?? []);
         $byMonth = [];
+        $byBucket = ['revenue' => 0.0, 'revenue_lab' => 0.0, 'revenue_dent' => 0.0];
         $total = 0.0;
         $promised = 0;
+        $days = [];
+
+        /** @var array<int,string> */
+        $typeToBucket = $this->typeIdToRevenueBucket();
 
         foreach ($rows as $row) {
             $day = (string)$row['d'];
@@ -228,9 +381,15 @@ final class ClinicDemoMoney
             if ($sum <= 0) {
                 continue;
             }
+            $bucket = $typeToBucket[(int)$row['type_id']] ?? 'revenue';
+            if (!isset($types[$bucket])) {
+                $bucket = 'revenue';
+            }
             $month = substr($day, 0, 7);
             $byMonth[$month] = ($byMonth[$month] ?? 0.0) + $sum;
+            $byBucket[$bucket] = ($byBucket[$bucket] ?? 0.0) + $sum;
             $total += $sum;
+            $days[$day] = true;
 
             $cashSum = round($sum * (0.20 + $this->rng->float() * 0.06), 2);
             $deferredSum = round($sum * (float)($share[$month] ?? 0.0), 2);
@@ -239,43 +398,110 @@ final class ClinicDemoMoney
 
             $L = ClinicDemoPlan::moneyLabels();
             $dateLabel = $this->formatDate($day);
+            $typeId = (int)$types[$bucket];
             if ($cashSum > 0) {
-                $this->move($accounts['cash'], $types['revenue'], 1, $cashSum,
+                $this->move($accounts['cash'], $typeId, 1, $cashSum,
                     str_replace('{date}', $dateLabel, (string)$L['revenue_cash']), $day . ' 19:30:00');
             }
             if ($bankSum > 0) {
-                $this->move($accounts['bank'], $types['revenue'], 1, $bankSum,
+                $this->move($accounts['bank'], $typeId, 1, $bankSum,
                     str_replace('{date}', $dateLabel, (string)$L['revenue_bank']), $day . ' 20:00:00');
             }
             if ($deferredSum > 0) {
-                $this->move($accounts['bank'], $types['revenue'], 1, $deferredSum,
+                $this->move($accounts['bank'], $typeId, 1, $deferredSum,
                     str_replace('{date}', $dateLabel, (string)$L['revenue_deferred']), $day . ' 20:00:00', $promiseDate);
                 $promised++;
             }
         }
-        return ['days' => count($rows), 'revenue' => round($total, 2), 'promised' => $promised, 'by_month' => $byMonth];
+        return [
+            'days' => count($days),
+            'revenue' => round($total, 2),
+            'promised' => $promised,
+            'by_month' => $byMonth,
+            'by_bucket' => array_map(static fn(float $v): float => round($v, 2), $byBucket),
+        ];
     }
 
-    /** Revenue DPS at $ts for visits already delivered that day (cash desk + bank split, no receivable). */
-    public function postDayRevenue(int $ts, float $sum): int
+    /**
+     * Revenue DPS at $ts for visits already delivered that day (cash desk + bank split, no receivable).
+     * When $eventIds are given, sums are partitioned by lab / dentistry / general.
+     *
+     * @param list<int> $eventIds
+     */
+    public function postDayRevenue(int $ts, float $sum = 0.0, array $eventIds = []): int
     {
         $ymd = date('Y-m-d', $ts);
         $at = date('Y-m-d H:i:s', $ts);
         require_once base_path('modules/ledger/lib/LedgerMovesRepository.php');
         $accounts = (array)$this->m->get('index.accounts', []);
-        $typeId = (int)(((array)$this->m->get('index.move_types', []))['revenue'] ?? 0);
-        $sum = round($sum, 2);
-        if ($sum <= 0 || $typeId < 1 || (int)($accounts['bank'] ?? 0) < 1 || (int)($accounts['cash'] ?? 0) < 1) {
+        $types = array_map('intval', (array)$this->m->get('index.move_types', []));
+        if ((int)($accounts['bank'] ?? 0) < 1 || (int)($accounts['cash'] ?? 0) < 1 || ($types['revenue'] ?? 0) < 1) {
             return 0;
         }
+        $buckets = $eventIds !== []
+            ? $this->revenueBucketsForEvents($eventIds)
+            : ['revenue' => round($sum, 2)];
         $L = ClinicDemoPlan::moneyLabels();
         $dateLabel = $this->formatDate($ymd);
-        $cash = round($sum * (0.20 + $this->rng->float() * 0.06), 2);
-        $this->move((int)$accounts['cash'], $typeId, 1, $cash,
-            str_replace('{date}', $dateLabel, (string)$L['revenue_cash']), $at);
-        $this->move((int)$accounts['bank'], $typeId, 1, round($sum - $cash, 2),
-            str_replace('{date}', $dateLabel, (string)$L['revenue_bank']), $at);
-        return 2;
+        $moves = 0;
+        foreach ($buckets as $bucket => $bucketSum) {
+            $bucketSum = round((float)$bucketSum, 2);
+            $typeId = (int)($types[$bucket] ?? $types['revenue']);
+            if ($bucketSum <= 0 || $typeId < 1) {
+                continue;
+            }
+            $cash = round($bucketSum * (0.20 + $this->rng->float() * 0.06), 2);
+            $this->move((int)$accounts['cash'], $typeId, 1, $cash,
+                str_replace('{date}', $dateLabel, (string)$L['revenue_cash']), $at);
+            $this->move((int)$accounts['bank'], $typeId, 1, round($bucketSum - $cash, 2),
+                str_replace('{date}', $dateLabel, (string)$L['revenue_bank']), $at);
+            $moves += 2;
+        }
+        return $moves;
+    }
+
+    /**
+     * @param list<int> $eventIds
+     * @return array<string,float>
+     */
+    private function revenueBucketsForEvents(array $eventIds): array
+    {
+        $eventIds = array_values(array_filter(array_map('intval', $eventIds)));
+        if ($eventIds === []) {
+            return [];
+        }
+        $in = implode(',', $eventIds);
+        $typeToBucket = $this->typeIdToRevenueBucket();
+        $out = ['revenue' => 0.0, 'revenue_lab' => 0.0, 'revenue_dent' => 0.0];
+        if (Database::columnExists('base_products', 'type_id')) {
+            $rows = Database::pdo()->query(
+                'SELECT COALESCE(g.type_id, 0) AS type_id, SUM(p.SUMM) AS s
+                   FROM base_procedures p
+                   LEFT JOIN base_products g ON g.id = p.ID_GOOD
+                  WHERE p.ENABLED = 1 AND p.ID_EVENT_PARENT IN (' . $in . ')
+                  GROUP BY type_id'
+            )->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as $row) {
+                $bucket = $typeToBucket[(int)$row['type_id']] ?? 'revenue';
+                $out[$bucket] = ($out[$bucket] ?? 0.0) + (float)$row['s'];
+            }
+            return $out;
+        }
+        $sum = (float)Database::pdo()->query(
+            'SELECT COALESCE(SUM(SUMM), 0) FROM base_procedures WHERE ENABLED = 1 AND ID_EVENT_PARENT IN (' . $in . ')'
+        )->fetchColumn();
+        $out['revenue'] = $sum;
+        return $out;
+    }
+
+    /** @return array<int,string> procedure type id => revenue / revenue_lab / revenue_dent */
+    private function typeIdToRevenueBucket(): array
+    {
+        $out = [];
+        foreach ((array)$this->m->get('index.types', []) as $key => $id) {
+            $out[(int)$id] = ClinicDemoPlan::revenueBucket((string)$key);
+        }
+        return $out;
     }
 
     /** Next month, 10..22 — receivable settles in the following period. */
@@ -429,11 +655,34 @@ final class ClinicDemoMoney
             }
             $ymd = date('Y-m-d', $day);
             $dateLabel = $this->formatDate($ymd);
-            $cash = round($sum * (0.20 + $this->rng->float() * 0.06), 2);
-            $this->move($accounts['cash'], $types['revenue'], 1, $cash,
-                str_replace('{date}', $dateLabel, (string)$L['revenue_cash']), $ymd . ' 19:30:00');
-            $this->move($accounts['bank'], $types['revenue'], 1, round($sum - $cash, 2),
-                str_replace('{date}', $dateLabel, (string)$L['revenue_bank']), $ymd . ' 20:00:00');
+            $mix = ClinicDemoPlan::prehistoryRevenueMix();
+            $parts = [];
+            $allocated = 0.0;
+            $buckets = array_values(array_filter(array_keys($mix), static function (string $b) use ($types): bool {
+                return isset($types[$b]);
+            }));
+            $lastIdx = count($buckets) - 1;
+            foreach ($buckets as $ki => $bucket) {
+                if ($ki === $lastIdx) {
+                    $part = round($sum - $allocated, 2);
+                } else {
+                    $part = round($sum * (float)$mix[$bucket], -1);
+                    $allocated += $part;
+                }
+                if ($part > 0) {
+                    $parts[$bucket] = $part;
+                }
+            }
+            if ($parts === [] && isset($types['revenue'])) {
+                $parts['revenue'] = $sum;
+            }
+            foreach ($parts as $bucket => $part) {
+                $cash = round($part * (0.20 + $this->rng->float() * 0.06), 2);
+                $this->move($accounts['cash'], $types[$bucket], 1, $cash,
+                    str_replace('{date}', $dateLabel, (string)$L['revenue_cash']), $ymd . ' 19:30:00');
+                $this->move($accounts['bank'], $types[$bucket], 1, round($part - $cash, 2),
+                    str_replace('{date}', $dateLabel, (string)$L['revenue_bank']), $ymd . ' 20:00:00');
+            }
             $out['by_month'][$ym] = ($out['by_month'][$ym] ?? 0.0) + $sum;
             $out['revenue'] += $sum;
             $out['days']++;

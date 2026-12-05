@@ -134,8 +134,13 @@ final class ClinicDemoClinical
         $out = ['clients_new' => 0, 'veterans' => 0, 'procedures' => 0, 'months' => []];
         $from = (int)strtotime(ClinicDemoPlan::preHistoryFrom() . ' 00:00:00');
         $to = (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00');
-        $revType = (int)(((array)$this->m->get('index.move_types', []))['revenue'] ?? 0);
-        if ($to <= $from || $revType < 1) {
+        $moveTypes = array_map('intval', (array)$this->m->get('index.move_types', []));
+        $revTypes = array_values(array_filter([
+            (int)($moveTypes['revenue'] ?? 0),
+            (int)($moveTypes['revenue_lab'] ?? 0),
+            (int)($moveTypes['revenue_dent'] ?? 0),
+        ], static fn(int $id): bool => $id > 0));
+        if ($to <= $from || $revTypes === []) {
             return $out;
         }
         [$tpl, $dows] = $this->procedureTemplates();
@@ -166,7 +171,7 @@ final class ClinicDemoClinical
         $i = -1;
         foreach ($months as $ym => [$ms, $me]) {
             $i++;
-            $target = $this->dpsRevenue($revType, $ms, $me);
+            $target = $this->dpsRevenue($revTypes, $ms, $me);
             $days = [];
             for ($d = $ms; $d < $me; $d = (int)strtotime('+1 day', $d)) {
                 if (in_array((int)date('N', $d), ClinicDemoPlan::OPEN_WEEKDAYS, true)) {
@@ -260,16 +265,33 @@ final class ClinicDemoClinical
      */
     private function procedureTemplates(): array
     {
-        $events = $this->m->ids('events');
-        if ($events === []) {
-            return [[], []];
-        }
         $boost = (int)strtotime(ClinicDemoPlan::boostMonthStart() . ' 00:00:00');
-        $rows = Database::pdo()->query(
-            'SELECT ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE, TYPE, SUMM, DTSTART, DTEND
-               FROM base_procedures
-              WHERE ID_EVENT_PARENT IN (' . implode(',', array_map('intval', $events)) . ') AND ENABLED = 1 AND SUMM > 0'
-        )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $events = $this->m->ids('events');
+        $rows = [];
+        if ($events !== []) {
+            $rows = Database::pdo()->query(
+                'SELECT ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE, TYPE, SUMM, DTSTART, DTEND
+                   FROM base_procedures
+                  WHERE ID_EVENT_PARENT IN (' . implode(',', array_map('intval', $events)) . ') AND ENABLED = 1 AND SUMM > 0'
+            )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        }
+        // Older stands may keep calendar events outside the clinic manifest id list — fall back to the
+        // clinical history window so prehistory can still clone real service mixes.
+        if ($rows === []) {
+            $from = (int)strtotime(ClinicDemoPlan::historyFrom() . ' 00:00:00');
+            $to = (int)strtotime(ClinicDemoPlan::historyTo() . ' 23:59:59');
+            if ($to > $from) {
+                $st = Database::pdo()->prepare(
+                    'SELECT ID_OPERATOR, ID_ADMIN, ID_GOOD, ID_TABLE, TYPE, SUMM, DTSTART, DTEND
+                       FROM base_procedures
+                      WHERE ENABLED = 1 AND SUMM > 0 AND DTSTART >= ? AND DTSTART <= ?
+                      ORDER BY DTSTART DESC
+                      LIMIT 5000'
+                );
+                $st->execute([$from, $to]);
+                $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            }
+        }
         $tpl = [];
         $dows = [];
         foreach ($rows as $r) {
@@ -322,14 +344,23 @@ final class ClinicDemoClinical
         return $out;
     }
 
-    /** Revenue DPS (income moves of the revenue type) in [$from, $to). */
-    private function dpsRevenue(int $typeId, int $from, int $to): float
+    /**
+     * Revenue DPS (income moves of the general / lab / dentistry revenue types) in [$from, $to).
+     *
+     * @param list<int> $typeIds
+     */
+    private function dpsRevenue(array $typeIds, int $from, int $to): float
     {
+        $typeIds = array_values(array_filter(array_map('intval', $typeIds)));
+        if ($typeIds === []) {
+            return 0.0;
+        }
+        $ph = implode(',', array_fill(0, count($typeIds), '?'));
         $st = Database::pdo()->prepare(
-            'SELECT COALESCE(SUM(SUMM), 0) FROM base_account_moves
-              WHERE ID_TYPE = ? AND DIRECTION > 0 AND DELETED = 0 AND DT >= ? AND DT < ?'
+            "SELECT COALESCE(SUM(SUMM), 0) FROM base_account_moves
+              WHERE ID_TYPE IN ($ph) AND DIRECTION > 0 AND DELETED = 0 AND DT >= ? AND DT < ?"
         );
-        $st->execute([$typeId, $from, $to]);
+        $st->execute([...$typeIds, $from, $to]);
         return (float)$st->fetchColumn();
     }
 

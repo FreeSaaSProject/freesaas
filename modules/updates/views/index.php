@@ -105,6 +105,7 @@ $jobI18n = [
     'badJson' => t('updates.job.bad_json'),
     'foundTitle' => t('updates.check.found_title'),
     'foundEmpty' => t('updates.check.found_empty'),
+    'foundErrors' => t('updates.check.found_errors'),
     'foundLine' => t('updates.check.found_line'),
     'applyFound' => t('updates.btn_update_found'),
     'starting' => t('core.longjob.starting'),

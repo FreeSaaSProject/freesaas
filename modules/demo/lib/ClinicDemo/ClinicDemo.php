@@ -235,13 +235,15 @@ final class ClinicDemo
         }
 
         if ($should('prehistory')) {
-            $ledger = (new ClinicDemoMoney($this->manifest))->seedPreHistory();
+            $money = new ClinicDemoMoney($this->manifest);
+            $ledger = $money->seedPreHistory();
             $this->manifest->save();
             $clinical = new ClinicDemoClinical($this->manifest);
             $result['stages']['prehistory'] = [
                 'ledger' => $ledger,
                 'clinical' => $clinical->seedPreHistory(),
                 'certificates' => $clinical->seedCertificates(),
+                'funds_accrual' => $money->accrueRevenueFunds(),
             ];
             $mark('prehistory');
             $this->manifest->save();
@@ -249,7 +251,9 @@ final class ClinicDemo
 
         if ($should('forward')) {
             $forward = new ClinicDemoForward($this->manifest);
-            $result['stages']['forward'] = $forward->run();
+            $fwd = $forward->run();
+            $fwd['funds_accrual'] = (new ClinicDemoMoney($this->manifest))->accrueRevenueFunds();
+            $result['stages']['forward'] = $fwd;
             $mark('forward');
             $this->manifest->save();
         }
@@ -505,18 +509,26 @@ final class ClinicDemo
             }
         }
 
+        $fundIds = $this->manifest->ids('funds');
+        if ($fundIds !== [] && Database::tableExists('base_fund_movements')) {
+            $del('DELETE FROM base_fund_movements WHERE ID_FUND IN (' . $in($fundIds) . ')');
+            $deleted['base_fund_movements'] = true;
+        }
         $byBucket = [
+            'fund_rules' => 'base_fund_rules',
+            'funds' => 'base_funds',
             'workweeks' => 'base_workweeks',
             'clients' => 'base_clients',
             'cabinets' => 'base_cabinets',
             'products' => 'base_products',
+            'norms' => 'base_good_defaults',
             'categories' => 'base_categories',
             'procedure_types' => 'base_procedure_types',
             'units' => 'base_units',
         ];
         foreach ($byBucket as $bucket => $table) {
             $ids = $this->manifest->ids($bucket);
-            if ($ids !== []) {
+            if ($ids !== [] && Database::tableExists($table)) {
                 $del('DELETE FROM ' . $table . ' WHERE ID IN (' . $in($ids) . ')');
                 $deleted[$table] = true;
             }

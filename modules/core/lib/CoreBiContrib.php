@@ -29,6 +29,9 @@ final class CoreBiContrib
                 ['id' => 'id_status', 'col' => 'ID_STATUS', 'type' => 'int', 'schema_alt' => ['name_enabled']],
                 ['id' => 'is_hidden', 'col' => 'IS_HIDDEN', 'type' => 'int'],
                 ['id' => 'assist_team', 'col' => 'ASSIST_TEAM', 'type' => 'int'],
+                // Calendar / badge colors (staff card) — use as chart options.color_field
+                ['id' => 'color', 'col' => 'color', 'type' => 'string'],
+                ['id' => 'color_text', 'col' => 'color_text', 'type' => 'string'],
             ],
             'joins' => [],
         ]);

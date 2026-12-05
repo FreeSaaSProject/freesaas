@@ -2,7 +2,7 @@
     "id": "calendar",
     "name": "calendar.module.name",
     "description": "calendar.module.description",
-    "version": "1.0.24",
+    "version": "1.0.25",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -349,7 +349,8 @@
             "core.layout.rail",
             "core.dashboard.rail_options",
             "core.dashboard.rail_options_save",
-            "bi.datasets"
+            "bi.datasets",
+            "bi.link_targets"
         ],
         "publish": [
             "calendar.day.stats",

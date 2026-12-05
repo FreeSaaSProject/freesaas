@@ -1,0 +1,319 @@
+{
+  "v": 1,
+  "id": "clinic_rev_by_specialist",
+  "title": "Выручка и процедуры по специалистам",
+  "requires": [
+    "procedures",
+    "users_staff"
+  ],
+  "queries": [
+    {
+      "as": "now",
+      "from": "procedures",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "procs"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ]
+    },
+    {
+      "as": "prev",
+      "from": "procedures",
+      "period": "prev",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "procs"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ]
+    },
+    {
+      "as": "by_op",
+      "from": "procedures",
+      "join": [
+        {
+          "dataset": "users_staff",
+          "left": "id_operator",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "group_by": [
+        "id_operator",
+        "op_name",
+        "op_color"
+      ],
+      "select": [
+        {
+          "field": "id_operator"
+        },
+        {
+          "field": "users_staff.name",
+          "as": "op_name"
+        },
+        {
+          "field": "users_staff.color",
+          "as": "op_color"
+        },
+        {
+          "agg": "count",
+          "as": "procs"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ],
+      "order_by": [
+        {
+          "field": "revenue",
+          "dir": "desc"
+        }
+      ],
+      "limit": 200
+    }
+  ],
+  "derive": [
+    {
+      "as": "ranked",
+      "from": "by_op",
+      "select": [
+        "*"
+      ],
+      "compute": [
+        {
+          "as": "avg_check",
+          "expr": {
+            "round": [
+              {
+                "div": [
+                  {
+                    "field": "revenue"
+                  },
+                  {
+                    "nullif": [
+                      {
+                        "field": "procs"
+                      },
+                      {
+                        "lit": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        }
+      ],
+      "sort": [
+        {
+          "field": "revenue",
+          "dir": "desc"
+        }
+      ],
+      "limit": 100
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Итого за месяц",
+      "width": "full",
+      "items": [
+        {
+          "label": "Выручка",
+          "from": "now",
+          "field": "revenue",
+          "format": "money",
+          "compare": {
+            "from": "prev",
+            "field": "revenue"
+          },
+          "good": "up"
+        },
+        {
+          "label": "Процедуры",
+          "from": "now",
+          "field": "procs",
+          "format": "int",
+          "compare": {
+            "from": "prev",
+            "field": "procs"
+          },
+          "good": "up"
+        },
+        {
+          "label": "Пациенты",
+          "from": "now",
+          "field": "patients",
+          "format": "int",
+          "compare": {
+            "from": "prev",
+            "field": "patients"
+          },
+          "good": "up"
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "Топ специалистов по выручке",
+      "width": "half",
+      "chart_type": "bar",
+      "from": "ranked",
+      "x": "op_name",
+      "series": [
+        {
+          "field": "revenue",
+          "label": "Выручка",
+          "format": "money"
+        }
+      ],
+      "options": {
+        "horizontal": true,
+        "height": "l",
+        "palette": "default",
+        "color_by": "field",
+        "color_field": "op_color",
+        "show_values": true
+      }
+    },
+    {
+      "type": "chart",
+      "title": "Доля выручки",
+      "width": "half",
+      "chart_type": "doughnut",
+      "from": "ranked",
+      "x": "op_name",
+      "series": [
+        {
+          "field": "revenue",
+          "label": "Выручка",
+          "format": "money"
+        }
+      ],
+      "options": {
+        "height": "l",
+        "palette": "default",
+        "color_by": "field",
+        "color_field": "op_color"
+      }
+    },
+    {
+      "type": "table",
+      "title": "По специалистам",
+      "from": "ranked",
+      "columns": [
+        {
+          "id": "id_operator",
+          "label": "Специалист",
+          "format": "user_badge"
+        },
+        {
+          "id": "procs",
+          "label": "Процедуры",
+          "format": "int"
+        },
+        {
+          "id": "patients",
+          "label": "Пациенты",
+          "format": "int",
+          "bar": true
+        },
+        {
+          "id": "revenue",
+          "label": "Выручка",
+          "format": "money",
+          "bar": true
+        },
+        {
+          "id": "avg_check",
+          "label": "Средний чек",
+          "format": "money",
+          "heat": true
+        }
+      ]
+    }
+  ]
+}

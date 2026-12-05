@@ -23,7 +23,7 @@ final class ClinicDemoPlan
 
     public const SLOTS_PER_SHIFT = [
         't_a' => 13, 't_b' => 11, 'cardio' => 10, 'neuro' => 10,
-        'uzi' => 12, 'cosmo' => 10, 'nurse1' => 8, 'nurse2' => 8,
+        'uzi' => 12, 'cosmo' => 10, 'dentist' => 10, 'nurse1' => 8, 'nurse2' => 8,
     ];
 
     /** Clinical-window patient pool (each patient comes 1–7 times); sized for the full SLOTS_PER_SHIFT load. */
@@ -295,6 +295,7 @@ final class ClinicDemoPlan
             'neuro' => [2, 3, 4, 5, 6],
             'uzi' => [1, 2, 3, 4, 5],
             'cosmo' => [1, 2, 4, 5, 6],
+            'dentist' => [1, 2, 3, 4, 5],
             'nurse1' => [1, 2, 3, 4, 5, 6],
             'nurse2' => [1, 3, 4, 5, 6],
             'admin1' => [1, 2, 3, 4, 5, 6],
@@ -313,8 +314,30 @@ final class ClinicDemoPlan
             'neuro' => ['consult_nr' => 0.32, 'physio' => 0.20],
             'uzi' => ['uzi' => 0.30],
             'cosmo' => ['cosmo' => 0.30],
-            'nurse1' => ['nurse' => 0.15, 'physio' => 0.10],
-            'nurse2' => ['nurse' => 0.15, 'physio' => 0.10],
+            'dentist' => ['dentistry' => 0.30],
+            'nurse1' => ['nurse' => 0.15, 'physio' => 0.10, 'lab' => 0.10],
+            'nurse2' => ['nurse' => 0.15, 'physio' => 0.10, 'lab' => 0.10],
+        ];
+    }
+
+    /**
+     * Second rates profile from boost month (payroll raise). Same shape as rates();
+     * fractions are higher so ABCD month views show a visible pay shift.
+     *
+     * @return array<string,array<string,float>>
+     */
+    public static function ratesBoost(): array
+    {
+        return [
+            't_a' => ['consult_th' => 0.38, 'func' => 0.12],
+            't_b' => ['consult_th' => 0.38, 'func' => 0.12],
+            'cardio' => ['consult_cd' => 0.33, 'func' => 0.22, 'uzi' => 0.18],
+            'neuro' => ['consult_nr' => 0.35, 'physio' => 0.22],
+            'uzi' => ['uzi' => 0.34],
+            'cosmo' => ['cosmo' => 0.34],
+            'dentist' => ['dentistry' => 0.34],
+            'nurse1' => ['nurse' => 0.18, 'physio' => 0.12, 'lab' => 0.12],
+            'nurse2' => ['nurse' => 0.18, 'physio' => 0.12, 'lab' => 0.12],
         ];
     }
 
@@ -391,6 +414,7 @@ final class ClinicDemoPlan
             'neuro' => [520000, 3000, "350000:5\n550000:8"],
             'uzi' => [480000, 2700, "300000:5\n500000:8"],
             'cosmo' => [710000, 3500, "450000:5\n700000:10"],
+            'dentist' => [680000, 3200, "400000:5\n650000:8"],
         ];
         for ($m = 1; $m <= 12; $m++) {
             $ym = sprintf('%04d-%02d', $year, $m);
@@ -457,8 +481,10 @@ final class ClinicDemoPlan
             'uzi' => ['us_abd' => 30, 'us_thyroid' => 22, 'us_echo' => 22, 'us_kidney' => 14, 'us_vessels' => 12],
             'cosmo' => ['cs_consult' => 20, 'cs_biorev' => 20, 'cs_meso' => 18, 'cs_botox' => 16,
                 'cs_lips' => 8, 'cs_peel' => 10, 'cs_review' => 8],
-            'nurse1' => ['blood' => 40, 'inj_im' => 30, 'iv_drip' => 15, 'nurse_consult' => 15],
-            'nurse2' => ['blood' => 30, 'inj_im' => 25, 'iv_drip' => 20, 'bandage' => 15, 'nurse_consult' => 10],
+            'dentist' => ['de_consult' => 22, 'de_hygiene' => 20, 'de_caries' => 28, 'de_extract' => 12,
+                'de_xray' => 10, 'de_review' => 8],
+            'nurse1' => ['blood' => 25, 'lab_cbc' => 20, 'lab_biochem' => 15, 'inj_im' => 20, 'iv_drip' => 10, 'nurse_consult' => 10],
+            'nurse2' => ['blood' => 20, 'lab_cbc' => 15, 'lab_biochem' => 15, 'inj_im' => 20, 'iv_drip' => 15, 'bandage' => 10, 'nurse_consult' => 5],
         ];
     }
 
@@ -472,6 +498,7 @@ final class ClinicDemoPlan
             'neuro' => [],
             'uzi' => [],
             'cosmo' => [],
+            'dentist' => ['de_xray' => 0.35],
             'nurse1' => [],
             'nurse2' => [],
         ];
@@ -522,7 +549,104 @@ final class ClinicDemoPlan
     /** @return list<string> */
     public static function performers(): array
     {
-        return ['t_a', 't_b', 'cardio', 'neuro', 'uzi', 'cosmo', 'nurse1', 'nurse2'];
+        return ['t_a', 't_b', 'cardio', 'neuro', 'uzi', 'cosmo', 'dentist', 'nurse1', 'nurse2'];
+    }
+
+    /**
+     * Ledger revenue bucket for a procedure-type key: general / lab / dentistry.
+     * Used when posting DPS so department funds accrue from the matching income type.
+     */
+    public static function revenueBucket(string $typeKey): string
+    {
+        if ($typeKey === 'lab') {
+            return 'revenue_lab';
+        }
+        if ($typeKey === 'dentistry') {
+            return 'revenue_dent';
+        }
+        return 'revenue';
+    }
+
+    /**
+     * Pre-history daily revenue split across ledger buckets (sums to 1.0).
+     *
+     * @return array{revenue:float,revenue_lab:float,revenue_dent:float}
+     */
+    public static function prehistoryRevenueMix(): array
+    {
+        return ['revenue' => 0.80, 'revenue_lab' => 0.08, 'revenue_dent' => 0.12];
+    }
+
+    /**
+     * Consumable catalog rows (is_material=1). Soft: needs catalog + units (+ norms for links).
+     *
+     * @return list<array{code:string,name:string,category:string,price:float,unit:string,stock_min:int,stock_max:int}>
+     */
+    public static function materials(): array
+    {
+        return array_values((array)(self::pack()['materials'] ?? []));
+    }
+
+    /**
+     * Default consumption: service code => list of [material code, qty].
+     *
+     * @return array<string,list<array{0:string,1:float}>>
+     */
+    public static function materialNorms(): array
+    {
+        return [
+            'de_consult' => [['mat_gloves', 1.0], ['mat_wipes', 2.0]],
+            'de_caries' => [['mat_anesthetic', 1.0], ['mat_composite', 1.0], ['mat_gloves', 2.0]],
+            'de_extract' => [['mat_anesthetic', 1.0], ['mat_gloves', 2.0]],
+            'de_hygiene' => [['mat_polish', 1.0], ['mat_gloves', 2.0]],
+            'de_xray' => [['mat_xray_sleeve', 1.0], ['mat_gloves', 1.0]],
+            'de_review' => [['mat_gloves', 1.0], ['mat_wipes', 1.0]],
+            'blood' => [['mat_vacutainer', 1.0], ['mat_gloves', 1.0]],
+            'lab_cbc' => [['mat_vacutainer', 1.0]],
+            'lab_biochem' => [['mat_vacutainer', 2.0]],
+            'inj_im' => [['mat_syringe', 1.0], ['mat_gloves', 1.0]],
+            'iv_drip' => [['mat_syringe', 1.0], ['mat_gloves', 2.0]],
+            'bandage' => [['mat_gloves', 2.0]],
+            // Cosmetology: cheap disposables + expensive injectables (fillers / toxin / ampoules).
+            'cs_biorev' => [['mat_inj_biorev', 1.0], ['mat_syringe', 1.0], ['mat_gloves', 2.0], ['mat_wipes', 4.0]],
+            'cs_meso' => [['mat_inj_meso', 1.0], ['mat_syringe', 1.0], ['mat_gloves', 2.0], ['mat_wipes', 4.0]],
+            'cs_botox' => [['mat_inj_toxin', 1.0], ['mat_syringe', 1.0], ['mat_gloves', 2.0], ['mat_wipes', 3.0]],
+            'cs_lips' => [['mat_inj_filler', 1.0], ['mat_syringe', 1.0], ['mat_gloves', 2.0], ['mat_wipes', 4.0]],
+            'cs_peel' => [['mat_peel_kit', 1.0], ['mat_wipes', 6.0], ['mat_gloves', 2.0]],
+            'cs_consult' => [['mat_gloves', 1.0], ['mat_wipes', 2.0]],
+            'cs_review' => [['mat_gloves', 1.0], ['mat_wipes', 1.0]],
+            'us_abd' => [['mat_gel', 1.0], ['mat_wipes', 2.0]],
+            'us_thyroid' => [['mat_gel', 1.0], ['mat_wipes', 2.0]],
+            'us_echo' => [['mat_gel', 1.0], ['mat_wipes', 2.0]],
+            'us_kidney' => [['mat_gel', 1.0], ['mat_wipes', 2.0]],
+            'us_vessels' => [['mat_gel', 1.0], ['mat_wipes', 2.0]],
+            'ecg' => [['mat_wipes', 2.0]],
+            'ecg_text' => [['mat_wipes', 2.0]],
+        ];
+    }
+
+    /**
+     * Debit (accumulating) revenue funds: key => labels + accrual % of matching ledger type.
+     *
+     * @return array<string,array{name:string,rule:string,percent:float,base:string}>
+     */
+    public static function revenueFunds(): array
+    {
+        $L = self::moneyLabels();
+        return [
+            'lab' => [
+                'name' => (string)($L['fund_lab'] ?? 'Laboratory'),
+                'rule' => (string)($L['fund_lab_rule'] ?? 'Laboratory revenue'),
+                'percent' => 100.0,
+                'base' => 'revenue_lab',
+            ],
+            'dent' => [
+                'name' => (string)($L['fund_dent'] ?? 'Dentistry'),
+                'rule' => (string)($L['fund_dent_rule'] ?? 'Dentistry revenue'),
+                'percent' => 100.0,
+                'base' => 'revenue_dent',
+            ],
+        ];
     }
 
     /** @return array{surnames:list<string>,male:list<string>,female:list<string>} */
@@ -634,6 +758,7 @@ final class ClinicDemoPlan
                 'neuro' => ['Орлов Максим Денисович', 'Невролог'],
                 'uzi' => ['Белова Марина Сергеевна', 'Врач УЗИ'],
                 'cosmo' => ['Романова Алина Сергеевна', 'Врач-косметолог'],
+                'dentist' => ['Савельев Игорь Николаевич', 'Стоматолог'],
                 'nurse1' => ['Тихонова Вера Алексеевна', 'Медсестра'],
                 'nurse2' => ['Кузьмина Дарья Романовна', 'Медсестра'],
             ]),
@@ -644,6 +769,7 @@ final class ClinicDemoPlan
                 ['name' => '201 · УЗИ', 'descr' => 'Кабинет ультразвуковой диагностики', 'limit_min' => 20, 'limit_max' => 60],
                 ['name' => '202 · Процедурный', 'descr' => 'Капельницы, инъекции, перевязки', 'limit_min' => 10, 'limit_max' => 90],
                 ['name' => '203 · Косметология', 'descr' => 'Кабинет врача-косметолога', 'limit_min' => 20, 'limit_max' => 90],
+                ['name' => '301 · Стоматология', 'descr' => 'Кабинет врача-стоматолога', 'limit_min' => 20, 'limit_max' => 90],
             ],
             'procedure_types' => [
                 'consult_th' => 'Консультация терапевта',
@@ -654,10 +780,13 @@ final class ClinicDemoPlan
                 'nurse' => 'Процедуры и манипуляции',
                 'physio' => 'Физиотерапия',
                 'cosmo' => 'Косметология',
+                'dentistry' => 'Стоматология',
+                'lab' => 'Лабораторная диагностика',
             ],
             'specialty_labels' => [
                 't_a' => 'терапевт', 't_b' => 'терапевт', 'cardio' => 'кардиолог',
                 'neuro' => 'невролог', 'uzi' => 'врач УЗИ', 'cosmo' => 'врач-косметолог',
+                'dentist' => 'стоматолог',
                 'nurse1' => 'медсестра', 'nurse2' => 'медсестра',
             ],
             'services' => self::servicesSkeleton([
@@ -678,7 +807,9 @@ final class ClinicDemoPlan
                 'us_vessels' => ['УЗИ сосудов шеи', 'Ультразвуковая диагностика'],
                 'iv_drip' => ['Внутривенная капельница', 'Процедуры и манипуляции'],
                 'inj_im' => ['Внутримышечная инъекция', 'Процедуры и манипуляции'],
-                'blood' => ['Забор венозной крови', 'Процедуры и манипуляции'],
+                'blood' => ['Забор венозной крови', 'Лабораторная диагностика'],
+                'lab_cbc' => ['Общий анализ крови (ОАК)', 'Лабораторная диагностика'],
+                'lab_biochem' => ['Биохимический анализ крови', 'Лабораторная диагностика'],
                 'bandage' => ['Перевязка', 'Процедуры и манипуляции'],
                 'physio' => ['Магнитотерапия', 'Процедуры и манипуляции'],
                 'nurse_consult' => ['Консультация медицинской сестры', 'Процедуры и манипуляции'],
@@ -689,10 +820,47 @@ final class ClinicDemoPlan
                 'cs_lips' => ['Контурная пластика губ', 'Косметология'],
                 'cs_peel' => ['Химический пилинг (срединный)', 'Косметология'],
                 'cs_review' => ['Контрольный осмотр косметолога', 'Косметология'],
+                'de_consult' => ['Первичная консультация стоматолога', 'Стоматология'],
+                'de_hygiene' => ['Профессиональная гигиена полости рта', 'Стоматология'],
+                'de_caries' => ['Лечение кариеса (1 поверхность)', 'Стоматология'],
+                'de_extract' => ['Удаление зуба простое', 'Стоматология'],
+                'de_xray' => ['Прицельный снимок зуба', 'Стоматология'],
+                'de_review' => ['Контрольный осмотр стоматолога', 'Стоматология'],
             ]),
+            'materials' => [
+                ['code' => 'mat_anesthetic', 'name' => 'Анестетик карпульный (артикаин)', 'category' => 'Расходники стоматологии',
+                    'price' => 180.0, 'unit' => 'шт', 'stock_min' => 20, 'stock_max' => 200],
+                ['code' => 'mat_composite', 'name' => 'Композит пломбировочный', 'category' => 'Расходники стоматологии',
+                    'price' => 450.0, 'unit' => 'уп', 'stock_min' => 10, 'stock_max' => 80],
+                ['code' => 'mat_polish', 'name' => 'Паста полировочная', 'category' => 'Расходники стоматологии',
+                    'price' => 320.0, 'unit' => 'туба', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_vacutainer', 'name' => 'Пробирка вакуумная', 'category' => 'Расходники лаборатории',
+                    'price' => 25.0, 'unit' => 'шт', 'stock_min' => 100, 'stock_max' => 1000],
+                ['code' => 'mat_syringe', 'name' => 'Шприц одноразовый 2 мл', 'category' => 'Расходники процедурного',
+                    'price' => 12.0, 'unit' => 'шт', 'stock_min' => 50, 'stock_max' => 500],
+                ['code' => 'mat_gloves', 'name' => 'Перчатки смотровые (пара)', 'category' => 'Расходники процедурного',
+                    'price' => 8.0, 'unit' => 'пара', 'stock_min' => 100, 'stock_max' => 1000],
+                ['code' => 'mat_wipes', 'name' => 'Салфетка спиртовая', 'category' => 'Расходники процедурного',
+                    'price' => 3.0, 'unit' => 'шт', 'stock_min' => 200, 'stock_max' => 2000],
+                ['code' => 'mat_gel', 'name' => 'Гель для УЗИ', 'category' => 'Расходники процедурного',
+                    'price' => 90.0, 'unit' => 'туба', 'stock_min' => 10, 'stock_max' => 80],
+                ['code' => 'mat_xray_sleeve', 'name' => 'Чехол для рентген-датчика', 'category' => 'Расходники стоматологии',
+                    'price' => 45.0, 'unit' => 'шт', 'stock_min' => 50, 'stock_max' => 400],
+                ['code' => 'mat_inj_filler', 'name' => 'Филлер ГК 1 мл (шприц)', 'category' => 'Инъекционные препараты',
+                    'price' => 7800.0, 'unit' => 'шт', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_inj_toxin', 'name' => 'Нейротоксин (флакон)', 'category' => 'Инъекционные препараты',
+                    'price' => 9200.0, 'unit' => 'шт', 'stock_min' => 3, 'stock_max' => 25],
+                ['code' => 'mat_inj_biorev', 'name' => 'Препарат биоревитализации (ампула)', 'category' => 'Инъекционные препараты',
+                    'price' => 4100.0, 'unit' => 'шт', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_inj_meso', 'name' => 'Мезококтейль (флакон)', 'category' => 'Инъекционные препараты',
+                    'price' => 2600.0, 'unit' => 'шт', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_peel_kit', 'name' => 'Набор для срединного пилинга', 'category' => 'Инъекционные препараты',
+                    'price' => 1800.0, 'unit' => 'наб', 'stock_min' => 5, 'stock_max' => 30],
+            ],
             'copy' => [
                 'catalog_descr' => 'Синтетический демо-каталог «{org}»',
                 'rates_descr' => 'Ставки «{org}» с {from}',
+                'rates_boost_descr' => 'Ставки «{org}» с {from} (пересмотр)',
                 'acquisition_call_request' => 'Запись / вопрос по услугам клиники',
                 'booking_descr' => 'Предварительная запись: {service}',
                 'order_comment' => 'Заявка с сайта клиники (демо)',
@@ -775,6 +943,7 @@ final class ClinicDemoPlan
                 'neuro' => ['Maxim Orlov', 'Neurologist'],
                 'uzi' => ['Marina Belova', 'Ultrasound'],
                 'cosmo' => ['Alina Romanova', 'Cosmetologist'],
+                'dentist' => ['Igor Savelyev', 'Dentist'],
                 'nurse1' => ['Vera Tikhonova', 'Nurse'],
                 'nurse2' => ['Daria Kuzmina', 'Nurse'],
             ]),
@@ -785,6 +954,7 @@ final class ClinicDemoPlan
                 ['name' => '201 · Ultrasound', 'descr' => 'Ultrasound diagnostics', 'limit_min' => 20, 'limit_max' => 60],
                 ['name' => '202 · Procedures', 'descr' => 'IV drips, injections, dressings', 'limit_min' => 10, 'limit_max' => 90],
                 ['name' => '203 · Cosmetology', 'descr' => 'Cosmetologist room', 'limit_min' => 20, 'limit_max' => 90],
+                ['name' => '301 · Dentistry', 'descr' => 'Dentist room', 'limit_min' => 20, 'limit_max' => 90],
             ],
             'procedure_types' => [
                 'consult_th' => 'GP consultation',
@@ -795,10 +965,13 @@ final class ClinicDemoPlan
                 'nurse' => 'Procedures and nursing',
                 'physio' => 'Physiotherapy',
                 'cosmo' => 'Cosmetology',
+                'dentistry' => 'Dentistry',
+                'lab' => 'Laboratory diagnostics',
             ],
             'specialty_labels' => [
                 't_a' => 'GP', 't_b' => 'GP', 'cardio' => 'cardiologist',
                 'neuro' => 'neurologist', 'uzi' => 'ultrasound doctor', 'cosmo' => 'cosmetologist',
+                'dentist' => 'dentist',
                 'nurse1' => 'nurse', 'nurse2' => 'nurse',
             ],
             'services' => self::servicesSkeleton([
@@ -819,7 +992,9 @@ final class ClinicDemoPlan
                 'us_vessels' => ['Neck vessels ultrasound', 'Ultrasound diagnostics'],
                 'iv_drip' => ['IV drip', 'Procedures and nursing'],
                 'inj_im' => ['Intramuscular injection', 'Procedures and nursing'],
-                'blood' => ['Venous blood draw', 'Procedures and nursing'],
+                'blood' => ['Venous blood draw', 'Laboratory diagnostics'],
+                'lab_cbc' => ['Complete blood count (CBC)', 'Laboratory diagnostics'],
+                'lab_biochem' => ['Blood chemistry panel', 'Laboratory diagnostics'],
                 'bandage' => ['Dressing', 'Procedures and nursing'],
                 'physio' => ['Magnetotherapy', 'Procedures and nursing'],
                 'nurse_consult' => ['Nurse consultation', 'Procedures and nursing'],
@@ -830,10 +1005,47 @@ final class ClinicDemoPlan
                 'cs_lips' => ['Lip contouring', 'Cosmetology'],
                 'cs_peel' => ['Chemical peel (medium)', 'Cosmetology'],
                 'cs_review' => ['Cosmetology follow-up', 'Cosmetology'],
+                'de_consult' => ['Initial dental consultation', 'Dentistry'],
+                'de_hygiene' => ['Professional dental hygiene', 'Dentistry'],
+                'de_caries' => ['Caries treatment (1 surface)', 'Dentistry'],
+                'de_extract' => ['Simple tooth extraction', 'Dentistry'],
+                'de_xray' => ['Periapical dental X-ray', 'Dentistry'],
+                'de_review' => ['Dental follow-up', 'Dentistry'],
             ]),
+            'materials' => [
+                ['code' => 'mat_anesthetic', 'name' => 'Carpule anesthetic (articaine)', 'category' => 'Dental consumables',
+                    'price' => 180.0, 'unit' => 'pcs', 'stock_min' => 20, 'stock_max' => 200],
+                ['code' => 'mat_composite', 'name' => 'Composite filling material', 'category' => 'Dental consumables',
+                    'price' => 450.0, 'unit' => 'pack', 'stock_min' => 10, 'stock_max' => 80],
+                ['code' => 'mat_polish', 'name' => 'Polishing paste', 'category' => 'Dental consumables',
+                    'price' => 320.0, 'unit' => 'tube', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_vacutainer', 'name' => 'Vacuum blood tube', 'category' => 'Lab consumables',
+                    'price' => 25.0, 'unit' => 'pcs', 'stock_min' => 100, 'stock_max' => 1000],
+                ['code' => 'mat_syringe', 'name' => 'Disposable syringe 2 ml', 'category' => 'Procedure consumables',
+                    'price' => 12.0, 'unit' => 'pcs', 'stock_min' => 50, 'stock_max' => 500],
+                ['code' => 'mat_gloves', 'name' => 'Exam gloves (pair)', 'category' => 'Procedure consumables',
+                    'price' => 8.0, 'unit' => 'pair', 'stock_min' => 100, 'stock_max' => 1000],
+                ['code' => 'mat_wipes', 'name' => 'Alcohol wipe', 'category' => 'Procedure consumables',
+                    'price' => 3.0, 'unit' => 'pcs', 'stock_min' => 200, 'stock_max' => 2000],
+                ['code' => 'mat_gel', 'name' => 'Ultrasound gel', 'category' => 'Procedure consumables',
+                    'price' => 90.0, 'unit' => 'tube', 'stock_min' => 10, 'stock_max' => 80],
+                ['code' => 'mat_xray_sleeve', 'name' => 'X-ray sensor sleeve', 'category' => 'Dental consumables',
+                    'price' => 45.0, 'unit' => 'pcs', 'stock_min' => 50, 'stock_max' => 400],
+                ['code' => 'mat_inj_filler', 'name' => 'HA filler 1 ml (syringe)', 'category' => 'Injectables',
+                    'price' => 7800.0, 'unit' => 'pcs', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_inj_toxin', 'name' => 'Neurotoxin (vial)', 'category' => 'Injectables',
+                    'price' => 9200.0, 'unit' => 'pcs', 'stock_min' => 3, 'stock_max' => 25],
+                ['code' => 'mat_inj_biorev', 'name' => 'Biorevitalization ampoule', 'category' => 'Injectables',
+                    'price' => 4100.0, 'unit' => 'pcs', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_inj_meso', 'name' => 'Meso cocktail (vial)', 'category' => 'Injectables',
+                    'price' => 2600.0, 'unit' => 'pcs', 'stock_min' => 5, 'stock_max' => 40],
+                ['code' => 'mat_peel_kit', 'name' => 'Medium peel kit', 'category' => 'Injectables',
+                    'price' => 1800.0, 'unit' => 'kit', 'stock_min' => 5, 'stock_max' => 30],
+            ],
             'copy' => [
                 'catalog_descr' => 'Synthetic demo catalog «{org}»',
                 'rates_descr' => 'Rates for «{org}» from {from}',
+                'rates_boost_descr' => 'Rates for «{org}» from {from} (revision)',
                 'acquisition_call_request' => 'Booking / question about clinic services',
                 'booking_descr' => 'Advance booking: {service}',
                 'order_comment' => 'Clinic website request (demo)',
@@ -880,6 +1092,7 @@ final class ClinicDemoPlan
             'nurse1' => ['v.tihonova', 'nurse', '79161010111'],
             'nurse2' => ['d.kuzmina', 'nurse', '79161010112'],
             'cosmo' => ['a.romanova', 'doctor', '79161010113'],
+            'dentist' => ['i.savelyev', 'doctor', '79161010114'],
         ];
         $out = [];
         foreach ($meta as $key => $row) {
@@ -919,7 +1132,7 @@ final class ClinicDemoPlan
             'us_vessels' => ['uzi', 2900, 30, ['uzi']],
             'iv_drip' => ['nurse', 1800, 60, ['nurse1', 'nurse2']],
             'inj_im' => ['nurse', 600, 15, ['nurse1', 'nurse2']],
-            'blood' => ['nurse', 500, 10, ['nurse1', 'nurse2']],
+            'blood' => ['lab', 500, 10, ['nurse1', 'nurse2']],
             'bandage' => ['nurse', 900, 30, ['nurse1', 'nurse2']],
             'physio' => ['physio', 1200, 30, ['nurse2', 'neuro']],
             'nurse_consult' => ['nurse', 700, 20, ['nurse1', 'nurse2']],
@@ -930,6 +1143,14 @@ final class ClinicDemoPlan
             'cs_lips' => ['cosmo', 18000, 60, ['cosmo']],
             'cs_peel' => ['cosmo', 5500, 40, ['cosmo']],
             'cs_review' => ['cosmo', 1500, 20, ['cosmo']],
+            'lab_cbc' => ['lab', 900, 15, ['nurse1', 'nurse2']],
+            'lab_biochem' => ['lab', 2200, 20, ['nurse1', 'nurse2']],
+            'de_consult' => ['dentistry', 2500, 30, ['dentist']],
+            'de_hygiene' => ['dentistry', 4500, 60, ['dentist']],
+            'de_caries' => ['dentistry', 5500, 45, ['dentist']],
+            'de_extract' => ['dentistry', 4000, 30, ['dentist']],
+            'de_xray' => ['dentistry', 800, 10, ['dentist']],
+            'de_review' => ['dentistry', 1500, 20, ['dentist']],
         ];
         $out = [];
         foreach ($base as $code => $row) {
@@ -963,7 +1184,7 @@ final class ClinicDemoPlan
             'license_date' => '20.04.2019',
             'license_issuer' => 'Департаментом здравоохранения города Москвы',
             'license_issuer_address' => 'г. Москва, Оружейный пер., д. 43',
-            'license_scope' => 'при оказании первичной медико-санитарной помощи в амбулаторных условиях по: терапии, кардиологии, неврологии, ультразвуковой диагностике, косметологии, сестринскому делу',
+            'license_scope' => 'при оказании первичной медико-санитарной помощи в амбулаторных условиях по: терапии, кардиологии, неврологии, ультразвуковой диагностике, косметологии, стоматологии, лабораторной диагностике, сестринскому делу',
             'address' => '129090, г. Москва, ул. Щепкина, д. 10, стр. 1',
             'city' => 'Москва',
             'region' => 'город Москва',
@@ -999,7 +1220,7 @@ final class ClinicDemoPlan
             'license_date' => '20.04.2019',
             'license_issuer' => 'Moscow Department of Health',
             'license_issuer_address' => '43 Oruzheyny Lane, Moscow',
-            'license_scope' => 'primary outpatient care: general practice, cardiology, neurology, ultrasound, cosmetology, nursing',
+            'license_scope' => 'primary outpatient care: general practice, cardiology, neurology, ultrasound, cosmetology, dentistry, laboratory diagnostics, nursing',
             'address' => '10/1 Schepkina St, Moscow, 129090',
             'city' => 'Moscow',
             'region' => 'Moscow',
@@ -1024,7 +1245,11 @@ final class ClinicDemoPlan
         return [
             'bank' => 'Банк', 'cash' => 'Касса',
             'folder_ops' => 'Операционная деятельность', 'folder_fin' => 'Финансирование',
-            'revenue' => 'Выручка от услуг', 'rent' => 'Аренда', 'ads' => 'Реклама и маркетинг',
+            'revenue' => 'Выручка от услуг',
+            'revenue_lab' => 'Выручка лаборатории', 'revenue_dent' => 'Выручка стоматологии',
+            'fund_lab' => 'Лаборатория', 'fund_dent' => 'Стоматология',
+            'fund_lab_rule' => 'Начисление: лаборатория', 'fund_dent_rule' => 'Начисление: стоматология',
+            'rent' => 'Аренда', 'ads' => 'Реклама и маркетинг',
             'supplies' => 'Расходные материалы', 'equipment' => 'Оборудование и лизинг',
             'salary' => 'Оплата труда (банк)', 'salary_cash' => 'Оплата труда (касса)',
             'salary_doc' => 'ФОТ врачи (банк)', 'salary_aup' => 'ФОТ АУП (банк)',
@@ -1053,7 +1278,11 @@ final class ClinicDemoPlan
         return [
             'bank' => 'Bank', 'cash' => 'Cash desk',
             'folder_ops' => 'Operating activity', 'folder_fin' => 'Financing',
-            'revenue' => 'Service revenue', 'rent' => 'Rent', 'ads' => 'Ads and marketing',
+            'revenue' => 'Service revenue',
+            'revenue_lab' => 'Laboratory revenue', 'revenue_dent' => 'Dentistry revenue',
+            'fund_lab' => 'Laboratory', 'fund_dent' => 'Dentistry',
+            'fund_lab_rule' => 'Accrual: laboratory', 'fund_dent_rule' => 'Accrual: dentistry',
+            'rent' => 'Rent', 'ads' => 'Ads and marketing',
             'supplies' => 'Consumables', 'equipment' => 'Equipment and leasing',
             'salary' => 'Payroll (bank)', 'salary_cash' => 'Payroll (cash)',
             'salary_doc' => 'Payroll doctors (bank)', 'salary_aup' => 'Payroll admin (bank)',
@@ -1267,6 +1496,7 @@ final class ClinicDemoPlan
                 'neuro' => ['беспокоят головные боли', 'боль в пояснице после нагрузки', 'онемение в руке'],
                 'uzi' => ['пришёл на плановое обследование', 'направлен на УЗИ терапевтом', 'беспокоит дискомфорт в правом подреберье'],
                 'cosmo' => ['хочу освежить кожу лица', 'беспокоят мимические морщины на лбу', 'сухость и тусклый цвет лица'],
+                'dentist' => ['беспокоит зубная боль', 'нужна профессиональная чистка', 'откололся кусочек зуба'],
                 'nurse1' => ['пришёл на процедуру по назначению врача', 'нужно сдать кровь на анализ'],
                 'nurse2' => ['пришёл на перевязку', 'назначена капельница'],
             ],
@@ -1297,6 +1527,7 @@ final class ClinicDemoPlan
                 'neuro' => ['headaches', 'lower back pain after strain', 'numbness in the arm'],
                 'uzi' => ['came for a scheduled exam', 'referred for ultrasound by GP', 'right upper quadrant discomfort'],
                 'cosmo' => ['wants to refresh facial skin', 'forehead expression lines', 'dry and dull skin'],
+                'dentist' => ['tooth pain', 'needs a professional cleaning', 'chipped a piece of tooth'],
                 'nurse1' => ['came for a procedure as ordered', 'needs a blood draw'],
                 'nurse2' => ['came for a dressing change', 'IV drip prescribed'],
             ],

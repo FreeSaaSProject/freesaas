@@ -127,6 +127,42 @@ final class ReportParams
     }
 
     /**
+     * Shift run params for compare queries.
+     * - prev: previous month (or previous year when grain=year)
+     * - prev_year: same month/grain one calendar year earlier
+     *
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>
+     */
+    public static function shiftParams(array $params, string $shift): array
+    {
+        $out = $params;
+        $year = (int)($params['year'] ?? date('Y'));
+        $month = (int)($params['month'] ?? date('n'));
+        $grain = (string)($params['grain'] ?? 'month');
+        $shift = strtolower(trim($shift));
+        if ($shift === 'prev') {
+            if ($grain === 'year') {
+                $out['year'] = $year - 1;
+            } else {
+                $month--;
+                if ($month < 1) {
+                    $month = 12;
+                    $year--;
+                }
+                $out['year'] = $year;
+                $out['month'] = $month;
+            }
+            return $out;
+        }
+        if ($shift === 'prev_year') {
+            $out['year'] = $year - 1;
+            return $out;
+        }
+        return $out;
+    }
+
+    /**
      * @return array{start:int,end:int}
      */
     public static function dayBounds(int $year, int $month, int $day): array

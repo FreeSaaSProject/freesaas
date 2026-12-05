@@ -75,6 +75,7 @@ body.upd-job-busy { overflow: hidden; }
   font-size: 0.9rem;
 }
 .upd-job-found-list li { margin: 0.15rem 0; }
+.upd-job-found-list li.upd-job-found-error { color: var(--danger, #b42318); }
 .upd-source { margin: 0.25rem 0 0.75rem; }
 .upd-row-avail td { background: rgba(180, 90, 20, 0.06); }
 .upd-row-src { font-size: 0.85em; margin-top: 0.15rem; }

@@ -94,7 +94,8 @@ final class AcquisitionBiContrib
         }
         $list = is_array($payload['recipes'] ?? null) ? $payload['recipes'] : [];
         $dir = base_path('modules/acquisition/recipes/bi');
-        foreach (['admin_funnel', 'romi_by_source'] as $id) {
+        // romi_by_source kept on disk until spend+revenue seed is ready; funnel stays.
+        foreach (['admin_funnel'] as $id) {
             $path = $dir . '/' . $id . '.json';
             if (is_file($path)) {
                 $list[] = ['id' => $id, 'module' => 'acquisition', 'path' => $path];

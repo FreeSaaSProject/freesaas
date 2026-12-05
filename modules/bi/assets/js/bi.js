@@ -115,44 +115,52 @@
   }
 
   window.biProgressFromFrame = function (msg) {
-    // Ignore iframe color arg — parent log uses theme CSS.
     appendLog(msg);
   };
 
   var biChartInstances = [];
-  var biChartJsPromise = null;
-  var biChartPalette = [
-    { border: 'rgb(66,133,244)', bg: 'rgba(66,133,244,0.35)' },
-    { border: 'rgb(251,146,60)', bg: 'rgba(251,146,60,0.35)' },
-    { border: 'rgb(34,197,94)', bg: 'rgba(34,197,94,0.35)' },
-    { border: 'rgb(168,85,247)', bg: 'rgba(168,85,247,0.35)' },
-    { border: 'rgb(236,72,153)', bg: 'rgba(236,72,153,0.35)' },
-    { border: 'rgb(20,184,166)', bg: 'rgba(20,184,166,0.35)' }
-  ];
+  var biEchartsPromise = null;
+  var biReduceMotion = false;
+  try {
+    biReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) { /* ignore */ }
+
+  var biPalettes = {
+    default: ['#4285f4', '#fb923c', '#22c55e', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#ef4444', '#6366f1', '#0ea5e9'],
+    ocean: ['#0ea5e9', '#6366f1', '#14b8a6', '#3b82f6', '#a855f7', '#06b6d4', '#2563eb', '#2dd4bf'],
+    sunset: ['#f97316', '#e11d48', '#eab308', '#a855f7', '#fb7185', '#f59e0b', '#dc2626', '#c026d3'],
+    forest: ['#16a34a', '#0d9488', '#65a30d', '#2563eb', '#84cc16', '#059669', '#ca8a04', '#7c3aed']
+  };
 
   function destroyBiCharts() {
     biChartInstances.forEach(function (c) {
-      try { c.destroy(); } catch (e) { /* ignore */ }
+      try { c.dispose(); } catch (e) { /* ignore */ }
     });
     biChartInstances = [];
   }
 
-  function loadChartJs() {
-    if (typeof Chart !== 'undefined') {
+  function echartsUrl() {
+    var cfg = window.biWorkConfig || {};
+    if (cfg.echartsUrl) return cfg.echartsUrl;
+    return '/modules/bi/assets/vendor/echarts/echarts.min.js';
+  }
+
+  function loadEcharts() {
+    if (typeof echarts !== 'undefined') {
       return Promise.resolve();
     }
-    if (biChartJsPromise) {
-      return biChartJsPromise;
+    if (biEchartsPromise) {
+      return biEchartsPromise;
     }
-    biChartJsPromise = new Promise(function (resolve, reject) {
+    biEchartsPromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+      s.src = echartsUrl();
       s.async = true;
       s.onload = function () { resolve(); };
-      s.onerror = function () { reject(new Error('chartjs_load_failed')); };
+      s.onerror = function () { reject(new Error('echarts_load_failed')); };
       document.head.appendChild(s);
     });
-    return biChartJsPromise;
+    return biEchartsPromise;
   }
 
   function cssVar(name, fallback) {
@@ -160,138 +168,545 @@
     return v || fallback;
   }
 
+  function themeColors() {
+    return {
+      text: cssVar('--text', '#0f172a'),
+      muted: cssVar('--muted', '#64748b'),
+      line: cssVar('--line', 'rgba(15,23,42,0.08)'),
+      panel: cssVar('--panel', '#ffffff')
+    };
+  }
+
+  function paletteOf(name) {
+    return biPalettes[name] || biPalettes.default;
+  }
+
+  function resolveColor(c, i, pal) {
+    if (!c) return pal[i % pal.length];
+    if (c.charAt(0) === '#') return c;
+    var named = { blue: 0, orange: 1, green: 2, purple: 3, pink: 4, teal: 5 };
+    if (named[c] != null) return pal[named[c] % pal.length];
+    return pal[i % pal.length];
+  }
+
+  function pctTick(v) {
+    if (v == null || !isFinite(v)) return '';
+    var n = Math.round(v * 10) / 10;
+    return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : String(n)) + '%';
+  }
+
+  function formatChartValue(v, fmt) {
+    if (v == null || v === '') return '';
+    if (typeof v === 'object' && v !== null && v.value != null) v = v.value;
+    if (v == null || !isFinite(Number(v))) return '';
+    var n = Number(v);
+    if (fmt === 'pct' || fmt === 'percent') return pctTick(n);
+    if (fmt === 'int') return String(Math.round(n));
+    if (fmt === 'money') {
+      var r = Math.round(n);
+      var s = String(Math.abs(r));
+      var parts = [];
+      while (s.length > 3) {
+        parts.unshift(s.slice(-3));
+        s = s.slice(0, -3);
+      }
+      if (s) parts.unshift(s);
+      return (r < 0 ? '−' : '') + parts.join('\u00a0');
+    }
+    if (fmt === 'dec1') {
+      var d1 = Math.round(n * 10) / 10;
+      return (Math.abs(d1 - Math.round(d1)) < 0.05 ? String(Math.round(d1)) : d1.toFixed(1));
+    }
+    if (Math.abs(n - Math.round(n)) < 0.005) return String(Math.round(n));
+    return String(Math.round(n * 10) / 10);
+  }
+
+  function valueLabelFormatter(fmt) {
+    return function (params) {
+      var raw = params && params.value != null ? params.value : params;
+      return formatChartValue(raw, fmt);
+    };
+  }
+
+  function legendBottom(theme) {
+    return {
+      type: 'scroll',
+      orient: 'horizontal',
+      bottom: 0,
+      left: 'center',
+      textStyle: { color: theme.text },
+      pageIconColor: theme.muted,
+      pageTextStyle: { color: theme.muted }
+    };
+  }
+
+  function buildEchartsOption(payload, theme) {
+    var type = payload.chart_type || 'line';
+    var opts = payload.options || {};
+    var pal = paletteOf(opts.palette || 'default');
+    var labels = payload.labels || [];
+    var seriesIn = payload.datasets || [];
+    var percentAxis = payload.percent_axis || {};
+    var anim = biReduceMotion ? false : { duration: 700, easing: 'cubicOut' };
+    var pointColors = Array.isArray(payload.point_colors) ? payload.point_colors : null;
+    var hasPointColors = !!(pointColors && pointColors.length);
+    var colorBy = (opts.color_by === 'field' || opts.color_by === 'category' || opts.color_by === 'series')
+      ? opts.color_by
+      : (hasPointColors
+        ? 'field'
+        : ((seriesIn.length === 1 && (type === 'bar' || type === 'doughnut' || type === 'pie') && !opts.stacked)
+          ? 'category'
+          : 'series'));
+
+    function colorAt(i) {
+      // Match UsersRepository::badgeHtml default when staff color is empty.
+      if (hasPointColors && i < pointColors.length) {
+        var pc = pointColors[i];
+        if (pc && typeof pc === 'string' && pc.charAt(0) === '#') return pc;
+        return '#64748b';
+      }
+      return pal[i % pal.length];
+    }
+
+    if (type === 'gauge' && payload.gauge) {
+      var g = payload.gauge;
+      return {
+        animation: !biReduceMotion,
+        series: [{
+          type: 'gauge',
+          min: g.min != null ? g.min : 0,
+          max: g.max != null ? g.max : 100,
+          progress: { show: true, width: 14 },
+          axisLine: { lineStyle: { width: 14 } },
+          axisTick: { show: false },
+          splitLine: { length: 8, lineStyle: { width: 2, color: theme.line } },
+          axisLabel: { color: theme.muted, distance: 16 },
+          pointer: { length: '60%', width: 5 },
+          detail: { valueAnimation: !biReduceMotion, formatter: '{value}', color: theme.text, fontSize: 22 },
+          data: [{ value: g.value, name: labels[0] || '' }],
+          title: { color: theme.muted }
+        }]
+      };
+    }
+
+    if (type === 'heatmap' && payload.special) {
+      var sp = payload.special;
+      var cells = (sp.cells || []).map(function (c) {
+        return [c.xi, c.yi, c.value];
+      });
+      return {
+        animation: !biReduceMotion,
+        tooltip: { position: 'top' },
+        grid: { left: 48, right: 24, top: 24, bottom: 48 },
+        xAxis: { type: 'category', data: sp.x_categories || labels, splitArea: { show: true }, axisLabel: { color: theme.muted } },
+        yAxis: { type: 'category', data: sp.y_categories || [], splitArea: { show: true }, axisLabel: { color: theme.muted } },
+        visualMap: {
+          min: 0,
+          max: Math.max.apply(null, cells.map(function (c) { return c[2] || 0; }).concat([1])),
+          calculable: true,
+          orient: 'horizontal',
+          left: 'center',
+          bottom: 0,
+          inRange: { color: ['#e0f2fe', '#0284c7'] },
+          textStyle: { color: theme.muted }
+        },
+        series: [{ type: 'heatmap', data: cells, label: { show: !!opts.show_values }, emphasis: { itemStyle: { shadowBlur: 8 } } }]
+      };
+    }
+
+    if (type === 'treemap' && payload.special) {
+      var items = payload.special.items || [];
+      var treeData;
+      if (items.length && items[0].group != null) {
+        var groups = {};
+        items.forEach(function (it) {
+          var gname = it.group || '—';
+          if (!groups[gname]) groups[gname] = { name: gname, children: [] };
+          groups[gname].children.push({ name: it.name, value: it.value });
+        });
+        treeData = Object.keys(groups).map(function (k) { return groups[k]; });
+      } else {
+        treeData = items;
+      }
+      return {
+        animation: !biReduceMotion,
+        series: [{
+          type: 'treemap',
+          data: treeData,
+          label: { show: true, formatter: '{b}' },
+          upperLabel: { show: true, height: 22 },
+          itemStyle: { borderColor: theme.panel, borderWidth: 2, gapWidth: 2 },
+          levels: [{ itemStyle: { borderWidth: 0, gapWidth: 4 } }, { colorSaturation: [0.35, 0.55] }]
+        }]
+      };
+    }
+
+    if (type === 'sankey' && payload.special) {
+      return {
+        animation: !biReduceMotion,
+        tooltip: { trigger: 'item' },
+        series: [{
+          type: 'sankey',
+          data: payload.special.nodes || [],
+          links: payload.special.links || [],
+          emphasis: { focus: 'adjacency' },
+          lineStyle: { color: 'gradient', curveness: 0.5 },
+          label: { color: theme.text }
+        }]
+      };
+    }
+
+    var hasRight = false;
+    var colorByCategory = colorBy === 'category' || colorBy === 'field';
+    var series = seriesIn.map(function (ser, i) {
+      var st = ser.chart_type || type;
+      var color = resolveColor(ser.color, i, pal);
+      var yIndex = ser.y_axis === 'right' ? 1 : 0;
+      if (yIndex === 1) hasRight = true;
+      var fmt = ser.format || (ser.as_percent ? 'pct' : '');
+      var base = {
+        name: ser.label || ('s' + i),
+        data: ser.data || [],
+        yAxisIndex: yIndex,
+        color: color,
+        asPercent: !!ser.as_percent,
+        pct: Array.isArray(ser.pct) ? ser.pct : null,
+        format: fmt
+      };
+      var labelOpts = opts.show_values
+        ? {
+          show: true,
+          position: (st === 'bar' && opts.horizontal) ? 'right' : 'top',
+          color: theme.muted,
+          fontSize: 10,
+          formatter: valueLabelFormatter(fmt)
+        }
+        : undefined;
+      if (st === 'doughnut' || st === 'pie') {
+        return Object.assign(base, {
+          type: 'pie',
+          radius: st === 'doughnut' ? ['38%', '62%'] : '62%',
+          center: seriesIn.length > 1 ? [((i % 2) * 50 + 25) + '%', '44%'] : ['50%', '44%'],
+          itemStyle: { borderRadius: 4, borderColor: theme.panel, borderWidth: 2 },
+          label: {
+            color: theme.text,
+            formatter: function (p) {
+              return p.name + '\n' + formatChartValue(p.value, fmt);
+            }
+          },
+          data: labels.map(function (lab, li) {
+            return {
+              name: lab,
+              value: (ser.data || [])[li] || 0,
+              itemStyle: { color: colorAt(li) }
+            };
+          }),
+          yAxisIndex: undefined
+        });
+      }
+      if (st === 'funnel') {
+        return Object.assign(base, {
+          type: 'funnel',
+          left: '12%',
+          width: '76%',
+          label: { color: theme.text, formatter: valueLabelFormatter(fmt) },
+          data: labels.map(function (lab, li) {
+            return {
+              name: lab,
+              value: (ser.data || [])[li] || 0,
+              itemStyle: { color: colorAt(li) }
+            };
+          }),
+          yAxisIndex: undefined
+        });
+      }
+      if (st === 'radar') {
+        return Object.assign(base, {
+          type: 'radar',
+          data: [{ name: base.name, value: ser.data || [] }],
+          areaStyle: { opacity: 0.15 },
+          yAxisIndex: undefined
+        });
+      }
+      if (st === 'area' || (st === 'line' && opts.stacked)) {
+        return Object.assign(base, {
+          type: 'line',
+          smooth: !!opts.smooth,
+          areaStyle: { opacity: 0.22 },
+          stack: opts.stacked ? 'total' : undefined,
+          showSymbol: labels.length <= 40,
+          label: labelOpts
+        });
+      }
+      if (st === 'bar') {
+        var barData = ser.data || [];
+        if ((colorByCategory || hasPointColors) && !opts.stacked) {
+          barData = barData.map(function (v, li) {
+            return { value: v, itemStyle: { color: colorAt(li) } };
+          });
+        }
+        return Object.assign(base, {
+          type: 'bar',
+          stack: opts.stacked ? 'total' : undefined,
+          barMaxWidth: 36,
+          data: barData,
+          label: labelOpts
+        });
+      }
+      return Object.assign(base, {
+        type: 'line',
+        smooth: !!opts.smooth,
+        showSymbol: labels.length <= 40,
+        label: labelOpts
+      });
+    });
+
+    var isPolar = series.every(function (s) { return s.type === 'pie' || s.type === 'funnel'; });
+    var isRadar = series.every(function (s) { return s.type === 'radar'; });
+    var hideSeriesLegend = colorByCategory && seriesIn.length === 1 && !isPolar;
+
+    if (isRadar) {
+      return {
+        animation: !biReduceMotion,
+        animationDuration: anim.duration,
+        color: pal,
+        legend: legendBottom(theme),
+        tooltip: {},
+        radar: {
+          indicator: labels.map(function (lab) { return { name: lab }; }),
+          axisName: { color: theme.muted }
+        },
+        series: series
+      };
+    }
+
+    if (isPolar) {
+      return {
+        animation: !biReduceMotion,
+        animationDuration: anim.duration,
+        color: pal,
+        legend: legendBottom(theme),
+        tooltip: {
+          trigger: 'item',
+          formatter: function (p) {
+            var ser = seriesIn[p.seriesIndex] || {};
+            var fmt = ser.format || '';
+            return (p.marker || '') + ' ' + (p.name || '') + ': ' + formatChartValue(p.value, fmt);
+          }
+        },
+        series: series
+      };
+    }
+
+    var moneyAxis = seriesIn.some(function (s) { return s.format === 'money' && s.y_axis !== 'right'; });
+    var moneyAxisRight = seriesIn.some(function (s) { return s.format === 'money' && s.y_axis === 'right'; });
+    var yAxis = [{
+      type: 'value',
+      position: 'left',
+      axisLabel: {
+        color: theme.muted,
+        formatter: percentAxis.left
+          ? pctTick
+          : (moneyAxis ? function (v) { return formatChartValue(v, 'money'); } : undefined)
+      },
+      splitLine: { lineStyle: { color: theme.line } },
+      max: percentAxis.left ? 100 : undefined
+    }];
+    if (hasRight) {
+      yAxis.push({
+        type: 'value',
+        position: 'right',
+        axisLabel: {
+          color: theme.muted,
+          formatter: percentAxis.right
+            ? pctTick
+            : (moneyAxisRight ? function (v) { return formatChartValue(v, 'money'); } : undefined)
+        },
+        splitLine: { show: false },
+        max: percentAxis.right ? 100 : undefined
+      });
+    }
+
+    var markLine = null;
+    if (opts.target && opts.target.value != null) {
+      markLine = {
+        symbol: 'none',
+        data: [{
+          yAxis: opts.target.value,
+          label: { formatter: opts.target.label || String(opts.target.value), color: theme.muted },
+          lineStyle: { type: 'dashed', color: '#f59e0b' }
+        }]
+      };
+      series.forEach(function (s) {
+        if (s.type === 'line' || s.type === 'bar') s.markLine = markLine;
+      });
+    }
+
+    var categoryAxis = {
+      type: 'category',
+      data: labels,
+      axisLabel: {
+        color: theme.muted,
+        hideOverlap: true,
+        interval: 0,
+        rotate: (!opts.horizontal && labels.length > 6) ? 30 : 0
+      },
+      axisLine: { lineStyle: { color: theme.line } }
+    };
+    var option = {
+      animation: !biReduceMotion,
+      animationDuration: anim.duration,
+      color: pal,
+      legend: hideSeriesLegend
+        ? { show: false }
+        : { textStyle: { color: theme.text }, top: 0 },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: opts.stacked ? 'shadow' : 'cross' },
+        formatter: function (params) {
+          if (!params || !params.length) return '';
+          var head = params[0].axisValueLabel || params[0].name || '';
+          var lines = [head];
+          params.forEach(function (p) {
+            var ser = seriesIn[p.seriesIndex] || {};
+            var text = p.marker + ' ' + p.seriesName + ': ';
+            if (ser.as_percent) text += pctTick(p.value);
+            else {
+              text += formatChartValue(p.value, ser.format || '');
+              if (ser.pct && ser.pct[p.dataIndex] != null) text += ' (' + pctTick(ser.pct[p.dataIndex]) + ')';
+            }
+            lines.push(text);
+          });
+          return lines.join('<br/>');
+        }
+      },
+      grid: {
+        left: 48,
+        right: hasRight ? 48 : 24,
+        top: hideSeriesLegend ? 16 : 40,
+        bottom: (!opts.horizontal && labels.length > 6) ? 56 : 36,
+        containLabel: true
+      },
+      series: series
+    };
+    if (opts.horizontal) {
+      option.xAxis = yAxis;
+      option.yAxis = categoryAxis;
+      series.forEach(function (s) {
+        if (s.yAxisIndex != null) {
+          s.xAxisIndex = s.yAxisIndex;
+          delete s.yAxisIndex;
+        }
+      });
+    } else {
+      option.xAxis = categoryAxis;
+      option.yAxis = yAxis;
+    }
+    return option;
+  }
+
+  function bindChartClicks(chart, payload) {
+    var links = payload.point_links;
+    if (!links) return;
+    chart.off('click');
+    chart.on('click', function (params) {
+      var idx = params.dataIndex;
+      if (idx == null) return;
+      var link = links[idx] || links[String(idx)];
+      if (link && link.href) {
+        window.open(link.href, '_blank', 'noopener');
+      }
+    });
+  }
+
+  function renderSparks(root) {
+    if (!root || typeof echarts === 'undefined') return;
+    var nodes = root.querySelectorAll('[data-bi-spark]');
+    Array.prototype.forEach.call(nodes, function (el) {
+      if (el.getAttribute('data-bi-spark-done')) return;
+      var raw = el.getAttribute('data-bi-spark') || '[]';
+      var data;
+      try { data = JSON.parse(raw); } catch (e) { return; }
+      if (!data || !data.length) return;
+      el.setAttribute('data-bi-spark-done', '1');
+      var chart = echarts.init(el, null, { renderer: 'canvas', width: 72, height: 28 });
+      chart.setOption({
+        animation: !biReduceMotion,
+        grid: { left: 0, right: 0, top: 2, bottom: 2 },
+        xAxis: { type: 'category', show: false, data: data.map(function (_, i) { return i; }) },
+        yAxis: { type: 'value', show: false },
+        series: [{ type: 'line', data: data, showSymbol: false, lineStyle: { width: 1.5, color: '#38bdf8' }, areaStyle: { opacity: 0.15, color: '#38bdf8' } }]
+      });
+      biChartInstances.push(chart);
+    });
+  }
+
   function renderBiCharts(root) {
     destroyBiCharts();
     if (!root) return;
     var nodes = root.querySelectorAll('.bi-chart-wrap');
-    if (!nodes.length) return;
-    loadChartJs().then(function () {
-      if (typeof Chart === 'undefined') return;
-      var textColor = cssVar('--text', '#0f172a');
-      var mutedColor = cssVar('--muted', '#64748b');
-      var gridColor = cssVar('--line', 'rgba(15,23,42,0.08)');
+    if (!nodes.length) {
+      // still may have sparks only — load echarts if sparks exist
+      if (root.querySelector('[data-bi-spark]')) {
+        loadEcharts().then(function () { renderSparks(root); }).catch(function () {});
+      }
+      return;
+    }
+    loadEcharts().then(function () {
+      if (typeof echarts === 'undefined') return;
+      var theme = themeColors();
       Array.prototype.forEach.call(nodes, function (wrap) {
-        var canvas = wrap.querySelector('.bi-chart-canvas');
+        var host = wrap.querySelector('.bi-chart-host');
         var dataEl = wrap.querySelector('.bi-chart-data');
-        if (!canvas || !dataEl) return;
+        if (!host || !dataEl) return;
         var payload;
         try {
           payload = JSON.parse(dataEl.textContent || '{}');
         } catch (e) {
           return;
         }
-        var labels = payload.labels || [];
-        var series = payload.datasets || [];
-        var defaultType = payload.chart_type || 'line';
-        var percentAxis = payload.percent_axis || {};
-        var hasRight = false;
-        var datasets = series.map(function (ser, i) {
-          var pal = biChartPalette[i % biChartPalette.length];
-          var t = ser.chart_type || defaultType;
-          var yAxis = ser.y_axis === 'right' ? 'y1' : 'y';
-          if (yAxis === 'y1') hasRight = true;
-          var ds = {
-            label: ser.label || ('s' + i),
-            data: ser.data || [],
-            type: t === 'doughnut' ? 'doughnut' : t,
-            borderColor: pal.border,
-            backgroundColor: t === 'line' ? pal.bg.replace('0.35', '0.12') : pal.bg,
-            borderWidth: 2,
-            tension: 0.2,
-            fill: t === 'line' ? false : true,
-            yAxisID: yAxis,
-            asPercent: !!ser.as_percent,
-            pct: Array.isArray(ser.pct) ? ser.pct : null
-          };
-          if (t === 'line') {
-            ds.pointRadius = 3;
-            ds.pointHoverRadius = 5;
-          }
-          return ds;
-        });
-        var isDoughnut = defaultType === 'doughnut' && datasets.every(function (d) { return d.type === 'doughnut'; });
-        function pctTick(v) {
-          if (v == null || !isFinite(v)) return '';
-          var n = Math.round(v * 10) / 10;
-          return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : String(n)) + '%';
-        }
-        function formatPctTip(v) {
-          if (v == null || !isFinite(v)) return '';
-          return pctTick(v);
-        }
-        var scales = isDoughnut ? {} : {
-          x: {
-            ticks: { color: mutedColor, maxRotation: 45, minRotation: 0 },
-            grid: { color: gridColor }
-          },
-          y: {
-            position: 'left',
-            ticks: {
-              color: mutedColor,
-              callback: percentAxis.left ? function (v) { return pctTick(v); } : undefined
-            },
-            grid: { color: gridColor },
-            beginAtZero: true,
-            max: percentAxis.left ? 100 : undefined
-          }
-        };
-        if (!isDoughnut && hasRight) {
-          scales.y1 = {
-            position: 'right',
-            ticks: {
-              color: mutedColor,
-              callback: percentAxis.right ? function (v) { return pctTick(v); } : undefined
-            },
-            grid: { drawOnChartArea: false },
-            beginAtZero: true,
-            max: percentAxis.right ? 100 : undefined
-          };
-        }
-        var chart = new Chart(canvas.getContext('2d'), {
-          type: isDoughnut ? 'doughnut' : (datasets[0] && datasets[0].type === 'bar' && datasets.every(function (d) { return d.type === 'bar'; }) ? 'bar' : 'bar'),
-          data: { labels: labels, datasets: datasets },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { labels: { color: textColor } },
-              tooltip: {
-                callbacks: {
-                  label: function (ctx) {
-                    var ds = ctx.dataset || {};
-                    var label = ds.label || '';
-                    var raw = ctx.parsed;
-                    var val = raw && typeof raw === 'object'
-                      ? (raw.y != null ? raw.y : raw.r)
-                      : raw;
-                    var text = label ? (label + ': ') : '';
-                    if (ds.asPercent) {
-                      return text + formatPctTip(val);
-                    }
-                    text += (val == null ? '' : val);
-                    if (ds.pct && ds.pct[ctx.dataIndex] != null) {
-                      text += ' (' + formatPctTip(ds.pct[ctx.dataIndex]) + ')';
-                    }
-                    return text;
-                  }
-                }
-              }
-            },
-            scales: scales
-          }
-        });
+        var chart = echarts.init(host, null, { renderer: 'canvas' });
+        chart.setOption(buildEchartsOption(payload, theme), true);
+        bindChartClicks(chart, payload);
         biChartInstances.push(chart);
       });
+      renderSparks(root);
+      if (!window.__biChartResizeBound) {
+        window.__biChartResizeBound = true;
+        window.addEventListener('resize', function () {
+          biChartInstances.forEach(function (c) {
+            try { c.resize(); } catch (e) { /* ignore */ }
+          });
+        });
+      }
     }).catch(function () {
+      var msg = (window.biWorkConfig && window.biWorkConfig.i18n && window.biWorkConfig.i18n.chartUnavailable)
+        || 'Chart library unavailable';
       Array.prototype.forEach.call(nodes, function (wrap) {
         if (!wrap.querySelector('.bi-chart-fallback')) {
           var p = document.createElement('p');
           p.className = 'muted bi-chart-fallback';
-          p.textContent = 'Chart.js unavailable';
+          p.textContent = msg;
           wrap.appendChild(p);
         }
       });
+    });
+  }
+
+  function revealSections(root) {
+    if (!root || biReduceMotion) return;
+    var secs = root.querySelectorAll('[data-bi-reveal]');
+    Array.prototype.forEach.call(secs, function (el, i) {
+      el.style.animationDelay = (i * 60) + 'ms';
+      el.classList.add('is-visible');
+    });
+  }
+
+  function animateCounters(root) {
+    if (!root || biReduceMotion) return;
+    var deltas = root.querySelectorAll('[data-bi-delta]');
+    Array.prototype.forEach.call(deltas, function (el) {
+      el.classList.add('bi-delta-pop');
     });
   }
 
@@ -306,6 +721,8 @@
     if (report) {
       if (data && data.ok && data.html) {
         report.innerHTML = data.html;
+        revealSections(report);
+        animateCounters(report);
         renderBiCharts(report);
       } else {
         report.innerHTML = '<p class="flash-err">' + (data && data.error ? data.error : 'error') + '</p>';
@@ -360,6 +777,32 @@
     }
   }
 
+  function setPresentMode(on) {
+    document.documentElement.classList.toggle('bi-present', !!on);
+    var btn = qs('[data-bi-present]');
+    if (btn) {
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    setTimeout(function () {
+      biChartInstances.forEach(function (c) {
+        try { c.resize(); } catch (e) { /* ignore */ }
+      });
+    }, 50);
+  }
+
+  function bindPresent() {
+    document.querySelectorAll('[data-bi-present]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setPresentMode(!document.documentElement.classList.contains('bi-present'));
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && document.documentElement.classList.contains('bi-present')) {
+        setPresentMode(false);
+      }
+    });
+  }
+
   function bindRun() {
     var cfg = window.biWorkConfig;
     if (!cfg) return;
@@ -401,9 +844,9 @@
       });
     });
 
-    // Capture so month <select> focus does not eat ←/→.
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (document.documentElement.classList.contains('bi-present')) return;
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       if (isTextEntry(e.target)) return;
       e.preventDefault();
@@ -459,6 +902,7 @@
     bindRun();
     bindSharesAudience();
     bindCopy();
+    bindPresent();
   }
 
   if (document.readyState === 'loading') {

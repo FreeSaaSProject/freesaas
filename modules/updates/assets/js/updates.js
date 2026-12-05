@@ -35,9 +35,10 @@
       .replace('{remote}', item.remote_version || '—');
   }
 
-  function renderFound(found) {
+  function renderFound(found, checkErrors) {
     if (!foundWrap || !foundList) return;
     found = found || [];
+    checkErrors = checkErrors || [];
     lastFoundCount = found.length;
     if (activeKind !== 'check') {
       foundWrap.hidden = true;
@@ -46,14 +47,24 @@
     }
     foundWrap.hidden = false;
     if (foundTitle) {
-      foundTitle.textContent = found.length
-        ? (i18n.foundTitle || 'Found updates:')
-        : (i18n.foundEmpty || 'No updates found yet…');
+      if (found.length) {
+        foundTitle.textContent = i18n.foundTitle || 'Found updates:';
+      } else if (checkErrors.length) {
+        foundTitle.textContent = i18n.foundErrors || 'Could not check remote:';
+      } else {
+        foundTitle.textContent = i18n.foundEmpty || 'No updates found yet…';
+      }
     }
     foundList.innerHTML = '';
     found.forEach(function (item) {
       var li = document.createElement('li');
       li.textContent = formatFoundLine(item);
+      foundList.appendChild(li);
+    });
+    checkErrors.forEach(function (item) {
+      var li = document.createElement('li');
+      li.className = 'upd-job-found-error';
+      li.textContent = (item.label || item.id || '') + ': ' + (item.error || '');
       foundList.appendChild(li);
     });
   }
@@ -125,7 +136,7 @@
         },
         onJob: function (j) {
           enrichJob(j);
-          if (activeKind === 'check') renderFound(j.found || []);
+          if (activeKind === 'check') renderFound(j.found || [], j.check_errors || []);
         },
         onFinish: function (status) {
           setApplyFoundVisible(status === 'done' && activeKind === 'check');

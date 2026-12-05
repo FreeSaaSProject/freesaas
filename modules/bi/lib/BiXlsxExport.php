@@ -61,6 +61,12 @@ final class BiXlsxExport
                         if (isset($item['pct']) && class_exists('BiRecipeEngine', false)) {
                             $row[] = BiRecipeEngine::formatPct((float)$item['pct']);
                         }
+                        if (isset($item['delta_pct']) && class_exists('BiRecipeEngine', false)) {
+                            $row[] = BiRecipeEngine::formatPct((float)$item['delta_pct']);
+                        }
+                        if (isset($item['compare_value'])) {
+                            $row[] = self::cell($item['compare_value']);
+                        }
                         $w->addRow($row);
                     }
                 } else {

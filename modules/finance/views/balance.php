@@ -293,7 +293,11 @@ $chartReload = $qsBase([]);
   </div>
   <div class="yoy-chart-wrap"><canvas id="yoyChartCanvas" height="140"></canvas></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<?php
+$chartJsPath = base_path('assets/vendor/chartjs/chart.umd.min.js');
+$chartJsVer = is_file($chartJsPath) ? (int)@filemtime($chartJsPath) : 0;
+?>
+<script src="/assets/vendor/chartjs/chart.umd.min.js?v=<?= (int)$chartJsVer ?>"></script>
 <script>
 window.FINANCE_YOY_CHART = <?= json_encode([
     'compare' => $yoyChartPayload,

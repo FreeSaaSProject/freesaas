@@ -43,7 +43,7 @@ final class ClinicDemoForward
         }
 
         $fill = ['t_a' => 0.92, 't_b' => 0.45, 'cardio' => 0.50, 'neuro' => 0.40,
-            'uzi' => 0.50, 'cosmo' => 0.55, 'nurse1' => 0.30, 'nurse2' => 0.30];
+            'uzi' => 0.50, 'cosmo' => 0.55, 'dentist' => 0.55, 'nurse1' => 0.30, 'nurse2' => 0.30];
 
         $from = (int)strtotime(ClinicDemoPlan::forwardFrom() . ' 00:00:00');
         $to = (int)strtotime(ClinicDemoPlan::bookingTo() . ' 00:00:00');
@@ -132,7 +132,7 @@ final class ClinicDemoForward
                 'SELECT COALESCE(SUM(SUMM), 0) FROM base_procedures WHERE ENABLED = 1 AND ID_EVENT_PARENT IN ('
                 . implode(',', array_map('intval', $completedIds)) . ')'
             )->fetchColumn();
-            (new ClinicDemoMoney($this->m))->postDayRevenue($anchor - 60, $revenueToday);
+            (new ClinicDemoMoney($this->m))->postDayRevenue($anchor - 60, $revenueToday, $completedIds);
         }
 
         $orders = $this->seedOrders($byId, $staff, $products);
@@ -147,7 +147,7 @@ final class ClinicDemoForward
      */
     private function seedOrders(array $clients, array $staff, array $products): int
     {
-        $doctors = ['cardio', 't_a', 't_b', 'uzi', 'neuro'];
+        $doctors = ['cardio', 't_a', 't_b', 'uzi', 'neuro', 'dentist'];
         $statuses = ['cashComplete', 'cashComplete', 'cashComplete', 'cashComplete',
             'userCancelPay', 'userCancelPay', 'complete', 'deletedByAdmin'];
         $created = 0;

@@ -151,8 +151,8 @@ Revenue scale (acceptance: every month with data ≥ 3 000 000 ₽ of services a
 
 | Lever (`ClinicDemoPlan`) | Value | Effect |
 |---|---|---|
-| `SLOTS_PER_SHIFT` | therapists 13 / 11, cardio 10, neuro 10, ultrasound 12, cosmetology 10, nurses 8 | doctors book ~70 % of the 09–18 shift instead of a quarter to a half of it |
-| `roster()` | therapist A Mon–Thu, cardio and ultrasound Mon–Fri, neuro Tue–Sat | more doctor shifts per week (workweeks follow the roster) |
+| `SLOTS_PER_SHIFT` | therapists 13 / 11, cardio 10, neuro 10, ultrasound 12, cosmetology 10, dentist 10, nurses 8 | doctors book ~70 % of the 09–18 shift instead of a quarter to a half of it |
+| `roster()` | therapist A Mon–Thu, cardio / ultrasound / dentist Mon–Fri, neuro Tue–Sat | more doctor shifts per week (workweeks follow the roster) |
 | `CLINICAL_POOL` | 2 200 patients (`--clients=N` overrides) | the clinical window does not run out of patients for repeat visits |
 | `PREHISTORY_RAMP` | 0.85 | January starts at 85 % of the clinical run-rate (× `SEASON`), so the summer dip and 4-week months stay above the floor |
 | `budgetArticles()` / `finance()` | fixed articles ~2.3× (payroll admin 450k, rent 320k, IT 50k, training 35k, other 120k; equipment 100k, owner draw 280k), salaries and clinical-month expenses scaled to match | variable shares unchanged (ads 5 %, specialists 31 %, supplies 4 %); break-even ≈ 2.3 M ₽ stays below the target, operating margin stays ~25–30 % |
@@ -167,7 +167,7 @@ Check the funnel/budget layer on a seeded clinic stand: `php bin/check-funnel-se
 
 On for a spa product tour: `demo`, `core`, `comments`, `clients`, `catalog`, `calendar`, `workweeks`, `cabinets`, `procedures`, `orders`, `ledger`, `finance`, `funds`, `rates`, `procents`, `payments`, `vacations`, `stocks`, `stickers`, `units`, `suppliers`, `updates` (CLI apply), plus whatever audio/BI pack you show.
 
-Clinic profile additionally wants: `docs`, `audio` + `audio_dicts` (+ soft `audio_pipeline`), `payments`, `rates`; for the funnel and budget story also `acquisition`, `certificates`, `budget`.
+Clinic profile additionally wants: `docs`, `audio` + `audio_dicts` (+ soft `audio_pipeline`), `payments`, `rates`, `funds` (debit funds «Laboratory» / «Dentistry» on split revenue DPS), `norms` (dental/lab consumable defaults); for the funnel and budget story also `acquisition`, `certificates`, `budget`. Dentistry (staff + services + cabinet) and a light materials pack ship with the clinic seed.
 
 Public spa: force **off** `llm`, `assistant`, `client_mcp`, `bots`, `terminals`, `asr`, `banks`, `yclients`, `clientics`, `sites` (or accept cart writes), `likespa` legacy APIs, `booking` if you do not want public books.
 

@@ -34,6 +34,10 @@ final class ClinicDemoBudget
             $out['skipped'][] = 'budget';
             return $out;
         }
+        // Older clinic seeds may lack salary_doc / it / hr / owner_draw in index.move_types.
+        require_once __DIR__ . '/ClinicDemoMoney.php';
+        $out['types'] = count((new ClinicDemoMoney($this->m))->syncTypes());
+        $this->m->save();
         $articles = $this->ensureArticles();
         $out['articles'] = count($articles);
         if ($articles === []) {
@@ -137,10 +141,16 @@ final class ClinicDemoBudget
                 if ($target > 0) {
                     $baseYm = $ym;
                     $baseRevenue = $target;
+                } else {
+                    // Past month with no ledger income yet (partial reseed / empty prehistory): still plant a plan.
+                    $target = ClinicDemoPlan::budgetTargetRevenue($ym, $baseYm, $baseRevenue);
                 }
             } elseif ($state === BudgetPlan::STATE_CURRENT && $now - $span['from'] >= 7 * 86400) {
                 $elapsed = $now - $span['from'];
                 $target = BudgetRevenue::sum($span['from'], $now, 0) * ($span['end'] - $span['from']) / $elapsed;
+                if ($target <= 0) {
+                    $target = ClinicDemoPlan::budgetTargetRevenue($ym, $baseYm, $baseRevenue);
+                }
             } else {
                 $target = ClinicDemoPlan::budgetTargetRevenue($ym, $baseYm, $baseRevenue);
             }
@@ -169,6 +179,24 @@ final class ClinicDemoBudget
                     $line = ['mode' => 'amount', 'amount' => round($target * (float)$def['pct'] / 100, 2)];
                 }
                 $lines[$a['id']] = $line;
+            }
+            // plan_input=pct refuses Σ% > 100 — scale fixed-cost conversions into the room left for profit.
+            if ($planInput === 'pct') {
+                $sumPct = 0.0;
+                foreach ($lines as $ln) {
+                    if (($ln['mode'] ?? '') === 'pct') {
+                        $sumPct += (float)($ln['pct'] ?? 0);
+                    }
+                }
+                $maxPct = 95.0;
+                if ($sumPct > $maxPct && $sumPct > 0) {
+                    $scale = $maxPct / $sumPct;
+                    foreach ($lines as $aid => $ln) {
+                        if (($ln['mode'] ?? '') === 'pct') {
+                            $lines[$aid]['pct'] = round((float)$ln['pct'] * $scale, 2);
+                        }
+                    }
+                }
             }
             $existed = BudgetPlan::find($ym, 0) !== null;
             $res = BudgetPlan::save($ym, $lines, [

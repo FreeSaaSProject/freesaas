@@ -62,6 +62,7 @@ $navAria = $grain === 'year' ? t('bi.run.nav_aria_year') : t('bi.run.nav_aria');
     </label>
     <button type="button" class="btn-secondary bi-nav-btn" data-bi-nav-dir="1" title="<?= e($nextTitle) ?>" aria-label="<?= e($nextTitle) ?>">»</button>
     <span class="muted bi-nav-hint"><?= te('bi.run.keyboard') ?></span>
+    <button type="button" class="btn-secondary bi-present-btn" data-bi-present aria-pressed="false" title="<?= te('bi.run.present_hint') ?>"><?= te('bi.run.present') ?></button>
     <button type="button" class="btn-secondary bi-xlsx-btn" data-bi-xlsx><?= te('bi.run.xlsx') ?></button>
   </div>
 

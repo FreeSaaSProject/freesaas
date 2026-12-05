@@ -2,7 +2,7 @@
     "id": "workweeks",
     "name": "workweeks.module.name",
     "description": "workweeks.module.description",
-    "version": "1.0.10",
+    "version": "1.0.12",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -345,7 +345,8 @@
             "assistant.system.hints",
             "bi.datasets",
             "bi.derive_steps",
-            "bi.recipes"
+            "bi.recipes",
+            "bi.link_targets"
         ],
         "publish": []
     },

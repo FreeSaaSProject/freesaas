@@ -134,7 +134,10 @@ final class BudgetIncomeMetrics
             }
         }
         $by = self::$byIdAll;
-        if (isset($by[$metricId]) && !$by[$metricId]['family']) {
+        // Exact id: plain metric (`services`) or the family key itself (`staff:*` / `sg:*` / …).
+        // Families used to be skipped here, so isEnabled('staff:*') always returned false and the
+        // income view hid the whole specialist block even when weekMatrix had rows.
+        if (isset($by[$metricId])) {
             return $by[$metricId];
         }
         foreach ($by as $f) {

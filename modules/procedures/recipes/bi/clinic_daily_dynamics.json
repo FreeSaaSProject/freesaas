@@ -1,0 +1,309 @@
+{
+  "v": 1,
+  "id": "clinic_daily_dynamics",
+  "title": "Динамика визитов и выручки по дням",
+  "requires": [
+    "procedures"
+  ],
+  "queries": [
+    {
+      "as": "now",
+      "from": "procedures",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "procs"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ]
+    },
+    {
+      "as": "prev",
+      "from": "procedures",
+      "period": "prev",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "procs"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ]
+    },
+    {
+      "as": "raw",
+      "from": "procedures",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "summ",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "field": "dtstart"
+        },
+        {
+          "field": "id_user"
+        },
+        {
+          "field": "summ"
+        }
+      ],
+      "limit": 100000
+    }
+  ],
+  "derive": [
+    {
+      "as": "by_day",
+      "from": "raw",
+      "compute": [
+        {
+          "as": "day",
+          "expr": {
+            "day_label": [
+              {
+                "field": "dtstart"
+              }
+            ]
+          }
+        }
+      ],
+      "group_by": [
+        "day"
+      ],
+      "aggs": [
+        {
+          "op": "count",
+          "as": "procedures"
+        },
+        {
+          "op": "sum",
+          "field": "summ",
+          "as": "revenue"
+        },
+        {
+          "op": "count_distinct",
+          "field": "id_user",
+          "as": "patients"
+        }
+      ],
+      "compute_after": [
+        {
+          "as": "avg_check",
+          "expr": {
+            "round": [
+              {
+                "div": [
+                  {
+                    "field": "revenue"
+                  },
+                  {
+                    "nullif": [
+                      {
+                        "field": "procedures"
+                      },
+                      {
+                        "lit": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        }
+      ],
+      "sort": [
+        {
+          "field": "day",
+          "dir": "asc"
+        }
+      ],
+      "limit": 400
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Итого за период",
+      "width": "full",
+      "items": [
+        {
+          "label": "Выручка",
+          "from": "now",
+          "field": "revenue",
+          "format": "money",
+          "compare": {
+            "from": "prev",
+            "field": "revenue"
+          },
+          "good": "up",
+          "spark": {
+            "from": "by_day",
+            "field": "revenue"
+          }
+        },
+        {
+          "label": "Процедуры",
+          "from": "now",
+          "field": "procs",
+          "format": "int",
+          "compare": {
+            "from": "prev",
+            "field": "procs"
+          },
+          "good": "up",
+          "spark": {
+            "from": "by_day",
+            "field": "procedures"
+          }
+        },
+        {
+          "label": "Пациенты",
+          "from": "now",
+          "field": "patients",
+          "format": "int",
+          "compare": {
+            "from": "prev",
+            "field": "patients"
+          },
+          "good": "up",
+          "spark": {
+            "from": "by_day",
+            "field": "patients"
+          }
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "Выручка и визиты по дням",
+      "width": "full",
+      "chart_type": "area",
+      "from": "by_day",
+      "x": "day",
+      "series": [
+        {
+          "field": "revenue",
+          "label": "Выручка"
+        },
+        {
+          "field": "procedures",
+          "label": "Процедуры",
+          "y_axis": "right",
+          "chart_type": "bar"
+        },
+        {
+          "field": "patients",
+          "label": "Пациенты",
+          "y_axis": "right",
+          "chart_type": "line"
+        }
+      ],
+      "options": {
+        "smooth": true,
+        "height": "l",
+        "palette": "ocean"
+      }
+    },
+    {
+      "type": "table",
+      "title": "По дням",
+      "from": "by_day",
+      "columns": [
+        {
+          "id": "day",
+          "label": "День"
+        },
+        {
+          "id": "procedures",
+          "label": "Процедуры",
+          "format": "int",
+          "bar": true
+        },
+        {
+          "id": "patients",
+          "label": "Пациенты",
+          "format": "int"
+        },
+        {
+          "id": "revenue",
+          "label": "Выручка",
+          "format": "money",
+          "bar": true
+        },
+        {
+          "id": "avg_check",
+          "label": "Средний чек",
+          "format": "money"
+        }
+      ]
+    }
+  ]
+}

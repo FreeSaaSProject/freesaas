@@ -20,6 +20,33 @@ ProceduresNotifyProvider::register();
 
 EventBus::on('bi.datasets', [ProceduresBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [ProceduresBiContrib::class, 'onRecipes']);
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'procedures.list',
+        'module' => 'procedures',
+        'permission' => 'procedures.view',
+        'path' => '/procedures',
+        'label' => 'procedures.menu.list',
+        'params' => [
+            'date_from' => ['type' => 'date'],
+            'date_to' => ['type' => 'date'],
+            'enabled' => ['type' => 'enum', 'enum' => ['', '0', '1']],
+            'restored' => ['type' => 'enum', 'enum' => ['', '0', '1']],
+            'type' => ['type' => 'int'],
+            'id_user' => ['type' => 'int'],
+            'id_good' => ['type' => 'int'],
+            'id_admin' => ['type' => 'int'],
+            'id_operator' => ['type' => 'int'],
+            'q' => ['type' => 'string'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
 
 EventBus::on('calendar.settings.sections', static function ($payload) {
     if (!is_array($payload) || !Auth::capability('SUPERADMIN_ACCESS')) {

@@ -12,6 +12,28 @@ require_once __DIR__ . '/lib/ClientsAssistantPreview.php';
 require_once __DIR__ . '/lib/ClientEmailVerification.php';
 require_once __DIR__ . '/lib/ClientUnverifiedCleanup.php';
 
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'clients.list',
+        'module' => 'clients',
+        'permission' => 'clients.view',
+        'path' => '/clients',
+        'label' => 'clients.menu.base',
+        'params' => [
+            'q' => ['type' => 'string'],
+            'enabled' => ['type' => 'enum', 'enum' => ['', '0', '1']],
+            'status_id' => ['type' => 'int'],
+            'tag_id' => ['type' => 'int'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
+
 EventBus::on('assistant.write.preview', static function ($payload) {
     if (!is_array($payload)) {
         return [];

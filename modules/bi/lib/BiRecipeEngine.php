@@ -113,13 +113,13 @@ final class BiRecipeEngine
             }
             $type = (string)($sec['type'] ?? '');
             if ($type === 'metrics') {
-                $sections[] = self::sectionMetrics($sec, $frames);
+                $built = self::sectionMetrics($sec, $frames, $params);
             } elseif ($type === 'table') {
-                $sections[] = self::sectionTable($sec, $frames);
+                $built = self::sectionTable($sec, $frames, $params);
             } elseif ($type === 'chart') {
-                $sections[] = self::sectionChart($sec, $frames);
+                $built = self::sectionChart($sec, $frames, $params);
             } elseif ($type === 'pivot') {
-                $sections[] = self::sectionPivot($sec, $params);
+                $built = self::sectionPivot($sec, $params);
             } elseif ($type === 'text') {
                 $errs = [];
                 $body = BiText::sanitizeBody($sec['body'] ?? '', 'text.body', $errs);
@@ -127,10 +127,11 @@ final class BiRecipeEngine
                     throw new InvalidArgumentException($errs[0] ?? 'text_body_invalid');
                 }
                 $sec['body'] = $body;
-                $sections[] = self::sectionText($sec);
+                $built = self::sectionText($sec);
             } else {
                 throw new InvalidArgumentException('bad_section_type:' . $type);
             }
+            $sections[] = self::attachSectionChrome($sec, $built, $params);
         }
 
         $title = (string)($recipe['title'] ?? $recipe['id'] ?? 'Report');
@@ -1317,6 +1318,48 @@ final class BiRecipeEngine
         return $rows;
     }
 
+    /** @return list<string> */
+    public static function chartTypes(): array
+    {
+        return [
+            'line', 'bar', 'doughnut', 'area', 'pie', 'funnel', 'radar',
+            'gauge', 'heatmap', 'treemap', 'sankey',
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $sec recipe section
+     * @param array<string,mixed> $built engine output
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>
+     */
+    private static function attachSectionChrome(array $sec, array $built, array $params): array
+    {
+        $width = strtolower(trim((string)($sec['width'] ?? 'full')));
+        if (!in_array($width, ['full', 'half', 'third'], true)) {
+            $width = 'full';
+        }
+        $built['width'] = $width;
+
+        $links = [];
+        $linkList = is_array($sec['links'] ?? null) ? $sec['links'] : [];
+        if ($linkList === [] && isset($sec['link']) && is_array($sec['link'])) {
+            $linkList = [$sec['link']];
+        }
+        if (class_exists('BiLinkTargets', false)) {
+            foreach ($linkList as $linkSpec) {
+                $resolved = BiLinkTargets::resolve($linkSpec, $params, null);
+                if ($resolved !== null) {
+                    $links[] = $resolved;
+                }
+            }
+        }
+        if ($links !== []) {
+            $built['links'] = $links;
+        }
+        return $built;
+    }
+
     /**
      * Plain-text / i18n note block for the constructor (no HTML).
      *
@@ -1345,22 +1388,36 @@ final class BiRecipeEngine
     /**
      * @param array<string,mixed> $sec
      * @param array<string,list<array<string,mixed>>> $frames
+     * @param array<string,mixed> $params
      * @return array<string,mixed>
      */
-    private static function sectionChart(array $sec, array $frames): array
+    private static function sectionChart(array $sec, array $frames, array $params = []): array
     {
         $from = (string)($sec['from'] ?? '');
         $rows = $frames[$from] ?? [];
-        $xField = trim((string)($sec['x'] ?? ''));
         $chartType = strtolower(trim((string)($sec['chart_type'] ?? 'line')));
-        if (!in_array($chartType, ['line', 'bar', 'doughnut'], true)) {
+        if (!in_array($chartType, self::chartTypes(), true)) {
             $chartType = 'line';
         }
+        $options = self::normalizeChartOptions(is_array($sec['options'] ?? null) ? $sec['options'] : []);
+
+        if ($chartType === 'gauge') {
+            return self::sectionChartGauge($sec, $frames, $chartType, $options, $params);
+        }
+        if (in_array($chartType, ['heatmap', 'treemap', 'sankey'], true)) {
+            return self::sectionChartSpecial($sec, $frames, $chartType, $options, $params);
+        }
+
+        $xField = trim((string)($sec['x'] ?? ''));
         $seriesIn = is_array($sec['series'] ?? null) ? $sec['series'] : [];
+        $cartesianSeries = ['line', 'bar', 'area', 'doughnut', 'pie', 'funnel', 'radar'];
 
         $labels = [];
         $seriesData = [];
         $colDefs = [['id' => '_x', 'label' => $xField !== '' ? $xField : 'x']];
+        $linkByIndex = [];
+        $chartLinkSpec = is_array($sec['link'] ?? null) ? $sec['link'] : null;
+
         foreach ($seriesIn as $si => $ser) {
             if (!is_array($ser)) {
                 continue;
@@ -1371,8 +1428,8 @@ final class BiRecipeEngine
             }
             $label = trim((string)($ser['label'] ?? $field));
             $st = strtolower(trim((string)($ser['chart_type'] ?? '')));
-            if ($st === '' || !in_array($st, ['line', 'bar', 'doughnut'], true)) {
-                $st = $chartType;
+            if ($st === '' || !in_array($st, $cartesianSeries, true)) {
+                $st = in_array($chartType, $cartesianSeries, true) ? $chartType : 'line';
             }
             $yAxis = strtolower(trim((string)($ser['y_axis'] ?? 'left')));
             if ($yAxis !== 'right') {
@@ -1381,6 +1438,11 @@ final class BiRecipeEngine
             $pctOfField = self::pctOfFieldName($ser['pct_of'] ?? null);
             $asPct = !empty($ser['as_pct']) || !empty($ser['as_percent']);
             $sid = 's' . $si;
+            $color = trim((string)($ser['color'] ?? ''));
+            $format = strtolower(trim((string)($ser['format'] ?? '')));
+            if (!in_array($format, ['int', 'money', 'dec1', 'pct'], true)) {
+                $format = '';
+            }
             $seriesData[] = [
                 'id' => $sid,
                 'field' => $field,
@@ -1389,21 +1451,32 @@ final class BiRecipeEngine
                 'y_axis' => $yAxis,
                 'pct_of_field' => $pctOfField,
                 'as_pct' => $asPct && $pctOfField !== '',
+                'color' => $color,
+                'format' => $format,
                 'data' => [],
                 'pct' => [],
             ];
             $colDefs[] = ['id' => $sid, 'label' => $label !== '' ? $label : $field];
         }
 
+        $colorField = trim((string)($options['color_field'] ?? $sec['color_field'] ?? ''));
+        $pointColors = [];
         $outRows = [];
-        foreach ($rows as $row) {
+        foreach ($rows as $ri => $row) {
             if (!is_array($row)) {
                 continue;
             }
             $label = $xField !== '' ? (string)($row[$xField] ?? '') : '';
             $labels[] = $label;
             $out = ['_x' => $label];
-            foreach ($seriesData as $si => &$ser) {
+            if ($colorField !== '') {
+                $hex = self::normalizeHexColor($row[$colorField] ?? null);
+                $pointColors[] = $hex;
+                if ($hex !== '') {
+                    $out['_color'] = $hex;
+                }
+            }
+            foreach ($seriesData as &$ser) {
                 $num = self::toFloat($row[$ser['field']] ?? 0);
                 $pct = null;
                 if ($ser['pct_of_field'] !== '') {
@@ -1423,6 +1496,13 @@ final class BiRecipeEngine
                 }
             }
             unset($ser);
+            if ($chartLinkSpec !== null && class_exists('BiLinkTargets', false)) {
+                $resolved = BiLinkTargets::resolve($chartLinkSpec, $params, $row);
+                if ($resolved !== null) {
+                    $linkByIndex[(int)$ri] = $resolved;
+                    $out['_link'] = $resolved['href'];
+                }
+            }
             $outRows[] = $out;
         }
 
@@ -1436,6 +1516,12 @@ final class BiRecipeEngine
                 'chart_type' => $ser['chart_type'],
                 'y_axis' => $ser['y_axis'],
             ];
+            if ($ser['color'] !== '') {
+                $ds['color'] = $ser['color'];
+            }
+            if ($ser['format'] !== '') {
+                $ds['format'] = $ser['format'];
+            }
             if ($ser['as_pct']) {
                 $ds['as_percent'] = true;
                 if ($ser['y_axis'] === 'right') {
@@ -1449,7 +1535,7 @@ final class BiRecipeEngine
             $datasets[] = $ds;
         }
 
-        return [
+        $out = [
             'title' => (string)($sec['title'] ?? 'Chart'),
             'type' => 'chart',
             'chart_type' => $chartType,
@@ -1457,19 +1543,275 @@ final class BiRecipeEngine
             'datasets' => $datasets,
             'columns' => $colDefs,
             'rows' => $outRows,
+            'options' => $options,
             'percent_axis' => [
                 'left' => $hasAsPctLeft,
                 'right' => $hasAsPctRight,
             ],
         ];
+        if ($linkByIndex !== []) {
+            $out['point_links'] = $linkByIndex;
+        }
+        if ($colorField !== '' && $pointColors !== []) {
+            $out['point_colors'] = $pointColors;
+            if (!isset($out['options']['color_by'])) {
+                $out['options']['color_by'] = 'field';
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Accept #RGB / #RRGGBB (optional alpha ignored).
+     * Empty/invalid → same slate default as UsersRepository::badgeHtml.
+     */
+    private static function normalizeHexColor(mixed $raw): string
+    {
+        $c = trim((string)$raw);
+        if ($c === '') {
+            return '#64748b';
+        }
+        if ($c[0] !== '#') {
+            $c = '#' . $c;
+        }
+        if (preg_match('/^#([0-9a-fA-F]{3})$/', $c, $m) === 1) {
+            $h = $m[1];
+            return '#' . $h[0] . $h[0] . $h[1] . $h[1] . $h[2] . $h[2];
+        }
+        if (preg_match('/^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/', $c, $m) === 1) {
+            return '#' . strtolower($m[1]);
+        }
+        return '#64748b';
     }
 
     /**
      * @param array<string,mixed> $sec
      * @param array<string,list<array<string,mixed>>> $frames
+     * @param array<string,mixed> $options
+     * @param array<string,mixed> $params
      * @return array<string,mixed>
      */
-    private static function sectionMetrics(array $sec, array $frames): array
+    private static function sectionChartGauge(array $sec, array $frames, string $chartType, array $options, array $params): array
+    {
+        $valueSpec = is_array($sec['value'] ?? null) ? $sec['value'] : null;
+        $from = (string)($valueSpec['from'] ?? $sec['from'] ?? '');
+        $field = (string)($valueSpec['field'] ?? $sec['field'] ?? '');
+        $rows = $frames[$from] ?? [];
+        $value = self::toFloat($rows[0][$field] ?? 0);
+        $min = isset($sec['min']) ? self::toFloat($sec['min']) : 0.0;
+        $max = isset($sec['max']) ? self::toFloat($sec['max']) : 100.0;
+        if ($max <= $min) {
+            $max = $min + 1.0;
+        }
+        $target = isset($sec['target']) ? self::toFloat($sec['target']) : null;
+        $out = [
+            'title' => (string)($sec['title'] ?? 'Gauge'),
+            'type' => 'chart',
+            'chart_type' => $chartType,
+            'labels' => [(string)($sec['title'] ?? 'value')],
+            'datasets' => [[
+                'label' => (string)($sec['title'] ?? 'value'),
+                'data' => [$value],
+                'chart_type' => 'gauge',
+            ]],
+            'gauge' => [
+                'value' => $value,
+                'min' => $min,
+                'max' => $max,
+                'target' => $target,
+            ],
+            'columns' => [
+                ['id' => 'value', 'label' => 'value'],
+                ['id' => 'min', 'label' => 'min'],
+                ['id' => 'max', 'label' => 'max'],
+            ],
+            'rows' => [['value' => $value, 'min' => $min, 'max' => $max]],
+            'options' => $options,
+        ];
+        return $out;
+    }
+
+    /**
+     * heatmap / treemap / sankey payloads.
+     *
+     * @param array<string,mixed> $sec
+     * @param array<string,list<array<string,mixed>>> $frames
+     * @param array<string,mixed> $options
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>
+     */
+    private static function sectionChartSpecial(array $sec, array $frames, string $chartType, array $options, array $params): array
+    {
+        $from = (string)($sec['from'] ?? '');
+        $rows = $frames[$from] ?? [];
+        $xField = trim((string)($sec['x'] ?? ''));
+        $yField = trim((string)($sec['y'] ?? ''));
+        $valueField = trim((string)($sec['value'] ?? 'value'));
+        if (is_array($sec['value'] ?? null)) {
+            $valueField = trim((string)($sec['value']['field'] ?? 'value'));
+        }
+        $sourceField = trim((string)($sec['source'] ?? ''));
+        $targetField = trim((string)($sec['target'] ?? ''));
+        $groupField = trim((string)($sec['group'] ?? ''));
+
+        $data = [];
+        $labels = [];
+        $colDefs = [];
+        $outRows = [];
+
+        if ($chartType === 'heatmap') {
+            $colDefs = [
+                ['id' => 'x', 'label' => $xField !== '' ? $xField : 'x'],
+                ['id' => 'y', 'label' => $yField !== '' ? $yField : 'y'],
+                ['id' => 'value', 'label' => $valueField],
+            ];
+            $xCats = [];
+            $yCats = [];
+            foreach ($rows as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $x = (string)($row[$xField] ?? '');
+                $y = (string)($row[$yField] ?? '');
+                $v = self::toFloat($row[$valueField] ?? 0);
+                if (!in_array($x, $xCats, true)) {
+                    $xCats[] = $x;
+                }
+                if (!in_array($y, $yCats, true)) {
+                    $yCats[] = $y;
+                }
+                $data[] = ['x' => $x, 'y' => $y, 'value' => $v];
+                $outRows[] = ['x' => $x, 'y' => $y, 'value' => $v];
+            }
+            foreach ($data as &$cell) {
+                $cell['xi'] = (int)array_search($cell['x'], $xCats, true);
+                $cell['yi'] = (int)array_search($cell['y'], $yCats, true);
+            }
+            unset($cell);
+            $labels = $xCats;
+            $special = ['x_categories' => $xCats, 'y_categories' => $yCats, 'cells' => $data];
+        } elseif ($chartType === 'sankey') {
+            $colDefs = [
+                ['id' => 'source', 'label' => $sourceField !== '' ? $sourceField : 'source'],
+                ['id' => 'target', 'label' => $targetField !== '' ? $targetField : 'target'],
+                ['id' => 'value', 'label' => $valueField],
+            ];
+            $nodes = [];
+            foreach ($rows as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $s = (string)($row[$sourceField] ?? '');
+                $t = (string)($row[$targetField] ?? '');
+                $v = self::toFloat($row[$valueField] ?? 0);
+                if ($s === '' || $t === '') {
+                    continue;
+                }
+                $nodes[$s] = true;
+                $nodes[$t] = true;
+                $data[] = ['source' => $s, 'target' => $t, 'value' => $v];
+                $outRows[] = ['source' => $s, 'target' => $t, 'value' => $v];
+            }
+            $labels = array_keys($nodes);
+            $special = [
+                'nodes' => array_map(static fn (string $n): array => ['name' => $n], $labels),
+                'links' => $data,
+            ];
+        } else { // treemap
+            $colDefs = [
+                ['id' => 'name', 'label' => $xField !== '' ? $xField : 'name'],
+                ['id' => 'value', 'label' => $valueField],
+            ];
+            if ($groupField !== '') {
+                $colDefs[] = ['id' => 'group', 'label' => $groupField];
+            }
+            foreach ($rows as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $name = (string)($row[$xField] ?? '');
+                $v = self::toFloat($row[$valueField] ?? 0);
+                $item = ['name' => $name, 'value' => $v];
+                $out = ['name' => $name, 'value' => $v];
+                if ($groupField !== '') {
+                    $g = (string)($row[$groupField] ?? '');
+                    $item['group'] = $g;
+                    $out['group'] = $g;
+                }
+                $data[] = $item;
+                $outRows[] = $out;
+                $labels[] = $name;
+            }
+            $special = ['items' => $data];
+        }
+
+        return [
+            'title' => (string)($sec['title'] ?? $chartType),
+            'type' => 'chart',
+            'chart_type' => $chartType,
+            'labels' => $labels,
+            'datasets' => [],
+            'special' => $special,
+            'columns' => $colDefs,
+            'rows' => $outRows,
+            'options' => $options,
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $opts
+     * @return array<string,mixed>
+     */
+    private static function normalizeChartOptions(array $opts): array
+    {
+        $out = [];
+        if (!empty($opts['stacked'])) {
+            $out['stacked'] = true;
+        }
+        if (!empty($opts['horizontal'])) {
+            $out['horizontal'] = true;
+        }
+        if (!empty($opts['smooth'])) {
+            $out['smooth'] = true;
+        }
+        if (!empty($opts['show_values'])) {
+            $out['show_values'] = true;
+        }
+        $height = strtolower(trim((string)($opts['height'] ?? '')));
+        if (in_array($height, ['s', 'm', 'l'], true)) {
+            $out['height'] = $height;
+        }
+        $palette = trim((string)($opts['palette'] ?? ''));
+        if ($palette !== '' && preg_match('/^[a-z][a-z0-9_-]*$/i', $palette)) {
+            $out['palette'] = $palette;
+        }
+        $colorBy = strtolower(trim((string)($opts['color_by'] ?? '')));
+        if (in_array($colorBy, ['category', 'series', 'field'], true)) {
+            $out['color_by'] = $colorBy;
+        }
+        $colorField = trim((string)($opts['color_field'] ?? ''));
+        if ($colorField !== '' && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $colorField) === 1) {
+            $out['color_field'] = $colorField;
+        }
+        if (isset($opts['target']) && is_array($opts['target'])) {
+            $tv = $opts['target']['value'] ?? null;
+            if ($tv !== null && is_numeric($tv)) {
+                $out['target'] = [
+                    'value' => self::toFloat($tv),
+                    'label' => trim((string)($opts['target']['label'] ?? '')),
+                ];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<string,mixed> $sec
+     * @param array<string,list<array<string,mixed>>> $frames
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>
+     */
+    private static function sectionMetrics(array $sec, array $frames, array $params = []): array
     {
         $metrics = [];
         $metricItems = [];
@@ -1493,6 +1835,18 @@ final class BiRecipeEngine
                 'label' => $label,
                 'value' => $value,
             ];
+            $fmt = strtolower(trim((string)($item['format'] ?? '')));
+            if (in_array($fmt, ['int', 'money', 'dec1', 'pct'], true)) {
+                $detail['format'] = $fmt;
+            }
+            $tone = strtolower(trim((string)($item['tone'] ?? '')));
+            if (in_array($tone, ['good', 'warn', 'bad', 'neutral'], true)) {
+                $detail['tone'] = $tone;
+            }
+            $good = strtolower(trim((string)($item['good'] ?? '')));
+            if ($good === 'up' || $good === 'down') {
+                $detail['good'] = $good;
+            }
             $pctSpec = $item['pct_of'] ?? null;
             if ($pctSpec !== null) {
                 $base = self::resolvePctBase($pctSpec, $frames, $from, is_array($rows[0] ?? null) ? $rows[0] : []);
@@ -1500,6 +1854,48 @@ final class BiRecipeEngine
                 if ($pct !== null) {
                     $detail['pct'] = $pct;
                     $detail['pct_base'] = $base;
+                }
+            }
+            $compare = $item['compare'] ?? null;
+            if (is_array($compare)) {
+                $cFrom = (string)($compare['from'] ?? '');
+                $cField = (string)($compare['field'] ?? '');
+                $cAgg = strtolower((string)($compare['agg'] ?? ''));
+                $cRows = $frames[$cFrom] ?? [];
+                if ($cAgg !== '' && in_array($cAgg, ['sum', 'avg', 'min', 'max', 'count'], true)) {
+                    $cValue = self::aggRows($cRows, $cField, $cAgg);
+                } else {
+                    $cValue = $cRows[0][$cField] ?? 0;
+                }
+                $detail['compare_value'] = $cValue;
+                $delta = self::pctOf(self::toFloat($value) - self::toFloat($cValue), self::toFloat($cValue));
+                // pctOf(diff, base) = diff/base*100 — correct for delta %
+                if ($delta !== null) {
+                    $detail['delta_pct'] = $delta;
+                } elseif (abs(self::toFloat($cValue)) < 1e-12 && abs(self::toFloat($value)) > 1e-12) {
+                    $detail['delta_pct'] = 100.0;
+                }
+            }
+            $spark = $item['spark'] ?? null;
+            if (is_array($spark)) {
+                $sFrom = (string)($spark['from'] ?? '');
+                $sField = (string)($spark['field'] ?? '');
+                $sRows = $frames[$sFrom] ?? [];
+                $sparkData = [];
+                foreach ($sRows as $sr) {
+                    if (!is_array($sr)) {
+                        continue;
+                    }
+                    $sparkData[] = self::toFloat($sr[$sField] ?? 0);
+                }
+                if ($sparkData !== []) {
+                    $detail['spark'] = $sparkData;
+                }
+            }
+            if (isset($item['link']) && class_exists('BiLinkTargets', false)) {
+                $resolved = BiLinkTargets::resolve($item['link'], $params, is_array($rows[0] ?? null) ? $rows[0] : null);
+                if ($resolved !== null) {
+                    $detail['link'] = $resolved;
                 }
             }
             $metricItems[] = $detail;
@@ -1601,9 +1997,10 @@ final class BiRecipeEngine
     /**
      * @param array<string,mixed> $sec
      * @param array<string,list<array<string,mixed>>> $frames
+     * @param array<string,mixed> $params
      * @return array<string,mixed>
      */
-    private static function sectionTable(array $sec, array $frames): array
+    private static function sectionTable(array $sec, array $frames, array $params = []): array
     {
         $from = (string)($sec['from'] ?? '');
         $rows = $frames[$from] ?? [];
@@ -1614,6 +2011,7 @@ final class BiRecipeEngine
         $colDefs = [];
         $colIds = [];
         $extraFields = [];
+        $colLinks = [];
         foreach ($cols as $c) {
             if (is_array($c)) {
                 $id = (string)($c['id'] ?? '');
@@ -1628,19 +2026,31 @@ final class BiRecipeEngine
                     $uf = (string)($c['user_field'] ?? $id);
                     $def['user_field'] = $uf;
                     $extraFields[$uf] = true;
-                    if (!empty($c['link'])) {
-                        $def['link'] = true;
+                    if (!empty($c['link']) && !is_array($c['link'])) {
+                        $def['user_link'] = true;
                     }
                     $sf = (string)($c['suffix_field'] ?? '');
                     if ($sf !== '') {
                         $def['suffix_field'] = $sf;
                         $extraFields[$sf] = true;
                     }
+                } elseif (in_array($fmt, ['int', 'money', 'dec1', 'pct'], true)) {
+                    $def['format'] = $fmt;
+                }
+                if (!empty($c['bar'])) {
+                    $def['bar'] = true;
+                }
+                if (!empty($c['heat'])) {
+                    $def['heat'] = true;
                 }
                 $pctOf = self::pctOfFieldName($c['pct_of'] ?? null);
                 if ($pctOf !== '') {
                     $def['pct_of'] = $pctOf;
                     $extraFields[$pctOf] = true;
+                }
+                if (isset($c['link']) && is_array($c['link'])) {
+                    $colLinks[$id] = $c['link'];
+                    $def['has_link'] = true;
                 }
                 $colDefs[] = $def;
                 $colIds[] = $id;
@@ -1650,8 +2060,36 @@ final class BiRecipeEngine
                 $colIds[] = $c;
             }
         }
+
+        // Column max for bar/heat relative scale
+        $colMax = [];
+        $colMin = [];
+        foreach ($colDefs as $def) {
+            if (empty($def['bar']) && empty($def['heat'])) {
+                continue;
+            }
+            $id = (string)$def['id'];
+            $max = null;
+            $min = null;
+            foreach ($rows as $row) {
+                if (!is_array($row) || !is_numeric($row[$id] ?? null)) {
+                    continue;
+                }
+                $n = self::toFloat($row[$id]);
+                $max = $max === null ? $n : max($max, $n);
+                $min = $min === null ? $n : min($min, $n);
+            }
+            if ($max !== null) {
+                $colMax[$id] = $max;
+                $colMin[$id] = $min ?? 0.0;
+            }
+        }
+
         $outRows = [];
         foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
             $r = [];
             foreach ($colIds as $c) {
                 $r[$c] = $row[$c] ?? '';
@@ -1661,14 +2099,31 @@ final class BiRecipeEngine
                     $r[$ef] = $row[$ef];
                 }
             }
+            if ($colLinks !== [] && class_exists('BiLinkTargets', false)) {
+                $cellLinks = [];
+                foreach ($colLinks as $cid => $linkSpec) {
+                    $resolved = BiLinkTargets::resolve($linkSpec, $params, $row);
+                    if ($resolved !== null) {
+                        $cellLinks[$cid] = $resolved;
+                    }
+                }
+                if ($cellLinks !== []) {
+                    $r['_cell_links'] = $cellLinks;
+                }
+            }
             $outRows[] = $r;
         }
-        return [
+        $result = [
             'title' => (string)($sec['title'] ?? 'Table'),
             'type' => 'table',
             'columns' => $colDefs,
             'rows' => $outRows,
         ];
+        if ($colMax !== []) {
+            $result['col_max'] = $colMax;
+            $result['col_min'] = $colMin;
+        }
+        return $result;
     }
 
     /**

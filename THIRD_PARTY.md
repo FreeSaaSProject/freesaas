@@ -13,7 +13,7 @@ when FreeSaaS is used under a commercial license
 Audio-family notes also live in [`modules/audio/THIRD_PARTY.md`](modules/audio/THIRD_PARTY.md).
 
 There is no Composer or npm lockfile; dependencies are either vendored in-tree
-or loaded at runtime from CDNs.
+or (Google Fonts only) loaded at runtime from CDNs.
 
 ## Out of scope (not part of public FreeSaaS)
 
@@ -33,8 +33,9 @@ first-party storefront theme.
 | phpMorphy + morphology dicts | `modules/audio_pipeline/vendor/phpmorphy` | **LGPL-2.1+** (`LICENSE.LGPL-2.1.txt`, vendor README) | Sole lemmatizer for audio stem/reparse. Compatible with AGPL if notices kept. For commercial dual-license of FreeSaaS, keep as a separate LGPL library (do not strip LGPL rights). Binary dictionaries under `dicts/*.bin` are the standard phpMorphy morphology packs (RU/EN/DE/UA) as distributed with phpMorphy (Kamaev); historically derived from AOT / OpenCorpora-family morphology data. Redistribute with the LGPL notice; do not claim first-party authorship of dict binaries. |
 | PHP QR Code (phpqrcode) | `modules/stickers/lib/phpqrcode` | **LGPL-3.0-or-later** (`LICENSE.LGPL-3.0.txt` + `LICENSE.GPL-3.0.txt`; vendor README) | Merged build **1.9.9 / 20130526** from http://phpqrcode.sourceforge.net/ (Dominik Dzienia; based on libqrencode LGPL 2.1). Used for sticker label QR. LGPL does not forbid commercial host builds, but library obligations remain (notices, replaceability / corresponding source for the LGPL library). Do not strip license texts. |
 | Feather Icons (eye / eye-off) | Embedded SVG masks in `assets/css/core.css` (`.auth-pass-icon`) | **MIT** ([feathericons.com](https://feathericons.com)) | Password-visibility toggle only. |
-| Chart.js 4.4.1 | CDN in `modules/finance/views/balance.php`, `modules/wellness/views/calendar.php`; lazy-loaded from `modules/bi/assets/js/bi.js` for BI `chart` sections | MIT | Runtime CDN; not vendored in git. |
-| Google Fonts (DM Sans, Syne) | CDN in `modules/core/views/layout.php`, `layout_auth.php` | Typically OFL (font authors) | Runtime CDN. |
+| Chart.js 4.4.1 | `assets/vendor/chartjs/` (`chart.umd.min.js`, `LICENSE.md`) | **MIT** | Used by `modules/finance/views/balance.php` and `modules/wellness/views/calendar.php`. SHA-256 of umd: `d2af8974e95271638772e9e9524db5b9a6f58d6ec2d5d781400447b4a31c681e`. Keep `LICENSE.md`. |
+| Apache ECharts 5.6.0 | `modules/bi/assets/vendor/echarts/` (`echarts.min.js`, `LICENSE`, `NOTICE`) | **Apache-2.0** (bundled zrender / related deps under Apache-2.0 / BSD-3-Clause as stated upstream) | Lazy-loaded by `modules/bi/assets/js/bi.js` for BI `chart` sections. SHA-256 of min: `bf4a223524e40b77c304bec67e1222cf551f14880cf42c69dc046558e11c07b1`. Keep `LICENSE` + `NOTICE`. Compatible with AGPL dual-license when notices preserved. |
+| Google Fonts (DM Sans, Syne) | CDN in `modules/core/views/layout.php`, `layout_auth.php` | Typically OFL (font authors) | Runtime CDN (only remaining CDN dependency in the public PHP tree). |
 
 ## Runtime worker dependencies (not vendored in PHP tree)
 

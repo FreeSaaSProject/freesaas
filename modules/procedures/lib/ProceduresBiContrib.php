@@ -67,7 +67,14 @@ final class ProceduresBiContrib
         }
         $list = is_array($payload['recipes'] ?? null) ? $payload['recipes'] : [];
         $dir = base_path('modules/procedures/recipes/bi');
-        foreach (['demo_counts', 'staff_kpi', 'doctor_rebook', 'doctor_avg_check'] as $id) {
+        foreach ([
+            'doctor_rebook',
+            'doctor_avg_check',
+            'clinic_daily_dynamics',
+            'clinic_rev_by_specialist',
+            'clinic_services_by_type',
+            'clinic_client_base',
+        ] as $id) {
             $path = $dir . '/' . $id . '.json';
             if (is_file($path)) {
                 $list[] = ['id' => $id, 'module' => 'procedures', 'path' => $path];

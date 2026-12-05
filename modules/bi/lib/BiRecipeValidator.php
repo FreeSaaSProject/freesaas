@@ -217,7 +217,28 @@ final class BiRecipeValidator
                 $errors[] = 'sections[' . $i . '].type: bad';
                 continue;
             }
-            if ($type === 'table' || $type === 'chart') {
+            $width = strtolower(trim((string)($sec['width'] ?? 'full')));
+            if ($width !== '' && !in_array($width, ['full', 'half', 'third'], true)) {
+                $errors[] = 'sections[' . $i . '].width: bad';
+            }
+            if (class_exists('BiLinkTargets', false)) {
+                if (isset($sec['link'])) {
+                    BiLinkTargets::validateSpec($sec['link'], 'sections[' . $i . '].link', $errors, $type === 'chart' || $type === 'table');
+                }
+                if (isset($sec['links']) && is_array($sec['links'])) {
+                    foreach ($sec['links'] as $li => $ls) {
+                        BiLinkTargets::validateSpec($ls, 'sections[' . $i . '].links[' . $li . ']', $errors, false);
+                    }
+                }
+            }
+            $needsFrom = $type === 'table' || $type === 'chart';
+            if ($type === 'chart') {
+                $chartTypeEarly = strtolower(trim((string)($sec['chart_type'] ?? 'line')));
+                if ($chartTypeEarly === 'gauge') {
+                    $needsFrom = false;
+                }
+            }
+            if ($needsFrom) {
                 $from = (string)($sec['from'] ?? '');
                 if ($from === '' || !isset($frameNames[$from])) {
                     $errors[] = 'sections[' . $i . '].from: unknown frame';
@@ -230,42 +251,96 @@ final class BiRecipeValidator
                         continue;
                     }
                     $fmt = strtolower((string)($col['format'] ?? ''));
-                    if ($fmt !== '' && $fmt !== 'user_badge') {
+                    if ($fmt !== '' && !in_array($fmt, ['user_badge', 'int', 'money', 'dec1', 'pct'], true)) {
                         $errors[] = 'sections[' . $i . '].columns[' . $ci . '].format: bad';
                     }
                     self::validatePctOf($col['pct_of'] ?? null, 'sections[' . $i . '].columns[' . $ci . '].pct_of', $frameNames, $errors, false);
+                    if (isset($col['link']) && is_array($col['link']) && class_exists('BiLinkTargets', false)) {
+                        BiLinkTargets::validateSpec($col['link'], 'sections[' . $i . '].columns[' . $ci . '].link', $errors, true);
+                    }
                 }
             }
             if ($type === 'chart') {
+                $chartTypes = class_exists('BiRecipeEngine', false)
+                    ? BiRecipeEngine::chartTypes()
+                    : ['line', 'bar', 'doughnut', 'area', 'pie', 'funnel', 'radar', 'gauge', 'heatmap', 'treemap', 'sankey'];
                 $chartType = strtolower(trim((string)($sec['chart_type'] ?? 'line')));
-                if (!in_array($chartType, ['line', 'bar', 'doughnut'], true)) {
+                if (!in_array($chartType, $chartTypes, true)) {
                     $errors[] = 'sections[' . $i . '].chart_type: bad';
                 }
-                $x = trim((string)($sec['x'] ?? ''));
-                if ($x === '') {
-                    $errors[] = 'sections[' . $i . '].x: required';
+                $seriesTypes = ['line', 'bar', 'doughnut', 'area', 'pie', 'funnel', 'radar'];
+                if ($chartType === 'gauge') {
+                    $val = $sec['value'] ?? null;
+                    if (!is_array($val) || trim((string)($val['from'] ?? '')) === '' || trim((string)($val['field'] ?? '')) === '') {
+                        // allow shorthand from+field on section
+                        if (trim((string)($sec['from'] ?? '')) === '' || trim((string)($sec['field'] ?? '')) === '') {
+                            $errors[] = 'sections[' . $i . '].value: from+field required for gauge';
+                        }
+                    } elseif (!isset($frameNames[(string)$val['from']])) {
+                        $errors[] = 'sections[' . $i . '].value.from: unknown frame';
+                    }
+                } elseif ($chartType === 'heatmap') {
+                    foreach (['x', 'y'] as $req) {
+                        if (trim((string)($sec[$req] ?? '')) === '') {
+                            $errors[] = 'sections[' . $i . '].' . $req . ': required';
+                        }
+                    }
+                } elseif ($chartType === 'sankey') {
+                    foreach (['source', 'target'] as $req) {
+                        if (trim((string)($sec[$req] ?? '')) === '') {
+                            $errors[] = 'sections[' . $i . '].' . $req . ': required';
+                        }
+                    }
+                } elseif ($chartType === 'treemap') {
+                    if (trim((string)($sec['x'] ?? '')) === '') {
+                        $errors[] = 'sections[' . $i . '].x: required';
+                    }
+                } else {
+                    $x = trim((string)($sec['x'] ?? ''));
+                    if ($x === '') {
+                        $errors[] = 'sections[' . $i . '].x: required';
+                    }
+                    $series = is_array($sec['series'] ?? null) ? $sec['series'] : [];
+                    if ($series === []) {
+                        $errors[] = 'sections[' . $i . '].series: empty';
+                    }
+                    foreach ($series as $si => $ser) {
+                        if (!is_array($ser)) {
+                            $errors[] = 'sections[' . $i . '].series[' . $si . ']: not object';
+                            continue;
+                        }
+                        if (trim((string)($ser['field'] ?? '')) === '') {
+                            $errors[] = 'sections[' . $i . '].series[' . $si . '].field: required';
+                        }
+                        $st = strtolower(trim((string)($ser['chart_type'] ?? '')));
+                        if ($st !== '' && !in_array($st, $seriesTypes, true)) {
+                            $errors[] = 'sections[' . $i . '].series[' . $si . '].chart_type: bad';
+                        }
+                        $ya = strtolower(trim((string)($ser['y_axis'] ?? 'left')));
+                        if (!in_array($ya, ['left', 'right'], true)) {
+                            $errors[] = 'sections[' . $i . '].series[' . $si . '].y_axis: bad';
+                        }
+                        $sfmt = strtolower(trim((string)($ser['format'] ?? '')));
+                        if ($sfmt !== '' && !in_array($sfmt, ['int', 'money', 'dec1', 'pct'], true)) {
+                            $errors[] = 'sections[' . $i . '].series[' . $si . '].format: bad';
+                        }
+                        self::validatePctOf($ser['pct_of'] ?? null, 'sections[' . $i . '].series[' . $si . '].pct_of', $frameNames, $errors, false);
+                    }
                 }
-                $series = is_array($sec['series'] ?? null) ? $sec['series'] : [];
-                if ($series === []) {
-                    $errors[] = 'sections[' . $i . '].series: empty';
-                }
-                foreach ($series as $si => $ser) {
-                    if (!is_array($ser)) {
-                        $errors[] = 'sections[' . $i . '].series[' . $si . ']: not object';
-                        continue;
+                if (isset($sec['options']) && !is_array($sec['options'])) {
+                    $errors[] = 'sections[' . $i . '].options: must be object';
+                } elseif (isset($sec['options']) && is_array($sec['options'])) {
+                    $cb = strtolower(trim((string)($sec['options']['color_by'] ?? '')));
+                    if ($cb !== '' && !in_array($cb, ['category', 'series', 'field'], true)) {
+                        $errors[] = 'sections[' . $i . '].options.color_by: bad';
                     }
-                    if (trim((string)($ser['field'] ?? '')) === '') {
-                        $errors[] = 'sections[' . $i . '].series[' . $si . '].field: required';
+                    $cf = trim((string)($sec['options']['color_field'] ?? ''));
+                    if ($cf !== '' && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $cf) !== 1) {
+                        $errors[] = 'sections[' . $i . '].options.color_field: bad';
                     }
-                    $st = strtolower(trim((string)($ser['chart_type'] ?? '')));
-                    if ($st !== '' && !in_array($st, ['line', 'bar', 'doughnut'], true)) {
-                        $errors[] = 'sections[' . $i . '].series[' . $si . '].chart_type: bad';
+                    if ($cb === 'field' && $cf === '') {
+                        $errors[] = 'sections[' . $i . '].options.color_field: required when color_by=field';
                     }
-                    $ya = strtolower(trim((string)($ser['y_axis'] ?? 'left')));
-                    if (!in_array($ya, ['left', 'right'], true)) {
-                        $errors[] = 'sections[' . $i . '].series[' . $si . '].y_axis: bad';
-                    }
-                    self::validatePctOf($ser['pct_of'] ?? null, 'sections[' . $i . '].series[' . $si . '].pct_of', $frameNames, $errors, false);
                 }
             }
             if ($type === 'metrics') {
@@ -279,6 +354,29 @@ final class BiRecipeValidator
                         $errors[] = 'sections[' . $i . '].items[' . $ii . '].from: unknown';
                     }
                     self::validatePctOf($item['pct_of'] ?? null, 'sections[' . $i . '].items[' . $ii . '].pct_of', $frameNames, $errors, true);
+                    $fmt = strtolower(trim((string)($item['format'] ?? '')));
+                    if ($fmt !== '' && !in_array($fmt, ['int', 'money', 'dec1', 'pct'], true)) {
+                        $errors[] = 'sections[' . $i . '].items[' . $ii . '].format: bad';
+                    }
+                    $good = strtolower(trim((string)($item['good'] ?? '')));
+                    if ($good !== '' && $good !== 'up' && $good !== 'down') {
+                        $errors[] = 'sections[' . $i . '].items[' . $ii . '].good: bad';
+                    }
+                    if (isset($item['compare']) && is_array($item['compare'])) {
+                        $cf = (string)($item['compare']['from'] ?? '');
+                        if ($cf === '' || !isset($frameNames[$cf])) {
+                            $errors[] = 'sections[' . $i . '].items[' . $ii . '].compare.from: unknown';
+                        }
+                    }
+                    if (isset($item['spark']) && is_array($item['spark'])) {
+                        $sf = (string)($item['spark']['from'] ?? '');
+                        if ($sf === '' || !isset($frameNames[$sf])) {
+                            $errors[] = 'sections[' . $i . '].items[' . $ii . '].spark.from: unknown';
+                        }
+                    }
+                    if (isset($item['link']) && class_exists('BiLinkTargets', false)) {
+                        BiLinkTargets::validateSpec($item['link'], 'sections[' . $i . '].items[' . $ii . '].link', $errors, false);
+                    }
                 }
             }
             if ($type === 'pivot') {
@@ -357,6 +455,16 @@ final class BiRecipeValidator
      */
     private static function validateQuery(array $q, string $path, array &$errors): void
     {
+        if (array_key_exists('period', $q) && !is_bool($q['period']) && !is_int($q['period'])) {
+            if (is_string($q['period'])) {
+                $pm = strtolower(trim($q['period']));
+                if (!in_array($pm, ['prev', 'prev_year', 'false', '0', 'off', 'true', '1', 'on', ''], true)) {
+                    $errors[] = $path . '.period: bad (true|false|prev|prev_year)';
+                }
+            } else {
+                $errors[] = $path . '.period: bad';
+            }
+        }
         $from = (string)($q['from'] ?? '');
         if (BiDatasetCatalog::get($from) === null) {
             $errors[] = $path . '.from: unknown dataset ' . $from;

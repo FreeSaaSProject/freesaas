@@ -2,10 +2,10 @@
     "id": "wellness",
     "name": "wellness.module.name",
     "description": "wellness.module.description",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "product",
     "requires": {
-        "core": ">=1.0.0"
+        "core": ">=1.1.24"
     },
     "optionalRequires": {
         "asr": ">=1.0.0",

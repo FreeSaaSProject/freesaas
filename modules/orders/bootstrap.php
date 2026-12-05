@@ -16,6 +16,32 @@ $registerOrdersBots = static function (): void {
 if (ModuleManager::isEnabled('bots')) {
     $registerOrdersBots();
 }
+EventBus::on('bi.link_targets', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    $targets = is_array($payload['targets'] ?? null) ? $payload['targets'] : [];
+    $targets[] = [
+        'id' => 'orders.list',
+        'module' => 'orders',
+        'permission' => 'orders.view',
+        'path' => '/orders',
+        'label' => 'orders.menu.list',
+        'params' => [
+            'date_from' => ['type' => 'date'],
+            'date_to' => ['type' => 'date'],
+            'status' => ['type' => 'string'],
+            'id_user' => ['type' => 'int'],
+            'id_promocode' => ['type' => 'int'],
+            'staff' => ['type' => 'int'],
+            'active' => ['type' => 'int'],
+            'q' => ['type' => 'string'],
+        ],
+    ];
+    $payload['targets'] = $targets;
+    return $payload;
+});
+
 EventBus::on('bots.ready', static function ($payload) use ($registerOrdersBots) {
     $registerOrdersBots();
     return is_array($payload) ? $payload : [];

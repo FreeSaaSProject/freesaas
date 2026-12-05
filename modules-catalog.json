@@ -1,7 +1,50 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-02T20:28:47+00:00",
+    "generated_at": "2026-12-05T11:11:19+00:00",
     "modules": [
+        {
+            "id": "abcd",
+            "version": "0.1.3",
+            "type": "product",
+            "name": {
+                "en": "Service matrix (ABCD)",
+                "ru": "Матрица услуг (ABCD)"
+            },
+            "description": {
+                "en": "Classify catalog services by sales volume and contribution margin (norm materials + specialist pay).",
+                "ru": "Классификация услуг каталога по доле продаж и марже вклада (нормы материалов + оплата специалиста)."
+            },
+            "summary": {
+                "en": "Enable when procedures + catalog are on; norms and rates improve the cost model. Soft stickers for material unit cost.",
+                "ru": "Включайте при procedures + catalog; norms и rates улучшают модель себестоимости. Soft stickers — для цены единицы материала."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "procedures": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "norms": ">=1.0.0",
+                "rates": ">=1.0.0",
+                "stickers": ">=1.0.0",
+                "budget": ">=0.2.0"
+            },
+            "catalog": {
+                "categories": [
+                    "finance",
+                    "warehouse"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "report",
+                    "settings",
+                    "embed"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/abcd.md"
+            }
+        },
         {
             "id": "acquiring",
             "version": "0.1.3",
@@ -43,7 +86,7 @@
         },
         {
             "id": "acquisition",
-            "version": "0.1.3",
+            "version": "0.1.5",
             "type": "product",
             "name": {
                 "en": "Acquisition",
@@ -166,7 +209,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.24",
+            "version": "0.4.29",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -624,7 +667,7 @@
         },
         {
             "id": "audio_reports",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "type": "product",
             "name": {
                 "en": "Audio reports",
@@ -782,7 +825,7 @@
         },
         {
             "id": "bi",
-            "version": "1.0.9",
+            "version": "1.1.3",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -1023,7 +1066,7 @@
         },
         {
             "id": "budget",
-            "version": "0.2.1",
+            "version": "0.2.2",
             "type": "product",
             "name": {
                 "en": "Budget",
@@ -1101,7 +1144,7 @@
         },
         {
             "id": "calendar",
-            "version": "1.0.24",
+            "version": "1.0.25",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -1345,7 +1388,7 @@
         },
         {
             "id": "clients",
-            "version": "1.1.10",
+            "version": "1.1.11",
             "type": "product",
             "name": {
                 "en": "Clients",
@@ -1484,7 +1527,7 @@
         },
         {
             "id": "crm",
-            "version": "0.6.2",
+            "version": "0.6.3",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -1522,7 +1565,7 @@
         },
         {
             "id": "demo",
-            "version": "1.1.0",
+            "version": "1.1.11",
             "type": "product",
             "name": {
                 "en": "Demo stand",
@@ -1556,12 +1599,15 @@
                 "docs": ">=0.1.0",
                 "funds": ">=1.0.0",
                 "ledger": ">=1.0.0",
+                "norms": ">=1.0.0",
+                "abcd": ">=0.1.0",
                 "orders": ">=1.0.0",
                 "payments": ">=1.0.0",
                 "procedures": ">=1.0.0",
                 "procents": ">=1.0.0",
                 "rates": ">=1.0.0",
                 "stocks": ">=1.0.0",
+                "suppliers": ">=1.0.0",
                 "units": ">=1.0.0",
                 "workweeks": ">=1.0.0"
             },
@@ -1659,7 +1705,7 @@
         },
         {
             "id": "finance",
-            "version": "1.0.4",
+            "version": "1.0.5",
             "type": "product",
             "name": {
                 "en": "Financial reports",
@@ -1674,7 +1720,7 @@
                 "ru": "Включайте для управленческих фин.отчётов (баланс, ОДДС/ОПиУ) на основе ДПС ledger. Требует ledger. Мягко зависит от funds для строк FUND_MATRIX. Только отчётность — не заменяет ledger или banks."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.24",
                 "ledger": ">=1.0.0"
             },
             "optionalRequires": {
@@ -1800,7 +1846,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.4",
+            "version": "1.1.5",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -1956,7 +2002,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.8",
+            "version": "0.2.9",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -2142,7 +2188,7 @@
         },
         {
             "id": "orders",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Orders",
@@ -2339,7 +2385,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.38",
+            "version": "1.0.42",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -2788,7 +2834,7 @@
         },
         {
             "id": "terminals",
-            "version": "1.0.17",
+            "version": "1.0.18",
             "type": "product",
             "name": {
                 "en": "Terminals & therms",
@@ -2858,7 +2904,7 @@
         },
         {
             "id": "updates",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "Updates",
@@ -2892,7 +2938,7 @@
         },
         {
             "id": "vacations",
-            "version": "1.1.1",
+            "version": "1.1.2",
             "type": "product",
             "name": {
                 "en": "Vacations",
@@ -3002,7 +3048,7 @@
         },
         {
             "id": "wellness",
-            "version": "1.0.2",
+            "version": "1.0.3",
             "type": "product",
             "name": {
                 "en": "Health & fitness",
@@ -3017,7 +3063,7 @@
                 "ru": "Включайте, чтобы дать сотрудникам личный дневник здоровья внутри корпоративной системы. Данные строго личные: каждый видит только свои записи, обхода для SUPERADMIN_ACCESS нет, поэтому личные данные остаются личными. Функции: дневник еды с КБЖУ и остатком дневной нормы по своим фитнес-целям (с учётом сожжённого на тренировках); свои таблицы продуктов и рецепты с пересчётом на порцию; тренировки; вес; дневник самочувствия со справочниками состояний и лекарств; рецепты врачей; месячный календарь-обзор. Быстрое добавление прямо из дневника, ввод еды через бота «Еда и спорт» (мягко bots, голосом — asr) и через ассистента. Требует только core."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.24"
             },
             "optionalRequires": {
                 "asr": ">=1.0.0",
@@ -3036,7 +3082,7 @@
         },
         {
             "id": "workweeks",
-            "version": "1.0.10",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Shifts",
