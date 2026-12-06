@@ -2,7 +2,7 @@
     "id": "finance",
     "name": "finance.module.name",
     "description": "finance.module.description",
-    "version": "1.0.5",
+    "version": "1.1.15",
     "type": "product",
     "catalog": {
         "categories": [
@@ -19,7 +19,13 @@
         "ledger": ">=1.0.0"
     },
     "optionalRequires": {
-        "funds": ">=1.0.0"
+        "funds": ">=1.0.0",
+        "rates": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "abcd": ">=0.1.0",
+        "bonuses": ">=0.1.0",
+        "certificates": ">=0.1.0",
+        "bi": ">=0.1.0"
     },
     "provides": [
         "finance.balance"
@@ -33,7 +39,10 @@
     "routes": {
         "pages": [
             "/finance",
-            "/finance/balance"
+            "/finance/balance",
+            "/finance/directions",
+            "/finance/opiu",
+            "/finance/opiu/drill"
         ]
     },
     "agent": {
@@ -44,7 +53,28 @@
                 "method": "GET",
                 "path": "/finance/balance",
                 "permission": "finance.view",
-                "description": "Balance and OPIU report; params: year, select, show_zeros, yoy, yoyMode, yoyAsOf, yoyChartView, yoyYears"
+                "description": "Balance/ODDS/P&L; params: year, select, show_zeros, yoy*, branch_id, opiu_mode=cash|accrual"
+            },
+            {
+                "id": "finance.directions",
+                "method": "GET",
+                "path": "/finance/directions",
+                "permission": "finance.view",
+                "description": "P&L by procedure_type; params: year, branch_id, show_zeros, sort, dir; export=xlsx (alias export=csv) streams Excel via BiXlsxWriter"
+            },
+            {
+                "id": "finance.opiu.get",
+                "method": "GET",
+                "path": "/finance/opiu",
+                "permission": "finance.view",
+                "description": "P&L-only JSON; params: year, opiu_mode, branch_id"
+            },
+            {
+                "id": "finance.opiu.drill",
+                "method": "GET",
+                "path": "/finance/opiu/drill",
+                "permission": "finance.view",
+                "description": "Drill cell to procedures/moves; params: mode, line, from, to, branch_id. Direction lines: dir_rev_{procedure_type_id}, dir_dps_{procedure_type_id}"
             }
         ]
     },
@@ -56,10 +86,19 @@
             "path": "/finance/balance",
             "icon": "⚖️",
             "title": "finance.menu.balance"
+        },
+        {
+            "group": "core.menu.group.finance",
+            "num": 61,
+            "path": "/finance/directions",
+            "icon": "📐",
+            "title": "finance.menu.directions"
         }
     ],
     "configSchema": [],
-    "tables": [],
+    "tables": [
+        "base_opiu_overrides"
+    ],
     "migrators": [],
     "hooks": {
         "subscribe": [

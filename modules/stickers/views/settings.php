@@ -10,6 +10,7 @@ $publicHost = (string)($settings['public_host'] ?? '');
 $publicPrint = !empty($settings['public_print_enabled']);
 $publicPrintUrl = (string)($settings['public_print_url'] ?? '');
 $activationMode = (string)($settings['activation_mode'] ?? StickerActivation::MODE_SCAN);
+$autoWriteoff = !empty($settings['procedure_auto_writeoff']);
 ?>
 <section class="page-head">
   <h1><?= te('stickers.settings.title') ?></h1>
@@ -56,6 +57,17 @@ $activationMode = (string)($settings['activation_mode'] ?? StickerActivation::MO
       <p class="muted"><?= te('stickers.settings.cookie_domain_suggest', ['suggest' => $suggest]) ?></p>
     <?php endif; ?>
     <p class="muted"><?= te('stickers.settings.relogin_note') ?></p>
+  </fieldset>
+
+  <fieldset class="form-fieldset">
+    <legend><?= te('stickers.settings.sec.auto_writeoff') ?></legend>
+    <p class="muted"><?= te('stickers.settings.auto_writeoff_intro') ?></p>
+    <input type="hidden" name="procedure_auto_writeoff_present" value="1">
+    <label class="check">
+      <input type="checkbox" name="procedure_auto_writeoff" value="1"<?= $autoWriteoff ? ' checked' : '' ?>>
+      <?= te('stickers.settings.auto_writeoff_enable') ?>
+    </label>
+    <p class="muted"><?= te('stickers.settings.auto_writeoff_hint') ?></p>
   </fieldset>
 
   <fieldset class="form-fieldset">

@@ -29,6 +29,9 @@ final class YooKassaProvider implements AcquiringProvider
         $idem = 'ord-' . $orderId . '-' . bin2hex(random_bytes(4));
 
         if ($cfg['shop_id'] === '' || $cfg['secret_key'] === '') {
+            if (!(class_exists('DemoMode', false) && DemoMode::readonly())) {
+                return ['ok' => false, 'error' => t('acquiring.err.no_credentials')];
+            }
             $ref = 'stub-yk-' . $idem;
             return [
                 'ok' => true,
@@ -78,6 +81,25 @@ final class YooKassaProvider implements AcquiringProvider
 
     public function parseWebhook(array $payload): array
     {
+        $cfg = AcquiringConfig::providerSettings('yookassa');
+        $secret = (string)($cfg['secret_key'] ?? '');
+        $shopId = (string)($cfg['shop_id'] ?? '');
+        // Prefer HTTP Basic (shopId:secret) when credentials are configured.
+        if ($secret !== '' && $shopId !== '') {
+            $user = (string)($_SERVER['PHP_AUTH_USER'] ?? '');
+            $pass = (string)($_SERVER['PHP_AUTH_PW'] ?? '');
+            if ($user === '' && isset($_SERVER['HTTP_AUTHORIZATION'])
+                && preg_match('/^Basic\s+(\S+)/i', (string)$_SERVER['HTTP_AUTHORIZATION'], $m)
+            ) {
+                $decoded = base64_decode($m[1], true);
+                if (is_string($decoded) && str_contains($decoded, ':')) {
+                    [$user, $pass] = explode(':', $decoded, 2);
+                }
+            }
+            if (!hash_equals($shopId, $user) || !hash_equals($secret, $pass)) {
+                return ['ok' => false, 'error' => 'bad_auth'];
+            }
+        }
         $obj = is_array($payload['object'] ?? null) ? $payload['object'] : $payload;
         $ref = (string)($obj['id'] ?? '');
         $statusRaw = (string)($obj['status'] ?? '');
@@ -85,6 +107,9 @@ final class YooKassaProvider implements AcquiringProvider
         $status = 'pending';
         if ($statusRaw === 'succeeded') {
             $status = 'succeeded';
+        } elseif ($statusRaw === 'waiting_for_capture') {
+            // Hold only — do not mark succeeded until capture.
+            $status = 'pending';
         } elseif (in_array($statusRaw, ['canceled', 'cancelled'], true)) {
             $status = 'failed';
         }

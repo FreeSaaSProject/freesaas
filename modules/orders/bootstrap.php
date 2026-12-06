@@ -10,6 +10,31 @@ require_once __DIR__ . '/lib/OrdersClientBotPlugin.php';
 // notify.catalog / notify.scan / notify.task.resolved (inert unless the notify module is enabled)
 OrdersNotifyProvider::register();
 
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
+        || !Database::tableExists('base_orders')
+    ) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    $list[] = BiDatasetCatalog::define('orders', 'Website orders', 'base_orders', 'orders', [
+        'period_field' => 'DT_CREATE',
+        'period_kind' => 'inclusive_dt',
+        'filters' => [],
+        'fields' => [
+            ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
+            ['id' => 'dt_create', 'col' => 'DT_CREATE', 'type' => 'datetime'],
+            ['id' => 'status', 'col' => 'STATUS', 'type' => 'string'],
+            ['id' => 'summ', 'col' => 'SUMM', 'type' => 'float', 'agg' => true],
+            ['id' => 'summ_real', 'col' => 'SUMM_REAL', 'type' => 'float', 'agg' => true],
+            ['id' => 'id_user', 'col' => 'ID_USER', 'type' => 'int'],
+        ],
+        'joins' => [],
+    ]);
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 $registerOrdersBots = static function (): void {
     OrdersClientBotPlugin::register();
 };

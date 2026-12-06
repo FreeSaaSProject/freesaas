@@ -119,6 +119,7 @@ Schema-only (safe) while a legacy admin still shares the DB: `migrate run`. Lega
 ## Staff roles: least privilege
 
 - Bootstrap creates the Superadmin role with `SUPERADMIN_ACCESS` for the first admin (director) only.
+- Bootstrap also ensures a hidden staff user `system` (`enabled=0` — attribution only, no login) and sets `connect.robot_id` (author for news/comments/report tickets and auto-DPS). Do **not** enable that account for interactive login. Health check `platform.robot_user` warns if the row is missing; repair via re-bootstrap or **Settings → System bot**. Do not invent a second key (`bot_user_id` is obsolete).
 - For other administrators create a separate role **without** `SUPERADMIN_ACCESS` and grant module permissions explicitly (e.g. copy the director's set and trim it).
 - Capability-gated screens (module settings, statuses and roles, updates, OAuth/MCP) remain director-only — expected, not a bug.
 - Ordinary staff pickers use `listEnabledStaff()` / `staffNamesIncluding()`; `listForCopy()` is reserved for copyFrom.

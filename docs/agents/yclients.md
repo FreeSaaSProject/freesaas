@@ -57,8 +57,9 @@ Cron (not for assistant catalog): `POST /yclients/jobs/ping` and `/yclients/jobs
 
 ## Notes
 
-- Clients: id map → normalized phone → create.
+- Clients: id map (`ImportIdMapRepository` via `YclientsIdMapRepository`, `SOURCE=yclients`) → normalized phone → create. Enable module `import` first.
 - Staff: id map → login `yc{phone}` / `ycstaff_{id}` → `base_users` with first non-`SUPERADMIN` status; random password (reset later).
+- Records: LongJob kind `records` → `YclientsRecordsImporter` → `ImportApply` (procedures; optional ledger cash_moves when `import_ledger_account_id` / `import_ledger_type_id` set). See [`import.md`](import.md).
 - Secrets are masked in GET settings/status; never returned plaintext.
 - Ping errors name missing fields (`company_id` / `partner_token` / `user_token`) and hint auth_login when only user_token is missing.
 - Some YClients endpoints (clients/services/records) require an active salon license; staff/company may still work when the filial is unpaid.

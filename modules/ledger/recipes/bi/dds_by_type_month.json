@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "id": "dds_by_type_month",
+  "title": "Свод ДДС по статьям и месяцам",
+  "requires": ["account_moves", "account_move_types"],
+  "queries": [
+    {
+      "as": "moves_raw",
+      "from": "account_moves",
+      "join": [
+        {"dataset": "account_move_types", "left": "type_id", "right": "id"}
+      ],
+      "where": [
+        {"field": "deleted", "op": "=", "value": 0},
+        {"field": "unconfirmed", "op": "=", "value": 0}
+      ],
+      "select": [
+        {"bucket": "month", "field": "dt", "as": "month_start"},
+        {"field": "type_id", "as": "type_id"},
+        {"field": "account_move_types.name", "as": "type_name"},
+        {"field": "direction", "as": "direction"},
+        {"field": "summ", "as": "summ"},
+        {"field": "id", "as": "move_id"}
+      ],
+      "limit": 50000
+    }
+  ],
+  "derive": [
+    {
+      "as": "typed",
+      "from": "moves_raw",
+      "select": "*",
+      "compute": [
+        {
+          "as": "inflow",
+          "expr": {
+            "if": [
+              {"eq": [{"field": "direction"}, {"lit": 1}]},
+              {"field": "summ"},
+              {"lit": 0}
+            ]
+          }
+        },
+        {
+          "as": "outflow",
+          "expr": {
+            "if": [
+              {"eq": [{"field": "direction"}, {"lit": -1}]},
+              {"field": "summ"},
+              {"lit": 0}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "by_type_month",
+      "from": "typed",
+      "group_by": ["month_start", "type_id", "type_name"],
+      "aggs": [
+        {"op": "sum", "field": "inflow", "as": "in_sum"},
+        {"op": "sum", "field": "outflow", "as": "out_sum"},
+        {"op": "count", "field": "move_id", "as": "moves"}
+      ],
+      "compute_after": [
+        {
+          "as": "net",
+          "expr": {"round": [{"sub": [{"field": "in_sum"}, {"field": "out_sum"}]}, {"lit": 2}]}
+        }
+      ],
+      "sort": [{"field": "month_start", "dir": "asc"}, {"field": "out_sum", "dir": "desc"}]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Сводка",
+      "width": "full",
+      "items": [
+        {"label": "Приход", "from": "by_type_month", "field": "in_sum", "agg": "sum", "format": "money"},
+        {"label": "Расход", "from": "by_type_month", "field": "out_sum", "agg": "sum", "format": "money"},
+        {"label": "Чистый ДДС", "from": "by_type_month", "field": "net", "agg": "sum", "format": "money"}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "По статьям и месяцам",
+      "from": "by_type_month",
+      "columns": [
+        {"id": "month_start", "label": "Месяц", "format": "int"},
+        {"id": "type_name", "label": "Статья"},
+        {"id": "in_sum", "label": "Приход", "format": "money", "bar": true},
+        {"id": "out_sum", "label": "Расход", "format": "money", "bar": true},
+        {"id": "net", "label": "Нетто", "format": "money"},
+        {"id": "moves", "label": "Операций", "format": "int"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+    "id": "banks_1c_file",
+    "name": "banks_1c_file.module.name",
+    "version": "0.1.1",
+    "type": "bank",
+    "description": "banks_1c_file.module.description",
+    "catalog": {
+        "categories": [
+            "banks",
+            "integrations"
+        ],
+        "maturity": "beta",
+        "tags": [
+            "integration",
+            "banks",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "banks": ">=0.1.39"
+    },
+    "tables": [],
+    "setup": {
+        "steps": []
+    },
+    "permissions": [],
+    "hooks": {
+        "publish": [],
+        "subscribe": [
+            "banks.providers",
+            "banks.statement_formats",
+            "mail.inbound.route"
+        ]
+    },
+    "routes": {
+        "pages": []
+    },
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "optionalRequires": []
+}

@@ -156,6 +156,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 Config::set('app', 'base_url', $baseUrl);
             }
 
+            if (!$wantsJson || array_key_exists('robot_id', $_POST)) {
+                $robotId = max(0, (int)($_POST['robot_id'] ?? 0));
+                if ($robotId > 0) {
+                    $urow = UsersRepository::find($robotId);
+                    // May be disabled: bot is an author id, not a login account.
+                    if ($urow === null) {
+                        throw new RuntimeException(t('core.settings.robot.invalid'));
+                    }
+                }
+                Auth::setRobotId($robotId);
+            }
+
             // HTML always posts company; JSON may omit to keep current.
             if (!$wantsJson || array_key_exists('company', $_POST)) {
                 SystemRepository::updateBasics([
@@ -228,6 +240,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'base_url' => $baseUrl,
                     'currency' => $currency,
                     'currency_symbol' => I18n::currencySymbol($currency),
+                    'robot_id' => Auth::robotConfiguredId(),
+                    'robot_id_effective' => Auth::robotId(),
                     'agent_allow_delete' => AgentHttp::allowsDelete(),
                     'session_cookie_domain' => Auth::normalizeSessionCookieDomain(
                         (string)Config::get('app', 'session_cookie_domain', '')
@@ -263,6 +277,8 @@ if ($wantsJson && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         'currencies' => $currencyChoices,
         'timezones' => $coreTimezoneIds(),
         'has_logo' => SystemLogo::has(),
+        'robot_id' => Auth::robotConfiguredId(),
+        'robot_id_effective' => Auth::robotId(),
         'agent_token_configured' => AgentAuth::isConfigured(),
         'agent_allow_delete' => AgentHttp::allowsDelete(),
         'session_cookie_domain' => Auth::normalizeSessionCookieDomain(
@@ -317,6 +333,9 @@ $adminHost = class_exists('AppRuntime', false) ? AppRuntime::adminHost() : '';
 $publicHost = class_exists('AppRuntime', false) ? AppRuntime::publicHost() : '';
 $sessionCookieDomainSuggested = Auth::suggestSessionCookieDomain($adminHost, $publicHost);
 
+$robotId = Auth::robotConfiguredId();
+$robotStaff = UsersRepository::staffNamesIncluding($robotId > 0 ? [$robotId] : []);
+
 View::render('settings', [
     'title' => t('core.menu.settings'),
     'row' => $row,
@@ -331,6 +350,9 @@ View::render('settings', [
     'baseUrl' => $baseUrl,
     'currency' => $currency,
     'currencyChoices' => $currencyChoices,
+    'robotId' => $robotId,
+    'robotStaff' => $robotStaff,
+    'robotEffectiveId' => Auth::robotId(),
     'agentTokenConfigured' => $agentConfigured,
     'agentTokenMasked' => $agentTokenMasked,
     'agentTokenPlain' => $agentTokenPlain,

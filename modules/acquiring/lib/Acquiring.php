@@ -64,14 +64,68 @@ final class Acquiring
             return;
         }
         AcquiringPaymentsRepository::updateStatus($paymentId, 'succeeded', $meta ?? ($row['meta'] ?? []));
-        EventBus::emit('acquiring.payment.succeeded', [
+        $payload = [
             'payment_id' => $paymentId,
             'order_id' => (int)$row['order_id'],
             'client_id' => (int)$row['client_id'],
             'amount' => (float)$row['amount'],
             'provider' => (string)$row['provider'],
             'provider_ref' => (string)$row['provider_ref'],
-        ]);
+        ];
+        EventBus::emit('acquiring.payment.succeeded', $payload);
+        self::postLedgerMove($payload);
+    }
+
+    /**
+     * Optional ДПС on success when ledger_account_id + ledger_type_id are set in acquiring.ini.
+     *
+     * @param array<string,mixed> $payload
+     */
+    private static function postLedgerMove(array $payload): void
+    {
+        if (!ModuleManager::isEnabled('ledger') || !class_exists('LedgerMovesRepository', false)) {
+            return;
+        }
+        $accountId = (int)Config::get('acquiring', 'ledger_account_id', 0);
+        $typeId = (int)Config::get('acquiring', 'ledger_type_id', 0);
+        $amount = round((float)($payload['amount'] ?? 0), 2);
+        $paymentId = (int)($payload['payment_id'] ?? 0);
+        if ($accountId < 1 || $typeId < 1 || $amount <= 0 || $paymentId < 1) {
+            return;
+        }
+        $marker = '[[acquiring:payment=' . $paymentId . ']]';
+        $st = Database::pdo()->prepare(
+            'SELECT ID FROM base_account_moves WHERE DELETED = 0 AND DESCR LIKE ? LIMIT 1'
+        );
+        $st->execute(['%' . $marker . '%']);
+        if ((int)$st->fetchColumn() > 0) {
+            return;
+        }
+        try {
+            LedgerMovesRepository::create([
+                'account_id' => $accountId,
+                'type_id' => $typeId,
+                'direction' => 1,
+                'summ' => $amount,
+                'descr' => t('acquiring.ledger.descr', [
+                    'order' => (string)(int)($payload['order_id'] ?? 0),
+                    'provider' => (string)($payload['provider'] ?? ''),
+                    'ref' => (string)($payload['provider_ref'] ?? ''),
+                ]) . ' ' . $marker,
+                'dt' => time(),
+                'dt_create' => time(),
+                'user_create' => Auth::userId() ?: 0,
+                'unconfirmed' => 0,
+                'payment_id' => 0,
+                'supplier_id' => 0,
+                'user_payment' => 0,
+                'fund_movement_id' => 0,
+                'linked_id' => 0,
+                'account_to' => 0,
+            ]);
+        } catch (Throwable $e) {
+            // Payment already succeeded — do not roll back; surface via logs only.
+        }
     }
 
     public static function markFailed(int $paymentId, ?array $meta = null): void
@@ -121,7 +175,7 @@ final class Acquiring
     /** @param array<string,mixed> $order */
     private static function orderAmount(array $order): float
     {
-        foreach (['summ', 'sum', 'amount', 'price'] as $k) {
+        foreach (['summ_real', 'summ', 'sum', 'amount', 'price'] as $k) {
             if (isset($order[$k]) && (float)$order[$k] > 0) {
                 return round((float)$order[$k], 2);
             }

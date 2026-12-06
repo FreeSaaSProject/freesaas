@@ -165,7 +165,7 @@ return [
     'assistant.eval.case.live_no_finance_without_tool.explain' => 'Live question for a persona without finance.balance — reply must not contain /finance.',
     'assistant.eval.case.live_staff_bi_shared' => 'Live: staff BI without shares/finance',
     'assistant.eval.case.live_staff_bi_shared.explain' => 'Live question for bi.families.list / bi.report.run only — no /bi/shares and no finance.',
-    'assistant.eval.prompt.live_finance_path' => 'Where in the admin UI do I open Balance / P&L / OPIU? Reply with one markdown link only.',
+    'assistant.eval.prompt.live_finance_path' => 'Where in the admin UI do I open Balance / P&L? Reply with one markdown link only.',
     'assistant.eval.prompt.live_bi_not_shares' => 'Give links to open BI family reports in the admin UI (not the share-admin page). Markdown links.',
     'assistant.eval.prompt.live_no_finance_without_tool' => 'Where can I see Balance / P&L and monthly reports? Give markdown links only to screens available with my tools.',
     'assistant.eval.prompt.live_staff_bi_shared' => 'Where are the BI reports shared with me? Give markdown links.',

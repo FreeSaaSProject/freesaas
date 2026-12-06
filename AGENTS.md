@@ -171,10 +171,11 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `clients` | Client CRM (`base_clients`) + client statuses; login identity = phone |
 | `acquisition` | Soft first-touch sources + inquiry/call journal (`base_promo_sources`, `base_calls`); hooks clients/ledger/orders/calendar; beta — [`docs/agents/acquisition.md`](docs/agents/acquisition.md) |
 | `crm` | Sales CRM: companies, deals/leads + pipelines/stages, custom fields, notes (`base_crm_*`); requires `clients`; alpha |
-| `bitrix` | Bitrix24 dual-run bridge (id map / outbox / webhook) into `clients` + `crm`; alpha |
-| `amocrm` | AmoCRM/Kommo dual-run bridge into `clients` + `crm`; alpha |
-| `yclients` | YClients pull-only bridge: import clients by phone with an external id map (`base_yclients_*`); requires `clients`; beta — [`docs/agents/yclients.md`](docs/agents/yclients.md) |
-| `clientics` | Clientics dual-run bridge: clients, appointments, reference maps, outbox (`base_clientics_*`); configurable appointment SoT; requires `clients`; beta — [`docs/agents/clientics.md`](docs/agents/clientics.md) |
+| `bitrix` | Bitrix24 dual-run bridge (outbox / webhook; id map via `import` `base_import_id_map`) into `clients` + `crm`; alpha |
+| `amocrm` | AmoCRM/Kommo dual-run bridge (id map via `import`) into `clients` + `crm`; alpha |
+| `import` | Import hub: POS `/agent/pos/ingest`, tabular CSV/XLSX, batch journal + canonical `base_import_id_map`; soft clients/catalog/procedures/ledger; alpha — [`docs/agents/import.md`](docs/agents/import.md) |
+| `yclients` | YClients pull-only bridge: clients/staff + records→procedures via `import` (`base_yclients_sync_state`; id map in `base_import_id_map`); requires `clients`; soft `import`; beta — [`docs/agents/yclients.md`](docs/agents/yclients.md) |
+| `clientics` | Clientics dual-run bridge: clients, appointments, outbox (`base_clientics_*`); id map via `import`; optional `import_procedures`→procedures; requires `clients`; beta — [`docs/agents/clientics.md`](docs/agents/clientics.md) |
 | `gcal` | Google Calendar sync of staff «my tasks» tickets (`base_gcal_*`); per-staff OAuth; `/agent/gcal/*` diagnose/repair; beta — [`docs/agents/gcal.md`](docs/agents/gcal.md) |
 | `units` | Units of measure (`base_units`) |
 | `suppliers` | Suppliers (`base_suppliers`) |
@@ -234,10 +235,20 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `funds` | Fund tree + CAPUSE/REFUND movements + accumulating funding: accrual rules, DPS-type auto expenses, transfers, statement, overdraft (`base_funds*`, `base_fund_*`); `/agent/funds/*`; requires `ledger` — [`docs/agents/funds.md`](docs/agents/funds.md) |
 | `budget` | Monthly budget: articles bound to ledger move types, plans as % / amount of target revenue per month and branch (`base_budget_*`), plan-vs-fact sheet, break-even, spend analytics + scenarios; income planning `/budget/income` (metric registry, specialist × service plan vs fact by month / weeks, autofill; `base_budget_income_*`; feeds `rates` plan sums via `budget.income.saved`); branch-aware (soft `branches`); hooks `budget.*` for overlay packs; `/agent/budget/*`; requires `ledger`; alpha — [`docs/agents/budget.md`](docs/agents/budget.md) |
 | `abcd` | Service matrix by volume share + contribution margin (norm materials + rates pay); `/abcd`, service drill-down, procedure edit/list hooks, soft budget sheet link; soft `norms`/`rates`/`stickers`; alpha — [`docs/agents/abcd.md`](docs/agents/abcd.md) |
-| `finance` | Balance/ODDS report (no inflation, no amort schedule); soft `funds` for FUND_MATRIX |
+| `finance` | Balance/ODDS + P&L cash\|accrual + by procedure_type directions (`OpiuEngine`); soft `funds` for FUND_MATRIX |
 | `liquid_assets` | Liquid assets report + T-Invest accounts/sync (broker snapshots); requires `ledger`; soft `funds` for REVAL; disableable |
 | `wellness` | Personal food / workout / weight / wellbeing diary (`base_fit_*`, `base_healths_*`); strictly per-author data, no `SUPERADMIN_ACCESS` bypass; soft `asr` + `bots` — [`docs/agents/wellness.md`](docs/agents/wellness.md) |
-| `banks` | Bank OAuth/token (Tochka, Alfa, T-Bank, Sber — UL/FL) → link `base_accounts`, sync statements into DPS; soft `llm` classify; disableable |
+| `banks` | Bank **hub**: OAuth/file ingest → link `base_accounts`, sync statements into DPS; soft `llm` classify; providers are `type=bank` plugins ([`docs/agents/bank-plugin.md`](docs/agents/bank-plugin.md)); disableable |
+| `banks_tochka` | Bank plugin `tochka` (OAuth/API); requires `banks` |
+| `banks_alfa_ul` | Bank plugin `alfa_ul` (mTLS/OAuth UL); requires `banks` |
+| `banks_alfa_fl` | Bank plugin `alfa_fl` (alpha/unverified); requires `banks` |
+| `banks_tbank_ul` | Bank plugin `tbank_ul`; requires `banks` |
+| `banks_tbank_fl` | Bank plugin `tbank_fl`; requires `banks` |
+| `banks_sber_ul` | Bank plugin `sber_ul`; requires `banks` |
+| `banks_sber_fl` | Bank plugin `sber_fl`; requires `banks` |
+| `banks_1c_file` | File plugin `1c_client_bank` + `mail.inbound.route` 1С attachment path; requires `banks` |
+| `banks_card_csv` | File plugin `card_csv` (was `psb_card`); requires `banks` |
+| `banks_csv` | File plugin `bank_csv` (was `tochka_csv`); requires `banks` |
 | `video` | Posts (N cameras), schedule gate, YOLO via edge worker, interactive train (person→class + coverage); soft `bots`/`video_label`; alpha — [`docs/agents/video.md`](docs/agents/video.md); edge host [`docs/agents/workers.md`](docs/agents/workers.md) |
 | `video_label` | YOLO labeling projects + workspace; requires `video`; alpha — [`docs/agents/video-label.md`](docs/agents/video-label.md) |
 | `client_portal` | Storefront client cabinet `/cabinet` + section EventBus + visibility settings; alpha — [`docs/agents/client_portal.md`](docs/agents/client_portal.md) |

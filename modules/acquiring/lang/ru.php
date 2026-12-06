@@ -28,7 +28,14 @@ return [
     'acquiring.settings.secret' => 'Секретный ключ',
     'acquiring.settings.terminal_key' => 'Terminal key',
     'acquiring.settings.password' => 'Пароль',
-    'acquiring.settings.stub_hint' => 'Если ключи пустые, но провайдер включён — demo/stub режим с локальным success URL.',
+    'acquiring.settings.stub_hint' => 'Stub (?stub=1) и пустые ключи работают только при app.demo_readonly=1.',
+    'acquiring.settings.ledger' => 'ДПС при успешной оплате',
+    'acquiring.settings.ledger_account' => 'Счёт ledger (ID)',
+    'acquiring.settings.ledger_type' => 'Статья ДПС (ID)',
+    'acquiring.settings.ledger_hint' => '0 = не создавать ДПС. Иначе приход на указанный счёт/статью.',
+    'acquiring.ledger.descr' => 'Онлайн-оплата заказа #{order} ({provider} {ref})',
+    'acquiring.err.stub_denied' => 'Stub-оплата запрещена вне demo_readonly',
+    'acquiring.err.no_credentials' => 'Нет ключей провайдера (stub только в demo)',
 
     'acquiring.payments.title' => 'Онлайн-платежи',
     'acquiring.payments.empty' => 'Платежей пока нет.',
@@ -43,6 +50,7 @@ return [
     'acquiring.err.no_provider' => 'Нет включённого провайдера эквайринга',
     'acquiring.err.order' => 'Заказ не найден',
     'acquiring.err.create' => 'Не удалось создать платёж',
+
     'acquiring.checkout.ok' => 'Платёж создан',
 
     'acquiring.module.recommend_reason' => 'Есть витрина: принимайте онлайн-оплату заказов и записей.',

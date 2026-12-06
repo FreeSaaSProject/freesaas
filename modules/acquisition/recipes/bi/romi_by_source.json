@@ -9,7 +9,9 @@
       "from": "account_moves_src",
       "where": [
         {"field": "source_id", "op": ">", "value": 0},
-        {"field": "deleted", "op": "=", "value": 0}
+        {"field": "deleted", "op": "=", "value": 0},
+        {"field": "direction", "op": "=", "value": -1},
+        {"field": "unconfirmed", "op": "=", "value": 0}
       ],
       "select": [
         {"field": "source_id", "as": "source_id"},

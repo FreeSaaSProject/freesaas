@@ -75,6 +75,8 @@ final class AcquisitionBiContrib
                         ['id' => 'source_id', 'col' => 'ID_SOURCE', 'type' => 'int'],
                         ['id' => 'deleted', 'col' => 'DELETED', 'type' => 'int'],
                         ['id' => 'type_id', 'col' => 'ID_TYPE', 'type' => 'int'],
+                        ['id' => 'direction', 'col' => 'DIRECTION', 'type' => 'int'],
+                        ['id' => 'unconfirmed', 'col' => 'UNCONFIRMED', 'type' => 'int'],
                     ],
                     'joins' => [
                         ['dataset' => 'promo_sources', 'left' => 'source_id', 'right' => 'id'],
@@ -94,8 +96,7 @@ final class AcquisitionBiContrib
         }
         $list = is_array($payload['recipes'] ?? null) ? $payload['recipes'] : [];
         $dir = base_path('modules/acquisition/recipes/bi');
-        // romi_by_source kept on disk until spend+revenue seed is ready; funnel stays.
-        foreach (['admin_funnel'] as $id) {
+        foreach (['admin_funnel', 'romi_by_source'] as $id) {
             $path = $dir . '/' . $id . '.json';
             if (is_file($path)) {
                 $list[] = ['id' => $id, 'module' => 'acquisition', 'path' => $path];

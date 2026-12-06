@@ -40,7 +40,7 @@ final class MailDrafts
     }
 
     /**
-     * Submit draft for manager approval (ai_employees outreach). Requires employee card.
+     * Submit draft: with ai_employees → outreach approval; without → enqueue SMTP directly.
      *
      * @return array{draft:array<string,mixed>,approval:array<string,mixed>,duplicate:bool}
      */
@@ -51,11 +51,12 @@ final class MailDrafts
             throw new RuntimeException(t('mail.err.draft_locked'));
         }
         if (!class_exists('AiEmpEmployees', false) || !class_exists('AiEmpApprovals', false)) {
-            throw new RuntimeException(t('mail.err.draft_no_ai'));
+            return self::enqueueDirect($row);
         }
-        $emp = AiEmpEmployees::find($employeeId);
+        $emp = $employeeId > 0 ? AiEmpEmployees::find($employeeId) : null;
         if ($emp === null) {
-            throw new RuntimeException(t('mail.err.draft_no_ai'));
+            // Staff drafts without an AI card: send without approval gate.
+            return self::enqueueDirect($row);
         }
         $idem = trim($idempotencyKey);
         if ($idem === '') {
@@ -95,6 +96,51 @@ final class MailDrafts
             'draft' => MailDraftsRepository::publicRow($fresh),
             'approval' => $approval,
             'duplicate' => $dup,
+        ];
+    }
+
+    /**
+     * Enqueue SMTP immediately (no AI approval). Used when ai_employees is off.
+     *
+     * @param array<string,mixed> $row
+     * @return array{draft:array<string,mixed>,approval:array<string,mixed>,duplicate:bool}
+     */
+    private static function enqueueDirect(array $row): array
+    {
+        $draftId = (int)$row['ID'];
+        $from = '';
+        $accountId = (int)$row['ACCOUNT_ID'];
+        if ($accountId > 0) {
+            $acc = MailAccountsRepository::find($accountId);
+            if ($acc !== null) {
+                $from = trim((string)$acc['FROM_EMAIL']);
+            }
+        }
+        $sendId = MailSend::enqueue([
+            'to' => (string)$row['TO_ADDR'],
+            'to_name' => (string)$row['TO_NAME'],
+            'subject' => (string)$row['SUBJECT'],
+            'text' => (string)($row['BODY_TEXT'] ?? ''),
+            'html' => (string)($row['BODY_HTML'] ?? ''),
+            'from' => $from,
+            'reply_to' => $from,
+            'client_id' => (int)$row['CLIENT_ID'],
+            'id_operator' => (int)$row['USER_ID'],
+            'dedupe_key' => 'draft-' . $draftId,
+            'meta' => [
+                'source' => 'mail_draft',
+                'draft_id' => $draftId,
+                'direct' => true,
+            ],
+        ]);
+        MailDraftsRepository::setStatus($draftId, MailDraftsRepository::STATUS_SENT, [
+            'send_id' => $sendId,
+        ]);
+        $fresh = MailDraftsRepository::find($draftId) ?? $row;
+        return [
+            'draft' => MailDraftsRepository::publicRow($fresh),
+            'approval' => [],
+            'duplicate' => false,
         ];
     }
 
@@ -184,6 +230,11 @@ final class MailDrafts
             return $row;
         }
         if ($actorEmployeeId > 0 && (int)$row['EMPLOYEE_ID'] === $actorEmployeeId) {
+            return $row;
+        }
+        // Staff drafts without AI owner: allow author by USER_ID.
+        if ($actorEmployeeId < 1 && (int)$row['EMPLOYEE_ID'] === 0
+            && (int)$row['USER_ID'] === (int)Auth::userId() && (int)Auth::userId() > 0) {
             return $row;
         }
         throw new RuntimeException(t('mail.err.draft_forbidden'));

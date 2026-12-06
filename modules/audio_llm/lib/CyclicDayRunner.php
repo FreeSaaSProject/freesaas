@@ -65,7 +65,7 @@ final class CyclicDayRunner
 
         $buffer = max(0, (int)($config['analysis']['procedure_time_buffer'] ?? 1600));
         $procedures = is_array($dayData['procedures'] ?? null) ? $dayData['procedures'] : [];
-        $createdBy = class_exists('TicketWriter', false) ? TicketWriter::robotId() : 0;
+        $createdBy = Auth::robotId();
         if ($createdBy < 1) {
             $createdBy = $employeeId;
         }

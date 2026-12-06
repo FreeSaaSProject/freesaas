@@ -5,7 +5,7 @@ $wantsJson = AgentHttp::wantsJson();
 
 $id = (int)(Router::param('id') ?? 0);
 $isNew = $id < 1;
-$row = ['name' => '', 'pid' => max(0, (int)($_GET['pid'] ?? 0)), 'type' => 2, 'amt_out' => 0, 'inventory_req' => 0, 'real_price' => 0];
+$row = ['name' => '', 'pid' => max(0, (int)($_GET['pid'] ?? 0)), 'type' => 2, 'amt_out' => 0, 'inventory_req' => 0, 'is_usn' => 0, 'real_price' => 0];
 if (!$isNew) {
     $found = FundsRepository::find($id);
     if (!$found) {

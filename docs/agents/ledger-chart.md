@@ -4,7 +4,7 @@ FreeSaaS does **not** ship a hardcoded chart of accounts or move-type tree. Busi
 
 Related ops: [ledger.md](ledger.md). Stickers bulk **Create DPS** lists only types with `ID_ACT_IN_ENABLED=1`. Finance reports (module `finance`) read the same move types — structure the chart for a sensible **P&L** and **cash-flow (CF)** statement, not as a flat dump of bank labels.
 
-In code/UI the CF matrix is often named `ODDS` and the P&L matrix `OPIU` (`FinanceBalanceRepository`). Prefer saying **cash flow** / **P&L** in agent dialogue; use `ODDS`/`OPIU` only when pointing at keys or screens.
+In dialogue and UI labels say **cash flow** / **P&L**. Code keys/routes may still be `odds` / `opiu` (e.g. `/finance/opiu`, YoY matrix src) — mention those only when pointing at implementation, never as the report name.
 
 ## Policy
 
@@ -14,7 +14,7 @@ In code/UI the CF matrix is often named `ODDS` and the P&L matrix `OPIU` (`Finan
 | Seed only when charts are empty (or additive with explicit OK) | Wipe / replace a live chart without ack |
 | Align leaf types with a generic P&L outline + CF class | Create dozens of types with wrong `odds_type` / `EXCLUDE_PL` |
 | Put UI chrome in `modules/ledger/lang/{ru,en}.php` via `t()` | Treat DB `NAME` as i18n keys — `NAME` is reference data |
-| Use integration flags (`FOT_KIND`, `ID_ACT_IN_ENABLED`, …) | Hardcode type **names** in stickers / payments / banks |
+| Use integration flags (`FOT_KIND`, `IS_PAYROLL_BURDEN`, `ID_ACT_IN_ENABLED`, …) | Hardcode type **names** in stickers / payments / banks; duplicate FOT family as a second checkbox (`FOT_KIND` already is the payout family) |
 | Keep assigned IDs in session notes | Assume type/account numeric IDs are stable across installs |
 
 **Bilocale:** ask working language (or `app.locale`). Write `NAME`/`DESCR` once in that language. Do not dual-write two languages into one `NAME`. Later UI locale changes do not rewrite names (edit in `/accounts`, `/account-move-types`).

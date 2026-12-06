@@ -114,6 +114,24 @@ foreach ($timezoneOptions as $opt) {
     <span class="field-hint muted"><?= te('core.settings.field_base_url_hint') ?></span>
   </label>
 
+  <?php
+  $robotId = (int)($robotId ?? 0);
+  $robotEffectiveId = (int)($robotEffectiveId ?? 0);
+  $robotStaff = is_array($robotStaff ?? null) ? $robotStaff : [];
+  ?>
+  <label><?= te('core.settings.robot.label') ?>
+    <select name="robot_id">
+      <option value="0"><?= te('core.settings.robot.empty') ?></option>
+      <?php foreach ($robotStaff as $sid => $sname): ?>
+        <option value="<?= (int)$sid ?>"<?= $robotId === (int)$sid ? ' selected' : '' ?>><?= e((string)$sname) ?> (#<?= (int)$sid ?>)</option>
+      <?php endforeach; ?>
+    </select>
+    <span class="field-hint muted"><?= te('core.settings.robot.hint') ?></span>
+    <?php if ($robotId < 1 && $robotEffectiveId > 0): ?>
+      <span class="field-hint muted"><?= e(t('core.settings.robot.fallback', ['id' => $robotEffectiveId])) ?></span>
+    <?php endif; ?>
+  </label>
+
   <fieldset class="form-fieldset logo-fieldset">
     <legend><?= te('core.settings.logo.title') ?></legend>
     <p class="muted"><?= te('core.settings.logo.hint') ?></p>

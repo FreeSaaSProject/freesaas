@@ -43,5 +43,7 @@ View::render('settings', [
     'currency' => AcquiringConfig::currency(),
     'yk' => AcquiringConfig::providerSettings('yookassa'),
     'tb' => AcquiringConfig::providerSettings('tbank'),
+    'ledger_account_id' => (int)Config::get('acquiring', 'ledger_account_id', 0),
+    'ledger_type_id' => (int)Config::get('acquiring', 'ledger_type_id', 0),
     'breadcrumbs' => Breadcrumbs::withHome([['label' => $title, 'current' => true]]),
 ], 'layout', 'acquiring');

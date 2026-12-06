@@ -15,6 +15,7 @@ final class ClienticsConfig
             'push_enabled' => '0',
             'appointment_sot' => self::SOT_CLIENTICS,
             'default_operator_id' => 0,
+            'import_procedures' => '0',
             'domain' => 'klientiks.ru',
             'account_id' => '',
             'user_id' => '',
@@ -31,7 +32,7 @@ final class ClienticsConfig
     {
         $out = [];
         foreach (self::defaults() as $key => $default) {
-            if (in_array($key, ['pull_enabled', 'push_enabled'], true)) {
+            if (in_array($key, ['pull_enabled', 'push_enabled', 'import_procedures'], true)) {
                 $out[$key] = self::flag($key, $key === 'pull_enabled') ? '1' : '0';
                 continue;
             }
@@ -63,6 +64,9 @@ final class ClienticsConfig
         }
         if (array_key_exists('push_enabled', $post)) {
             Config::set('clientics', 'push_enabled', !empty($post['push_enabled']) ? '1' : '0');
+        }
+        if (array_key_exists('import_procedures', $post)) {
+            Config::set('clientics', 'import_procedures', !empty($post['import_procedures']) ? '1' : '0');
         }
         if (array_key_exists('appointment_sot', $post)) {
             $sot = strtolower(trim((string)$post['appointment_sot']));
@@ -131,6 +135,12 @@ final class ClienticsConfig
     public static function pushEnabled(): bool
     {
         return self::flag('push_enabled', false);
+    }
+
+    /** When on, closed Clientics visits also create procedures via ImportApply. */
+    public static function importProcedures(): bool
+    {
+        return self::flag('import_procedures', false);
     }
 
     public static function appointmentSot(): string

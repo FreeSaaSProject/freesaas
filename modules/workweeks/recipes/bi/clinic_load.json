@@ -1,0 +1,102 @@
+{
+  "v": 1,
+  "id": "clinic_load",
+  "title": "Загрузка смен и процедур",
+  "requires": ["workweeks", "procedures"],
+  "queries": [
+    {
+      "as": "shifts_raw",
+      "from": "workweeks",
+      "select": [
+        {"field": "dt", "as": "shift_day"},
+        {"field": "id_operator", "as": "id_operator"}
+      ],
+      "limit": 50000
+    },
+    {
+      "as": "procs_raw",
+      "from": "procedures",
+      "where": [
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "summ", "op": ">", "value": 0}
+      ],
+      "select": [
+        {"field": "id", "as": "proc_id"},
+        {"field": "id_operator", "as": "id_operator"},
+        {"field": "summ", "as": "summ"},
+        {"field": "dtstart", "as": "dtstart"}
+      ],
+      "limit": 50000
+    }
+  ],
+  "derive": [
+    {
+      "as": "shifts_by_op",
+      "from": "shifts_raw",
+      "group_by": ["id_operator"],
+      "aggs": [
+        {"op": "count", "field": "shift_day", "as": "shifts"}
+      ]
+    },
+    {
+      "as": "procs_by_op",
+      "from": "procs_raw",
+      "group_by": ["id_operator"],
+      "aggs": [
+        {"op": "count", "field": "proc_id", "as": "procedures"},
+        {"op": "sum", "field": "summ", "as": "revenue"}
+      ]
+    },
+    {
+      "as": "load_rows",
+      "from": "shifts_by_op",
+      "join_frame": {
+        "frame": "procs_by_op",
+        "type": "left",
+        "left": "id_operator",
+        "right": "id_operator"
+      },
+      "compute_after": [
+        {
+          "as": "procs_per_shift",
+          "expr": {
+            "round": [
+              {
+                "div": [
+                  {"field": "procedures"},
+                  {"nullif": [{"field": "shifts"}, {"lit": 0}]}
+                ]
+              },
+              {"lit": 2}
+            ]
+          }
+        }
+      ],
+      "sort": [{"field": "revenue", "dir": "desc"}]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Сводка",
+      "width": "full",
+      "items": [
+        {"label": "Смены", "from": "load_rows", "field": "shifts", "agg": "sum", "format": "int"},
+        {"label": "Процедуры", "from": "load_rows", "field": "procedures", "agg": "sum", "format": "int"},
+        {"label": "Выручка", "from": "load_rows", "field": "revenue", "agg": "sum", "format": "money"}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "По специалистам",
+      "from": "load_rows",
+      "columns": [
+        {"id": "id_operator", "label": "Специалист", "format": "user_badge"},
+        {"id": "shifts", "label": "Смены", "format": "int"},
+        {"id": "procedures", "label": "Процедуры", "format": "int", "bar": true},
+        {"id": "procs_per_shift", "label": "Процедур / смена", "format": "dec1"},
+        {"id": "revenue", "label": "Выручка", "format": "money"}
+      ]
+    }
+  ]
+}

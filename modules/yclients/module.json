@@ -2,7 +2,7 @@
     "id": "yclients",
     "name": "yclients.module.name",
     "description": "yclients.module.description",
-    "version": "0.1.9",
+    "version": "0.1.10",
     "type": "product",
     "catalog": {
         "categories": [
@@ -25,7 +25,8 @@
     "optionalRequires": {
         "calendar": ">=1.0.0",
         "procedures": ">=1.0.0",
-        "workweeks": ">=1.0.0"
+        "workweeks": ">=1.0.0",
+        "import": ">=0.1.0"
     },
     "provides": [
         "yclients.pull"
@@ -155,6 +156,43 @@
                                 "1"
                             ],
                             "description": "1 = count only, no DB writes"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "yclients.import.records",
+                "method": "POST",
+                "path": "/yclients/import",
+                "permission": "yclients.import",
+                "side_effect": "write",
+                "description": "Pull records → procedures via ImportApply (action=records). Query from/to YYYY-MM-DD. Requires import module. Prefer dry_run=1.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "records"
+                            ]
+                        },
+                        "from": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        },
+                        "to": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        },
+                        "dry_run": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
                         }
                     }
                 }
@@ -306,7 +344,6 @@
     ],
     "configSchema": [],
     "tables": [
-        "base_yclients_id_map",
         "base_yclients_sync_state"
     ],
     "migrators": [],

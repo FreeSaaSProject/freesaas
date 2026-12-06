@@ -69,8 +69,13 @@ final class WorkweeksBiContrib
         if (!is_array($payload)) {
             return ['recipes' => []];
         }
-        // masseur_shifts kept on disk for spa forks; not shipped by default (clinic demos).
-        $payload['recipes'] = is_array($payload['recipes'] ?? null) ? $payload['recipes'] : [];
+        $list = is_array($payload['recipes'] ?? null) ? $payload['recipes'] : [];
+        // masseur_shifts kept on disk for spa forks; clinic_load is the shipped pack.
+        $path = base_path('modules/workweeks/recipes/bi/clinic_load.json');
+        if (is_file($path)) {
+            $list[] = ['id' => 'clinic_load', 'module' => 'workweeks', 'path' => $path];
+        }
+        $payload['recipes'] = $list;
         return $payload;
     }
 }

@@ -7,6 +7,8 @@ final class BonusMovesRepository
     public const KIND_MANUAL = 'manual';
     public const KIND_EVENT_ACCRUE = 'event_accrue';
     public const KIND_EVENT_SPEND = 'event_spend';
+    /** Documentary expiry write-off (excluded from client balance). */
+    public const KIND_EXPIRE = 'expire';
 
     public const REF_EVENT = 'event';
     public const REF_ORDER = 'order';
@@ -151,14 +153,14 @@ final class BonusMovesRepository
             return 0.0;
         }
         $now = time();
-        // Credits past expires_at do not count; debits always count (expires_at NULL).
+        // Credits past expires_at do not count; spend/manual debits count; documentary expire rows excluded.
         $st = Database::pdo()->prepare(
             'SELECT COALESCE(SUM(direction * amount), 0)
              FROM base_bonus_moves
-             WHERE client_id = ? AND dismissed = 0
+             WHERE client_id = ? AND dismissed = 0 AND kind <> ?
                AND (expires_at IS NULL OR expires_at = 0 OR expires_at > ? OR direction < 0)'
         );
-        $st->execute([$clientId, $now]);
+        $st->execute([$clientId, self::KIND_EXPIRE, $now]);
         return round((float)$st->fetchColumn(), 2);
     }
 

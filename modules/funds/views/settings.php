@@ -27,6 +27,7 @@ $mode = (string)($values['overdraft_mode'] ?? FundsOverdraft::MODE_ALLOW);
     </ul>
     <p class="muted"><?= te('funds.settings.bank_hint') ?></p>
   </fieldset>
+  <p class="muted"><?= te('funds.settings.robot_moved') ?></p>
   <div class="page-actions">
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
   </div>

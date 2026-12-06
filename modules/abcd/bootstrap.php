@@ -5,6 +5,7 @@ require_once __DIR__ . '/lib/AbcdConfig.php';
 require_once __DIR__ . '/lib/AbcdCost.php';
 require_once __DIR__ . '/lib/AbcdClassifier.php';
 require_once __DIR__ . '/lib/AbcdEngine.php';
+require_once __DIR__ . '/lib/AbcdServiceCalc.php';
 
 Assets::register('abcd', [
     'css' => ['abcd.css'],
@@ -26,6 +27,11 @@ $pages = [
         'capability' => 'SUPERADMIN_ACCESS',
         'methods' => ['GET', 'POST'],
         'file' => 'settings.php',
+    ],
+    '/abcd/reconcile' => [
+        'permission' => 'abcd.view',
+        'methods' => ['GET'],
+        'file' => 'reconcile.php',
     ],
 ];
 

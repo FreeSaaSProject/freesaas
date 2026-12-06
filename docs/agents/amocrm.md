@@ -14,7 +14,7 @@ There is no separate Amo “deal” — leads are the pipeline objects.
 
 ## Dual-run
 
-Same pattern as [`bitrix`](bitrix.md): id map + sync state + outbox + webhook claim; `CrmSyncContext` / `sync_origin=amocrm` suppresses echo.
+Same pattern as [`bitrix`](bitrix.md): id map via `import` `base_import_id_map` (`SOURCE=amocrm`, facade `AmocrmIdMapRepository`) + sync state + outbox + webhook claim; `CrmSyncContext` / `sync_origin=amocrm` suppresses echo. Enable module `import` for the id map.
 
 Webhook idempotency key is `entity:op:id:revision:fingerprint` — revision from `updated_at` / `last_modified` (or `0`) plus a short payload hash, so two updates with the same timestamp but different fields are not dropped as duplicates. A failed apply releases the claim so Amo can retry.
 

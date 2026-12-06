@@ -83,9 +83,6 @@ try {
         AgentHttp::emit(['ok' => true, 'action' => 'discard', 'draft' => $draft]);
     }
     if ($action === 'submit') {
-        if ($eid < 1 && !$manager) {
-            AgentHttp::error(t('mail.err.draft_no_ai'), 403);
-        }
         $useEid = $eid > 0 ? $eid : (int)(MailDraftsRepository::find($id)['EMPLOYEE_ID'] ?? 0);
         $res = MailDrafts::submit($id, $useEid, (string)($in['idempotency_key'] ?? ''));
         AgentHttp::emit(['ok' => true, 'action' => 'submit'] + $res);

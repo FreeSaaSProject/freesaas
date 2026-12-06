@@ -155,6 +155,49 @@ EventBus::on('mail.message.received', static function ($payload) {
     return $payload;
 });
 
+// Soft mail ownership: mail module asks EventBus instead of hard-calling AiEmpEmployees.
+EventBus::on('mail.owner.for_user', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $uid = (int)($payload['user_id'] ?? 0);
+    if ($uid < 1) {
+        return $payload;
+    }
+    $emp = AiEmpEmployees::findByUserId($uid);
+    if ($emp !== null) {
+        $payload['owner_id'] = (int)$emp['ID'];
+    }
+    return $payload;
+});
+
+EventBus::on('mail.account.owner_options', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $options = is_array($payload['options'] ?? null) ? $payload['options'] : [];
+    $list = AiEmpEmployees::list(['limit' => 200]);
+    $items = is_array($list['items'] ?? null) ? $list['items'] : [];
+    foreach ($items as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $id = (int)($row['ID'] ?? 0);
+        if ($id < 1) {
+            continue;
+        }
+        $name = trim((string)($row['user_name'] ?? ''));
+        $role = trim((string)($row['ROLE_TITLE'] ?? ''));
+        $label = $name !== '' ? $name : ('#' . $id);
+        if ($role !== '') {
+            $label .= ' · ' . $role;
+        }
+        $options[] = ['id' => $id, 'label' => $label];
+    }
+    $payload['options'] = $options;
+    return $payload;
+});
+
 // Manager pages (session users with ai_employees.view / manage).
 // Static /ai-employees/tasks* must register before /ai-employees/{id} so "tasks" is not an id.
 $pages = [

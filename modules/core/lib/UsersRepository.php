@@ -1150,6 +1150,8 @@ final class UsersRepository
                 'photo',
                 'site_descr',
                 'link_ok',
+                'address',
+                'content',
             ] as $optionalCol
         ) {
             if (array_key_exists($optionalCol, $data)) {

@@ -30,8 +30,16 @@ declare(strict_types=1);
 /** @var int $yoyYears */
 /** @var array|null $yoyChartPayload */
 /** @var array|null $yoyYearsPayload */
+/** @var string $opiuMode */
+/** @var array $opiuMeta */
+/** @var array<int,int> $opiuOverrideCounts */
 
 $yoy = !empty($yoy);
+$opiuMode = (string)($opiuMode ?? 'cash');
+if ($opiuMode !== 'accrual') {
+    $opiuMode = 'cash';
+}
+$opiuOverrideCounts = isset($opiuOverrideCounts) && is_array($opiuOverrideCounts) ? $opiuOverrideCounts : [];
 $yoyMode = (string)($yoyMode ?? 'ytd');
 $yoyAsOf = (string)($yoyAsOf ?? date('Y-m-d'));
 $yoyChartView = (string)($yoyChartView ?? 'compare');
@@ -55,7 +63,7 @@ $yoyYearsPayload = (isset($yoyYearsPayload) && is_array($yoyYearsPayload)) ? $yo
 
 $branchId = isset($branchId) && $branchId !== null ? (int)$branchId : null;
 
-$qsBase = static function (array $extra = []) use ($year, $select, $showZeros, $yoy, $yoyMode, $yoyAsOf, $yoyChartView, $yoyYears, $branchId): string {
+$qsBase = static function (array $extra = []) use ($year, $select, $showZeros, $yoy, $yoyMode, $yoyAsOf, $yoyChartView, $yoyYears, $branchId, $opiuMode): string {
     $q = [];
     if ($branchId !== null && !array_key_exists('branch_id', $extra)) {
         $q['branch_id'] = $branchId;
@@ -80,6 +88,9 @@ $qsBase = static function (array $extra = []) use ($year, $select, $showZeros, $
     }
     if ($select > 0 && !array_key_exists('select', $extra)) {
         $q['select'] = $select;
+    }
+    if ($opiuMode === 'accrual' && !array_key_exists('opiu_mode', $extra)) {
+        $q['opiu_mode'] = 'accrual';
     }
     foreach ($extra as $k => $v) {
         if ($v === null || $v === '' || $v === 0 || $v === false) {
@@ -149,9 +160,20 @@ $prepareRows = static function (
 $cols = array_keys($periodLabels);
 $colCount = 2 + count($cols) + ($showSum ? 1 : 0); // rownum + label + periods + optional sum
 
+$opiuTitle = $opiuMode === 'accrual'
+    ? t('finance.balance.section.opiu_accrual')
+    : t('finance.balance.section.opiu_cash');
+$overrideTotal = 0;
+foreach ($opiuOverrideCounts as $c) {
+    $overrideTotal += (int)$c;
+}
+if ($overrideTotal > 0) {
+    $opiuTitle .= ' · ' . t('finance.opiu.overrides_badge', ['n' => (string)$overrideTotal]);
+}
+
 $sections = [
     ['title' => t('finance.balance.section.odds'), 'prefix' => 'Д', 'meta' => 'odds', 'matrix' => $odds],
-    ['title' => t('finance.balance.section.opiu'), 'prefix' => 'П', 'meta' => 'opiu', 'matrix' => $opiu],
+    ['title' => $opiuTitle, 'prefix' => 'П', 'meta' => 'opiu', 'matrix' => $opiu, 'drill' => true],
     ['title' => t('finance.balance.section.balance'), 'prefix' => 'Б', 'meta' => 'balance', 'matrix' => $balance],
 ];
 if ($funds !== null) {
@@ -162,6 +184,7 @@ $sections[] = ['title' => t('finance.balance.section.kanal'), 'prefix' => 'К', 
 
 $prevYear = $year > 0 ? $year - 1 : 0;
 $nextYear = $year > 0 ? $year + 1 : 0;
+$periodMonths = $periodMonths ?? [];
 ?>
 <section class="page-head finance-page">
   <div class="page-head-row">
@@ -171,6 +194,26 @@ $nextYear = $year > 0 ? $year + 1 : 0;
     </div>
   </div>
 </section>
+
+<nav class="finance-opiu-modes" aria-label="<?= te('finance.opiu.modes_aria') ?>">
+  <?php if ($opiuMode === 'cash'): ?>
+    <b><?= te('finance.opiu.mode_cash') ?></b>
+  <?php else: ?>
+    <a href="<?= e($qsBase(['opiu_mode' => null])) ?>"><?= te('finance.opiu.mode_cash') ?></a>
+  <?php endif; ?>
+  <span class="sep">|</span>
+  <?php if ($opiuMode === 'accrual'): ?>
+    <b><?= te('finance.opiu.mode_accrual') ?></b>
+  <?php else: ?>
+    <a href="<?= e($qsBase(['opiu_mode' => 'accrual'])) ?>"><?= te('finance.opiu.mode_accrual') ?></a>
+  <?php endif; ?>
+  <span class="sep">|</span>
+  <a href="/finance/directions<?= $year > 0 ? ('?year=' . (int)$year) : '' ?>"><?= te('finance.opiu.mode_directions') ?></a>
+  <?php if ($opiuMode === 'accrual'): ?>
+    <span class="muted finance-opiu-note"><?= te('finance.opiu.accrual_note') ?></span>
+    <span class="muted finance-opiu-note"><?= te('finance.opiu.accrual_balance_note') ?></span>
+  <?php endif; ?>
+</nav>
 
 <nav class="finance-nav" aria-label="<?= te('finance.balance.nav_aria') ?>">
   <?php if ($yoy): ?>
@@ -425,7 +468,41 @@ foreach ($yoyDiffCols as $dc) {
           $txt = number_format((float)$v, 2, '.', ' ');
           $link = (string)($r['links'][$n] ?? '');
           $tdClass = $isDiff ? 'num yoy-diff' : 'num';
-          if ($link !== '' && (float)$v != 0.0) {
+          $drillOk = !empty($sec['drill']) && !$yoy && (float)$v != 0.0
+              && ($r['key'] === 'revenue' || preg_match('/^t_\d+$/', $r['key']));
+          $periodStart = 0;
+          $periodEnd = 0;
+          if ($drillOk) {
+              $py = (int)($periodYears[$n] ?? 0);
+              $pm = (int)($periodMonths[$n] ?? 0);
+              if ($py > 0 && $pm > 0) {
+                  $periodStart = (int)strtotime(sprintf('%04d-%02d-01 00:00:00', $py, $pm));
+                  $periodEnd = (int)strtotime('+1 month', $periodStart);
+              } elseif ($py > 0) {
+                  $periodStart = (int)strtotime(sprintf('%04d-01-01 00:00:00', $py));
+                  $periodEnd = (int)strtotime('+1 year', $periodStart);
+              }
+              if ($periodEnd <= $periodStart) {
+                  $drillOk = false;
+              }
+          }
+          if ($drillOk) {
+              $dq = [
+                  'mode' => $opiuMode,
+                  'line' => $r['key'],
+                  'from' => $periodStart,
+                  'to' => $periodEnd,
+                  'format' => 'json',
+              ];
+              if ($branchId !== null) {
+                  $dq['branch_id'] = $branchId;
+              }
+              $drillHref = '/finance/opiu/drill?' . http_build_query($dq);
+              $badge = !empty($opiuOverrideCounts[$n]) ? ' <span class="finance-opiu-ov" title="' . te('finance.opiu.overrides_title') . '">*</span>' : '';
+              echo '<td class="' . $tdClass . '"><a class="cell-link" data-opiu-drill data-opiu-drill-label="'
+                  . e($r['label'] . ' · ' . (string)($periodLabels[$n] ?? '')) . '" href="'
+                  . e($drillHref) . '">' . e($txt) . '</a>' . $badge . '</td>';
+          } elseif ($link !== '' && (float)$v != 0.0) {
               echo '<td class="' . $tdClass . '"><a class="cell-link" href="' . e($link) . '" target="_blank" rel="noopener">' . e($txt) . '</a></td>';
           } else {
               echo '<td class="' . $tdClass . '">' . e($txt) . '</td>';

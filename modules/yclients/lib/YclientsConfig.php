@@ -16,6 +16,8 @@ final class YclientsConfig
             'timeout_sec' => 30,
             'page_size' => 200,
             'worker_token' => 'CHANGE_ME',
+            'import_ledger_account_id' => 0,
+            'import_ledger_type_id' => 0,
         ];
     }
 
@@ -28,7 +30,7 @@ final class YclientsConfig
                 $out[$key] = self::flag($key, true) ? '1' : '0';
                 continue;
             }
-            if (in_array($key, ['timeout_sec', 'page_size'], true)) {
+            if (in_array($key, ['timeout_sec', 'page_size', 'import_ledger_account_id', 'import_ledger_type_id'], true)) {
                 $out[$key] = (string)self::int($key, (int)$default);
                 continue;
             }
@@ -66,6 +68,12 @@ final class YclientsConfig
         }
         if (array_key_exists('page_size', $post)) {
             Config::set('yclients', 'page_size', (string)max(1, min(200, (int)$post['page_size'])));
+        }
+        if (array_key_exists('import_ledger_account_id', $post)) {
+            Config::set('yclients', 'import_ledger_account_id', (string)max(0, (int)$post['import_ledger_account_id']));
+        }
+        if (array_key_exists('import_ledger_type_id', $post)) {
+            Config::set('yclients', 'import_ledger_type_id', (string)max(0, (int)$post['import_ledger_type_id']));
         }
 
         foreach (['partner_token', 'user_token', 'worker_token'] as $secretKey) {
@@ -258,8 +266,20 @@ final class YclientsConfig
             'writable_fields' => [
                 'pull_enabled', 'company_id', 'partner_token', 'user_token',
                 'api_base', 'timeout_sec', 'page_size', 'worker_token',
+                'import_ledger_account_id', 'import_ledger_type_id',
             ],
             'next_steps' => $next,
         ];
+    }
+
+    /** Optional ledger account for record payment cash_moves via ImportApply (0 = skip). */
+    public static function importLedgerAccountId(): int
+    {
+        return max(0, self::int('import_ledger_account_id', 0));
+    }
+
+    public static function importLedgerTypeId(): int
+    {
+        return max(0, self::int('import_ledger_type_id', 0));
     }
 }

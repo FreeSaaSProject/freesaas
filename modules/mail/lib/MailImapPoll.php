@@ -81,6 +81,7 @@ final class MailImapPoll
                 $out['inserted']++;
             }
             if ($msgId > 0 && (!empty($up['created']) || !empty($up['repaired']))) {
+                $attachments = is_array($msg['attachments'] ?? null) ? $msg['attachments'] : [];
                 EventBus::emit('mail.message.received', [
                     'message_id' => $msgId,
                     'account_id' => $id,
@@ -88,6 +89,20 @@ final class MailImapPoll
                     'from' => (string)($msg['from_addr'] ?? ''),
                     'subject' => (string)($msg['subject'] ?? ''),
                     'preview' => mb_substr(trim((string)($msg['body_text'] ?? '')), 0, 500),
+                    'attachments' => $attachments,
+                ]);
+                // RM-14: route attachments (bank statements, etc.) before/alongside AI wake.
+                EventBus::emit('mail.inbound.route', [
+                    'handled' => false,
+                    'purpose' => '',
+                    'result' => null,
+                    'message_id' => $msgId,
+                    'account_id' => $id,
+                    'employee_id' => $employeeId,
+                    'from' => (string)($msg['from_addr'] ?? ''),
+                    'subject' => (string)($msg['subject'] ?? ''),
+                    'attachments' => $attachments,
+                    'source' => 'mail',
                 ]);
             }
         }

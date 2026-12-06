@@ -40,6 +40,10 @@ $redirectField = static function (string $provider) use ($cfg): void {
     <?php
 };
 ?>
+<?php
+$hubActive = 'settings';
+$canSettings = true;
+?>
 <section class="page-head">
   <div class="page-head-row">
     <div>
@@ -48,12 +52,14 @@ $redirectField = static function (string $provider) use ($cfg): void {
     </div>
     <div class="page-actions">
       <a class="btn-secondary" href="/banks"><?= te('banks.setup.back_hub') ?></a>
-      <?php if ($activeTab !== 'common' && in_array($activeTab, BanksConfig::PROVIDERS, true)): ?>
+      <?php if ($activeTab !== 'common' && in_array($activeTab, BanksConfig::oauthProviders(), true)): ?>
         <a class="btn-secondary" href="/banks/setup/<?= e(rawurlencode($activeTab)) ?>"><?= te('banks.list.setup_wizard') ?></a>
       <?php endif; ?>
     </div>
   </div>
 </section>
+
+<?php require __DIR__ . '/_hub_nav.php'; ?>
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
@@ -117,6 +123,10 @@ $redirectField = static function (string $provider) use ($cfg): void {
     <label><?= te('banks.settings.file_skip_purpose_regex') ?>
       <input type="text" name="file_skip_purpose_regex" value="<?= e((string)($cfg['file_skip_purpose_regex'] ?? '')) ?>" placeholder="<?= te('banks.settings.file_skip_purpose_regex_ph') ?>" autocomplete="off">
       <span class="muted"><?= te('banks.settings.file_skip_purpose_regex_hint') ?></span>
+    </label>
+    <label><?= te('banks.settings.classify_rules_json') ?>
+      <textarea name="classify_rules_json" rows="8" class="mono" placeholder="<?= te('banks.settings.classify_rules_ph') ?>"><?= e((string)($cfg['classify_rules_json'] ?? '')) ?></textarea>
+      <span class="muted"><?= te('banks.settings.classify_rules_hint') ?></span>
     </label>
     <label class="check">
       <input type="checkbox" name="auto_sync_enabled" value="1"<?= ($cfg['auto_sync_enabled'] ?? '1') === '1' ? ' checked' : '' ?>>

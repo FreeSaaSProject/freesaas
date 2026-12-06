@@ -40,6 +40,20 @@ $disabled = (!$pull_enabled || !$api_ready) ? ' disabled' : '';
   </div>
 </form>
 
+<form method="post" class="form-grid" style="margin-top:1rem" data-yclients-import="records">
+  <input type="hidden" name="action" value="records">
+  <label><?= te('yclients.import.records_from') ?>
+    <input type="date" name="from" value="<?= e(date('Y-m-d', strtotime('-7 days') ?: time())) ?>">
+  </label>
+  <label><?= te('yclients.import.records_to') ?>
+    <input type="date" name="to" value="<?= e(date('Y-m-d')) ?>">
+  </label>
+  <label class="check"><input type="checkbox" name="dry_run" value="1" checked> <?= te('yclients.import.dry_run') ?></label>
+  <div class="page-actions">
+    <button class="btn-secondary" type="submit"<?= $disabled ?>><?= te('yclients.import.records') ?></button>
+  </div>
+</form>
+
 <?= View::capture('_longjob_panel', [
   'longjobId' => 'yclients-import',
   'longjobTitle' => t('yclients.import.title'),
@@ -82,9 +96,12 @@ $disabled = (!$pull_enabled || !$api_ready) ? ' disabled' : '';
         var fd = new FormData(form);
         fd.set('kind', kind);
         fd.delete('action');
-        panel.runFormData(fd, { title: kind === 'staff'
-          ? <?= json_encode(t('yclients.import.staff'), JSON_UNESCAPED_UNICODE) ?>
-          : <?= json_encode(t('yclients.import.clients'), JSON_UNESCAPED_UNICODE) ?> });
+        var titles = {
+          clients: <?= json_encode(t('yclients.import.clients'), JSON_UNESCAPED_UNICODE) ?>,
+          staff: <?= json_encode(t('yclients.import.staff'), JSON_UNESCAPED_UNICODE) ?>,
+          records: <?= json_encode(t('yclients.import.records'), JSON_UNESCAPED_UNICODE) ?>
+        };
+        panel.runFormData(fd, { title: titles[kind] || titles.clients });
       });
     });
   }

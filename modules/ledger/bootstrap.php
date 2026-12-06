@@ -4,8 +4,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/LedgerAccountsRepository.php';
 require_once __DIR__ . '/lib/AccountMoveTypesRepository.php';
 require_once __DIR__ . '/lib/LedgerReconciliationsRepository.php';
+require_once __DIR__ . '/lib/EffectiveMovesSql.php';
+require_once __DIR__ . '/lib/AccountMoveSplitsRepository.php';
 require_once __DIR__ . '/lib/LedgerMovesRepository.php';
 require_once __DIR__ . '/lib/LedgerAssistantPreview.php';
+require_once __DIR__ . '/lib/LedgerBiContrib.php';
+
+EventBus::on('bi.datasets', [LedgerBiContrib::class, 'onDatasets']);
+EventBus::on('bi.recipes', [LedgerBiContrib::class, 'onRecipes']);
 
 EventBus::on('bi.link_targets', static function ($payload) {
     if (!is_array($payload)) {
@@ -150,6 +156,25 @@ BulkActions::register('ledger_moves', 'set_supplier', [
     ],
     'run' => static function (array $ids, array $params): array {
         return LedgerMovesRepository::setSupplierByIds($ids, (int)($params['supplier_id'] ?? 0));
+    },
+]);
+
+BulkActions::register('ledger_moves', 'set_procedure_type', [
+    'label' => 'ledger.moves.bulk.set_procedure_type',
+    'group' => 'ledger.moves.bulk.group.setters',
+    'permission' => 'ledger.edit',
+    'fields' => [
+        [
+            'name' => 'procedure_type_id',
+            'type' => 'select',
+            'label' => 'ledger.moves.bulk.procedure_type',
+            'options' => static function (): array {
+                return [0 => t('ledger.moves.direction_none')] + LedgerMovesRepository::procedureTypeNames();
+            },
+        ],
+    ],
+    'run' => static function (array $ids, array $params): array {
+        return LedgerMovesRepository::setProcedureTypeByIds($ids, (int)($params['procedure_type_id'] ?? 0));
     },
 ]);
 

@@ -1,6 +1,8 @@
-# Banks (Tochka / Alfa / T-Bank / Sber → ledger)
+# Banks hub → ledger
 
-Product module `banks`: OAuth (and token) connections to Tochka, Alfa, T-Bank, Sber — each as business (UL) and personal (FL) where the bank exposes it. Link remote accounts to `base_accounts`, sync statements into `base_account_moves`. Soft-dep on `llm` for type classification; otherwise `banks.default_move_type_id`.
+Product module `banks` is the **hub**: connections UI, file import, classify, `base_bank_*` tables, ingest into `base_account_moves`. Concrete banks and file formats are separate modules with `type: bank` (see [`bank-plugin.md`](bank-plugin.md)). Soft-dep on `llm` for type classification; otherwise `banks.default_move_type_id`.
+
+Provider ids in DB stay stable for OAuth (`tochka`, `alfa_ul`, …). Legacy file ids remap once: `psb_card`→`card_csv`, `tochka_csv`→`bank_csv` (migration `003_remap_file_providers`). Auto-enable of plugins with existing creds/links: `004_auto_enable_bank_plugins`.
 
 ## Enable
 
@@ -8,6 +10,10 @@ Product module `banks`: OAuth (and token) connections to Tochka, Alfa, T-Bank, S
 php bin/freesaas.php module enable banks --format=json
 cp modules/banks/config.example.ini cfg/modules/banks.ini
 # default_move_type_id + worker_token on /banks hub; per-bank keys via setup wizard
+# Live Tochka/Alfa UL: also enable banks_tochka + banks_alfa_ul (migrator may auto-enable)
+php bin/freesaas.php module enable banks_tochka --format=json
+php bin/freesaas.php module enable banks_alfa_ul --format=json
+php bin/freesaas.php module enable banks_1c_file banks_card_csv banks_csv --format=json
 ```
 
 ## Human UI
@@ -36,18 +42,26 @@ There is **no primary connection**. Each row in `/banks` is independent:
 Deleting a connection removes its `base_bank_connections` row, its `base_bank_account_links`, and related `base_bank_tx_map` rows. It does **not** delete `cfg/modules/banks-certs/` or ledger accounts.
 | `/banks/connections/{id}/sync` | Manual sync |
 | `/banks/sync-account` | Sync by ledger `account_id` |
-| `/banks/import-file` | **File import**: PSB CardAccountStatement CSV → ledger moves (multipart `account_id` + `statement`). Same ingest/dedupe/classify as API sync; provider `psb_card` (no OAuth). Shown on `/ledger/moves` toolbar when an account is selected. |
+| `/banks/import-file` | **File import**: formats from enabled `type=bank` file plugins → ledger moves (multipart `account_id` + `statement`). Same ingest/dedupe as API sync. |
 | `/banks/jobs/sync` | Cron; header `X-Banks-Token` |
 
-### File import (PSB card)
+### File import (format registry)
 
-Banks without Open Banking can feed `base_account_moves` via CSV. Adapter lives in `banks` (shared ingest/`base_bank_tx_map`) — **not** a separate product module. UI appears only after an explicit bind.
+Adapters live in bank plugins and register into `BankStatementFormats` / `BankProviders`. Hub UI only lists **enabled** formats. Shared ingest: `BankSyncService::importStatementFile` → `ingestNormalized` (descr prefixed with `[bank:{provider}]` for RM-18).
 
-1. **Bind** on `/banks` → **File import**: pick ledger account → **Save binding** (`POST /banks/file-link`, permission `banks.connect`). Creates `psb_card` connection + link (`SYNC_ENABLED=0`).
-2. **Upload** CSV on the same hub row, or on `/ledger/moves?account_id=…` (import form shows **only** for bound accounts; permission `banks.sync`).
-3. Ingest uses **LLM off** (default move type). Review via `/ledger/moves?bank_review=1` if needed.
+| Format id | Module | Typical file |
+|-----------|--------|--------------|
+| `1c_client_bank` | `banks_1c_file` | `1CClientBankExchange` `.txt` |
+| `bank_csv` | `banks_csv` | settlement CSV (`;`, «Дата проводки») — was `tochka_csv` |
+| `card_csv` | `banks_card_csv` | card statement CSV — was `psb_card` |
 
-Unbind removes the link and its `base_bank_tx_map` rows. Re-upload is **incremental** from `base_bank_tx_map` (not `CURSOR_VAL` alone — a stale cursor after map rollback would skip the whole file). Unbound claims (`ID_MOVE=0`) are re-evaluated each import. Header **Outgoing balance** (statement closing balance field) writes/updates reconciliation for the statement end day (`updateBank` tolerates MySQL “Changed: 0”). Optional `banks.file_skip_purpose_regex` (PSB cashouts: purpose regex for ATM/cash withdrawal lines — see banks module / file import): purpose match → no new DPS; unique same-amount link (±14 days) still runs. **Recon caveat:** if cash payroll fund (FOT cash) on the same account is SoT for payroll cash, total ATM ≠ total FOT (N:M / date gaps) → closing delta remains until those are linked or FOT is not booked on the card account. Other file formats are not supported yet. Set `banks.default_move_type_id` before importing.
+1. **Bind** on `/banks?tab=import`: format + ledger account → `POST /banks/file-link`.
+2. **Upload** on hub or `/ledger/moves?account_id=…`.
+3. Ingest uses **LLM off** for file import. Optional `banks.file_skip_purpose_regex` for `skip_purpose` formats (`card_csv`).
+
+**Mail → 1C (RM-14):** IMAP poll emits `mail.inbound.route` with attachments; `banks_1c_file` imports `.txt` that sniff as 1C when a file link exists. Optional `banks.mail_1c_from_allow` / `banks.mail_1c_account_id`.
+
+New bank or format: [`bank-plugin.md`](bank-plugin.md). Fixture: `modules/banks/testdata/1c_sample_utf8.txt`.
 
 **Egress IP:** Connect, OAuth start, and probe refuse loopback/private IPs (`BanksEgressIp`). Whitelist the public IP shown in the wizard **Server IP** step (and on status).
 

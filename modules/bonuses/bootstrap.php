@@ -2,11 +2,21 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/BonusMovesRepository.php';
+require_once __DIR__ . '/lib/BonusFinance.php';
 require_once __DIR__ . '/lib/EventBonusRepository.php';
 require_once __DIR__ . '/lib/BonusProcessor.php';
 
 Assets::register('bonuses', [
     'css' => ['bonuses.css'],
+]);
+
+Cron::register('bonuses.expire', [
+    'module' => 'bonuses',
+    'label' => 'bonuses.cron.expire',
+    'every' => 60,
+    'handler' => static function (): array {
+        return BonusFinance::expireDue(100);
+    },
 ]);
 
 $pages = [

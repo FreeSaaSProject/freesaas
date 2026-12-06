@@ -1,6 +1,6 @@
 # Email (SMTP + drafts + IMAP)
 
-Product module `mail` (alpha): pure-PHP SMTP client, outbound queue `base_mail_sends`, drafts with outreach approval (`base_mail_drafts`), IMAP inbox (`base_mail_accounts` / `base_mail_messages`), `mail.send` EventBus enqueue, cron drain + IMAP poll. Domain modules never talk SMTP — they enqueue. Binary attachment storage is out of scope for this stage (attachment metadata may live in `META_JSON`).
+Product module `mail` (alpha): transport — SMTP queue `base_mail_sends`, drafts `base_mail_drafts`, IMAP `base_mail_accounts` / `base_mail_messages`, `mail.send` EventBus enqueue, cron drain + IMAP poll. **`ai_employees` is optional**: ownership and approval plug in via EventBus (`mail.owner.for_user`, `mail.account.owner_options`, `ai_employees.approval.decided`). Domain modules never talk SMTP — they enqueue.
 
 ## Enable
 
@@ -16,7 +16,7 @@ php bin/smoke.php
 
 Config keys (`[mail]`): `smtp_host`, `smtp_port` (587), `smtp_encryption` (`tls` STARTTLS · `ssl` implicit TLS · `none`), `smtp_user`, `smtp_pass`, `from_email`, `from_name`, `reply_to`. SMTP is "configured" when host and a valid `from_email` are set; until then queued mail stays pending.
 
-IMAP accounts are rows in `base_mail_accounts` (UI `/mail/settings`, SUPERADMIN): per digital employee (`EMPLOYEE_ID`) or shared (`0`). Instance SMTP is used for all outbound; From/Reply-To may come from the account.
+IMAP accounts are rows in `base_mail_accounts` (UI `/mail/settings`, SUPERADMIN): optional owner id (`EMPLOYEE_ID`, often a digital employee when AI is on) or shared (`0`). Instance SMTP is used for all outbound; From/Reply-To may come from the account.
 
 ## Permissions
 
@@ -29,20 +29,22 @@ IMAP accounts are rows in `base_mail_accounts` (UI `/mail/settings`, SUPERADMIN)
 
 Employees should get `mail.view` + `mail.draft` + `mail.inbox` — not `mail.manage`.
 
-## Drafts → approval → send
+## Drafts → send
 
-1. Create any number of drafts (`status=draft`) via `mail.drafts.create` / UI.
-2. `mail.drafts.submit` → `pending_approval` + `AiEmpApprovals::request` category `outreach` (payload `{kind:mail_draft,draft_id}`).
-3. Manager approves/rejects (UI or Max bot). On `ai_employees.approval.decided`:
-   - **approve** → `MailSend::enqueue` → draft `sent` (+ `SEND_ID`); enqueue errors keep draft as `approved` with error in `META_JSON`.
-   - **reject** → draft `rejected`.
-4. Cron `mail.sends_drain` sends `base_mail_sends` as before (does not touch drafts).
+1. Create drafts (`status=draft`) via `mail.drafts.create` / UI.
+2. `mail.drafts.submit`:
+   - **With** `ai_employees` + owner card → `pending_approval` + outreach approval; on `ai_employees.approval.decided` approve → enqueue / reject → `rejected`.
+   - **Without** AI (or no card) → enqueue SMTP immediately (`sent`).
+3. Cron `mail.sends_drain` drains `base_mail_sends`.
 
-ACL: employees see only their `EMPLOYEE_ID`; `mail.manage` / SUPERADMIN see all. There is no “send without approve” path for employees.
+ACL: owner-scoped rows when an owner id is set; `mail.manage` / SUPERADMIN see all. Staff can own drafts by `USER_ID` when `EMPLOYEE_ID=0`.
 
 ## IMAP inbound
 
-Cron `mail.imap_poll` (every 5): enabled accounts → UID fetch → `base_mail_messages` → `EventBus::emit('mail.message.received')`. `ai_employees` listens and wakes the linked employee with the body as untrusted EVENT data. Absolute `open_url` for the message is included when available.
+Cron `mail.imap_poll` (every 5): enabled accounts → UID fetch (bodies + attachments) → `base_mail_messages` →:
+
+1. `mail.message.received` — `ai_employees` may wake the linked card (subscriber lives in AI, not mail).
+2. `mail.inbound.route` — payload `{attachments, from, …}` → `{handled, purpose, result}` (RM-14). Example: `banks_1c_file` imports 1C `.txt` statements.
 
 ## Enqueue from another module
 

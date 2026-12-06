@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/ProcedureTypesRepository.php';
+require_once __DIR__ . '/lib/ProcedureTypeCogs.php';
 require_once __DIR__ . '/lib/ProceduresRepository.php';
 require_once __DIR__ . '/lib/ProceduresConfig.php';
 require_once __DIR__ . '/lib/ProceduresChain.php';
@@ -218,6 +219,29 @@ BulkActions::register('procedure_types', 'delete', [
         return ['done' => ProcedureTypesRepository::deleteByIds($ids), 'skipped' => []];
     },
 ]);
+
+if (ProcedureTypesRepository::showCogsModeField()
+    && Database::columnExists('base_procedure_types', 'COGS_MODE')
+) {
+    BulkActions::register('procedure_types', 'set_cogs_mode', [
+        'label' => 'procedures.bulk.set_cogs_mode',
+        'permission' => 'procedures.types',
+        'fields' => [
+            [
+                'name' => 'cogs_mode',
+                'type' => 'select',
+                'label' => 'procedures.type.cogs_mode',
+                'options' => static function (): array {
+                    return ProcedureTypesRepository::cogsModeOptions();
+                },
+            ],
+        ],
+        'run' => static function (array $ids, array $params): array {
+            $mode = ProcedureTypesRepository::normalizeCogsMode($params['cogs_mode'] ?? ProcedureTypesRepository::COGS_NORMS);
+            return ['done' => ProcedureTypesRepository::setCogsModeByIds($ids, $mode), 'skipped' => []];
+        },
+    ]);
+}
 
 EventBus::on('core.bulk.check_item', static function (array $payload): array {
     $listId = (string)($payload['list_id'] ?? '');

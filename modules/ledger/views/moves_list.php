@@ -60,8 +60,12 @@ $sysBalance = $balance !== null ? round((float)$balance, 2) : null;
 $todayYmd = date('Y-m-d');
 $reconForms = [];
 $supplierForms = [];
+$fotAckForms = [];
 $typeActIn = is_array($typeActIn ?? null) ? $typeActIn : [];
 $typeSupplier = is_array($typeSupplier ?? null) ? $typeSupplier : [];
+$typeFot = is_array($typeFot ?? null) ? $typeFot : [];
+$fotAckActions = is_array($fotAckActions ?? null) ? $fotAckActions : [];
+$canFotAck = !empty($canFotAck);
 $suppliersAll = is_array($suppliersAll ?? null) ? $suppliersAll : (is_array($suppliers ?? null) ? $suppliers : []);
 $stickersEnabled = !empty($stickersEnabled);
 $dateSortKeys = ['dt', 'dt_create', 'dt_update'];
@@ -207,14 +211,23 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
   </label>
   <?php if (!empty($banksFilterAvailable)):
     $bankReviewCount = (int)($bankReviewCount ?? 0);
+    $bankReviewCountSupplier = (int)($bankReviewCountSupplier ?? 0);
+    $bankReviewCountFot = (int)($bankReviewCountFot ?? 0);
     $bankReview = (int)($bankReview ?? 0);
+    $hasInbox = $bankReviewCount > 0 || $bankReview > 0;
     ?>
   <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_bank_review') ?></span>
-    <?php if ($bankReviewCount > 0): ?>
+    <?php if ($hasInbox): ?>
     <select name="bank_review">
       <option value="0"><?= te('ledger.moves.filter_bank_review_all') ?></option>
       <option value="1"<?= $bankReview === 1 ? ' selected' : '' ?>>
         <?= e(t('ledger.moves.filter_bank_review_need_n', ['n' => $bankReviewCount])) ?>
+      </option>
+      <option value="2"<?= $bankReview === 2 ? ' selected' : '' ?>>
+        <?= e(t('ledger.moves.filter_bank_review_supplier_n', ['n' => $bankReviewCountSupplier])) ?>
+      </option>
+      <option value="3"<?= $bankReview === 3 ? ' selected' : '' ?>>
+        <?= e(t('ledger.moves.filter_bank_review_fot_n', ['n' => $bankReviewCountFot])) ?>
       </option>
     </select>
     <?php else: ?>
@@ -346,6 +359,23 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
     <?php endif; ?>
     <?php if ($userPayId > 0): ?>
       <div class="ledger-user-pay"><?= te('ledger.moves.user_payment_line') ?> <?= UsersRepository::badgeHtml($userPayId, true, true) ?></div>
+    <?php endif; ?>
+    <?php
+      $fotAckAction = (string)($fotAckActions[$mid] ?? '');
+      if ($canFotAck && ($fotAckAction === 'ack' || $fotAckAction === 'unack')):
+        $fidAck = 'ledger-fot-ack-' . $mid;
+        $fotAckForms[$fidAck] = [
+            'move_id' => $mid,
+            'ack' => $fotAckAction === 'ack' ? 1 : 0,
+        ];
+    ?>
+      <div class="payments-fot-ack">
+        <button form="<?= e($fidAck) ?>" type="submit" class="btn-secondary">
+          <?= $fotAckAction === 'ack'
+              ? te('payments.alloc.ack')
+              : te('payments.alloc.unack') ?>
+        </button>
+      </div>
     <?php endif; ?>
     <?php
       $dtPromised = (int)($r['dt_promised'] ?? 0);
@@ -552,6 +582,13 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
 <form id="<?= e($fid) ?>" method="post" action="<?= e(ListQuery::url($path, $filters, [])) ?>" hidden>
   <input type="hidden" name="set_supplier_move_id" value="<?= (int)$sf['move_id'] ?>">
   <input type="hidden" name="set_supplier_id" value="<?= (int)$sf['supplier_id'] ?>">
+</form>
+<?php endforeach; ?>
+
+<?php foreach ($fotAckForms as $fid => $af): ?>
+<form id="<?= e($fid) ?>" method="post" action="<?= e(ListQuery::url($path, $filters, [])) ?>" hidden>
+  <input type="hidden" name="fot_ack_move_id" value="<?= (int)$af['move_id'] ?>">
+  <input type="hidden" name="fot_alloc_ack" value="<?= (int)$af['ack'] ?>">
 </form>
 <?php endforeach; ?>
 

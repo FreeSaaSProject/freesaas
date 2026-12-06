@@ -14,6 +14,49 @@ require_once __DIR__ . '/lib/FundsLedgerHooks.php';
 require_once __DIR__ . '/lib/FundExpenseBackfill.php';
 require_once __DIR__ . '/lib/FundsAgentOps.php';
 
+Auth::migrateLegacyRobotId();
+
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    if (Database::tableExists('base_funds')) {
+        $list[] = BiDatasetCatalog::define('funds', 'Funds', 'base_funds', 'funds', [
+            'period_field' => null,
+            'period_kind' => null,
+            'filters' => [],
+            'fields' => [
+                ['id' => 'id', 'col' => 'ID', 'type' => 'int'],
+                ['id' => 'name', 'col' => 'NAME', 'type' => 'string'],
+                ['id' => 'pid', 'col' => 'PID', 'type' => 'int'],
+                ['id' => 'type', 'col' => 'TYPE', 'type' => 'int'],
+            ],
+            'joins' => [],
+        ]);
+    }
+    if (Database::tableExists('base_fund_movements')) {
+        $list[] = BiDatasetCatalog::define('fund_movements', 'Fund movements', 'base_fund_movements', 'funds', [
+            'period_field' => 'DT_CREATE',
+            'period_kind' => 'inclusive_dt',
+            'filters' => [],
+            'fields' => [
+                ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
+                ['id' => 'fund_id', 'col' => 'ID_FUND', 'type' => 'int'],
+                ['id' => 'type_id', 'col' => 'ID_TYPE', 'type' => 'int'],
+                ['id' => 'direction', 'col' => 'DIRECTION', 'type' => 'int'],
+                ['id' => 'summ', 'col' => 'SUMM', 'type' => 'float', 'agg' => true],
+                ['id' => 'dt_create', 'col' => 'DT_CREATE', 'type' => 'datetime'],
+            ],
+            'joins' => [
+                ['dataset' => 'funds', 'left' => 'fund_id', 'right' => 'id'],
+            ],
+        ]);
+    }
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 Assets::register('funds', [
     'css' => ['funds.css'],
 ]);

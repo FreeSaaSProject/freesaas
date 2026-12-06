@@ -74,7 +74,7 @@ final class FundsAgentOps
         ]);
 
         AgentOps::registerModuleOp($g, '/agent/funds/settings', 'funds.agent.settings', [self::class, 'settingsGet'], [
-            'description' => 'Funds settings from cfg/modules/funds.ini: overdraft_mode=allow|warn|block (default allow)',
+            'description' => 'Funds settings from cfg/modules/funds.ini: overdraft_mode=allow|warn|block. System bot is connect.robot_id on /settings',
         ]);
         AgentOps::registerModuleOp($p, '/agent/funds/settings', 'funds.agent.settings.save', [self::class, 'settingsSave'], [
             'description' => 'Save funds settings; only keys present in the body change. Body: overdraft_mode=allow|warn|block',

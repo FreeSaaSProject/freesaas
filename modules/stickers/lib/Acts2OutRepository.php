@@ -82,6 +82,19 @@ final class Acts2OutRepository
         return $row ?: null;
     }
 
+    /** Latest writeoff act linked to a journal procedure (0 = none). */
+    public static function findIdByProc(int $procId): int
+    {
+        if ($procId < 1 || !Database::tableExists('base_acts2_out')) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ID FROM base_acts2_out WHERE ID_PROC = ? ORDER BY ID DESC LIMIT 1'
+        );
+        $st->execute([$procId]);
+        return (int)$st->fetchColumn();
+    }
+
     /**
      * Free daily writeoff act for operator+stock (oper bot parity).
      */

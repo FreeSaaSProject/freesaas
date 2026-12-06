@@ -1,10 +1,10 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-05T11:11:19+00:00",
+    "generated_at": "2026-12-06T08:52:11+00:00",
     "modules": [
         {
             "id": "abcd",
-            "version": "0.1.3",
+            "version": "0.1.9",
             "type": "product",
             "name": {
                 "en": "Service matrix (ABCD)",
@@ -27,7 +27,9 @@
                 "norms": ">=1.0.0",
                 "rates": ">=1.0.0",
                 "stickers": ">=1.0.0",
-                "budget": ">=0.2.0"
+                "budget": ">=0.2.0",
+                "finance": ">=1.0.0",
+                "remittances": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -47,7 +49,7 @@
         },
         {
             "id": "acquiring",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "product",
             "name": {
                 "en": "Online acquiring",
@@ -86,7 +88,7 @@
         },
         {
             "id": "acquisition",
-            "version": "0.1.5",
+            "version": "0.1.6",
             "type": "product",
             "name": {
                 "en": "Acquisition",
@@ -209,7 +211,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.29",
+            "version": "0.4.30",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -282,7 +284,7 @@
         },
         {
             "id": "amocrm",
-            "version": "0.1.6",
+            "version": "0.1.7",
             "type": "product",
             "name": {
                 "en": "AmoCRM",
@@ -301,7 +303,9 @@
                 "clients": ">=1.0.0",
                 "crm": ">=0.1.0"
             },
-            "optionalRequires": [],
+            "optionalRequires": {
+                "import": ">=0.1.0"
+            },
             "catalog": {
                 "categories": [
                     "integrations",
@@ -357,7 +361,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.0.21",
+            "version": "1.0.22",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -551,7 +555,7 @@
         },
         {
             "id": "audio_llm",
-            "version": "0.1.21",
+            "version": "0.1.22",
             "type": "product",
             "name": {
                 "en": "Audio LLM studies",
@@ -784,19 +788,19 @@
         },
         {
             "id": "banks",
-            "version": "0.1.32",
+            "version": "0.1.40",
             "type": "product",
             "name": {
                 "en": "Banks",
                 "ru": "Банки"
             },
             "description": {
-                "en": "Bank OAuth/token (Tochka, Alfa, T-Bank, Sber — UL/FL) and file import (PSB card): link accounts to ledger and land statements as moves.",
-                "ru": "OAuth/token-подключения банков (Точка, Альфа, Т-Банк, Сбер — ЮЛ/ФЛ) и файловый импорт (ПСБ карта): связь со счетами ledger и выписки в ДПС."
+                "en": "Banks hub: connect bank plugins (OAuth/API or file formats), link remote accounts to ledger, sync statements into moves. Providers are separate type=bank modules.",
+                "ru": "Хаб банков: подключение bank-плагинов (OAuth/API или файлы), привязка счетов к ledger, выписки в ДПС. Провайдеры — отдельные модули type=bank."
             },
             "summary": {
-                "en": "Enable to connect Alfa (business/personal) or Tochka via OAuth, map remote accounts to ledger accounts, and sync statements into account moves; or upload a PSB card CSV from the ledger moves screen. Requires ledger. Optional llm improves move-type classification.",
-                "ru": "Включайте, чтобы подключить Альфа (ЮЛ/ФЛ) или Точку по OAuth, привязать удалённые счета к счетам ledger и забирать выписки в ДПС; либо загружать карточную CSV ПСБ с экрана ДПС. Требует ledger. Опциональный llm улучшает классификацию типов движений."
+                "en": "Enable the hub plus the bank plugins you need (e.g. banks_tochka, banks_alfa_ul, banks_1c_file). Requires ledger. Optional llm improves move-type classification.",
+                "ru": "Включите хаб и нужные bank-плагины (banks_tochka, banks_alfa_ul, banks_1c_file…). Нужен ledger. Опционально llm для классификации типов ДПС."
             },
             "requires": {
                 "core": ">=1.0.0",
@@ -808,6 +812,7 @@
             },
             "catalog": {
                 "categories": [
+                    "banks",
                     "finance",
                     "integrations"
                 ],
@@ -816,7 +821,8 @@
                     "integration",
                     "oauth",
                     "sync",
-                    "llm"
+                    "llm",
+                    "banks"
                 ]
             },
             "agent": {
@@ -824,8 +830,358 @@
             }
         },
         {
+            "id": "banks_1c_file",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "1C Client-Bank",
+                "ru": "1С Клиент-Банк"
+            },
+            "description": {
+                "en": "Statement file format: 1C Client-Bank.",
+                "ru": "Файловый формат выписки: 1С Клиент-Банк."
+            },
+            "summary": {
+                "en": "Enable with banks to import 1C Client-Bank files.",
+                "ru": "Включайте с banks для импорта файлов (1С Клиент-Банк)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "integration",
+                    "banks",
+                    "sync"
+                ]
+            }
+        },
+        {
+            "id": "banks_alfa_fl",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "Alfa (personal)",
+                "ru": "Альфа (ФЛ)"
+            },
+            "description": {
+                "en": "Bank plugin Alfa (personal) for the banks hub (OAuth/API).",
+                "ru": "Плагин банка Альфа (ФЛ) для хаба banks (OAuth/API)."
+            },
+            "summary": {
+                "en": "Enable with the banks hub when you need Alfa (personal).",
+                "ru": "Включайте вместе с модулем banks, если нужен Альфа (ФЛ)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "oauth",
+                    "banks"
+                ]
+            }
+        },
+        {
+            "id": "banks_alfa_ul",
+            "version": "0.1.2",
+            "type": "bank",
+            "name": {
+                "en": "Alfa (business)",
+                "ru": "Альфа (ЮЛ)"
+            },
+            "description": {
+                "en": "Bank plugin Alfa (business) for the banks hub (OAuth/API).",
+                "ru": "Плагин банка Альфа (ЮЛ) для хаба banks (OAuth/API)."
+            },
+            "summary": {
+                "en": "Enable with the banks hub when you need Alfa (business).",
+                "ru": "Включайте вместе с модулем banks, если нужен Альфа (ЮЛ)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "integration",
+                    "oauth",
+                    "banks"
+                ]
+            }
+        },
+        {
+            "id": "banks_card_csv",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "Card CSV",
+                "ru": "Карточный CSV"
+            },
+            "description": {
+                "en": "Statement file format: Card CSV.",
+                "ru": "Файловый формат выписки: Карточный CSV."
+            },
+            "summary": {
+                "en": "Enable with banks to import Card CSV files.",
+                "ru": "Включайте с banks для импорта файлов (Карточный CSV)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "integration",
+                    "banks",
+                    "sync"
+                ]
+            }
+        },
+        {
+            "id": "banks_csv",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "Bank CSV",
+                "ru": "Банковский CSV"
+            },
+            "description": {
+                "en": "Statement file format: Bank CSV.",
+                "ru": "Файловый формат выписки: Банковский CSV."
+            },
+            "summary": {
+                "en": "Enable with banks to import Bank CSV files.",
+                "ru": "Включайте с banks для импорта файлов (Банковский CSV)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "integration",
+                    "banks",
+                    "sync"
+                ]
+            }
+        },
+        {
+            "id": "banks_sber_fl",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "Sber (personal)",
+                "ru": "Сбер (ФЛ)"
+            },
+            "description": {
+                "en": "Bank plugin Sber (personal) for the banks hub (OAuth/API).",
+                "ru": "Плагин банка Сбер (ФЛ) для хаба banks (OAuth/API)."
+            },
+            "summary": {
+                "en": "Enable with the banks hub when you need Sber (personal).",
+                "ru": "Включайте вместе с модулем banks, если нужен Сбер (ФЛ)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "oauth",
+                    "banks"
+                ]
+            }
+        },
+        {
+            "id": "banks_sber_ul",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "Sber (business)",
+                "ru": "Сбер (ЮЛ)"
+            },
+            "description": {
+                "en": "Bank plugin Sber (business) for the banks hub (OAuth/API).",
+                "ru": "Плагин банка Сбер (ЮЛ) для хаба banks (OAuth/API)."
+            },
+            "summary": {
+                "en": "Enable with the banks hub when you need Sber (business).",
+                "ru": "Включайте вместе с модулем banks, если нужен Сбер (ЮЛ)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "oauth",
+                    "banks"
+                ]
+            }
+        },
+        {
+            "id": "banks_tbank_fl",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "T-Bank (personal)",
+                "ru": "Т-Банк (ФЛ)"
+            },
+            "description": {
+                "en": "Bank plugin T-Bank (personal) for the banks hub (OAuth/API).",
+                "ru": "Плагин банка Т-Банк (ФЛ) для хаба banks (OAuth/API)."
+            },
+            "summary": {
+                "en": "Enable with the banks hub when you need T-Bank (personal).",
+                "ru": "Включайте вместе с модулем banks, если нужен Т-Банк (ФЛ)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "oauth",
+                    "banks"
+                ]
+            }
+        },
+        {
+            "id": "banks_tbank_ul",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "T-Bank (business)",
+                "ru": "Т-Банк (ЮЛ)"
+            },
+            "description": {
+                "en": "Bank plugin T-Bank (business) for the banks hub (OAuth/API).",
+                "ru": "Плагин банка Т-Банк (ЮЛ) для хаба banks (OAuth/API)."
+            },
+            "summary": {
+                "en": "Enable with the banks hub when you need T-Bank (business).",
+                "ru": "Включайте вместе с модулем banks, если нужен Т-Банк (ЮЛ)."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "oauth",
+                    "banks"
+                ]
+            }
+        },
+        {
+            "id": "banks_tochka",
+            "version": "0.1.1",
+            "type": "bank",
+            "name": {
+                "en": "Tochka",
+                "ru": "Точка"
+            },
+            "description": {
+                "en": "Bank plugin Tochka for the banks hub (OAuth/API).",
+                "ru": "Плагин банка Точка для хаба banks (OAuth/API)."
+            },
+            "summary": {
+                "en": "Enable with the banks hub when you need Tochka.",
+                "ru": "Включайте вместе с модулем banks, если нужен Точка."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "banks": ">=0.1.39"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "banks",
+                    "integrations"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "integration",
+                    "oauth",
+                    "banks"
+                ]
+            }
+        },
+        {
             "id": "bi",
-            "version": "1.1.3",
+            "version": "1.1.4",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -859,7 +1215,7 @@
         },
         {
             "id": "bitrix",
-            "version": "0.1.5",
+            "version": "0.1.6",
             "type": "product",
             "name": {
                 "en": "Bitrix24 CRM",
@@ -878,7 +1234,9 @@
                 "clients": ">=1.0.0",
                 "crm": ">=0.1.0"
             },
-            "optionalRequires": [],
+            "optionalRequires": {
+                "import": ">=0.1.0"
+            },
             "catalog": {
                 "categories": [
                     "integrations",
@@ -898,7 +1256,7 @@
         },
         {
             "id": "bonuses",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "type": "product",
             "name": {
                 "en": "Client bonuses",
@@ -1188,7 +1546,7 @@
         },
         {
             "id": "catalog",
-            "version": "1.0.15",
+            "version": "1.0.16",
             "type": "product",
             "name": {
                 "en": "Catalog",
@@ -1226,7 +1584,7 @@
         },
         {
             "id": "certificates",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Certificates",
@@ -1344,7 +1702,7 @@
         },
         {
             "id": "clientics",
-            "version": "0.2.4",
+            "version": "0.2.5",
             "type": "product",
             "name": {
                 "en": "Clientics",
@@ -1367,7 +1725,8 @@
                 "procedures": ">=1.0.0",
                 "workweeks": ">=1.0.0",
                 "crm": ">=0.1.0",
-                "catalog": ">=1.0.0"
+                "catalog": ">=1.0.0",
+                "import": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -1565,7 +1924,7 @@
         },
         {
             "id": "demo",
-            "version": "1.1.11",
+            "version": "1.1.12",
             "type": "product",
             "name": {
                 "en": "Demo stand",
@@ -1705,7 +2064,7 @@
         },
         {
             "id": "finance",
-            "version": "1.0.5",
+            "version": "1.1.15",
             "type": "product",
             "name": {
                 "en": "Financial reports",
@@ -1716,7 +2075,7 @@
                 "ru": "Отчёты баланс / ОДДС / ОПиУ по движениям ledger (без графика инфляции)."
             },
             "summary": {
-                "en": "Enable for managerial finance reports (balance, ODDS/OPIU views) built from ledger account moves. Requires ledger. Soft-depends on funds for FUND_MATRIX rows. Read-only reporting — does not replace ledger or banks.",
+                "en": "Enable for managerial finance reports (balance, ODDS/P&L views) built from ledger account moves. Requires ledger. Soft-depends on funds for FUND_MATRIX rows. Read-only reporting — does not replace ledger or banks.",
                 "ru": "Включайте для управленческих фин.отчётов (баланс, ОДДС/ОПиУ) на основе ДПС ledger. Требует ledger. Мягко зависит от funds для строк FUND_MATRIX. Только отчётность — не заменяет ledger или banks."
             },
             "requires": {
@@ -1724,7 +2083,13 @@
                 "ledger": ">=1.0.0"
             },
             "optionalRequires": {
-                "funds": ">=1.0.0"
+                "funds": ">=1.0.0",
+                "rates": ">=1.0.0",
+                "procedures": ">=1.0.0",
+                "abcd": ">=0.1.0",
+                "bonuses": ">=0.1.0",
+                "certificates": ">=0.1.0",
+                "bi": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -1741,7 +2106,7 @@
         },
         {
             "id": "funds",
-            "version": "1.4.2",
+            "version": "1.4.5",
             "type": "product",
             "name": {
                 "en": "Funds",
@@ -1812,6 +2177,47 @@
             }
         },
         {
+            "id": "import",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Import hub",
+                "ru": "Хаб импорта"
+            },
+            "description": {
+                "en": "Unified POS/tabular import apply layer and canonical external id map for bridges.",
+                "ru": "Единый apply для POS/файлов и каноническая id-map для мостов."
+            },
+            "summary": {
+                "en": "Enable for MIS/POS JSON ingest (/agent/pos/ingest), CSV/XLSX tabular import, and a shared id map used by yclients/clientics/bitrix/amocrm facades. Soft-requires clients/catalog/procedures/ledger for entity apply.",
+                "ru": "Включайте для JSON-ингеста МИС/POS (/agent/pos/ingest), CSV/XLSX и общей id-map (фасады yclients/clientics/bitrix/amocrm). Soft-requires: clients/catalog/procedures/ledger."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "clients": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "procedures": ">=1.0.0",
+                "ledger": ">=1.0.0",
+                "llm": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync",
+                    "jobs"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/import.md"
+            }
+        },
+        {
             "id": "laundry",
             "version": "1.0.7",
             "type": "product",
@@ -1846,7 +2252,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.5",
+            "version": "1.1.19",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -1887,7 +2293,7 @@
         },
         {
             "id": "likespa",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "LikeSpa",
@@ -1930,7 +2336,7 @@
         },
         {
             "id": "liquid_assets",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Liquid assets",
@@ -1969,7 +2375,7 @@
         },
         {
             "id": "llm",
-            "version": "1.0.12",
+            "version": "1.0.13",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -2002,19 +2408,19 @@
         },
         {
             "id": "mail",
-            "version": "0.2.9",
+            "version": "0.2.10",
             "type": "product",
             "name": {
                 "en": "Email",
                 "ru": "Почта"
             },
             "description": {
-                "en": "SMTP outbound queue, drafts with outreach approval, IMAP inbox, mail.send for other modules.",
-                "ru": "Очередь SMTP, черновики с согласованием outreach, IMAP-входящие, mail.send для других модулей."
+                "en": "SMTP outbound queue, drafts (optional AI approval), IMAP inbox, mail.send for other modules.",
+                "ru": "Очередь SMTP, черновики (опциональное согласование AI), IMAP-входящие, mail.send для других модулей."
             },
             "summary": {
-                "en": "Enable to send email via SMTP, let digital employees prepare many drafts (send only after manager approval), and poll IMAP mailboxes. Configure SMTP and IMAP accounts in /mail/settings. Cron drains the send queue and polls IMAP.",
-                "ru": "Включайте, чтобы отправлять почту через SMTP, давать цифровым сотрудникам готовить много черновиков (отправка только после согласования) и опрашивать IMAP. SMTP и ящики — в /mail/settings. Cron сливает очередь и опрашивает IMAP."
+                "en": "Enable to send email via SMTP, manage drafts and IMAP mailboxes. Digital employees are optional: with ai_employees on, drafts can go through outreach approval and inbound mail wakes the linked card. Configure SMTP and IMAP in /mail/settings.",
+                "ru": "Включите для SMTP, черновиков и IMAP. Цифровые сотрудники необязательны: при ai_employees черновики можно согласовывать, а входящие будят карточку. Настройки — /mail/settings."
             },
             "requires": {
                 "core": ">=1.0.0"
@@ -2188,7 +2594,7 @@
         },
         {
             "id": "orders",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "Orders",
@@ -2228,7 +2634,7 @@
         },
         {
             "id": "payments",
-            "version": "1.0.18",
+            "version": "1.0.22",
             "type": "product",
             "name": {
                 "en": "Settlements",
@@ -2385,7 +2791,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.42",
+            "version": "1.0.46",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -2414,7 +2820,11 @@
                 "bi": ">=1.0.0",
                 "audio_pipeline": ">=1.0.0",
                 "audio_reports": ">=1.0.0",
-                "audio_dicts": ">=1.0.0"
+                "audio_dicts": ">=1.0.0",
+                "norms": ">=1.0.0",
+                "stickers": ">=1.0.0",
+                "finance": ">=1.0.0",
+                "abcd": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2465,7 +2875,7 @@
         },
         {
             "id": "rates",
-            "version": "1.2.0",
+            "version": "1.2.2",
             "type": "product",
             "name": {
                 "en": "Specialist rates",
@@ -2500,7 +2910,7 @@
         },
         {
             "id": "recons",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "Reconciliations board",
@@ -2535,7 +2945,7 @@
         },
         {
             "id": "remittances",
-            "version": "0.1.7",
+            "version": "0.1.8",
             "type": "product",
             "name": {
                 "en": "Remittances",
@@ -2652,7 +3062,7 @@
         },
         {
             "id": "staff_reports",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Staff reports",
@@ -2694,7 +3104,7 @@
         },
         {
             "id": "stickers",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Stickers",
@@ -2733,7 +3143,7 @@
         },
         {
             "id": "stocks",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "type": "product",
             "name": {
                 "en": "Warehouses",
@@ -2770,7 +3180,7 @@
         },
         {
             "id": "suppliers",
-            "version": "1.0.3",
+            "version": "1.0.4",
             "type": "product",
             "name": {
                 "en": "Suppliers",
@@ -3082,7 +3492,7 @@
         },
         {
             "id": "workweeks",
-            "version": "1.0.12",
+            "version": "1.0.13",
             "type": "product",
             "name": {
                 "en": "Shifts",
@@ -3121,7 +3531,7 @@
         },
         {
             "id": "yclients",
-            "version": "0.1.9",
+            "version": "0.1.10",
             "type": "product",
             "name": {
                 "en": "YClients",
@@ -3142,7 +3552,8 @@
             "optionalRequires": {
                 "calendar": ">=1.0.0",
                 "procedures": ">=1.0.0",
-                "workweeks": ">=1.0.0"
+                "workweeks": ">=1.0.0",
+                "import": ">=0.1.0"
             },
             "catalog": {
                 "categories": [

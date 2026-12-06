@@ -21,18 +21,20 @@ final class BankLedgerSyncUi
             $parts[] = $apiHtml;
         }
 
-        // File CSV only when this ledger account was explicitly bound on /banks.
-        $fileLink = BankAccountLinksRepository::fileLinkForLedgerAccount($accountId, 'psb_card');
-        if ($fileLink) {
-            $num = trim((string)($fileLink['account_number'] ?? ''));
-            if ($num === '') {
-                $num = (string)($fileLink['external_account_id'] ?? '');
+        // File import when this ledger account was explicitly bound on /banks.
+        $fileLinks = BankAccountLinksRepository::fileLinksForLedgerAccount($accountId);
+        if ($fileLinks !== []) {
+            $labels = [];
+            foreach ($fileLinks as $fileLink) {
+                $num = trim((string)($fileLink['account_number'] ?? ''));
+                if ($num === '') {
+                    $num = (string)($fileLink['external_account_id'] ?? '');
+                }
+                $labels[] = BanksConfig::providerLabel((string)($fileLink['provider'] ?? ''))
+                    . ($num !== '' ? (' · ' . $num) : '');
             }
             $parts[] = '<p class="muted banks-import-bound">'
-                . e(t('banks.import.bound', [
-                    'provider' => BanksConfig::providerLabel('psb_card'),
-                    'num' => $num !== '' ? $num : '—',
-                ]))
+                . e(t('banks.import.bound_list', ['list' => implode('; ', $labels)]))
                 . '</p>';
             $parts[] = self::importFormHtml($accountId, $ret);
         }
@@ -133,7 +135,7 @@ final class BankLedgerSyncUi
   <input type="hidden" name="ret" value="<?= e($ret) ?>">
   <span class="muted banks-sync-form-label"><?= te('banks.import.label') ?></span>
   <label class="banks-import-file">
-    <input type="file" name="statement" accept=".csv,text/csv,text/plain" required>
+    <input type="file" name="statement" accept="<?= e(BankStatementFormats::acceptAttr()) ?>" required>
   </label>
   <button type="submit" class="btn-secondary"><?= te('banks.import.submit') ?></button>
 </form>

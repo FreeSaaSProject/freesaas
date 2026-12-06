@@ -5,6 +5,8 @@ declare(strict_types=1);
 /** @var string $currency */
 /** @var array<string,mixed> $yk */
 /** @var array<string,mixed> $tb */
+/** @var int $ledger_account_id */
+/** @var int $ledger_type_id */
 ?>
 <h1><?= te('acquiring.settings.title') ?></h1>
 <p class="muted"><?= te('acquiring.settings.stub_hint') ?></p>
@@ -50,6 +52,17 @@ declare(strict_types=1);
     <label><?= te('acquiring.settings.password') ?>
       <input type="password" name="tbank_password" value="" autocomplete="new-password" placeholder="••••">
     </label>
+  </fieldset>
+
+  <fieldset>
+    <legend><?= te('acquiring.settings.ledger') ?></legend>
+    <label><?= te('acquiring.settings.ledger_account') ?>
+      <input type="number" name="ledger_account_id" min="0" value="<?= (int)$ledger_account_id ?>">
+    </label>
+    <label><?= te('acquiring.settings.ledger_type') ?>
+      <input type="number" name="ledger_type_id" min="0" value="<?= (int)$ledger_type_id ?>">
+    </label>
+    <p class="muted"><?= te('acquiring.settings.ledger_hint') ?></p>
   </fieldset>
 
   <p><button type="submit" class="btn"><?= te('acquiring.settings.save') ?></button></p>

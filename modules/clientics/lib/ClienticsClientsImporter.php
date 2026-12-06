@@ -47,7 +47,7 @@ final class ClienticsClientsImporter
             return $stats;
         }
         if (!ClienticsIdMapRepository::tableReady()) {
-            $stats['error'] = 'base_clientics_id_map missing — run schema migrate';
+            $stats['error'] = 'import id map missing — enable import module and migrate';
             ClienticsSyncStateRepository::mark('import_clients', false, (string)$stats['error'], $stats);
             return $stats;
         }

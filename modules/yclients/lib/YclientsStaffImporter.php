@@ -42,7 +42,7 @@ final class YclientsStaffImporter
             return $stats;
         }
         if (!YclientsIdMapRepository::tableReady()) {
-            $stats['error'] = 'base_yclients_id_map missing — run schema migrate';
+            $stats['error'] = 'import id map missing — enable import module and migrate';
             YclientsSyncStateRepository::mark('import_staff', false, (string)$stats['error'], $stats);
             return $stats;
         }

@@ -204,15 +204,22 @@ final class FundsRepository
         if ($id < 1 || !Database::tableExists('base_funds')) {
             return null;
         }
+        $usnCol = Database::columnExists('base_funds', 'IS_USN')
+            ? ', IS_USN AS is_usn'
+            : ', 0 AS is_usn';
         $st = Database::pdo()->prepare(
             'SELECT ID AS id, NAME AS name, PID AS pid, TYPE AS type, DT_CREATE AS dt_create,
                     ID_USER_CREATE AS user_create, REAL_PRICE AS real_price, ID_AMT_OUT AS amt_out,
-                    INVENTORY_REQ AS inventory_req
+                    INVENTORY_REQ AS inventory_req' . $usnCol . '
              FROM base_funds WHERE ID = ? LIMIT 1'
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
-        return $row ?: null;
+        if (!$row) {
+            return null;
+        }
+        $row['is_usn'] = (int)($row['is_usn'] ?? 0);
+        return $row;
     }
 
     /** @param array<string,mixed> $post @return array<string,mixed> */
@@ -232,6 +239,7 @@ final class FundsRepository
             'type' => $type,
             'amt_out' => max(0, (int)($post['amt_out'] ?? 0)),
             'inventory_req' => !empty($post['inventory_req']) ? 1 : 0,
+            'is_usn' => !empty($post['is_usn']) ? 1 : 0,
             'real_price' => (float)str_replace(',', '.', (string)($post['real_price'] ?? '0')),
             'dt_create' => time(),
             'user_create' => Auth::userId(),
@@ -247,7 +255,14 @@ final class FundsRepository
             $data['amt_out'], $data['inventory_req'], $data['real_price'],
         ];
         // Legacy oper schemas: NOT NULL columns without DEFAULT under strict SQL mode.
-        $optional = ['PID_2' => 0, 'SORT_TYPE' => 0, 'DT_REPRICING' => 0, 'DESCR_REPRICING' => '', 'REPRICING_AMORT' => 0];
+        $optional = [
+            'PID_2' => 0,
+            'SORT_TYPE' => 0,
+            'DT_REPRICING' => 0,
+            'DESCR_REPRICING' => '',
+            'REPRICING_AMORT' => 0,
+            'IS_USN' => !empty($data['is_usn']) ? 1 : 0,
+        ];
         foreach ($optional as $col => $val) {
             if (Database::columnExists('base_funds', $col)) {
                 $cols[] = $col;
@@ -266,13 +281,18 @@ final class FundsRepository
     /** @param array<string,mixed> $data */
     public static function update(int $id, array $data): void
     {
-        $st = Database::pdo()->prepare(
-            'UPDATE base_funds SET NAME = ?, PID = ?, TYPE = ?, ID_AMT_OUT = ?, INVENTORY_REQ = ?, REAL_PRICE = ? WHERE ID = ?'
-        );
-        $st->execute([
+        $sets = 'NAME = ?, PID = ?, TYPE = ?, ID_AMT_OUT = ?, INVENTORY_REQ = ?, REAL_PRICE = ?';
+        $params = [
             $data['name'], $data['pid'], $data['type'], $data['amt_out'], $data['inventory_req'],
-            $data['real_price'], $id,
-        ]);
+            $data['real_price'],
+        ];
+        if (Database::columnExists('base_funds', 'IS_USN')) {
+            $sets .= ', IS_USN = ?';
+            $params[] = !empty($data['is_usn']) ? 1 : 0;
+        }
+        $params[] = $id;
+        $st = Database::pdo()->prepare('UPDATE base_funds SET ' . $sets . ' WHERE ID = ?');
+        $st->execute($params);
         self::$rowsCache = null;
     }
 

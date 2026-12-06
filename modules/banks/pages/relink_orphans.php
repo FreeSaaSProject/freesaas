@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $wantsJson = AgentHttp::wantsJson();
 $accountId = (int)($_POST['account_id'] ?? 0);
-$provider = BanksConfig::normalizeProvider((string)($_POST['provider'] ?? 'psb_card'));
+$provider = BanksConfig::normalizeProvider((string)($_POST['provider'] ?? 'card_csv'));
 $daySlack = max(0, min(31, (int)($_POST['day_slack'] ?? 3)));
 $fallback = $accountId > 0
     ? ListQuery::url('/ledger/moves', ['account_id' => (string)$accountId], [])

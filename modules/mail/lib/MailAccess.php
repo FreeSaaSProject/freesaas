@@ -9,18 +9,24 @@ final class MailAccess
         return Auth::can('mail.manage') || Auth::capability('SUPERADMIN_ACCESS');
     }
 
-    /** Linked digital employee id for the current user, or 0. */
+    /**
+     * Linked owner id for the current user (digital employee when AI is on), or 0.
+     * Resolved via EventBus mail.owner.for_user — mail itself does not hard-depend on ai_employees.
+     */
     public static function currentEmployeeId(): int
     {
-        if (!class_exists('AiEmpEmployees', false)) {
-            return 0;
-        }
         $uid = (int)Auth::userId();
         if ($uid < 1) {
             return 0;
         }
-        $emp = AiEmpEmployees::findByUserId($uid);
-        return $emp !== null ? (int)$emp['ID'] : 0;
+        if (!class_exists('EventBus', false)) {
+            return 0;
+        }
+        $payload = EventBus::emit('mail.owner.for_user', [
+            'user_id' => $uid,
+            'owner_id' => 0,
+        ]);
+        return max(0, (int)($payload['owner_id'] ?? 0));
     }
 
     public static function canDraft(): bool

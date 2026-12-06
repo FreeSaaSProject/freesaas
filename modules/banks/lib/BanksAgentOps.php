@@ -94,7 +94,7 @@ final class BanksAgentOps
                 $connected[(string)$row['provider']] = true;
             }
         }
-        foreach (BanksConfig::PROVIDERS as $p) {
+        foreach (BanksConfig::oauthProviders() as $p) {
             $providers[] = [
                 'id' => $p,
                 'configured' => BanksConfig::providerConfigured($p),
@@ -286,7 +286,7 @@ final class BanksAgentOps
                 'ok' => true,
                 'egress_ip' => BanksEgressIp::detect(),
                 'setup' => BanksSetupWizard::allSnapshots(),
-                'providers' => BanksConfig::PROVIDERS,
+                'providers' => BanksConfig::oauthProviders(),
                 'hint' => 'Pass provider= to get full steps with ask_user / agent_can / browser. Actions: POST /agent/banks/setup',
                 'http' => 200,
             ];

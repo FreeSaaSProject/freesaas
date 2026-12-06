@@ -5,9 +5,12 @@ declare(strict_types=1);
 /** @var bool $canManage */
 /** @var string $urlPrev */
 /** @var string $urlNext */
+/** @var array<int,string> $serviceOptions */
 
 $services = is_array($matrix['services'] ?? null) ? $matrix['services'] : [];
 $byClass = is_array($matrix['by_class'] ?? null) ? $matrix['by_class'] : [];
+$serviceOptions = isset($serviceOptions) && is_array($serviceOptions) ? $serviceOptions : [];
+$sharedMat = (float)($matrix['shared_materials_monthly'] ?? 0);
 $fmt = static function ($n, int $dec = 0): string {
     return number_format((float)$n, $dec, '.', ' ');
 };
@@ -25,6 +28,7 @@ $monthLabel = $periodYm;
       <a class="btn-secondary" href="<?= e($urlNext) ?>">›</a>
     </nav>
     <div class="page-actions">
+      <a class="btn-secondary" href="/abcd/reconcile?year=<?= (int)substr((string)$periodYm, 0, 4) ?>"><?= te('abcd.matrix.link_reconcile') ?></a>
       <?php if (!empty($canManage)): ?>
         <a class="btn-secondary" href="/abcd/settings"><?= te('abcd.matrix.open_settings') ?></a>
       <?php endif; ?>
@@ -38,8 +42,30 @@ $monthLabel = $periodYm;
     <?= te('abcd.matrix.threshold_mar') ?>: <?= e($pct((float)($matrix['margin_cutoff'] ?? 0))) ?>
     (<?= e((string)($matrix['margin_threshold'] ?? 'median')) ?>)
   </p>
+  <?php if ($sharedMat > 0.00001): ?>
+    <p class="muted" title="<?= te('abcd.matrix.shared_materials_hint') ?>">
+      <?= te('abcd.matrix.shared_materials') ?>:
+      <strong><?= e($fmt($sharedMat, 2)) ?></strong>
+      · <a href="/finance/directions?year=<?= (int)substr((string)$periodYm, 0, 4) ?>"><?= te('abcd.matrix.shared_materials_link') ?></a>
+    </p>
+  <?php endif; ?>
   <?php if (!empty($matrix['incomplete'])): ?>
     <div class="flash flash-warn"><?= te('abcd.matrix.incomplete') ?></div>
+  <?php endif; ?>
+  <?php if ($serviceOptions !== []): ?>
+    <form class="abcd-service-pick" method="get" action="/abcd">
+      <input type="hidden" name="ym" value="<?= e($periodYm) ?>">
+      <label>
+        <?= te('abcd.matrix.pick_service') ?>
+        <select name="service_id" required>
+          <option value=""><?= te('abcd.matrix.pick_service_placeholder') ?></option>
+          <?php foreach ($serviceOptions as $sid => $sname): ?>
+            <option value="<?= (int)$sid ?>"><?= e((string)$sname) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <button type="submit" class="btn-secondary"><?= te('abcd.matrix.open_service') ?></button>
+    </form>
   <?php endif; ?>
 </section>
 

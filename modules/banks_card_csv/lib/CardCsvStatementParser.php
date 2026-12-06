@@ -2,13 +2,25 @@
 declare(strict_types=1);
 
 /**
- * PSB (Промсвязьбанк) CardAccountStatement CSV → normalized bank txs.
+ * Card statement CSV (generic) → normalized bank txs.
  *
  * Header block + semicolon columns:
  * Дата и время транзакции; Дата обработки; Детали; Сумма; Сумма в валюте карты; Комиссия
  */
-final class PsbCardStatementParser
+final class CardCsvStatementParser
 {
+    public static function sniff(string $raw): bool
+    {
+        $raw = self::stripBom($raw);
+        if (trim($raw) === '') {
+            return false;
+        }
+        // Distinct from Tochka settlement CSV (Дата проводки + Направление).
+        return mb_stripos($raw, 'Дата и время транзакции') !== false
+            || (mb_stripos($raw, 'Номер счета') !== false
+                && mb_stripos($raw, 'Сумма в валюте карты') !== false);
+    }
+
     /**
      * @return array{
      *   account_number:string,
@@ -25,8 +37,7 @@ final class PsbCardStatementParser
         if (trim($csv) === '') {
             throw new InvalidArgumentException(t('banks.import.err.empty'));
         }
-        if (mb_stripos($csv, 'Дата и время транзакции') === false
-            && mb_stripos($csv, 'Номер счета') === false) {
+        if (!self::sniff($csv)) {
             throw new InvalidArgumentException(t('banks.import.err.format'));
         }
 

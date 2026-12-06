@@ -47,6 +47,18 @@ declare(strict_types=1);
     <?= te('procedures.type.site_amo_show') ?>
   </label>
 
+  <?php if (ProcedureTypesRepository::showCogsModeField()): ?>
+    <?php $cogsMode = ProcedureTypesRepository::normalizeCogsMode($row['cogs_mode'] ?? ProcedureTypesRepository::COGS_NORMS); ?>
+    <label><?= te('procedures.type.cogs_mode') ?>
+      <select name="cogs_mode">
+        <option value="<?= (int)ProcedureTypesRepository::COGS_NORMS ?>"<?= $cogsMode === ProcedureTypesRepository::COGS_NORMS ? ' selected' : '' ?>><?= te('procedures.type.cogs_mode.norms') ?></option>
+        <option value="<?= (int)ProcedureTypesRepository::COGS_ACTUAL ?>"<?= $cogsMode === ProcedureTypesRepository::COGS_ACTUAL ? ' selected' : '' ?>><?= te('procedures.type.cogs_mode.actual') ?></option>
+        <option value="<?= (int)ProcedureTypesRepository::COGS_DPS ?>"<?= $cogsMode === ProcedureTypesRepository::COGS_DPS ? ' selected' : '' ?>><?= te('procedures.type.cogs_mode.dps') ?></option>
+      </select>
+    </label>
+    <p class="muted"><?= te('procedures.type.cogs_mode.hint') ?></p>
+  <?php endif; ?>
+
   <?php
   $typeSections = EventBus::emit('procedures.type_edit.sections', [
       'id' => (int)($row['id'] ?? 0),

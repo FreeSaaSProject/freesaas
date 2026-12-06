@@ -34,15 +34,17 @@ if (!in_array($promise, [0, 1, 2, 3], true)) {
     $promise = 0;
 }
 $bankReview = (int)($_GET['bank_review'] ?? 0);
-if ($bankReview !== 1) {
+if (!in_array($bankReview, [0, 1, 2, 3], true)) {
     $bankReview = 0;
 }
 $banksModuleOn = ModuleManager::isEnabled('banks') && class_exists('BanksConfig', false);
-$banksFilterAvailable = $banksModuleOn && BanksConfig::defaultMoveTypeId() > 0;
-$bankReviewCount = 0;
-if ($banksFilterAvailable && class_exists('BankTxMapRepository', false)) {
-    $bankReviewCount = BankTxMapRepository::countUnclassified();
-}
+$bankReviewCount = LedgerMovesRepository::countNeedsReview(1);
+$bankReviewCountSupplier = LedgerMovesRepository::countNeedsReview(2);
+$bankReviewCountFot = LedgerMovesRepository::countNeedsReview(3);
+// Inbox filter («Банк»): show when banks is configured and/or there is something to clear.
+$banksFilterAvailable = $bankReviewCount > 0
+    || $bankReview > 0
+    || ($banksModuleOn && BanksConfig::defaultMoveTypeId() > 0);
 
 $lq = ListQuery::resolve([
     'list_id' => 'ledger_moves',
@@ -91,6 +93,34 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (int)($_POST['set_supplier_
             return;
         }
         flash_set('ok', t('ledger.moves.supplier_set_ok'));
+        redirect($reconListUrl);
+    } catch (Throwable $e) {
+        if ($wantsJson) {
+            AgentHttp::error($e->getMessage(), 400);
+        }
+        flash_set('warn', $e->getMessage());
+        redirect($reconListUrl);
+    }
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (int)($_POST['fot_ack_move_id'] ?? 0) > 0) {
+    if (!Auth::can('ledger.edit') || !Auth::can('payments.edit')) {
+        if ($wantsJson) {
+            AgentHttp::error(t('ledger.err.forbidden'), 403);
+        }
+        http_response_code(403);
+        View::render('error', ['title' => t('core.common.forbidden'), 'message' => t('ledger.err.forbidden')]);
+        return;
+    }
+    try {
+        $ackMoveId = (int)$_POST['fot_ack_move_id'];
+        $acked = !empty($_POST['fot_alloc_ack']);
+        LedgerMovesRepository::setFotAllocAck($ackMoveId, $acked);
+        if ($wantsJson) {
+            AgentHttp::emit(['ok' => true, 'move_id' => $ackMoveId, 'fot_alloc_ack' => $acked ? 1 : 0]);
+            return;
+        }
+        flash_set('ok', $acked ? t('payments.alloc.ack_ok') : t('payments.alloc.unack_ok'));
         redirect($reconListUrl);
     } catch (Throwable $e) {
         if ($wantsJson) {
@@ -183,10 +213,12 @@ $typeMeta = AccountMoveTypesRepository::leafMeta();
 $types = [];
 $typeActIn = [];
 $typeSupplier = [];
+$typeFot = [];
 foreach ($typeMeta as $tid => $meta) {
     $types[(int)$tid] = (string)$meta['name'];
     $typeActIn[(int)$tid] = !empty($meta['act_in_enabled']);
     $typeSupplier[(int)$tid] = !empty($meta['supplier_enabled']);
+    $typeFot[(int)$tid] = (int)($meta['fot_kind'] ?? 0) > 0;
 }
 foreach ($result['items'] as $it) {
     $tid = (int)($it['type_id'] ?? 0);
@@ -198,6 +230,7 @@ foreach ($result['items'] as $it) {
         $types[$tid] = (string)$t['name'];
         $typeActIn[$tid] = !empty($t['act_in_enabled']);
         $typeSupplier[$tid] = !empty($t['supplier_enabled']);
+        $typeFot[$tid] = (int)($t['fot_kind'] ?? 0) > 0;
     }
 }
 $stickersEnabled = ModuleManager::isEnabled('stickers') && class_exists('Acts2InRepository');
@@ -208,10 +241,24 @@ if (class_exists('SuppliersRepository')) {
     $suppliersAll = SuppliersRepository::names(false);
 }
 
-// Balance-after column always (oper totalSummsArray over current filters).
-// Reconciliations only when a single account is selected.
+// Balance-after column always (running over current filters).
+// Reconciliations («сведения») only when a single account is selected AND no other
+// list filters — otherwise the row balance is a filtered subset and deltas are wrong
+// (same gate as legacy oper show_account_moves $onlyAccountFilter).
 $showBalanceCol = true;
-$showRecon = $accountId > 0;
+$onlyAccountFilter = $accountId > 0
+    && $q === ''
+    && $typeList === []
+    && $direction === 0
+    && $dateFrom === ''
+    && $dateTo === ''
+    && $year < 1
+    && $month < 1
+    && $paymentId < 1
+    && $supplierId < 1
+    && $promise < 1
+    && $bankReview < 1;
+$showRecon = $onlyAccountFilter;
 $balance = $showRecon ? LedgerMovesRepository::accountBalance($accountId) : null;
 $runningBalances = LedgerMovesRepository::runningBalances($listOpts);
 $reconToday = null;
@@ -292,14 +339,30 @@ foreach ($result['items'] as $it) {
         $typeByMove[$mid] = (int)($it['type_id'] ?? 0);
     }
 }
+$sumByMove = [];
+$fotAckByMove = [];
+foreach ($result['items'] as $it) {
+    $mid = (int)($it['id'] ?? 0);
+    if ($mid > 0) {
+        $sumByMove[$mid] = abs((float)($it['summ'] ?? 0));
+        $fotAckByMove[$mid] = !empty($it['fot_alloc_ack']) ? 1 : 0;
+    }
+}
 $badgePayload = EventBus::emit('ledger.moves.badges', [
     'ids' => $moveIds,
     'type_by_move' => $typeByMove,
+    'sum_by_move' => $sumByMove,
+    'fot_ack_by_move' => $fotAckByMove,
     'by_id' => [],
 ]);
 $moveBadges = is_array($badgePayload['by_id'] ?? null) ? $badgePayload['by_id'] : [];
-if ($moveBadges !== [] && ModuleManager::isEnabled('banks')) {
-    Assets::need('banks');
+if ($moveBadges !== []) {
+    if (ModuleManager::isEnabled('banks')) {
+        Assets::need('banks');
+    }
+    if (ModuleManager::isEnabled('payments')) {
+        Assets::need('payments');
+    }
 }
 
 $supplierSuggestByMove = [];
@@ -325,6 +388,37 @@ foreach ($result['items'] as $it) {
 }
 if ($needSuggest !== []) {
     $supplierSuggestByMove = LedgerMovesRepository::suggestSuppliersForMoves($needSuggest, 3);
+}
+
+/** @var array<int,'ack'|'unack'> $fotAckActions */
+$fotAckActions = [];
+if (ModuleManager::isEnabled('payments')
+    && class_exists('PaymentMoveLinksRepository', false)
+    && PaymentMoveLinksRepository::ready()
+    && Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK')) {
+    $fotIds = [];
+    foreach ($result['items'] as $it) {
+        $mid = (int)($it['id'] ?? 0);
+        $tid = (int)($it['type_id'] ?? 0);
+        if ($mid > 0 && !empty($typeFot[$tid])) {
+            $fotIds[] = $mid;
+        }
+    }
+    if ($fotIds !== []) {
+        $linked = PaymentMoveLinksRepository::linkedSumsByMoveIds($fotIds);
+        foreach ($result['items'] as $it) {
+            $mid = (int)($it['id'] ?? 0);
+            if (!in_array($mid, $fotIds, true)) {
+                continue;
+            }
+            $moveSum = abs((float)($it['summ'] ?? 0));
+            $linkedSum = (float)($linked[$mid] ?? 0.0);
+            if (!PaymentMoveLinksRepository::isAllocMismatch($moveSum, $linkedSum)) {
+                continue;
+            }
+            $fotAckActions[$mid] = !empty($it['fot_alloc_ack']) ? 'unack' : 'ack';
+        }
+    }
 }
 
 $listToolbarHtml = '';
@@ -395,10 +489,14 @@ View::render('moves_list', [
     'bankReview' => $bankReview,
     'banksFilterAvailable' => $banksFilterAvailable,
     'bankReviewCount' => $bankReviewCount,
+    'bankReviewCountSupplier' => $bankReviewCountSupplier,
+    'bankReviewCountFot' => $bankReviewCountFot,
+    'canFotAck' => Auth::can('ledger.edit') && Auth::can('payments.edit'),
     'accounts' => $accounts,
     'types' => $types,
     'typeActIn' => $typeActIn,
     'typeSupplier' => $typeSupplier,
+    'typeFot' => $typeFot,
     'stickersEnabled' => $stickersEnabled,
     'suppliers' => $suppliers,
     'suppliersAll' => $suppliersAll,
@@ -424,6 +522,7 @@ View::render('moves_list', [
     'reconError' => $reconError,
     'moveBadges' => $moveBadges,
     'supplierSuggestByMove' => $supplierSuggestByMove,
+    'fotAckActions' => $fotAckActions,
     'listToolbarHtml' => $listToolbarHtml,
     'pageFlash' => $pageFlash,
 ], 'layout', 'ledger');

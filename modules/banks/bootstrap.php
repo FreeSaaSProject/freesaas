@@ -8,19 +8,14 @@ require_once __DIR__ . '/lib/BankConnectionsRepository.php';
 require_once __DIR__ . '/lib/BanksIntegrationRepository.php';
 require_once __DIR__ . '/lib/BankAccountLinksRepository.php';
 require_once __DIR__ . '/lib/BankTxMapRepository.php';
-require_once __DIR__ . '/lib/providers/TochkaClient.php';
-require_once __DIR__ . '/lib/providers/AlfaUlClient.php';
-require_once __DIR__ . '/lib/providers/AlfaFlClient.php';
-require_once __DIR__ . '/lib/providers/TbankUlClient.php';
-require_once __DIR__ . '/lib/providers/TbankFlClient.php';
-require_once __DIR__ . '/lib/providers/SberUlClient.php';
-require_once __DIR__ . '/lib/providers/SberFlClient.php';
+require_once __DIR__ . '/lib/BankProviders.php';
+require_once __DIR__ . '/lib/BankStatementFormats.php';
 require_once __DIR__ . '/lib/BankOAuth.php';
 require_once __DIR__ . '/lib/BankClassifyService.php';
 require_once __DIR__ . '/lib/BankSyncService.php';
 require_once __DIR__ . '/lib/BanksLongJob.php';
-require_once __DIR__ . '/lib/parsers/PsbCardStatementParser.php';
 require_once __DIR__ . '/lib/BankBadges.php';
+// OAuth/file adapters live in type=bank plugins (banks_tochka, banks_1c_file, …).
 require_once __DIR__ . '/lib/BankLedgerSyncUi.php';
 require_once __DIR__ . '/lib/BanksCertStorage.php';
 require_once __DIR__ . '/lib/BanksAlfaCsr.php';
@@ -49,7 +44,7 @@ LongJob::register(BanksLongJob::TYPE_SYNC, [
 ]);
 
 $pages = [
-    '/banks' => ['permission' => 'banks.view', 'methods' => ['GET', 'POST'], 'file' => 'list.php'],
+    '/banks' => ['permission' => 'banks.view', 'methods' => ['GET'], 'file' => 'list.php'],
     '/banks/integrations/{id}' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'integration.php'],
     '/banks/setup/{provider}' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'setup.php'],
     '/banks/settings' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],
@@ -238,7 +233,9 @@ EventBus::on('core.notices.collect', static function ($notices) {
     if (!Auth::check() || !Auth::can('ledger.view')) {
         return $notices;
     }
-    $n = BankTxMapRepository::countUnclassified();
+    $n = class_exists('LedgerMovesRepository', false)
+        ? LedgerMovesRepository::countNeedsReview()
+        : BankTxMapRepository::countUnclassified();
     if ($n > 0) {
         $notices[] = [
             'short' => t('banks.notice.review_action') . ':' . $n,

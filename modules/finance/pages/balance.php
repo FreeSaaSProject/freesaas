@@ -25,6 +25,13 @@ if ($yoyYears > 8) {
     $yoyYears = 8;
 }
 
+// Classic ODDS/balance stays period-aligned; accrual is optional overlay on the same axis.
+// Directions are a separate screen (/finance/directions) — not mixed into this report.
+$opiuMode = (string)($_GET['opiu_mode'] ?? 'cash');
+if ($opiuMode !== 'accrual') {
+    $opiuMode = 'cash';
+}
+
 $branchId = isset($_GET['branch_id']) && (string)$_GET['branch_id'] !== ''
     ? (int)$_GET['branch_id']
     : null;
@@ -35,7 +42,9 @@ if ($branchId === null && class_exists('BranchContext', false) && BranchContext:
     }
 }
 
-$opts = [];
+$opts = [
+    'opiu_mode' => $opiuMode,
+];
 if ($branchId !== null) {
     $opts['branch_id'] = $branchId;
 }
@@ -65,6 +74,7 @@ if ($wantsJson) {
             'yoyChartView' => $yoyChartView,
             'yoyYears' => $yoyYears,
             'branch_id' => $branchId,
+            'opiu_mode' => $opiuMode,
         ],
     ]);
     return;
@@ -106,5 +116,8 @@ View::render('balance', [
     'yoyYears' => (int)($report['yoy_years'] ?? $yoyYears),
     'yoyChartPayload' => $report['yoy_chart_payload'] ?? null,
     'yoyYearsPayload' => $report['yoy_years_payload'] ?? null,
+    'opiuMode' => (string)($report['opiu_mode'] ?? $opiuMode),
+    'opiuMeta' => $report['opiu_meta'] ?? [],
+    'opiuOverrideCounts' => $report['opiu_override_counts'] ?? [],
     'empty' => !empty($report['empty']),
 ], 'layout', 'finance');

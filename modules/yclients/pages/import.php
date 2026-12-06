@@ -23,8 +23,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } else {
             $error = t('yclients.import.failed') . ': ' . (string)($report['error'] ?? '');
         }
+    } elseif ($action === 'records') {
+        $to = trim((string)($_POST['to'] ?? date('Y-m-d')));
+        $from = trim((string)($_POST['from'] ?? date('Y-m-d', strtotime($to . ' -7 days') ?: time())));
+        $report = YclientsRecordsImporter::run($from, $to, $dryRun);
+        if (!empty($report['ok'])) {
+            $message = t('yclients.import.done');
+        } else {
+            $error = t('yclients.import.failed') . ': ' . (string)($report['error'] ?? '');
+        }
     } else {
-        $error = 'unknown action; use clients|staff';
+        $error = 'unknown action; use clients|staff|records';
     }
     if ($wantsJson) {
         if ($error !== '' && ($report === null || empty($report['ok']))) {

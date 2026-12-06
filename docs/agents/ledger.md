@@ -10,7 +10,9 @@ php bin/freesaas.php module enable ledger --format=json
 # php bin/freesaas.php module enable payments stickers suppliers funds --format=json
 ```
 
-Mark payroll move types on `/account-move-types` via **FOT role** (`FOT_KIND`: bank=1 / cash=2). Names are free-form (any locale).
+Mark payroll move types on `/account-move-types` via **FOT role** (`FOT_KIND`: bank=1 / cash=2) — that **is** the payout family (no extra “FOT family” checkbox). Employer tax/contribution types get **`IS_PAYROLL_BURDEN`** (НДФЛ/ПФР/…); finance directions use accrued % + burden×share, not raw cash `FOT_KIND` as direct DPS. Names are free-form (any locale).
+
+**P&L direction (`ID_PROCEDURE_TYPE` = `procedure_type`):** set per move on `/ledger/moves/{id}/edit`, bulk **Set P&L direction** on `/ledger/moves`, or default on the move type (`procedure_type_id` + optional `apply_procedure_type_to_moves=1` to overwrite all DPS of that type). New moves inherit the type default when procedure_type is empty.
 
 **No built-in chart seed.** After enable, if accounts/types are empty (or FOT/act-in missing for soft deps), the agent must interview the operator and create a structure — see **[ledger-chart.md](ledger-chart.md)** (variants, flags, anti-patterns). Do not hardcode brand-specific type names into modules.
 
@@ -109,6 +111,68 @@ POST `/ledger/moves` with `recon_action` (op `ledger.moves.recon`):
 - `dt` = posted/accounting date (balance & reports)
 - `dt_promised` = physical execution day (empty = off)
 - `promise_executed` only when promise date ≤ now
+
+**Not a refund.** A promised payment is “booked now, cash later”. A refund is “cash moves now, but exclude from P&L”.
+
+### Splits (one bank amount → several types)
+
+**When:** one bank/POS line mixes articles (rent+utilities, goods+fixed assets, two business lines).
+
+**Human UI** on `/ledger/moves/{id}/edit`:
+
+1. Enter account, direction, **total** `summ` (bank amount).
+2. Open **Split by type** → **Add line** (≥2 rows).
+3. Each row: move type + amount. Σ rows must equal `summ` (save rejects otherwise).
+4. Parent `type_id` becomes the first split type (list filters still work).
+
+**Agent:**
+
+```bash
+# Create split (sum of splits = summ)
+curl -sS -b jar.txt -X POST 'https://example/ledger/moves/new?format=json' \
+  -d 'account_id=3&type_id=8&direction=-1&summ=85000&descr=rent%2Butils' \
+  -d 'splits[0][type_id]=8&splits[0][summ]=70000' \
+  -d 'splits[1][type_id]=16&splits[1][summ]=15000'
+```
+
+Or JSON body with `"splits":[{"type_id":8,"summ":"70000"},{"type_id":16,"summ":"15000"}]`.
+
+Omit `splits` / `split_editor` on update to leave existing lines unchanged. Send empty splits (HTML always posts `split_editor=1`) to clear.
+
+**Reports:** cash/account balance uses the **parent** once. ODDS type lines and P&L use **split lines** via `EffectiveMovesSql` (no double-count).
+
+### Refunds (flag for UX / pairing; same signed amounts in ODDS and cash P&L)
+
+**When:** returning money to a client/supplier. Mark the refunding move so UI can pair it with the original. Cash P&L keeps both legs (net like ODDS) — stripping only the refund leg created phantom P&L and broke balance A=L.
+
+1. Create the cash move (usually opposite direction to the original).
+2. Open **Refund** → check **This is a refund**.
+3. Optionally set **Original move** ID. Suggestions = recent moves on the **same account**, ranked by opposite direction + similar amount.
+
+```bash
+curl -sS -b jar.txt -X POST 'https://example/ledger/moves/new?format=json' \
+  -d 'account_id=3&type_id=12&direction=-1&summ=5000&descr=refund' \
+  -d 'is_refund=1&refund_of_move_id=7482'
+```
+
+**Split XOR refund:** do not combine on one move. UI hides the split block when refund is checked (and clears split lines); server rejects `is_refund=1` with non-empty `splits`.
+
+**Directions of cash:** refunds apply to **both** cases — refund of client income (usually outflow) and refund from a supplier of a prior expense (usually inflow). Flag goes on the **refunding** move, not on the original. Not limited to expenses.
+
+### P&L direction (`ID_PROCEDURE_TYPE`)
+
+Equals `base_procedure_types.ID` (same axis as rates/skills). **Not** a catalog folder and **not** the DPS move type (`ID_TYPE` on moves → `base_account_move_types`). API/UI field: `procedure_type_id`. Default on the move type; bulk `set_procedure_type` on the moves list.
+
+### Demo rows on this instance
+
+Marked `[RM01-DEMO]` in description (safe to delete before prod migrate):
+
+| Kind | Open |
+|------|------|
+| Split rent+IT | `/ledger/moves/7481/edit` |
+| Original income | `/ledger/moves/7482/edit` |
+| Refund of #7482 | `/ledger/moves/7483/edit` |
+| Promised (contrast) | `/ledger/moves/7484/edit` |
 
 ## Soft deps
 

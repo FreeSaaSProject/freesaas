@@ -2,7 +2,7 @@
     "id": "procedures",
     "name": "procedures.module.name",
     "description": "procedures.module.description",
-    "version": "1.0.42",
+    "version": "1.0.46",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -20,7 +20,11 @@
         "bi": ">=1.0.0",
         "audio_pipeline": ">=1.0.0",
         "audio_reports": ">=1.0.0",
-        "audio_dicts": ">=1.0.0"
+        "audio_dicts": ">=1.0.0",
+        "norms": ">=1.0.0",
+        "stickers": ">=1.0.0",
+        "finance": ">=1.0.0",
+        "abcd": ">=0.1.0"
     },
     "provides": [
         "procedures.list",
@@ -295,6 +299,10 @@
         {
             "list_id": "procedure_types",
             "action": "delete"
+        },
+        {
+            "list_id": "procedure_types",
+            "action": "set_cogs_mode"
         }
     ],
     "catalog": {

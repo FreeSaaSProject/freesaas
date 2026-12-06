@@ -373,21 +373,28 @@ final class BankOAuth
     /** @return class-string */
     private static function client(string $provider): string
     {
-        switch (BanksConfig::normalizeProvider($provider)) {
-            case 'tochka':
-                return TochkaClient::class;
-            case 'alfa_ul':
-                return AlfaUlClient::class;
-            case 'tbank_ul':
-                return TbankUlClient::class;
-            case 'tbank_fl':
-                return TbankFlClient::class;
-            case 'sber_ul':
-                return SberUlClient::class;
-            case 'sber_fl':
-                return SberFlClient::class;
-            default:
-                throw new InvalidArgumentException(t('banks.err.provider'));
+        $p = BanksConfig::normalizeProvider($provider);
+        if ($p !== '' && class_exists('BankProviders', false)) {
+            $meta = BankProviders::meta($p);
+            $cls = is_array($meta) ? trim((string)($meta['client_class'] ?? '')) : '';
+            if ($cls !== '' && class_exists($cls, false)) {
+                return $cls;
+            }
         }
+        // Legacy shim while plugins boot / one-release bridge.
+        $legacy = [
+            'tochka' => 'TochkaClient',
+            'alfa_ul' => 'AlfaUlClient',
+            'alfa_fl' => 'AlfaFlClient',
+            'tbank_ul' => 'TbankUlClient',
+            'tbank_fl' => 'TbankFlClient',
+            'sber_ul' => 'SberUlClient',
+            'sber_fl' => 'SberFlClient',
+        ];
+        $cls = $legacy[$p] ?? '';
+        if ($cls !== '' && class_exists($cls, false)) {
+            return $cls;
+        }
+        throw new InvalidArgumentException(t('banks.err.provider'));
     }
 }

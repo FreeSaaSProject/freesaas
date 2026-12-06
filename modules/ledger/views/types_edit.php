@@ -4,8 +4,10 @@ declare(strict_types=1);
 /** @var array<string,mixed> $row */
 /** @var array<int,string> $parentOptions */
 /** @var array<int,string> $accounts */
+/** @var array<int,string> $procedureTypes */
 /** @var string $message */
 /** @var string $error */
+$procedureTypes = isset($procedureTypes) && is_array($procedureTypes) ? $procedureTypes : [];
 ?>
 <section class="page-head"><h1><?= $isNew ? te('ledger.types.edit_new') : e((string)($row['name'] ?? '')) ?></h1></section>
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
@@ -53,6 +55,24 @@ declare(strict_types=1);
     </select>
   </label>
   <p class="muted"><?= te('ledger.types.fot_kind_hint') ?></p>
+  <label class="check"><input type="checkbox" name="is_payroll_burden" value="1"<?= !empty($row['is_payroll_burden']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.is_payroll_burden') ?></label>
+  <p class="muted"><?= te('ledger.types.flag.is_payroll_burden_hint') ?></p>
+  <?php if ($procedureTypes !== []): ?>
+  <label><?= te('ledger.types.field.procedure_type') ?>
+    <select name="procedure_type_id">
+      <option value="0"><?= te('ledger.moves.direction_none') ?></option>
+      <?php foreach ($procedureTypes as $ptid => $ptname): ?>
+        <option value="<?= (int)$ptid ?>"<?= (int)($row['procedure_type_id'] ?? 0) === (int)$ptid ? ' selected' : '' ?>><?= e($ptname) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </label>
+  <p class="muted"><?= te('ledger.types.field.procedure_type_hint') ?></p>
+  <?php if (empty($isNew)): ?>
+  <label class="check"><input type="checkbox" name="apply_procedure_type_to_moves" value="1" checked> <?= te('ledger.types.field.apply_procedure_type_to_moves') ?></label>
+  <?php endif; ?>
+  <?php else: ?>
+  <input type="hidden" name="procedure_type_id" value="<?= (int)($row['procedure_type_id'] ?? 0) ?>">
+  <?php endif; ?>
   <label class="check"><input type="checkbox" name="user_payment_enabled" value="1"<?= !empty($row['user_payment_enabled']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.user_payment') ?></label>
   <?php if (ModuleManager::isEnabled('suppliers') || !empty($row['supplier_enabled'])): ?>
   <label class="check"><input type="checkbox" name="supplier_enabled" value="1"<?= !empty($row['supplier_enabled']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.supplier') ?></label>
@@ -71,6 +91,11 @@ declare(strict_types=1);
   <input type="hidden" name="fund_enabled" value="0">
   <?php endif; ?>
   <label class="check"><input type="checkbox" name="exclude_pl" value="1"<?= !empty($row['exclude_pl']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.exclude_pl') ?></label>
+  <label class="check"><input type="checkbox" name="is_div" value="1"<?= !empty($row['is_div']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.is_div') ?></label>
+  <label class="check"><input type="checkbox" name="is_equity_cap" value="1"<?= !empty($row['is_equity_cap']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.is_equity_cap') ?></label>
+  <label class="check"><input type="checkbox" name="is_asset_sale" value="1"<?= !empty($row['is_asset_sale']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.is_asset_sale') ?></label>
+  <label class="check"><input type="checkbox" name="usno_paying" value="1"<?= !empty($row['usno_paying']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.usno_paying') ?></label>
+  <label class="check"><input type="checkbox" name="usno_discounting" value="1"<?= !empty($row['usno_discounting']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.usno_discounting') ?></label>
   <div class="page-actions">
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
     <a class="btn-secondary" href="/account-move-types"><?= te('core.common.cancel') ?></a>

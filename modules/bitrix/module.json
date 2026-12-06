@@ -2,14 +2,16 @@
     "id": "bitrix",
     "name": "bitrix.module.name",
     "description": "bitrix.module.description",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
         "clients": ">=1.0.0",
         "crm": ">=0.1.0"
     },
-    "optionalRequires": [],
+    "optionalRequires": {
+        "import": ">=0.1.0"
+    },
     "provides": [
         "bitrix.sync"
     ],
@@ -228,7 +230,6 @@
         ]
     },
     "tables": [
-        "base_bitrix_id_map",
         "base_bitrix_sync_state",
         "base_bitrix_outbox",
         "base_bitrix_webhook_events"

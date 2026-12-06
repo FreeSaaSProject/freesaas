@@ -473,6 +473,36 @@ final class StickerInsRepository
         return round((float)$row['qtyu_in'] - (float)$row['qtyu_out'], 3);
     }
 
+    /**
+     * Open stickers for good+stock with remaining qty, oldest first (FIFO).
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function listOpenFifo(int $goodId, int $stockId, int $limit = 200): array
+    {
+        if ($goodId < 1 || $stockId < 1 || !Database::tableExists('base_good_sticker_ins')) {
+            return [];
+        }
+        $limit = max(1, min(500, $limit));
+        $st = Database::pdo()->prepare(
+            'SELECT ID AS id, DT_CREATE AS dt_create, DT_PRINT AS dt_print,
+                    DT_REVISION AS dt_revision, DT_MOVEMENT AS dt_movement,
+                    ID_GOOD AS id_good, ID_STOCK AS id_stock, ID_SUPPLIER AS id_supplier,
+                    ID_ACT AS id_act, PIN AS pin, HASH AS hash, LOG AS log, PRICE AS price, QTY AS qty,
+                    QTYU_IN AS qtyu_in, QTYU_OUT AS qtyu_out, QTY_QTYU_RATE AS qty_qtyu_rate,
+                    DESCR AS descr, DESCR_STOCK AS descr_stock, IS_STRANGE AS is_strange,
+                    WEIGHT_START AS weight_start, TOKEN AS token
+             FROM base_good_sticker_ins
+             WHERE ID_GOOD = ? AND ID_STOCK = ?
+               AND DT_REVISION = 0 AND DT_MOVEMENT = 0
+               AND (QTYU_IN - QTYU_OUT) > 0
+             ORDER BY ID ASC
+             LIMIT ' . $limit
+        );
+        $st->execute([$goodId, $stockId]);
+        return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
     public static function findByHash(string $hash): ?array
     {
         $hash = strtolower(trim($hash));

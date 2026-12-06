@@ -1,4 +1,48 @@
-/* /banks/settings — section tabs (same idea as /audio/settings) */
+/* /banks hub — primary sections */
+.banks-hub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+.banks-hub-tab {
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--border, #d0d5dd);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.banks-hub-tab:hover {
+  border-color: var(--accent, #4f6bed);
+}
+.banks-hub-tab.is-active {
+  background: var(--accent, #4f6bed);
+  border-color: var(--accent, #4f6bed);
+  color: #fff;
+}
+.banks-hub-panel[hidden] {
+  display: none !important;
+}
+.banks-file-pick {
+  cursor: pointer;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.banks-file-pick input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+/* /banks/settings — provider tabs (same idea as /audio/settings) */
 .banks-settings-tabs {
   display: flex;
   flex-wrap: wrap;

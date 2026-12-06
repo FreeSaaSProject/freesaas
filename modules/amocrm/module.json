@@ -2,14 +2,16 @@
     "id": "amocrm",
     "name": "amocrm.module.name",
     "description": "amocrm.module.description",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
         "clients": ">=1.0.0",
         "crm": ">=0.1.0"
     },
-    "optionalRequires": [],
+    "optionalRequires": {
+        "import": ">=0.1.0"
+    },
     "provides": [
         "amocrm.sync"
     ],
@@ -228,7 +230,6 @@
         ]
     },
     "tables": [
-        "base_amocrm_id_map",
         "base_amocrm_sync_state",
         "base_amocrm_outbox",
         "base_amocrm_webhook_events"

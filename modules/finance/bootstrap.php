@@ -2,11 +2,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/FinanceYoy.php';
+require_once __DIR__ . '/lib/OpiuOverridesRepository.php';
+require_once __DIR__ . '/lib/OpiuPayrollDirection.php';
+require_once __DIR__ . '/lib/OpiuEngine.php';
 require_once __DIR__ . '/lib/FinanceBalanceRepository.php';
+require_once __DIR__ . '/lib/DirectionsXlsx.php';
 
 Assets::register('finance', [
     'css' => ['finance.css'],
-    'js' => ['yoy-chart.js'],
+    'js' => ['yoy-chart.js', 'opiu-drill.js'],
 ]);
 
 EventBus::on('assistant.system.hints', static function ($payload) {
@@ -41,5 +45,32 @@ ModuleManager::registerRoute('/finance/balance', [
     'permission' => 'finance.view',
     'handler' => static function (): void {
         require base_path('modules/finance/pages/balance.php');
+    },
+]);
+
+ModuleManager::registerRoute('/finance/directions', [
+    'module' => 'finance',
+    'methods' => ['GET'],
+    'permission' => 'finance.view',
+    'handler' => static function (): void {
+        require base_path('modules/finance/pages/directions.php');
+    },
+]);
+
+ModuleManager::registerRoute('/finance/opiu', [
+    'module' => 'finance',
+    'methods' => ['GET'],
+    'permission' => 'finance.view',
+    'handler' => static function (): void {
+        require base_path('modules/finance/pages/opiu.php');
+    },
+]);
+
+ModuleManager::registerRoute('/finance/opiu/drill', [
+    'module' => 'finance',
+    'methods' => ['GET'],
+    'permission' => 'finance.view',
+    'handler' => static function (): void {
+        require base_path('modules/finance/pages/opiu_drill.php');
     },
 ]);

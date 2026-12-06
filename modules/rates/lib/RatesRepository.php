@@ -14,8 +14,16 @@ final class RatesRepository
     /** Type-level «hide details in admin calendar» flags: type_id => 1 (payroll/booking ignore). */
     private const BAN_CALENDAR_KEY = 'ban_calendar';
 
-    /** @var array<string,array<string,mixed>|false> request memo for latestForOperator */
-    private static $latestCache = [];
+    /**
+     * Per-operator history timeline (DT DESC, ID DESC). Raw rows only — normalize once by id.
+     * Avoids caching a full profile per (operator, procedure_ts) which OOMs year rollups.
+     *
+     * @var array<int,list<array{id:int,dt:int,raw:array<string,mixed>}>>
+     */
+    private static array $timelineByOperator = [];
+
+    /** @var array<int,array<string,mixed>> history id => normalizeRow() */
+    private static array $normalizedById = [];
 
     /** @return array<string,string> */
     public static function listSortMap(): array
@@ -131,32 +139,7 @@ final class RatesRepository
         if ($operatorId < 1 || !Database::tableExists('base_procent_history')) {
             return null;
         }
-        $key = $operatorId . '|' . $ts;
-        if (array_key_exists($key, self::$latestCache)) {
-            $hit = self::$latestCache[$key];
-            return $hit === false ? null : $hit;
-        }
-        $audioCols = self::audioRateSelectSql('');
-        $banCols = self::banSelectSql('');
-        $st = Database::pdo()->prepare(
-            "SELECT ID AS id, ID_OPERATOR AS operator_id, DT AS dt, DESCR AS descr,
-                    content, content_sales, content_income, content_terminal,
-                    LOSS AS loss, LOSS_FIX AS loss_fix, OFFERS AS offers
-                    $banCols
-                    $audioCols
-             FROM base_procent_history
-             WHERE ID_OPERATOR = ? AND DT <= ?
-             ORDER BY DT DESC, ID DESC LIMIT 1"
-        );
-        $st->execute([$operatorId, $ts]);
-        $row = $st->fetch(PDO::FETCH_ASSOC);
-        if (!$row) {
-            self::$latestCache[$key] = false;
-            return null;
-        }
-        $norm = self::normalizeRow($row);
-        self::$latestCache[$key] = $norm;
-        return $norm;
+        return self::resolveFromTimeline($operatorId, $ts > 0 ? $ts : time());
     }
 
     /**
@@ -174,66 +157,105 @@ final class RatesRepository
         $ids = [];
         foreach ($operatorIds as $oid) {
             $oid = (int)$oid;
-            if ($oid < 1) {
-                continue;
+            if ($oid > 0) {
+                $ids[$oid] = $oid;
             }
-            $key = $oid . '|' . $ts;
-            if (array_key_exists($key, self::$latestCache)) {
-                $hit = self::$latestCache[$key];
-                if ($hit !== false) {
-                    $out[$oid] = $hit;
-                }
-                continue;
-            }
-            $ids[$oid] = $oid;
         }
         if ($ids === []) {
             return $out;
         }
-        $ids = array_values($ids);
-        $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $audioCols = self::audioRateSelectSql('h');
-        $banCols = self::banSelectSql('h');
-        $params = array_merge($ids, [$ts], $ids);
-        $st = Database::pdo()->prepare(
-            "SELECT h.ID AS id, h.ID_OPERATOR AS operator_id, h.DT AS dt, h.DESCR AS descr,
-                    h.content, h.content_sales, h.content_income, h.content_terminal,
-                    h.LOSS AS loss, h.LOSS_FIX AS loss_fix, h.OFFERS AS offers
-                    $banCols
-                    $audioCols
-             FROM base_procent_history h
-             INNER JOIN (
-                 SELECT ID_OPERATOR, MAX(DT) AS max_dt
-                 FROM base_procent_history
-                 WHERE ID_OPERATOR IN ($placeholders) AND DT <= ?
-                 GROUP BY ID_OPERATOR
-             ) latest ON latest.ID_OPERATOR = h.ID_OPERATOR AND latest.max_dt = h.DT
-             WHERE h.ID_OPERATOR IN ($placeholders)"
-        );
-        $st->execute($params);
-        /** @var array<int,array<string,mixed>> $best */
-        $best = [];
-        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
-            $oid = (int)($row['operator_id'] ?? 0);
-            if ($oid < 1) {
-                continue;
-            }
-            $id = (int)($row['id'] ?? 0);
-            if (!isset($best[$oid]) || $id > (int)($best[$oid]['id'] ?? 0)) {
-                $best[$oid] = $row;
-            }
-        }
+        self::warmTimelines(array_values($ids));
         foreach ($ids as $oid) {
-            $key = $oid . '|' . $ts;
-            if (!isset($best[$oid])) {
-                self::$latestCache[$key] = false;
-                continue;
+            $hit = self::resolveFromTimeline($oid, $ts);
+            if ($hit !== null) {
+                $out[$oid] = $hit;
             }
-            $norm = self::normalizeRow($best[$oid]);
-            self::$latestCache[$key] = $norm;
-            $out[$oid] = $norm;
         }
         return $out;
+    }
+
+    /**
+     * @return list<array{id:int,dt:int,raw:array<string,mixed>}>
+     */
+    private static function timelineForOperator(int $operatorId): array
+    {
+        if (isset(self::$timelineByOperator[$operatorId])) {
+            return self::$timelineByOperator[$operatorId];
+        }
+        self::warmTimelines([$operatorId]);
+        return self::$timelineByOperator[$operatorId] ?? [];
+    }
+
+    /**
+     * Load full history for operators once per request (small: hundreds of rows).
+     *
+     * @param list<int> $operatorIds
+     */
+    private static function warmTimelines(array $operatorIds): void
+    {
+        $need = [];
+        foreach ($operatorIds as $oid) {
+            $oid = (int)$oid;
+            if ($oid > 0 && !isset(self::$timelineByOperator[$oid])) {
+                $need[$oid] = $oid;
+            }
+        }
+        if ($need === []) {
+            return;
+        }
+        // Mark empty until filled so a concurrent miss does not re-query.
+        foreach ($need as $oid) {
+            self::$timelineByOperator[$oid] = [];
+        }
+        $ids = array_values($need);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $audioCols = self::audioRateSelectSql('');
+        $banCols = self::banSelectSql('');
+        $st = Database::pdo()->prepare(
+            "SELECT ID AS id, ID_OPERATOR AS operator_id, DT AS dt, DESCR AS descr,
+                    content, content_sales, content_income, content_terminal,
+                    LOSS AS loss, LOSS_FIX AS loss_fix, OFFERS AS offers
+                    $banCols
+                    $audioCols
+             FROM base_procent_history
+             WHERE ID_OPERATOR IN ($placeholders)
+             ORDER BY ID_OPERATOR ASC, DT DESC, ID DESC"
+        );
+        $st->execute($ids);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $oid = (int)($row['operator_id'] ?? 0);
+            $id = (int)($row['id'] ?? 0);
+            if ($oid < 1 || $id < 1) {
+                continue;
+            }
+            self::$timelineByOperator[$oid][] = [
+                'id' => $id,
+                'dt' => (int)($row['dt'] ?? 0),
+                'raw' => $row,
+            ];
+        }
+    }
+
+    private static function resolveFromTimeline(int $operatorId, int $ts): ?array
+    {
+        foreach (self::timelineForOperator($operatorId) as $entry) {
+            if ((int)$entry['dt'] <= $ts) {
+                return self::normalizedHistoryRow((int)$entry['id'], $entry['raw']);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @param array<string,mixed> $raw
+     * @return array<string,mixed>
+     */
+    private static function normalizedHistoryRow(int $id, array $raw): array
+    {
+        if (isset(self::$normalizedById[$id])) {
+            return self::$normalizedById[$id];
+        }
+        return self::$normalizedById[$id] = self::normalizeRow($raw);
     }
 
     /**

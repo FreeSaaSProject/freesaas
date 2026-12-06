@@ -83,7 +83,14 @@ require __DIR__ . '/_nav.php';
         <a class="btn" href="/mail/sends/<?= (int)$draft['send_id'] ?>"><?= te('mail.draft.link_send') ?></a>
       <?php endif; ?>
       <?php if ((int)($draft['approval_id'] ?? 0) > 0): ?>
-        <a class="btn" href="<?= e(EntityLinks::adminUrl('ai_employees', 'approval', (int)$draft['approval_id']) ?: '#') ?>"><?= te('mail.draft.link_approval') ?></a>
+        <?php
+          $approvalUrl = class_exists('EntityLinks', false)
+              ? (EntityLinks::adminUrl('ai_employees', 'approval', (int)$draft['approval_id']) ?: '')
+              : '';
+        ?>
+        <?php if ($approvalUrl !== ''): ?>
+        <a class="btn" href="<?= e($approvalUrl) ?>"><?= te('mail.draft.link_approval') ?></a>
+        <?php endif; ?>
       <?php endif; ?>
       <a class="btn" href="/mail/drafts"><?= te('mail.draft.back') ?></a>
     </div>

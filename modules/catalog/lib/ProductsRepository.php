@@ -202,6 +202,20 @@ final class ProductsRepository
         return $out;
     }
 
+    /** @return array<int,string> enabled services (is_material=0), id => name */
+    public static function serviceNames(): array
+    {
+        if (!Database::tableExists('base_products')) {
+            return [];
+        }
+        $out = [];
+        $sql = 'SELECT id, name FROM base_products WHERE enabled = 1 AND is_material = 0 ORDER BY name ASC';
+        foreach (Database::pdo()->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $out[(int)$r['id']] = (string)$r['name'];
+        }
+        return $out;
+    }
+
     /** @return array<int,float> id => price */
     public static function priceMap(bool $enabledOnly = true): array
     {

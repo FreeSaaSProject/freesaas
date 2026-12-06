@@ -12,9 +12,23 @@ Or `[modules] bonuses=1` in `cfg/config.ini`. Role flag `EVT_BONUS` shows bonus 
 
 ## Schema
 
-Table `base_bonus_moves` (lowercase FreeSaaS columns): `client_id`, `direction`, `amount`, `kind` (`manual` | `event_accrue` | `event_spend`), `ref_type` / `ref_id`, `created_at`, `expires_at`, `note`, `dismissed`.
+Table `base_bonus_moves` (lowercase FreeSaaS columns): `client_id`, `direction`, `amount`, `kind` (`manual` | `event_accrue` | `event_spend` | `expire`), `ref_type` / `ref_id`, `created_at`, `expires_at`, `note`, `dismissed`.
 
 Legacy `base_bonuspay` is dropped by migration `001_create_bonus_moves` — no compatibility with the old ledger table.
+
+## Finance (soft)
+
+When `finance` is on:
+
+| Event | Balance | Accrual P&L |
+|---|---|---|
+| Accrue (`event_accrue` / manual +) | Liability ↑ (`bal_bonus_liab`) | Contra-revenue |
+| Spend (`event_spend`) | Liability ↓ | Revenue release (procedure `SUMM` stays gross) |
+| Expiry | Liability ↓ | Breakage (other income) via rollforward; cron posts documentary `kind=expire` |
+
+- Cash P&L: no effect (no DPS). Unlike certificates, accrue does not bring cash.
+- Liability helper: `BonusFinance::liabilityAsOf($ts)` (same filter as client `balance()`, excluding documentary expire rows).
+- Cron `bonuses.expire` (~hourly): creates idempotent `kind=expire` debits for past-due credits (`ref_type=bonus_credit`).
 
 ## Human UI
 

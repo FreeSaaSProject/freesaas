@@ -39,6 +39,9 @@ try {
         } else {
             flash_set('ok', $msg);
         }
+    } elseif ($action === 'ack_fot' || $action === 'unack_fot') {
+        LedgerMovesRepository::setFotAllocAck($moveId, $action === 'ack_fot');
+        flash_set('ok', $action === 'ack_fot' ? t('payments.alloc.ack_ok') : t('payments.alloc.unack_ok'));
     } else {
         flash_set('error', t('payments.alloc.err.bad'));
     }

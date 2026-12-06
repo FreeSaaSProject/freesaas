@@ -173,6 +173,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'dt_promised' => (string)($_POST['dt_promised'] ?? ''),
             'promise_executed' => !empty($_POST['promise_executed']) ? 1 : 0,
             'unconfirmed' => !empty($_POST['unconfirmed']) ? 1 : 0,
+            'is_refund' => !empty($_POST['is_refund']) ? 1 : 0,
+            'refund_of_move_id' => (int)($_POST['refund_of_move_id'] ?? 0),
+            'procedure_type_id' => (int)($_POST['procedure_type_id'] ?? 0),
+            'dt_linked_receive' => (string)($_POST['dt_linked_receive'] ?? ''),
+            'splits' => AccountMoveSplitsRepository::normalizeList($_POST['splits'] ?? []),
         ]);
     }
 }
@@ -274,6 +279,34 @@ $actOptions = [];
 if ($stickersEnabled && class_exists('Acts2InRepository')) {
     $actOptions = Acts2InRepository::optionsForSelect(80, (int)($row['act2_in'] ?? 0));
 }
+$procedureTypes = [];
+if (class_exists('ProcedureTypesRepository', false)) {
+    foreach (ProcedureTypesRepository::names() as $ptid => $ptname) {
+        $procedureTypes[(int)$ptid] = (string)$ptname;
+    }
+} elseif (Database::tableExists('base_procedure_types')) {
+    foreach (Database::pdo()->query('SELECT ID, TYPE FROM base_procedure_types ORDER BY TYPE ASC') as $tr) {
+        $procedureTypes[(int)$tr['ID']] = (string)$tr['TYPE'];
+    }
+}
+$refundCandidates = [];
+$candAccount = (int)($row['account_id'] ?? 0);
+if ($candAccount > 0) {
+    // Prefer opposite direction of the current move (refund of income → look at incomes).
+    $curDir = (int)($row['direction'] ?? 0);
+    $preferDir = in_array($curDir, [-1, 1], true) ? -$curDir : 0;
+    $refundCandidates = LedgerMovesRepository::searchRefundPairs(
+        $candAccount,
+        $isNew ? 0 : $id,
+        '',
+        8,
+        $preferDir,
+        (float)($row['summ'] ?? 0)
+    );
+}
+if (!isset($row['splits']) || !is_array($row['splits'])) {
+    $row['splits'] = $isNew ? [] : AccountMoveSplitsRepository::listForMove($id);
+}
 
 $moveBadgeHtml = '';
 $extraSectionsHtml = '';
@@ -352,6 +385,9 @@ if ($wantsJson) {
         'extensions' => $extensions === [] ? new stdClass() : $extensions,
         'can_convert_to_transfer' => $canConvertToTransfer,
         'transfer_types' => $transferTypes,
+        'refund_candidates' => $refundCandidates,
+        'splits' => is_array($row['splits'] ?? null) ? $row['splits'] : [],
+        'procedure_types' => $procedureTypes,
     ]);
     return;
 }
@@ -377,6 +413,8 @@ View::render('moves_edit', [
     'extraFieldsHtml' => $extraFieldsHtml,
     'canConvertToTransfer' => $canConvertToTransfer,
     'transferTypes' => $transferTypes,
+    'refundCandidates' => $refundCandidates,
+    'procedureTypes' => $procedureTypes,
     'dtValue' => $dtValue,
     'dtPromisedValue' => $dtPromisedValue,
     'message' => $message,

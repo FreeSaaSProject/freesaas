@@ -15,6 +15,36 @@ Assets::register('liquid_assets', [
     'js' => ['liquid_assets.js'],
 ]);
 
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
+        || !Database::tableExists('base_broker_snapshots')
+    ) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    $list[] = BiDatasetCatalog::define(
+        'liquid_assets',
+        'Broker snapshots',
+        'base_broker_snapshots',
+        'liquid_assets',
+        [
+            'period_field' => 'DT',
+            'period_kind' => 'inclusive_dt',
+            'filters' => [],
+            'fields' => [
+                ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
+                ['id' => 'dt', 'col' => 'DT', 'type' => 'datetime'],
+                ['id' => 'total_value', 'col' => 'TOTAL_VALUE', 'type' => 'float', 'agg' => true],
+                ['id' => 'fund_id', 'col' => 'ID_FUND', 'type' => 'int'],
+                ['id' => 'source', 'col' => 'SOURCE', 'type' => 'string'],
+            ],
+            'joins' => [],
+        ]
+    );
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 if (ModuleManager::isEnabled('ledger')) {
     LiquidAssetsLedgerHooks::register();
 }

@@ -50,7 +50,17 @@ if ($size > 5 * 1024 * 1024) {
     redirect(NavContext::backOr($fallback));
 }
 $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-if ($ext !== '' && $ext !== 'csv' && $ext !== 'txt') {
+$allowed = [];
+foreach (BankStatementFormats::ids() as $fid) {
+    $meta = BankStatementFormats::meta($fid);
+    foreach ((array)($meta['extensions'] ?? []) as $e) {
+        $allowed[(string)$e] = true;
+    }
+}
+if ($allowed === []) {
+    $allowed = ['csv' => true, 'txt' => true];
+}
+if ($ext !== '' && !isset($allowed[$ext])) {
     if ($wantsJson) {
         AgentHttp::error(t('banks.import.err.ext'), 400);
     }
@@ -58,8 +68,8 @@ if ($ext !== '' && $ext !== 'csv' && $ext !== 'txt') {
     redirect(NavContext::backOr($fallback));
 }
 
-$csv = (string)file_get_contents($tmp);
-if ($csv === '') {
+$raw = (string)file_get_contents($tmp);
+if ($raw === '') {
     if ($wantsJson) {
         AgentHttp::error(t('banks.import.err.empty'), 400);
     }
@@ -68,7 +78,7 @@ if ($csv === '') {
 }
 
 try {
-    $stats = BankSyncService::importPsbCardFile($accountId, $csv);
+    $stats = BankSyncService::importStatementFile($accountId, $raw, $name);
     $msg = t('banks.import.done', [
         'created' => $stats['created'],
         'linked' => $stats['linked'],
@@ -78,7 +88,6 @@ try {
         'n' => $stats['tx_count'],
         'new' => (int)($stats['tx_new'] ?? $stats['tx_count']),
     ]);
-    // Keep flash short — detail lines stay in JSON / agent response only.
     if ($wantsJson && !empty($stats['messages'])) {
         $msg .= "\n" . implode("\n", array_slice($stats['messages'], 0, 10));
         if (count($stats['messages']) > 10) {
@@ -91,7 +100,7 @@ try {
             'stats' => $stats,
             'message' => $msg,
             'account_id' => $accountId,
-            'provider' => 'psb_card',
+            'provider' => (string)($stats['provider'] ?? ''),
         ]);
     }
     flash_set($stats['errors'] > 0 ? 'warn' : 'ok', $msg);

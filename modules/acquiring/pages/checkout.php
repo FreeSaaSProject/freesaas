@@ -1,8 +1,19 @@
 <?php
 declare(strict_types=1);
 
-// Stub confirm: GET with stub=1 marks payment succeeded for local demos.
+// Stub confirm: GET with stub=1 marks payment succeeded — demo/readonly hosts only.
 if ((string)($_GET['stub'] ?? '') === '1') {
+    $demoOk = (class_exists('DemoMode', false) && DemoMode::readonly())
+        || (int)Config::get('app', 'demo_readonly', 0) === 1;
+    if (!$demoOk) {
+        if (AgentHttp::wantsJson()) {
+            AgentHttp::error(t('acquiring.err.stub_denied'), 403);
+            return;
+        }
+        http_response_code(403);
+        echo 'Forbidden';
+        return;
+    }
     $ref = (string)($_GET['ref'] ?? '');
     $provider = (string)($_GET['provider'] ?? '');
     $row = AcquiringPaymentsRepository::findByProviderRef($provider, $ref);

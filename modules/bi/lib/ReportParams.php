@@ -18,6 +18,7 @@ final class ReportParams
      * @return array{
      *   year:int,month:int,grain:string,dayshow:int,
      *   id_operator:int,id_admin:int,id_good:int,
+     *   id_branch:int,id_account:int,id_source:int,id_result:int,id_poll:int,
      *   variant:string
      * }
      */
@@ -51,6 +52,11 @@ final class ReportParams
             'id_operator' => max(0, (int)($raw['id_operator'] ?? 0)),
             'id_admin' => max(0, (int)($raw['id_admin'] ?? 0)),
             'id_good' => max(0, (int)($raw['id_good'] ?? 0)),
+            'id_branch' => max(0, (int)($raw['id_branch'] ?? 0)),
+            'id_account' => max(0, (int)($raw['id_account'] ?? 0)),
+            'id_source' => max(0, (int)($raw['id_source'] ?? 0)),
+            'id_result' => max(0, (int)($raw['id_result'] ?? 0)),
+            'id_poll' => max(0, (int)($raw['id_poll'] ?? 0)),
             'variant' => $variant,
         ];
     }
@@ -68,7 +74,7 @@ final class ReportParams
         $out = $base;
         // Period always from request (whole-family live access).
         // Apply only sparse locked filters from the share.
-        foreach (['id_operator', 'id_admin', 'id_good'] as $k) {
+        foreach (['id_operator', 'id_admin', 'id_good', 'id_branch', 'id_account', 'id_source', 'id_result', 'id_poll'] as $k) {
             if (isset($constraints[$k]) && (int)$constraints[$k] > 0) {
                 $out[$k] = (int)$constraints[$k];
             }

@@ -351,14 +351,14 @@ final class LikespaConfig
         return max(0, self::int('staff_debts_news_id', 0));
     }
 
-    /** Configured author, or connect.robot_id when unset. */
+    /** Configured author, or platform robot (/settings → connect.robot_id) when unset. */
     public static function staffDebtsCommentUserId(): int
     {
         $id = max(0, self::int('staff_debts_comment_user_id', 0));
         if ($id > 0) {
             return $id;
         }
-        return max(0, (int)Config::get('connect', 'robot_id', 0));
+        return Auth::robotConfiguredId();
     }
 
     public static function staffDebtsDailyAt(): string

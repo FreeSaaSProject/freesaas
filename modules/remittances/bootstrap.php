@@ -18,6 +18,36 @@ Assets::register('remittances', [
     'css' => ['remittances.css'],
 ]);
 
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
+        || !Database::tableExists('base_remittance_agreements')
+    ) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    $list[] = BiDatasetCatalog::define(
+        'remittances',
+        'Remittance agreements',
+        'base_remittance_agreements',
+        'remittances',
+        [
+            'period_field' => null,
+            'period_kind' => null,
+            'filters' => [],
+            'fields' => [
+                ['id' => 'id', 'col' => 'ID', 'type' => 'int'],
+                ['id' => 'name', 'col' => 'NAME', 'type' => 'string'],
+                ['id' => 'fee_percent', 'col' => 'FEE_PERCENT', 'type' => 'float'],
+                ['id' => 'fee_posting', 'col' => 'FEE_POSTING', 'type' => 'string'],
+                ['id' => 'enabled', 'col' => 'ENABLED', 'type' => 'int'],
+            ],
+            'joins' => [],
+        ]
+    );
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 $pages = [
     '/remittances' => ['permission' => 'remittances.manage', 'methods' => ['GET', 'POST'], 'file' => 'list.php'],
     '/remittances/new' => ['permission' => 'remittances.manage', 'methods' => ['GET', 'POST'], 'file' => 'edit.php'],
@@ -74,6 +104,29 @@ EventBus::on('ledger.moves.badges', static function ($payload) {
         $byId[$mid] = trim($prev . ' ' . $html);
     }
     $payload['by_id'] = $byId;
+    return $payload;
+});
+
+EventBus::on('banks.moves.ingested', static function ($payload) {
+    if (!is_array($payload) || !class_exists('RemittanceFeePoster', false)) {
+        return is_array($payload) ? $payload : [];
+    }
+    $ids = $payload['move_ids'] ?? [];
+    if (!is_array($ids) || $ids === []) {
+        return $payload;
+    }
+    $posted = 0;
+    foreach ($ids as $mid) {
+        $mid = (int)$mid;
+        if ($mid < 1) {
+            continue;
+        }
+        $res = RemittanceFeePoster::postForMove($mid);
+        if (!empty($res['ok']) && (int)($res['fee_move_id'] ?? 0) > 0) {
+            $posted++;
+        }
+    }
+    $payload['remittance_fees_posted'] = $posted;
     return $payload;
 });
 

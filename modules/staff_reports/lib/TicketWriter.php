@@ -6,25 +6,12 @@ final class TicketWriter
 {
     public static function robotId(): int
     {
-        $id = (int)Config::get('connect', 'robot_id', 0);
-        if ($id > 0) {
-            return $id;
-        }
-        return self::firstDirectorId();
+        return Auth::robotId();
     }
 
     public static function firstDirectorId(): int
     {
-        if (!Database::tableExists('base_users') || !Database::tableExists('base_admin_statuses')) {
-            return 0;
-        }
-        $st = Database::pdo()->query(
-            "SELECT u.id FROM base_users u
-             INNER JOIN base_admin_statuses s ON s.ID = u.ID_STATUS
-             WHERE u.enabled = '1' AND s.SUPERADMIN_ACCESS > 0
-             ORDER BY u.id ASC LIMIT 1"
-        );
-        return $st ? (int)$st->fetchColumn() : 0;
+        return Auth::firstDirectorId();
     }
 
     public static function ticketTitle(int $employeeId, array $config): string

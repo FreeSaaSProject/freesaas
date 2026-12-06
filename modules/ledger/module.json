@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.5",
+    "version": "1.1.19",
     "type": "product",
     "description": "ledger.module.description",
     "catalog": {
@@ -180,6 +180,14 @@
                         "fot_kind": {
                             "type": "integer",
                             "description": "Payroll role: 0 none, 1 bank, 2 cash"
+                        },
+                        "procedure_type_id": {
+                            "type": "integer",
+                            "description": "Default P&L direction = base_procedure_types.ID (0 = shared / none)"
+                        },
+                        "apply_procedure_type_to_moves": {
+                            "type": "integer",
+                            "description": "On update: 1 = overwrite ID_PROCEDURE_TYPE on all DPS of this type"
                         }
                     }
                 }
@@ -275,6 +283,38 @@
                         "fund_movement_id": {
                             "type": "integer",
                             "description": "External reference to a fund movement; validated by the funds module when enabled (0 = unlink). Omit to keep current value."
+                        },
+                        "is_refund": {
+                            "type": "integer",
+                            "description": "1 = refund: stays in cash flow (ODDS), excluded from P&L"
+                        },
+                        "refund_of_move_id": {
+                            "type": "integer",
+                            "description": "Original move id when is_refund=1"
+                        },
+                        "procedure_type_id": {
+                            "type": "integer",
+                            "description": "Optional P&L direction = base_procedure_types.ID (0 = shared)"
+                        },
+                        "dt_linked_receive": {
+                            "type": "string",
+                            "description": "Optional receive datetime while money is in transit"
+                        },
+                        "splits": {
+                            "type": "array",
+                            "description": "Optional child lines; sum(summ) must equal move summ. Each: type_id, summ, optional procedure_type_id, supplier_id, is_refund, note.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "type_id": { "type": "integer" },
+                                    "summ": { "type": "string" },
+                                    "procedure_type_id": { "type": "integer" },
+                                    "supplier_id": { "type": "integer" },
+                                    "is_refund": { "type": "integer" },
+                                    "note": { "type": "string" }
+                                },
+                                "required": ["type_id", "summ"]
+                            }
                         }
                     },
                     "required": [
@@ -370,6 +410,7 @@
         "base_accounts",
         "base_account_move_types",
         "base_account_moves",
+        "base_account_move_splits",
         "base_account_reconciliations"
     ],
     "migrators": [],
@@ -415,6 +456,10 @@
         },
         {
             "list_id": "ledger_moves",
+            "action": "set_procedure_type"
+        },
+        {
+            "list_id": "ledger_moves",
             "action": "confirm"
         },
         {
@@ -433,15 +478,35 @@
     "setup": {
         "steps": [
             {
-                "id": "config",
-                "title": "ledger.setup.step.config",
-                "description": "ledger.setup.step.config_help",
-                "href": "/ledger/settings",
-                "ask_user": "ledger.setup.ask.config",
+                "id": "accounts",
+                "title": "ledger.setup.step.accounts",
+                "description": "ledger.setup.step.accounts_help",
+                "href": "/accounts",
+                "ask_user": "ledger.setup.ask.accounts",
                 "choices": [
                     {
                         "id": "open",
-                        "label": "ledger.setup.choice.open",
+                        "label": "ledger.setup.choice.open_accounts",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            },
+            {
+                "id": "types",
+                "title": "ledger.setup.step.types",
+                "description": "ledger.setup.step.types_help",
+                "href": "/account-move-types",
+                "ask_user": "ledger.setup.ask.types",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "ledger.setup.choice.open_types",
                         "recommended": true
                     },
                     {

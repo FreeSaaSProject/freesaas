@@ -60,5 +60,11 @@ final class AcquiringConfig
         if (trim((string)($post['tbank_password'] ?? '')) !== '') {
             Config::set('acquiring', 'tbank_password', trim((string)$post['tbank_password']));
         }
+        if (array_key_exists('ledger_account_id', $post)) {
+            Config::set('acquiring', 'ledger_account_id', (string)max(0, (int)$post['ledger_account_id']));
+        }
+        if (array_key_exists('ledger_type_id', $post)) {
+            Config::set('acquiring', 'ledger_type_id', (string)max(0, (int)$post['ledger_type_id']));
+        }
     }
 }

@@ -10,6 +10,33 @@ require_once __DIR__ . '/lib/ShiftSalaryBotPlugin.php';
 require_once __DIR__ . '/lib/DayPayrollBotPlugin.php';
 require_once __DIR__ . '/lib/PaymentsAssistantPreview.php';
 
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
+        || !Database::tableExists('base_payments')
+    ) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    $list[] = BiDatasetCatalog::define('payments', 'Staff payments', 'base_payments', 'payments', [
+        'period_field' => 'DT',
+        'period_kind' => 'inclusive_dt',
+        'filters' => ['operator' => 'ID_USER'],
+        'fields' => [
+            ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
+            ['id' => 'dt', 'col' => 'DT', 'type' => 'datetime'],
+            ['id' => 'summ', 'col' => 'SUM', 'type' => 'float', 'agg' => true],
+            ['id' => 'id_user', 'col' => 'ID_USER', 'type' => 'int'],
+            ['id' => 'account', 'col' => 'ACCOUNT', 'type' => 'int'],
+            ['id' => 'direction', 'col' => 'DIRECTION', 'type' => 'string'],
+        ],
+        'joins' => [
+            ['dataset' => 'users_staff', 'left' => 'id_user', 'right' => 'id'],
+        ],
+    ]);
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 // Day payroll (cash payout) requests/cancels notify the issuers on shift via the notify module.
 EventBus::on('notify.catalog', static function ($payload) {
     $payload = is_array($payload) ? $payload : [];
@@ -218,8 +245,69 @@ BulkActions::register('payments', 'resync_day', [
     },
 ]);
 
+if (ModuleManager::isConfigEnabled('ledger')) {
+    BulkActions::register('ledger_moves', 'ack_fot', [
+        'label' => 'payments.bulk.ack_fot',
+        'group' => 'ledger.moves.bulk.group.status',
+        'permission' => 'payments.edit',
+        'confirm' => 'payments.bulk.ack_fot_confirm',
+        'run' => static function (array $ids, array $params): array {
+            if (!class_exists('LedgerMovesRepository', false) || !Auth::can('ledger.edit')) {
+                $skipped = [];
+                foreach ($ids as $id) {
+                    $skipped[] = ['id' => (int)$id, 'reason' => t('ledger.err.forbidden')];
+                }
+                return ['done' => 0, 'skipped' => $skipped];
+            }
+            return LedgerMovesRepository::setFotAllocAckByIds($ids, true);
+        },
+    ]);
+}
+
 EventBus::on('core.bulk.check_item', static function (array $payload): array {
     if (!empty($payload['blocked'])) {
+        return $payload;
+    }
+    if ((string)($payload['list_id'] ?? '') === 'ledger_moves'
+        && (string)($payload['action'] ?? '') === 'ack_fot') {
+        if (!Auth::can('ledger.edit') || !Auth::can('payments.edit')) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('ledger.err.forbidden');
+            return $payload;
+        }
+        $id = (int)($payload['id'] ?? 0);
+        if ($id < 1 || !class_exists('LedgerMovesRepository', false)) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('payments.alloc.err.bad');
+            return $payload;
+        }
+        $row = LedgerMovesRepository::find($id);
+        if ($row === null || (int)($row['deleted'] ?? 0) > 0) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('ledger.moves.err.not_found', ['id' => $id]);
+            return $payload;
+        }
+        $type = AccountMoveTypesRepository::find((int)$row['type_id']);
+        if (!LedgerMovesRepository::isFotType($type)) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('payments.alloc.err.not_fot');
+            return $payload;
+        }
+        if (!empty($row['fot_alloc_ack'])) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('payments.alloc.err.already_acked');
+            return $payload;
+        }
+        if (class_exists('PaymentMoveLinksRepository', false) && PaymentMoveLinksRepository::ready()) {
+            $linked = PaymentMoveLinksRepository::linkedSumsByMoveIds([$id]);
+            $moveSum = abs((float)($row['summ'] ?? 0));
+            $linkedSum = (float)($linked[$id] ?? 0.0);
+            if (!PaymentMoveLinksRepository::isAllocMismatch($moveSum, $linkedSum)) {
+                $payload['blocked'] = true;
+                $payload['reason'] = t('payments.alloc.err.no_mismatch');
+                return $payload;
+            }
+        }
         return $payload;
     }
     if ((string)($payload['list_id'] ?? '') !== 'payments'
@@ -281,19 +369,89 @@ EventBus::on('ledger.moves.badges', static function ($payload) {
     if (!is_array($ids) || $ids === []) {
         return $payload;
     }
-    $staff = PaymentMoveLinksRepository::staffBadgesHtmlByMoveIds($ids);
-    if ($staff === []) {
-        return $payload;
-    }
     Assets::need('payments');
     $byId = is_array($payload['by_id'] ?? null) ? $payload['by_id'] : [];
+
+    $staff = PaymentMoveLinksRepository::staffBadgesHtmlByMoveIds($ids);
     foreach ($staff as $mid => $html) {
         $mid = (int)$mid;
         $prev = (string)($byId[$mid] ?? '');
         $byId[$mid] = trim($prev . ' ' . $html);
     }
+
+    // FOT sum vs linked settlements — warn chip when remainder ≠ 0 (also drives bank_review inbox).
+    $typeByMove = is_array($payload['type_by_move'] ?? null) ? $payload['type_by_move'] : [];
+    $sumByMove = is_array($payload['sum_by_move'] ?? null) ? $payload['sum_by_move'] : [];
+    $typeMeta = class_exists('AccountMoveTypesRepository', false)
+        ? AccountMoveTypesRepository::leafMeta()
+        : [];
+    $fotMoveIds = [];
+    foreach ($typeByMove as $mid => $tid) {
+        $mid = (int)$mid;
+        $tid = (int)$tid;
+        if ($mid < 1 || $tid < 1) {
+            continue;
+        }
+        $fotKind = array_key_exists($tid, $typeMeta)
+            ? (int)($typeMeta[$tid]['fot_kind'] ?? 0)
+            : (int)((AccountMoveTypesRepository::find($tid)['fot_kind'] ?? 0));
+        if ($fotKind > 0) {
+            $fotMoveIds[] = $mid;
+        }
+    }
+    if ($fotMoveIds !== []) {
+        $fotAckByMove = is_array($payload['fot_ack_by_move'] ?? null) ? $payload['fot_ack_by_move'] : [];
+        $linked = PaymentMoveLinksRepository::linkedSumsByMoveIds($fotMoveIds);
+        foreach ($fotMoveIds as $mid) {
+            $moveSum = abs((float)($sumByMove[$mid] ?? 0));
+            $linkedSum = (float)($linked[$mid] ?? 0.0);
+            if (!PaymentMoveLinksRepository::isAllocMismatch($moveSum, $linkedSum)) {
+                continue;
+            }
+            $delta = round($moveSum - $linkedSum, 2);
+            $title = t('payments.badge.alloc_mismatch_hint', [
+                'move' => number_format($moveSum, 2, '.', ' '),
+                'linked' => number_format($linkedSum, 2, '.', ' '),
+                'delta' => number_format($delta, 2, '.', ' '),
+            ]);
+            if (!empty($fotAckByMove[$mid])) {
+                $chip = '<span class="payments-alloc-chip payments-alloc-chip-ok" title="'
+                    . e($title . ' — ' . t('payments.badge.alloc_acked_hint')) . '">'
+                    . e(t('payments.badge.alloc_acked')) . '</span>';
+            } else {
+                $chip = '<span class="payments-alloc-chip payments-alloc-chip-warn" title="'
+                    . e($title) . '">' . e(t('payments.badge.alloc_mismatch')) . '</span>';
+            }
+            $prev = (string)($byId[$mid] ?? '');
+            $byId[$mid] = trim($prev . ' ' . $chip);
+        }
+    }
+
     $payload['by_id'] = $byId;
     return $payload;
+});
+
+EventBus::on('core.notices.collect', static function ($notices) {
+    if (!is_array($notices)) {
+        $notices = [];
+    }
+    if (!Auth::check() || !Auth::can('ledger.view') || !Auth::can('payments.view')) {
+        return $notices;
+    }
+    // Prefer banks inbox when banks is on (includes FOT mismatch); else own notice.
+    if (ModuleManager::isEnabled('banks') && class_exists('BankTxMapRepository', false)) {
+        return $notices;
+    }
+    $n = PaymentMoveLinksRepository::countFotAllocMismatches();
+    if ($n > 0) {
+        $notices[] = [
+            'short' => t('payments.notice.alloc_action') . ':' . $n,
+            'href' => '/ledger/moves?bank_review=1',
+            'title' => t('payments.notice.alloc'),
+            'tone' => 'warn',
+        ];
+    }
+    return $notices;
 });
 
 $registerPaymentsBots = static function (): void {

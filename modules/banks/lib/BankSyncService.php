@@ -181,6 +181,8 @@ final class BankSyncService
         $skippedPurpose = 0;
         $errors = 0;
         $messages = [];
+        /** @var list<int> $createdIds */
+        $createdIds = [];
         $accountId = (int)($link['account_id'] ?? 0);
         $linkId = (int)($link['id'] ?? 0);
         $connectionId = (int)($link['connection_id'] ?? 0);
@@ -261,7 +263,7 @@ final class BankSyncService
                 if ($typeId < 1) {
                     throw new RuntimeException(t('banks.err.no_default_type'));
                 }
-                $descr = self::buildDescr($tx);
+                $descr = self::buildDescr($tx, $provider);
                 $supplierId = self::resolveSupplierId($tx, $typeId);
                 $moveId = LedgerMovesRepository::create([
                     'account_id' => $accountId,
@@ -282,11 +284,19 @@ final class BankSyncService
                 ]);
                 BankTxMapRepository::bindMove($provider, $claimKey, $moveId);
                 $created++;
+                $createdIds[] = $moveId;
             } catch (Throwable $e) {
                 BankTxMapRepository::releaseClaim($provider, $claimKey);
                 $errors++;
                 $messages[] = $extId . ': ' . $e->getMessage();
             }
+        }
+        if ($createdIds !== []) {
+            EventBus::emit('banks.moves.ingested', [
+                'provider' => $provider,
+                'account_id' => $accountId,
+                'move_ids' => $createdIds,
+            ]);
         }
         return [
             'created' => $created,
@@ -363,36 +373,66 @@ final class BankSyncService
     }
 
     /**
-     * Import a PSB card statement CSV into ledger moves for one account.
+     * Import a statement file (any registered BankStatementFormats adapter).
      *
      * @return array{
      *   created:int,linked:int,skipped:int,skipped_purpose:int,errors:int,
      *   messages:list<string>,account_number:string,tx_count:int,tx_new:int,
+     *   provider:string,
      *   recon:?array{id:int,bank_balance:float,updated:bool}
      * }
      */
-    public static function importPsbCardFile(int $accountId, string $csv): array
+    public static function importStatementFile(int $accountId, string $raw, string $filename = ''): array
     {
         if (function_exists('set_time_limit')) {
             @set_time_limit(180);
         }
-        $provider = 'psb_card';
-        $link = BankAccountLinksRepository::fileLinkForLedgerAccount($accountId, $provider);
-        if (!$link) {
+        if ($accountId < 1) {
+            throw new InvalidArgumentException(t('banks.err.ledger_account'));
+        }
+        $links = BankAccountLinksRepository::fileLinksForLedgerAccount($accountId);
+        if ($links === []) {
             throw new RuntimeException(t('banks.import.err.not_bound'));
         }
-        $parsed = PsbCardStatementParser::parse($csv);
-        // Refresh account number from statement header when blank on the link.
-        $fromFile = (string)$parsed['account_number'];
+
+        $detected = BankStatementFormats::sniff($raw);
+        if ($detected === null) {
+            throw new InvalidArgumentException(t('banks.import.err.format'));
+        }
+
+        $link = null;
+        foreach ($links as $row) {
+            if ((string)($row['provider'] ?? '') === $detected) {
+                $link = $row;
+                break;
+            }
+        }
+        if ($link === null) {
+            if (count($links) === 1) {
+                throw new InvalidArgumentException(t('banks.import.err.format_mismatch', [
+                    'expected' => BanksConfig::providerLabel((string)($links[0]['provider'] ?? '')),
+                    'got' => BanksConfig::providerLabel($detected),
+                ]));
+            }
+            throw new InvalidArgumentException(t('banks.import.err.format_mismatch', [
+                'expected' => implode(', ', array_map(
+                    static fn (array $r): string => BanksConfig::providerLabel((string)($r['provider'] ?? '')),
+                    $links
+                )),
+                'got' => BanksConfig::providerLabel($detected),
+            ]));
+        }
+
+        $provider = (string)$link['provider'];
+        $parsed = BankStatementFormats::parse($provider, $raw);
+        $fromFile = (string)($parsed['account_number'] ?? '');
         if ($fromFile !== '' && trim((string)($link['account_number'] ?? '')) === '') {
             $link = self::ensureFileLink($accountId, $provider, $fromFile);
         }
-        $allTxs = $parsed['txs'];
-        // Re-evaluate prior purpose-skips (ID_MOVE=0) under current regex / match window.
+        $allTxs = is_array($parsed['txs'] ?? null) ? $parsed['txs'] : [];
         $released = BankTxMapRepository::releaseUnboundForLink($provider, (int)$link['id']);
         $sliceMessages = [];
         if ($released > 0) {
-            // Full re-pass: incremental cut would drop earlier skips past the cursor.
             $txs = $allTxs;
             $sliceMessages[] = t('banks.import.revisit_skips', ['n' => $released]);
         } else {
@@ -411,12 +451,15 @@ final class BankSyncService
                 ]);
             }
         }
-        // No per-row LLM: FastCGI idle timeout is ~30s on typical hosts.
-        // day_slack 14: ФОТ from сейф often posts days after the ATM row in the card statement.
+
+        $daySlack = BankStatementFormats::daySlack($provider);
+        $skipRegex = BankStatementFormats::usesSkipPurpose($provider)
+            ? BanksConfig::fileSkipPurposeRegexSafe()
+            : '';
         $stats = self::ingestNormalized($provider, $link, $txs, [
             'llm' => false,
-            'day_slack' => 14,
-            'skip_purpose_regex' => BanksConfig::fileSkipPurposeRegexSafe(),
+            'day_slack' => $daySlack,
+            'skip_purpose_regex' => $skipRegex,
         ]);
         foreach (array_reverse($sliceMessages) as $m) {
             array_unshift($stats['messages'], $m);
@@ -426,7 +469,7 @@ final class BankSyncService
             'account' => $accLabel,
             'n' => count($allTxs),
         ]));
-        $relink = self::relinkOrphanMoves($accountId, $provider, 14);
+        $relink = self::relinkOrphanMoves($accountId, $provider, $daySlack);
         if ($relink['relinked'] > 0 || $relink['deleted'] > 0) {
             $stats['messages'][] = t('banks.relink.done', [
                 'relinked' => $relink['relinked'],
@@ -437,7 +480,7 @@ final class BankSyncService
         }
 
         $recon = null;
-        $closing = $parsed['closing_balance'];
+        $closing = $parsed['closing_balance'] ?? null;
         if ($closing !== null && class_exists('LedgerReconciliationsRepository', false)) {
             $recon = self::applyClosingBalanceRecon(
                 $accountId,
@@ -466,10 +509,18 @@ final class BankSyncService
         $stats['tx_count'] = count($allTxs);
         $stats['tx_new'] = count($txs);
         $stats['recon'] = $recon;
+        $stats['provider'] = $provider;
+        $stats['filename'] = $filename;
         if (!isset($stats['skipped_purpose'])) {
             $stats['skipped_purpose'] = 0;
         }
         return $stats;
+    }
+
+    /** @deprecated Use importStatementFile() */
+    public static function importPsbCardFile(int $accountId, string $csv): array
+    {
+        return self::importStatementFile($accountId, $csv, '');
     }
 
     /**
@@ -697,9 +748,18 @@ final class BankSyncService
     }
 
     /** @param array{purpose?:string,counterparty_name?:string,counterparty_inn?:string} $tx */
-    private static function buildDescr(array $tx): string
+    /**
+     * Human descr with stable source channel prefix for RM-18 (bank:{provider}).
+     *
+     * @param array<string,mixed> $tx
+     */
+    private static function buildDescr(array $tx, string $provider = ''): string
     {
         $parts = [];
+        $channel = self::sourceChannel($provider);
+        if ($channel !== '') {
+            $parts[] = '[' . $channel . ']';
+        }
         $cp = trim((string)($tx['counterparty_name'] ?? ''));
         $inn = trim((string)($tx['counterparty_inn'] ?? ''));
         if ($cp !== '') {
@@ -709,7 +769,14 @@ final class BankSyncService
         if ($purpose !== '') {
             $parts[] = $purpose;
         }
-        return $parts !== [] ? implode(' — ', $parts) : 'bank';
+        return $parts !== [] ? implode(' — ', $parts) : ($channel !== '' ? '[' . $channel . ']' : 'bank');
+    }
+
+    /** Stable ingest channel id (RM-18): bank:{provider} | mail | … */
+    public static function sourceChannel(string $provider): string
+    {
+        $p = BanksConfig::remapProviderId(strtolower(trim($provider)));
+        return $p !== '' ? ('bank:' . $p) : '';
     }
 
     /**

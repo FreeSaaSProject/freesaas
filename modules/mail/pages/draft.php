@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('ok', t('mail.draft.flash.discarded'));
             redirect('/mail/drafts');
         }
-        if ($action === 'submit' && $eid > 0) {
+        if ($action === 'submit') {
             $res = MailDrafts::submit($id, $eid, (string)($_POST['idempotency_key'] ?? ''));
             if (AgentHttp::wantsJson()) {
                 AgentHttp::emit(['ok' => true, 'action' => 'submit'] + $res);
@@ -88,7 +88,7 @@ View::render('draft', [
     'title' => t('mail.draft.title', ['id' => (string)$id]),
     'draft' => $pub,
     'row' => $row,
-    'can_submit' => $eid > 0 && (string)$row['STATUS'] === MailDraftsRepository::STATUS_DRAFT,
+    'can_submit' => (string)$row['STATUS'] === MailDraftsRepository::STATUS_DRAFT,
     'can_edit' => (string)$row['STATUS'] === MailDraftsRepository::STATUS_DRAFT,
     'employeeLabel' => $employeeLabel,
     'breadcrumbs' => Breadcrumbs::withHome([

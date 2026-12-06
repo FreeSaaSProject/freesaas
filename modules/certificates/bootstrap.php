@@ -15,6 +15,33 @@ Assets::register('certificates', [
     'css' => ['certificates.css'],
 ]);
 
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
+        || !Database::tableExists('base_certificates')
+    ) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    $list[] = BiDatasetCatalog::define('certificates', 'Gift certificates', 'base_certificates', 'certificates', [
+        'period_field' => 'DT_CREATE',
+        'period_kind' => 'inclusive_dt',
+        'filters' => ['operator' => 'ID_OPERATOR'],
+        'fields' => [
+            ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
+            ['id' => 'code', 'col' => 'CODE', 'type' => 'string'],
+            ['id' => 'sale_amount', 'col' => 'SALE_AMOUNT', 'type' => 'float', 'agg' => true],
+            ['id' => 'face_value', 'col' => 'FACE_VALUE', 'type' => 'float', 'agg' => true],
+            ['id' => 'used_amount', 'col' => 'USED_AMOUNT', 'type' => 'float', 'agg' => true],
+            ['id' => 'dt_create', 'col' => 'DT_CREATE', 'type' => 'datetime'],
+            ['id' => 'expired', 'col' => 'EXPIRED', 'type' => 'int'],
+            ['id' => 'id_operator', 'col' => 'ID_OPERATOR', 'type' => 'int'],
+        ],
+        'joins' => [],
+    ]);
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 StatusesRepository::registerFieldGroup([
     'title' => 'certificates.statuses.group',
     'when' => 'certificates',

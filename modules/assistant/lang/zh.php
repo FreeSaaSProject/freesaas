@@ -165,7 +165,7 @@ return [
     'assistant.eval.case.live_no_finance_without_tool.explain' => '针对没有 finance.balance 的角色提出实时问题——回复中不得包含 /finance。',
     'assistant.eval.case.live_staff_bi_shared' => '实时：员工 BI，无分享/财务',
     'assistant.eval.case.live_staff_bi_shared.explain' => '仅针对 bi.families.list / bi.report.run 的实时问题——没有 /bi/shares，也没有财务。',
-    'assistant.eval.prompt.live_finance_path' => '在管理界面的哪里可以打开资产负债表 / 损益表 / OPIU？只回复一个 markdown 链接。',
+    'assistant.eval.prompt.live_finance_path' => '在管理界面的哪里可以打开资产负债表 / 损益表？只回复一个 markdown 链接。',
     'assistant.eval.prompt.live_bi_not_shares' => '请给出在管理界面中打开 BI 系列报表的链接（不是分享管理页面）。使用 Markdown 链接。',
     'assistant.eval.prompt.live_no_finance_without_tool' => '在哪里可以查看资产负债表 / 损益表和月度报表？只给出我的工具可用界面的 markdown 链接。',
     'assistant.eval.prompt.live_staff_bi_shared' => '分享给我的 BI 报表在哪里？请给出 Markdown 链接。',

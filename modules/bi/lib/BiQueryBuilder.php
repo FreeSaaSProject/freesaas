@@ -100,6 +100,11 @@ final class BiQueryBuilder
             'operator' => 'id_operator',
             'admin' => 'id_admin',
             'good' => 'id_good',
+            'branch' => 'id_branch',
+            'account' => 'id_account',
+            'source' => 'id_source',
+            'result' => 'id_result',
+            'poll' => 'id_poll',
         ];
         foreach ($map as $filterKey => $paramKey) {
             if (!isset($filters[$filterKey])) {

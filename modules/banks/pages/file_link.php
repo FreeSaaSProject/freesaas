@@ -50,7 +50,8 @@ try {
     }
 
     $accountId = (int)($_POST['account_id'] ?? 0);
-    $provider = BanksConfig::normalizeProvider((string)($_POST['provider'] ?? 'psb_card'));
+    $defaultFmt = BankStatementFormats::ids()[0] ?? '1c_client_bank';
+    $provider = BanksConfig::normalizeProvider((string)($_POST['provider'] ?? $defaultFmt));
     $accountNumber = trim((string)($_POST['account_number'] ?? ''));
     if ($accountId < 1 || !BanksConfig::isFileProvider($provider)) {
         throw new InvalidArgumentException(t('banks.err.provider'));

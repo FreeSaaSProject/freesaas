@@ -3,6 +3,7 @@
         "abcd": {
             "ops": [
                 "abcd.matrix",
+                "abcd.reconcile",
                 "abcd.service",
                 "abcd.settings.get",
                 "abcd.settings.save"
@@ -478,12 +479,14 @@
                 "banks.link.save",
                 "banks.oauth.start",
                 "banks.probe",
+                "banks.relink.orphans",
                 "banks.settings.get",
                 "banks.settings.save",
                 "banks.setup.action",
                 "banks.setup.get",
                 "banks.sync",
-                "banks.sync.account"
+                "banks.sync.account",
+                "banks.tx_map.review"
             ],
             "uncovered_routes": [
                 "/agent/banks/certs",
@@ -496,8 +499,7 @@
                 "/agent/banks/status",
                 "/banks/integrations/{id}",
                 "/banks/longjob",
-                "/banks/oauth/{provider}/callback",
-                "/banks/relink-orphans"
+                "/banks/oauth/{provider}/callback"
             ],
             "uncovered_actions": [
                 "job_cancel",
@@ -506,6 +508,56 @@
                 "probe_scopes",
                 "save_common"
             ]
+        },
+        "banks_1c_file": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_alfa_fl": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_alfa_ul": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_card_csv": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_csv": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_sber_fl": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_sber_ul": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_tbank_fl": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_tbank_ul": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "banks_tochka": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "bi": {
             "ops": [
@@ -1106,7 +1158,10 @@
         },
         "finance": {
             "ops": [
-                "finance.balance"
+                "finance.balance",
+                "finance.directions",
+                "finance.opiu.drill",
+                "finance.opiu.get"
             ],
             "uncovered_routes": [
                 "/finance"
@@ -1180,6 +1235,21 @@
             ],
             "uncovered_actions": []
         },
+        "import": {
+            "ops": [
+                "import.batch.get",
+                "import.batch.rollback",
+                "import.batches.list",
+                "import.jobs.rollback",
+                "import.jobs.tabular",
+                "import.pos.batch",
+                "import.pos.ingest",
+                "import.pos.rollback",
+                "import.tabular.preview"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "laundry": {
             "ops": [
                 "laundry.accept.create",
@@ -1222,7 +1292,8 @@
             ],
             "uncovered_routes": [],
             "uncovered_actions": [
-                "convert_to_transfer"
+                "convert_to_transfer",
+                "toggle_enabled"
             ]
         },
         "likespa": {
@@ -1439,8 +1510,10 @@
             ],
             "uncovered_routes": [],
             "uncovered_actions": [
+                "ack_fot",
                 "cancel",
                 "request",
+                "unack_fot",
                 "verify_pin"
             ]
         },
@@ -1919,6 +1992,7 @@
             "ops": [
                 "yclients.auth.login",
                 "yclients.import.clients",
+                "yclients.import.records",
                 "yclients.import.staff",
                 "yclients.import.status",
                 "yclients.jobs.import_clients",

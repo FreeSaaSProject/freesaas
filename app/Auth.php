@@ -1507,4 +1507,157 @@ final class Auth
             }
         }
     }
+
+    /**
+     * Platform system bot staff id (`connect.robot_id` in cfg/config.ini).
+     * Used as author for news/comments/report tickets and auto-DPS (fund accruals, etc.).
+     */
+    public static function robotConfiguredId(): int
+    {
+        $id = (int)Config::get('connect', 'robot_id', 0);
+        if ($id > 0) {
+            return $id;
+        }
+        // One-shot legacy from funds.ini (pre-unification).
+        $legacy = (int)Config::get('funds', 'bot_user_id', 0);
+        return $legacy > 0 ? $legacy : 0;
+    }
+
+    /** Effective robot: configured → first SUPERADMIN director → 0. */
+    public static function robotId(): int
+    {
+        $id = self::robotConfiguredId();
+        if ($id > 0) {
+            return $id;
+        }
+        return self::firstDirectorId();
+    }
+
+    public static function setRobotId(int $userId): void
+    {
+        Config::set('connect', 'robot_id', (string)max(0, $userId));
+    }
+
+    public static function firstDirectorId(): int
+    {
+        if (!Database::tableExists('base_users') || !Database::tableExists('base_admin_statuses')) {
+            return 0;
+        }
+        $st = Database::pdo()->query(
+            "SELECT u.id FROM base_users u
+             INNER JOIN base_admin_statuses s ON s.ID = u.ID_STATUS
+             WHERE u.enabled = '1' AND s.SUPERADMIN_ACCESS > 0
+             ORDER BY u.id ASC LIMIT 1"
+        );
+        return $st ? (int)$st->fetchColumn() : 0;
+    }
+
+    /** Copy funds.ini bot_user_id → connect.robot_id when platform key empty. */
+    public static function migrateLegacyRobotId(): void
+    {
+        if ((int)Config::get('connect', 'robot_id', 0) > 0) {
+            return;
+        }
+        $legacy = (int)Config::get('funds', 'bot_user_id', 0);
+        if ($legacy > 0) {
+            self::setRobotId($legacy);
+        }
+    }
+
+    /**
+     * Ensure connect.robot_id points at a staff row used as author id only.
+     * Intentionally left disabled (no login) — objects are attributed to the id, nobody signs in as the bot.
+     * Creates hidden login `system` (enabled=0) when missing (bootstrap / health repair).
+     *
+     * @return array{id:int,created:bool,bound:bool}
+     */
+    public static function ensureRobotUser(): array
+    {
+        self::migrateLegacyRobotId();
+        if (!class_exists('UsersRepository', false) || !Database::tableExists('base_users')) {
+            return ['id' => 0, 'created' => false, 'bound' => false];
+        }
+
+        $configured = self::robotConfiguredId();
+        if ($configured > 0) {
+            $row = UsersRepository::find($configured);
+            if ($row !== null) {
+                return ['id' => $configured, 'created' => false, 'bound' => false];
+            }
+        }
+
+        foreach (['system', 'robot'] as $login) {
+            $byLogin = UsersRepository::findByLogin($login);
+            if ($byLogin === null) {
+                continue;
+            }
+            $id = (int)$byLogin['id'];
+            self::setRobotId($id);
+            return ['id' => $id, 'created' => false, 'bound' => true];
+        }
+
+        $statusId = self::ensureBotStatusId();
+        if ($statusId < 1) {
+            $statusId = self::firstDirectorId() > 0
+                ? (int)(UsersRepository::find(self::firstDirectorId())['ID_STATUS'] ?? 0)
+                : 0;
+        }
+        if ($statusId < 1) {
+            return ['id' => 0, 'created' => false, 'bound' => false];
+        }
+
+        $password = bin2hex(random_bytes(16));
+        $id = UsersRepository::create([
+            'login' => 'system',
+            'password_plain' => $password,
+            'name' => 'System',
+            // Disabled: attribution only — Auth::check() must refuse this login.
+            'enabled' => '0',
+            'ID_STATUS' => $statusId,
+            'IS_HIDDEN' => 1,
+            'NOT_IN_TEAM' => 1,
+            'status_blob' => UsersRepository::encodeStatusBlob(null, []),
+        ]);
+        self::setRobotId($id);
+        return ['id' => $id, 'created' => true, 'bound' => true];
+    }
+
+    /** Staff role for the system bot (no SUPERADMIN_ACCESS). */
+    private static function ensureBotStatusId(): int
+    {
+        if (!Database::tableExists('base_admin_statuses') || !class_exists('StatusesRepository', false)) {
+            return 0;
+        }
+        $pdo = Database::pdo();
+        $st = $pdo->query(
+            "SELECT ID FROM base_admin_statuses
+             WHERE ENABLED > 0 AND (NAME = 'System' OR NAME = 'Bot')
+             ORDER BY ID ASC LIMIT 1"
+        );
+        $id = $st ? (int)$st->fetchColumn() : 0;
+        if ($id > 0) {
+            return $id;
+        }
+        if (Database::columnExists('base_admin_statuses', 'SUPERADMIN_ACCESS')) {
+            $st = $pdo->query(
+                'SELECT ID FROM base_admin_statuses
+                 WHERE ENABLED > 0 AND SUPERADMIN_ACCESS = 0
+                 ORDER BY ID ASC LIMIT 1'
+            );
+            $id = $st ? (int)$st->fetchColumn() : 0;
+            if ($id > 0) {
+                return $id;
+            }
+        }
+        try {
+            return StatusesRepository::create([
+                'NAME' => 'System',
+                'ENABLED' => 1,
+                'SUPERADMIN_ACCESS' => 0,
+                'CONTROL_ACCESS' => 0,
+            ]);
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
 }

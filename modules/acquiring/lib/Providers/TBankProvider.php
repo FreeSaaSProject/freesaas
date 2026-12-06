@@ -27,6 +27,9 @@ final class TBankProvider implements AcquiringProvider
         $returnUrl = (string)($opts['return_url'] ?? '/cabinet');
 
         if ($cfg['terminal_key'] === '' || $cfg['password'] === '') {
+            if (!(class_exists('DemoMode', false) && DemoMode::readonly())) {
+                return ['ok' => false, 'error' => t('acquiring.err.no_credentials')];
+            }
             $ref = 'stub-tb-' . $orderId . '-' . bin2hex(random_bytes(3));
             return [
                 'ok' => true,
@@ -77,13 +80,23 @@ final class TBankProvider implements AcquiringProvider
         $statusRaw = (string)($payload['Status'] ?? '');
         $amount = ((float)($payload['Amount'] ?? 0)) / 100.0;
         $status = 'pending';
-        if (in_array($statusRaw, ['CONFIRMED', 'AUTHORIZED'], true)) {
+        // AUTHORIZED = hold only; CONFIRMED = money captured.
+        if ($statusRaw === 'CONFIRMED') {
             $status = 'succeeded';
         } elseif (in_array($statusRaw, ['REJECTED', 'CANCELED', 'DEADLINE_EXPIRED'], true)) {
             $status = 'failed';
         }
         if ($ref === '') {
             return ['ok' => false, 'error' => 'missing PaymentId'];
+        }
+        $cfg = AcquiringConfig::providerSettings('tbank');
+        $password = (string)($cfg['password'] ?? '');
+        if ($password !== '') {
+            $got = (string)($payload['Token'] ?? '');
+            $expect = $this->token($payload, $password);
+            if ($got === '' || !hash_equals($expect, $got)) {
+                return ['ok' => false, 'error' => 'bad_token'];
+            }
         }
         return ['ok' => true, 'provider_ref' => $ref, 'status' => $status, 'amount' => $amount];
     }

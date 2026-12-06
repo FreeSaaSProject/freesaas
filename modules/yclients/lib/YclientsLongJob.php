@@ -15,15 +15,21 @@ final class YclientsLongJob
     {
         unset($opts);
         $kind = (string)($job['kind'] ?? 'clients');
-        if (!in_array($kind, ['clients', 'staff'], true)) {
+        if (!in_array($kind, ['clients', 'staff', 'records'], true)) {
             $job['status'] = LongJob::STATUS_ERROR;
-            $job['error'] = 'unknown action; use clients|staff';
+            $job['error'] = 'unknown action; use clients|staff|records';
             $job['message'] = $job['error'];
             return $job;
         }
         $job['kind'] = $kind;
         $job['dry_run'] = !empty($job['dry_run']);
         $job['page'] = 1;
+        if ($kind === 'records') {
+            $to = trim((string)($job['to'] ?? date('Y-m-d')));
+            $from = trim((string)($job['from'] ?? date('Y-m-d', strtotime($to . ' -7 days') ?: time())));
+            $job['from'] = $from;
+            $job['to'] = $to;
+        }
         $job['stats'] = [
             'ok' => false,
             'dry_run' => $job['dry_run'],
@@ -37,9 +43,11 @@ final class YclientsLongJob
         ];
         $job['progress'] = 5;
         $job['progress_overall'] = 5;
-        $job['message'] = $kind === 'staff'
-            ? t('yclients.longjob.start_staff')
-            : t('yclients.longjob.start_clients');
+        $job['message'] = match ($kind) {
+            'staff' => t('yclients.longjob.start_staff'),
+            'records' => t('yclients.longjob.start_records'),
+            default => t('yclients.longjob.start_clients'),
+        };
         LongJob::appendLog($job, $job['message']);
 
         if (!YclientsConfig::pullEnabled()) {
@@ -80,6 +88,29 @@ final class YclientsLongJob
             $job['message'] = t('yclients.import.done');
             $job['result'] = $report;
             LongJob::appendLog($job, t('yclients.longjob.staff_done', [
+                'n' => (string)(int)($report['fetched'] ?? 0),
+            ]));
+            return $job;
+        }
+
+        if ($kind === 'records') {
+            $report = YclientsRecordsImporter::run(
+                (string)($job['from'] ?? date('Y-m-d', strtotime('-7 days') ?: time())),
+                (string)($job['to'] ?? date('Y-m-d')),
+                $dry
+            );
+            if (empty($report['ok'])) {
+                $job['status'] = LongJob::STATUS_ERROR;
+                $job['error'] = (string)($report['error'] ?? t('yclients.import.failed'));
+                $job['message'] = $job['error'];
+                return $job;
+            }
+            $job['status'] = LongJob::STATUS_DONE;
+            $job['progress'] = 100;
+            $job['progress_overall'] = 100;
+            $job['message'] = t('yclients.import.done');
+            $job['result'] = $report;
+            LongJob::appendLog($job, t('yclients.longjob.records_done', [
                 'n' => (string)(int)($report['fetched'] ?? 0),
             ]));
             return $job;

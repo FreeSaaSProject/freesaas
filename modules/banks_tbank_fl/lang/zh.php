@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+return [
+    'banks_tbank_fl.module.name' => 'T-Bank (personal)',
+    'banks_tbank_fl.module.description' => 'Bank plugin T-Bank (personal) for banks hub.',
+    'banks_tbank_fl.module.summary' => 'Enable with banks hub for T-Bank (personal).',
+];

@@ -1469,7 +1469,7 @@ final class DemoSeed
             'pid' => $pInv, 'fund_enabled' => 1,
         ]);
         $tAssetSale = $mkType((string)($L['type_asset_sale'] ?? 'Asset sale'), 1, 2, 31, ['pid' => $pInv]);
-        // exclude_pl: financing must not enter OPiU revenue/costs (else ebi double-counts → balance delta).
+        // exclude_pl: financing must not enter P&L revenue/costs (else ebi double-counts → balance delta).
         $tOwner = $mkType((string)($L['type_owner'] ?? 'Owner capital'), 1, 3, 40, [
             'pid' => $pFin, 'exclude_pl' => 1,
         ]);

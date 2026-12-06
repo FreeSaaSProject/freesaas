@@ -217,6 +217,23 @@ if ($floorCode !== 0) {
     $sections['terminals_floor']['output'] = implode("\n", $floorLines);
 }
 
+// Import hub POS ingest / idempotent / rollback (skips if import off)
+$importPosLines = [];
+$importPosCode = 0;
+exec(
+    escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/check-import-pos.php') . ' 2>&1',
+    $importPosLines,
+    $importPosCode
+);
+$sections['import_pos'] = [
+    'ok' => $importPosCode === 0,
+    'exit' => $importPosCode,
+];
+if ($importPosCode !== 0) {
+    $failed = true;
+    $sections['import_pos']['output'] = implode("\n", $importPosLines);
+}
+
 // Booking procedures: /t chill+time_net, edit exclude, api/api_termy orders
 $bookProcLines = [];
 $bookProcCode = 0;

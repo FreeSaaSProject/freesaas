@@ -18,9 +18,10 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_crm_companies`, `base_crm_company_contacts`, `base_crm_company_tags`, `base_crm_company_tag_links`, `base_crm_pipelines`, `base_crm_stages`, `base_crm_deals`, `base_crm_deal_contacts`, `base_crm_custom_fields`, `base_crm_custom_values`, `base_crm_notes`, `base_crm_stage_history`, `base_crm_links` | crm | Sales CRM (companies/deals/leads via pipeline kind); contacts stay in `base_clients`; company tags are CRM-owned (not client labels); `base_crm_links` = deal/company → foreign records (tickets in `base_news`). Not `base_suppliers` / `base_orders`. |
 | `base_crm_communications` | crm | Outbound/inbound contact log per client/deal; `touch_kind` initiative\|reply; opt-out + initiative frequency limit via `checkContact` (`CrmCommunicationsRepository`) |
 | `base_ai_employees`, `base_ai_emp_tokens`, `base_ai_emp_revisions`, `base_ai_emp_memories`, `base_ai_emp_memory_links`, `base_ai_emp_skills`, `base_ai_emp_kb_items`, `base_ai_emp_kb_bindings`, `base_ai_emp_task_leases`, `base_ai_emp_goals`, `base_ai_emp_approvals`, `base_ai_emp_journal`, `base_ai_emp_qa_sessions`, `base_ai_emp_qa_messages`, `base_ai_emp_qa_series`, `base_ai_emp_task_usage` | ai_employees | Digital employee cards (incl. `INFERENCE_JSON` defaults), runtime tokens (hashed; optional `QA_SESSION_ID`/`QA_TASK_ID`/`QA_ATTEMPT_ID`/`QA_SERIES_ID` for scoped QA oneshots), versioned revisions, memory/skills/KB (FULLTEXT), task leases (tasks are `base_news` TYPE=2), goals, approvals, work journal, QA sandbox sessions/messages/series (USD budget; `META_JSON.isolation` dry_runs/tool_calls/deferred), per-attempt runtime token usage (incl. failed/429 + cost_usd) |
-| `base_bitrix_id_map`, `base_bitrix_sync_state`, `base_bitrix_outbox`, `base_bitrix_webhook_events` | bitrix | Bitrix24 dual-run bridge maps |
-| `base_amocrm_id_map`, `base_amocrm_sync_state`, `base_amocrm_outbox`, `base_amocrm_webhook_events` | amocrm | AmoCRM/Kommo dual-run bridge maps |
-| `base_clientics_id_map`, `base_clientics_sync_state`, `base_clientics_outbox`, `base_clientics_webhook_events` | clientics | Clientics dual-run bridge (clients/appointments; optional WaitingList→CRM) |
+| `base_bitrix_sync_state`, `base_bitrix_outbox`, `base_bitrix_webhook_events` | bitrix | Bitrix24 dual-run bridge (id map → `import` `base_import_id_map`) |
+| `base_amocrm_sync_state`, `base_amocrm_outbox`, `base_amocrm_webhook_events` | amocrm | AmoCRM/Kommo dual-run bridge (id map → `import` `base_import_id_map`) |
+| `base_clientics_sync_state`, `base_clientics_outbox`, `base_clientics_webhook_events` | clientics | Clientics dual-run bridge (id map → `import`; optional WaitingList→CRM) |
+| `base_import_id_map`, `base_import_batches`, `base_import_batch_items`, `base_import_mapping_cache` | import | Canonical ext↔local id map + POS/tabular batch journal |
 | `base_categories`, `base_products`, `base_product_relations` | catalog | Categories / products / relations. Column `base_products.onec_id` is written via `terminals` (product edit section); catalog create/update leave it untouched so values survive module disable. Optional `COVER_URL` (storefront/cover image URL string). |
 | `base_units` | units | UoM dictionary |
 | `base_suppliers` | suppliers | Suppliers dictionary |
@@ -85,7 +86,8 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_fit_recipes` / `base_fit_recipe_items` | wellness | Own recipes + composition; synthetic food via `base_fit_foods.ID_SOURCE_RECIPE` |
 | `base_vacations` | vacations | Leave register |
 | `base_fit_*` / `base_healths_*` | wellness | Personal food/workouts/weight/goals + health diaries (strict `ID_USER`) |
-| `base_accounts*` / `base_account_*` | ledger | Accounts, moves, reconciliations (day board UI: optional module `recons`, no own tables) |
+| `base_accounts*` / `base_account_*` | ledger | Accounts, move types, moves, move splits (`base_account_move_splits`), reconciliations (day board UI: optional module `recons`, no own tables). RM-01 flags on moves: `IS_SPLIT`, `IS_REFUND`, `REFUND_OF_MOVE_ID`, `ID_PROCEDURE_TYPE` (optional finance direction = `procedure_type` id), `DT_LINKED_RECEIVE`. RM-02 accrual on moves: `DT_ACCRUAL_START`, `DT_ACCRUAL_END`, `ACCRUAL_MONTHS` (1–24). Move-type payroll: `FOT_KIND` (1=bank / 2=cash payout family — not a second checkbox), `IS_PAYROLL_BURDEN` (employer PIT/NDFL & contributions for P&L-by-direction). Move-type default P&L direction: `base_account_move_types.ID_PROCEDURE_TYPE` (= `procedure_type` id; new moves inherit; type edit can push to all DPS of that type). |
+| `base_opiu_overrides` | finance | Manual P&L line overrides (YM + branch + line/type); badge in `/finance/balance` |
 | `base_remittance_agreements` / `base_remittance_batches` | remittances | Agency remittance contracts + per-move reconcile batches (UI on `/ledger/moves`) |
 | `base_funds` / `base_fund_movements` | funds | Funds tree + movements (incl. ACCRUE / transfers) |
 | `base_fund_rules` / `base_fund_type_map` | funds | Accrual rules; ledger type → fund map |
@@ -117,14 +119,14 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_assistant_pending`, `base_assistant_dialog` | assistant | Pending write-tool confirmations; shared conversation per staff user (web + bots) |
 | `base_bot_webhook_updates`, `base_bot_link_codes`, `base_bot_link_throttle` | bots | Webhook update dedupe, one-time link codes, link attempt throttle |
 | `base_gcal_tokens`, `base_gcal_task_links`, `base_gcal_sync_queue` | gcal | Per-staff Google OAuth tokens, ticket ↔ calendar event links, sync queue |
-| `base_yclients_id_map`, `base_yclients_sync_state` | yclients | YClients pull bridge: external id map + sync cursor |
+| `base_yclients_sync_state` | yclients | YClients pull bridge sync cursor (id map → `import` `base_import_id_map`) |
 | `base_bank_integrations` | banks | Per-environment bank integration credentials (sandbox / prod) |
 | `base_acquiring_payments`, `base_acquiring_webhook_log` | acquiring | Online payments by provider + raw webhook journal |
 | `base_client_portal_sessions`, `base_client_portal_resets` | client_portal | Client cabinet session journal + password reset tokens |
 | `base_course_programs`, `base_course_modules`, `base_course_lessons`, `base_course_assets`, `base_course_enrollments`, `base_course_progress`, `base_course_media_hits` | courses | LMS programs → modules → lessons, protected media, enrollments and progress |
 | `base_doc_fill_templates` | docs | Clinic and per-doctor default phrases for visit-sheet fields |
 | `base_egisz_outbox`, `base_egisz_client_ids`, `base_egisz_staff`, `base_egisz_icd10`, `base_egisz_worker_jobs` | egisz | SEMD outbox journal, patient / staff identity (SNILS, OID), ICD-10 dictionary, edge worker job queue |
-| `base_procedure_types` | procedures | Procedure type dictionary |
+| `base_procedure_types` | procedures | Procedure type dictionary; `COGS_MODE` (1=norms / 0=actual writeoffs) for finance directions + abcd materials |
 | `base_laundry_shipment_lines`, `base_laundry_return_lines` | laundry | Lines of linen shipments / returns |
 | `base_qr_token_claims` | stickers | Atomic one-shot QR operation tokens (rolls back with the writeoff txn) |
 | `base_fitlogs` | wellness | Workout log (strict `ID_USER`) |

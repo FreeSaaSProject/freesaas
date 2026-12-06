@@ -4,6 +4,29 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/StocksRepository.php';
 require_once __DIR__ . '/lib/StockLeftovers.php';
 
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
+        || !Database::tableExists('base_stocks')
+    ) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    $list[] = BiDatasetCatalog::define('stocks', 'Warehouses', 'base_stocks', 'stocks', [
+        'period_field' => null,
+        'period_kind' => null,
+        'filters' => [],
+        'fields' => [
+            ['id' => 'id', 'col' => 'ID', 'type' => 'int'],
+            ['id' => 'name', 'col' => 'NAME', 'type' => 'string'],
+            ['id' => 'operative', 'col' => 'OPERATIVE', 'type' => 'int'],
+            ['id' => 'id_cabinet', 'col' => 'ID_CABINET', 'type' => 'int'],
+        ],
+        'joins' => [],
+    ]);
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 $pages = [
     '/stocks' => ['permission' => 'stocks.view', 'methods' => ['GET', 'POST'], 'file' => 'list.php'],
     '/stocks/leftovers' => ['permission' => 'stocks.view', 'methods' => ['GET'], 'file' => 'leftovers.php'],

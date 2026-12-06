@@ -24,6 +24,15 @@ final class FinanceBalanceRepository
      */
     public static function build(int $year = 0, int $select = 0, array $opts = []): array
     {
+        $opiuMode = (string)($opts['opiu_mode'] ?? 'cash');
+        if ($opiuMode !== 'accrual') {
+            $opiuMode = 'cash';
+        }
+        $opiuBy = (string)($opts['opiu_by'] ?? 'month');
+        if ($opiuBy !== 'direction') {
+            $opiuBy = 'month';
+        }
+
         $yoy = !empty($opts['yoy']);
         $yoyMode = 'ytd';
         if ($yoy && isset($opts['yoy_mode'])) {
@@ -50,6 +59,8 @@ final class FinanceBalanceRepository
         }
 
         $empty = self::emptyResult($year, $select);
+        $empty['opiu_mode'] = $opiuMode;
+        $empty['opiu_by'] = $opiuBy;
         if ($yoy) {
             $empty['yoy'] = true;
             $empty['yoy_mode'] = $yoyMode;
@@ -182,19 +193,33 @@ final class FinanceBalanceRepository
             $loanTo[$n] = 0.0;
         }
 
+        $flagSql = class_exists('EffectiveMovesSql', false)
+            ? EffectiveMovesSql::moveFlagSelectSql()
+            : '0 AS IS_SPLIT, 0 AS IS_REFUND, 0 AS REFUND_OF_MOVE_ID, 0 AS ID_PROCEDURE_TYPE, 0 AS DT_LINKED_RECEIVE';
         $st = $pdo->query(
             'SELECT ID, DT, ID_TYPE, ID_ACCOUNT, ID_MOVEMENT_LINKED, ID_FUND_MOVEMENT,
-                    DIRECTION, SUMM, DT_PROMISED
+                    DIRECTION, SUMM, DT_PROMISED, ID_SUPPLIER, ' . $flagSql . '
              FROM base_account_moves
              WHERE DELETED = 0 AND UNCONFIRMED = 0
              ORDER BY DT ASC'
         );
-        while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+        $moveRows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $splitMoveIds = [];
+        foreach ($moveRows as $mr) {
+            if ((int)($mr['IS_SPLIT'] ?? 0) === 1) {
+                $splitMoveIds[] = (int)$mr['ID'];
+            }
+        }
+        $splitsByMove = class_exists('EffectiveMovesSql', false)
+            ? EffectiveMovesSql::splitsByMoveIds($splitMoveIds)
+            : [];
+        $oddsRefund = [];
+
+        foreach ($moveRows as $row) {
             $dt = (int)$row['DT'];
             if ($year > 0 && (int)date('Y', $dt) > $year) {
                 break;
             }
-            $typeId = (int)$row['ID_TYPE'];
             $accountId = (int)$row['ID_ACCOUNT'];
             if ($filterByBranchAccounts && !isset($accounts[$accountId])) {
                 continue;
@@ -202,21 +227,20 @@ final class FinanceBalanceRepository
             $linked = (int)$row['ID_MOVEMENT_LINKED'];
             $fundMoveId = (int)$row['ID_FUND_MOVEMENT'];
             $direction = (int)$row['DIRECTION'];
-            $summ = round($direction * (float)$row['SUMM'], 2);
+            $parentSigned = round($direction * (float)$row['SUMM'], 2);
             $dtPromised = (int)$row['DT_PROMISED'];
             $accType = (int)($accounts[$accountId]['id_type'] ?? 2);
             $bamId = (int)$row['ID'];
+            $lines = class_exists('EffectiveMovesSql', false)
+                ? EffectiveMovesSql::expandMove($row, $splitsByMove[$bamId] ?? null)
+                : [[
+                    'move_id' => $bamId,
+                    'type_id' => (int)$row['ID_TYPE'],
+                    'signed' => $parentSigned,
+                    'is_refund' => (int)($row['IS_REFUND'] ?? 0),
+                ]];
 
             foreach ($allPeriods as $n => $period) {
-                if (!isset($oddsAmorted[$typeId][$n])) {
-                    $oddsAmorted[$typeId][$n] = 0.0;
-                }
-                if (!isset($oddsNonAmorted[$typeId][$n])) {
-                    $oddsNonAmorted[$typeId][$n] = 0.0;
-                }
-                if (!isset($oddsAll[$typeId][$n])) {
-                    $oddsAll[$typeId][$n] = 0.0;
-                }
                 if (!isset($accountsSrc[$accountId][$n])) {
                     $accountsSrc[$accountId][$n] = 0.0;
                 }
@@ -225,7 +249,38 @@ final class FinanceBalanceRepository
                     continue;
                 }
 
-                if ($linked < 1) {
+                // Cash / account balance always from parent SUMM (once).
+                $accountsSrc[$accountId][$n] += $parentSigned;
+
+                if ($linked > 0) {
+                    if ($accType < 2) {
+                        if ($direction > 0) {
+                            $loanTo[$n] += $parentSigned;
+                            if ($parentSigned != 0.0) {
+                                $anyLoan = true;
+                            }
+                        } else {
+                            $loanFrom[$n] += $parentSigned;
+                            if ($parentSigned != 0.0) {
+                                $anyLoan = true;
+                            }
+                        }
+                    }
+                    continue;
+                }
+
+                foreach ($lines as $line) {
+                    $typeId = (int)$line['type_id'];
+                    $summ = (float)$line['signed'];
+                    if (!isset($oddsAmorted[$typeId][$n])) {
+                        $oddsAmorted[$typeId][$n] = 0.0;
+                    }
+                    if (!isset($oddsNonAmorted[$typeId][$n])) {
+                        $oddsNonAmorted[$typeId][$n] = 0.0;
+                    }
+                    if (!isset($oddsAll[$typeId][$n])) {
+                        $oddsAll[$typeId][$n] = 0.0;
+                    }
                     $oddsAll[$typeId][$n] += $summ;
                     if ($fundMoveId > 0) {
                         $fundMovesWithDds[$fundMoveId] = $bamId;
@@ -235,7 +290,7 @@ final class FinanceBalanceRepository
                         if (!($dtFunding >= $period['start'] && $dtFunding < $period['end'])) {
                             $fundDebKred[$bamId] = [
                                 'fund_id' => $fundMoveId,
-                                'summ' => $summ,
+                                'summ' => $parentSigned,
                                 'dt_dps' => $dt,
                                 'dt_fund' => $dtFunding,
                             ];
@@ -243,31 +298,23 @@ final class FinanceBalanceRepository
                     } else {
                         $oddsNonAmorted[$typeId][$n] += $summ;
                     }
-                } elseif ($accType < 2) {
-                    if ($direction > 0) {
-                        $loanTo[$n] += $summ;
-                        if ($summ != 0.0) {
-                            $anyLoan = true;
+                    if (!empty($line['is_refund'])) {
+                        if (!isset($oddsRefund[$typeId][$n])) {
+                            $oddsRefund[$typeId][$n] = 0.0;
                         }
-                    } else {
-                        $loanFrom[$n] += $summ;
-                        if ($summ != 0.0) {
-                            $anyLoan = true;
-                        }
+                        $oddsRefund[$typeId][$n] += $summ;
                     }
                 }
-
-                $accountsSrc[$accountId][$n] += $summ;
 
                 if ($dtPromised > 0) {
                     $payload = [
                         'dt_dps' => $dt,
                         'dt_promised' => $dtPromised,
-                        'summ' => $summ,
+                        'summ' => $parentSigned,
                         'id_account' => $accountId,
-                        'id_type' => $typeId,
+                        'id_type' => (int)$row['ID_TYPE'],
                     ];
-                    if ($summ <= 0) {
+                    if ($parentSigned <= 0) {
                         $promisedPays[$bamId] = $payload;
                     } else {
                         $promisedIncomes[$bamId] = $payload;
@@ -470,6 +517,7 @@ final class FinanceBalanceRepository
             'odds_amorted' => $oddsAmorted,
             'odds_non_amorted' => $oddsNonAmorted,
             'odds_opiu_corr' => $oddsOpiuCorr,
+            'odds_refund' => $oddsRefund,
             'amort_types' => $amortTypes,
             'loan_from' => $loanFrom,
             'loan_to' => $loanTo,
@@ -493,12 +541,26 @@ final class FinanceBalanceRepository
             'fund_by_destroy' => $fundByDestroy,
             'funds_pids' => $funds['pids'],
             'has_funds' => $hasFunds,
+            'filter_by_branch_accounts' => $filterByBranchAccounts,
+            'branch_id' => $branchId !== null ? (int)$branchId : 0,
+            'opiu_mode' => $opiuMode,
+            'opiu_by' => $opiuBy,
+            // Accrual revenue: visible periods + YoY chart_only buckets (multi-year chart).
+            'opiu_display_ns' => ($yoy
+                ? array_values(array_filter(array_map('intval', array_keys($allPeriods)), static fn (int $n): bool => $n >= 1))
+                : $displayNs),
         ];
 
         $odds = self::buildOdds($ctx);
-        $opiu = self::buildOpiu($ctx, $odds);
+        $opiuPack = self::buildOpiuPack($ctx, $odds);
+        $opiu = $opiuPack['opiu'];
+        $opiuEngineMeta = $opiuPack['engine_meta'];
+        $opiuOverrideCounts = $opiuPack['override_counts'];
+        $directions = null; // Directions live on /finance/directions (light path), not mixed into ODDS/balance.
         $accountsMatrix = self::buildAccountsMatrix($ctx);
-        $balance = self::buildBalance($ctx, $odds, $opiu, $accountsMatrix);
+        // Balance sheet is always cash-ledger based (A=L). Accrual P&L must not feed retained earnings.
+        $opiuForBalance = $opiuPack['opiu_cash'] ?? $opiu;
+        $balance = self::buildBalance($ctx, $odds, $opiuForBalance, $accountsMatrix);
         $kanal = self::buildKanal($ctx, $opiu, $balance);
         $fundsMatrix = $hasFunds ? self::buildFundsMatrix($ctx, $balance) : null;
 
@@ -651,7 +713,156 @@ final class FinanceBalanceRepository
             'yoy_years' => $yoy ? $yoyYears : 0,
             'yoy_chart_payload' => $yoyChartPayload,
             'yoy_years_payload' => $yoyYearsPayload,
+            'opiu_mode' => $opiuMode,
+            'opiu_by' => $opiuBy,
+            'opiu_meta' => $opiuEngineMeta,
+            'opiu_override_counts' => $opiuOverrideCounts,
+            'directions' => $directions,
             'empty' => false,
+        ];
+    }
+
+    /**
+     * Light report: directions × periods (no ODDS/balance/funds). Same year axis as /finance/balance.
+     *
+     * @param array{branch_id?:int|null} $opts
+     * @return array<string,mixed>
+     */
+    public static function buildDirections(int $year = 0, array $opts = []): array
+    {
+        $empty = [
+            'year' => $year,
+            'years' => [],
+            'y_start' => 0,
+            'y_end' => 0,
+            'period_labels' => [],
+            'period_years' => [],
+            'period_months' => [],
+            'summary' => [],
+            'revenue' => [],
+            'contribution' => [],
+            'meta' => [],
+            'empty' => true,
+            'branch_id' => null,
+        ];
+        if (!Database::tableExists('base_account_moves') && !Database::tableExists('base_procedures')) {
+            return $empty;
+        }
+
+        $pdo = Database::pdo();
+        $dtStart = 0;
+        $dtEnd = 0;
+        if (Database::tableExists('base_account_moves')) {
+            $range = $pdo->query(
+                'SELECT MIN(DT) AS mn, MAX(DT) AS mx FROM base_account_moves WHERE DELETED = 0 AND UNCONFIRMED = 0'
+            )->fetch(PDO::FETCH_ASSOC);
+            $dtStart = (int)($range['mn'] ?? 0);
+            $dtEnd = (int)($range['mx'] ?? 0);
+        }
+        if (Database::tableExists('base_procedures')) {
+            $pr = $pdo->query(
+                'SELECT MIN(DTSTART) AS mn, MAX(DTSTART) AS mx FROM base_procedures WHERE ENABLED = 1'
+            )->fetch(PDO::FETCH_ASSOC);
+            $ps = (int)($pr['mn'] ?? 0);
+            $pe = (int)($pr['mx'] ?? 0);
+            if ($ps > 0 && ($dtStart < 1 || $ps < $dtStart)) {
+                $dtStart = $ps;
+            }
+            if ($pe > 0 && $pe > $dtEnd) {
+                $dtEnd = $pe;
+            }
+        }
+        if ($dtStart < 1 || $dtEnd < 1) {
+            return $empty;
+        }
+
+        $yStart = (int)date('Y', $dtStart);
+        $yEnd = (int)date('Y', $dtEnd);
+        $mEnd = (int)date('n', $dtEnd);
+        $years = [];
+        for ($y = $yStart; $y <= $yEnd; $y++) {
+            $years[] = $y;
+        }
+        if ($year > 0 && ($year < $yStart || $year > $yEnd)) {
+            $year = 0;
+        }
+
+        $allPeriods = self::buildPeriods($year, $yStart, $yEnd, $mEnd);
+        $displayNs = [];
+        foreach ($allPeriods as $n => $p) {
+            if ($year === 0 || (int)$p['Y'] === $year) {
+                $displayNs[] = (int)$n;
+            }
+        }
+        if ($allPeriods === [] || $displayNs === []) {
+            return $empty;
+        }
+
+        $periodLabelsAll = [];
+        $periodYearsAll = [];
+        $periodMonthsAll = [];
+        foreach ($allPeriods as $n => $p) {
+            $periodLabelsAll[$n] = ($year > 0)
+                ? sprintf('%04d/%02d', $p['Y'], $p['m'])
+                : (string)$p['Y'];
+            $periodYearsAll[$n] = (int)$p['Y'];
+            $periodMonthsAll[$n] = (int)($p['m'] ?? 0);
+        }
+
+        $branchId = array_key_exists('branch_id', $opts) && $opts['branch_id'] !== null && $opts['branch_id'] !== ''
+            ? (int)$opts['branch_id']
+            : null;
+        if ($branchId !== null && $branchId > 0 && class_exists('BranchContext', false) && BranchContext::isActive()) {
+            BranchContext::assertBranchAccess($branchId);
+        }
+
+        $ctx = [
+            'periods' => $allPeriods,
+            'period_labels' => $periodLabelsAll,
+            'types_outs' => self::loadMoveTypes(-1),
+            'branch_id' => $branchId !== null ? (int)$branchId : 0,
+            'opiu_display_ns' => $displayNs,
+        ];
+        $pack = OpiuEngine::buildByDirection($ctx, $displayNs);
+
+        $periodLabels = [];
+        $periodYears = [];
+        $periodMonths = [];
+        foreach ($displayNs as $n) {
+            $periodLabels[$n] = $periodLabelsAll[$n];
+            $periodYears[$n] = $periodYearsAll[$n];
+            $periodMonths[$n] = $periodMonthsAll[$n];
+        }
+
+        // Slice matrices to display periods only (carry periods already excluded via displayNs).
+        $slice = static function (array $mx) use ($displayNs, $periodLabels): array {
+            $out = [];
+            foreach ($mx as $rowKey => $row) {
+                $out[$rowKey][0] = $row[0] ?? $rowKey;
+                foreach ($displayNs as $n) {
+                    $out[$rowKey][$n] = $row[$n] ?? (is_numeric($row[0] ?? null) ? 0.0 : ($periodLabels[$n] ?? ''));
+                    if ($rowKey === 'period') {
+                        $out[$rowKey][$n] = $periodLabels[$n] ?? '';
+                    }
+                }
+            }
+            return $out;
+        };
+
+        return [
+            'year' => $year,
+            'years' => $years,
+            'y_start' => $yStart,
+            'y_end' => $yEnd,
+            'period_labels' => $periodLabels,
+            'period_years' => $periodYears,
+            'period_months' => $periodMonths,
+            'summary' => $pack['summary'],
+            'revenue' => $slice($pack['revenue']),
+            'contribution' => $slice($pack['contribution']),
+            'meta' => $pack['meta'],
+            'empty' => false,
+            'branch_id' => $branchId,
         ];
     }
 
@@ -695,6 +906,11 @@ final class FinanceBalanceRepository
             'yoy_years' => 0,
             'yoy_chart_payload' => null,
             'yoy_years_payload' => null,
+            'opiu_mode' => 'cash',
+            'opiu_by' => 'month',
+            'opiu_meta' => [],
+            'opiu_override_counts' => [],
+            'directions' => null,
             'empty' => true,
         ];
     }
@@ -804,15 +1020,27 @@ final class FinanceBalanceRepository
     }
 
     /**
-     * @return array<int,array{id:int,name:string,odds_type:int,exclude_pl:int,is_div:int}>
+     * @return array<int,array{id:int,name:string,odds_type:int,exclude_pl:int,is_div:int,is_equity_cap:int,is_asset_sale:int}>
      */
     private static function loadMoveTypes(int $direction): array
     {
         if (!Database::tableExists('base_account_move_types')) {
             return [];
         }
+        $equityCol = Database::columnExists('base_account_move_types', 'IS_EQUITY_CAP')
+            ? ', IS_EQUITY_CAP'
+            : ', 0 AS IS_EQUITY_CAP';
+        $saleCol = Database::columnExists('base_account_move_types', 'IS_ASSET_SALE')
+            ? ', IS_ASSET_SALE'
+            : ', 0 AS IS_ASSET_SALE';
+        $fotCol = Database::columnExists('base_account_move_types', 'FOT_KIND')
+            ? ', FOT_KIND'
+            : ', 0 AS FOT_KIND';
+        $burdenCol = Database::columnExists('base_account_move_types', 'IS_PAYROLL_BURDEN')
+            ? ', IS_PAYROLL_BURDEN'
+            : ', 0 AS IS_PAYROLL_BURDEN';
         $st = Database::pdo()->prepare(
-            'SELECT ID, NAME, ID_TYPE, EXCLUDE_PL, IS_DIV
+            'SELECT ID, NAME, ID_TYPE, EXCLUDE_PL, IS_DIV' . $equityCol . $saleCol . $fotCol . $burdenCol . '
              FROM base_account_move_types
              WHERE PID > 0 AND DIRECTION = ?
              ORDER BY ID_TYPE ASC, NUM ASC, NAME ASC'
@@ -826,9 +1054,42 @@ final class FinanceBalanceRepository
                 'odds_type' => (int)$r['ID_TYPE'],
                 'exclude_pl' => (int)$r['EXCLUDE_PL'],
                 'is_div' => (int)$r['IS_DIV'],
+                'is_equity_cap' => (int)$r['IS_EQUITY_CAP'],
+                'is_asset_sale' => (int)$r['IS_ASSET_SALE'],
+                'fot_kind' => (int)($r['FOT_KIND'] ?? 0),
+                'is_payroll_burden' => (int)($r['IS_PAYROLL_BURDEN'] ?? 0),
             ];
         }
         return $out;
+    }
+
+    /**
+     * Total cash on ledger accounts before $beforeTs (transfers cancel out).
+     *
+     * @param array<int,array{id:int,name:string,id_type:int}> $accounts
+     */
+    private static function cashBefore(int $beforeTs, array $accounts, bool $filterByBranchAccounts): float
+    {
+        if ($beforeTs < 1 || !Database::tableExists('base_account_moves')) {
+            return 0.0;
+        }
+        $sql = 'SELECT COALESCE(SUM(DIRECTION * SUMM), 0) FROM base_account_moves
+                WHERE DELETED = 0 AND UNCONFIRMED = 0 AND DT < ?';
+        $params = [$beforeTs];
+        if ($filterByBranchAccounts) {
+            $ids = array_keys($accounts);
+            if ($ids === []) {
+                return 0.0;
+            }
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $sql .= ' AND ID_ACCOUNT IN (' . $ph . ')';
+            foreach ($ids as $aid) {
+                $params[] = (int)$aid;
+            }
+        }
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        return round((float)$st->fetchColumn(), 2);
     }
 
     /**
@@ -999,7 +1260,18 @@ final class FinanceBalanceRepository
             }
             $odds['cf_total'][$n] = $clearCf;
             $prevEnd = $odds['cash_end'][$n - 1] ?? null;
-            $odds['cash_start'][$n] = is_numeric($prevEnd) ? (float)$prevEnd : 0.0;
+            if (is_numeric($prevEnd)) {
+                $odds['cash_start'][$n] = (float)$prevEnd;
+            } else {
+                // First bucket in the grid: opening cash = all account moves before period start
+                // (not hard 0 — matters when the window starts mid-history, e.g. YoY without opening).
+                $startTs = (int)($_p['start'] ?? 0);
+                $odds['cash_start'][$n] = self::cashBefore(
+                    $startTs,
+                    is_array($ctx['accounts'] ?? null) ? $ctx['accounts'] : [],
+                    !empty($ctx['filter_by_branch_accounts'])
+                );
+            }
             $odds['cash_end'][$n] = (float)$odds['cash_start'][$n] + $clearCf;
         }
         return $odds;
@@ -1010,130 +1282,35 @@ final class FinanceBalanceRepository
      * @param array<string,array<int,float|string>> $odds
      * @return array<string,array<int,float|string>>
      */
-    private static function buildOpiu(array $ctx, array $odds): array
+    /**
+     * @return array{
+     *   opiu:array<string,array<int,float|string>>,
+     *   opiu_cash:array<string,array<int,float|string>>,
+     *   engine_meta:array<string,mixed>,
+     *   override_counts:array<int,int>
+     * }
+     */
+    private static function buildOpiuPack(array $ctx, array $odds): array
     {
-        $periods = $ctx['periods'];
-        $periodLabels = $ctx['period_labels'];
-        $typesIns = $ctx['types_ins'];
-        $typesOuts = $ctx['types_outs'];
-        $oddsOpiuCorr = $ctx['odds_opiu_corr'];
-        $fcr = $ctx['fund_credit_refill'];
-        $fdr = $ctx['fund_debit_refill'];
-        $fcrBm = $ctx['fund_credit_refill_money'];
-        $fdrBm = $ctx['fund_debit_refill_money'];
-        $destroy = $ctx['fund_by_destroy'];
-
-        // OPIU source = ODDS cells + promised OP IU corrections (oper ODDS_OPIU_2).
-        $oddsOpiu = $odds;
-        foreach ($oddsOpiuCorr as $tid => $byN) {
-            $key = 't_' . $tid;
-            foreach ($byN as $n => $corr) {
-                if (!isset($oddsOpiu[$key][$n]) || !is_numeric($oddsOpiu[$key][$n])) {
-                    $oddsOpiu[$key][$n] = 0.0;
-                }
-                $oddsOpiu[$key][$n] = (float)$oddsOpiu[$key][$n] + (float)$corr;
-            }
+        $mode = (string)($ctx['opiu_mode'] ?? 'cash');
+        $engineMeta = ['mode' => $mode];
+        $cashSplit = OpiuEngine::splitMeta(OpiuEngine::buildCash($ctx, $odds));
+        if ($mode === 'accrual') {
+            $pack = OpiuEngine::buildAccrual($ctx, $odds);
+            $split = OpiuEngine::splitMeta($pack['opiu']);
+            return [
+                'opiu' => $split['matrix'],
+                'opiu_cash' => $cashSplit['matrix'],
+                'engine_meta' => array_merge($engineMeta, is_array($pack['meta'] ?? null) ? $pack['meta'] : []),
+                'override_counts' => $split['override_counts'],
+            ];
         }
-
-        $opiu = [];
-        $opiu['period'][0] = t('finance.odds.period');
-        $opiu['revenue'][0] = t('finance.opiu.revenue');
-        $opiu['costs'][0] = t('finance.opiu.costs');
-        $opiu['ebitdas'][0] = t('finance.opiu.ebitdas');
-        $opiu['ebitda'][0] = t('finance.opiu.ebitda');
-        $opiu['funds_pay'][0] = t('finance.opiu.funds');
-        $opiu['ebit'][0] = t('finance.opiu.ebit');
-        $opiu['invest_h'][0] = t('finance.opiu.invest_header');
-        $opiu['invest_destroy'][0] = t('finance.opiu.invest_destroy');
-        $opiu['invest_sale'][0] = t('finance.opiu.invest_sale');
-        $opiu['invest_accel'][0] = t('finance.opiu.invest_accel');
-        $opiu['invest_tot'][0] = t('finance.opiu.invest_total');
-        $opiu['fin_h'][0] = t('finance.opiu.fin_header');
-        foreach ($typesIns as $tid => $td) {
-            if ($tid === 25) {
-                continue;
-            }
-            if ((int)$td['odds_type'] === 3) {
-                $opiu['t_' . $tid][0] = $td['name'];
-            }
-        }
-        foreach ($typesOuts as $tid => $td) {
-            if ((int)$td['odds_type'] === 3 && empty($td['is_div'])) {
-                $opiu['t_' . $tid][0] = $td['name'];
-            }
-        }
-        $opiu['ebi'][0] = t('finance.opiu.ebi');
-        foreach ($typesOuts as $tid => $td) {
-            if ((int)$td['odds_type'] === 3 && !empty($td['is_div'])) {
-                $opiu['t_' . $tid][0] = $td['name'];
-            }
-        }
-        $opiu['opiu_e'][0] = t('finance.opiu.e');
-
-        foreach ($periods as $n => $_p) {
-            $opiu['period'][$n] = $periodLabels[$n];
-            $moneyIn = 0.0;
-            foreach ($typesIns as $tid => $td) {
-                if ($tid === 33) {
-                    continue; // fund sale → invest_sale only
-                }
-                if (!empty($td['exclude_pl'])) {
-                    continue;
-                }
-                $moneyIn += (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
-            }
-            $moneyOut = 0.0;
-            foreach ($typesOuts as $tid => $td) {
-                if (!empty($td['exclude_pl'])) {
-                    continue;
-                }
-                $moneyOut += (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
-            }
-            $opiu['revenue'][$n] = $moneyIn;
-            $opiu['costs'][$n] = $moneyOut;
-            $opiu['ebitdas'][$n] = $moneyIn + $moneyOut;
-            $opiu['ebitda'][$n] = $opiu['ebitdas'][$n];
-            $opiu['funds_pay'][$n] = -((float)($fcr[$n] ?? 0.0) + (float)($fdr[$n] ?? 0.0));
-            $opiu['ebit'][$n] = (float)$opiu['ebitda'][$n] + (float)$opiu['funds_pay'][$n];
-            $opiu['invest_h'][$n] = '';
-            $opiu['invest_destroy'][$n] = (float)($destroy[$n] ?? 0.0);
-            $opiu['invest_sale'][$n] = (float)($oddsOpiu['t_33'][$n] ?? 0.0);
-            $opiu['invest_accel'][$n] = -((float)($fcrBm[$n] ?? 0.0) + (float)($fdrBm[$n] ?? 0.0));
-            $opiu['invest_tot'][$n] = (float)$opiu['ebit'][$n]
-                + (float)$opiu['invest_destroy'][$n]
-                + (float)$opiu['invest_sale'][$n]
-                + (float)$opiu['invest_accel'][$n];
-            $opiu['fin_h'][$n] = '';
-            $fin = 0.0;
-            foreach ($typesIns as $tid => $td) {
-                if ($tid === 25) {
-                    continue;
-                }
-                if ((int)$td['odds_type'] === 3) {
-                    $v = (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
-                    $opiu['t_' . $tid][$n] = $v;
-                    $fin += $v;
-                }
-            }
-            foreach ($typesOuts as $tid => $td) {
-                if ((int)$td['odds_type'] === 3 && empty($td['is_div'])) {
-                    $v = (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
-                    $opiu['t_' . $tid][$n] = $v;
-                    $fin += $v;
-                }
-            }
-            $opiu['ebi'][$n] = (float)$opiu['invest_tot'][$n] + $fin;
-            $divs = 0.0;
-            foreach ($typesOuts as $tid => $td) {
-                if ((int)$td['odds_type'] === 3 && !empty($td['is_div'])) {
-                    $v = (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
-                    $opiu['t_' . $tid][$n] = $v;
-                    $divs += $v;
-                }
-            }
-            $opiu['opiu_e'][$n] = (float)$opiu['ebi'][$n] + $divs;
-        }
-        return $opiu;
+        return [
+            'opiu' => $cashSplit['matrix'],
+            'opiu_cash' => $cashSplit['matrix'],
+            'engine_meta' => $engineMeta,
+            'override_counts' => $cashSplit['override_counts'],
+        ];
     }
 
     /**
@@ -1197,6 +1374,7 @@ final class FinanceBalanceRepository
     {
         $periods = $ctx['periods'];
         $periodLabels = $ctx['period_labels'];
+        $typesIns = is_array($ctx['types_ins'] ?? null) ? $ctx['types_ins'] : [];
         $fundValues = $ctx['fund_values'];
         $fundDebit = $ctx['fund_debit'];
         $fundKredit = $ctx['fund_kredit'];
@@ -1239,6 +1417,23 @@ final class FinanceBalanceRepository
         $b['lt_tot'][0] = t('finance.balance.long_total');
         $b['st_h'][0] = t('finance.balance.short_debt');
         $b['bal_creditors'][0] = t('finance.balance.creditors');
+        if (!class_exists('BonusFinance', false)
+            && class_exists('ModuleManager', false)
+            && ModuleManager::isEnabled('bonuses')
+        ) {
+            $bf = base_path('modules/bonuses/lib/BonusFinance.php');
+            $bm = base_path('modules/bonuses/lib/BonusMovesRepository.php');
+            if (is_file($bm)) {
+                require_once $bm;
+            }
+            if (is_file($bf)) {
+                require_once $bf;
+            }
+        }
+        $bonusLiabOn = class_exists('BonusFinance', false) && BonusFinance::tableReady();
+        if ($bonusLiabOn) {
+            $b['bal_bonus_liab'][0] = t('finance.balance.bonus_liab');
+        }
         $b['bal_debit_accum'][0] = t('finance.balance.debit_accum');
         $b['st_tot'][0] = t('finance.balance.short_total');
         $b['liab_total'][0] = t('finance.balance.liab_total');
@@ -1274,7 +1469,12 @@ final class FinanceBalanceRepository
 
             $b['liab_h'][$n] = '';
             $b['eq_h'][$n] = '';
-            $akMove = (float)($odds['t_25'][$n] ?? 0.0);
+            $akMove = 0.0;
+            foreach ($typesIns as $tid => $td) {
+                if (!empty($td['is_equity_cap'])) {
+                    $akMove += (float)($odds['t_' . $tid][$n] ?? 0.0);
+                }
+            }
             if ($n > 1 && isset($b['bal_equity_cap'][$n - 1]) && is_numeric($b['bal_equity_cap'][$n - 1])) {
                 $b['bal_equity_cap'][$n] = (float)$b['bal_equity_cap'][$n - 1] + $akMove;
             } else {
@@ -1316,12 +1516,19 @@ final class FinanceBalanceRepository
 
             $b['st_h'][$n] = '';
             $b['bal_creditors'][$n] = abs((float)($fundKredit[$n] ?? 0.0));
+            $bonusLiab = 0.0;
+            if ($bonusLiabOn) {
+                $pEnd = (int)(($periods[$n]['end'] ?? 0));
+                $asOf = $pEnd > 1 ? $pEnd - 1 : time();
+                $bonusLiab = BonusFinance::liabilityAsOf($asOf);
+                $b['bal_bonus_liab'][$n] = $bonusLiab;
+            }
             $debAccum = (float)($fundDebitRefill[$n] ?? 0.0) - (float)($fundByFundsDebit[$n] ?? 0.0);
             if ($n > 1 && isset($b['bal_debit_accum'][$n - 1]) && is_numeric($b['bal_debit_accum'][$n - 1])) {
                 $debAccum += (float)$b['bal_debit_accum'][$n - 1];
             }
             $b['bal_debit_accum'][$n] = $debAccum;
-            $b['st_tot'][$n] = (float)$b['bal_creditors'][$n] + (float)$b['bal_debit_accum'][$n];
+            $b['st_tot'][$n] = (float)$b['bal_creditors'][$n] + (float)$b['bal_debit_accum'][$n] + $bonusLiab;
             $b['liab_total'][$n] = (float)$b['eq_tot'][$n] + (float)$b['lt_tot'][$n] + (float)$b['st_tot'][$n];
             $b['delta'][$n] = round((float)$b['assets_total'][$n] - (float)$b['liab_total'][$n], 2);
         }

@@ -287,6 +287,7 @@ final class ClienticsAppointmentsImporter
                     'is_new' => false,
                     'data' => $data,
                 ]));
+                self::maybeImportProcedure($accountId, $row, $data, $extId, $dryRun);
                 return 'updated';
             }
             $localId = EventsRepository::create($data);
@@ -296,10 +297,79 @@ final class ClienticsAppointmentsImporter
                 'is_new' => true,
                 'data' => $data,
             ]));
+            self::maybeImportProcedure($accountId, $row, $data, $extId, $dryRun);
             return 'created';
         } finally {
             ClienticsSyncContext::end();
         }
+    }
+
+    /**
+     * Closed visits → procedures via ImportApply when import_procedures=1.
+     *
+     * @param array<string,mixed> $row
+     * @param array<string,mixed> $eventData
+     */
+    private static function maybeImportProcedure(
+        string $accountId,
+        array $row,
+        array $eventData,
+        string $extId,
+        bool $dryRun
+    ): void {
+        if (!ClienticsConfig::importProcedures()) {
+            return;
+        }
+        if (!Config::moduleEnabled('import') || !is_file(base_path('modules/import/lib/ImportApply.php'))) {
+            return;
+        }
+        $status = mb_strtolower(trim((string)($row['status'] ?? '')));
+        $closedHints = ['done', 'completed', 'closed', 'finished', 'оказана', 'завершен', 'завершена', 'выполнен'];
+        $isClosed = false;
+        foreach ($closedHints as $h) {
+            if ($status !== '' && str_contains($status, $h)) {
+                $isClosed = true;
+                break;
+            }
+        }
+        if (!$isClosed && !empty($row['is_done'])) {
+            $isClosed = true;
+        }
+        if (!$isClosed) {
+            return;
+        }
+
+        require_once base_path('modules/import/lib/ImportIdMapRepository.php');
+        require_once base_path('modules/import/lib/ImportBatchesRepository.php');
+        require_once base_path('modules/import/lib/ImportPhone.php');
+        require_once base_path('modules/import/lib/ImportApply.php');
+
+        $serviceExt = '';
+        $services = $row['appointed_services'] ?? $row['services'] ?? [];
+        if (is_array($services) && $services !== []) {
+            $first = $services[0];
+            if (is_array($first)) {
+                $serviceExt = (string)($first['id'] ?? $first['service_id'] ?? '');
+            }
+        }
+        $summ = (float)($row['price'] ?? $row['cost'] ?? $row['sum'] ?? 0);
+        ImportApply::apply([
+            'schema_version' => '1',
+            'source' => 'clientics',
+            'tenant' => $accountId,
+            'external_batch_id' => 'ci-proc-' . $extId,
+            'dry_run' => $dryRun,
+            'procedures' => [[
+                'external_id' => 'appt:' . $extId,
+                'dtstart' => (int)($eventData['dtstart'] ?? 0),
+                'dtend' => (int)($eventData['dtend'] ?? 0),
+                'summ' => $summ,
+                'id_user' => (int)($eventData['id_user'] ?? 0),
+                'id_operator' => (int)($eventData['id_operator'] ?? 0),
+                'service_external_id' => $serviceExt,
+                'notice' => '[clientics] appointment #' . $extId,
+            ]],
+        ]);
     }
 
     private static function parseDatetime($datePart, $timePart): int

@@ -1,0 +1,170 @@
+{
+    "id": "import",
+    "name": "import.module.name",
+    "description": "import.module.description",
+    "version": "0.1.0",
+    "recommend_reason": "import.module.recommend_reason",
+    "recommend_when": ["clients"],
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "integrations"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "clients": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "llm": ">=1.0.0"
+    },
+    "provides": [
+        "import.apply",
+        "import.id_map",
+        "import.pos"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "permissions": [
+        {
+            "id": "import.view",
+            "label": "import.perm.view"
+        },
+        {
+            "id": "import.manage",
+            "label": "import.perm.manage"
+        }
+    ],
+    "menu": [
+        {
+            "title": "import.menu.list",
+            "path": "/import",
+            "permission": "import.view",
+            "group": "core.menu.group.system",
+            "num": 85,
+            "kind": "settings"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/import",
+            "/import/batches/{id}",
+            "/import/tabular",
+            "/import/jobs/tabular",
+            "/import/jobs/rollback",
+            "/agent/pos/ingest",
+            "/agent/pos/rollback",
+            "/agent/pos/batch"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/import.md",
+        "ops": [
+            {
+                "id": "import.batches.list",
+                "method": "GET",
+                "path": "/import",
+                "permission": "import.view",
+                "side_effect": "read",
+                "description": "List import batches (source/status filters)"
+            },
+            {
+                "id": "import.batch.get",
+                "method": "GET",
+                "path": "/import/batches/{id}",
+                "permission": "import.view",
+                "side_effect": "read",
+                "description": "Import batch detail + items"
+            },
+            {
+                "id": "import.batch.rollback",
+                "method": "POST",
+                "path": "/import/batches/{id}",
+                "permission": "import.manage",
+                "side_effect": "write",
+                "description": "Sync rollback of created rows; action=rollback (or use LongJob)"
+            },
+            {
+                "id": "import.tabular.preview",
+                "method": "POST",
+                "path": "/import/tabular",
+                "permission": "import.manage",
+                "side_effect": "write",
+                "description": "Upload CSV/TSV/XLSX and map columns; action=upload|dry_run|apply"
+            },
+            {
+                "id": "import.jobs.tabular",
+                "method": "POST",
+                "path": "/import/jobs/tabular",
+                "permission": "import.manage",
+                "side_effect": "write",
+                "description": "Tabular ImportApply LongJob; action=job_start|job_tick|job_cancel"
+            },
+            {
+                "id": "import.jobs.rollback",
+                "method": "POST",
+                "path": "/import/jobs/rollback",
+                "permission": "import.manage",
+                "side_effect": "write",
+                "description": "Batch rollback LongJob; action=job_start|job_tick|job_cancel"
+            },
+            {
+                "id": "import.pos.ingest",
+                "method": "POST",
+                "path": "/agent/pos/ingest",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A agent_token POS/MIS JSON ingest (clients/staff/services/procedures/cash_moves)"
+            },
+            {
+                "id": "import.pos.rollback",
+                "method": "POST",
+                "path": "/agent/pos/rollback",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A agent_token rollback of applied import batch"
+            },
+            {
+                "id": "import.pos.batch",
+                "method": "GET",
+                "path": "/agent/pos/batch",
+                "permission": "public",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "Surface A agent_token import batch status"
+            }
+        ]
+    },
+    "tables": [
+        "base_import_id_map",
+        "base_import_batches",
+        "base_import_batch_items",
+        "base_import_mapping_cache"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [],
+        "publish": [
+            "import.batch.applied"
+        ]
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": []
+    }
+}

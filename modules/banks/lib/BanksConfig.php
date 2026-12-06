@@ -4,31 +4,84 @@ declare(strict_types=1);
 /** cfg/modules/banks.ini helpers. */
 final class BanksConfig
 {
+    /**
+     * Legacy OAuth ids (fallback before plugins register). Prefer {@see oauthProviders()}.
+     *
+     * @var list<string>
+     */
     public const PROVIDERS = [
         'tochka',
         'alfa_ul',
+        'alfa_fl',
         'tbank_ul',
         'tbank_fl',
         'sber_ul',
         'sber_fl',
     ];
 
-    /** File-statement adapters (no OAuth/API). Not listed on hub OAuth cards. */
+    /**
+     * Legacy file ids after remap (card_csv / bank_csv). Prefer {@see fileProviders()}.
+     *
+     * @var list<string>
+     */
     public const FILE_PROVIDERS = [
-        'psb_card',
+        '1c_client_bank',
+        'bank_csv',
+        'card_csv',
     ];
 
-    /** Shown in hub but not production-proven yet (UI chip). */
+    /** @var list<string> */
     public const UNVERIFIED_PROVIDERS = [
+        'alfa_fl',
         'tbank_ul',
         'tbank_fl',
         'sber_ul',
         'sber_fl',
     ];
 
+    /** Old → new file provider ids (tx_map / connections migrator). */
+    public const FILE_PROVIDER_REMAP = [
+        'psb_card' => 'card_csv',
+        'tochka_csv' => 'bank_csv',
+    ];
+
+    /**
+     * Read cfg key: prefer owning bank-plugin ini (one-release fallback to banks.ini).
+     *
+     * @param mixed $default
+     * @return mixed
+     */
     public static function get(string $key, $default = '')
     {
+        $plugin = self::pluginSectionForKey($key);
+        if ($plugin !== '') {
+            $v = Config::get($plugin, $key, null);
+            if ($v !== null && $v !== '') {
+                return $v;
+            }
+        }
         return Config::get('banks', $key, $default);
+    }
+
+    /** Map ini key prefix → plugin module id (empty = hub-only). */
+    public static function pluginSectionForKey(string $key): string
+    {
+        $k = strtolower(trim($key));
+        $map = [
+            'tochka_' => 'banks_tochka',
+            'alfa_ul_' => 'banks_alfa_ul',
+            'alfa_fl_' => 'banks_alfa_fl',
+            'tbank_ul_' => 'banks_tbank_ul',
+            'tbank_fl_' => 'banks_tbank_fl',
+            'sber_ul_' => 'banks_sber_ul',
+            'sber_fl_' => 'banks_sber_fl',
+        ];
+        foreach ($map as $prefix => $mod) {
+            if (str_starts_with($k, $prefix)) {
+                return $mod;
+            }
+        }
+        return '';
     }
 
     public static function defaultMoveTypeId(): int
@@ -234,10 +287,59 @@ final class BanksConfig
         return $creds;
     }
 
+    /** @return list<string> */
+    public static function oauthProviders(): array
+    {
+        if (class_exists('BankProviders', false)) {
+            $ids = BankProviders::ids('oauth');
+            if ($ids !== []) {
+                return $ids;
+            }
+        }
+        return self::PROVIDERS;
+    }
+
+    /** @return list<string> */
+    public static function fileProviders(): array
+    {
+        if (class_exists('BankProviders', false)) {
+            $ids = BankProviders::ids('file');
+            if ($ids !== []) {
+                return $ids;
+            }
+        }
+        if (class_exists('BankStatementFormats', false)) {
+            $ids = BankStatementFormats::ids();
+            if ($ids !== []) {
+                return $ids;
+            }
+        }
+        return self::FILE_PROVIDERS;
+    }
+
+    /** All known provider ids (oauth + file). */
+    public static function allProviderIds(): array
+    {
+        return array_values(array_unique(array_merge(self::oauthProviders(), self::fileProviders())));
+    }
+
     public static function isFileProvider(string $provider): bool
     {
+        $p = self::normalizeProvider($provider);
+        if ($p === '') {
+            return false;
+        }
+        if (class_exists('BankProviders', false) && BankProviders::has($p)) {
+            return BankProviders::isFile($p);
+        }
+        return in_array($p, self::fileProviders(), true);
+    }
+
+    /** Map legacy file provider id to current. */
+    public static function remapProviderId(string $provider): string
+    {
         $p = strtolower(trim($provider));
-        return in_array($p, self::FILE_PROVIDERS, true);
+        return self::FILE_PROVIDER_REMAP[$p] ?? $p;
     }
 
     public static function providerConfigured(string $provider): bool
@@ -278,8 +380,18 @@ final class BanksConfig
 
     public static function normalizeProvider(string $provider): string
     {
-        $p = strtolower(trim($provider));
+        $p = self::remapProviderId($provider);
+        if ($p === '') {
+            return '';
+        }
+        if (class_exists('BankProviders', false) && BankProviders::has($p)) {
+            return $p;
+        }
         if (in_array($p, self::PROVIDERS, true) || in_array($p, self::FILE_PROVIDERS, true)) {
+            return $p;
+        }
+        // Registered formats count as providers for file-link.
+        if (class_exists('BankStatementFormats', false) && BankStatementFormats::has($p)) {
             return $p;
         }
         return '';
@@ -287,12 +399,18 @@ final class BanksConfig
 
     public static function providerLabel(string $provider): string
     {
-        $p = self::normalizeProvider($provider);
-        if ($p !== '') {
-            return t('banks.provider.' . $p);
-        }
-        // Legacy / removed ids still stored on connections (e.g. alfa_fl)
         $raw = strtolower(trim($provider));
+        $p = self::normalizeProvider($provider);
+        if ($p !== '' && class_exists('BankProviders', false) && BankProviders::has($p)) {
+            return BankProviders::label($p);
+        }
+        if ($p !== '') {
+            $key = 'banks.provider.' . $p;
+            $label = t($key);
+            if ($label !== $key) {
+                return $label;
+            }
+        }
         if ($raw !== '') {
             $key = 'banks.provider.' . $raw;
             $label = t($key);
@@ -300,7 +418,7 @@ final class BanksConfig
                 return $label;
             }
         }
-        return $provider;
+        return $provider !== '' ? $provider : $p;
     }
 
     public static function providerVerified(string $provider): bool
@@ -308,6 +426,12 @@ final class BanksConfig
         $p = self::normalizeProvider($provider);
         if ($p === '') {
             return true;
+        }
+        if (class_exists('BankProviders', false)) {
+            $m = BankProviders::meta($p);
+            if ($m !== null) {
+                return empty($m['unverified']);
+            }
         }
         return !in_array($p, self::UNVERIFIED_PROVIDERS, true);
     }
@@ -443,6 +567,7 @@ final class BanksConfig
         return [
             'default_move_type_id',
             'file_skip_purpose_regex',
+            'classify_rules_json',
             'auto_sync_enabled',
             'auto_sync_lookback_days',
             'worker_token',
@@ -513,6 +638,18 @@ final class BanksConfig
                 $out[$key] = (string)self::autoSyncLookbackDays();
                 continue;
             }
+            if ($key === 'classify_rules_json') {
+                $raw = trim((string)self::get($key, ''));
+                if ($raw === '') {
+                    $out[$key] = '';
+                    continue;
+                }
+                $decoded = json_decode($raw, true);
+                $out[$key] = is_array($decoded)
+                    ? (string)json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
+                    : $raw;
+                continue;
+            }
             if ($key === 'tochka_sandbox' || $key === 'alfa_ul_sandbox' || $key === 'alfa_fl_sandbox') {
                 $out[$key] = (int)self::get($key, 0) === 1 ? '1' : '0';
                 continue;
@@ -531,7 +668,7 @@ final class BanksConfig
             $out[$mk] = (string)self::get($mk, '');
         }
         // Prefill empty redirect URIs from current instance host (HTTPS on prod).
-        foreach (self::PROVIDERS as $p) {
+        foreach (self::oauthProviders() as $p) {
             $rk = $p . '_redirect_uri';
             if (!array_key_exists($rk, $out)) {
                 continue;
@@ -548,7 +685,7 @@ final class BanksConfig
     /** @return list<string> */
     public static function settingsTabIds(): array
     {
-        return array_merge(['common'], self::PROVIDERS);
+        return array_merge(['common'], self::oauthProviders());
     }
 
     /** Resolve ?tab= / POST banks_settings_tab; empty → common. */
@@ -570,6 +707,7 @@ final class BanksConfig
             return [
                 'default_move_type_id',
                 'file_skip_purpose_regex',
+                'classify_rules_json',
                 'auto_sync_enabled',
                 'auto_sync_lookback_days',
                 'worker_token',
@@ -675,6 +813,23 @@ final class BanksConfig
                     }
                 }
                 Config::set('banks', $key, $raw);
+                continue;
+            }
+            if ($key === 'classify_rules_json') {
+                $raw = trim((string)($post[$key] ?? ''));
+                if ($raw === '') {
+                    Config::set('banks', $key, '');
+                    continue;
+                }
+                $decoded = json_decode($raw, true);
+                if (!is_array($decoded)) {
+                    throw new InvalidArgumentException(t('banks.settings.classify_rules_err'));
+                }
+                // Normalize to compact JSON array (rules engine expects a list).
+                if ($decoded !== [] && array_keys($decoded) !== range(0, count($decoded) - 1)) {
+                    $decoded = array_values($decoded);
+                }
+                Config::set('banks', $key, json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
                 continue;
             }
             if ($key === 'auto_sync_lookback_days') {

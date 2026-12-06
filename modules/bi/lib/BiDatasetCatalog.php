@@ -114,7 +114,12 @@ final class BiDatasetCatalog
                 'field' => '{"field":"col"} from the section row (table/chart point); not on section-level links[]',
             ],
             'column_formats' => ['user_badge', 'int', 'money', 'dec1', 'pct'],
-            'run_params' => ['year', 'month', 'grain', 'dayshow', 'id_operator', 'id_admin', 'id_good', 'variant'],
+            'run_params' => [
+                'year', 'month', 'grain', 'dayshow',
+                'id_operator', 'id_admin', 'id_good',
+                'id_branch', 'id_account', 'id_source', 'id_result', 'id_poll',
+                'variant',
+            ],
             'period_grains' => ['month', 'year'],
             'text_rules' => 'sections type=text body = plain UTF-8 (no HTML/PHP/event handlers); escaped on render via e_nl. badge tokens are expanded to user-badge HTML',
             'examples' => self::examples(),

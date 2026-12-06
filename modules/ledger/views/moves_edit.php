@@ -191,9 +191,132 @@ $postedTransferAccountTo = $convertOpen ? (int)($_POST['transfer_account_to'] ??
     </div>
     <label class="ledger-sum-field"><?= te('ledger.moves.col.sum') ?>
       <input type="text" name="summ" inputmode="decimal" data-money-input autocomplete="off"
-             value="<?= e((string)($row['summ'] ?? '')) ?>" required>
+             value="<?= e((string)($row['summ'] ?? '')) ?>" required data-ledger-move-sum>
     </label>
   </div>
+
+  <?php
+    $splits = is_array($row['splits'] ?? null) ? $row['splits'] : [];
+    $splitOpen = $splits !== [];
+    $isRefund = !empty($row['is_refund']);
+    $refundOf = (int)($row['refund_of_move_id'] ?? 0);
+  ?>
+  <details class="ledger-move-splits" data-ledger-splits<?= $hasType ? '' : ' hidden' ?><?= $splitOpen ? ' open' : '' ?>>
+    <summary><?= te('ledger.moves.splits.title') ?></summary>
+    <p class="muted"><?= te('ledger.moves.splits.hint') ?></p>
+    <input type="hidden" name="split_editor" value="1">
+    <div class="ledger-splits-rows" data-ledger-splits-rows>
+      <?php
+        $splitRows = $splits !== [] ? $splits : [];
+        foreach ($splitRows as $si => $sp):
+      ?>
+        <div class="ledger-split-row" data-ledger-split-row>
+          <label class="ledger-split-type"><?= te('ledger.moves.col.type') ?>
+            <select name="splits[<?= (int)$si ?>][type_id]">
+              <option value=""><?= te('ledger.moves.type_pick') ?></option>
+              <?php foreach ($types as $tid => $tname): ?>
+                <option value="<?= (int)$tid ?>"<?= (int)($sp['type_id'] ?? 0) === (int)$tid ? ' selected' : '' ?>><?= e($tname) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <label class="ledger-split-sum"><?= te('ledger.moves.col.sum') ?>
+            <input type="text" name="splits[<?= (int)$si ?>][summ]" inputmode="decimal" data-money-input
+                   value="<?= e((string)($sp['summ'] ?? '')) ?>">
+          </label>
+          <button type="button" class="btn-secondary ledger-split-remove" data-ledger-split-remove><?= te('ledger.moves.splits.remove') ?></button>
+        </div>
+      <?php endforeach; ?>
+    </div>
+    <template data-ledger-split-tpl>
+      <div class="ledger-split-row" data-ledger-split-row>
+        <label class="ledger-split-type"><?= te('ledger.moves.col.type') ?>
+          <select name="splits[__i__][type_id]">
+            <option value=""><?= te('ledger.moves.type_pick') ?></option>
+            <?php foreach ($types as $tid => $tname): ?>
+              <option value="<?= (int)$tid ?>"><?= e($tname) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label class="ledger-split-sum"><?= te('ledger.moves.col.sum') ?>
+          <input type="text" name="splits[__i__][summ]" inputmode="decimal" data-money-input value="">
+        </label>
+        <button type="button" class="btn-secondary ledger-split-remove" data-ledger-split-remove><?= te('ledger.moves.splits.remove') ?></button>
+      </div>
+    </template>
+    <div class="ledger-promised-actions">
+      <button type="button" class="btn-secondary" data-ledger-split-add><?= te('ledger.moves.splits.add') ?></button>
+      <span class="muted" data-ledger-splits-sum></span>
+    </div>
+  </details>
+
+  <?php
+    $accrualMonths = (int)($row['accrual_months'] ?? 0);
+    $accrualOpen = $accrualMonths > 1;
+    $dtAccrualStartRaw = $row['dt_accrual_start'] ?? 0;
+    if (is_numeric($dtAccrualStartRaw) && (int)$dtAccrualStartRaw > 0) {
+        $dtAccrualStartValue = date('Y-m-d', (int)$dtAccrualStartRaw);
+    } elseif (is_string($dtAccrualStartRaw) && preg_match('/^\d{4}-\d{2}-\d{2}/', $dtAccrualStartRaw)) {
+        $dtAccrualStartValue = substr($dtAccrualStartRaw, 0, 10);
+    } else {
+        $dtAccrualStartValue = '';
+    }
+    $procedureTypes = is_array($procedureTypes ?? null) ? $procedureTypes : [];
+  ?>
+  <details class="ledger-move-accrual" data-ledger-accrual<?= $hasType ? '' : ' hidden' ?><?= $accrualOpen ? ' open' : '' ?>>
+    <summary><?= te('ledger.moves.accrual.title') ?></summary>
+    <p class="muted"><?= te('ledger.moves.accrual.hint') ?></p>
+    <label><?= te('ledger.moves.field.accrual_months') ?>
+      <input type="number" name="accrual_months" min="0" max="24" step="1"
+             value="<?= $accrualMonths > 0 ? $accrualMonths : '' ?>" placeholder="0">
+    </label>
+    <label><?= te('ledger.moves.field.dt_accrual_start') ?>
+      <input type="date" name="dt_accrual_start" value="<?= e($dtAccrualStartValue) ?>">
+    </label>
+    <?php if ($procedureTypes !== []): ?>
+    <label><?= te('ledger.moves.field.direction') ?>
+      <select name="procedure_type_id">
+        <option value="0"><?= te('ledger.moves.direction_none') ?></option>
+        <?php foreach ($procedureTypes as $ptid => $ptname): ?>
+          <option value="<?= (int)$ptid ?>"<?= (int)($row['procedure_type_id'] ?? 0) === (int)$ptid ? ' selected' : '' ?>><?= e($ptname) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <p class="muted"><?= te('ledger.moves.direction_hint') ?></p>
+    <?php endif; ?>
+  </details>
+
+  <details class="ledger-move-refund" data-ledger-refund<?= $hasType ? '' : ' hidden' ?><?= $isRefund ? ' open' : '' ?>>
+    <summary><?= te('ledger.moves.refund.title') ?></summary>
+    <p class="muted"><?= te('ledger.moves.refund.hint') ?></p>
+    <label class="check">
+      <input type="checkbox" name="is_refund" value="1" data-ledger-is-refund<?= $isRefund ? ' checked' : '' ?>>
+      <?= te('ledger.moves.field.is_refund') ?>
+    </label>
+    <div data-ledger-refund-pair<?= $isRefund ? '' : ' hidden' ?>>
+      <label><?= te('ledger.moves.field.refund_of') ?>
+        <input type="text" name="refund_of_move_id" inputmode="numeric" pattern="[0-9]*"
+               value="<?= $refundOf > 0 ? (int)$refundOf : '' ?>" placeholder="<?= te('ledger.moves.refund.pair_ph') ?>"
+               data-ledger-refund-of>
+      </label>
+      <p class="muted"><?= te('ledger.moves.refund.suggest_hint') ?></p>
+      <div class="ledger-prev-btns ledger-refund-suggest" data-ledger-refund-suggest>
+        <?php if (($refundCandidates ?? []) === []): ?>
+          <span class="muted"><?= te('ledger.moves.refund.suggest_empty') ?></span>
+        <?php endif; ?>
+        <?php foreach (($refundCandidates ?? []) as $cand): ?>
+          <button type="button" class="btn-secondary" data-ledger-refund-pick="<?= (int)$cand['id'] ?>">
+            #<?= (int)$cand['id'] ?>
+            · <?= e(date('d.m.Y', (int)$cand['dt'])) ?>
+            · <?= e(number_format((float)$cand['summ'], 2, '.', ' ')) ?>
+            · <?= e((string)$cand['type_name']) ?>
+            <?php if ((string)($cand['descr'] ?? '') !== ''): ?>
+              · <?= e(mb_substr((string)$cand['descr'], 0, 40)) ?>
+            <?php endif; ?>
+          </button>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </details>
 
   <div class="ledger-move-preview" data-ledger-preview data-url="/ledger/moves/preview" data-move-id="<?= $isNew ? 0 : (int)($row['id'] ?? 0) ?>" aria-live="polite" hidden></div>
 

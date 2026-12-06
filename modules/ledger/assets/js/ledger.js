@@ -74,6 +74,9 @@
     }
     setHidden(form.querySelector('[data-ledger-field="unconfirmed"]'), !hasType);
     setHidden(form.querySelector('[data-ledger-field="promised"]'), !hasType);
+    setHidden(form.querySelector('[data-ledger-splits]'), !hasType);
+    setHidden(form.querySelector('[data-ledger-accrual]'), !hasType);
+    setHidden(form.querySelector('[data-ledger-refund]'), !hasType);
     setHidden(form.querySelector('[data-ledger-save]'), !hasType);
     setHidden(form.querySelector('[data-ledger-type-hint]'), hasType);
     syncPromiseExecuted(form);
@@ -366,9 +369,153 @@
     });
   }
 
+  function parseMoney(v) {
+    var s = String(v || '').replace(/\s+/g, '').replace(',', '.');
+    var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
+
+  function initSplitsAndRefund(form) {
+    var splitsBox = form.querySelector('[data-ledger-splits]');
+    var rowsHost = form.querySelector('[data-ledger-splits-rows]');
+    var tpl = form.querySelector('[data-ledger-split-tpl]');
+    var sumHint = form.querySelector('[data-ledger-splits-sum]');
+    var parentSum = form.querySelector('[data-ledger-move-sum]');
+    var addBtn = form.querySelector('[data-ledger-split-add]');
+    var refundCb = form.querySelector('[data-ledger-is-refund]');
+    var refundPair = form.querySelector('[data-ledger-refund-pair]');
+    var refundSuggest = form.querySelector('[data-ledger-refund-suggest]');
+
+    function reindex() {
+      if (!rowsHost) return;
+      var rows = rowsHost.querySelectorAll('[data-ledger-split-row]');
+      rows.forEach(function (row, i) {
+        row.querySelectorAll('select, input').forEach(function (el) {
+          var name = el.getAttribute('name') || '';
+          el.setAttribute('name', name.replace(/splits\[\d+]/, 'splits[' + i + ']').replace(/splits\[__i__\]/, 'splits[' + i + ']'));
+        });
+      });
+    }
+
+    function refreshSum() {
+      if (!sumHint || !rowsHost) return;
+      var total = 0;
+      rowsHost.querySelectorAll('[data-ledger-split-row] input[name*="[summ]"]').forEach(function (inp) {
+        total += parseMoney(inp.value);
+      });
+      var parent = parentSum ? parseMoney(parentSum.value) : 0;
+      var ok = Math.abs(total - parent) < 0.01 || total === 0;
+      sumHint.textContent = total > 0
+        ? (ok ? 'Σ ' + total.toFixed(2) : 'Σ ' + total.toFixed(2) + ' ≠ ' + parent.toFixed(2))
+        : '';
+      sumHint.classList.toggle('flash-warn', total > 0 && !ok);
+    }
+
+    if (addBtn && tpl && rowsHost) {
+      addBtn.addEventListener('click', function () {
+        var html = tpl.innerHTML.replace(/__i__/g, String(rowsHost.querySelectorAll('[data-ledger-split-row]').length));
+        var wrap = document.createElement('div');
+        wrap.innerHTML = html.trim();
+        var row = wrap.firstElementChild;
+        if (row) {
+          rowsHost.appendChild(row);
+          reindex();
+          if (splitsBox) splitsBox.open = true;
+          refreshSum();
+        }
+      });
+    }
+    if (rowsHost) {
+      rowsHost.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-ledger-split-remove]') : null;
+        if (!btn) return;
+        var row = btn.closest('[data-ledger-split-row]');
+        if (row) {
+          row.parentNode.removeChild(row);
+          reindex();
+          refreshSum();
+        }
+      });
+      rowsHost.addEventListener('input', function (e) {
+        if (e.target && (e.target.name || '').indexOf('[summ]') !== -1) {
+          refreshSum();
+        }
+      });
+    }
+    if (parentSum) {
+      parentSum.addEventListener('input', refreshSum);
+    }
+    refreshSum();
+
+    function hasSplitRows() {
+      return !!(rowsHost && rowsHost.querySelector('[data-ledger-split-row]'));
+    }
+
+    function clearSplitRows() {
+      if (!rowsHost) return;
+      rowsHost.querySelectorAll('[data-ledger-split-row]').forEach(function (row) {
+        row.parentNode.removeChild(row);
+      });
+      refreshSum();
+    }
+
+    function syncRefundSplitMutex() {
+      var refundOn = !!(refundCb && refundCb.checked);
+      setHidden(refundPair, !refundOn);
+      // Split XOR refund in the UI: refund hides the split block.
+      if (splitsBox) {
+        setHidden(splitsBox, refundOn);
+        if (refundOn) {
+          splitsBox.open = false;
+        }
+      }
+    }
+
+    if (refundCb) {
+      refundCb.addEventListener('change', function () {
+        if (refundCb.checked && hasSplitRows()) {
+          clearSplitRows();
+        }
+        syncRefundSplitMutex();
+      });
+    }
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        if (refundCb && refundCb.checked) {
+          refundCb.checked = false;
+          var pairInp = form.querySelector('[data-ledger-refund-of]');
+          if (pairInp) pairInp.value = '';
+        }
+        syncRefundSplitMutex();
+      });
+    }
+    if (rowsHost) {
+      rowsHost.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('[data-ledger-split-remove]')) {
+          // after remove handler runs in bubble — defer mutex
+          setTimeout(syncRefundSplitMutex, 0);
+        }
+      });
+    }
+    form.querySelectorAll('[data-ledger-refund-pick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-ledger-refund-pick') || '';
+        var inp = form.querySelector('[data-ledger-refund-of]');
+        if (inp) inp.value = id;
+        if (refundCb) {
+          refundCb.checked = true;
+          clearSplitRows();
+          syncRefundSplitMutex();
+        }
+      });
+    });
+    syncRefundSplitMutex();
+  }
+
   function init() {
     initMoveForms();
     initConvertReveal();
+    document.querySelectorAll('form[data-ledger-move-form]').forEach(initSplitsAndRefund);
   }
 
   if (document.readyState === 'loading') {

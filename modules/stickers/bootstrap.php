@@ -21,6 +21,7 @@ require_once __DIR__ . '/lib/StickerInsOps.php';
 require_once __DIR__ . '/lib/StickerActivation.php';
 require_once __DIR__ . '/lib/StickerOutsRepository.php';
 require_once __DIR__ . '/lib/StickerWriteoff.php';
+require_once __DIR__ . '/lib/ProcedureNormsWriteoff.php';
 require_once __DIR__ . '/lib/WriteoffBotPlugin.php';
 require_once __DIR__ . '/lib/QrScanGate.php';
 require_once __DIR__ . '/lib/QrScanToken.php';
@@ -225,6 +226,14 @@ EventBus::on('assistant.system.hints', static function ($payload) {
     }
     $payload['hints'] = $hints;
     return $payload;
+});
+
+// Soft: auto-writeoff norms → sticker outs when a procedure is journaled.
+EventBus::on('procedures.created', static function ($payload) {
+    if (!is_array($payload)) {
+        return [];
+    }
+    return ProcedureNormsWriteoff::onProcedureCreated($payload);
 });
 
 EventBus::on('assistant.write.preview', static function ($payload) {

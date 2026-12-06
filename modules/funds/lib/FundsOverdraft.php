@@ -33,7 +33,10 @@ final class FundsOverdraft
     /** @return array<string,mixed> */
     public static function formValues(): array
     {
-        return ['overdraft_mode' => self::mode(), 'overdraft_modes' => self::MODES];
+        return [
+            'overdraft_mode' => self::mode(),
+            'overdraft_modes' => self::MODES,
+        ];
     }
 
     /**

@@ -2,7 +2,7 @@
     "id": "remittances",
     "name": "remittances.module.name",
     "description": "remittances.module.description",
-    "version": "0.1.7",
+    "version": "0.1.8",
     "type": "product",
     "catalog": {
         "categories": [
@@ -103,7 +103,8 @@
     "hooks": {
         "subscribe": [
             "ledger.moves.badges",
-            "ledger.moves.edit.sections"
+            "ledger.moves.edit.sections",
+            "banks.moves.ingested"
         ],
         "publish": [
             "remittances.day_expected"

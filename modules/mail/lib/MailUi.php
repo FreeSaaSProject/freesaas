@@ -57,31 +57,28 @@ final class MailUi
     }
 
     /**
+     * Owner options for filters / account binding (EventBus mail.account.owner_options).
+     *
      * @return list<array{id:int,label:string}>
      */
     public static function employeeOptions(): array
     {
-        $out = [];
-        if (!class_exists('AiEmpEmployees', false)) {
-            return $out;
+        if (!class_exists('EventBus', false)) {
+            return [];
         }
-        $list = AiEmpEmployees::list(['limit' => 200]);
-        $items = is_array($list['items'] ?? null) ? $list['items'] : [];
-        foreach ($items as $row) {
+        $payload = EventBus::emit('mail.account.owner_options', ['options' => []]);
+        $list = is_array($payload['options'] ?? null) ? $payload['options'] : [];
+        $out = [];
+        foreach ($list as $row) {
             if (!is_array($row)) {
                 continue;
             }
-            $id = (int)($row['ID'] ?? 0);
+            $id = (int)($row['id'] ?? 0);
             if ($id < 1) {
                 continue;
             }
-            $name = trim((string)($row['user_name'] ?? ''));
-            $role = trim((string)($row['ROLE_TITLE'] ?? ''));
-            $label = $name !== '' ? $name : ('#' . $id);
-            if ($role !== '') {
-                $label .= ' · ' . $role;
-            }
-            $out[] = ['id' => $id, 'label' => $label];
+            $label = trim((string)($row['label'] ?? ''));
+            $out[] = ['id' => $id, 'label' => $label !== '' ? $label : ('#' . $id)];
         }
         return $out;
     }

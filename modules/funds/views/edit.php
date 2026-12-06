@@ -18,6 +18,8 @@ $fid = (int)($row['id'] ?? 0);
   <label><?= te('funds.col.real_price') ?><input name="real_price" inputmode="decimal" value="<?= e((string)($row['real_price'] ?? '0')) ?>"></label>
   <label><?= te('funds.col.amt_out') ?><select name="amt_out"><option value="0">—</option><?php foreach ($amtTypes as $tid => $tname): ?><option value="<?= (int)$tid ?>"<?= (int)($row['amt_out'] ?? 0) === (int)$tid ? ' selected' : '' ?>><?= e($tname) ?></option><?php endforeach; ?></select></label>
   <label class="check"><input type="checkbox" name="inventory_req" value="1"<?= !empty($row['inventory_req']) ? ' checked' : '' ?>> <?= te('funds.col.inventory_req') ?></label>
+  <label class="check"><input type="checkbox" name="is_usn" value="1"<?= !empty($row['is_usn']) ? ' checked' : '' ?>> <?= te('funds.col.is_usn') ?></label>
+  <p class="muted"><?= te('funds.col.is_usn_hint') ?></p>
   <div class="page-actions">
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
     <?php if (!$isNew): ?><a class="btn-secondary" href="/funds/<?= $fid ?>"><?= te('funds.view.open') ?></a><?php endif; ?>

@@ -6,8 +6,16 @@ declare(strict_types=1);
  */
 final class FundsAccrualRepository
 {
-    /** System user used by oper bots for monthly accrual moves. */
-    private const BOT_USER = 18;
+    /** System user for monthly accrual moves (`connect.robot_id` /settings). */
+    private static function botUserId(): int
+    {
+        $id = Auth::robotId();
+        if ($id > 0) {
+            return $id;
+        }
+        $uid = Auth::userId();
+        return $uid > 0 ? $uid : 0;
+    }
 
     /**
      * @return array{os:float,fund:float,amort_months:int,amort_months_plus:int,month_payment:float,destroy:float}
@@ -86,12 +94,15 @@ final class FundsAccrualRepository
             return ['ok' => false, 'message' => t('funds.accrual.err.tables'), 'rows' => []];
         }
         $pdo = Database::pdo();
-        $funds = $pdo->query('SELECT ID, NAME, TYPE FROM base_funds WHERE PID > 0 ORDER BY NAME ASC')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $usnCol = Database::columnExists('base_funds', 'IS_USN') ? ', IS_USN' : ', 0 AS IS_USN';
+        $funds = $pdo->query(
+            'SELECT ID, NAME, TYPE' . $usnCol . ' FROM base_funds WHERE PID > 0 ORDER BY NAME ASC'
+        )->fetchAll(PDO::FETCH_ASSOC) ?: [];
         // Half-open [monthStart, nextMonthStart): old monthEnd = last-day 00:00 dropped the 31st.
         $monthStart = mktime(0, 0, 0, (int)date('n'), 1) ?: time();
         $monthEnd = mktime(0, 0, 0, (int)date('n') + 1, 1) ?: ($monthStart + 86400 * 32);
         $now = time();
-        $bot = self::BOT_USER;
+        $bot = self::botUserId();
         $rows = [];
         $total = 0.0;
 
@@ -99,6 +110,7 @@ final class FundsAccrualRepository
             $fundId = (int)$fund['ID'];
             $fundType = (int)$fund['TYPE'];
             $name = (string)$fund['NAME'];
+            $isUsn = !empty($fund['IS_USN']);
             $bal = self::getFundBalance($fundId, $fundType);
             $os = abs((float)$bal['os']);
             $fundVal = abs((float)$bal['fund']);
@@ -108,7 +120,7 @@ final class FundsAccrualRepository
 
             if ($fundType > 1) {
                 $status .= t('funds.accrual.debit');
-                if (mb_stripos($name, ' УСН') !== false || mb_stripos($name, 'УСН') !== false) {
+                if ($isUsn) {
                     $usn = self::calcUsnMonthPayment();
                     $status .= ' ' . t('funds.accrual.usn_pay', ['sum' => number_format($usn, 2, '.', ' ')]);
                     $stDel = $pdo->prepare(

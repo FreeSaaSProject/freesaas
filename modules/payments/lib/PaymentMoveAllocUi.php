@@ -54,12 +54,15 @@ final class PaymentMoveAllocUi
             }
             $hangingRows[] = $h;
         }
-        if ($linkedRows === [] && $hangingRows === []) {
-            return '';
-        }
-
         $moveSum = abs((float)($move['summ'] ?? 0));
         $delta = round($moveSum - $linkedSum, 2);
+        $acked = !empty($move['fot_alloc_ack']);
+        $mismatch = PaymentMoveLinksRepository::isAllocMismatch($moveSum, $linkedSum);
+        $canAck = $canEdit && Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK');
+        // Still render when there is a mismatch to acknowledge, even with no hanging rows.
+        if ($linkedRows === [] && $hangingRows === [] && !($mismatch && ($canAck || $acked))) {
+            return '';
+        }
 
         ob_start();
         ?>
@@ -72,10 +75,23 @@ final class PaymentMoveAllocUi
     · <?= te('payments.alloc.linked_sum') ?>:
     <strong><?= e(number_format($linkedSum, 2, '.', ' ')) ?></strong>
     · <?= te('payments.alloc.delta') ?>:
-    <strong class="<?= $delta == 0.0 ? 'payments-alloc-ok' : 'payments-alloc-warn' ?>">
+    <strong class="<?= (!$mismatch || $acked) ? 'payments-alloc-ok' : 'payments-alloc-warn' ?>">
       <?= e(number_format($delta, 2, '.', ' ')) ?>
     </strong>
+    <?php if ($acked): ?>
+      <span class="payments-alloc-chip payments-alloc-chip-ok"><?= te('payments.badge.alloc_acked') ?></span>
+    <?php endif; ?>
   </p>
+  <?php if ($canAck && $mismatch): ?>
+  <form method="post" action="/payments/move-links/<?= (int)$moveId ?>" class="payments-fot-ack">
+    <?= NavContext::hiddenField() ?>
+    <input type="hidden" name="action" value="<?= $acked ? 'unack_fot' : 'ack_fot' ?>">
+    <button type="submit" class="btn-secondary">
+      <?= $acked ? te('payments.alloc.unack') : te('payments.alloc.ack') ?>
+    </button>
+    <span class="muted"><?= te('payments.alloc.ack_hint') ?></span>
+  </form>
+  <?php endif; ?>
 
   <?php if ($linkedRows !== []): ?>
   <h3><?= te('payments.alloc.linked') ?></h3>

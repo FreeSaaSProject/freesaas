@@ -17,6 +17,31 @@ require_once __DIR__ . '/lib/Providers/TBankProvider.php';
 AcquiringRegistry::register(new YooKassaProvider());
 AcquiringRegistry::register(new TBankProvider());
 
+EventBus::on('bi.datasets', static function ($payload) {
+    if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
+        || !Database::tableExists('base_acquiring_payments')
+    ) {
+        return is_array($payload) ? $payload : ['datasets' => []];
+    }
+    $list = is_array($payload['datasets'] ?? null) ? $payload['datasets'] : [];
+    $list[] = BiDatasetCatalog::define('acquiring', 'Online payments', 'base_acquiring_payments', 'acquiring', [
+        'period_field' => 'DT_CREATE',
+        'period_kind' => 'inclusive_dt',
+        'filters' => [],
+        'fields' => [
+            ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
+            ['id' => 'order_id', 'col' => 'ORDER_ID', 'type' => 'int'],
+            ['id' => 'amount', 'col' => 'AMOUNT', 'type' => 'float', 'agg' => true],
+            ['id' => 'status', 'col' => 'STATUS', 'type' => 'string'],
+            ['id' => 'provider', 'col' => 'PROVIDER', 'type' => 'string'],
+            ['id' => 'dt_create', 'col' => 'DT_CREATE', 'type' => 'datetime'],
+        ],
+        'joins' => [],
+    ]);
+    $payload['datasets'] = $list;
+    return $payload;
+});
+
 Assets::register('acquiring', [
     'css' => ['acquiring.css'],
 ]);

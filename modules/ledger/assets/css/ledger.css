@@ -530,3 +530,54 @@ a.ledger-supplier-badge:hover {
   margin: 0;
   flex: 0 0 auto;
 }
+
+.ledger-move-splits,
+.ledger-move-accrual,
+.ledger-move-refund {
+  grid-column: 1 / -1;
+  margin: 0.35rem 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg1, transparent);
+}
+/* Escape parent .form-grid label layout — otherwise type/sum collide. */
+.ledger-split-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.85rem;
+  align-items: flex-end;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px dashed var(--line);
+}
+.ledger-split-row:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.ledger-split-row > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  min-width: 0;
+}
+.ledger-split-row .ledger-split-type { flex: 1 1 14rem; }
+.ledger-split-row .ledger-split-sum { flex: 0 1 8rem; }
+.ledger-split-row .ledger-split-remove { flex: 0 0 auto; align-self: flex-end; }
+.ledger-split-row select,
+.ledger-split-row input[type="text"] {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ledger-refund-suggest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  max-height: 12rem;
+  overflow: auto;
+}
+.ledger-refund-suggest .btn-secondary {
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+}

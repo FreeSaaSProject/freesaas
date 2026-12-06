@@ -15,6 +15,14 @@ final class AssistantTools
      *   side_effect:string,parameters:array,function_name:string,module:string
      * }>
      */
+    /** Module ids for profile=finance (MCP / assistant fin-director preset). */
+    public const PROFILE_FINANCE_MODULES = [
+        'ledger', 'finance', 'banks', 'funds', 'budget', 'payments', 'recons', 'remittances',
+        'liquid_assets', 'acquiring', 'bi', 'rates', 'procents', 'stocks', 'suppliers',
+        'certificates', 'orders', 'procedures', 'workweeks', 'branches', 'clients',
+        'acquisition', 'norms', 'catalog', 'core',
+    ];
+
     public static function availableOps(): array
     {
         $out = [];
@@ -64,6 +72,41 @@ final class AssistantTools
         usort($out, static function (array $a, array $b): int {
             return strcmp($a['id'], $b['id']);
         });
+        return $out;
+    }
+
+    /**
+     * Narrow ops to a named profile (finance = fin-director toolkit).
+     *
+     * @param list<array<string,mixed>> $ops
+     * @return list<array<string,mixed>>
+     */
+    public static function filterByProfile(array $ops, string $profile): array
+    {
+        $profile = strtolower(trim($profile));
+        if ($profile === '' || $profile === 'all' || $profile === 'full') {
+            return $ops;
+        }
+        if ($profile !== 'finance') {
+            return $ops;
+        }
+        $allow = array_fill_keys(self::PROFILE_FINANCE_MODULES, true);
+        $out = [];
+        foreach ($ops as $op) {
+            $mod = (string)($op['module'] ?? '');
+            if ($mod !== '' && isset($allow[$mod])) {
+                $out[] = $op;
+                continue;
+            }
+            // Prefix fallback when module key missing on older ops.
+            $id = (string)($op['id'] ?? '');
+            foreach (self::PROFILE_FINANCE_MODULES as $m) {
+                if ($id === $m || str_starts_with($id, $m . '.')) {
+                    $out[] = $op;
+                    break;
+                }
+            }
+        }
         return $out;
     }
 

@@ -137,6 +137,73 @@ final class PaymentMoveLinksRepository
     }
 
     /**
+     * Linked settlement totals per move (0 when no links).
+     *
+     * @param list<int> $moveIds
+     * @return array<int,float> move_id => sum of link SUMM
+     */
+    public static function linkedSumsByMoveIds(array $moveIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $moveIds), static function (int $id): bool {
+            return $id > 0;
+        })));
+        if ($ids === [] || !self::ready()) {
+            return [];
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = Database::pdo()->prepare(
+            "SELECT ID_MOVE AS move_id, COALESCE(SUM(SUMM), 0) AS linked_sum
+             FROM base_payment_move_links
+             WHERE ID_MOVE IN ($ph)
+             GROUP BY ID_MOVE"
+        );
+        $st->execute($ids);
+        $out = [];
+        foreach ($ids as $id) {
+            $out[$id] = 0.0;
+        }
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $out[(int)$row['move_id']] = round((float)$row['linked_sum'], 2);
+        }
+        return $out;
+    }
+
+    /** True when abs(move sum) and linked settlements differ by more than 1 kopeck. */
+    public static function isAllocMismatch(float $moveSumAbs, float $linkedSum): bool
+    {
+        return abs(round($moveSumAbs, 2) - round($linkedSum, 2)) > 0.009;
+    }
+
+    /**
+     * FOT moves (any account) whose linked settlements do not cover the move amount.
+     */
+    public static function countFotAllocMismatches(): int
+    {
+        if (!self::ready()
+            || !Database::tableExists('base_account_moves')
+            || !Database::tableExists('base_account_move_types')
+            || !Database::columnExists('base_account_move_types', 'FOT_KIND')) {
+            return 0;
+        }
+        $ack = Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK')
+            ? ' AND IFNULL(m.FOT_ALLOC_ACK, 0) = 0'
+            : '';
+        $st = Database::pdo()->query(
+            'SELECT COUNT(*) FROM base_account_moves m
+             INNER JOIN base_account_move_types t ON t.ID = m.ID_TYPE AND t.FOT_KIND > 0
+             LEFT JOIN (
+                 SELECT ID_MOVE, COALESCE(SUM(SUMM), 0) AS linked_sum
+                 FROM base_payment_move_links
+                 GROUP BY ID_MOVE
+             ) l ON l.ID_MOVE = m.ID
+             WHERE m.DELETED = 0
+               AND ABS(ROUND(ABS(m.SUMM), 2) - ROUND(COALESCE(l.linked_sum, 0), 2)) > 0.009'
+            . $ack
+        );
+        return (int)$st->fetchColumn();
+    }
+
+    /**
      * Remove allocations pointing at missing or soft-deleted ledger moves.
      *
      * @param list<int> $paymentIds empty = all orphan links

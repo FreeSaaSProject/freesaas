@@ -20,6 +20,7 @@ final class ModuleCatalog
         'crm',
         'communications',
         'integrations',
+        'banks',
         'site',
         'wellness',
     ];
@@ -39,6 +40,7 @@ final class ModuleCatalog
         'crm',
         'sync',
         'settings',
+        'banks',
     ];
 
     /** @var list<string> */

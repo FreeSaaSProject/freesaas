@@ -301,24 +301,15 @@ final class BankTxMapRepository
     }
 
     /**
-     * Bank-sourced moves still on default type («неразобрано»).
+     * Moves that still need bank-inbox allocation (unclassified / no supplier / FOT mismatch).
+     * Delegates to {@see LedgerMovesRepository::countNeedsReview()}.
      */
     public static function countUnclassified(): int
     {
-        if (!self::ready() || !Database::tableExists('base_account_moves')) {
+        if (!class_exists('LedgerMovesRepository', false)) {
             return 0;
         }
-        $defaultType = BanksConfig::defaultMoveTypeId();
-        if ($defaultType < 1) {
-            return 0;
-        }
-        $st = Database::pdo()->prepare(
-            'SELECT COUNT(*) FROM base_account_moves m
-             INNER JOIN base_bank_tx_map t ON t.ID_MOVE = m.ID
-             WHERE m.DELETED = 0 AND m.ID_TYPE = ?'
-        );
-        $st->execute([$defaultType]);
-        return (int)$st->fetchColumn();
+        return LedgerMovesRepository::countNeedsReview();
     }
 
     /**

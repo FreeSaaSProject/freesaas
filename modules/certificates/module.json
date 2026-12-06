@@ -2,7 +2,7 @@
     "id": "certificates",
     "name": "certificates.module.name",
     "description": "certificates.module.description",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "recommend_reason": "certificates.module.recommend_reason",
     "recommend_when": ["clients", "catalog", "procedures"],
     "type": "product",

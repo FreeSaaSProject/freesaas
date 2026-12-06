@@ -1,0 +1,92 @@
+{
+  "v": 1,
+  "id": "staff_plan_fact",
+  "title": "План vs факт выручки по специалистам",
+  "requires": ["staff_plans", "procedures"],
+  "queries": [
+    {
+      "as": "plans_raw",
+      "from": "staff_plans",
+      "select": [
+        {"field": "id_operator", "as": "id_operator"},
+        {"field": "period_ym", "as": "period_ym"},
+        {"field": "plan_sum", "as": "plan_sum"},
+        {"field": "norm_rub_hour", "as": "norm_rub_hour"}
+      ],
+      "limit": 5000
+    },
+    {
+      "as": "procs_raw",
+      "from": "procedures",
+      "where": [
+        {"field": "enabled", "op": ">", "value": 0},
+        {"field": "summ", "op": ">", "value": 0}
+      ],
+      "select": [
+        {"field": "id", "as": "proc_id"},
+        {"field": "id_operator", "as": "id_operator"},
+        {"field": "summ", "as": "summ"}
+      ],
+      "limit": 50000
+    }
+  ],
+  "derive": [
+    {
+      "as": "fact_by_op",
+      "from": "procs_raw",
+      "group_by": ["id_operator"],
+      "aggs": [
+        {"op": "sum", "field": "summ", "as": "fact_sum"},
+        {"op": "count", "field": "proc_id", "as": "procedures"}
+      ]
+    },
+    {
+      "as": "plan_fact",
+      "from": "plans_raw",
+      "join_frame": {
+        "frame": "fact_by_op",
+        "type": "left",
+        "left": "id_operator",
+        "right": "id_operator"
+      },
+      "compute_after": [
+        {
+          "as": "pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {"field": "fact_sum"},
+                      {"nullif": [{"field": "plan_sum"}, {"lit": 0}]}
+                    ]
+                  },
+                  {"lit": 100}
+                ]
+              },
+              {"lit": 1}
+            ]
+          }
+        }
+      ],
+      "sort": [{"field": "pct", "dir": "desc"}]
+    }
+  ],
+  "sections": [
+    {
+      "type": "table",
+      "title": "План / факт",
+      "from": "plan_fact",
+      "columns": [
+        {"id": "id_operator", "label": "Специалист", "format": "user_badge"},
+        {"id": "period_ym", "label": "Месяц"},
+        {"id": "plan_sum", "label": "План", "format": "money"},
+        {"id": "fact_sum", "label": "Факт", "format": "money", "bar": true},
+        {"id": "pct", "label": "% плана", "format": "dec1", "heat": true},
+        {"id": "norm_rub_hour", "label": "Норма ₽/ч", "format": "money"},
+        {"id": "procedures", "label": "Процедуры", "format": "int"}
+      ]
+    }
+  ]
+}

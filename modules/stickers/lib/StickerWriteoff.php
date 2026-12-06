@@ -102,7 +102,7 @@ final class StickerWriteoff
     }
 
     /**
-     * @param array{amount?:float,descr?:string} $options
+     * @param array{amount?:float,descr?:string,act_id?:int,skip_perm?:bool} $options
      * @return array{success:bool,message:string,details:array<string,mixed>}
      */
     public static function execute(int $userId, int $stickerId, array $options = []): array
@@ -112,7 +112,8 @@ final class StickerWriteoff
             $out['message'] = t('stickers.writeoff.err.params');
             return $out;
         }
-        if (!self::canUse()) {
+        // System auto-writeoff from norms may run without GOOD_USE on the session user.
+        if (empty($options['skip_perm']) && !self::canUse()) {
             $out['message'] = t('stickers.writeoff.err.no_perm');
             return $out;
         }
@@ -159,7 +160,10 @@ final class StickerWriteoff
             return $out;
         }
 
-        $actId = Acts2OutRepository::getOrCreateFreeAct($userId, (int)$row['id_stock']);
+        $actId = max(0, (int)($options['act_id'] ?? 0));
+        if ($actId < 1) {
+            $actId = Acts2OutRepository::getOrCreateFreeAct($userId, (int)$row['id_stock']);
+        }
         $sum = round(((float)$row['price'] * $amount) / $rate, 2);
         $descr = trim((string)($options['descr'] ?? ''));
         if ($descr === '') {

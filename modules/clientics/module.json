@@ -2,7 +2,7 @@
     "id": "clientics",
     "name": "clientics.module.name",
     "description": "clientics.module.description",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "type": "product",
     "catalog": {
         "categories": [
@@ -27,7 +27,8 @@
         "procedures": ">=1.0.0",
         "workweeks": ">=1.0.0",
         "crm": ">=0.1.0",
-        "catalog": ">=1.0.0"
+        "catalog": ">=1.0.0",
+        "import": ">=0.1.0"
     },
     "provides": [
         "clientics.pull",
@@ -338,7 +339,6 @@
     ],
     "configSchema": [],
     "tables": [
-        "base_clientics_id_map",
         "base_clientics_sync_state",
         "base_clientics_outbox",
         "base_clientics_webhook_events"

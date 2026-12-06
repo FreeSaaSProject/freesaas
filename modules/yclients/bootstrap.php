@@ -9,6 +9,7 @@ require_once __DIR__ . '/lib/YclientsSyncStateRepository.php';
 require_once __DIR__ . '/lib/YclientsApiClient.php';
 require_once __DIR__ . '/lib/YclientsClientsImporter.php';
 require_once __DIR__ . '/lib/YclientsStaffImporter.php';
+require_once __DIR__ . '/lib/YclientsRecordsImporter.php';
 require_once __DIR__ . '/lib/YclientsLongJob.php';
 
 ModuleManager::registerMenuGroup('yclients.menu.group', 1225, '/yclients', '🔗');

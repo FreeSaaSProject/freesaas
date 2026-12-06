@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.29",
+    "version": "0.4.30",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -1609,6 +1609,8 @@
             "ai_employees.wake",
             "ai_employees.approval.decided",
             "mail.message.received",
+            "mail.owner.for_user",
+            "mail.account.owner_options",
             "clients.context.collect"
         ],
         "publish": [

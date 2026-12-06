@@ -10,7 +10,9 @@ $listId = 'procedure_types';
 $sort = $sort ?? 'type';
 $dir = $dir ?? 'asc';
 $filters = $filters ?? [];
-$colSpan = 6 + BulkActions::colSpanExtra($listId);
+$showCogs = ProcedureTypesRepository::showCogsModeField()
+    && Database::columnExists('base_procedure_types', 'COGS_MODE');
+$colSpan = 6 + ($showCogs ? 1 : 0) + BulkActions::colSpanExtra($listId);
 $actionUrl = ListQuery::url($path, $filters, []);
 ?>
 <section class="page-head">
@@ -41,6 +43,9 @@ $actionUrl = ListQuery::url($path, $filters, []);
         <th><?= te('procedures.type.col_descr') ?></th>
         <?= ListQuery::sortTh(t('procedures.type.col_bonus'), 'bonus', $sort, $dir, $path, $filters) ?>
         <?= ListQuery::sortTh(t('procedures.type.col_parallels'), 'parallels', $sort, $dir, $path, $filters) ?>
+        <?php if ($showCogs): ?>
+          <?= ListQuery::sortTh(t('procedures.type.col_cogs'), 'cogs', $sort, $dir, $path, $filters) ?>
+        <?php endif; ?>
       </tr>
     </thead>
     <tbody>
@@ -53,6 +58,13 @@ $actionUrl = ListQuery::url($path, $filters, []);
         <td><?= e((string)($s['descr'] ?: '—')) ?></td>
         <td><?= e((string)$s['bonus_procent']) ?></td>
         <td><?= (int)$s['parallels'] ?></td>
+        <?php if ($showCogs):
+            $cogs = ProcedureTypesRepository::normalizeCogsMode($s['cogs_mode'] ?? ProcedureTypesRepository::COGS_NORMS);
+            ?>
+          <td title="<?= te('procedures.type.cogs_mode') ?>: <?= e(ProcedureTypesRepository::cogsModeLabel($cogs)) ?>">
+            <?= e(ProcedureTypesRepository::cogsModeShortLabel($cogs)) ?>
+          </td>
+        <?php endif; ?>
       </tr>
     <?php endforeach; ?>
     <?php if (!$items): ?>

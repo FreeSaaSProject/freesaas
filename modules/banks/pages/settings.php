@@ -82,7 +82,7 @@ foreach (BankConnectionsRepository::listAll() as $row) {
     }
 }
 $providers = [];
-foreach (BanksConfig::PROVIDERS as $p) {
+foreach (BanksConfig::oauthProviders() as $p) {
     $providers[] = [
         'id' => $p,
         'label' => BanksConfig::providerLabel($p),

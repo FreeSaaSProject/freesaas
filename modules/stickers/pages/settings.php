@@ -19,6 +19,7 @@ $buildSettings = static function (): array {
         'admin_host' => $adminHost,
         'public_print_url' => StickerPrint::publicPrintUrl(),
         'activation_mode' => StickerActivation::mode(),
+        'procedure_auto_writeoff' => ProcedureNormsWriteoff::isEnabled() ? 1 : 0,
     ];
 };
 
@@ -36,6 +37,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
         if (array_key_exists('activation_mode', $_POST)) {
             StickerActivation::setMode((string)$_POST['activation_mode']);
+        }
+        if (array_key_exists('procedure_auto_writeoff_present', $_POST)) {
+            ProcedureNormsWriteoff::setEnabled(!empty($_POST['procedure_auto_writeoff']));
         }
         $message = t('core.common.saved');
         if ($wantsJson) {

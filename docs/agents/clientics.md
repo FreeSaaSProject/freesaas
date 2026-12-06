@@ -24,9 +24,9 @@ php bin/freesaas.php module enable clientics --format=json
 php bin/freesaas.php migrate run --module=clientics --format=json
 ```
 
-Ini: `domain`, `account_id`, `user_id`, `access_token`, `worker_token`, `webhook_token`, `pull_enabled`, `push_enabled`, `appointment_sot`, `default_operator_id`.
+Ini: `domain`, `account_id`, `user_id`, `access_token`, `worker_token`, `webhook_token`, `pull_enabled`, `push_enabled`, `appointment_sot`, `default_operator_id`, `import_procedures`.
 
-Soft deps: `calendar` (appointments), `crm` (WaitingList → leads), `catalog`/`procedures` (service name maps).
+Soft deps: `calendar` (appointments), `crm` (WaitingList → leads), `catalog`/`procedures` (service name maps), `import` (canonical id map; `import_procedures=1` → closed visits via `ImportApply`).
 
 ## Cutover runbook
 
@@ -66,4 +66,4 @@ Cron jobs (`X-Clientics-Token`, `assistant: false`): `/clientics/jobs/ping`, `im
 - Client list / appointments APIs are day-scoped — range imports need `from`/`to` (max 400 days).
 - Map Clientics executors → staff before appointment pull (`default_operator_id` is a fallback).
 - Secrets masked in GET responses.
-- Tables: `base_clientics_id_map`, `base_clientics_sync_state`, `base_clientics_outbox`, `base_clientics_webhook_events` (uninstall leaves tables).
+- Tables: `base_clientics_sync_state`, `base_clientics_outbox`, `base_clientics_webhook_events` (uninstall leaves tables). Id map lives in `import` `base_import_id_map` (`SOURCE=clientics`).

@@ -5,25 +5,6 @@ $wantsJson = AgentHttp::wantsJson();
 $message = '';
 $error = '';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && Auth::capability('SUPERADMIN_ACCESS')) {
-    try {
-        BanksConfig::saveFromPost($_POST, false, 'common');
-        $message = t('core.common.saved');
-        if ($wantsJson) {
-            AgentHttp::emit(['ok' => true, 'message' => $message]);
-            return;
-        }
-        flash_set('ok', $message);
-        redirect('/banks');
-    } catch (Throwable $e) {
-        if ($wantsJson) {
-            AgentHttp::error($e->getMessage(), 400);
-            return;
-        }
-        $error = $e->getMessage();
-    }
-}
-
 $items = BankConnectionsRepository::listAll();
 $enriched = [];
 $latestByProvider = [];
@@ -46,24 +27,20 @@ foreach ($items as $row) {
 }
 $items = $enriched;
 $setupAll = BanksSetupWizard::allSnapshots();
-$alfaIntegrations = [];
-if (BanksIntegrationRepository::ready()) {
-    BanksIntegrationRepository::ensureAlfaUlSlots();
-    $alfaIntegrations = BanksIntegrationRepository::listByProvider('alfa_ul');
-}
+$hubPanelsPayload = EventBus::emit('banks.hub.panels', ['panels' => []]);
+$hubPanels = is_array($hubPanelsPayload['panels'] ?? null) ? $hubPanelsPayload['panels'] : [];
+
 $providers = [];
-foreach (BanksConfig::PROVIDERS as $p) {
+foreach (BanksConfig::oauthProviders() as $p) {
     $connId = $latestByProvider[$p] ?? 0;
     $setup = $setupAll[$p] ?? ['status' => 'not_started', 'current_step' => ''];
     $configured = BanksConfig::providerConfigured($p);
-    if ($p === 'alfa_ul' && $alfaIntegrations !== []) {
-        foreach ($alfaIntegrations as $ai) {
-            $full = BanksIntegrationRepository::find((int)$ai['id'], true);
-            if ($full && BanksIntegrationRepository::isConfigured($full)) {
-                $configured = true;
-                break;
-            }
-        }
+    $cfgPayload = EventBus::emit('banks.provider.configured', [
+        'provider' => $p,
+        'configured' => $configured,
+    ]);
+    if (!empty($cfgPayload['configured'])) {
+        $configured = true;
     }
     $providers[] = [
         'id' => $p,
@@ -79,8 +56,6 @@ foreach (BanksConfig::PROVIDERS as $p) {
 
 $cronStatus = BanksConfig::autoSyncCronStatus();
 $autoSyncOn = BanksConfig::autoSyncEnabled();
-$cfg = BanksConfig::formValues();
-$moveTypes = AccountMoveTypesRepository::names(true);
 $canSettings = Auth::capability('SUPERADMIN_ACCESS');
 
 if ($wantsJson) {
@@ -89,7 +64,7 @@ if ($wantsJson) {
         'items' => $items,
         'providers' => $providers,
         'setup' => $setupAll,
-        'alfa_integrations' => $alfaIntegrations,
+        'hub_panels' => $hubPanels,
         'auto_sync_enabled' => $autoSyncOn,
         'auto_sync_lookback_days' => BanksConfig::autoSyncLookbackDays(),
         'cron' => $cronStatus,
@@ -113,20 +88,24 @@ $ledgerAccounts = class_exists('LedgerAccountsRepository', false)
     ? LedgerAccountsRepository::names(true)
     : [];
 
+$hubActive = strtolower(trim((string)($_GET['tab'] ?? 'connections')));
+if (!in_array($hubActive, ['connections', 'import'], true)) {
+    $hubActive = 'connections';
+}
+
 View::render('list', [
     'title' => t('banks.list.title'),
     'items' => $items,
     'providers' => $providers,
-    'alfaIntegrations' => $alfaIntegrations,
+    'hubPanels' => $hubPanels,
     'canConnect' => Auth::can('banks.connect'),
     'canSync' => Auth::can('banks.sync'),
     'canSettings' => $canSettings,
     'autoSyncOn' => $autoSyncOn,
     'cronStatus' => $cronStatus,
-    'cfg' => $cfg,
-    'moveTypes' => $moveTypes,
     'fileLinks' => $fileLinks,
     'ledgerAccounts' => $ledgerAccounts,
+    'hubActive' => $hubActive,
     'message' => $message,
     'error' => $error,
     'breadcrumbs' => Breadcrumbs::withHome([

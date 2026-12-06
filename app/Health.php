@@ -152,6 +152,52 @@ final class Health
             return ['status' => 'ok', 'message' => 'critical config present'];
         }, 'Critical config');
 
+        self::register('platform.robot_user', 'core', static function (): array {
+            try {
+                Auth::migrateLegacyRobotId();
+                $id = Auth::robotConfiguredId();
+                if ($id < 1) {
+                    $ensured = Auth::ensureRobotUser();
+                    $id = (int)($ensured['id'] ?? 0);
+                    if ($id < 1) {
+                        return [
+                            'status' => 'degraded',
+                            'message' => 'connect.robot_id unset — auto-DPS/news authors fall back to first director',
+                            'meta' => [
+                                'fixbook' => 'POST /agent/bootstrap (creates login=system) or /settings → System bot',
+                            ],
+                        ];
+                    }
+                    return [
+                        'status' => 'ok',
+                        'message' => 'connect.robot_id bound to #' . $id,
+                        'meta' => ['robot_id' => $id, 'created' => !empty($ensured['created'])],
+                    ];
+                }
+                if (class_exists('UsersRepository', false)) {
+                    $row = UsersRepository::find($id);
+                    if ($row === null) {
+                        return [
+                            'status' => 'degraded',
+                            'message' => 'connect.robot_id=#' . $id . ' missing',
+                            'meta' => [
+                                'robot_id' => $id,
+                                'fixbook' => 'php bin/freesaas.php bootstrap … or /settings → System bot',
+                            ],
+                        ];
+                    }
+                }
+                // enabled=0 is intentional (no login); id is only used as author on writes.
+                return [
+                    'status' => 'ok',
+                    'message' => 'connect.robot_id=#' . $id,
+                    'meta' => ['robot_id' => $id],
+                ];
+            } catch (Throwable $e) {
+                return ['status' => 'degraded', 'message' => $e->getMessage()];
+            }
+        }, 'System bot user');
+
         self::register('platform.blocked_modules', 'core', static function (): array {
             $blocked = [];
             foreach (ModuleManager::all() as $id => $meta) {

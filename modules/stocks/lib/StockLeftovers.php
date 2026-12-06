@@ -187,14 +187,15 @@ final class StockLeftovers
             return [];
         }
 
+        // Norms (`base_good_defaults.ID_PROC`) store catalog product id (see norms embed on product edit).
         $now = time();
-        $sql = 'SELECT ei.ID_GOOD AS event_good, ei.QTY AS qty, p.type_id AS type_id
+        $sql = 'SELECT ei.ID_GOOD AS product_id, ei.QTY AS qty
                 FROM base_events e
                 INNER JOIN base_event_items ei ON ei.ID_EVENT = e.ID
                 INNER JOIN base_products p ON p.id = ei.ID_GOOD
                 WHERE e.DTSTART > ?
                   AND (e.IS_BLOCK = 0 OR e.IS_BLOCK IS NULL)
-                  AND p.type_id > 0';
+                  AND ei.ID_GOOD > 0';
         $params = [$now];
         if (class_exists('BranchesSchema', false)
             && BranchesSchema::hasBranchColumn('base_events')
@@ -214,19 +215,19 @@ final class StockLeftovers
             return [];
         }
 
-        $typeQty = [];
+        $procQty = [];
         foreach ($eventRows as $r) {
-            $typeId = (int)$r['type_id'];
+            $procId = (int)$r['product_id'];
             $qty = max(1, (int)$r['qty']);
-            $typeQty[$typeId] = ($typeQty[$typeId] ?? 0) + $qty;
+            $procQty[$procId] = ($procQty[$procId] ?? 0) + $qty;
         }
 
-        $typeIds = array_keys($typeQty);
-        $ph = implode(',', array_fill(0, count($typeIds), '?'));
+        $procIds = array_keys($procQty);
+        $ph = implode(',', array_fill(0, count($procIds), '?'));
         $stN = Database::pdo()->prepare(
             "SELECT ID_PROC, ID_GOOD, QTYU2 FROM base_good_defaults WHERE ID_PROC IN ($ph)"
         );
-        $stN->execute($typeIds);
+        $stN->execute($procIds);
         $need = [];
         foreach ($stN->fetchAll(PDO::FETCH_ASSOC) ?: [] as $n) {
             $gid = (int)$n['ID_GOOD'];
@@ -234,7 +235,7 @@ final class StockLeftovers
                 continue;
             }
             $proc = (int)$n['ID_PROC'];
-            $mult = (int)($typeQty[$proc] ?? 0);
+            $mult = (int)($procQty[$proc] ?? 0);
             if ($mult < 1) {
                 continue;
             }

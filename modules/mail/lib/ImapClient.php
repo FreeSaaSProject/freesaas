@@ -165,6 +165,7 @@ final class ImapClient
         $body = self::extractBodySection($raw, 'TEXT');
         $parsed = self::parseHeaders($headers);
         $bodies = self::extractBodies($body, $parsed['content_type'], $parsed['content_transfer_encoding']);
+        $attachments = self::extractAttachments($body, $parsed['content_type'], $parsed['content_transfer_encoding']);
         $seen = (bool)preg_match('/\\\\Seen/i', $raw);
         return [
             'imap_uid' => $uid,
@@ -178,13 +179,109 @@ final class ImapClient
             'body_html' => $bodies['html'],
             'received_at' => $parsed['date_ts'] > 0 ? $parsed['date_ts'] : time(),
             'seen' => $seen,
+            'attachments' => $attachments,
             'meta' => [
-                'attachments' => [],
+                'attachments' => array_map(static function (array $a): array {
+                    return [
+                        'filename' => (string)($a['filename'] ?? ''),
+                        'content_type' => (string)($a['content_type'] ?? ''),
+                        'size' => strlen((string)($a['content'] ?? '')),
+                    ];
+                }, $attachments),
                 'content_type' => $parsed['content_type'],
                 'content_transfer_encoding' => $parsed['content_transfer_encoding'],
                 'multipart' => $bodies['multipart'],
             ],
         ];
+    }
+
+    /**
+     * Collect non-text MIME parts as attachments (filename + decoded content).
+     *
+     * @return list<array{filename:string,content_type:string,content:string}>
+     */
+    public static function extractAttachments(string $body, string $contentType, string $cte = ''): array
+    {
+        $body = str_replace("\r\n", "\n", $body);
+        $ctype = strtolower(trim($contentType));
+        if ($ctype === '' && preg_match('/^--([^\s]+)/', ltrim($body), $m)) {
+            $ctype = 'multipart/mixed; boundary="' . $m[1] . '"';
+            $contentType = $ctype;
+        }
+        if (!str_starts_with($ctype, 'multipart/')
+            || !preg_match('/boundary\s*=\s*"?([^";\s]+)"?/i', $contentType !== '' ? $contentType : $ctype, $bm)
+        ) {
+            return [];
+        }
+        $out = [];
+        foreach (self::splitMultipart($body, $bm[1]) as $part) {
+            $ph = self::parseHeaders($part['headers']);
+            $pct = strtolower($ph['content_type']);
+            if (str_starts_with($pct, 'multipart/')) {
+                foreach (self::extractAttachments($part['body'], $ph['content_type'], $ph['content_transfer_encoding']) as $nested) {
+                    $out[] = $nested;
+                }
+                continue;
+            }
+            if (str_starts_with($pct, 'text/plain') || str_starts_with($pct, 'text/html')) {
+                // Keep inline text in body; only treat as attachment when Content-Disposition=attachment.
+                $disp = strtolower((string)($ph['content_disposition'] ?? ''));
+                if (!str_starts_with($disp, 'attachment')) {
+                    continue;
+                }
+            }
+            $filename = self::filenameFromPartHeaders($ph);
+            if ($filename === '' && (str_starts_with($pct, 'text/plain') || str_starts_with($pct, 'text/html'))) {
+                continue;
+            }
+            if ($filename === '') {
+                $ext = 'bin';
+                if (str_contains($pct, 'csv')) {
+                    $ext = 'csv';
+                } elseif (str_contains($pct, 'text') || str_contains($pct, 'plain')) {
+                    $ext = 'txt';
+                }
+                $filename = 'attachment.' . $ext;
+            }
+            $decoded = self::decodeBody($part['body'], strtolower($ph['content_transfer_encoding']), $ph['content_type']);
+            if ($decoded === '') {
+                continue;
+            }
+            // Cap single attachment at 5 MB (same as statement import).
+            if (strlen($decoded) > 5 * 1024 * 1024) {
+                continue;
+            }
+            $out[] = [
+                'filename' => $filename,
+                'content_type' => $ph['content_type'] !== '' ? $ph['content_type'] : 'application/octet-stream',
+                'content' => $decoded,
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<string,mixed> $ph
+     */
+    private static function filenameFromPartHeaders(array $ph): string
+    {
+        $disp = (string)($ph['content_disposition'] ?? '');
+        if (preg_match('/filename\*=(?:UTF-8\'\')?([^;]+)/i', $disp, $m)) {
+            $raw = trim($m[1], " \t\"'");
+            $decoded = rawurldecode($raw);
+            return mb_substr(basename($decoded), 0, 191);
+        }
+        if (preg_match('/filename\s*=\s*"((?:\\\\.|[^"\\\\])*)"/i', $disp, $m)) {
+            return mb_substr(basename(stripcslashes($m[1])), 0, 191);
+        }
+        if (preg_match('/filename\s*=\s*([^;]+)/i', $disp, $m)) {
+            return mb_substr(basename(trim($m[1], " \t\"'")), 0, 191);
+        }
+        $ctype = (string)($ph['content_type'] ?? '');
+        if (preg_match('/name\s*=\s*"((?:\\\\.|[^"\\\\])*)"/i', $ctype, $m)) {
+            return mb_substr(basename(stripcslashes($m[1])), 0, 191);
+        }
+        return '';
     }
 
     /**
@@ -434,6 +531,7 @@ final class ImapClient
             'date_ts' => strtotime($map['date'] ?? '') ?: 0,
             'content_type' => (string)($map['content-type'] ?? ''),
             'content_transfer_encoding' => (string)($map['content-transfer-encoding'] ?? ''),
+            'content_disposition' => (string)($map['content-disposition'] ?? ''),
         ];
     }
 

@@ -13,10 +13,15 @@ $action = trim((string)($_POST['action'] ?? ''));
 try {
     if ($action === 'job_start') {
         $kind = (string)($_POST['kind'] ?? $_POST['import_action'] ?? 'clients');
-        $job = LongJob::start(YclientsLongJob::TYPE_IMPORT, [
+        $start = [
             'kind' => $kind,
             'dry_run' => !empty($_POST['dry_run']),
-        ], ['context' => 'ui']);
+        ];
+        if ($kind === 'records') {
+            $start['from'] = trim((string)($_POST['from'] ?? ''));
+            $start['to'] = trim((string)($_POST['to'] ?? ''));
+        }
+        $job = LongJob::start(YclientsLongJob::TYPE_IMPORT, $start, ['context' => 'ui']);
         AgentHttp::emit(['ok' => true, 'job' => LongJob::public($job)]);
     }
     if ($action === 'job_tick') {

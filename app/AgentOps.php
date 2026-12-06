@@ -1930,6 +1930,25 @@ final class AgentOps
             $steps[] = ['step' => 'instance_label', 'status' => 'skip', 'message' => $e->getMessage()];
         }
 
+        // System bot staff user (connect.robot_id) — news/comments/auto-DPS author.
+        $robotIdOut = null;
+        try {
+            $robot = Auth::ensureRobotUser();
+            $robotIdOut = (int)($robot['id'] ?? 0);
+            $steps[] = [
+                'step' => 'robot_user',
+                'status' => $robotIdOut > 0 ? 'ok' : 'skip',
+                'robot_id' => $robotIdOut,
+                'created' => !empty($robot['created']),
+                'bound' => !empty($robot['bound']),
+                'message' => $robotIdOut > 0
+                    ? ('connect.robot_id=' . $robotIdOut . (!empty($robot['created']) ? ' (created login=system)' : ''))
+                    : 'could not ensure system bot user',
+            ];
+        } catch (Throwable $e) {
+            $steps[] = ['step' => 'robot_user', 'status' => 'skip', 'message' => $e->getMessage()];
+        }
+
         // Scoped host-cron secret (only /cron/tick + /cron/status); shown once.
         $cronTokenNew = null;
         if (!AgentAuth::isCronTokenConfigured()) {
@@ -1956,6 +1975,7 @@ final class AgentOps
             'created_admin' => $createdUser,
             'user_id' => $userId,
             'login' => $createdUser ? $login : null,
+            'robot_id' => $robotIdOut,
             'status_id' => $statusId,
             'agent_api' => '/agent',
             'login_url' => '/login',

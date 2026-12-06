@@ -2,7 +2,7 @@
     "id": "payments",
     "name": "payments.module.name",
     "description": "payments.module.description",
-    "version": "1.0.18",
+    "version": "1.0.22",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -161,6 +161,7 @@
             "ledger.moves.edit.sections",
             "ledger.moves.deleted",
             "ledger.moves.badges",
+            "core.notices.collect",
             "assistant.write.preview",
             "assistant.system.hints",
             "notify.catalog"
@@ -193,6 +194,10 @@
         {
             "list_id": "payments",
             "action": "create_dps"
+        },
+        {
+            "list_id": "ledger_moves",
+            "action": "ack_fot"
         }
     ],
     "catalog": {

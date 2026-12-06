@@ -499,25 +499,190 @@ final class LedgerMovesRepository
             $where[] = 'm.DT_PROMISED > 0 AND m.DT_PROMISED < ? AND m.PROMISE_EXECUTED = 0';
             $params[] = time();
         }
-        // Bank moves on default type (same criterion as banks «Не разобрано» badge)
+        // Inbox: 1=all, 2=no supplier, 3=FOT uncovered (not acknowledged).
         $bankReview = (int)($opts['bank_review'] ?? 0);
-        if ($bankReview === 1) {
-            $defaultType = 0;
-            if (ModuleManager::isEnabled('banks')
-                && class_exists('BanksConfig', false)
-                && Database::tableExists('base_bank_tx_map')) {
-                $defaultType = BanksConfig::defaultMoveTypeId();
-            }
-            if ($defaultType < 1) {
-                $where[] = '0=1';
-            } else {
-                $where[] = 'm.ID_TYPE = ? AND EXISTS (
-                    SELECT 1 FROM base_bank_tx_map t WHERE t.ID_MOVE = m.ID
-                )';
-                $params[] = $defaultType;
+        if (in_array($bankReview, [1, 2, 3], true)) {
+            $need = self::needsReviewWhere('m', $bankReview);
+            $where[] = '(' . $need['sql'] . ')';
+            foreach ($need['params'] as $p) {
+                $params[] = $p;
             }
         }
         return ['where' => implode(' AND ', $where), 'params' => $params];
+    }
+
+    /**
+     * Bank-inbox predicates.
+     * $kind: 1=all, 2=missing supplier only, 3=FOT sum mismatch (not FOT_ALLOC_ACK).
+     *
+     * @return array{sql:string,params:list<mixed>}
+     */
+    public static function needsReviewWhere(string $alias = 'm', int $kind = 1): array
+    {
+        $a = preg_replace('/[^a-zA-Z0-9_]/', '', $alias) ?: 'm';
+        $kind = in_array($kind, [1, 2, 3], true) ? $kind : 1;
+        $parts = [];
+        $params = [];
+
+        if ($kind === 1) {
+            $hasMap = Database::tableExists('base_bank_tx_map');
+            $defaultType = 0;
+            if ($hasMap
+                && ModuleManager::isEnabled('banks')
+                && class_exists('BanksConfig', false)) {
+                $defaultType = BanksConfig::defaultMoveTypeId();
+            }
+            if ($hasMap && $defaultType > 0) {
+                $parts[] = "EXISTS (SELECT 1 FROM base_bank_tx_map t WHERE t.ID_MOVE = {$a}.ID)
+                    AND {$a}.ID_TYPE = ?";
+                $params[] = $defaultType;
+            }
+        }
+
+        if ($kind === 1 || $kind === 2) {
+            if (Database::tableExists('base_account_move_types')) {
+                $parts[] = "EXISTS (
+                        SELECT 1 FROM base_account_move_types ty
+                        WHERE ty.ID = {$a}.ID_TYPE AND ty.ID_SUPPLIER_ENABLED > 0
+                    ) AND IFNULL({$a}.ID_SUPPLIER, 0) = 0";
+            }
+        }
+
+        if ($kind === 1 || $kind === 3) {
+            $fotSql = self::fotMismatchSql($a);
+            if ($fotSql !== '') {
+                $parts[] = $fotSql;
+            }
+        }
+
+        if ($parts === []) {
+            return ['sql' => '0=1', 'params' => []];
+        }
+        return ['sql' => '(' . implode(') OR (', $parts) . ')', 'params' => $params];
+    }
+
+    /** FOT type + linked sum ≠ move sum + not acknowledged. Empty string if schema missing. */
+    private static function fotMismatchSql(string $alias): string
+    {
+        if (!Database::tableExists('base_account_move_types')
+            || !Database::columnExists('base_account_move_types', 'FOT_KIND')
+            || !Database::tableExists('base_payment_move_links')) {
+            return '';
+        }
+        $ack = Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK')
+            ? " AND IFNULL({$alias}.FOT_ALLOC_ACK, 0) = 0"
+            : '';
+        return "EXISTS (
+                SELECT 1 FROM base_account_move_types ty
+                WHERE ty.ID = {$alias}.ID_TYPE AND ty.FOT_KIND > 0
+            ) AND ABS(
+                ROUND(ABS({$alias}.SUMM), 2)
+                - ROUND(COALESCE((
+                    SELECT SUM(l.SUMM) FROM base_payment_move_links l WHERE l.ID_MOVE = {$alias}.ID
+                ), 0), 2)
+            ) > 0.009{$ack}";
+    }
+
+    /** Count of moves matching {@see needsReviewWhere()} for $kind (1|2|3). */
+    public static function countNeedsReview(int $kind = 1): int
+    {
+        if (!Database::tableExists('base_account_moves')) {
+            return 0;
+        }
+        $built = self::needsReviewWhere('m', $kind);
+        if ($built['sql'] === '0=1') {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT COUNT(*) FROM base_account_moves m WHERE m.DELETED = 0 AND (' . $built['sql'] . ')'
+        );
+        $st->execute($built['params']);
+        return (int)$st->fetchColumn();
+    }
+
+    /**
+     * Accept (or clear) FOT allocation mismatch without changing DPS / settlement sums.
+     */
+    public static function setFotAllocAck(int $moveId, bool $acked): void
+    {
+        if ($moveId < 1 || !Database::tableExists('base_account_moves')) {
+            throw new InvalidArgumentException(t('ledger.moves.err.not_found', ['id' => $moveId]));
+        }
+        if (!Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK')) {
+            throw new RuntimeException(t('payments.alloc.err.ack_schema'));
+        }
+        $row = self::find($moveId);
+        if ($row === null || (int)($row['deleted'] ?? 0) > 0) {
+            throw new InvalidArgumentException(t('ledger.moves.err.not_found', ['id' => $moveId]));
+        }
+        $st = Database::pdo()->prepare(
+            'UPDATE base_account_moves
+             SET FOT_ALLOC_ACK = ?, ID_USER_UPDATE = ?, DT_UPDATE = ?
+             WHERE ID = ? AND DELETED = 0'
+        );
+        $st->execute([$acked ? 1 : 0, Auth::userId(), time(), $moveId]);
+    }
+
+    /**
+     * Bulk accept FOT mismatches (skip non-FOT / already covered / already acked).
+     *
+     * @param list<int> $ids
+     * @return array{done:int,skipped:list<array{id:int,reason:string}>}
+     */
+    public static function setFotAllocAckByIds(array $ids, bool $acked = true): array
+    {
+        $ids = self::sanitizeIds($ids);
+        $done = 0;
+        $skipped = [];
+        if ($ids === []) {
+            return ['done' => 0, 'skipped' => []];
+        }
+        if (!Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK')) {
+            foreach ($ids as $id) {
+                $skipped[] = ['id' => $id, 'reason' => t('payments.alloc.err.ack_schema')];
+            }
+            return ['done' => 0, 'skipped' => $skipped];
+        }
+        $linked = [];
+        if (class_exists('PaymentMoveLinksRepository', false) && PaymentMoveLinksRepository::ready()) {
+            $linked = PaymentMoveLinksRepository::linkedSumsByMoveIds($ids);
+        }
+        foreach ($ids as $id) {
+            $row = self::find($id);
+            if ($row === null || (int)($row['deleted'] ?? 0) > 0) {
+                $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.not_found', ['id' => $id])];
+                continue;
+            }
+            $type = AccountMoveTypesRepository::find((int)$row['type_id']);
+            if (!self::isFotType($type)) {
+                $skipped[] = ['id' => $id, 'reason' => t('payments.alloc.err.not_fot')];
+                continue;
+            }
+            $moveSum = abs((float)($row['summ'] ?? 0));
+            $linkedSum = (float)($linked[$id] ?? 0.0);
+            $mismatch = class_exists('PaymentMoveLinksRepository', false)
+                && PaymentMoveLinksRepository::isAllocMismatch($moveSum, $linkedSum);
+            if ($acked) {
+                if (!$mismatch) {
+                    $skipped[] = ['id' => $id, 'reason' => t('payments.alloc.err.no_mismatch')];
+                    continue;
+                }
+                if (!empty($row['fot_alloc_ack'])) {
+                    $skipped[] = ['id' => $id, 'reason' => t('payments.alloc.err.already_acked')];
+                    continue;
+                }
+            } elseif (empty($row['fot_alloc_ack'])) {
+                $skipped[] = ['id' => $id, 'reason' => t('payments.alloc.err.not_acked')];
+                continue;
+            }
+            try {
+                self::setFotAllocAck($id, $acked);
+                $done++;
+            } catch (Throwable $e) {
+                $skipped[] = ['id' => $id, 'reason' => $e->getMessage()];
+            }
+        }
+        return ['done' => $done, 'skipped' => $skipped];
     }
 
     /** Overdue promised payments (for home notices). */
@@ -561,6 +726,9 @@ final class LedgerMovesRepository
         $sourceCol = Database::columnExists('base_account_moves', 'ID_SOURCE')
             ? ', m.ID_SOURCE AS source_id'
             : ', 0 AS source_id';
+        $fotAckCol = Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK')
+            ? ', m.FOT_ALLOC_ACK AS fot_alloc_ack'
+            : ', 0 AS fot_alloc_ack';
         $sql = "SELECT m.ID AS id, m.ID_ACCOUNT AS account_id, m.ID_TYPE AS type_id,
                        m.DIRECTION AS direction, m.SUMM AS summ, m.DESCR AS descr,
                        m.DT AS dt, m.DT_CREATE AS dt_create, m.ID_USER_CREATE AS user_create,
@@ -571,7 +739,7 @@ final class LedgerMovesRepository
                        m.ID_USER_UPDATE AS user_update, m.DT_UPDATE AS dt_update,
                        m.ID_ACT2_IN AS act2_in, m.ACT2_NOT_REQ AS act2_not_req,
                        m.DT_PROMISED AS dt_promised, m.PROMISE_EXECUTED AS promise_executed
-                       $sourceCol
+                       $sourceCol $fotAckCol
                 FROM base_account_moves m
                 WHERE $sqlWhere ORDER BY $order";
         if ($limit > 0) {
@@ -594,6 +762,26 @@ final class LedgerMovesRepository
         $sourceCol = Database::columnExists('base_account_moves', 'ID_SOURCE')
             ? ', ID_SOURCE AS source_id'
             : ', 0 AS source_id';
+        $fotAckCol = Database::columnExists('base_account_moves', 'FOT_ALLOC_ACK')
+            ? ', FOT_ALLOC_ACK AS fot_alloc_ack'
+            : ', 0 AS fot_alloc_ack';
+        $rm01 = '';
+        foreach (
+            [
+                'IS_SPLIT' => 'is_split',
+                'IS_REFUND' => 'is_refund',
+                'REFUND_OF_MOVE_ID' => 'refund_of_move_id',
+                'ID_PROCEDURE_TYPE' => 'procedure_type_id',
+                'DT_LINKED_RECEIVE' => 'dt_linked_receive',
+                'DT_ACCRUAL_START' => 'dt_accrual_start',
+                'DT_ACCRUAL_END' => 'dt_accrual_end',
+                'ACCRUAL_MONTHS' => 'accrual_months',
+            ] as $col => $alias
+        ) {
+            $rm01 .= Database::columnExists('base_account_moves', $col)
+                ? ', ' . $col . ' AS ' . $alias
+                : ', 0 AS ' . $alias;
+        }
         $st = Database::pdo()->prepare(
             'SELECT ID AS id, ID_ACCOUNT AS account_id, ID_TYPE AS type_id,
                     DIRECTION AS direction, SUMM AS summ, DESCR AS descr,
@@ -605,12 +793,17 @@ final class LedgerMovesRepository
                     ID_USER_UPDATE AS user_update, DT_UPDATE AS dt_update,
                     ID_ACT2_IN AS act2_in, ACT2_NOT_REQ AS act2_not_req,
                     DT_PROMISED AS dt_promised, PROMISE_EXECUTED AS promise_executed
-                    ' . $sourceCol . '
+                    ' . $sourceCol . $fotAckCol . $rm01 . '
              FROM base_account_moves WHERE ID = ? LIMIT 1'
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
-        return $row ? self::castRow($row) : null;
+        if (!$row) {
+            return null;
+        }
+        $cast = self::castRow($row);
+        $cast['splits'] = AccountMoveSplitsRepository::listForMove($id);
+        return $cast;
     }
 
     public static function hasMoveForPayment(int $paymentId): bool
@@ -759,6 +952,91 @@ final class LedgerMovesRepository
             $promiseExecuted = !empty($post['promise_executed']) ? 1 : 0;
         }
 
+        $splitsProvided = array_key_exists('splits', $post) || !empty($post['split_editor']);
+        $splits = [];
+        if ($splitsProvided) {
+            $splitsRaw = $post['splits'] ?? [];
+            if (is_string($splitsRaw) && $splitsRaw !== '') {
+                $decoded = json_decode($splitsRaw, true);
+                $splitsRaw = is_array($decoded) ? $decoded : [];
+            }
+            if (!is_array($splitsRaw)) {
+                $splitsRaw = [];
+            }
+            $splits = AccountMoveSplitsRepository::normalizeList($splitsRaw);
+            if (count($splits) === 1) {
+                // Single line is not a split — fold into parent type.
+                $typeId = (int)$splits[0]['type_id'];
+                $type = AccountMoveTypesRepository::find($typeId) ?: $type;
+                $splits = [];
+            }
+            if ($splits !== []) {
+                $typeId = (int)$splits[0]['type_id'];
+                $type = AccountMoveTypesRepository::find($typeId) ?: $type;
+            }
+        }
+
+        $isRefund = !empty($post['is_refund']) ? 1 : 0;
+        $refundOf = $isRefund ? max(0, (int)($post['refund_of_move_id'] ?? 0)) : 0;
+        if ($isRefund && $refundOf > 0) {
+            $pair = self::find($refundOf);
+            if (!$pair || (int)$pair['deleted'] > 0) {
+                throw new InvalidArgumentException(t('ledger.moves.err.refund_pair'));
+            }
+            if ((int)($existing['id'] ?? 0) > 0 && $refundOf === (int)$existing['id']) {
+                throw new InvalidArgumentException(t('ledger.moves.err.refund_self'));
+            }
+        }
+        $procedureTypeId = max(0, (int)($post['procedure_type_id'] ?? ($existing['procedure_type_id'] ?? 0)));
+        // New move: inherit type default P&L direction when none chosen (edit keeps explicit 0).
+        if (
+            $existing === null
+            && $procedureTypeId < 1
+            && is_array($type)
+            && (int)($type['procedure_type_id'] ?? 0) > 0
+        ) {
+            $procedureTypeId = (int)$type['procedure_type_id'];
+        }
+        $dtLinkedReceive = 0;
+        if (array_key_exists('dt_linked_receive', $post)) {
+            $rawLr = trim((string)$post['dt_linked_receive']);
+            if ($rawLr !== '') {
+                if (ctype_digit($rawLr)) {
+                    $dtLinkedReceive = (int)$rawLr;
+                } else {
+                    $parsedLr = strtotime(str_replace('T', ' ', $rawLr));
+                    $dtLinkedReceive = $parsedLr !== false ? $parsedLr : 0;
+                }
+            }
+        } elseif ($existing !== null) {
+            $dtLinkedReceive = (int)($existing['dt_linked_receive'] ?? 0);
+        }
+
+        $accrualMonths = max(0, min(24, (int)($post['accrual_months'] ?? ($existing['accrual_months'] ?? 0))));
+        $dtAccrualStart = 0;
+        $dtAccrualEnd = 0;
+        if ($accrualMonths > 1) {
+            $startRaw = trim((string)($post['dt_accrual_start'] ?? ''));
+            if ($startRaw !== '') {
+                if (ctype_digit($startRaw)) {
+                    $dtAccrualStart = (int)$startRaw;
+                } else {
+                    $parsedAs = strtotime(str_replace('T', ' ', $startRaw));
+                    $dtAccrualStart = $parsedAs !== false ? $parsedAs : 0;
+                }
+            }
+            if ($dtAccrualStart < 1) {
+                $dtAccrualStart = self::dayStart($dt);
+            }
+            // Inclusive months: start month + (N-1).
+            $dtAccrualEnd = strtotime('+' . ($accrualMonths - 1) . ' months', $dtAccrualStart) ?: $dtAccrualStart;
+            $dtAccrualEnd = self::dayStart($dtAccrualEnd);
+        } elseif ($existing !== null && !array_key_exists('accrual_months', $post)) {
+            $dtAccrualStart = (int)($existing['dt_accrual_start'] ?? 0);
+            $dtAccrualEnd = (int)($existing['dt_accrual_end'] ?? 0);
+            $accrualMonths = (int)($existing['accrual_months'] ?? 0);
+        }
+
         $data = [
             'account_id' => $accountId,
             'type_id' => $typeId,
@@ -781,7 +1059,26 @@ final class LedgerMovesRepository
             'linked_id' => (int)($existing['linked_id'] ?? 0),
             'account_to' => (int)($existing['account_to'] ?? 0),
             'deleted' => (int)($existing['deleted'] ?? 0),
+            'is_refund' => $isRefund,
+            'refund_of_move_id' => $refundOf,
+            'procedure_type_id' => $procedureTypeId,
+            'dt_linked_receive' => $dtLinkedReceive,
+            'dt_accrual_start' => $dtAccrualStart,
+            'dt_accrual_end' => $dtAccrualEnd,
+            'accrual_months' => $accrualMonths,
         ];
+        if ($splitsProvided) {
+            $data['splits'] = $splits;
+            $data['is_split'] = $splits !== [] ? 1 : 0;
+        }
+        // Split XOR refund: whole-move refund clears/forbids split lines.
+        if (!empty($data['is_refund'])) {
+            if ($splitsProvided && $splits !== []) {
+                throw new InvalidArgumentException(t('ledger.moves.err.split_xor_refund'));
+            }
+            $data['splits'] = [];
+            $data['is_split'] = 0;
+        }
         return self::applyValidateHook($data, $type, $post, $existing);
     }
 
@@ -894,6 +1191,32 @@ final class LedgerMovesRepository
     /** @param array<string,mixed> $data */
     public static function create(array $data): int
     {
+        $pdo = Database::pdo();
+        $ownTx = !$pdo->inTransaction();
+        if ($ownTx) {
+            $pdo->beginTransaction();
+        }
+        try {
+            $id = self::insertMoveRow($data);
+            $splits = is_array($data['splits'] ?? null) ? $data['splits'] : [];
+            AccountMoveSplitsRepository::replaceForMove($id, (float)$data['summ'], $splits);
+            if ($ownTx) {
+                $pdo->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownTx && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+        LedgerReconciliationsRepository::refreshTodaySystemBalance((int)$data['account_id']);
+        EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => true, 'source' => 'create']);
+        return $id;
+    }
+
+    /** @param array<string,mixed> $data */
+    private static function insertMoveRow(array $data): int
+    {
         // Legacy oper schemas often have NOT NULL columns without DEFAULT (strict SQL mode).
         // Send explicit zeros / empty strings for columns that exist.
         $cols = [
@@ -942,6 +1265,14 @@ final class LedgerMovesRepository
             'IS_VARIABLE' => (int)($data['is_variable'] ?? 0),
             'ID_COMMENT' => (int)($data['comment_id'] ?? 0),
             'ID_SOURCE' => (int)($data['source_id'] ?? 0),
+            'IS_SPLIT' => !empty($data['splits']) ? 1 : 0,
+            'IS_REFUND' => !empty($data['is_refund']) ? 1 : 0,
+            'REFUND_OF_MOVE_ID' => (int)($data['refund_of_move_id'] ?? 0),
+            'ID_PROCEDURE_TYPE' => (int)($data['procedure_type_id'] ?? 0),
+            'DT_LINKED_RECEIVE' => (int)($data['dt_linked_receive'] ?? 0),
+            'DT_ACCRUAL_START' => (int)($data['dt_accrual_start'] ?? 0),
+            'DT_ACCRUAL_END' => (int)($data['dt_accrual_end'] ?? 0),
+            'ACCRUAL_MONTHS' => (int)($data['accrual_months'] ?? 0),
         ];
         foreach ($optionalZero as $col => $val) {
             if (Database::columnExists('base_account_moves', $col)) {
@@ -964,10 +1295,7 @@ final class LedgerMovesRepository
             'INSERT INTO base_account_moves (' . implode(', ', $cols) . ') VALUES (' . $placeholders . ')'
         );
         $st->execute($params);
-        $id = (int)Database::pdo()->lastInsertId();
-        LedgerReconciliationsRepository::refreshTodaySystemBalance((int)$data['account_id']);
-        EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => true, 'source' => 'create']);
-        return $id;
+        return (int)Database::pdo()->lastInsertId();
     }
 
     /** True when move is one side of a paired transfer. */
@@ -1098,31 +1426,171 @@ final class LedgerMovesRepository
     /** @param array<string,mixed> $data */
     public static function update(int $id, array $data): void
     {
-        $st = Database::pdo()->prepare(
-            'UPDATE base_account_moves SET
-             ID_ACCOUNT = ?, ID_TYPE = ?, DIRECTION = ?, SUMM = ?, DESCR = ?, DT = ?,
-             UNCONFIRMED = ?, ID_PAYMENT = ?, ID_SUPPLIER = ?, ID_USER_PAYMENT = ?,
-             ID_FUND_MOVEMENT = ?, ID_ACT2_IN = ?, ACT2_NOT_REQ = ?,
-             DT_PROMISED = ?, PROMISE_EXECUTED = ?,
-             ID_USER_UPDATE = ?, DT_UPDATE = ?
-             WHERE ID = ? AND DELETED = 0'
-        );
-        $st->execute([
-            $data['account_id'], $data['type_id'], $data['direction'], $data['summ'],
-            $data['descr'], $data['dt'], $data['unconfirmed'], $data['payment_id'],
-            $data['supplier_id'], $data['user_payment'], $data['fund_movement_id'],
-            (int)($data['act2_in'] ?? 0), (int)($data['act2_not_req'] ?? 0),
-            (int)($data['dt_promised'] ?? 0), (int)($data['promise_executed'] ?? 0),
-            Auth::userId(), time(), $id,
-        ]);
-        if (Database::columnExists('base_account_moves', 'ID_SOURCE')) {
-            $stSrc = Database::pdo()->prepare(
-                'UPDATE base_account_moves SET ID_SOURCE = ? WHERE ID = ? AND DELETED = 0'
+        $pdo = Database::pdo();
+        $ownTx = !$pdo->inTransaction();
+        if ($ownTx) {
+            $pdo->beginTransaction();
+        }
+        try {
+            $st = $pdo->prepare(
+                'UPDATE base_account_moves SET
+                 ID_ACCOUNT = ?, ID_TYPE = ?, DIRECTION = ?, SUMM = ?, DESCR = ?, DT = ?,
+                 UNCONFIRMED = ?, ID_PAYMENT = ?, ID_SUPPLIER = ?, ID_USER_PAYMENT = ?,
+                 ID_FUND_MOVEMENT = ?, ID_ACT2_IN = ?, ACT2_NOT_REQ = ?,
+                 DT_PROMISED = ?, PROMISE_EXECUTED = ?,
+                 ID_USER_UPDATE = ?, DT_UPDATE = ?
+                 WHERE ID = ? AND DELETED = 0'
             );
-            $stSrc->execute([(int)($data['source_id'] ?? 0), $id]);
+            $st->execute([
+                $data['account_id'], $data['type_id'], $data['direction'], $data['summ'],
+                $data['descr'], $data['dt'], $data['unconfirmed'], $data['payment_id'],
+                $data['supplier_id'], $data['user_payment'], $data['fund_movement_id'],
+                (int)($data['act2_in'] ?? 0), (int)($data['act2_not_req'] ?? 0),
+                (int)($data['dt_promised'] ?? 0), (int)($data['promise_executed'] ?? 0),
+                Auth::userId(), time(), $id,
+            ]);
+            if (Database::columnExists('base_account_moves', 'ID_SOURCE')) {
+                $stSrc = $pdo->prepare(
+                    'UPDATE base_account_moves SET ID_SOURCE = ? WHERE ID = ? AND DELETED = 0'
+                );
+                $stSrc->execute([(int)($data['source_id'] ?? 0), $id]);
+            }
+            self::persistRm01Flags($id, $data);
+            $splits = is_array($data['splits'] ?? null) ? $data['splits'] : [];
+            // Only touch splits when the key was provided (agents may omit).
+            if (array_key_exists('splits', $data)) {
+                AccountMoveSplitsRepository::replaceForMove($id, (float)$data['summ'], $splits);
+            }
+            if ($ownTx) {
+                $pdo->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownTx && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
         LedgerReconciliationsRepository::refreshTodaySystemBalance((int)$data['account_id']);
         EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => false, 'source' => 'update']);
+    }
+
+    /** @param array<string,mixed> $data */
+    private static function persistRm01Flags(int $id, array $data): void
+    {
+        $sets = [];
+        $params = [];
+        foreach (
+            [
+                'IS_REFUND' => !empty($data['is_refund']) ? 1 : 0,
+                'REFUND_OF_MOVE_ID' => (int)($data['refund_of_move_id'] ?? 0),
+                'ID_PROCEDURE_TYPE' => (int)($data['procedure_type_id'] ?? 0),
+                'DT_LINKED_RECEIVE' => (int)($data['dt_linked_receive'] ?? 0),
+                'DT_ACCRUAL_START' => (int)($data['dt_accrual_start'] ?? 0),
+                'DT_ACCRUAL_END' => (int)($data['dt_accrual_end'] ?? 0),
+                'ACCRUAL_MONTHS' => (int)($data['accrual_months'] ?? 0),
+            ] as $col => $val
+        ) {
+            if (Database::columnExists('base_account_moves', $col)) {
+                $sets[] = $col . ' = ?';
+                $params[] = $val;
+            }
+        }
+        if ($sets === []) {
+            return;
+        }
+        $params[] = $id;
+        $st = Database::pdo()->prepare(
+            'UPDATE base_account_moves SET ' . implode(', ', $sets) . ' WHERE ID = ? AND DELETED = 0'
+        );
+        $st->execute($params);
+    }
+
+    /**
+     * Candidates for refund pair search (same account, opposite direction preferred).
+     *
+     * @return list<array{id:int,dt:int,summ:float,direction:int,descr:string,type_id:int,type_name:string}>
+     */
+    /**
+     * Candidates for refund pair: same account, recent non-deleted moves.
+     * Prefer opposite direction and (when $preferSumm > 0) similar amount.
+     *
+     * @return list<array{id:int,dt:int,summ:float,direction:int,descr:string,type_id:int,type_name:string}>
+     */
+    public static function searchRefundPairs(
+        int $accountId,
+        int $excludeId,
+        string $q = '',
+        int $limit = 20,
+        int $preferDirection = 0,
+        float $preferSumm = 0.0
+    ): array {
+        if ($accountId < 1 || !Database::tableExists('base_account_moves')) {
+            return [];
+        }
+        $limit = max(1, min(50, $limit));
+        $fetch = max($limit * 4, 40);
+        $sql = 'SELECT m.ID, m.DT, m.SUMM, m.DIRECTION, m.DESCR, m.ID_TYPE, t.NAME AS TYPE_NAME
+                FROM base_account_moves m
+                LEFT JOIN base_account_move_types t ON t.ID = m.ID_TYPE
+                WHERE m.DELETED = 0 AND m.UNCONFIRMED = 0 AND m.ID_ACCOUNT = ? AND m.ID <> ?';
+        $params = [$accountId, max(0, $excludeId)];
+        $q = trim($q);
+        if ($q !== '') {
+            if (ctype_digit($q)) {
+                $sql .= ' AND m.ID = ?';
+                $params[] = (int)$q;
+            } else {
+                $sql .= ' AND (m.DESCR LIKE ? OR t.NAME LIKE ?)';
+                $like = '%' . $q . '%';
+                $params[] = $like;
+                $params[] = $like;
+            }
+        }
+        $sql .= ' ORDER BY m.DT DESC, m.ID DESC LIMIT ' . $fetch;
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        $rows = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $dir = (int)$r['DIRECTION'];
+            $summ = (float)$r['SUMM'];
+            $score = 0;
+            if ($preferDirection !== 0 && $dir === $preferDirection) {
+                $score += 100;
+            }
+            if ($preferSumm > 0) {
+                $diff = abs($summ - $preferSumm);
+                if ($diff < 0.01) {
+                    $score += 50;
+                } elseif ($diff <= $preferSumm * 0.05) {
+                    $score += 25;
+                }
+            }
+            $rows[] = [
+                'id' => (int)$r['ID'],
+                'dt' => (int)$r['DT'],
+                'summ' => $summ,
+                'direction' => $dir,
+                'descr' => (string)$r['DESCR'],
+                'type_id' => (int)$r['ID_TYPE'],
+                'type_name' => (string)($r['TYPE_NAME'] ?? ''),
+                '_score' => $score,
+            ];
+        }
+        usort($rows, static function (array $a, array $b): int {
+            if ($a['_score'] !== $b['_score']) {
+                return $b['_score'] <=> $a['_score'];
+            }
+            if ($a['dt'] !== $b['dt']) {
+                return $b['dt'] <=> $a['dt'];
+            }
+            return $b['id'] <=> $a['id'];
+        });
+        $out = [];
+        foreach (array_slice($rows, 0, $limit) as $r) {
+            unset($r['_score']);
+            $out[] = $r;
+        }
+        return $out;
     }
 
     /**
@@ -1498,9 +1966,83 @@ final class LedgerMovesRepository
         }
         $uid = Auth::userId() ?: 0;
         $now = time();
+        $typeProcedureType = (int)($type['procedure_type_id'] ?? 0);
+        $hasProcTypeCol = Database::columnExists('base_account_moves', 'ID_PROCEDURE_TYPE');
+        $setSql = 'UPDATE base_account_moves
+             SET ID_TYPE = ?, ID_USER_UPDATE = ?, DT_UPDATE = ?';
+        if ($hasProcTypeCol && $typeProcedureType > 0) {
+            $setSql .= ', ID_PROCEDURE_TYPE = ?';
+        }
+        $setSql .= ' WHERE ID = ? AND DELETED = 0 AND ID_MOVEMENT_LINKED = 0';
+        $st = Database::pdo()->prepare($setSql);
+        foreach ($ids as $id) {
+            $row = self::find($id);
+            if (!$row || (int)($row['deleted'] ?? 0) > 0) {
+                $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.not_found', ['id' => $id])];
+                continue;
+            }
+            if (self::isTransferMove($row)) {
+                $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.use_transfer_form')];
+                continue;
+            }
+            $sameType = (int)($row['type_id'] ?? 0) === $typeId;
+            $sameCat = !$hasProcTypeCol || $typeProcedureType < 1
+                || (int)($row['procedure_type_id'] ?? 0) === $typeProcedureType;
+            if ($sameType && $sameCat) {
+                $done++;
+                continue;
+            }
+            $params = [$typeId, $uid, $now];
+            if ($hasProcTypeCol && $typeProcedureType > 0) {
+                $params[] = $typeProcedureType;
+            }
+            $params[] = $id;
+            $st->execute($params);
+            if ($st->rowCount() > 0 || $sameType) {
+                $done++;
+                EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => false, 'source' => 'set_type']);
+            } else {
+                $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.use_transfer_form')];
+            }
+        }
+        return ['done' => $done, 'skipped' => $skipped];
+    }
+
+    /**
+     * Bulk set P&L direction (procedure_type id / ID_PROCEDURE_TYPE). 0 = shared / clear.
+     *
+     * @param list<int> $ids
+     * @return array{done:int,skipped:list<array{id:int,reason:string}>}
+     */
+    public static function setProcedureTypeByIds(array $ids, int $procedureTypeId): array
+    {
+        $done = 0;
+        $skipped = [];
+        $ids = self::sanitizeIds($ids);
+        if ($ids === []) {
+            return ['done' => 0, 'skipped' => []];
+        }
+        if (!Database::columnExists('base_account_moves', 'ID_PROCEDURE_TYPE')) {
+            foreach ($ids as $id) {
+                $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.bulk.err.procedure_type_unsupported')];
+            }
+            return ['done' => 0, 'skipped' => $skipped];
+        }
+        $procedureTypeId = max(0, $procedureTypeId);
+        if ($procedureTypeId > 0) {
+            $names = self::procedureTypeNames();
+            if (!isset($names[$procedureTypeId])) {
+                foreach ($ids as $id) {
+                    $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.bulk.err.procedure_type_required')];
+                }
+                return ['done' => 0, 'skipped' => $skipped];
+            }
+        }
+        $uid = Auth::userId() ?: 0;
+        $now = time();
         $st = Database::pdo()->prepare(
             'UPDATE base_account_moves
-             SET ID_TYPE = ?, ID_USER_UPDATE = ?, DT_UPDATE = ?
+             SET ID_PROCEDURE_TYPE = ?, ID_USER_UPDATE = ?, DT_UPDATE = ?
              WHERE ID = ? AND DELETED = 0 AND ID_MOVEMENT_LINKED = 0'
         );
         foreach ($ids as $id) {
@@ -1513,19 +2055,39 @@ final class LedgerMovesRepository
                 $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.use_transfer_form')];
                 continue;
             }
-            if ((int)($row['type_id'] ?? 0) === $typeId) {
+            if ((int)($row['procedure_type_id'] ?? 0) === $procedureTypeId) {
                 $done++;
                 continue;
             }
-            $st->execute([$typeId, $uid, $now, $id]);
+            $st->execute([$procedureTypeId, $uid, $now, $id]);
             if ($st->rowCount() > 0) {
                 $done++;
-                EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => false, 'source' => 'set_type']);
+                EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => false, 'source' => 'set_procedure_type']);
             } else {
                 $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.use_transfer_form')];
             }
         }
         return ['done' => $done, 'skipped' => $skipped];
+    }
+
+    /** @return array<int,string> procedure_type id => name */
+    public static function procedureTypeNames(): array
+    {
+        if (class_exists('ProcedureTypesRepository', false)) {
+            $out = [];
+            foreach (ProcedureTypesRepository::names() as $ptid => $ptname) {
+                $out[(int)$ptid] = (string)$ptname;
+            }
+            return $out;
+        }
+        if (!Database::tableExists('base_procedure_types')) {
+            return [];
+        }
+        $out = [];
+        foreach (Database::pdo()->query('SELECT ID, TYPE FROM base_procedure_types ORDER BY TYPE') as $r) {
+            $out[(int)$r['ID']] = (string)$r['TYPE'];
+        }
+        return $out;
     }
 
     /**
@@ -1682,11 +2244,13 @@ final class LedgerMovesRepository
             $pdo = Database::pdo();
             $pdo->prepare('UPDATE base_account_moves SET DELETED = 1, ID_USER_UPDATE = ?, DT_UPDATE = ? WHERE ID = ?')
                 ->execute([Auth::userId(), time(), $id]);
+            AccountMoveSplitsRepository::deleteForMove($id);
             $deletedIds[] = $id;
             $linked = (int)$row['linked_id'];
             if ($linked > 0) {
                 $pdo->prepare('UPDATE base_account_moves SET DELETED = 1, ID_USER_UPDATE = ?, DT_UPDATE = ? WHERE ID = ?')
                     ->execute([Auth::userId(), time(), $linked]);
+                AccountMoveSplitsRepository::deleteForMove($linked);
                 $deletedIds[] = $linked;
                 $twin = self::find($linked);
                 if ($twin) {
@@ -1812,7 +2376,9 @@ final class LedgerMovesRepository
             'id', 'account_id', 'type_id', 'direction', 'dt', 'dt_create', 'user_create',
             'unconfirmed', 'deleted', 'payment_id', 'supplier_id', 'user_payment',
             'linked_id', 'account_to', 'fund_movement_id', 'source_id', 'user_update', 'dt_update',
-            'act2_in', 'act2_not_req', 'dt_promised', 'promise_executed',
+            'act2_in', 'act2_not_req', 'dt_promised', 'promise_executed', 'fot_alloc_ack',
+            'is_split', 'is_refund', 'refund_of_move_id', 'procedure_type_id', 'dt_linked_receive',
+            'dt_accrual_start', 'dt_accrual_end', 'accrual_months',
         ] as $k) {
             if (array_key_exists($k, $row)) {
                 $row[$k] = (int)$row[$k];
@@ -1820,6 +2386,9 @@ final class LedgerMovesRepository
         }
         $row['summ'] = (float)($row['summ'] ?? 0);
         $row['descr'] = (string)($row['descr'] ?? '');
+        if (!isset($row['splits']) || !is_array($row['splits'])) {
+            $row['splits'] = [];
+        }
         return $row;
     }
 

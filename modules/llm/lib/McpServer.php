@@ -184,6 +184,10 @@ final class McpServer
             // Anonymous discovery catalog (mixed auth) — no permission filter yet.
             $ops = self::discoveryOps();
         }
+        $profile = self::requestProfile();
+        if ($profile !== '') {
+            $ops = AssistantTools::filterByProfile($ops, $profile);
+        }
 
         $tools = [];
         foreach ($ops as $op) {
@@ -251,6 +255,10 @@ final class McpServer
         usort($out, static function (array $a, array $b): int {
             return strcmp($a['id'], $b['id']);
         });
+        $profile = self::requestProfile();
+        if ($profile !== '') {
+            $out = AssistantTools::filterByProfile($out, $profile);
+        }
         return $out;
     }
 
@@ -269,13 +277,22 @@ final class McpServer
             self::jsonRpcError($id, -32602, 'name required', 200);
         }
 
+        $profile = self::requestProfile();
+        $opsCatalog = AssistantTools::availableOps();
+        if ($profile !== '') {
+            $opsCatalog = AssistantTools::filterByProfile($opsCatalog, $profile);
+        }
+
         $op = null;
-        $byFn = AssistantTools::indexByFunctionName();
+        $byFn = [];
+        foreach ($opsCatalog as $row) {
+            $byFn[(string)$row['function_name']] = $row;
+        }
         if (isset($byFn[$name])) {
             $op = $byFn[$name];
         } else {
             $opId = strpos($name, '.') !== false ? $name : AssistantTools::functionNameToOpId($name);
-            foreach (AssistantTools::availableOps() as $row) {
+            foreach ($opsCatalog as $row) {
                 if ($row['id'] === $opId || $row['function_name'] === $name) {
                     $op = $row;
                     break;
@@ -362,6 +379,9 @@ final class McpServer
         $extra = " Today is {$today}. Yesterday is {$yesterday}."
             . ' Prefer tools over guesses. Write tools need ops.write scope;'
             . ' ChatGPT will ask the user to confirm write actions.';
+        if (self::requestProfile() === 'finance') {
+            $extra .= ' Profile=finance: use only finance/BI/ops tools from the narrowed catalog.';
+        }
         $text = $base . $extra;
         // Modules may append token-specific guidance (ai_employees: "call context.get first").
         $hook = EventBus::emit('llm.mcp.instructions', [
@@ -426,6 +446,20 @@ final class McpServer
             return true;
         }
         return false;
+    }
+
+    /**
+     * Optional tool profile: ?profile=finance or header X-FreeSaaS-Profile: finance.
+     * Narrows tools/list (and call catalog) to finance-related modules.
+     */
+    private static function requestProfile(): string
+    {
+        $raw = trim((string)($_GET['profile'] ?? ''));
+        if ($raw === '') {
+            $raw = trim((string)($_SERVER['HTTP_X_FREESAAS_PROFILE'] ?? ''));
+        }
+        $raw = strtolower($raw);
+        return in_array($raw, ['finance', 'all', 'full'], true) ? $raw : '';
     }
 
     /** @param mixed $id */

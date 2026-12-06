@@ -74,6 +74,43 @@
   margin: 0.5rem 0 0;
 }
 
+.abcd-service-opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem 1rem;
+  margin: 0.75rem 0 0.35rem;
+}
+.abcd-service-opts label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+.abcd-service-opts select {
+  min-width: 12rem;
+  max-width: 100%;
+}
+
+.abcd-service-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+  margin: 0.85rem 0 0;
+}
+.abcd-service-pick label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+.abcd-service-pick select {
+  min-width: 16rem;
+  max-width: 100%;
+}
+
 @media (max-width: 720px) {
   .abcd-quads { grid-template-columns: 1fr; }
+  .abcd-service-pick select { min-width: 0; width: 100%; }
 }

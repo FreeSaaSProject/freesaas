@@ -1,11 +1,12 @@
 {
     "id": "banks",
     "name": "banks.module.name",
-    "version": "0.1.32",
+    "version": "0.1.40",
     "type": "product",
     "description": "banks.module.description",
     "catalog": {
         "categories": [
+            "banks",
             "finance",
             "integrations"
         ],
@@ -14,7 +15,8 @@
             "integration",
             "oauth",
             "sync",
-            "llm"
+            "llm",
+            "banks"
         ],
         "screenshots": []
     },
@@ -342,7 +344,7 @@
                 "path": "/banks/file-link",
                 "permission": "banks.connect",
                 "side_effect": "write",
-                "description": "Bind or unbind a ledger account for PSB card file import (no OAuth). Body: action=bind|unbind; bind needs account_id, optional account_number, provider=psb_card; unbind needs link_id.",
+                "description": "Bind or unbind a ledger account for file-statement import (no OAuth). Body: action=bind|unbind; bind needs account_id, provider from enabled file bank plugins (1c_client_bank|card_csv|bank_csv), optional account_number; unbind needs link_id.",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -377,7 +379,7 @@
                 "path": "/banks/import-file",
                 "permission": "banks.sync",
                 "side_effect": "write",
-                "description": "Import PSB CardAccountStatement CSV into ledger moves. Requires prior bind via POST /banks/file-link. Multipart: account_id, statement (file).",
+                "description": "Import a statement file (sniffed via enabled BankStatementFormats). Requires prior bind via POST /banks/file-link for that format. Multipart: account_id, statement (file).",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -390,7 +392,7 @@
                         },
                         "statement": {
                             "type": "string",
-                            "description": "CSV file upload (multipart)"
+                            "description": "Statement file upload (.txt or .csv, multipart)"
                         }
                     }
                 }
@@ -403,20 +405,75 @@
                 "side_effect": "write",
                 "assistant": false,
                 "description": "Cron sync all enabled links; header X-Banks-Token or ?token=. Prefer platform POST /cron/tick?job=banks.sync&force=1 with agent_token"
+            },
+            {
+                "id": "banks.relink.orphans",
+                "method": "POST",
+                "path": "/banks/relink-orphans",
+                "permission": "banks.sync",
+                "side_effect": "write",
+                "description": "Relink default-type bank orphans to matching manual ledger moves (\u00b1day_slack days) and drop duplicates. Body: account_id, provider (file providers), day_slack (0\u201331, default 3).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "account_id",
+                        "provider"
+                    ],
+                    "properties": {
+                        "account_id": {
+                            "type": "integer"
+                        },
+                        "provider": {
+                            "type": "string"
+                        },
+                        "day_slack": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "banks.tx_map.review",
+                "method": "GET",
+                "path": "/ledger/moves",
+                "permission": "ledger.view",
+                "side_effect": "read",
+                "description": "Open bank review queue (unclassified / needs-review moves). Query bank_review=1; optional account_id. Count via banks status / core notices.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "bank_review": {
+                            "type": "integer",
+                            "description": "1 = review queue"
+                        },
+                        "account_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
             }
         ]
     },
     "jobs": [
-        "platform Cron::register banks.sync → /cron/tick",
+        "platform Cron::register banks.sync \u2192 /cron/tick",
         "POST /banks/jobs/sync"
     ],
     "hooks": {
-        "publish": [],
+        "publish": [
+            "banks.moves.ingested",
+            "banks.providers",
+            "banks.statement_formats",
+            "banks.setup.steps",
+            "banks.setup.auto_complete",
+            "banks.hub.panels",
+            "banks.provider.configured"
+        ],
         "subscribe": [
             "ledger.accounts.badges",
             "ledger.moves.badges",
             "ledger.moves.list.toolbar",
-            "core.notices.collect"
+            "core.notices.collect",
+            "mail.inbound.route"
         ]
     },
     "menu": [
@@ -425,7 +482,7 @@
             "num": 25,
             "title": "banks.menu.list",
             "path": "/banks",
-            "icon": "🏛️",
+            "icon": "\ud83c\udfdb\ufe0f",
             "permission": "banks.view",
             "kind": "work"
         }

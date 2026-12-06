@@ -147,7 +147,7 @@ final class BankAccountLinksRepository
         if (!self::ready() || !Database::tableExists('base_bank_connections')) {
             return [];
         }
-        $providers = BanksConfig::FILE_PROVIDERS;
+        $providers = BanksConfig::fileProviders();
         if ($providers === []) {
             return [];
         }
@@ -196,6 +196,38 @@ final class BankAccountLinksRepository
         $st->execute([$accountId, $provider, 'active']);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
+    }
+
+    /**
+     * All active file-provider links for one ledger account.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function fileLinksForLedgerAccount(int $accountId): array
+    {
+        if ($accountId < 1 || !self::ready() || !Database::tableExists('base_bank_connections')) {
+            return [];
+        }
+        $providers = BanksConfig::fileProviders();
+        if ($providers === []) {
+            return [];
+        }
+        $in = implode(',', array_fill(0, count($providers), '?'));
+        $params = array_merge([$accountId, 'active'], array_values($providers));
+        $st = Database::pdo()->prepare(
+            "SELECT l.ID AS id, l.ID_CONNECTION AS connection_id,
+                    l.EXTERNAL_ACCOUNT_ID AS external_account_id,
+                    l.ACCOUNT_NUMBER AS account_number, l.CURRENCY AS currency,
+                    l.REMOTE_NAME AS remote_name, l.ID_ACCOUNT AS account_id,
+                    l.SYNC_ENABLED AS sync_enabled, l.LAST_SYNC_AT AS last_sync_at,
+                    l.CURSOR_VAL AS cursor_val, c.PROVIDER AS provider
+             FROM base_bank_account_links l
+             INNER JOIN base_bank_connections c ON c.ID = l.ID_CONNECTION
+             WHERE l.ID_ACCOUNT = ? AND c.STATUS = ? AND c.PROVIDER IN ($in)
+             ORDER BY l.ID ASC"
+        );
+        $st->execute($params);
+        return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
     public static function setSyncEnabled(int $linkId, bool $enabled): void

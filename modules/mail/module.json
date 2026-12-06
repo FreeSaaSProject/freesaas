@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.9",
+    "version": "0.2.10",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -813,7 +813,10 @@
         ],
         "publish": [
             "mail.send",
-            "mail.message.received"
+            "mail.message.received",
+            "mail.inbound.route",
+            "mail.owner.for_user",
+            "mail.account.owner_options"
         ]
     },
     "catalog": {
