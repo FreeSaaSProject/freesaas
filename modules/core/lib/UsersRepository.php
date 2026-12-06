@@ -1105,7 +1105,6 @@ final class UsersRepository
         if (isset($data['ID_STATUS2'])) {
             $add('ID_STATUS2', (int)$data['ID_STATUS2']);
         }
-        $add('content', (string)($data['content'] ?? ''));
         $add('status', (string)($data['status_blob'] ?? serialize(['permissions' => []])));
         $add('skin', (string)($data['skin'] ?? ''));
         $add('skin_enabled', '0');
@@ -1140,8 +1139,9 @@ final class UsersRepository
         if (isset($data['IS_HIDDEN'])) {
             $add('IS_HIDDEN', !empty($data['IS_HIDDEN']) ? 1 : 0);
         }
-        // Procedure restrict + likespa profile columns: always set when present
+        // Procedure restrict + likespa profile + rates `content`: always set when present
         // (strict SQL / TEXT NOT NULL without DEFAULT — greenfield MariaDB/MySQL).
+        // `content` only here — do not $add('content') above or INSERT lists it twice.
         foreach (
             [
                 'RESTRICT_TYPES',

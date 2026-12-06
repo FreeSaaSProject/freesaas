@@ -220,9 +220,14 @@ BulkActions::register('procedure_types', 'delete', [
     },
 ]);
 
-if (ProcedureTypesRepository::showCogsModeField()
-    && Database::columnExists('base_procedure_types', 'COGS_MODE')
-) {
+$cogsColOk = false;
+try {
+    // Static CI / module-validate boot without MySQL — skip DB probe.
+    $cogsColOk = Database::columnExists('base_procedure_types', 'COGS_MODE');
+} catch (Throwable $e) {
+    $cogsColOk = false;
+}
+if (ProcedureTypesRepository::showCogsModeField() && $cogsColOk) {
     BulkActions::register('procedure_types', 'set_cogs_mode', [
         'label' => 'procedures.bulk.set_cogs_mode',
         'permission' => 'procedures.types',
