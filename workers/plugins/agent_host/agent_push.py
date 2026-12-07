@@ -283,6 +283,7 @@ class CliTransport:
         max_per_install: int = 1,
         queue_wait_sec: int = 3600,
         infra_retries: int = 2,
+        stall_sec: int = 300,
     ):
         from hermes_install import InstallSlotGate  # type: ignore
 
@@ -290,6 +291,10 @@ class CliTransport:
         self.args = args_template or ["--oneshot", "{prompt}"]
         self.default_home = default_home
         self.timeout = max(60, int(timeout_sec))
+        # Kill hung oneshots that stay alive with no usage/CPU progress (gateway orphan,
+        # stalled provider stream). Hard timeout still applies separately.
+        # Floor 15s in production configs; tests may pass lower values.
+        self.stall_sec = max(1, int(stall_sec))
         self.popen = popen
         self.queue_wait_sec = max(0, int(queue_wait_sec))
         self.infra_retries = max(0, int(infra_retries))
@@ -591,6 +596,47 @@ class CliTransport:
             daemon=True,
         ).start()
 
+    @staticmethod
+    def _usage_progress_sig(usage_path: str) -> Tuple[int, int]:
+        """(size, mtime_ns) of Hermes --usage-file; (0, 0) when missing/empty."""
+        if not usage_path:
+            return (0, 0)
+        try:
+            st = os.stat(usage_path)
+            if st.st_size <= 0:
+                return (0, 0)
+            mtime_ns = int(getattr(st, "st_mtime_ns", int(st.st_mtime * 1e9)))
+            return (int(st.st_size), mtime_ns)
+        except OSError:
+            return (0, 0)
+
+    @staticmethod
+    def _proc_tree_busy(pid: int) -> bool:
+        """True when the oneshot or a child used CPU recently (best-effort)."""
+        try:
+            import psutil  # type: ignore
+        except Exception:  # noqa: BLE001
+            return False
+        try:
+            root = psutil.Process(pid)
+            procs = [root] + root.children(recursive=True)
+            # Prime counters, then sample.
+            for p in procs:
+                try:
+                    p.cpu_percent(interval=None)
+                except (psutil.Error, OSError):
+                    pass
+            time.sleep(0.4)
+            total = 0.0
+            for p in procs:
+                try:
+                    total += float(p.cpu_percent(interval=None) or 0.0)
+                except (psutil.Error, OSError):
+                    pass
+            return total >= 1.0
+        except (psutil.Error, OSError):  # type: ignore[name-defined]
+            return False
+
     def _watch(
         self,
         key: str,
@@ -600,17 +646,72 @@ class CliTransport:
     ) -> None:
         from hermes_install import is_update_paused_output, reclaim_dead_update_locks  # type: ignore
 
-        try:
-            out, _ = proc.communicate(timeout=self.timeout)
-            code = int(proc.returncode or 0)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            out, _ = proc.communicate()
-            code = 124
-        out_s = str(out or "")
+        # Poll instead of one long communicate(): detect zombie oneshots that stay
+        # alive after gateway orphan reclaim / stalled provider streams (0% CPU,
+        # empty usage-file) and kill them so FreeSaaS gets process_finished + abandon.
+        started = time.monotonic()
+        deadline = started + float(self.timeout)
+        last_progress = started
+        last_sig = (0, 0)
+        # Poll often enough to notice stalls; keep ≤5s for normal runs.
+        poll = min(5.0, max(0.5, float(self.stall_sec) / 4.0))
+        grace = min(float(self.stall_sec), 120.0)
+        out_s = ""
+        code = 1
+        stall_hit = False
+        with self._lock:
+            usage_path = str((self._meta.get(key) or {}).get("usage_path") or "")
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+                try:
+                    out, _ = proc.communicate(timeout=15)
+                except (subprocess.TimeoutExpired, OSError):
+                    out = ""
+                out_s = str(out or "")
+                code = 124
+                break
+            try:
+                out, _ = proc.communicate(timeout=min(poll, max(0.5, remaining)))
+                out_s = str(out or "")
+                code = int(proc.returncode or 0)
+                break
+            except subprocess.TimeoutExpired:
+                now = time.monotonic()
+                sig = self._usage_progress_sig(usage_path)
+                progressed = sig != (0, 0) and sig != last_sig
+                if progressed:
+                    last_sig = sig
+                    last_progress = now
+                elif self._proc_tree_busy(int(getattr(proc, "pid", 0) or 0)):
+                    last_progress = now
+                elif (now - started) >= grace and (now - last_progress) >= float(self.stall_sec):
+                    stall_hit = True
+                    try:
+                        proc.kill()
+                    except OSError:
+                        pass
+                    try:
+                        out, _ = proc.communicate(timeout=15)
+                    except (subprocess.TimeoutExpired, OSError):
+                        out = ""
+                    out_s = str(out or "") + (
+                        f"\nstall_timeout: no usage/CPU progress for {self.stall_sec}s"
+                    )
+                    code = 124
+                    break
         with self._lock:
             self._procs.pop(key, None)
             meta = self._meta.pop(key, {}) or {}
+        if stall_hit:
+            print(
+                f"hermes_stall_kill task={meta.get('task_id')} stall_sec={self.stall_sec}",
+                flush=True,
+            )
         # Transient infra: update fence / stale source-update — retry without burning the QA turn.
         infra_n = int(meta.get("infra_attempt") or 0)
         if code != 0 and is_update_paused_output(out_s) and infra_n < self.infra_retries:
@@ -791,10 +892,11 @@ class AgentApi:
                     bin_,
                     [str(a) for a in (push.get("cli_args") or [])],
                     self.default_hermes_home,
-                    int(push.get("cli_timeout_sec") or 3600),
+                    int(push.get("cli_timeout_sec") or 1200),
                     max_per_install=self.max_parallel_per_install,
                     queue_wait_sec=int(push.get("cli_queue_wait_sec") or 3600),
                     infra_retries=int(push.get("cli_infra_retries") or 2),
+                    stall_sec=int(push.get("cli_stall_sec") or 300),
                 )
             else:
                 self.transport = WebhookTransport(str(push.get("webhook_url") or "http://127.0.0.1:8644"))

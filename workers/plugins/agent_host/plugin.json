@@ -1,7 +1,7 @@
 {
   "id": "agent_host",
   "title": "Hermes (external agent status)",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "entrypoint": "worker.py",
   "requirements": "requirements.txt",
   "status_file": "logs/status.json",

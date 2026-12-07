@@ -433,7 +433,7 @@ platforms:
           deliver: log
 ```
 
-- `cli`: spawns `hermes --oneshot <prompt>` (`push.cli_args`; `-z/--oneshot` verified on Hermes v0.23.5, approvals are auto-bypassed, MCP tools are loaded) with the employee's `hermes_home`; the process is only watched (`cli_timeout_sec`). Hermes starts its own local gateway for the turn and lets it idle-exit after 10 min — that gateway keeps the FreeSaaS MCP connection, so `/llm/mcp` must answer an SSE `GET` with 405 (`llm` ≥ 1.0.12); an older server made the client reopen the stream every second.
+- `cli`: spawns `hermes --oneshot <prompt>` (`push.cli_args`; `-z/--oneshot` verified on Hermes v0.23.5, approvals are auto-bypassed, MCP tools are loaded) with the employee's `hermes_home`; the process is watched (`cli_timeout_sec`, default 1200) and **stall-killed** when there is no `--usage-file`/CPU progress for `cli_stall_sec` (default 300) — covers gateway orphan reclaim and stalled provider streams that leave a zombie oneshot holding the install slot. On any exit (ok / 429 / timeout / stall / signal) agent_host POSTs `tasks.usage_report` with `process_finished` so FreeSaaS abandons the lease. FreeSaaS push lease TTL is 20 min (`AiEmpWake::LEASE_TTL`); expired running leases are requeued by cron `ai_employees.sweep`. Hermes starts its own local gateway for the turn and lets it idle-exit after 10 min — that gateway keeps the FreeSaaS MCP connection, so `/llm/mcp` must answer an SSE `GET` with 405 (`llm` ≥ 1.0.12); an older server made the client reopen the stream every second.
 
 If Hermes dies mid-task nobody reports; the FreeSaaS lease (60 min, `tasks.renew` extends it) expires and the sweep requeues it, then the task is pushed again (at most 5 deliveries without a result).
 

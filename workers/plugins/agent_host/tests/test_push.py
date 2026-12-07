@@ -193,6 +193,69 @@ class CliTest(unittest.TestCase):
         api = ap.AgentApi(cfg, ap.StateStore(tmp / "s.json"), version="t", transport_override=tr, log=lambda *a, **k: None)
         self.assertEqual(api.accept(_body())["reason"], "hermes_missing")
 
+    def test_cli_stall_kills_hung_oneshot(self) -> None:
+        """Zombie oneshot: alive, no usage progress → stall kill (exit 124)."""
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        fake_bin = tmp / "hermes"
+        fake_bin.write_text("#!/bin/sh\necho never\n")
+        seen: Dict[str, Any] = {"kills": 0}
+
+        class Hung:
+            returncode = None
+            # Non-existent pid so _proc_tree_busy cannot see real CPU and reset the stall clock.
+            pid = 2_000_000_001
+
+            def communicate(self, timeout: Any = None) -> Tuple[str, str]:
+                import subprocess
+                import time as _t
+
+                if seen.get("killed"):
+                    self.returncode = -9
+                    return "stall_out", ""
+                _t.sleep(min(float(timeout or 1), 0.05))
+                raise subprocess.TimeoutExpired(cmd="hermes", timeout=timeout)
+
+            def kill(self) -> None:
+                seen["kills"] += 1
+                seen["killed"] = True
+
+        def popen(argv: List[str], **kw: Any) -> Any:
+            seen["argv"] = argv
+            return Hung()
+
+        tr = ap.CliTransport(
+            str(fake_bin),
+            ["--oneshot", "{prompt}"],
+            "~/.hermes",
+            30,
+            popen=popen,
+            stall_sec=1,
+        )
+        exited: Dict[str, Any] = {}
+
+        def on_exit(key: str, code: int, out: str) -> None:
+            exited["code"] = code
+            exited["out"] = out
+
+        install = str(tmp / "home")
+        ok, _ = tr.gate.acquire(install, timeout_sec=1.0)
+        self.assertTrue(ok)
+        key = "ai-abc:7"
+        proc = Hung()
+        with tr._lock:
+            tr._procs[key] = proc
+            tr._meta[key] = {
+                "task_id": 7,
+                "usage_path": "",
+                "launch_at": __import__("time").time(),
+                "infra_attempt": 0,
+                "hermes_home": install,
+            }
+        tr._watch(key, proc, on_exit, install)
+        self.assertEqual(exited.get("code"), 124)
+        self.assertGreaterEqual(seen["kills"], 1)
+        self.assertIn("stall_timeout", str(exited.get("out") or ""))
 
 if __name__ == "__main__":
     unittest.main()

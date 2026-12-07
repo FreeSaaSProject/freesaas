@@ -908,12 +908,34 @@ final class AiEmpTasks
                 'question' => '',
             ]);
         }
-        $requeue = $pdo->prepare(
-            "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'pending', LEASE_ID = '', LEASE_EXPIRES_AT = 0, UPDATED_AT = ?
+        $pickRq = $pdo->prepare(
+            "SELECT ID, EMPLOYEE_ID FROM base_ai_emp_task_leases
              WHERE EXEC_STATUS = 'running' AND LEASE_EXPIRES_AT < ? AND EXTERNAL_OP_IN_FLIGHT = 0"
         );
-        $requeue->execute([$now, $now]);
-        return ['requeued' => $requeue->rowCount(), 'uncertain' => $nUncertain];
+        $pickRq->execute([$now]);
+        $toRequeue = $pickRq->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $requeue = $pdo->prepare(
+            "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'pending', LEASE_ID = '', LEASE_EXPIRES_AT = 0, UPDATED_AT = ?
+             WHERE ID = ? AND EXEC_STATUS = 'running' AND LEASE_EXPIRES_AT < ? AND EXTERNAL_OP_IN_FLIGHT = 0"
+        );
+        $nRequeued = 0;
+        foreach ($toRequeue as $s) {
+            $requeue->execute([$now, (int)$s['ID'], $now]);
+            if ($requeue->rowCount() < 1) {
+                continue;
+            }
+            $nRequeued++;
+            AiEmpJournal::add(
+                (int)$s['EMPLOYEE_ID'],
+                'state_note',
+                'Lease expired — requeued',
+                'Task #' . (int)$s['ID'] . ': runtime did not complete or renew before lease TTL; back to queue.',
+                '',
+                0,
+                0
+            );
+        }
+        return ['requeued' => $nRequeued, 'uncertain' => $nUncertain];
     }
 
     /** Manager resolves an uncertain external operation: confirm it did not happen (retry) or it did (close). */

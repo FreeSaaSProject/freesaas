@@ -14,7 +14,8 @@ final class AiEmpWake
 {
     public const SERVICE = 'agent';
     /** The runtime must renew (tasks.renew) a lease it needs longer than this. */
-    public const LEASE_TTL = 3600;
+    /** Push lease TTL (sec). Keep ≤ agent_host cli_timeout; Hermes must renew for longer work. */
+    public const LEASE_TTL = 1200;
     /** Pushes per task before it is left for the manager (the lease/sweep path still works). */
     public const MAX_ATTEMPTS = 5;
     private const TIMEOUT = 10;
