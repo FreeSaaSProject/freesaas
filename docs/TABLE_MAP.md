@@ -37,7 +37,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_redirects` | sites | Site URL redirects; `site_host_id` (0 = all hosts) |
 | ~~`base_system`~~ (legacy) | — | Settings moved to ini: company → `[app] instance`; SEO/tel → `[sites]`; work hours → `[calendar]`; flyer/promo/free ticket → `[likespa]`; day bounds → `[audio_reports]`. Copied by `*_from_base_system` migrations; the table is no longer owned by any module — drop it as a foreign table in `/db` after migrate |
 | `base_terminals`, `base_bracelets`, `base_terminals_activations` | terminals | Device registry + locker bracelet UIDs (disableable) |
-| `base_termloads`, `base_fullstats` | terminals | Therm occupancy / ticket visits |
+| `base_termloads`, `base_fullstats`, `base_fullstats_ticket_types` | terminals | Therm occupancy / ticket visits (+ normalized ticket-type catalog) |
 | `base_term_orders` | terminals (legacy) | Old Volga Termy feed; table may remain, UI/import removed |
 | `base_client_onec_bindings` | terminals | Current 1C ticket ↔ client (ephemeral TTL; no ALTER `base_clients`) |
 | `base_staff_bracelets` | terminals | Permanent staff NFC UID ↔ `base_users.id` (no ALTER `base_users`) |
@@ -86,7 +86,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_fit_recipes` / `base_fit_recipe_items` | wellness | Own recipes + composition; synthetic food via `base_fit_foods.ID_SOURCE_RECIPE` |
 | `base_vacations` | vacations | Leave register |
 | `base_fit_*` / `base_healths_*` | wellness | Personal food/workouts/weight/goals + health diaries (strict `ID_USER`) |
-| `base_accounts*` / `base_account_*` | ledger | Accounts, move types, moves, move splits (`base_account_move_splits`), reconciliations (day board UI: optional module `recons`, no own tables). RM-01 flags on moves: `IS_SPLIT`, `IS_REFUND`, `REFUND_OF_MOVE_ID`, `ID_PROCEDURE_TYPE` (optional finance direction = `procedure_type` id), `DT_LINKED_RECEIVE`. RM-02 accrual on moves: `DT_ACCRUAL_START`, `DT_ACCRUAL_END`, `ACCRUAL_MONTHS` (1–24). Move-type payroll: `FOT_KIND` (1=bank / 2=cash payout family — not a second checkbox), `IS_PAYROLL_BURDEN` (employer PIT/NDFL & contributions for P&L-by-direction). Move-type default P&L direction: `base_account_move_types.ID_PROCEDURE_TYPE` (= `procedure_type` id; new moves inherit; type edit can push to all DPS of that type). |
+| `base_accounts*` / `base_account_*` | ledger | Accounts, move types, moves, move splits (`base_account_move_splits`), reconciliations (day board UI: optional module `recons`, no own tables). RM-11: `PERIOD_LOCKED*` on `base_account_reconciliations`; staff ACL `base_account_user_acl`; narrow DPS revisions `base_ledger_move_revisions`. RM-01 flags on moves: `IS_SPLIT`, `IS_REFUND`, `REFUND_OF_MOVE_ID`, `ID_PROCEDURE_TYPE` (optional finance direction = `procedure_type` id), `DT_LINKED_RECEIVE`. RM-02 accrual on moves: `DT_ACCRUAL_START`, `DT_ACCRUAL_END`, `ACCRUAL_MONTHS` (1–24). Move-type payroll: `FOT_KIND` (1=bank / 2=cash payout family — not a second checkbox), `IS_PAYROLL_BURDEN` (employer PIT/NDFL & contributions for P&L-by-direction). Move-type default P&L direction: `base_account_move_types.ID_PROCEDURE_TYPE` (= `procedure_type` id; new moves inherit; type edit can push to all DPS of that type). |
 | `base_opiu_overrides` | finance | Manual P&L line overrides (YM + branch + line/type); badge in `/finance/balance` |
 | `base_remittance_agreements` / `base_remittance_batches` | remittances | Agency remittance contracts + per-move reconcile batches (UI on `/ledger/moves`) |
 | `base_funds` / `base_fund_movements` | funds | Funds tree + movements (incl. ACCRUE / transfers) |
@@ -118,7 +118,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_oauth_clients`, `base_oauth_codes`, `base_oauth_tokens` | llm | OAuth2 clients / codes / tokens for MCP `/llm/mcp` and external agents |
 | `base_assistant_pending`, `base_assistant_dialog` | assistant | Pending write-tool confirmations; shared conversation per staff user (web + bots) |
 | `base_bot_webhook_updates`, `base_bot_link_codes`, `base_bot_link_throttle` | bots | Webhook update dedupe, one-time link codes, link attempt throttle |
-| `base_gcal_tokens`, `base_gcal_task_links`, `base_gcal_sync_queue` | gcal | Per-staff Google OAuth tokens, ticket ↔ calendar event links, sync queue |
+| `base_gcal_tokens`, `base_gcal_task_links`, `base_gcal_sync_queue`, `base_gcal_links`, `base_gcal_mirrors` | gcal | Per-staff Google OAuth tokens; legacy task links + generalized `base_gcal_links` (task/event/order/availability); sync queue; foreign-instance mirrors |
 | `base_yclients_sync_state` | yclients | YClients pull bridge sync cursor (id map → `import` `base_import_id_map`) |
 | `base_bank_integrations` | banks | Per-environment bank integration credentials (sandbox / prod) |
 | `base_acquiring_payments`, `base_acquiring_webhook_log` | acquiring | Online payments by provider + raw webhook journal |

@@ -93,6 +93,26 @@ if (!$isNew && EntityDelete::tryHandle('ledger_moves', $id, '/ledger/moves?delet
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string)($_POST['action'] ?? 'save');
     try {
+        if ($action === 'restore_revision') {
+            if ($isNew) {
+                throw new InvalidArgumentException(t('ledger.moves.err.not_found', ['id' => $id]));
+            }
+            $revId = (int)($_POST['revision_id'] ?? 0);
+            LedgerMoveRevisionsRepository::restore($revId);
+            if ($wantsJson) {
+                AgentHttp::emit([
+                    'ok' => true,
+                    'action' => 'restore_revision',
+                    'id' => $id,
+                    'revision_id' => $revId,
+                    'row' => LedgerMovesRepository::find($id),
+                ]);
+                return;
+            }
+            flash_set('ok', t('ledger.revisions.restored'));
+            redirect('/ledger/moves/' . $id . '/edit');
+            return;
+        }
         if ($action === 'copy') {
             if ($isNew) {
                 throw new InvalidArgumentException(t('ledger.moves.err.not_found', ['id' => $id]));
@@ -308,6 +328,35 @@ if (!isset($row['splits']) || !is_array($row['splits'])) {
     $row['splits'] = $isNew ? [] : AccountMoveSplitsRepository::listForMove($id);
 }
 
+$periodLocked = false;
+$periodLockedLabel = '';
+$revisions = [];
+if (!$isNew) {
+    $accId = (int)($row['account_id'] ?? 0);
+    $moveDt = (int)($row['dt'] ?? 0);
+    if ($accId > 0) {
+        try {
+            LedgerAccountAcl::assertCanView($accId);
+        } catch (InvalidArgumentException $e) {
+            if ($wantsJson) {
+                AgentHttp::error($e->getMessage(), 403);
+                return;
+            }
+            http_response_code(403);
+            View::render('error', ['title' => t('ledger.err.forbidden'), 'message' => $e->getMessage()]);
+            return;
+        }
+        if (PeriodLockGuard::isLocked($accId, $moveDt)) {
+            $periodLocked = true;
+            $lockedTo = PeriodLockGuard::lockedToTs($accId) ?? 0;
+            $periodLockedLabel = t('ledger.period_lock.banner', [
+                'date' => $lockedTo > 0 ? date('d.m.Y', $lockedTo) : '—',
+            ]);
+        }
+    }
+    $revisions = LedgerMoveRevisionsRepository::listForMove($id, 20);
+}
+
 $moveBadgeHtml = '';
 $extraSectionsHtml = '';
 $extensions = [];
@@ -388,6 +437,9 @@ if ($wantsJson) {
         'refund_candidates' => $refundCandidates,
         'splits' => is_array($row['splits'] ?? null) ? $row['splits'] : [],
         'procedure_types' => $procedureTypes,
+        'period_locked' => $periodLocked,
+        'period_locked_label' => $periodLockedLabel,
+        'revisions' => $revisions,
     ]);
     return;
 }
@@ -421,4 +473,7 @@ View::render('moves_edit', [
     'error' => $error,
     'moveBadgeHtml' => $moveBadgeHtml,
     'extraSectionsHtml' => $extraSectionsHtml,
+    'periodLocked' => $periodLocked,
+    'periodLockedLabel' => $periodLockedLabel,
+    'revisions' => $revisions,
 ], 'layout', 'ledger');

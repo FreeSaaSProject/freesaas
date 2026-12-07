@@ -143,6 +143,27 @@ final class GcalApi
     }
 
     /**
+     * @param array<string,string> $query
+     * @return array<string,mixed>|null
+     */
+    public static function listEvents(int $userId, string $calendarId, array $query = []): ?array
+    {
+        $token = self::ensureAccessToken($userId);
+        if ($token === null || $calendarId === '') {
+            return null;
+        }
+        $qs = [];
+        foreach ($query as $k => $v) {
+            $qs[] = rawurlencode((string)$k) . '=' . rawurlencode((string)$v);
+        }
+        $path = '/calendars/' . rawurlencode($calendarId) . '/events';
+        if ($qs !== []) {
+            $path .= '?' . implode('&', $qs);
+        }
+        return self::request('GET', $path, $token);
+    }
+
+    /**
      * @param array<string,mixed>|null $body
      * @return array<string,mixed>|null
      */

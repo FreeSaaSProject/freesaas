@@ -19,25 +19,8 @@ try {
     }
     $id = (int)$running['id'];
     BackupRepository::markCancelled($id);
-    // Drop local work dir if present
-    $state = is_array($running['state'] ?? null) ? $running['state'] : [];
-    $local = (string)($state['local_dir'] ?? '');
-    if ($local !== '' && is_dir($local)) {
-        $it = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($local, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($it as $f) {
-            /** @var SplFileInfo $f */
-            $p = $f->getPathname();
-            if ($f->isDir()) {
-                @rmdir($p);
-            } else {
-                @unlink($p);
-            }
-        }
-        @rmdir($local);
-    }
+    // Drop local work dir (+ prune keep_local / best-effort remote .part)
+    BackupRunner::cleanupFailedRun($running);
     if ($wantsJson) {
         $row = BackupRepository::find($id) ?? [
             'id' => $id,

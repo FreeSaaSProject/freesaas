@@ -15,7 +15,9 @@ declare(strict_types=1);
 /** @var bool $showCreateTodayCta */
 /** @var bool $canRecon */
 /** @var bool $canEdit */
+/** @var bool $canPeriodLock */
 /** @var string $flashError */
+$canPeriodLock = !empty($canPeriodLock);
 
 $navQ = static function (string $dayYmd) use ($showZeros): array {
     $q = ['day' => $dayYmd];
@@ -133,6 +135,10 @@ if ($urlNext !== '') {
       $fidDel = 'recons-del-' . $aid;
       $system = $row['system_balance'];
       $stale = !empty($row['stale']);
+      $periodLocked = !empty($row['period_locked']);
+      $deltaOk = $delta !== null && abs((float)$delta) < 0.005;
+      $canToggleLock = $canPeriodLock && $rid > 0;
+      $canSetLock = $canToggleLock && ($periodLocked || $deltaOk);
       $staleTitle = $stale
           ? te('recons.day.stale_row_title', [
               'live' => number_format((float)($row['live_today'] ?? 0), 2, '.', ' '),
@@ -148,9 +154,12 @@ if ($urlNext !== '') {
         <?php if ($stale): ?>
           <span class="recons-stale-mark" title="<?= e($staleTitle) ?>">*</span>
         <?php endif; ?>
+        <?php if ($periodLocked): ?>
+          <span class="ledger-period-locked-badge"><?= te('ledger.period_lock.badge') ?></span>
+        <?php endif; ?>
       </td>
       <td class="recons-num">
-        <?php if ($canEdit): ?>
+        <?php if ($canEdit && !$periodLocked): ?>
           <?php if ($status === 'missing'): ?>
             <form id="<?= e($fidSave) ?>" method="post" action="<?= e($formAction) ?>" class="recons-row-form">
               <input type="hidden" name="recon_action" value="save">
@@ -202,12 +211,27 @@ if ($urlNext !== '') {
       <td>
         <div class="recons-actions">
           <a class="btn-secondary" href="<?= e('/ledger/moves?account_id=' . $aid) ?>"><?= te('recons.day.link_moves') ?></a>
-          <?php if ($canEdit && $status !== 'missing'): ?>
+          <?php if ($canEdit && $status !== 'missing' && !$periodLocked): ?>
             <form id="<?= e($fidDel) ?>" method="post" action="<?= e($formAction) ?>" class="recons-row-form">
               <input type="hidden" name="recon_action" value="delete">
               <input type="hidden" name="recon_account_id" value="<?= $aid ?>">
               <input type="hidden" name="recon_id" value="<?= $rid ?>">
               <button type="submit" class="btn-secondary" title="<?= te('recons.day.delete') ?>">✕</button>
+            </form>
+          <?php endif; ?>
+          <?php if ($canToggleLock): ?>
+            <?php $fidLock = 'recons-lock-' . $aid; ?>
+            <form id="<?= e($fidLock) ?>" method="post" action="<?= e($formAction) ?>" class="recons-row-form">
+              <input type="hidden" name="recon_action" value="period_lock">
+              <input type="hidden" name="recon_account_id" value="<?= $aid ?>">
+              <input type="hidden" name="recon_id" value="<?= $rid ?>">
+              <label class="check ledger-period-lock" title="<?= $canSetLock ? te('ledger.period_lock.label') : te('ledger.period_lock.need_zero') ?>">
+                <input type="checkbox" name="period_locked" value="1"
+                       <?= $periodLocked ? ' checked' : '' ?>
+                       <?= $canSetLock ? '' : ' disabled' ?>
+                       onchange="var f=this.form; if(f){ if(!this.checked){ var h=document.createElement('input'); h.type='hidden'; h.name='period_locked'; h.value='0'; f.appendChild(h);} f.submit(); }">
+                <?= te('ledger.period_lock.short') ?>
+              </label>
             </form>
           <?php endif; ?>
         </div>

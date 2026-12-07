@@ -176,7 +176,7 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `import` | Import hub: POS `/agent/pos/ingest`, tabular CSV/XLSX, batch journal + canonical `base_import_id_map`; soft clients/catalog/procedures/ledger; alpha — [`docs/agents/import.md`](docs/agents/import.md) |
 | `yclients` | YClients pull-only bridge: clients/staff + records→procedures via `import` (`base_yclients_sync_state`; id map in `base_import_id_map`); requires `clients`; soft `import`; beta — [`docs/agents/yclients.md`](docs/agents/yclients.md) |
 | `clientics` | Clientics dual-run bridge: clients, appointments, outbox (`base_clientics_*`); id map via `import`; optional `import_procedures`→procedures; requires `clients`; beta — [`docs/agents/clientics.md`](docs/agents/clientics.md) |
-| `gcal` | Google Calendar sync of staff «my tasks» tickets (`base_gcal_*`); per-staff OAuth; `/agent/gcal/*` diagnose/repair; beta — [`docs/agents/gcal.md`](docs/agents/gcal.md) |
+| `gcal` | Google Calendar sync of my-tasks (+ optional events/orders/availability); timed tasks + parallel; cross-instance mirrors; per-staff OAuth; `/agent/gcal/*`; beta — [`docs/agents/gcal.md`](docs/agents/gcal.md) |
 | `units` | Units of measure (`base_units`) |
 | `suppliers` | Suppliers (`base_suppliers`) |
 | `cabinets` | Rooms (`base_cabinets`); used by stocks `ID_CABINET` and staff `skin` |

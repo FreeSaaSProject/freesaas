@@ -24,6 +24,8 @@ php bin/freesaas.php bootstrap \
 
 # 3) Prove nothing is broken
 php bin/freesaas.php doctor --format=json
+# who eats disk under the install root:
+php bin/freesaas.php disk [--deep[=var]] [--format=json]
 # or: php bin/smoke.php --format=json
 ```
 
@@ -36,6 +38,8 @@ curl -sS -X POST "https://example.com/agent/bootstrap" \
   -d '{"login":"admin","password":"change-me-now-8+"}'
 curl -sS -H "X-FreeSaaS-Agent-Token: a-long-random-secret" \
   "https://example.com/agent/doctor"
+curl -sS -H "X-FreeSaaS-Agent-Token: a-long-random-secret" \
+  "https://example.com/agent/disk"
 ```
 
 No token in ini yet? Upload `var/setup.key` and use `X-FreeSaaS-Setup-Key` — full steps in [install.md](install.md). There is no anonymous HTTP bootstrap.

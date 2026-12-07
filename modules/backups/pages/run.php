@@ -93,6 +93,10 @@ try {
     }
     redirect('/backups');
 } catch (Throwable $e) {
+    $failKind = BackupRepository::normalizeKind((string)($_POST['kind'] ?? ($kind ?? 'full')));
+    if ($failKind === 'incr') {
+        BackupRunner::recordIncrAttemptFailure($e->getMessage());
+    }
     if ($wantsJson) {
         AgentHttp::error($e->getMessage(), 400);
         return;

@@ -32,6 +32,11 @@ if ($wantsJson) {
         'remote_error' => $remoteError,
         'enabled' => BackupConfig::enabled(),
         'instance' => BackupConfig::instance(),
+        'incr_paused' => BackupConfig::isIncrPaused(),
+        'incr_paused_reason' => BackupConfig::incrPausedReason(),
+        'incr_fail_count' => BackupConfig::incrFailCount(),
+        'incr_fail_error' => BackupConfig::incrFailError(),
+        'incr_cooldown_until' => BackupConfig::incrCooldownUntil(),
     ]);
     return;
 }
@@ -49,4 +54,9 @@ View::render('list', [
     'remoteError' => $remoteError,
     'instance' => BackupConfig::instance(),
     'canManage' => Auth::can('backups.manage'),
+    'incrPaused' => BackupConfig::isIncrPaused(),
+    'incrPausedReason' => BackupConfig::incrPausedReason(),
+    'incrFailError' => BackupConfig::incrFailError(),
+    'incrFailCount' => BackupConfig::incrFailCount(),
+    'incrCooldownUntil' => BackupConfig::incrCooldownUntil(),
 ], 'layout', 'backups');

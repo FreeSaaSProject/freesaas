@@ -2,7 +2,7 @@
     "id": "calendar",
     "name": "calendar.module.name",
     "description": "calendar.module.description",
-    "version": "1.0.25",
+    "version": "1.0.26",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -358,6 +358,7 @@
             "calendar.event.sections",
             "calendar.event.save",
             "calendar.event.saved",
+            "calendar.event.deleted",
             "calendar.event.actions",
             "calendar.settings.sections",
             "calendar.settings.save"

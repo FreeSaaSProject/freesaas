@@ -44,7 +44,7 @@ final class BackupRunner
                 BackupRepository::markFailed($id, $msg, $phase !== '' ? $phase : 'timeout');
                 $failed = BackupRepository::find($id);
                 if (is_array($failed)) {
-                    BackupNotify::onFail($failed);
+                    self::onRunFailed($failed);
                 }
                 return [
                     'ok' => false,
@@ -125,7 +125,18 @@ final class BackupRunner
         }
 
         if (self::isIncrDue()) {
-            $id = self::start('cron', 'incr');
+            try {
+                $id = self::start('cron', 'incr');
+            } catch (Throwable $e) {
+                self::recordIncrAttemptFailure($e->getMessage());
+                return [
+                    'ok' => false,
+                    'processed' => 0,
+                    'message' => 'incr_start_failed',
+                    'error' => $e->getMessage(),
+                    'kind' => 'incr',
+                ];
+            }
             $r = self::advance($id);
             return [
                 'ok' => empty($r['error']),
@@ -231,6 +242,10 @@ final class BackupRunner
     public static function isIncrDue(): bool
     {
         if (!BackupConfig::cdcEnabled() || BackupConfig::incrEveryHours() < 1) {
+            return false;
+        }
+        // Fail storm guard: cooldown / capacity pause (see BackupConfig::incrBlocked).
+        if (BackupConfig::incrBlocked()) {
             return false;
         }
         if (!BackupCdc::journalReady()) {
@@ -518,6 +533,7 @@ final class BackupRunner
                         BackupRepository::markDone($id, $bytes, $remote);
                         BackupConfig::setIncrCursor((int)($state['cursor_to'] ?? BackupConfig::incrCursor()));
                         BackupConfig::setIncrSeq((int)($state['incr_seq'] ?? BackupConfig::incrSeq()));
+                        BackupConfig::clearIncrFailure();
                         if (!empty($state['housekeeping_ftp_error'])) {
                             BackupRepository::update($id, 'done', $state, $bytes, $remote);
                         }
@@ -649,10 +665,70 @@ final class BackupRunner
             BackupRepository::markFailed($id, $e->getMessage(), $phase);
             $failed = BackupRepository::find($id);
             if (is_array($failed)) {
-                BackupNotify::onFail($failed);
+                self::onRunFailed($failed);
+            } else {
+                self::recordIncrAttemptFailure($e->getMessage());
             }
             return $failed ?? ['status' => 'error', 'error' => $e->getMessage(), 'phase' => $phase];
         }
+    }
+
+    /**
+     * After markFailed: cleanup local (and best-effort remote .part), notify, incr cooldown/pause.
+     *
+     * @param array<string,mixed> $run
+     */
+    public static function onRunFailed(array $run): void
+    {
+        self::cleanupFailedRun($run);
+        $kind = BackupRepository::normalizeKind((string)($run['kind'] ?? 'full'));
+        $err = (string)($run['error'] ?? '');
+        if ($kind === 'incr') {
+            self::recordIncrAttemptFailure($err);
+        }
+        BackupNotify::onFail($run);
+    }
+
+    public static function recordIncrAttemptFailure(string $error): void
+    {
+        $cap = BackupErrors::capacityKind($error);
+        BackupConfig::recordIncrFailure($error, $cap);
+        if (BackupConfig::isIncrPaused()) {
+            BackupNotify::onIncrPaused();
+        }
+    }
+
+    /**
+     * Drop local work dir for a failed/stale run and prune to keep_local.
+     * Best-effort delete of FTP .part from state.
+     *
+     * @param array<string,mixed> $runOrState run row or state array
+     */
+    public static function cleanupFailedRun(array $runOrState): void
+    {
+        $state = is_array($runOrState['state'] ?? null) ? $runOrState['state'] : $runOrState;
+        $part = trim((string)($state['part_remote'] ?? ''));
+        if ($part !== '') {
+            try {
+                $t = BackupFtpTarget::fromConfig();
+                try {
+                    $t->delete($part);
+                } finally {
+                    $t->close();
+                }
+            } catch (Throwable $e) {
+                error_log('[backups] cleanup remote .part: ' . $e->getMessage());
+            }
+        }
+        $dir = (string)($state['local_dir'] ?? '');
+        if ($dir === '' && isset($runOrState['id'])) {
+            $dir = BackupConfig::workDir() . '/run-' . (int)$runOrState['id'];
+        }
+        if ($dir !== '' && is_dir($dir)) {
+            self::rmTree($dir);
+        }
+        // Reuse keep_local prune (current dir already gone).
+        self::cleanupLocal(['local_dir' => '']);
     }
 
     /**

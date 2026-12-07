@@ -12,6 +12,15 @@ final class FullstatsRepository
     /** @return array<string,string> */
     public static function listSortMap(): array
     {
+        if (FullstatsNormalize::canUseNormalizedQueries()) {
+            return [
+                'id' => 'f.ID',
+                'dtstart' => 'f.DTSTART',
+                'dtend' => 'f.DTEND',
+                'ticket_type' => 'tt.TICKET_TYPE',
+                'id_type' => 'tt.ID_TYPE',
+            ];
+        }
         return [
             'id' => 'ID',
             'dtstart' => 'DTSTART',
@@ -29,12 +38,7 @@ final class FullstatsRepository
         if (!Database::tableExists('base_fullstats')) {
             return self::$hasOasis = false;
         }
-        $st = Database::pdo()->prepare(
-            'SELECT 1 FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1'
-        );
-        $st->execute(['base_fullstats', 'IS_OASIS']);
-        return self::$hasOasis = (bool)$st->fetchColumn();
+        return self::$hasOasis = FullstatsNormalize::columnExists('base_fullstats', 'IS_OASIS');
     }
 
     /**
@@ -46,6 +50,91 @@ final class FullstatsRepository
         if (!Database::tableExists('base_fullstats')) {
             return ['items' => [], 'total' => 0];
         }
+        if (FullstatsNormalize::canUseNormalizedQueries()) {
+            return self::listNormalized($opts);
+        }
+        return self::listLegacy($opts);
+    }
+
+    /**
+     * @param array{day?:string,from?:string,to?:string,mark?:string,q?:string,order?:string,limit?:int,offset?:int} $opts
+     * @return array{items:list<array<string,mixed>>,total:int}
+     */
+    private static function listNormalized(array $opts): array
+    {
+        $pdo = Database::pdo();
+        $where = ['1=1'];
+        $params = [];
+        [$from, $to] = self::rangeFromOpts($opts);
+        if ($from > 0) {
+            $where[] = 'f.DTSTART >= ?';
+            $params[] = $from;
+        }
+        if ($to > 0) {
+            $where[] = 'f.DTSTART <= ?';
+            $params[] = $to;
+        }
+        $mark = trim((string)($opts['mark'] ?? ''));
+        if ($mark === 'unclassified') {
+            $where[] = '(tt.ID_TYPE = 0 OR tt.IS_LIMITED = 0 OR tt.IS_PAYER = 0)';
+        } elseif ($mark === 'classified') {
+            $where[] = '(tt.ID_TYPE > 0 AND tt.IS_LIMITED > 0 AND tt.IS_PAYER > 0)';
+        }
+        $q = trim((string)($opts['q'] ?? ''));
+        if ($q !== '') {
+            $where[] = '(tt.TICKET_TYPE LIKE ? OR tt.TITLE_SAMPLE LIKE ? OR CAST(f.ONEC_PACKAGE_ID AS CHAR) LIKE ?)';
+            $like = '%' . $q . '%';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+        $sqlWhere = implode(' AND ', $where);
+        $fromSql = 'base_fullstats f
+                LEFT JOIN base_fullstats_ticket_types tt ON tt.ID = f.ID_TICKET_TYPE';
+        $stc = $pdo->prepare("SELECT COUNT(*) FROM $fromSql WHERE $sqlWhere");
+        $stc->execute($params);
+        $total = (int)$stc->fetchColumn();
+
+        $order = trim((string)($opts['order'] ?? ''));
+        if ($order === '') {
+            $order = 'f.DTSTART DESC';
+        }
+        $limit = max(0, (int)($opts['limit'] ?? 50));
+        $offset = max(0, (int)($opts['offset'] ?? 0));
+        $hasOasis = self::hasOasisColumn();
+        $oasisSel = $hasOasis ? ', f.IS_OASIS AS is_oasis' : ', 0 AS is_oasis';
+        $sql = "SELECT f.ID AS id, f.DTCREATE AS dtcreate, f.DTSTART AS dtstart, f.DTEND AS dtend,
+                       f.DURATION AS duration, f.ID1C_USER AS id1c_user,
+                       f.ID_TICKET_TYPE AS id_ticket_type,
+                       f.ONEC_PACKAGE_ID AS onec_package_id,
+                       f.ONEC_DOC_DATE AS onec_doc_date,
+                       f.TITLE_NOTE AS title_note,
+                       COALESCE(tt.TICKET_TYPE, '') AS ticket_type,
+                       COALESCE(tt.ID_TYPE, 0) AS id_type,
+                       COALESCE(tt.IS_LIMITED, 0) AS is_limited,
+                       COALESCE(tt.IS_PAYER, 0) AS is_payer
+                       $oasisSel
+                FROM $fromSql
+                WHERE $sqlWhere ORDER BY $order";
+        if ($limit > 0) {
+            $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
+        }
+        $st = $pdo->prepare($sql);
+        $st->execute($params);
+        $items = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        foreach ($items as &$row) {
+            $row['title_full'] = FullstatsTicketTitle::formatFromRow($row);
+        }
+        unset($row);
+        return ['items' => $items, 'total' => $total];
+    }
+
+    /**
+     * @param array{day?:string,from?:string,to?:string,mark?:string,q?:string,order?:string,limit?:int,offset?:int} $opts
+     * @return array{items:list<array<string,mixed>>,total:int}
+     */
+    private static function listLegacy(array $opts): array
+    {
         $pdo = Database::pdo();
         $where = ['1=1'];
         $params = [];
@@ -59,8 +148,6 @@ final class FullstatsRepository
             $params[] = $to;
         }
         $mark = trim((string)($opts['mark'] ?? ''));
-        // IS_OASIS=0 is provisional "not oasis" (mass 0→2 is chunked Cron/LongJob);
-        // do not treat it as unclassified — otherwise every row stays dirty until backfill.
         if ($mark === 'unclassified') {
             $where[] = '(ID_TYPE = 0 OR IS_LIMITED = 0 OR IS_PAYER = 0)';
         } elseif ($mark === 'classified') {
@@ -101,8 +188,6 @@ final class FullstatsRepository
     }
 
     /**
-     * All ticket visits for a calendar day (no LIMIT).
-     *
      * @return list<array<string,mixed>>
      */
     public static function forDay(string $day): array
@@ -117,14 +202,14 @@ final class FullstatsRepository
         $res = self::list([
             'day' => $day,
             'limit' => 0,
-            'order' => 'DTSTART ASC',
+            'order' => FullstatsNormalize::canUseNormalizedQueries()
+                ? 'f.DTSTART ASC'
+                : 'DTSTART ASC',
         ]);
         return self::$forDayCache[$day] = $res['items'];
     }
 
     /**
-     * Prefetch ticket visits for many days in one query (week enrich).
-     *
      * @param list<string> $days Y-m-d
      * @return array<string,list<array<string,mixed>>>
      */
@@ -155,7 +240,9 @@ final class FullstatsRepository
                 'from' => $from,
                 'to' => $to,
                 'limit' => 0,
-                'order' => 'DTSTART ASC',
+                'order' => FullstatsNormalize::canUseNormalizedQueries()
+                    ? 'f.DTSTART ASC'
+                    : 'DTSTART ASC',
             ]);
             $byDay = [];
             foreach ($res['items'] as $row) {
@@ -182,6 +269,33 @@ final class FullstatsRepository
         if ($id < 1 || !Database::tableExists('base_fullstats')) {
             return null;
         }
+        if (FullstatsNormalize::canUseNormalizedQueries()) {
+            $hasOasis = self::hasOasisColumn();
+            $oasisSel = $hasOasis ? ', f.IS_OASIS AS is_oasis' : ', 0 AS is_oasis';
+            $st = Database::pdo()->prepare(
+                "SELECT f.ID AS id, f.DTCREATE AS dtcreate, f.DTSTART AS dtstart, f.DTEND AS dtend,
+                        f.DURATION AS duration, f.ID1C_USER AS id1c_user,
+                        f.ID_TICKET_TYPE AS id_ticket_type,
+                        f.ONEC_PACKAGE_ID AS onec_package_id,
+                        f.ONEC_DOC_DATE AS onec_doc_date,
+                        f.TITLE_NOTE AS title_note,
+                        COALESCE(tt.TICKET_TYPE, '') AS ticket_type,
+                        COALESCE(tt.ID_TYPE, 0) AS id_type,
+                        COALESCE(tt.IS_LIMITED, 0) AS is_limited,
+                        COALESCE(tt.IS_PAYER, 0) AS is_payer
+                        $oasisSel
+                 FROM base_fullstats f
+                 LEFT JOIN base_fullstats_ticket_types tt ON tt.ID = f.ID_TICKET_TYPE
+                 WHERE f.ID = ? LIMIT 1"
+            );
+            $st->execute([$id]);
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                return null;
+            }
+            $row['title_full'] = FullstatsTicketTitle::formatFromRow($row);
+            return $row;
+        }
         $oasisSel = self::hasOasisColumn() ? ', IS_OASIS AS is_oasis' : ', 0 AS is_oasis';
         $st = Database::pdo()->prepare(
             'SELECT ID AS id, DTCREATE AS dtcreate, DTSTART AS dtstart, DTEND AS dtend,
@@ -197,8 +311,6 @@ final class FullstatsRepository
     }
 
     /**
-     * Classify this row and propagate flags to all rows with the same TICKET_TYPE.
-     *
      * @param array<string,mixed> $post
      */
     public static function classify(int $id, array $post): void
@@ -217,9 +329,7 @@ final class FullstatsRepository
     }
 
     /**
-     * Apply classification to every row with the given TICKET_TYPE.
-     *
-     * @return int rows affected
+     * @return int rows affected on visits (type update always attempted)
      */
     public static function classifyByType(
         string $ticketType,
@@ -236,14 +346,70 @@ final class FullstatsRepository
         $isLimited = TicketTypeEnums::normalizeIsLimited($isLimited);
         $isPayer = TicketTypeEnums::normalizeIsPayer($isPayer);
         $isOasis = TicketTypeEnums::normalizeIsOasis($isOasis);
-        // Child → never payer; adult/senior → always payer.
         if ($idType === 1) {
             $isPayer = 2;
         } elseif ($idType === 2 || $idType === 3) {
             $isPayer = 1;
         }
+
+        if (FullstatsTicketTypesRepository::tableExists()) {
+            $typeId = FullstatsTicketTypesRepository::classify(
+                $ticketType,
+                $idType,
+                $isLimited,
+                $isPayer,
+                $isOasis
+            );
+            $n = 0;
+            if ($typeId > 0 && self::hasOasisColumn() && FullstatsNormalize::hasFkColumn()) {
+                if ($isOasis === 1) {
+                    $st = Database::pdo()->prepare(
+                        'UPDATE base_fullstats
+                         SET IS_OASIS = IF(DTSTART >= ? AND DTSTART < ?, 1, 2)
+                         WHERE ID_TICKET_TYPE = ?'
+                    );
+                    $st->execute([
+                        TicketTypeEnums::oasisWindowStart(),
+                        TicketTypeEnums::oasisWindowEndExclusive(),
+                        $typeId,
+                    ]);
+                    $n = (int)$st->rowCount();
+                } else {
+                    $st = Database::pdo()->prepare(
+                        'UPDATE base_fullstats SET IS_OASIS = ? WHERE ID_TICKET_TYPE = ?'
+                    );
+                    $st->execute([$isOasis > 0 ? $isOasis : 2, $typeId]);
+                    $n = (int)$st->rowCount();
+                }
+            }
+            // Legacy dual-write while TITLE_FULL still present.
+            if (FullstatsNormalize::hasLegacyTitleColumn()
+                && FullstatsNormalize::columnExists('base_fullstats', 'TICKET_TYPE')
+            ) {
+                $n = max($n, self::classifyByTypeLegacy(
+                    $ticketType,
+                    $idType,
+                    $isLimited,
+                    $isPayer,
+                    $isOasis
+                ));
+            }
+            self::clearDayCache();
+            return $n;
+        }
+        $n = self::classifyByTypeLegacy($ticketType, $idType, $isLimited, $isPayer, $isOasis);
+        self::clearDayCache();
+        return $n;
+    }
+
+    private static function classifyByTypeLegacy(
+        string $ticketType,
+        int $idType,
+        int $isLimited,
+        int $isPayer,
+        int $isOasis
+    ): int {
         if (self::hasOasisColumn()) {
-            // Oasis=1 only inside Sep–Nov 2026 window; outside always "not oasis".
             if ($isOasis === 1) {
                 $st = Database::pdo()->prepare(
                     'UPDATE base_fullstats
@@ -273,13 +439,10 @@ final class FullstatsRepository
             );
             $st->execute([$idType, $isLimited, $isPayer, $ticketType]);
         }
-        self::clearDayCache();
-        return $st->rowCount();
+        return (int)$st->rowCount();
     }
 
     /**
-     * Unique unclassified ticket types (oper-style group for classify wizard).
-     *
      * @return list<array{ticket_type:string,title_sample:string,cnt:int,sample_id:int,avg_min:float,max_min:int}>
      */
     public static function unclassifiedTypes(string $q = ''): array
@@ -287,12 +450,70 @@ final class FullstatsRepository
         if (!Database::tableExists('base_fullstats')) {
             return [];
         }
+        if (FullstatsNormalize::canUseNormalizedQueries()) {
+            return self::unclassifiedTypesNormalized($q);
+        }
+        return self::unclassifiedTypesLegacy($q);
+    }
+
+    /**
+     * @return list<array{ticket_type:string,title_sample:string,cnt:int,sample_id:int,avg_min:float,max_min:int}>
+     */
+    private static function unclassifiedTypesNormalized(string $q): array
+    {
+        $visitMin = 'CASE
+            WHEN f.DURATION > 0 AND f.DURATION <= 1440 THEN f.DURATION
+            WHEN f.DTEND > f.DTSTART THEN ROUND((f.DTEND - f.DTSTART) / 60)
+            ELSE NULL
+        END';
+        $where = ['(tt.ID_TYPE = 0 OR tt.IS_LIMITED = 0 OR tt.IS_PAYER = 0)', "tt.TICKET_TYPE <> ''"];
+        $params = [];
+        $q = trim($q);
+        if ($q !== '') {
+            $where[] = '(tt.TICKET_TYPE LIKE ? OR tt.TITLE_SAMPLE LIKE ?)';
+            $like = '%' . $q . '%';
+            $params[] = $like;
+            $params[] = $like;
+        }
+        $sqlWhere = implode(' AND ', $where);
+        $sql = "SELECT tt.TICKET_TYPE AS ticket_type,
+                       COALESCE(NULLIF(tt.TITLE_SAMPLE, ''), tt.TICKET_TYPE) AS title_sample,
+                       COUNT(*) AS cnt,
+                       MIN(f.ID) AS sample_id,
+                       AVG($visitMin) AS avg_min,
+                       MAX($visitMin) AS max_min
+                FROM base_fullstats f
+                INNER JOIN base_fullstats_ticket_types tt ON tt.ID = f.ID_TICKET_TYPE
+                WHERE $sqlWhere
+                GROUP BY tt.ID, tt.TICKET_TYPE, tt.TITLE_SAMPLE
+                ORDER BY tt.TICKET_TYPE ASC";
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = [
+                'ticket_type' => (string)($r['ticket_type'] ?? ''),
+                'title_sample' => (string)($r['title_sample'] ?? ''),
+                'cnt' => (int)($r['cnt'] ?? 0),
+                'sample_id' => (int)($r['sample_id'] ?? 0),
+                'avg_min' => round((float)($r['avg_min'] ?? 0), 1),
+                'max_min' => (int)round((float)($r['max_min'] ?? 0)),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * @return list<array{ticket_type:string,title_sample:string,cnt:int,sample_id:int,avg_min:float,max_min:int}>
+     */
+    private static function unclassifiedTypesLegacy(string $q): array
+    {
         $visitMin = 'CASE
             WHEN DURATION > 0 AND DURATION <= 1440 THEN DURATION
             WHEN DTEND > DTSTART THEN ROUND((DTEND - DTSTART) / 60)
             ELSE NULL
         END';
-        // Oasis 0 = provisional not-oasis; classify only on type/limit/payer.
         $where = ['(ID_TYPE = 0 OR IS_LIMITED = 0 OR IS_PAYER = 0)', "TICKET_TYPE <> ''"];
         $params = [];
         $q = trim($q);
@@ -331,8 +552,6 @@ final class FullstatsRepository
     }
 
     /**
-     * Replace imported rows for a calendar day (oper tickets1c wipe + insert).
-     *
      * @param list<array<string,mixed>> $rows
      */
     public static function replaceDay(int $dayStart, array $rows, bool $copyClassification = true): int
@@ -340,6 +559,164 @@ final class FullstatsRepository
         if (!Database::tableExists('base_fullstats') || $rows === []) {
             return 0;
         }
+        if (FullstatsNormalize::canUseNormalizedQueries()) {
+            return self::replaceDayNormalized($dayStart, $rows, $copyClassification);
+        }
+        return self::replaceDayLegacy($dayStart, $rows, $copyClassification);
+    }
+
+    /**
+     * @param list<array<string,mixed>> $rows
+     */
+    private static function replaceDayNormalized(int $dayStart, array $rows, bool $copyClassification): int
+    {
+        $dayEnd = $dayStart + 86400 - 1;
+        $pdo = Database::pdo();
+        $hasOasis = self::hasOasisColumn();
+        $legacy = FullstatsNormalize::hasLegacyTitleColumn();
+        $classByType = [];
+        if ($copyClassification) {
+            foreach ($rows as $r) {
+                $t = trim((string)($r['ticket_type'] ?? ''));
+                if ($t === '' && !empty($r['title_full'])) {
+                    $t = (string)(FullstatsTicketTitle::parse((string)$r['title_full'])['ticket_type'] ?? '');
+                }
+                if ($t !== '' && !isset($classByType[$t])) {
+                    $classByType[$t] = self::classificationForType($t);
+                }
+            }
+        }
+        $pdo->beginTransaction();
+        try {
+            $del = $pdo->prepare('DELETE FROM base_fullstats WHERE DTSTART BETWEEN ? AND ?');
+            $del->execute([$dayStart, $dayEnd]);
+
+            if ($legacy) {
+                $ins = $pdo->prepare(
+                    'INSERT INTO base_fullstats
+                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER,
+                      ID_TICKET_TYPE, ONEC_PACKAGE_ID, ONEC_DOC_DATE, TITLE_NOTE,
+                      TITLE_FULL, TICKET_TYPE, ID_TYPE, IS_LIMITED, IS_PAYER'
+                    . ($hasOasis ? ', IS_OASIS' : '') . ')
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?' . ($hasOasis ? ',?' : '') . ')'
+                );
+            } else {
+                $ins = $pdo->prepare(
+                    'INSERT INTO base_fullstats
+                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER,
+                      ID_TICKET_TYPE, ONEC_PACKAGE_ID, ONEC_DOC_DATE, TITLE_NOTE'
+                    . ($hasOasis ? ', IS_OASIS' : '') . ')
+                     VALUES (?,?,?,?,?,?,?,?,?' . ($hasOasis ? ',?' : '') . ')'
+                );
+            }
+
+            $n = 0;
+            $now = time();
+            $u32 = static function (int $v): int {
+                if ($v < 0) {
+                    return 0;
+                }
+                if ($v > 4294967295) {
+                    return 4294967295;
+                }
+                return $v;
+            };
+            foreach ($rows as $r) {
+                $titleFull = (string)($r['title_full'] ?? '');
+                $ticketType = trim((string)($r['ticket_type'] ?? ''));
+                $parsed = FullstatsTicketTitle::parse($titleFull, $ticketType);
+                if ($ticketType === '') {
+                    $ticketType = $parsed['ticket_type'];
+                }
+                $packageId = (int)($r['onec_package_id'] ?? 0);
+                if ($packageId < 1) {
+                    $packageId = (int)$parsed['onec_package_id'];
+                }
+                $docDate = $r['onec_doc_date'] ?? $parsed['onec_doc_date'];
+                if (is_string($docDate)) {
+                    $docDate = trim($docDate) !== '' ? $docDate : null;
+                } else {
+                    $docDate = null;
+                }
+                $note = trim((string)($r['title_note'] ?? ''));
+                if ($note === '') {
+                    $note = $parsed['title_note'];
+                }
+
+                $idType = (int)($r['id_type'] ?? 0);
+                $isLimited = (int)($r['is_limited'] ?? 0);
+                $isPayer = (int)($r['is_payer'] ?? 0);
+                $isOasis = (int)($r['is_oasis'] ?? 0);
+                $class = $copyClassification && $ticketType !== ''
+                    ? ($classByType[$ticketType] ?? null)
+                    : null;
+                if (is_array($class)) {
+                    $idType = (int)$class['id_type'];
+                    $isLimited = (int)$class['is_limited'];
+                    $isPayer = (int)$class['is_payer'];
+                    $isOasis = (int)($class['is_oasis'] ?? 0);
+                }
+                if ($isOasis < 1) {
+                    $isOasis = 2;
+                }
+                if ($isOasis === 1 && !TicketTypeEnums::dtInOasisWindow($u32((int)($r['dtstart'] ?? 0)))) {
+                    $isOasis = 2;
+                }
+
+                $typeId = $ticketType !== ''
+                    ? FullstatsTicketTypesRepository::upsert($ticketType, $titleFull !== '' ? $titleFull : $ticketType, null)
+                    : 0;
+                // Do not overwrite classification on every import upsert — only seed empty type.
+                if ($typeId > 0 && is_array($class)) {
+                    // keep existing type flags; already loaded via classificationForType
+                }
+
+                $vals = [
+                    $u32((int)($r['dtcreate'] ?? $now)),
+                    $u32((int)($r['dtstart'] ?? 0)),
+                    $u32((int)($r['dtend'] ?? 0)),
+                    $u32((int)($r['duration'] ?? 0)),
+                    (string)($r['id1c_user'] ?? ''),
+                    $typeId,
+                    $packageId,
+                    $docDate,
+                    FullstatsTicketTitle::normalizeNote($note),
+                ];
+                if ($legacy) {
+                    $vals[] = $titleFull !== ''
+                        ? $titleFull
+                        : FullstatsTicketTitle::format(
+                            $ticketType,
+                            $packageId,
+                            $docDate,
+                            $note,
+                            $u32((int)($r['dtstart'] ?? 0))
+                        );
+                    $vals[] = $ticketType;
+                    $vals[] = $u32($idType);
+                    $vals[] = $u32($isLimited);
+                    $vals[] = $u32($isPayer);
+                }
+                if ($hasOasis) {
+                    $vals[] = $u32($isOasis);
+                }
+                $ins->execute($vals);
+                $n++;
+            }
+            $pdo->commit();
+            self::clearDayCache();
+            return $n;
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * @param list<array<string,mixed>> $rows
+     */
+    private static function replaceDayLegacy(int $dayStart, array $rows, bool $copyClassification): int
+    {
         $dayEnd = $dayStart + 86400 - 1;
         $pdo = Database::pdo();
         $hasOasis = self::hasOasisColumn();
@@ -412,7 +789,6 @@ final class FullstatsRepository
                     $u32($isPayer),
                 ];
                 if ($hasOasis) {
-                    // Fresh imports: unknown oasis → not oasis (chunked backfill same rule).
                     $vals[] = $isOasis > 0 ? $u32($isOasis) : 2;
                 }
                 $ins->execute($vals);
@@ -428,14 +804,23 @@ final class FullstatsRepository
     }
 
     /**
-     * Prior classification flags for a ticket type, if any.
-     *
      * @return array{id_type:int,is_limited:int,is_payer:int,is_oasis:int}|null
      */
     public static function classificationForType(string $ticketType): ?array
     {
         $ticketType = trim($ticketType);
-        if ($ticketType === '' || !Database::tableExists('base_fullstats')) {
+        if ($ticketType === '') {
+            return null;
+        }
+        if (FullstatsTicketTypesRepository::tableExists()) {
+            $fromTypes = FullstatsTicketTypesRepository::classificationForType($ticketType);
+            if ($fromTypes !== null) {
+                return $fromTypes;
+            }
+        }
+        if (!Database::tableExists('base_fullstats')
+            || !FullstatsNormalize::columnExists('base_fullstats', 'TICKET_TYPE')
+        ) {
             return null;
         }
         $hasOasis = self::hasOasisColumn();
@@ -471,12 +856,33 @@ final class FullstatsRepository
         self::$hasOasis = null;
     }
 
-    /**
-     * Mark Sep–Nov 2026 visits with oasis in the name (cheap; uses DTSTART range).
-     */
     public static function ensureOasisNamedInWindow(): int
     {
         if (!self::hasOasisColumn()) {
+            return 0;
+        }
+        if (FullstatsNormalize::canUseNormalizedQueries()) {
+            $upd = Database::pdo()->prepare(
+                'UPDATE base_fullstats f
+                 INNER JOIN base_fullstats_ticket_types tt ON tt.ID = f.ID_TICKET_TYPE
+                 SET f.IS_OASIS = 1
+                 WHERE f.DTSTART >= ? AND f.DTSTART < ?
+                   AND f.IS_OASIS <> 1
+                   AND (
+                     tt.TICKET_TYPE LIKE ?
+                     OR tt.TICKET_TYPE LIKE ?
+                     OR tt.IS_OASIS = 1
+                   )'
+            );
+            $upd->execute([
+                TicketTypeEnums::oasisWindowStart(),
+                TicketTypeEnums::oasisWindowEndExclusive(),
+                '%оазис%',
+                '%oasis%',
+            ]);
+            return (int)$upd->rowCount();
+        }
+        if (!FullstatsNormalize::hasLegacyTitleColumn()) {
             return 0;
         }
         $upd = Database::pdo()->prepare(
@@ -502,8 +908,6 @@ final class FullstatsRepository
     }
 
     /**
-     * One crumb of IS_OASIS 0→2 (not oasis). Safe for UI/Cron ticks (~25s budget).
-     *
      * @return array{updated:int,remaining:int,named:int,done:bool}
      */
     public static function backfillOasisNotChunk(int $limit = 25000): array
@@ -513,7 +917,6 @@ final class FullstatsRepository
         }
         $limit = max(1000, min(100000, $limit));
         $pdo = Database::pdo();
-        // Prefer naming oasis rows before flipping remaining zeros to "not".
         $named = self::ensureOasisNamedInWindow();
         $updated = (int)$pdo->exec(
             'UPDATE base_fullstats SET IS_OASIS = 2
@@ -531,7 +934,6 @@ final class FullstatsRepository
         ];
     }
 
-    /** Rows still pending IS_OASIS 0→2 backfill. */
     public static function oasisBackfillRemaining(): int
     {
         if (!self::hasOasisColumn()) {
@@ -543,9 +945,6 @@ final class FullstatsRepository
     }
 
     /**
-     * Per-day ticket buckets for calendar footer (one query for the range).
-     * Oasis = IS_OASIS=1; adult/child = non-oasis + ID_TYPE 3/1.
-     *
      * @param list<string> $days Y-m-d
      * @return array<string,array{oasis:int,adult:int,child:int}>
      */
@@ -574,7 +973,31 @@ final class FullstatsRepository
         }
 
         $hasOasis = self::hasOasisColumn();
-        if ($hasOasis) {
+        // Prefer join once legacy ID_TYPE is gone; during transition keep visit ID_TYPE.
+        if (FullstatsNormalize::isNormalized()
+            || (FullstatsNormalize::canUseNormalizedQueries()
+                && !FullstatsNormalize::columnExists('base_fullstats', 'ID_TYPE'))
+        ) {
+            if ($hasOasis) {
+                $sql = 'SELECT FROM_UNIXTIME(f.DTSTART, \'%Y-%m-%d\') AS d,
+                               SUM(f.IS_OASIS = 1) AS oasis,
+                               SUM(f.IS_OASIS <> 1 AND tt.ID_TYPE = 3) AS adult,
+                               SUM(f.IS_OASIS <> 1 AND tt.ID_TYPE = 1) AS child
+                        FROM base_fullstats f
+                        LEFT JOIN base_fullstats_ticket_types tt ON tt.ID = f.ID_TICKET_TYPE
+                        WHERE f.DTSTART >= ? AND f.DTSTART < ?
+                        GROUP BY d';
+            } else {
+                $sql = 'SELECT FROM_UNIXTIME(f.DTSTART, \'%Y-%m-%d\') AS d,
+                               0 AS oasis,
+                               SUM(tt.ID_TYPE = 3) AS adult,
+                               SUM(tt.ID_TYPE = 1) AS child
+                        FROM base_fullstats f
+                        LEFT JOIN base_fullstats_ticket_types tt ON tt.ID = f.ID_TICKET_TYPE
+                        WHERE f.DTSTART >= ? AND f.DTSTART < ?
+                        GROUP BY d';
+            }
+        } elseif ($hasOasis) {
             $sql = 'SELECT FROM_UNIXTIME(DTSTART, \'%Y-%m-%d\') AS d,
                            SUM(IS_OASIS = 1) AS oasis,
                            SUM(IS_OASIS <> 1 AND ID_TYPE = 3) AS adult,

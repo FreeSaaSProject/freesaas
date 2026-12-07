@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/BackupConfig.php';
+require_once __DIR__ . '/lib/BackupErrors.php';
 require_once __DIR__ . '/lib/BackupRepository.php';
 require_once __DIR__ . '/lib/BackupTarget.php';
 require_once __DIR__ . '/lib/BackupFtpTarget.php';
@@ -100,6 +101,7 @@ $pages = [
     '/backups' => ['permission' => 'backups.view', 'methods' => ['GET'], 'file' => 'list.php'],
     '/backups/run' => ['permission' => 'backups.manage', 'methods' => ['POST'], 'file' => 'run.php'],
     '/backups/cancel' => ['permission' => 'backups.manage', 'methods' => ['POST'], 'file' => 'cancel.php'],
+    '/backups/incr/resume' => ['permission' => 'backups.manage', 'methods' => ['POST'], 'file' => 'incr_resume.php'],
     '/backups/remote' => ['permission' => 'backups.view', 'methods' => ['GET'], 'file' => 'remote.php'],
     '/backups/notify/test' => ['permission' => 'backups.manage', 'methods' => ['POST'], 'file' => 'notify_test.php'],
     '/backups/check' => [

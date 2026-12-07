@@ -65,7 +65,7 @@
                 "path": "/recons/day",
                 "permission": "ledger.reconcile",
                 "side_effect": "write",
-                "description": "Create/update/delete reconciliation on the board. Query day=Y-m-d (today or latest recon day only). Body: recon_action=save|update|delete + recon_account_id; bank_balance / recon_id as needed.",
+                "description": "Create/update/delete reconciliation on the board, or period_lock (needs ledger.period_lock). Query day=Y-m-d. Body: recon_action=save|update|delete|period_lock + recon_account_id; bank_balance / recon_id / period_locked as needed. Set lock only when delta≈0.",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -83,7 +83,8 @@
                             "enum": [
                                 "save",
                                 "update",
-                                "delete"
+                                "delete",
+                                "period_lock"
                             ]
                         },
                         "recon_account_id": {
@@ -96,7 +97,11 @@
                         },
                         "recon_id": {
                             "type": "integer",
-                            "description": "Existing reconciliation id (update/delete)"
+                            "description": "Existing reconciliation id (update/delete/period_lock)"
+                        },
+                        "period_locked": {
+                            "type": "integer",
+                            "description": "1=close period, 0=open (period_lock)"
                         }
                     }
                 }

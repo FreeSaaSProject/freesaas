@@ -3,12 +3,115 @@ declare(strict_types=1);
 
 final class LedgerReconciliationsRepository
 {
+    public const DELTA_EPSILON = 0.005;
+
     /**
      * Normalize bank-balance paste from statements / PDF (oper show_account_moves).
      */
     public static function normalizeBankBalance(string $value): string
     {
         return money_normalize_input($value);
+    }
+
+    private static function hasPeriodLockCol(): bool
+    {
+        return Database::tableExists('base_account_reconciliations')
+            && Database::columnExists('base_account_reconciliations', 'PERIOD_LOCKED');
+    }
+
+    /** SELECT list shared by recon readers (aliases snake_case). */
+    private static function selectCols(): string
+    {
+        $base = 'ID AS id, ID_ACCOUNT AS account_id, BANK_BALANCE AS bank_balance,
+                    SYSTEM_BALANCE AS system_balance, DT_RECONCILIATION AS dt,
+                    ID_USER AS user_id, DISABLED AS disabled, DISABLED_REASON AS reason,
+                    DT_DISABLED AS dt_disabled';
+        if (self::hasPeriodLockCol()) {
+            $base .= ', PERIOD_LOCKED AS period_locked, PERIOD_LOCKED_BY AS period_locked_by,
+                    DT_PERIOD_LOCKED AS dt_period_locked';
+        } else {
+            $base .= ', 0 AS period_locked, 0 AS period_locked_by, 0 AS dt_period_locked';
+        }
+        return $base;
+    }
+
+    public static function delta(array $row): float
+    {
+        return round((float)($row['bank_balance'] ?? 0) - (float)($row['system_balance'] ?? 0), 2);
+    }
+
+    public static function isBalanced(array $row): bool
+    {
+        return abs(self::delta($row)) < self::DELTA_EPSILON;
+    }
+
+    public static function find(int $id): ?array
+    {
+        if ($id < 1 || !Database::tableExists('base_account_reconciliations')) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ' . self::selectCols() . ' FROM base_account_reconciliations WHERE ID = ? LIMIT 1'
+        );
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    /**
+     * Set / unset period lock on an active reconciliation.
+     * Set requires zero discrepancy; unset does not.
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function setPeriodLocked(int $id, bool $locked, int $userId = 0): void
+    {
+        if ($id < 1 || !self::hasPeriodLockCol()) {
+            throw new InvalidArgumentException(t('ledger.recon.err.not_found'));
+        }
+        $row = self::find($id);
+        if ($row === null || (int)($row['disabled'] ?? 0) > 0) {
+            throw new InvalidArgumentException(t('ledger.recon.err.not_found'));
+        }
+        if ($locked) {
+            if (!self::isBalanced($row)) {
+                throw new InvalidArgumentException(t('ledger.period_lock.err.delta'));
+            }
+            $st = Database::pdo()->prepare(
+                'UPDATE base_account_reconciliations
+                 SET PERIOD_LOCKED = 1, PERIOD_LOCKED_BY = ?, DT_PERIOD_LOCKED = ?
+                 WHERE ID = ? AND DISABLED = 0'
+            );
+            $st->execute([max(0, $userId), time(), $id]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_account_reconciliations
+                 SET PERIOD_LOCKED = 0, PERIOD_LOCKED_BY = 0, DT_PERIOD_LOCKED = 0
+                 WHERE ID = ? AND DISABLED = 0'
+            );
+            $st->execute([$id]);
+        }
+        if ($st->rowCount() < 1) {
+            $check = Database::pdo()->prepare(
+                'SELECT 1 FROM base_account_reconciliations WHERE ID = ? AND DISABLED = 0 LIMIT 1'
+            );
+            $check->execute([$id]);
+            if (!$check->fetchColumn()) {
+                throw new InvalidArgumentException(t('ledger.recon.err.not_found'));
+            }
+        }
+    }
+
+    /** Refuse mutate/delete while period is locked — unlock first. */
+    public static function assertUnlocked(int $id): void
+    {
+        if (!self::hasPeriodLockCol()) {
+            return;
+        }
+        $row = self::find($id);
+        if ($row !== null && (int)($row['period_locked'] ?? 0) > 0) {
+            throw new InvalidArgumentException(t('ledger.period_lock.err.unlock_first'));
+        }
     }
 
     /**
@@ -22,10 +125,7 @@ final class LedgerReconciliationsRepository
             return null;
         }
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_ACCOUNT AS account_id, BANK_BALANCE AS bank_balance,
-                    SYSTEM_BALANCE AS system_balance, DT_RECONCILIATION AS dt,
-                    ID_USER AS user_id, DISABLED AS disabled, DISABLED_REASON AS reason,
-                    DT_DISABLED AS dt_disabled
+            'SELECT ' . self::selectCols() . '
              FROM base_account_reconciliations
              WHERE ID_ACCOUNT = ? AND DISABLED = 0
              ORDER BY DT_RECONCILIATION DESC, ID DESC
@@ -67,10 +167,7 @@ final class LedgerReconciliationsRepository
         ) ?: $dayStart);
         $dayEnd = $dayStart + 86400 - 1;
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_ACCOUNT AS account_id, BANK_BALANCE AS bank_balance,
-                    SYSTEM_BALANCE AS system_balance, DT_RECONCILIATION AS dt,
-                    ID_USER AS user_id, DISABLED AS disabled, DISABLED_REASON AS reason,
-                    DT_DISABLED AS dt_disabled
+            'SELECT ' . self::selectCols() . '
              FROM base_account_reconciliations
              WHERE ID_ACCOUNT = ? AND DISABLED = 0
                AND DT_RECONCILIATION >= ? AND DT_RECONCILIATION <= ?
@@ -93,10 +190,7 @@ final class LedgerReconciliationsRepository
             return [];
         }
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_ACCOUNT AS account_id, BANK_BALANCE AS bank_balance,
-                    SYSTEM_BALANCE AS system_balance, DT_RECONCILIATION AS dt,
-                    ID_USER AS user_id, DISABLED AS disabled, DISABLED_REASON AS reason,
-                    DT_DISABLED AS dt_disabled
+            'SELECT ' . self::selectCols() . '
              FROM base_account_reconciliations
              WHERE ID_ACCOUNT = ? AND DISABLED = 0 AND DT_RECONCILIATION >= ?
              ORDER BY DT_RECONCILIATION ASC, ID ASC'
@@ -116,10 +210,7 @@ final class LedgerReconciliationsRepository
             return [];
         }
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_ACCOUNT AS account_id, BANK_BALANCE AS bank_balance,
-                    SYSTEM_BALANCE AS system_balance, DT_RECONCILIATION AS dt,
-                    ID_USER AS user_id, DISABLED AS disabled, DISABLED_REASON AS reason,
-                    DT_DISABLED AS dt_disabled
+            'SELECT ' . self::selectCols() . '
              FROM base_account_reconciliations
              WHERE DISABLED = 0
                AND DT_RECONCILIATION >= ? AND DT_RECONCILIATION <= ?
@@ -243,6 +334,7 @@ final class LedgerReconciliationsRepository
         if ($id < 1 || $accountId < 1) {
             throw new InvalidArgumentException(t('ledger.recon.err.not_found'));
         }
+        self::assertUnlocked($id);
         if ($refreshSystem) {
             $system = LedgerMovesRepository::accountBalance($accountId);
             $st = Database::pdo()->prepare(
@@ -285,6 +377,7 @@ final class LedgerReconciliationsRepository
         if ($id < 1 || $accountId < 1 || $dayStart < 1 || $dayEnd < $dayStart) {
             throw new InvalidArgumentException(t('ledger.recon.err.not_found'));
         }
+        self::assertUnlocked($id);
         $st = Database::pdo()->prepare(
             'DELETE FROM base_account_reconciliations
              WHERE ID = ? AND ID_ACCOUNT = ? AND DISABLED = 0
@@ -302,6 +395,7 @@ final class LedgerReconciliationsRepository
         if ($reason === '') {
             throw new InvalidArgumentException(t('ledger.recon.err.reason'));
         }
+        self::assertUnlocked($id);
         $todayStart = mktime(0, 0, 0) ?: time();
         $st = Database::pdo()->prepare(
             'UPDATE base_account_reconciliations

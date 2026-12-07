@@ -4,6 +4,14 @@ declare(strict_types=1);
 /** @var array<string,mixed> $row */
 /** @var string $message */
 /** @var string $error */
+/** @var list<int> $aclUserIds */
+/** @var list<array<string,mixed>> $staffList */
+$aclUserIds = is_array($aclUserIds ?? null) ? $aclUserIds : [];
+$staffList = is_array($staffList ?? null) ? $staffList : [];
+$aclSet = [];
+foreach ($aclUserIds as $uid) {
+    $aclSet[(int)$uid] = true;
+}
 ?>
 <section class="page-head"><h1><?= $isNew ? te('ledger.accounts.edit_new') : e((string)($row['name'] ?? '')) ?></h1></section>
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
@@ -29,6 +37,23 @@ declare(strict_types=1);
     </label>
   <?php endif; ?>
   <label class="check"><input type="checkbox" name="enabled" value="1"<?= !empty($row['enabled']) ? ' checked' : '' ?>> <?= te('ledger.accounts.col.enabled') ?></label>
+  <fieldset class="ledger-account-acl">
+    <legend><?= te('ledger.acl.title') ?></legend>
+    <p class="muted"><?= te('ledger.acl.hint') ?></p>
+    <div class="ledger-acl-list">
+      <?php foreach ($staffList as $su): ?>
+        <?php $sid = (int)($su['id'] ?? 0); if ($sid < 1) { continue; } ?>
+        <label class="check">
+          <input type="checkbox" name="acl_user_ids[]" value="<?= $sid ?>"<?= isset($aclSet[$sid]) ? ' checked' : '' ?>>
+          <?= e((string)($su['name'] ?? '')) ?>
+          <span class="muted">(<?= e((string)($su['login'] ?? '')) ?>)</span>
+        </label>
+      <?php endforeach; ?>
+      <?php if ($staffList === []): ?>
+        <p class="muted"><?= te('ledger.acl.empty_staff') ?></p>
+      <?php endif; ?>
+    </div>
+  </fieldset>
   <div class="page-actions">
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
     <a class="btn-secondary" href="/accounts"><?= te('core.common.cancel') ?></a>

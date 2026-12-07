@@ -295,6 +295,150 @@ final class BackupConfig
         self::setIncrSeq(0);
     }
 
+    /** Unix time of last failed scheduled/manual incr attempt (0 = none). */
+    public static function incrFailAt(): int
+    {
+        return max(0, (int)self::get('incr_fail_at', '0'));
+    }
+
+    public static function incrFailCount(): int
+    {
+        return max(0, (int)self::get('incr_fail_count', '0'));
+    }
+
+    public static function incrFailError(): string
+    {
+        return trim(self::get('incr_fail_error', ''));
+    }
+
+    public static function isIncrPaused(): bool
+    {
+        return self::get('incr_paused', '0') === '1';
+    }
+
+    /** disk_local|disk_remote|manual|repeated|'' */
+    public static function incrPausedReason(): string
+    {
+        $r = strtolower(trim(self::get('incr_paused_reason', '')));
+        return in_array($r, ['disk_local', 'disk_remote', 'manual', 'repeated'], true) ? $r : '';
+    }
+
+    /**
+     * Record an incr failure: bump streak, set cooldown, pause on capacity.
+     *
+     * @param ?string $capacityKind BackupErrors::CAPACITY_* or null
+     */
+    public static function recordIncrFailure(string $error, ?string $capacityKind = null): void
+    {
+        $now = time();
+        $count = self::incrFailCount() + 1;
+        $err = mb_substr(trim($error), 0, 400);
+        self::set('incr_fail_at', (string)$now);
+        self::set('incr_fail_count', (string)$count);
+        self::set('incr_fail_error', $err);
+        if ($capacityKind === BackupErrors::CAPACITY_LOCAL || $capacityKind === BackupErrors::CAPACITY_REMOTE) {
+            self::set('incr_paused', '1');
+            self::set('incr_paused_reason', $capacityKind);
+        } elseif ($count >= 5) {
+            self::set('incr_paused', '1');
+            self::set('incr_paused_reason', 'repeated');
+        }
+    }
+
+    /** Clear fail streak / pause after success or manual resume. */
+    public static function clearIncrFailure(): void
+    {
+        self::set('incr_fail_at', '0');
+        self::set('incr_fail_count', '0');
+        self::set('incr_fail_error', '');
+        self::set('incr_paused', '0');
+        self::set('incr_paused_reason', '');
+    }
+
+    public static function resumeIncr(): void
+    {
+        self::clearIncrFailure();
+    }
+
+    /**
+     * Earliest unix time when scheduled incr may start again (0 = no cooldown).
+     * Backoff: min(24h, max(15min, incr_every_hours*3600) * 2^(count-1)).
+     * Capacity pause: at least 1h after fail_at; local disk may auto-clear later.
+     */
+    public static function incrCooldownUntil(): int
+    {
+        $failAt = self::incrFailAt();
+        if ($failAt < 1) {
+            return 0;
+        }
+        $count = max(1, self::incrFailCount());
+        $base = max(900, self::incrEveryHours() * 3600);
+        $exp = min(24 * 3600, (int)($base * (2 ** min($count - 1, 6))));
+        $until = $failAt + $exp;
+        if (self::isIncrPaused()) {
+            $until = max($until, $failAt + 3600);
+        }
+        return $until;
+    }
+
+    /**
+     * True when incr must not auto-start (paused or cooling down).
+     * May auto-clear local disk pause when free space recovered and ≥1h since fail.
+     */
+    public static function incrBlocked(): bool
+    {
+        if (self::isIncrPaused()) {
+            $reason = self::incrPausedReason();
+            if ($reason === BackupErrors::CAPACITY_LOCAL) {
+                $failAt = self::incrFailAt();
+                $free = @disk_free_space(self::workDir());
+                $freeOk = (is_int($free) || is_float($free)) && (int)$free >= 200 * 1024 * 1024;
+                if ($freeOk && $failAt > 0 && (time() - $failAt) >= 3600) {
+                    self::set('incr_paused', '0');
+                    self::set('incr_paused_reason', '');
+                    // keep fail_at/count so backoff still applies until success
+                } else {
+                    return true;
+                }
+            } else {
+                // remote capacity / repeated / manual — Resume only
+                return true;
+            }
+        }
+        $until = self::incrCooldownUntil();
+        return $until > 0 && time() < $until;
+    }
+
+    public static function lastFailNotifiedAt(): int
+    {
+        return max(0, (int)self::get('last_fail_notified_at', '0'));
+    }
+
+    public static function setLastFailNotifiedAt(int $ts): void
+    {
+        self::set('last_fail_notified_at', (string)max(0, $ts));
+    }
+
+    public static function lastFailNotifyKind(): string
+    {
+        return trim(self::get('last_fail_notify_kind', ''));
+    }
+
+    public static function setLastFailNotifyKind(string $kind): void
+    {
+        self::set('last_fail_notify_kind', preg_replace('/[^a-z0-9_]/', '', strtolower($kind)) ?? '');
+    }
+
+    public static function lastPausedNotifiedAt(): int
+    {
+        return max(0, (int)self::get('last_paused_notified_at', '0'));
+    }
+
+    public static function setLastPausedNotifiedAt(int $ts): void
+    {
+        self::set('last_paused_notified_at', (string)max(0, $ts));
+    }
+
     public static function lastFullRemote(): string
     {
         return trim(self::get('last_full_remote', ''));
@@ -546,6 +690,11 @@ final class BackupConfig
             'incr_cursor' => (string)self::incrCursor(),
             'incr_baseline_cursor' => (string)self::incrBaselineCursor(),
             'incr_seq' => (string)self::incrSeq(),
+            'incr_paused' => self::isIncrPaused() ? '1' : '0',
+            'incr_paused_reason' => self::incrPausedReason(),
+            'incr_fail_count' => (string)self::incrFailCount(),
+            'incr_fail_error' => self::incrFailError(),
+            'incr_cooldown_until' => (string)self::incrCooldownUntil(),
             'last_full_remote' => self::lastFullRemote(),
             'cdc_installed_at' => self::get('cdc_installed_at', '0'),
             'replica_enabled' => self::replicaEnabled() ? '1' : '0',

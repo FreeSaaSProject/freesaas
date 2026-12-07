@@ -149,6 +149,23 @@ if (isset($_GET['saved']) && $message === '') {
 
 $dtValue = is_numeric($row['dt'] ?? null) ? date('Y-m-d\TH:i', (int)$row['dt']) : (string)($row['dt'] ?? '');
 
+$periodLocked = false;
+$periodLockedLabel = '';
+$moveDt = (int)($row['dt'] ?? 0);
+$accFrom = (int)($row['account_id'] ?? 0);
+$accTo = (int)($row['account_to'] ?? 0);
+if ($accFrom > 0 && PeriodLockGuard::isLocked($accFrom, $moveDt)) {
+    $periodLocked = true;
+} elseif ($accTo > 0 && PeriodLockGuard::isLocked($accTo, $moveDt)) {
+    $periodLocked = true;
+}
+if ($periodLocked) {
+    $lockedTo = PeriodLockGuard::lockedToTs($accFrom) ?? PeriodLockGuard::lockedToTs($accTo) ?? 0;
+    $periodLockedLabel = t('ledger.period_lock.banner', [
+        'date' => $lockedTo > 0 ? date('d.m.Y', $lockedTo) : '—',
+    ]);
+}
+
 if ($wantsJson) {
     AgentHttp::emit([
         'ok' => true,
@@ -160,6 +177,8 @@ if ($wantsJson) {
         'accounts' => LedgerAccountsRepository::names(true),
         'accounts_to' => LedgerAccountsRepository::names(true, true),
         'dt_value' => $dtValue,
+        'period_locked' => $periodLocked,
+        'period_locked_label' => $periodLockedLabel,
     ]);
     return;
 }
@@ -184,4 +203,6 @@ View::render('transfers_edit', [
     'dtValue' => $dtValue,
     'message' => $message,
     'error' => $error,
+    'periodLocked' => $periodLocked,
+    'periodLockedLabel' => $periodLockedLabel,
 ], 'layout', 'ledger');

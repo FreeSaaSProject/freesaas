@@ -499,6 +499,13 @@ final class LedgerMovesRepository
             $where[] = 'm.DT_PROMISED > 0 AND m.DT_PROMISED < ? AND m.PROMISE_EXECUTED = 0';
             $params[] = time();
         }
+        // 1 = unconfirmed, 2 = confirmed (oper confirm filter)
+        $unconfirmed = (int)($opts['unconfirmed'] ?? 0);
+        if ($unconfirmed === 1) {
+            $where[] = 'm.UNCONFIRMED > 0';
+        } elseif ($unconfirmed === 2) {
+            $where[] = 'm.UNCONFIRMED = 0';
+        }
         // Inbox: 1=all, 2=no supplier, 3=FOT uncovered (not acknowledged).
         $bankReview = (int)($opts['bank_review'] ?? 0);
         if (in_array($bankReview, [1, 2, 3], true)) {
@@ -1191,6 +1198,10 @@ final class LedgerMovesRepository
     /** @param array<string,mixed> $data */
     public static function create(array $data): int
     {
+        $accountId = (int)($data['account_id'] ?? 0);
+        $dt = (int)($data['dt'] ?? 0);
+        LedgerAccountAcl::assertCanWrite($accountId);
+        PeriodLockGuard::assertWritable($accountId, $dt);
         $pdo = Database::pdo();
         $ownTx = !$pdo->inTransaction();
         if ($ownTx) {
@@ -1370,6 +1381,11 @@ final class LedgerMovesRepository
         if ($dt < 1) {
             $dt = time();
         }
+        LedgerAccountAcl::assertCanWrite($accountFrom);
+        LedgerAccountAcl::assertCanWrite($accountTo);
+        PeriodLockGuard::assertTransferWritable($accountFrom, $accountTo, $dt);
+        PeriodLockGuard::assertMoveWritable($pair['from'], $accountFrom, $dt);
+        PeriodLockGuard::assertMoveWritable($pair['to'], $accountTo, $dt);
         // Ignore type.direction for legs — transfer UI is always debit → credit.
         $dirFrom = -1;
         $dirTo = 1;
@@ -1380,6 +1396,8 @@ final class LedgerMovesRepository
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
+            LedgerMoveRevisionsRepository::record($fromId, 'update', $pair['from']);
+            LedgerMoveRevisionsRepository::record($toId, 'update', $pair['to']);
             $st = $pdo->prepare(
                 'UPDATE base_account_moves SET
                  ID_ACCOUNT = ?, ID_TYPE = ?, DIRECTION = ?, SUMM = ?, DESCR = ?, DT = ?,
@@ -1414,6 +1432,12 @@ final class LedgerMovesRepository
         if ($id < 1 || $note === '' || !Database::tableExists('base_account_moves')) {
             return;
         }
+        $row = self::find($id);
+        if ($row === null || (int)($row['deleted'] ?? 0) > 0) {
+            return;
+        }
+        LedgerAccountAcl::assertCanWrite((int)$row['account_id']);
+        PeriodLockGuard::assertMoveWritable($row);
         $st = Database::pdo()->prepare(
             'UPDATE base_account_moves
              SET DESCR = TRIM(CONCAT(IFNULL(DESCR, \'\'), ?, ?)),
@@ -1426,12 +1450,22 @@ final class LedgerMovesRepository
     /** @param array<string,mixed> $data */
     public static function update(int $id, array $data): void
     {
+        $before = self::find($id);
+        if ($before === null || (int)($before['deleted'] ?? 0) > 0) {
+            throw new InvalidArgumentException(t('ledger.moves.err.not_found', ['id' => $id]));
+        }
+        $newAccount = (int)($data['account_id'] ?? $before['account_id']);
+        $newDt = (int)($data['dt'] ?? $before['dt']);
+        LedgerAccountAcl::assertCanWrite((int)$before['account_id']);
+        LedgerAccountAcl::assertCanWrite($newAccount);
+        PeriodLockGuard::assertMoveWritable($before, $newAccount, $newDt);
         $pdo = Database::pdo();
         $ownTx = !$pdo->inTransaction();
         if ($ownTx) {
             $pdo->beginTransaction();
         }
         try {
+            LedgerMoveRevisionsRepository::record($id, 'update', $before);
             $st = $pdo->prepare(
                 'UPDATE base_account_moves SET
                  ID_ACCOUNT = ?, ID_TYPE = ?, DIRECTION = ?, SUMM = ?, DESCR = ?, DT = ?,
@@ -1621,6 +1655,9 @@ final class LedgerMovesRepository
         if ($dt < 1) {
             $dt = time();
         }
+        LedgerAccountAcl::assertCanWrite($accountFrom);
+        LedgerAccountAcl::assertCanWrite($accountTo);
+        PeriodLockGuard::assertTransferWritable($accountFrom, $accountTo, $dt);
 
         $pdo = Database::pdo();
         $pdo->beginTransaction();
@@ -1722,10 +1759,15 @@ final class LedgerMovesRepository
         $descr = (string)($row['descr'] ?? '');
         $uid = Auth::userId();
         $now = time();
+        LedgerAccountAcl::assertCanWrite($accountFrom);
+        LedgerAccountAcl::assertCanWrite($accountTo);
+        PeriodLockGuard::assertTransferWritable($accountFrom, $accountTo, $dt);
+        PeriodLockGuard::assertMoveWritable($row, $accountFrom, $dt);
 
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
+            LedgerMoveRevisionsRepository::record($moveId, 'update', $row);
             $toId = self::create([
                 'account_id' => $accountTo,
                 'type_id' => $typeId,
@@ -1985,6 +2027,13 @@ final class LedgerMovesRepository
                 $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.use_transfer_form')];
                 continue;
             }
+            try {
+                LedgerAccountAcl::assertCanWrite((int)$row['account_id']);
+                PeriodLockGuard::assertMoveWritable($row);
+            } catch (InvalidArgumentException $e) {
+                $skipped[] = ['id' => $id, 'reason' => $e->getMessage()];
+                continue;
+            }
             $sameType = (int)($row['type_id'] ?? 0) === $typeId;
             $sameCat = !$hasProcTypeCol || $typeProcedureType < 1
                 || (int)($row['procedure_type_id'] ?? 0) === $typeProcedureType;
@@ -1992,6 +2041,7 @@ final class LedgerMovesRepository
                 $done++;
                 continue;
             }
+            LedgerMoveRevisionsRepository::record($id, 'update', $row);
             $params = [$typeId, $uid, $now];
             if ($hasProcTypeCol && $typeProcedureType > 0) {
                 $params[] = $typeProcedureType;
@@ -2117,6 +2167,14 @@ final class LedgerMovesRepository
             }
             return ['done' => 0, 'skipped' => $skipped];
         }
+        try {
+            LedgerAccountAcl::assertCanWrite($accountId);
+        } catch (InvalidArgumentException $e) {
+            foreach ($ids as $id) {
+                $skipped[] = ['id' => $id, 'reason' => $e->getMessage()];
+            }
+            return ['done' => 0, 'skipped' => $skipped];
+        }
         $uid = Auth::userId() ?: 0;
         $now = time();
         $st = Database::pdo()->prepare(
@@ -2140,6 +2198,15 @@ final class LedgerMovesRepository
                 $done++;
                 continue;
             }
+            try {
+                LedgerAccountAcl::assertCanWrite($oldAccountId);
+                LedgerAccountAcl::assertCanWrite($accountId);
+                PeriodLockGuard::assertMoveWritable($row, $accountId, (int)$row['dt']);
+            } catch (InvalidArgumentException $e) {
+                $skipped[] = ['id' => $id, 'reason' => $e->getMessage()];
+                continue;
+            }
+            LedgerMoveRevisionsRepository::record($id, 'update', $row);
             $st->execute([$accountId, $uid, $now, $id]);
             if ($st->rowCount() > 0) {
                 $done++;
@@ -2241,18 +2308,38 @@ final class LedgerMovesRepository
             if (!$row || (int)$row['deleted'] > 0) {
                 continue;
             }
+            try {
+                LedgerAccountAcl::assertCanWrite((int)$row['account_id']);
+                PeriodLockGuard::assertMoveWritable($row);
+                $linked = (int)$row['linked_id'];
+                $twin = null;
+                if ($linked > 0) {
+                    $twin = self::find($linked);
+                    if ($twin && (int)($twin['deleted'] ?? 0) < 1) {
+                        LedgerAccountAcl::assertCanWrite((int)$twin['account_id']);
+                        PeriodLockGuard::assertMoveWritable($twin);
+                    }
+                }
+            } catch (InvalidArgumentException $e) {
+                $skipped[] = ['id' => $id, 'reason' => $e->getMessage()];
+                continue;
+            }
             $pdo = Database::pdo();
+            LedgerMoveRevisionsRepository::record($id, 'delete', $row);
             $pdo->prepare('UPDATE base_account_moves SET DELETED = 1, ID_USER_UPDATE = ?, DT_UPDATE = ? WHERE ID = ?')
                 ->execute([Auth::userId(), time(), $id]);
             AccountMoveSplitsRepository::deleteForMove($id);
             $deletedIds[] = $id;
             $linked = (int)$row['linked_id'];
             if ($linked > 0) {
+                $twin = $twin ?? self::find($linked);
+                if ($twin && (int)($twin['deleted'] ?? 0) < 1) {
+                    LedgerMoveRevisionsRepository::record($linked, 'delete', $twin);
+                }
                 $pdo->prepare('UPDATE base_account_moves SET DELETED = 1, ID_USER_UPDATE = ?, DT_UPDATE = ? WHERE ID = ?')
                     ->execute([Auth::userId(), time(), $linked]);
                 AccountMoveSplitsRepository::deleteForMove($linked);
                 $deletedIds[] = $linked;
-                $twin = self::find($linked);
                 if ($twin) {
                     LedgerReconciliationsRepository::refreshTodaySystemBalance((int)$twin['account_id']);
                 }
@@ -2266,6 +2353,74 @@ final class LedgerMovesRepository
             ]);
         }
         return ['done' => $done, 'skipped' => $skipped];
+    }
+
+    /**
+     * Apply a revision snapshot (fields + splits). Caller must check ACL/period lock.
+     *
+     * @param array<string,mixed> $snap
+     */
+    public static function restoreFromSnapshot(int $id, array $snap): void
+    {
+        if ($id < 1 || !Database::tableExists('base_account_moves')) {
+            throw new InvalidArgumentException(t('ledger.moves.err.not_found', ['id' => $id]));
+        }
+        $pdo = Database::pdo();
+        $uid = Auth::userId() ?: 0;
+        $now = time();
+        $accountId = (int)($snap['account_id'] ?? 0);
+        $typeId = (int)($snap['type_id'] ?? 0);
+        $direction = (int)($snap['direction'] ?? 0);
+        $summ = (float)($snap['summ'] ?? 0);
+        $descr = (string)($snap['descr'] ?? '');
+        $dt = (int)($snap['dt'] ?? 0);
+        $unconfirmed = (int)($snap['unconfirmed'] ?? 0);
+        $paymentId = (int)($snap['payment_id'] ?? 0);
+        $supplierId = (int)($snap['supplier_id'] ?? 0);
+        $userPayment = (int)($snap['user_payment'] ?? 0);
+        $fundMovementId = (int)($snap['fund_movement_id'] ?? 0);
+        $act2In = (int)($snap['act2_in'] ?? 0);
+        $act2NotReq = (int)($snap['act2_not_req'] ?? 0);
+        $dtPromised = (int)($snap['dt_promised'] ?? 0);
+        $promiseExecuted = (int)($snap['promise_executed'] ?? 0);
+        $accountTo = (int)($snap['account_to'] ?? 0);
+        $linkedId = (int)($snap['linked_id'] ?? 0);
+        $deleted = (int)($snap['deleted'] ?? 0) > 0 ? 1 : 0;
+
+        $st = $pdo->prepare(
+            'UPDATE base_account_moves SET
+             ID_ACCOUNT = ?, ID_TYPE = ?, DIRECTION = ?, SUMM = ?, DESCR = ?, DT = ?,
+             UNCONFIRMED = ?, ID_PAYMENT = ?, ID_SUPPLIER = ?, ID_USER_PAYMENT = ?,
+             ID_FUND_MOVEMENT = ?, ID_ACT2_IN = ?, ACT2_NOT_REQ = ?,
+             DT_PROMISED = ?, PROMISE_EXECUTED = ?,
+             ID_ACCOUNT_TO = ?, ID_MOVEMENT_LINKED = ?, DELETED = ?,
+             ID_USER_UPDATE = ?, DT_UPDATE = ?
+             WHERE ID = ?'
+        );
+        $st->execute([
+            $accountId, $typeId, $direction, $summ, $descr, $dt,
+            $unconfirmed, $paymentId, $supplierId, $userPayment,
+            $fundMovementId, $act2In, $act2NotReq,
+            $dtPromised, $promiseExecuted,
+            $accountTo, $linkedId, $deleted,
+            $uid, $now, $id,
+        ]);
+        if (Database::columnExists('base_account_moves', 'ID_SOURCE')) {
+            $pdo->prepare('UPDATE base_account_moves SET ID_SOURCE = ? WHERE ID = ?')
+                ->execute([(int)($snap['source_id'] ?? 0), $id]);
+        }
+        self::persistRm01Flags($id, $snap);
+        $splits = is_array($snap['splits'] ?? null) ? $snap['splits'] : [];
+        if ($deleted > 0) {
+            AccountMoveSplitsRepository::deleteForMove($id);
+        } else {
+            AccountMoveSplitsRepository::replaceForMove($id, $summ, $splits);
+        }
+        LedgerReconciliationsRepository::refreshTodaySystemBalance($accountId);
+        if ($accountTo > 0) {
+            LedgerReconciliationsRepository::refreshTodaySystemBalance($accountTo);
+        }
+        EventBus::emit('ledger.moves.saved', ['id' => $id, 'is_new' => false, 'source' => 'restore']);
     }
 
     public static function directionLabel(int $dir): string

@@ -49,6 +49,13 @@ final class BackupsNotifyProvider
             'default_template' => 'backups.notify.stale',
         ];
         $payload['events'][] = $base + [
+            'id' => 'backups.paused_capacity',
+            'label' => 'backups.notify.event.paused_capacity',
+            'fields' => [],
+            'vars' => ['reason', 'error', 'count'],
+            'default_template' => 'backups.notify.incr_paused',
+        ];
+        $payload['events'][] = $base + [
             'id' => 'backups.test',
             'label' => 'backups.notify.event.test',
             'fields' => [],

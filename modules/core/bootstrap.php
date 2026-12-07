@@ -24,6 +24,7 @@ require_once __DIR__ . '/lib/ModulesAdmin.php';
 require_once __DIR__ . '/lib/CoreAdvisor.php';
 require_once __DIR__ . '/lib/CoreSchemaLongJob.php';
 require_once __DIR__ . '/lib/CoreUninstallLongJob.php';
+require_once __DIR__ . '/lib/DiskUsage.php';
 
 Assets::register('core', [
     'css' => ['home-splash.css'],
@@ -85,6 +86,20 @@ LongJob::register(CoreUninstallLongJob::TYPE, [
     'tick' => [CoreUninstallLongJob::class, 'tick'],
     'on_cancel' => [CoreUninstallLongJob::class, 'onCancel'],
 ]);
+
+LongJob::register(DiskUsage::LONGJOB_TYPE, [
+    'module' => 'core',
+    'permission' => 'core.db',
+    'capability' => 'SUPERADMIN_ACCESS',
+    'defaults' => ['tick_seconds' => 20],
+    'contexts' => [
+        'ui' => ['tick_seconds' => 20],
+        'cli' => ['tick_seconds' => 60],
+    ],
+    'agent' => ['mode' => 'tick', 'assistant' => false],
+    'on_start' => [DiskUsage::class, 'onStart'],
+    'tick' => [DiskUsage::class, 'tick'],
+]);
 require_once __DIR__ . '/lib/MyTasksHabits.php';
 require_once __DIR__ . '/lib/MyTasksHabitsBot.php';
 require_once __DIR__ . '/lib/NewsBotPlugin.php';
@@ -121,6 +136,9 @@ $pages = [
     '/modules/{id}/activate' => ['permission' => 'core.modules', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'modules_activate.php'],
     '/db' => ['permission' => 'core.db', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'db.php'],
     '/db/schema/longjob' => ['permission' => 'core.modules', 'methods' => ['POST'], 'file' => 'schema_longjob.php'],
+    '/disk' => ['permission' => 'core.db', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET'], 'file' => 'disk.php'],
+    '/disk/longjob' => ['permission' => 'core.db', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['POST'], 'file' => 'disk_longjob.php'],
+    '/agent/disk' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
 
     '/modules/uninstall/longjob' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['POST'], 'file' => 'uninstall_longjob.php'],
 
@@ -279,6 +297,27 @@ BulkActions::register('core_statuses', 'delete', [
     'confirm' => 'core.bulk.confirm_delete',
     'run' => static function (array $ids, array $params): array {
         return StatusesRepository::deleteByIds($ids);
+    },
+]);
+BulkActions::register('core_db_dumps', 'delete', [
+    'label' => 'core.bulk.delete',
+    'permission' => 'core.db',
+    'capability' => 'SUPERADMIN_ACCESS',
+    'confirm' => 'core.db.confirm_delete_dump_bulk',
+    'id_type' => 'string',
+    'run' => static function (array $files, array $params): array {
+        $done = 0;
+        $skipped = [];
+        foreach ($files as $file) {
+            $name = basename((string)$file);
+            try {
+                DbTools::deleteDump($name);
+                $done++;
+            } catch (Throwable $e) {
+                $skipped[] = ['id' => $name, 'reason' => $e->getMessage()];
+            }
+        }
+        return ['done' => $done, 'skipped' => $skipped];
     },
 ]);
 EventBus::on('core.bulk.check_item', static function (array $payload): array {

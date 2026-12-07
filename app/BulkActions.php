@@ -22,6 +22,7 @@ final class BulkActions
      *   confirm_empty?:string,
      *   allow_empty_selection?:bool,
      *   max_selection?:int,
+     *   id_type?:string,
      *   fields?:list<array{name:string,type?:string,label?:string,options?:array<int|string,string>|callable}>,
      *   run:callable
      * } $def
@@ -30,6 +31,7 @@ final class BulkActions
      * server rejects oversize selections. Run may return `redirect` for a post-action jump.
      * Optional `allow_empty_selection`: Apply stays enabled with no rows; `run([])` is called.
      * Optional `confirm_empty`: confirm i18n key used when no rows are checked.
+     * Optional `id_type`: `int` (default) or `string` (filenames / non-numeric keys; use tdKey()).
      */
     public static function register(string $listId, string $actionId, array $def): void
     {
@@ -41,10 +43,26 @@ final class BulkActions
         if (empty($def['label']) || !is_callable($def['run'] ?? null)) {
             throw new InvalidArgumentException('BulkActions: label and run required');
         }
+        $idType = strtolower(trim((string)($def['id_type'] ?? 'int')));
+        if ($idType !== 'string') {
+            $idType = 'int';
+        }
+        $def['id_type'] = $idType;
         if (!isset(self::$actions[$listId])) {
             self::$actions[$listId] = [];
         }
         self::$actions[$listId][$actionId] = $def;
+    }
+
+    /** Whether this list uses string keys (any registered action with id_type=string). */
+    public static function usesStringIds(string $listId): bool
+    {
+        foreach (self::$actions[$listId] ?? [] as $def) {
+            if (is_array($def) && (($def['id_type'] ?? 'int') === 'string')) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -154,9 +172,10 @@ final class BulkActions
     /**
      * Run check_item EventBus for one id. Returns reason string if blocked, else ''.
      *
+     * @param int|string $id
      * @param array<string,mixed> $params
      */
-    public static function checkItem(string $listId, string $actionId, int $id, array $params = []): string
+    public static function checkItem(string $listId, string $actionId, $id, array $params = []): string
     {
         $payload = EventBus::emit('core.bulk.check_item', [
             'list_id' => $listId,
@@ -177,11 +196,44 @@ final class BulkActions
     }
 
     /**
+     * Normalize posted selection to int ids or string keys.
+     *
+     * @param list<mixed> $rawIds
+     * @return list<int>|list<string>
+     */
+    private static function normalizeIds(array $rawIds, bool $stringIds): array
+    {
+        $ids = [];
+        foreach ($rawIds as $raw) {
+            if ($stringIds) {
+                $key = trim((string)$raw);
+                if ($key === '' || $key === '0') {
+                    continue;
+                }
+                // Reject path segments; callers still validate against their domain.
+                if (strpos($key, '/') !== false || strpos($key, '\\') !== false || strpos($key, "\0") !== false) {
+                    continue;
+                }
+                if ($key === '.' || $key === '..') {
+                    continue;
+                }
+                $ids[$key] = $key;
+                continue;
+            }
+            $id = (int)$raw;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+        return array_values($ids);
+    }
+
+    /**
      * Handle bulk POST. Returns null if request is not a bulk action for this list.
      *
      * @param array<string,mixed> $post
      * @param array<string,mixed> $listFilters Current list filters (passed to run as `_list_filters`)
-     * @return array{done:int,skipped:list<array{id:int,reason:string}},action:string}|null
+     * @return array{done:int,skipped:list<array{id:int|string,reason:string}},action:string}|null
      */
     public static function handlePost(string $listId, array $post, array $listFilters = []): ?array
     {
@@ -215,6 +267,7 @@ final class BulkActions
                 'error' => t('core.entity.agent_delete_denied'),
             ];
         }
+        $stringIds = (($def['id_type'] ?? 'int') === 'string') || self::usesStringIds($listId);
         // Prefer packed ids_json (avoids PHP max_input_vars dropping csrf / ids on large selects).
         $rawIds = [];
         $idsJson = trim((string)($post['ids_json'] ?? ''));
@@ -227,14 +280,7 @@ final class BulkActions
         if ($rawIds === [] && isset($post['ids'])) {
             $rawIds = is_array($post['ids']) ? $post['ids'] : [];
         }
-        $ids = [];
-        foreach ($rawIds as $raw) {
-            $id = (int)$raw;
-            if ($id > 0) {
-                $ids[$id] = $id;
-            }
-        }
-        $ids = array_values($ids);
+        $ids = self::normalizeIds($rawIds, $stringIds);
         $allowEmpty = !empty($def['allow_empty_selection']);
         if ($ids === [] && !$allowEmpty) {
             return [
@@ -297,8 +343,9 @@ final class BulkActions
                 if (!is_array($row)) {
                     continue;
                 }
+                $sid = $row['id'] ?? ($stringIds ? '' : 0);
                 $skipped[] = [
-                    'id' => (int)($row['id'] ?? 0),
+                    'id' => $stringIds ? (string)$sid : (int)$sid,
                     'reason' => (string)($row['reason'] ?? t('core.bulk.blocked')),
                 ];
             }
@@ -351,7 +398,7 @@ final class BulkActions
     }
 
     /**
-     * @param array{done?:int,skipped?:list<array{id:int,reason:string}>,action?:string,error?:string} $flash
+     * @param array{done?:int,skipped?:list<array{id:int|string,reason:string}>,action?:string,error?:string} $flash
      */
     public static function flashHtml(array $flash): string
     {
@@ -379,7 +426,11 @@ final class BulkActions
         if ($skipped !== []) {
             $html .= '<ul class="bulk-skip-list">';
             foreach (array_slice($skipped, 0, 20) as $row) {
-                $html .= '<li>#' . (int)$row['id'] . ': ' . e((string)$row['reason']) . '</li>';
+                $sid = $row['id'] ?? '';
+                $label = is_int($sid) || ctype_digit((string)$sid)
+                    ? '#' . (int)$sid
+                    : (string)$sid;
+                $html .= '<li>' . e($label) . ': ' . e((string)$row['reason']) . '</li>';
             }
             if (count($skipped) > 20) {
                 $html .= '<li class="muted">…</li>';
@@ -390,16 +441,22 @@ final class BulkActions
         return $html;
     }
 
-    public static function beginForm(string $listId, string $actionPath): string
+    /**
+     * @param string $returnPath Optional return URL (with query); defaults to $actionPath.
+     */
+    public static function beginForm(string $listId, string $actionPath, string $returnPath = ''): string
     {
         if (!self::hasVisible($listId)) {
             return '';
         }
         $actionPath = self::sanitizeReturn($actionPath);
+        $returnPath = self::sanitizeReturn($returnPath !== '' ? $returnPath : $actionPath);
+        $keysAttr = self::usesStringIds($listId) ? ' data-bulk-keys="1"' : '';
         // CSRF first so it survives even if max_input_vars truncates later fields.
-        return '<form method="post" action="' . e($actionPath) . '" class="bulk-form" data-bulk-form>'
+        return '<form method="post" action="' . e($actionPath) . '" class="bulk-form" data-bulk-form'
+            . $keysAttr . '>'
             . Csrf::field()
-            . '<input type="hidden" name="bulk_return" value="' . e($actionPath) . '">'
+            . '<input type="hidden" name="bulk_return" value="' . e($returnPath) . '">'
             . '<input type="hidden" name="ids_json" value="" data-bulk-ids-json>';
     }
 
@@ -539,6 +596,27 @@ final class BulkActions
         return '<td class="bulk-check-col">'
             . '<label class="bulk-check-hit">'
             . '<input type="checkbox" name="ids[]" value="' . $id . '" data-bulk-id'
+            . ($checked ? ' checked' : '')
+            . '>'
+            . '</label>'
+            . '</td>';
+    }
+
+    /** Checkbox cell for string-key lists (filenames, codes). Requires id_type=string. */
+    public static function tdKey(string $listId, string $key, bool $checked = false): string
+    {
+        if (!self::hasVisible($listId)) {
+            return '';
+        }
+        $key = trim($key);
+        if ($key === '' || $key === '.' || $key === '..'
+            || strpos($key, '/') !== false || strpos($key, '\\') !== false || strpos($key, "\0") !== false
+        ) {
+            return '';
+        }
+        return '<td class="bulk-check-col">'
+            . '<label class="bulk-check-hit">'
+            . '<input type="checkbox" name="ids[]" value="' . e($key) . '" data-bulk-id'
             . ($checked ? ' checked' : '')
             . '>'
             . '</label>'

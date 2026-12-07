@@ -352,6 +352,7 @@ final class CoreAdvisor
                     'detail' => t('core.advisor.disk_low.detail'),
                     'why' => t('core.advisor.disk_low.why'),
                     'risk' => t('core.advisor.disk_low.risk'),
+                    'href' => '/disk',
                     'capability' => 'SUPERADMIN_ACCESS',
                 ];
             }

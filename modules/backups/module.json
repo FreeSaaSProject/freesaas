@@ -2,7 +2,7 @@
     "id": "backups",
     "name": "backups.module.name",
     "description": "backups.module.description",
-    "version": "0.4.20",
+    "version": "0.4.21",
     "recommended": true,
     "recommend_reason": "backups.module.recommend_reason",
     "type": "product",
@@ -50,6 +50,7 @@
             "/backups/cdc/longjob",
             "/backups/run",
             "/backups/cancel",
+            "/backups/incr/resume",
             "/backups/remote",
             "/backups/notify/test",
             "/backups/restore",
@@ -111,6 +112,14 @@
                 "permission": "backups.manage",
                 "side_effect": "write",
                 "description": "Cancel the in-progress backup run"
+            },
+            {
+                "id": "backups.incr.resume",
+                "method": "POST",
+                "path": "/backups/incr/resume",
+                "permission": "backups.manage",
+                "side_effect": "write",
+                "description": "Clear incr fail cooldown / capacity pause so hourly CDC can schedule again"
             },
             {
                 "id": "backups.remote",

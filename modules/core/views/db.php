@@ -2,6 +2,8 @@
 declare(strict_types=1);
 /** @var string $message */
 /** @var string $error */
+/** @var string $tab */
+/** @var array|null $bulkFlash */
 /** @var array $schemaReport */
 /** @var array $maintReport */
 /** @var list<array{module:string,id:string}> $pending */
@@ -17,11 +19,18 @@ declare(strict_types=1);
 /** @var list<string> $foreignTables */
 /** @var list<array{file:string,bytes:int,mtime:int,stamp?:string,label?:string}> $dumps */
 /** @var list<array{table:string,owned:bool,rows:int,data_bytes:int,index_bytes:int,total_bytes:int,engine:string}> $inventory */
+/** @var string $invSort */
+/** @var string $invDir */
+/** @var array<string,mixed> $invFilters */
 /** @var bool $agentTokenOk */
 /** @var list<array<string,mixed>> $diag */
 /** @var int $diagNeedCount */
 /** @var bool $diagRan */
 /** @var int $diagAt */
+$tab = (string)($tab ?? 'create');
+if (!in_array($tab, ['create', 'dumps', 'schema', 'maint', 'inventory'], true)) {
+    $tab = 'create';
+}
 $pending = $pending ?? [];
 $pendingCount = (int)($pendingCount ?? count($pending));
 $schemaNeeded = !empty($schemaNeeded);
@@ -33,12 +42,16 @@ $allTables = $allTables ?? [];
 $foreignTables = $foreignTables ?? [];
 $dumps = $dumps ?? [];
 $inventory = $inventory ?? [];
+$invSort = (string)($invSort ?? 'table');
+$invDir = (string)($invDir ?? 'asc');
+$invFilters = is_array($invFilters ?? null) ? $invFilters : ['tab' => 'inventory'];
 $agentTokenOk = !empty($agentTokenOk);
 $maintReport = $maintReport ?? [];
 $diag = $diag ?? [];
 $diagNeedCount = (int)($diagNeedCount ?? 0);
 $diagRan = !empty($diagRan);
 $diagAt = (int)($diagAt ?? 0);
+$bulkFlash = is_array($bulkFlash ?? null) ? $bulkFlash : null;
 $ownedSet = array_fill_keys($ownedTables, true);
 $hasUsers = !empty($hasUsers);
 $userCount = (int)($userCount ?? 0);
@@ -46,6 +59,8 @@ $diagByTable = [];
 foreach ($diag as $drow) {
     $diagByTable[(string)($drow['table'] ?? '')] = $drow;
 }
+$listId = 'core_db_dumps';
+$dumpsReturn = '/db?tab=dumps';
 
 /** Inline «?» help next to a heading/label (native details, no JS). */
 $helpTip = static function (string ...$paragraphKeys): void {
@@ -98,6 +113,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
           onsubmit="return confirm(<?= tj('core.db.mode.confirm_expert') ?>);">
       <input type="hidden" name="action" value="mode">
       <input type="hidden" name="mode" value="expert">
+      <input type="hidden" name="tab" value="<?= e($tab) ?>">
       <button class="btn-secondary" type="submit"><?= te('core.db.mode.to_expert') ?></button>
     </form>
     <span class="muted"><?= te('core.db.mode.normal_badge') ?></span>
@@ -110,6 +126,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
     <form method="post" style="display:inline;margin-left:.5rem">
       <input type="hidden" name="action" value="mode">
       <input type="hidden" name="mode" value="normal">
+      <input type="hidden" name="tab" value="<?= e($tab) ?>">
       <button class="btn-secondary" type="submit"><?= te('core.db.mode.to_normal') ?></button>
     </form>
   </div>
@@ -125,11 +142,22 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
 <?php if ($error !== ''): ?>
   <div class="flash flash-warn"><?= e($error) ?></div>
 <?php endif; ?>
+<?php if ($bulkFlash !== null): ?>
+  <?= BulkActions::flashHtml($bulkFlash) ?>
+<?php endif; ?>
 
-<?php if ($pendingCount > 0 || $schemaNeeded): ?>
+<?php
+$dbTab = $tab;
+require __DIR__ . '/db_nav.php';
+?>
+
+<?php if ($tab === 'schema'): ?>
 <section class="calendar-section">
   <h2 class="subhead"><?= te('core.db.schema_heading') ?></h2>
   <p class="muted"><?= te('core.db.schema_help') ?></p>
+  <?php if ($pendingCount === 0 && !$schemaNeeded): ?>
+    <p class="muted"><?= te('core.db.schema_up_to_date') ?></p>
+  <?php endif; ?>
   <?php if ($pending): ?>
     <ul class="report">
       <?php foreach ($pending as $row): ?>
@@ -140,6 +168,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
   <div class="actions">
     <form method="post" id="db-schema-form" data-schema-longjob>
       <input type="hidden" name="action" value="schema">
+      <input type="hidden" name="tab" value="schema">
       <button class="btn-primary" type="submit">
         <?= te('core.db.btn_schema') ?>
         <?php if ($pendingCount > 0): ?> (<?= (int)$pendingCount ?>)<?php endif; ?>
@@ -190,9 +219,21 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
   })();
   </script>
 </section>
+<?php if ($schemaReport): ?>
+<section class="calendar-section">
+  <details class="db-fold" open>
+  <summary class="subhead"><?= te('core.db.schema_report') ?></summary>
+  <ul class="report">
+    <?php foreach ($schemaReport as $r): ?>
+      <li class="<?= e($r['status']) ?>"><?= e($r['module'].'/'.$r['id'].': '.$r['status']) ?><?= !empty($r['message']) ? ' — '.e($r['message']) : '' ?></li>
+    <?php endforeach; ?>
+  </ul>
+  </details>
+</section>
+<?php endif; ?>
 <?php endif; ?>
 
-<?php if ($canDb): ?>
+<?php if ($tab === 'create' && $canDb): ?>
 <section class="calendar-section">
   <h2 class="subhead">
     <?= te('core.db.backups_heading') ?>
@@ -205,6 +246,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
   <form method="post" id="db-dump-form" class="db-job-form" data-db-job="dump">
     <input type="hidden" name="action" value="db_dump">
     <input type="hidden" name="op" value="dump">
+    <input type="hidden" name="tab" value="create">
     <?php if ($isExpert && $allTables): ?>
       <?php $selectBar('dump'); ?>
       <div class="db-table-list" data-db-scope="dump">
@@ -231,6 +273,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
   <h3 class="subhead"><?= te('core.db.upload_heading') ?></h3>
   <form method="post" enctype="multipart/form-data" class="db-upload-form" id="db-upload-form">
     <input type="hidden" name="action" value="db_upload">
+    <input type="hidden" name="tab" value="create">
     <label class="field">
       <span>
         <?= te('core.db.upload_label') ?>
@@ -246,6 +289,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
   <form method="post" id="db-fetch-form" class="db-job-form db-fetch-form" data-db-job="fetch">
     <input type="hidden" name="action" value="db_fetch">
     <input type="hidden" name="op" value="fetch">
+    <input type="hidden" name="tab" value="create">
     <label class="field">
       <span>
         <?= te('core.db.fetch_url_label') ?>
@@ -263,12 +307,31 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
       <button class="btn-secondary" type="submit"><?= te('core.db.btn_fetch') ?></button>
     </div>
   </form>
+</section>
+<?php endif; ?>
 
-  <h3 class="subhead"><?= te('core.db.dumps_available') ?></h3>
+<?php if ($tab === 'dumps' && $canDb): ?>
+<section class="calendar-section">
+  <h2 class="subhead"><?= te('core.db.dumps_available') ?></h2>
+  <p class="muted"><?= te('core.db.dumps_available_help') ?></p>
   <?php if ($dumps): ?>
+    <?php
+      $dumpsBytes = 0;
+      foreach ($dumps as $dSum) {
+          $dumpsBytes += (int)($dSum['bytes'] ?? 0);
+      }
+    ?>
+    <p class="muted"><?= te('core.db.dumps_totals', [
+        'n' => (string)count($dumps),
+        'size' => $formatBytes($dumpsBytes),
+    ]) ?></p>
+    <?= BulkActions::beginForm($listId, '/db', $dumpsReturn) ?>
+    <?= BulkActions::bar($listId) ?>
+    <div class="table-wrap">
     <table class="data">
       <thead>
         <tr>
+          <?= BulkActions::th($listId) ?>
           <th><?= te('core.db.col.stamp') ?></th>
           <th><?= te('core.db.col.label') ?></th>
           <th><?= te('core.db.col.file') ?></th>
@@ -277,53 +340,59 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
         </tr>
       </thead>
       <tbody>
-        <?php foreach ($dumps as $d): ?>
+        <?php foreach ($dumps as $di => $d): ?>
           <?php
             $fetchUrl = $agentTokenOk ? DbTools::agentDumpFetchUrl((string)$d['file']) : null;
             $dumpLabel = trim((string)($d['label'] ?? ''));
+            $dumpFile = (string)$d['file'];
+            $restoreFormId = 'db-restore-' . (int)$di;
           ?>
           <tr>
+            <?= BulkActions::tdKey($listId, $dumpFile) ?>
             <td><?= e(($d['stamp'] ?? '') !== '' ? (string)$d['stamp'] : date('Y-m-d H:i:s', (int)$d['mtime'])) ?></td>
             <td class="muted"><?= $dumpLabel !== '' ? e($dumpLabel) : '—' ?></td>
-            <td><code><?= e($d['file']) ?></code></td>
+            <td><code><?= e($dumpFile) ?></code></td>
             <td><?= e($formatBytes((int)$d['bytes'])) ?></td>
             <td class="actions">
-              <a class="btn-secondary" href="/db?action=download&amp;file=<?= e($d['file']) ?>"><?= te('core.db.btn_download') ?></a>
+              <a class="btn-secondary" href="/db?action=download&amp;file=<?= e($dumpFile) ?>"><?= te('core.db.btn_download') ?></a>
               <?php if ($fetchUrl !== null): ?>
                 <button type="button" class="btn-secondary" data-copy-url="<?= e($fetchUrl) ?>"
                         title="<?= te('core.db.btn_copy_fetch_title') ?>"><?= te('core.db.btn_copy_fetch') ?></button>
               <?php endif; ?>
-              <form method="post" style="display:inline" class="db-job-form" data-db-job="restore"
-                    data-db-confirm="<?= e(t('core.db.confirm_restore')) ?>">
-                <input type="hidden" name="action" value="db_restore">
-                <input type="hidden" name="op" value="restore">
-                <input type="hidden" name="file" value="<?= e($d['file']) ?>">
-                <button class="btn-primary" type="submit"><?= te('core.db.btn_restore') ?></button>
-              </form>
-              <form method="post" style="display:inline" onsubmit="return confirm(<?= tj('core.db.confirm_delete_dump') ?>);">
-                <input type="hidden" name="action" value="db_delete_dump">
-                <input type="hidden" name="file" value="<?= e($d['file']) ?>">
-                <button class="btn-secondary" type="submit"><?= te('core.common.delete') ?></button>
-              </form>
+              <button class="btn-primary" type="submit" form="<?= e($restoreFormId) ?>"><?= te('core.db.btn_restore') ?></button>
             </td>
           </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
+    </div>
+    <?= BulkActions::endForm($listId) ?>
+    <?php foreach ($dumps as $di => $d): ?>
+      <?php $restoreFormId = 'db-restore-' . (int)$di; ?>
+      <form method="post" id="<?= e($restoreFormId) ?>" class="db-job-form" data-db-job="restore" hidden
+            data-db-confirm="<?= e(t('core.db.confirm_restore')) ?>">
+        <input type="hidden" name="action" value="db_restore">
+        <input type="hidden" name="op" value="restore">
+        <input type="hidden" name="tab" value="dumps">
+        <input type="hidden" name="file" value="<?= e((string)$d['file']) ?>">
+      </form>
+    <?php endforeach; ?>
   <?php else: ?>
     <p class="muted"><?= te('core.db.dumps_empty') ?></p>
   <?php endif; ?>
 </section>
+<?php endif; ?>
 
+<?php if ($tab === 'maint' && $canDb): ?>
 <section class="calendar-section">
-  <details class="db-fold">
-  <summary class="subhead"><?= te('core.db.maint_heading') ?></summary>
+  <h2 class="subhead"><?= te('core.db.maint_heading') ?></h2>
   <p class="muted"><?= te($isExpert ? 'core.db.maint_help_expert' : 'core.db.maint_help') ?></p>
 
   <div class="actions" style="margin-bottom:.75rem">
     <form method="post" class="db-job-form" data-db-job="diagnose" style="display:inline">
       <input type="hidden" name="action" value="db_diagnose">
       <input type="hidden" name="op" value="diagnose">
+      <input type="hidden" name="tab" value="maint">
       <button class="btn-primary" type="submit" data-db-op="diagnose"><?= te('core.db.btn_diagnose') ?></button>
     </form>
   </div>
@@ -366,6 +435,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
   <?php if ($isExpert && $allTables): ?>
     <form method="post" class="db-maint-form db-job-form" data-db-job="maint">
       <input type="hidden" name="op" value="check">
+      <input type="hidden" name="tab" value="maint">
       <?php $selectBar('maint', true); ?>
       <div class="db-table-list" data-db-scope="maint">
         <?php foreach ($allTables as $t): ?>
@@ -406,21 +476,36 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
       <form method="post" class="db-job-form" data-db-job="maint">
         <input type="hidden" name="action" value="db_check">
         <input type="hidden" name="op" value="check">
+        <input type="hidden" name="tab" value="maint">
         <button class="btn-secondary" type="submit" data-db-op="check"><?= te('core.db.btn_check') ?></button>
       </form>
       <form method="post" class="db-job-form" data-db-job="maint" onsubmit="return confirm(<?= tj('core.db.confirm_repair') ?>);">
         <input type="hidden" name="action" value="db_repair">
         <input type="hidden" name="op" value="repair">
+        <input type="hidden" name="tab" value="maint">
         <button class="btn-secondary" type="submit" data-db-op="repair"><?= te('core.db.btn_repair') ?></button>
       </form>
       <form method="post" class="db-job-form" data-db-job="maint">
         <input type="hidden" name="action" value="db_optimize">
         <input type="hidden" name="op" value="optimize">
+        <input type="hidden" name="tab" value="maint">
         <button class="btn-secondary" type="submit" data-db-op="optimize"><?= te('core.db.btn_optimize') ?></button>
       </form>
     </div>
   <?php endif; ?>
+
+  <?php if ($maintReport): ?>
+  <details class="db-fold" open style="margin-top:1rem">
+  <summary class="subhead"><?= te('core.db.maint_report') ?></summary>
+  <ul class="report">
+    <?php foreach ($maintReport as $r): ?>
+      <li class="<?= e((string)($r['status'] ?? 'info')) ?>">
+        <?= e(($r['table'] ?? '') . ': ' . ($r['Msg_type'] ?? '') . ' — ' . ($r['Msg_text'] ?? '')) ?>
+      </li>
+    <?php endforeach; ?>
+  </ul>
   </details>
+  <?php endif; ?>
 </section>
 
 <?php if ($isExpert): ?>
@@ -433,6 +518,7 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
   <?php else: ?>
     <form method="post" onsubmit="return confirm(<?= tj('core.db.confirm_drop') ?>);">
       <input type="hidden" name="action" value="db_drop">
+      <input type="hidden" name="tab" value="maint">
       <?php $selectBar('drop'); ?>
       <div class="db-table-list" data-db-scope="drop">
         <?php foreach ($allTables as $t): ?>
@@ -462,41 +548,12 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
 <?php endif; ?>
 <?php endif; ?>
 
-<?php if ($schemaReport): ?>
+<?php if ($tab === 'inventory' && $canDb): ?>
 <section class="calendar-section">
-  <details class="db-fold">
-  <summary class="subhead"><?= te('core.db.schema_report') ?></summary>
-  <ul class="report">
-    <?php foreach ($schemaReport as $r): ?>
-      <li class="<?= e($r['status']) ?>"><?= e($r['module'].'/'.$r['id'].': '.$r['status']) ?><?= !empty($r['message']) ? ' — '.e($r['message']) : '' ?></li>
-    <?php endforeach; ?>
-  </ul>
-  </details>
-</section>
-<?php endif; ?>
-
-<?php if ($maintReport): ?>
-<section class="calendar-section">
-  <details class="db-fold">
-  <summary class="subhead"><?= te('core.db.maint_report') ?></summary>
-  <ul class="report">
-    <?php foreach ($maintReport as $r): ?>
-      <li class="<?= e((string)($r['status'] ?? 'info')) ?>">
-        <?= e(($r['table'] ?? '') . ': ' . ($r['Msg_type'] ?? '') . ' — ' . ($r['Msg_text'] ?? '')) ?>
-      </li>
-    <?php endforeach; ?>
-  </ul>
-  </details>
-</section>
-<?php endif; ?>
-
-<?php if ($canDb): ?>
-<section class="calendar-section">
-  <details class="db-fold">
-  <summary class="subhead">
+  <h2 class="subhead">
     <?= te('core.db.inventory_heading') ?>
     <span class="muted db-fold-meta"><?= te('core.db.owned_stat', ['n' => (string)count($ownedTables)]) ?></span>
-  </summary>
+  </h2>
   <p class="muted"><?= te('core.db.inventory_help') ?></p>
   <p class="muted"><?= te('core.db.inventory_users_stat', [
       'ok' => $hasUsers ? '✓' : '✗',
@@ -524,14 +581,15 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
         'rows' => number_format($invRows, 0, '.', ' '),
         'size' => $formatBytes($invBytes),
     ]) ?></p>
+    <div class="table-wrap">
     <table class="data">
       <thead>
         <tr>
-          <th><?= te('core.db.col.table') ?></th>
-          <th><?= te('core.db.col.scope') ?></th>
-          <th><?= te('core.db.col.rows') ?></th>
-          <th><?= te('core.db.col.size') ?></th>
-          <th><?= te('core.db.col.engine') ?></th>
+          <?= ListQuery::sortTh(t('core.db.col.table'), 'table', $invSort, $invDir, '/db', $invFilters) ?>
+          <?= ListQuery::sortTh(t('core.db.col.scope'), 'scope', $invSort, $invDir, '/db', $invFilters) ?>
+          <?= ListQuery::sortTh(t('core.db.col.rows'), 'rows', $invSort, $invDir, '/db', $invFilters) ?>
+          <?= ListQuery::sortTh(t('core.db.col.size'), 'size', $invSort, $invDir, '/db', $invFilters) ?>
+          <?= ListQuery::sortTh(t('core.db.col.engine'), 'engine', $invSort, $invDir, '/db', $invFilters) ?>
         </tr>
       </thead>
       <tbody>
@@ -548,12 +606,12 @@ $selectBar = static function (string $scope, bool $withNeed = false): void {
         <?php endforeach; ?>
       </tbody>
     </table>
+    </div>
   <?php endif; ?>
-  </details>
 </section>
 <?php endif; ?>
 
-<?php if ($canDb): ?>
+<?php if ($canDb && in_array($tab, ['create', 'dumps', 'maint'], true)): ?>
 <?= View::capture('_longjob_panel', [
   'longjobId' => 'db-job',
   'longjobTitle' => t('core.db.job.title'),

@@ -2,7 +2,7 @@
     "id": "terminals",
     "name": "terminals.module.name",
     "description": "terminals.module.description",
-    "version": "1.0.18",
+    "version": "1.0.22",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -55,6 +55,7 @@
             "/terminals/fullstats/{id}/edit",
             "/terminals/fullstats/longjob",
             "/terminals/fullstats/oasis-backfill",
+            "/terminals/fullstats/normalize",
             "/terminals/fullstats/classify",
             "/terminals/settings",
             "/terminals/t/status",
@@ -333,6 +334,27 @@
                         }
                     }
                 }
+            },
+            {
+                "id": "terminals.fullstats.normalize",
+                "method": "POST",
+                "path": "/terminals/fullstats/normalize",
+                "permission": "terminals.edit",
+                "side_effect": "write",
+                "description": "LongJob: normalize base_fullstats into ticket-types catalog + package id fields; drop legacy TITLE_FULL",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "description": "job_start | job_tick | job_cancel"
+                        },
+                        "job_id": {
+                            "type": "string",
+                            "description": "Job id for tick/cancel"
+                        }
+                    }
+                }
             }
         ]
     },
@@ -341,7 +363,8 @@
         "/terminals/jobs/load",
         "/terminals/jobs/tickets",
         "LongJob terminals.tickets_import → /terminals/fullstats/longjob",
-        "LongJob terminals.oasis_backfill → /terminals/fullstats/oasis-backfill"
+        "LongJob terminals.oasis_backfill → /terminals/fullstats/oasis-backfill",
+        "LongJob terminals.fullstats_normalize → /terminals/fullstats/normalize"
     ],
     "menu": [
         {
@@ -399,6 +422,7 @@
         "base_bracelets",
         "base_termloads",
         "base_fullstats",
+        "base_fullstats_ticket_types",
         "base_term_orders",
         "base_terminals_activations",
         "base_client_onec_bindings",

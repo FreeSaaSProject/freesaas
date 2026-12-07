@@ -9,9 +9,13 @@ declare(strict_types=1);
 /** @var string $error */
 /** @var int $fromId */
 /** @var int $toId */
+/** @var bool $periodLocked */
+/** @var string $periodLockedLabel */
 $isNew = !empty($isNew);
 $fromId = (int)($fromId ?? 0);
 $toId = (int)($toId ?? 0);
+$periodLocked = !empty($periodLocked);
+$periodLockedLabel = (string)($periodLockedLabel ?? '');
 ?>
 <section class="page-head">
   <h1><?= $isNew ? te('ledger.moves.transfer_new') : te('ledger.moves.transfer_edit', ['id' => $fromId]) ?></h1>
@@ -21,6 +25,9 @@ $toId = (int)($toId ?? 0);
 </section>
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
+<?php if ($periodLocked): ?>
+  <div class="flash flash-warn"><?= e($periodLockedLabel !== '' ? $periodLockedLabel : t('ledger.period_lock.banner', ['date' => '—'])) ?></div>
+<?php endif; ?>
 <form method="post" class="form-grid form-wide ledger-move-form">
   <label><?= te('ledger.moves.col.type') ?>
     <select name="type_id" required>
@@ -53,11 +60,11 @@ $toId = (int)($toId ?? 0);
     <input type="text" name="descr" value="<?= e((string)($row['descr'] ?? '')) ?>" autocomplete="on">
   </label>
   <div class="page-actions">
-    <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
+    <button class="btn-primary" type="submit"<?= $periodLocked ? ' disabled' : '' ?>><?= te('core.common.save') ?></button>
     <a class="btn-secondary" href="/ledger/moves"><?= te('core.common.cancel') ?></a>
   </div>
 </form>
-<?php if (!$isNew): ?>
+<?php if (!$isNew && !$periodLocked): ?>
 <?= EntityDelete::form('ledger_moves', $fromId > 0 ? $fromId : $toId, [
     'confirm' => 'ledger.moves.transfer_confirm_delete',
 ]) ?>

@@ -14,6 +14,7 @@ declare(strict_types=1);
 /** @var int $paymentId */
 /** @var int $supplierId */
 /** @var int $promise */
+/** @var int $unconfirmed */
 /** @var int $bankReview */
 /** @var bool $banksFilterAvailable */
 /** @var int $bankReviewCount */
@@ -29,6 +30,7 @@ declare(strict_types=1);
 /** @var bool $showBalanceCol */
 /** @var bool $showRecon */
 /** @var array<string,mixed>|null $reconToday */
+/** @var bool $canPeriodLock */
 /** @var array<int,list<array<string,mixed>>> $recsByMoveId */
 /** @var list<array<string,mixed>> $orphanRecs */
 /** @var int $firstMoveId */
@@ -58,6 +60,7 @@ $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filter
 $colSpan = 6 + ($showBalanceCol ? 1 : 0) + BulkActions::colSpanExtra($listId);
 $sysBalance = $balance !== null ? round((float)$balance, 2) : null;
 $todayYmd = date('Y-m-d');
+$canPeriodLock = !empty($canPeriodLock);
 $reconForms = [];
 $supplierForms = [];
 $fotAckForms = [];
@@ -123,7 +126,8 @@ $typeSummary = count($typeSel) === 0
         ? implode(', ', $typeNames)
         : t('ledger.moves.filter_type_n', ['n' => count($typeSel)]));
 $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !== 0 || $dateFrom !== '' || $dateTo !== ''
-    || $year > 0 || $month > 0 || $paymentId > 0 || $supplierId > 0 || $promise > 0 || !empty($bankReview));
+    || $year > 0 || $month > 0 || $paymentId > 0 || $supplierId > 0 || $promise > 0
+    || (int)($unconfirmed ?? 0) > 0 || !empty($bankReview));
 ?>
 <form class="filters ledger-filters" method="get" action="<?= e($path) ?>" data-auto-filter>
   <?= ListQuery::sortHiddenInputs($sort, $dir, (int)$perPage) ?>
@@ -207,6 +211,13 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
       <option value="1"<?= (int)$promise === 1 ? ' selected' : '' ?>><?= te('ledger.moves.filter_promise_open') ?></option>
       <option value="2"<?= (int)$promise === 2 ? ' selected' : '' ?>><?= te('ledger.moves.filter_promise_done') ?></option>
       <option value="3"<?= (int)$promise === 3 ? ' selected' : '' ?>><?= te('ledger.moves.filter_promise_overdue') ?></option>
+    </select>
+  </label>
+  <label class="lf"><span class="lf-t"><?= te('ledger.moves.filter_unconfirmed') ?></span>
+    <select name="unconfirmed">
+      <option value="0"><?= te('ledger.moves.filter_unconfirmed_all') ?></option>
+      <option value="1"<?= (int)($unconfirmed ?? 0) === 1 ? ' selected' : '' ?>><?= te('ledger.moves.filter_unconfirmed_yes') ?></option>
+      <option value="2"<?= (int)($unconfirmed ?? 0) === 2 ? ' selected' : '' ?>><?= te('ledger.moves.filter_unconfirmed_no') ?></option>
     </select>
   </label>
   <?php if (!empty($banksFilterAvailable)):
@@ -441,13 +452,20 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
         $deltaClass = abs($delta) < 0.005 ? 'ledger-recon-delta-ok' : 'ledger-recon-delta-bad';
         // Only today's recon on the newest row is editable; older recons are read-only history.
         $canEditToday = $canRecon && $isFirst && $isRecToday && $reconToday && (int)$reconToday['id'] === $rid;
+        $periodLocked = !empty($rec['period_locked']);
+        $deltaOk = abs($delta) < 0.005;
+        $canToggleLock = $canPeriodLock && (int)($rec['disabled'] ?? 0) < 1;
+        $canSetLock = $canToggleLock && ($periodLocked || $deltaOk);
       ?>
       <div class="ledger-recon">
         <div class="ledger-recon-line">
           <strong><?= te('ledger.recon.label') ?></strong>
           <?= e(date('d.m.Y H:i', (int)$rec['dt'])) ?>
+          <?php if ($periodLocked): ?>
+            <span class="ledger-period-locked-badge"><?= te('ledger.period_lock.badge') ?></span>
+          <?php endif; ?>
         </div>
-        <?php if ($canEditToday): ?>
+        <?php if ($canEditToday && !$periodLocked): ?>
           <?php if ($sysBalance !== null && abs($savedSystem - $sysBalance) >= 0.005): ?>
             <div class="ledger-recon-warn">
               <?= te('ledger.recon.warn_system', [
@@ -477,6 +495,26 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
             <?= e(number_format($bank, 2, '.', '')) ?>
             = <span class="<?= e($deltaClass) ?>"><?= e(number_format($delta, 2, '.', '')) ?></span>
           </div>
+        <?php endif; ?>
+        <?php if ($canToggleLock): ?>
+          <?php
+            $fidLock = 'ledger-recon-lock-' . $rid;
+            $reconForms[$fidLock] = [
+                'action' => 'period_lock',
+                'recon_id' => $rid,
+                'account_id' => $accountId,
+            ];
+          ?>
+          <label class="check ledger-period-lock">
+            <input form="<?= e($fidLock) ?>" type="checkbox" name="period_locked" value="1"
+                   <?= $periodLocked ? ' checked' : '' ?>
+                   <?= $canSetLock ? '' : ' disabled' ?>
+                   onchange="var f=document.getElementById('<?= e($fidLock) ?>'); if(f){ if(!this.checked){ var h=document.createElement('input'); h.type='hidden'; h.name='period_locked'; h.value='0'; f.appendChild(h);} f.submit(); }">
+            <?= te('ledger.period_lock.label') ?>
+          </label>
+          <?php if (!$periodLocked && !$deltaOk): ?>
+            <div class="muted"><?= te('ledger.period_lock.need_zero') ?></div>
+          <?php endif; ?>
         <?php endif; ?>
       </div>
     <?php endforeach; ?>
@@ -517,13 +555,20 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
           $delta = round($bank - $compareBalance, 2);
           $deltaClass = abs($delta) < 0.005 ? 'ledger-recon-delta-ok' : 'ledger-recon-delta-bad';
           $canEditToday = $canRecon && $isRecToday && $reconToday && (int)$reconToday['id'] === $rid;
+          $periodLocked = !empty($rec['period_locked']);
+          $deltaOk = abs($delta) < 0.005;
+          $canToggleLock = $canPeriodLock && (int)($rec['disabled'] ?? 0) < 1;
+          $canSetLock = $canToggleLock && ($periodLocked || $deltaOk);
         ?>
         <div class="ledger-recon">
           <div class="ledger-recon-line">
             <strong><?= te('ledger.recon.label') ?></strong>
             <?= e(date('d.m.Y H:i', (int)$rec['dt'])) ?>
+            <?php if ($periodLocked): ?>
+              <span class="ledger-period-locked-badge"><?= te('ledger.period_lock.badge') ?></span>
+            <?php endif; ?>
           </div>
-          <?php if ($canEditToday): ?>
+          <?php if ($canEditToday && !$periodLocked): ?>
             <?php
               $fidUpd = 'ledger-recon-upd-' . $rid;
               $fidDel = 'ledger-recon-del-' . $rid;
@@ -544,6 +589,26 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
               <?= e(number_format($bank, 2, '.', '')) ?>
               = <span class="<?= e($deltaClass) ?>"><?= e(number_format($delta, 2, '.', '')) ?></span>
             </div>
+          <?php endif; ?>
+          <?php if ($canToggleLock): ?>
+            <?php
+              $fidLock = 'ledger-recon-lock-' . $rid;
+              $reconForms[$fidLock] = [
+                  'action' => 'period_lock',
+                  'recon_id' => $rid,
+                  'account_id' => $accountId,
+              ];
+            ?>
+            <label class="check ledger-period-lock">
+              <input form="<?= e($fidLock) ?>" type="checkbox" name="period_locked" value="1"
+                     <?= $periodLocked ? ' checked' : '' ?>
+                     <?= $canSetLock ? '' : ' disabled' ?>
+                     onchange="var f=document.getElementById('<?= e($fidLock) ?>'); if(f){ if(!this.checked){ var h=document.createElement('input'); h.type='hidden'; h.name='period_locked'; h.value='0'; f.appendChild(h);} f.submit(); }">
+              <?= te('ledger.period_lock.label') ?>
+            </label>
+            <?php if (!$periodLocked && !$deltaOk): ?>
+              <div class="muted"><?= te('ledger.period_lock.need_zero') ?></div>
+            <?php endif; ?>
           <?php endif; ?>
         </div>
       <?php endforeach; endif; ?>

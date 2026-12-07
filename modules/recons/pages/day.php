@@ -38,16 +38,20 @@ if ($showZeros) {
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string)($_POST['recon_action'] ?? '') !== '') {
-    if (!Auth::can('ledger.reconcile')) {
+    $action = (string)$_POST['recon_action'];
+    $reconPermOk = $action === 'period_lock'
+        ? Auth::can('ledger.period_lock')
+        : Auth::can('ledger.reconcile');
+    if (!$reconPermOk) {
         if ($wantsJson) {
             AgentHttp::error(t('recons.day.err.forbidden'), 403);
         }
         $flashError = t('recons.day.err.forbidden');
     } else {
-        $action = (string)$_POST['recon_action'];
         try {
             $boardGate = ReconsDayBoard::build($day, $showZeros);
-            if (empty($boardGate['is_editable'])) {
+            // Lock/unlock is allowed on any day with an active recon; bank edits stay editable-day only.
+            if ($action !== 'period_lock' && empty($boardGate['is_editable'])) {
                 throw new InvalidArgumentException(t('recons.day.err.not_editable'));
             }
             $dayStart = (int)$boardGate['day_start'];
@@ -99,6 +103,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string)($_POST['recon_acti
             } elseif ($action === 'delete') {
                 $reconId = (int)($_POST['recon_id'] ?? 0);
                 LedgerReconciliationsRepository::deleteInDay($reconId, $reconAccountId, $dayStart, $dayEnd);
+            } elseif ($action === 'period_lock') {
+                $reconId = (int)($_POST['recon_id'] ?? 0);
+                $locked = (int)($_POST['period_locked'] ?? 0) > 0;
+                LedgerReconciliationsRepository::setPeriodLocked($reconId, $locked, Auth::userId());
             } else {
                 throw new InvalidArgumentException(t('ledger.recon.err.action'));
             }
@@ -125,6 +133,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string)($_POST['recon_acti
 $board = ReconsDayBoard::build($day, $showZeros);
 $canRecon = Auth::can('ledger.reconcile');
 $canEdit = $canRecon && !empty($board['is_editable']);
+$canPeriodLock = Auth::can('ledger.period_lock');
 
 if ($wantsJson) {
     AgentHttp::emit([
@@ -134,6 +143,7 @@ if ($wantsJson) {
         'show_zeros' => $showZeros,
         'can_recon' => $canRecon,
         'can_edit' => $canEdit,
+        'can_period_lock' => $canPeriodLock,
     ]);
     return;
 }
@@ -160,5 +170,6 @@ View::render('day', [
     'showCreateTodayCta' => $showCreateTodayCta,
     'canRecon' => $canRecon,
     'canEdit' => $canEdit,
+    'canPeriodLock' => $canPeriodLock,
     'flashError' => $flashError,
 ], 'layout', 'recons');

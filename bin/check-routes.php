@@ -49,6 +49,7 @@ $allowed = [
     '/agent/rescue' => ['methods' => ['POST'], 'why' => 'break-glass rescue'],
     '/agent/system/status' => ['methods' => ['GET'], 'why' => 'agent system status'],
     '/agent/doctor' => ['methods' => ['GET'], 'why' => 'agent doctor'],
+    '/agent/disk' => ['methods' => ['GET'], 'why' => 'agent disk usage snapshot'],
     '/agent/health' => ['methods' => ['GET'], 'why' => 'agent health'],
     '/agent/validate' => ['methods' => ['GET'], 'why' => 'agent validate all'],
     '/agent/i18n' => ['methods' => ['GET'], 'why' => 'agent i18n'],

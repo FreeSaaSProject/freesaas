@@ -16,7 +16,7 @@ curl -sS -H "X-FreeSaaS-Agent-Token: $TOKEN" "https://host/agent/backups/check"
 curl -sS -b jar.txt 'https://host/backups/check?format=json'
 ```
 
-**Agent ops (module session):** `GET /backups/check`, `GET /backups`, `POST /backups/run`, `GET /backups/remote`, `POST /backups/notify/test`, `GET|POST /backups/settings`, `POST /backups/restore`.
+**Agent ops (module session):** `GET /backups/check`, `GET /backups`, `POST /backups/run`, `POST /backups/incr/resume`, `GET /backups/remote`, `POST /backups/notify/test`, `GET|POST /backups/settings`, `POST /backups/restore`.
 
 **Platform:** `GET /agent/backups/check` (agent_token). Empty-DB deploy: `POST /agent/bootstrap-from-backup` (agent_token or `var/setup.key`) and CLI `php bin/freesaas.php bootstrap-from-backup …`.
 
@@ -69,6 +69,17 @@ Seq resets to `s001` after each successful light/full. Listing FTP shows missing
 3. At least one light or hard pack once (baseline).
 4. Cron starts a CDC pack when journal has rows past `incr_cursor`.
 5. After light/full, CDC baseline = journal watermark taken **at dump start** (not after upload). Capture uses `LOCK TABLES base_backup_changes WRITE` so in-flight journal inserts commit before `MAX(ID)` is frozen (avoids AUTO_INCREMENT holes skipping a late commit). If the lock fails, baseline stays at 0 (no prune; next differential re-exports the whole journal). Mid-dump/mid-upload changes stay in the journal for the next CDC pack. CDC **incr** packs use the same locked watermark for `cursor_to` (start refuses the run if the lock fails — no orphaned `running` row).
+
+### Fail storm guard (disk / FTP full)
+
+`isIncrDue()` used to look only at the last **successful** incr. On a persistent fault (local ENOSPC, FTP quota, gzip write), every `backups.tick` (1 min) started a new run, notified again (dedupe was per run id), and left `var/backups/run-*` + remote `*.part` — filling the disk further.
+
+Now:
+
+- After any incr fail (including `start()` before a run row): exponential **cooldown** (`min(24h, max(15min, incr_every_hours×3600)×2^(n-1))`).
+- Capacity errors (`disk full`, `No space left`, FTP `552`/`553`/quota) or **5+** consecutive fails → **`incr_paused`**. Local disk pause may auto-clear when `disk_free_space(var/backups) ≥ 200 MiB` and ≥1h since fail; remote/repeated need **Resume** (`POST /backups/incr/resume`).
+- Failed / stale / cancelled runs call **`cleanupFailedRun`**: delete local `run-{id}`, prune to `keep_local`, best-effort delete FTP `.part`.
+- Fail push alerts are deduped **per kind for 6h**; pause gets a separate one-shot `backups.paused_capacity`.
 
 Standby/replica full redeploy refuses DROP unless `preflightDumpBeforeDrop` passes: (1) `.sql.gz` → native `gzip -t` (CRC; truncated member fails) — **not** a PHP quote-scan of hundreds of MiB (that hung HTTP workers on local replica wipe); plain `.sql` → quote-aware scan with a size cap; (2) exactly one `CREATE TABLE base_*` (never TAB-chunk multi-statements like `CREATE…; SET …`); (3) only that rewritten DDL on a throwaway `__fs_pf_*` table, then DROP. Live `base_*` untouched until preflight ok.
 

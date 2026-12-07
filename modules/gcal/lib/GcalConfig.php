@@ -46,9 +46,85 @@ final class GcalConfig
         return trim((string)Config::get('gcal', 'webhook_secret', ''));
     }
 
+    public static function taskTimesEnabled(): bool
+    {
+        return (int)Config::get('gcal', 'task_times_enabled', 0) === 1;
+    }
+
+    public static function syncTasks(): bool
+    {
+        return (int)Config::get('gcal', 'sync_tasks', 1) === 1;
+    }
+
+    public static function syncEvents(): bool
+    {
+        return (int)Config::get('gcal', 'sync_events', 1) === 1;
+    }
+
+    public static function syncOrders(): bool
+    {
+        return (int)Config::get('gcal', 'sync_orders', 1) === 1;
+    }
+
+    public static function exportAvailability(): bool
+    {
+        return (int)Config::get('gcal', 'export_availability', 0) === 1;
+    }
+
+    public static function availabilityHorizonDays(): int
+    {
+        $n = (int)Config::get('gcal', 'availability_horizon_days', 14);
+        return max(1, min(90, $n));
+    }
+
+    public static function instanceId(): string
+    {
+        $id = trim((string)Config::get('gcal', 'instance_id', ''));
+        if ($id !== '') {
+            return $id;
+        }
+        $id = bin2hex(random_bytes(16));
+        Config::set('gcal', 'instance_id', $id);
+        return $id;
+    }
+
+    public static function ensureInstanceId(): string
+    {
+        return self::instanceId();
+    }
+
     public static function appConfigured(): bool
     {
         return self::clientId() !== '' && self::clientSecret() !== '';
+    }
+
+    /** Staff has OAuth + active calendar ready for timed-task UI / sync. */
+    public static function staffCalendarReady(int $userId): bool
+    {
+        if ($userId <= 0 || !self::enabled() || !self::appConfigured()) {
+            return false;
+        }
+        if (!class_exists('GcalSyncRepository', false)) {
+            return false;
+        }
+        $tok = GcalSyncRepository::getToken($userId);
+        if ($tok === null) {
+            return false;
+        }
+        return trim((string)($tok['REFRESH_TOKEN'] ?? '')) !== ''
+            && trim((string)($tok['ACTIVE_CALENDAR_ID'] ?? '')) !== '';
+    }
+
+    /** Show timed-task fields when feature on and editor or curator has GCal. */
+    public static function showTaskTimeFields(int $editorId, int $curatorId = 0): bool
+    {
+        if (!self::taskTimesEnabled()) {
+            return false;
+        }
+        if (self::staffCalendarReady($editorId)) {
+            return true;
+        }
+        return $curatorId > 0 && self::staffCalendarReady($curatorId);
     }
 
     /**

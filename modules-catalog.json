@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-06T08:55:50+00:00",
+    "generated_at": "2026-12-07T07:41:21+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -749,7 +749,7 @@
         },
         {
             "id": "backups",
-            "version": "0.4.20",
+            "version": "0.4.21",
             "type": "product",
             "name": {
                 "en": "Backups",
@@ -2252,7 +2252,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.19",
+            "version": "1.1.23",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -3244,7 +3244,7 @@
         },
         {
             "id": "terminals",
-            "version": "1.0.18",
+            "version": "1.0.22",
             "type": "product",
             "name": {
                 "en": "Terminals & therms",

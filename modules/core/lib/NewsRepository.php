@@ -785,12 +785,21 @@ final class NewsRepository
             $data['ID_CURATOR'] = 0;
             $data['USERS_RESP'] = '';
             $data['DT_DEADLINE'] = 0;
+            $data['DT_STARTLINE'] = 0;
+            $data['TIME_SEC'] = 0;
         }
+        $dtStartline = (int)($data['DT_STARTLINE'] ?? 0);
+        $timeSec = max(0, (int)($data['TIME_SEC'] ?? 0));
+        $allowParallel = array_key_exists('ALLOW_PARALLEL', $data)
+            ? (!empty($data['ALLOW_PARALLEL']) ? 1 : 0)
+            : ($timeSec > 0 ? 0 : 1);
         $hasPurgeCol = Database::columnExists('base_news', 'COMMENT_PURGE_LIMIT');
+        $hasTimeSec = Database::columnExists('base_news', 'TIME_SEC');
+        $hasAllowParallel = Database::columnExists('base_news', 'ALLOW_PARALLEL');
         $sql = 'INSERT INTO base_news SET
                 DT=?, ID_USER=?, NAME=?, SHORT=?, BIG=?, ACCESS_GROUP=?, ACCESS_GROUP2=?, ACCESS_USER=?,
                 TYPE=?, DISABLED=0, STATUS=?, USERS_WATCHED=?, SIGN_REQ=?, USERS_SIGNED=?, COMMENTS_LOCKED=?,
-                DT_DEADLINE=?, USERS_RESP=?, DT_STARTLINE=0, ID_CURATOR=?, PID=?, HAS_CHILDREN=?,
+                DT_DEADLINE=?, USERS_RESP=?, DT_STARTLINE=?, ID_CURATOR=?, PID=?, HAS_CHILDREN=?,
                 ID_USER_UPDATE=?, DT_UPDATE=?, PID_CONTRACT=?, ID_OFFER_COMMENT=0, IGNORE_FOLDER=?';
         $params = [
             $now,
@@ -809,6 +818,7 @@ final class NewsRepository
             isset($data['COMMENTS_LOCKED']) ? (int)$data['COMMENTS_LOCKED'] : ($hasChildren ? 1 : 0),
             (int)($data['DT_DEADLINE'] ?? 0),
             (string)($data['USERS_RESP'] ?? ''),
+            $dtStartline,
             (int)($data['ID_CURATOR'] ?? ($type === 2 && !$hasChildren ? $authorId : 0)),
             (int)($data['PID'] ?? 0),
             $hasChildren,
@@ -817,6 +827,14 @@ final class NewsRepository
             $pidContract,
             $ignoreFolder,
         ];
+        if ($hasTimeSec) {
+            $sql .= ', TIME_SEC=?';
+            $params[] = $timeSec;
+        }
+        if ($hasAllowParallel) {
+            $sql .= ', ALLOW_PARALLEL=?';
+            $params[] = $allowParallel;
+        }
         if ($hasPurgeCol) {
             $sql .= ', COMMENT_PURGE_LIMIT=?';
             $params[] = $purgeLimit;
@@ -839,6 +857,18 @@ final class NewsRepository
 
     public static function update(int $id, array $data, int $editorId): void
     {
+        if (class_exists('GcalSyncService', false) && GcalSyncService::isMirrorNews($id)) {
+            $blocked = [
+                'NAME', 'SHORT', 'BIG', 'DT_DEADLINE', 'DT_STARTLINE', 'TIME_SEC',
+                'ALLOW_PARALLEL', 'USERS_RESP', 'ID_CURATOR', 'STATUS', 'TYPE',
+            ];
+            foreach ($blocked as $k) {
+                unset($data[$k]);
+            }
+            if ($data === []) {
+                return;
+            }
+        }
         $fields = [];
         $params = [];
         $map = [
@@ -849,6 +879,9 @@ final class NewsRepository
             'STATUS' => 'STATUS',
             'ID_CURATOR' => 'ID_CURATOR',
             'DT_DEADLINE' => 'DT_DEADLINE',
+            'DT_STARTLINE' => 'DT_STARTLINE',
+            'TIME_SEC' => 'TIME_SEC',
+            'ALLOW_PARALLEL' => 'ALLOW_PARALLEL',
             'ACCESS_GROUP' => 'ACCESS_GROUP',
             'ACCESS_GROUP2' => 'ACCESS_GROUP2',
             'ACCESS_USER' => 'ACCESS_USER',
@@ -861,6 +894,12 @@ final class NewsRepository
             'PID_CONTRACT' => 'PID_CONTRACT',
             'COMMENT_PURGE_LIMIT' => 'COMMENT_PURGE_LIMIT',
         ];
+        if (array_key_exists('TIME_SEC', $data) && !Database::columnExists('base_news', 'TIME_SEC')) {
+            unset($data['TIME_SEC'], $map['TIME_SEC']);
+        }
+        if (array_key_exists('ALLOW_PARALLEL', $data) && !Database::columnExists('base_news', 'ALLOW_PARALLEL')) {
+            unset($data['ALLOW_PARALLEL'], $map['ALLOW_PARALLEL']);
+        }
         if (array_key_exists('HAS_CHILDREN', $data) && empty($data['HAS_CHILDREN'])) {
             $data['IGNORE_FOLDER'] = 0;
         } elseif (array_key_exists('IGNORE_FOLDER', $data) && array_key_exists('HAS_CHILDREN', $data)) {
@@ -872,6 +911,8 @@ final class NewsRepository
             $data['ID_CURATOR'] = 0;
             $data['USERS_RESP'] = '';
             $data['DT_DEADLINE'] = 0;
+            $data['DT_STARTLINE'] = 0;
+            $data['TIME_SEC'] = 0;
             $data['COMMENT_PURGE_LIMIT'] = 0;
         }
         if (array_key_exists('TYPE', $data) && (int)$data['TYPE'] === 3) {
@@ -916,7 +957,10 @@ final class NewsRepository
         Database::pdo()->prepare($sql)->execute($params);
 
         $type = array_key_exists('TYPE', $data) ? (int)$data['TYPE'] : (int)($old['TYPE'] ?? 0);
-        $gcalKeys = ['STATUS', 'DT_DEADLINE', 'NAME', 'USERS_RESP', 'ID_CURATOR', 'TYPE'];
+        $gcalKeys = [
+            'STATUS', 'DT_DEADLINE', 'DT_STARTLINE', 'TIME_SEC', 'ALLOW_PARALLEL',
+            'NAME', 'USERS_RESP', 'ID_CURATOR', 'TYPE',
+        ];
         $touched = false;
         foreach ($gcalKeys as $k) {
             if (array_key_exists($k, $data)) {
@@ -944,10 +988,14 @@ final class NewsRepository
 
     public static function softDelete(int $id, int $editorId): void
     {
+        $old = self::find($id);
         $st = Database::pdo()->prepare(
             'UPDATE base_news SET DISABLED=1, ID_USER_UPDATE=?, DT_UPDATE=? WHERE ID=?'
         );
         $st->execute([$editorId, time(), $id]);
+        if ($old && (int)($old['TYPE'] ?? 0) === 2 && class_exists('GcalSyncService')) {
+            GcalSyncService::enqueueDelete($id);
+        }
     }
 
     /** Folder options for a type (HAS_CHILDREN=1). */

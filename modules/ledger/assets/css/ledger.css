@@ -581,3 +581,28 @@ a.ledger-supplier-badge:hover {
   text-align: left;
   max-width: 100%;
 }
+.ledger-period-locked-badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.75em;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  opacity: 0.85;
+}
+.ledger-period-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+.ledger-account-acl .ledger-acl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 14rem;
+  overflow: auto;
+}
+.ledger-revisions {
+  margin-top: 1.5rem;
+}

@@ -1008,9 +1008,22 @@
         return;
       }
       var opt = actionSel.options[actionSel.selectedIndex];
+      // Int lists: numeric values. String-key lists (filenames): keep full value
+      // — parseInt("2026-10-12_….sql.gz") would truncate to 2026.
+      var stringKeys = form.getAttribute('data-bulk-keys') === '1';
       var idList = rowChecks().filter(function (c) { return c.checked; }).map(function (c) {
-        return parseInt(c.value, 10) || 0;
-      }).filter(function (id) { return id > 0; });
+        var v = String(c.value || '');
+        if (stringKeys) {
+          return v;
+        }
+        if (/^\d+$/.test(v)) {
+          return parseInt(v, 10) || 0;
+        }
+        return v;
+      }).filter(function (id) {
+        if (typeof id === 'number') return id > 0;
+        return id !== '';
+      });
       var allowEmpty = !!(opt && opt.getAttribute && opt.getAttribute('data-bulk-allow-empty') === '1');
       if (idList.length === 0 && !allowEmpty) {
         e.preventDefault();

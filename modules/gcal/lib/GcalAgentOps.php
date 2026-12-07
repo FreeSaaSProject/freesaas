@@ -13,8 +13,12 @@ final class GcalAgentOps
             'description' => 'OAuth app settings (secret masked as client_secret_set)',
         ]);
         AgentOps::registerModuleOp('POST', '/agent/gcal/settings', 'gcal.settings.save', [self::class, 'settingsSave'], [
-            'description' => 'Save enabled/client_id/client_secret/redirect_uri/workday_*',
-            'body' => ['enabled', 'client_id', 'client_secret', 'redirect_uri', 'workday_start', 'workday_end'],
+            'description' => 'Save enabled/credentials/workday/sync toggles',
+            'body' => [
+                'enabled', 'client_id', 'client_secret', 'redirect_uri', 'workday_start', 'workday_end',
+                'task_times_enabled', 'sync_tasks', 'sync_events', 'sync_orders',
+                'export_availability', 'availability_horizon_days',
+            ],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/gcal/queue/drain', 'gcal.queue.drain', [self::class, 'queueDrain'], [
             'description' => 'Drain sync queue; body: limit, reconcile=0|1',
@@ -85,6 +89,8 @@ final class GcalAgentOps
             'redirect_uri' => GcalConfig::redirectUri(),
             'workday_start' => GcalConfig::workdayStart(),
             'workday_end' => GcalConfig::workdayEnd(),
+            'task_times_enabled' => GcalConfig::taskTimesEnabled(),
+            'ask_user' => t('gcal.setup.ask.connect'),
             'queue_pending' => $pending,
             'staff_total' => count($staff),
             'staff_connected' => $connected,
@@ -105,7 +111,15 @@ final class GcalAgentOps
             'redirect_uri_effective' => GcalConfig::redirectUri(),
             'workday_start' => GcalConfig::workdayStart(),
             'workday_end' => GcalConfig::workdayEnd(),
+            'task_times_enabled' => GcalConfig::taskTimesEnabled(),
+            'sync_tasks' => GcalConfig::syncTasks(),
+            'sync_events' => GcalConfig::syncEvents(),
+            'sync_orders' => GcalConfig::syncOrders(),
+            'export_availability' => GcalConfig::exportAvailability(),
+            'availability_horizon_days' => GcalConfig::availabilityHorizonDays(),
+            'instance_id' => (string)Config::get('gcal', 'instance_id', ''),
             'queue_pending' => GcalSyncRepository::pendingCount(),
+            'ask_user' => t('gcal.setup.ask.connect'),
             'http' => 200,
         ];
     }
@@ -115,10 +129,17 @@ final class GcalAgentOps
     {
         $in = AgentOps::requestInput();
         try {
-            if (array_key_exists('enabled', $in)) {
-                $on = !empty($in['enabled'])
-                    && !in_array(strtolower((string)$in['enabled']), ['0', 'false', 'no', ''], true);
-                Config::set('gcal', 'enabled', $on ? '1' : '0');
+            $boolKeys = [
+                'enabled', 'task_times_enabled', 'sync_tasks', 'sync_events',
+                'sync_orders', 'export_availability',
+            ];
+            foreach ($boolKeys as $key) {
+                if (!array_key_exists($key, $in)) {
+                    continue;
+                }
+                $on = !empty($in[$key])
+                    && !in_array(strtolower((string)$in[$key]), ['0', 'false', 'no', ''], true);
+                Config::set('gcal', $key, $on ? '1' : '0');
             }
             if (array_key_exists('client_id', $in)) {
                 Config::set('gcal', 'client_id', trim((string)$in['client_id']));
@@ -138,6 +159,14 @@ final class GcalAgentOps
             if (array_key_exists('workday_end', $in)) {
                 Config::set('gcal', 'workday_end', trim((string)$in['workday_end']));
             }
+            if (array_key_exists('availability_horizon_days', $in)) {
+                Config::set(
+                    'gcal',
+                    'availability_horizon_days',
+                    (string)max(1, min(90, (int)$in['availability_horizon_days']))
+                );
+            }
+            GcalConfig::ensureInstanceId();
         } catch (Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage(), 'http' => 400];
         }

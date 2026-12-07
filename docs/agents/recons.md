@@ -16,8 +16,9 @@ Permissions:
 |------------|------|
 | `recons.view` | Open `/recons/day` (HTML + GET JSON) |
 | `ledger.reconcile` | Create / update / delete from the board (POST) |
+| `ledger.period_lock` | Close/open period on a balanced recon (`recon_action=period_lock`) |
 
-Grant both to staff who should edit bank balances on the board.
+Grant `recons.view` + `ledger.reconcile` to staff who edit bank balances; add `ledger.period_lock` for period close.
 
 ## Dependencies
 
@@ -55,6 +56,8 @@ Per-account markers on `/ledger/moves?account_id=` remain (see [ledger.md](ledge
 | Calendar **today** | create / update / delete |
 | **Latest** recon day (even if past) | create / update / delete; SYSTEM snapshot kept for past |
 | Older history | read-only |
+
+**Period lock:** checkbox on matched (delta≈0) rows. While locked, bank edit/delete on that recon is refused until unlock. DPS with `DT` ≤ end of recon day for that account are write-blocked (see [ledger.md](ledger.md)).
 
 SYSTEM column for rows with a recon always shows the saved snapshot (`SYSTEM_BALANCE`). Missing rows show live (today) or as-of end of day (past).
 

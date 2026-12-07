@@ -172,7 +172,26 @@ final class BookingOccupancy
             }
         }
 
+        $payload = EventBus::emit('booking.occupancy.collect', [
+            'day_start' => $dayStart,
+            'day_end' => $dayEnd,
+            'exclude_order_id' => $excludeOrderId,
+            'exclude_event_id' => $excludeEventId,
+            'used' => $used,
+        ]);
+        if (is_array($payload) && isset($payload['used']) && is_array($payload['used'])) {
+            $used = $payload['used'];
+        }
+
         return $used;
+    }
+
+    /**
+     * @param list<array{id?:int}> $lines
+     */
+    public static function cartDurationSecPublic(array $lines): int
+    {
+        return self::cartDurationSec($lines);
     }
 
     /**

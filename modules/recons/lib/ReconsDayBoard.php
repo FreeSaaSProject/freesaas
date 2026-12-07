@@ -145,6 +145,7 @@ final class ReconsDayBoard
                     'delta' => null,
                     'status' => 'missing',
                     'dt' => 0,
+                    'period_locked' => false,
                 ];
                 $summary['missing']++;
                 continue;
@@ -176,6 +177,7 @@ final class ReconsDayBoard
                 'delta' => $delta,
                 'status' => $status,
                 'dt' => (int)$rec['dt'],
+                'period_locked' => !empty($rec['period_locked']),
             ];
         }
 

@@ -1350,6 +1350,11 @@ a.pager-chip:hover {
   border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
   color: var(--text);
 }
+.flash-danger {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--text);
+}
 
 .report { list-style: none; padding: 0; margin: 0; }
 .report li { padding: 0.35rem 0; color: var(--muted); border-bottom: 1px solid var(--line); }

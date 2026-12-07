@@ -133,6 +133,27 @@ $newTitleKeys = [
     <label><?= te('core.news_edit.deadline') ?>
       <input type="date" name="DT_DEADLINE" value="<?= ((int)$row['DT_DEADLINE'] > 0) ? e(date('Y-m-d', (int)$row['DT_DEADLINE'])) : '' ?>">
     </label>
+    <?php
+      $showTaskTime = !empty($showTaskTimeFields);
+      $startline = (int)($row['DT_STARTLINE'] ?? 0);
+      $timeSec = (int)($row['TIME_SEC'] ?? 0);
+      $timeHm = $startline > 0 ? date('H:i', $startline) : '';
+      $durMin = $timeSec > 0 ? (int)round($timeSec / 60) : 0;
+    ?>
+    <?php if ($showTaskTime): ?>
+      <label><?= te('core.news_edit.start_time') ?>
+        <input type="time" name="TASK_START_TIME" value="<?= e($timeHm) ?>">
+      </label>
+      <label><?= te('core.news_edit.duration_min') ?>
+        <input type="number" name="TASK_DURATION_MIN" min="0" max="1440" step="5" value="<?= $durMin > 0 ? $durMin : '' ?>">
+        <span class="muted"><?= te('core.news_edit.duration_min_help') ?></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="ALLOW_PARALLEL" value="1"<?= ((int)($row['ALLOW_PARALLEL'] ?? ($timeSec > 0 ? 0 : 1)) === 1) ? ' checked' : '' ?>>
+        <?= te('core.news_edit.allow_parallel') ?>
+      </label>
+      <p class="muted"><?= te('core.news_edit.allow_parallel_help') ?></p>
+    <?php endif; ?>
   </div>
 
   <fieldset class="resp-pick">

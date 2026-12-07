@@ -48,10 +48,21 @@ $convertOpen = $canConvertToTransfer
 $postedTransferTypeId = $convertOpen ? (int)($_POST['transfer_type_id'] ?? 0) : 0;
 $postedTransferAccountTo = $convertOpen ? (int)($_POST['transfer_account_to'] ?? 0) : 0;
 ?>
+<?php
+/** @var bool $periodLocked */
+/** @var string $periodLockedLabel */
+/** @var list<array<string,mixed>> $revisions */
+$periodLocked = !empty($periodLocked);
+$periodLockedLabel = (string)($periodLockedLabel ?? '');
+$revisions = is_array($revisions ?? null) ? $revisions : [];
+?>
 <section class="page-head"><h1><?= $isNew ? te('ledger.moves.edit_new') : e('#' . (int)($row['id'] ?? 0)) ?><?= $moveBadgeHtml ?? '' ?></h1></section>
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e_nl($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e_nl($error) ?></div><?php endif; ?>
-<form method="post" class="form-grid form-wide ledger-move-form" data-ledger-move-form="1"<?= $isNew ? ' data-ledger-move-new="1"' : '' ?>>
+<?php if ($periodLocked): ?>
+  <div class="flash flash-warn"><?= e($periodLockedLabel !== '' ? $periodLockedLabel : t('ledger.period_lock.banner', ['date' => '—'])) ?></div>
+<?php endif; ?>
+<form method="post" class="form-grid form-wide ledger-move-form" data-ledger-move-form="1"<?= $isNew ? ' data-ledger-move-new="1"' : '' ?><?= $periodLocked ? ' data-period-locked="1"' : '' ?>>
   <script type="application/json" id="ledger-type-meta"><?= $typeMetaJson ?></script>
   <label><?= te('ledger.moves.col.type') ?>
     <select name="type_id" id="ledger-move-type" required data-ledger-type-select<?= $isNew ? ' data-ledger-type-reload="1"' : '' ?>>
@@ -321,10 +332,10 @@ $postedTransferAccountTo = $convertOpen ? (int)($_POST['transfer_account_to'] ??
   <div class="ledger-move-preview" data-ledger-preview data-url="/ledger/moves/preview" data-move-id="<?= $isNew ? 0 : (int)($row['id'] ?? 0) ?>" aria-live="polite" hidden></div>
 
   <div class="page-actions">
-    <button class="btn-primary" type="submit" name="action" value="save" data-ledger-save<?= $hasType ? '' : ' hidden' ?>><?= te('core.common.save') ?></button>
+    <button class="btn-primary" type="submit" name="action" value="save" data-ledger-save<?= $hasType ? '' : ' hidden' ?><?= $periodLocked ? ' disabled' : '' ?>><?= te('core.common.save') ?></button>
     <p class="muted" data-ledger-type-hint<?= $hasType ? ' hidden' : '' ?>><?= te('ledger.moves.type_pick_hint') ?></p>
     <a class="btn-secondary" href="/ledger/moves"><?= te('core.common.cancel') ?></a>
-    <?php if ($canConvertToTransfer): ?>
+    <?php if ($canConvertToTransfer && !$periodLocked): ?>
       <button type="button" class="btn-secondary" data-ledger-convert-open<?= $convertOpen ? ' hidden' : '' ?>>
         <?= te('ledger.moves.convert_title') ?>
       </button>
@@ -334,7 +345,7 @@ $postedTransferAccountTo = $convertOpen ? (int)($_POST['transfer_account_to'] ??
 <?php if (!empty($extraSectionsHtml)): ?>
   <?= $extraSectionsHtml ?>
 <?php endif; ?>
-<?php if ($canConvertToTransfer): ?>
+<?php if ($canConvertToTransfer && !$periodLocked): ?>
 <section class="ledger-convert-transfer" data-ledger-convert-panel<?= $convertOpen ? '' : ' hidden' ?>>
   <h2><?= te('ledger.moves.convert_title') ?></h2>
   <p class="muted"><?= te('ledger.moves.convert_hint') ?></p>
@@ -365,7 +376,42 @@ $postedTransferAccountTo = $convertOpen ? (int)($_POST['transfer_account_to'] ??
   </form>
 </section>
 <?php endif; ?>
-<?php if (!$isNew): ?>
+<?php if (!$isNew && $revisions !== []): ?>
+<section class="ledger-revisions">
+  <h2><?= te('ledger.revisions.title') ?></h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th><?= te('ledger.revisions.col.dt') ?></th>
+        <th><?= te('ledger.revisions.col.action') ?></th>
+        <th><?= te('ledger.revisions.col.user') ?></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php foreach ($revisions as $rev): ?>
+        <tr>
+          <td><?= e(date('d.m.Y H:i', (int)($rev['dt'] ?? 0))) ?></td>
+          <td><?= e((string)($rev['action'] ?? '')) ?><?= !empty($rev['reverted']) ? ' · ' . te('ledger.revisions.reverted') : '' ?></td>
+          <td>#<?= (int)($rev['user_id'] ?? 0) ?></td>
+          <td>
+            <?php if (!$periodLocked): ?>
+              <form method="post" class="inline-form" onsubmit="return confirm(<?= tj('ledger.revisions.confirm') ?>);">
+                <input type="hidden" name="action" value="restore_revision">
+                <input type="hidden" name="revision_id" value="<?= (int)($rev['id'] ?? 0) ?>">
+                <button type="submit" class="btn-secondary"><?= te('ledger.revisions.restore') ?></button>
+              </form>
+            <?php else: ?>
+              <span class="muted"><?= te('ledger.revisions.unlock_first') ?></span>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+    </tbody>
+  </table>
+</section>
+<?php endif; ?>
+<?php if (!$isNew && !$periodLocked): ?>
 <?= EntityDelete::form('ledger_moves', (int)($row['id'] ?? 0), [
     'confirm' => 'ledger.moves.confirm_delete',
 ]) ?>

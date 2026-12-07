@@ -8,12 +8,16 @@ require_once __DIR__ . '/lib/BraceletsRepository.php';
 require_once __DIR__ . '/lib/ClientOnecBindingsRepository.php';
 require_once __DIR__ . '/lib/StaffBraceletsRepository.php';
 require_once __DIR__ . '/lib/TermloadsRepository.php';
+require_once __DIR__ . '/lib/FullstatsTicketTitle.php';
+require_once __DIR__ . '/lib/FullstatsTicketTypesRepository.php';
+require_once __DIR__ . '/lib/FullstatsNormalize.php';
 require_once __DIR__ . '/lib/FullstatsRepository.php';
 require_once __DIR__ . '/lib/TicketTypeEnums.php';
 require_once __DIR__ . '/lib/TicketTypeClassifier.php';
 require_once __DIR__ . '/lib/TicketsImporter.php';
 require_once __DIR__ . '/lib/TicketsLongJob.php';
 require_once __DIR__ . '/lib/OasisBackfillLongJob.php';
+require_once __DIR__ . '/lib/FullstatsNormalizeLongJob.php';
 require_once __DIR__ . '/lib/CalendarLoadOverlay.php';
 require_once __DIR__ . '/lib/OnecClient.php';
 require_once __DIR__ . '/lib/OnecConsole.php';
@@ -48,6 +52,19 @@ LongJob::register(OasisBackfillLongJob::TYPE, [
     'agent' => ['mode' => 'tick', 'assistant' => false],
     'on_start' => [OasisBackfillLongJob::class, 'onStart'],
     'tick' => [OasisBackfillLongJob::class, 'tick'],
+]);
+
+LongJob::register(FullstatsNormalizeLongJob::TYPE, [
+    'module' => 'terminals',
+    'permission' => 'terminals.edit',
+    'defaults' => ['tick_seconds' => 25],
+    'contexts' => [
+        'ui' => ['tick_seconds' => 25],
+        'cli' => ['tick_seconds' => 90],
+    ],
+    'agent' => ['mode' => 'tick', 'assistant' => false],
+    'on_start' => [FullstatsNormalizeLongJob::class, 'onStart'],
+    'tick' => [FullstatsNormalizeLongJob::class, 'tick'],
 ]);
 
 EventBus::on('bi.datasets', [TerminalsBiContrib::class, 'onDatasets']);
@@ -93,6 +110,7 @@ $pages = [
     '/terminals/fullstats' => ['permission' => 'terminals.view', 'methods' => ['GET'], 'file' => 'fullstats_list.php'],
     '/terminals/fullstats/longjob' => ['permission' => 'terminals.sync', 'methods' => ['POST'], 'file' => 'longjob.php'],
     '/terminals/fullstats/oasis-backfill' => ['permission' => 'terminals.edit', 'methods' => ['POST'], 'file' => 'oasis_backfill_longjob.php'],
+    '/terminals/fullstats/normalize' => ['permission' => 'terminals.edit', 'methods' => ['POST'], 'file' => 'normalize_longjob.php'],
     '/terminals/fullstats/classify' => ['permission' => 'terminals.edit', 'methods' => ['GET', 'POST'], 'file' => 'fullstats_classify.php'],
     '/terminals/fullstats/{id}/edit' => ['permission' => 'terminals.edit', 'methods' => ['GET', 'POST'], 'file' => 'fullstats_edit.php'],
     '/terminals/settings' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],

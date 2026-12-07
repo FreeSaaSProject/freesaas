@@ -927,6 +927,28 @@ final class AgentOps
     }
 
     /**
+     * Install-tree disk usage snapshot (read-only).
+     *
+     * @return array{ok:bool,http:int,...}
+     */
+    public static function disk(): array
+    {
+        if (!class_exists('DiskUsage', false)) {
+            $path = base_path('modules/core/lib/DiskUsage.php');
+            if (is_file($path)) {
+                require_once $path;
+            }
+        }
+        if (!class_exists('DiskUsage', false)) {
+            return ['ok' => false, 'error' => 'DiskUsage unavailable', 'http' => 500];
+        }
+        $report = DiskUsage::snapshot();
+        $report['ok'] = true;
+        $report['http'] = 200;
+        return $report;
+    }
+
+    /**
      * Orchestrated diagnose for agents: config → DB → migrate → validate → health → locale.
      *
      * @return array{ok:bool,status:string,error_codes:list<string>,warning_codes:list<string>,sections:array,hints:list<string>,issue_body:string,http:int}
@@ -1261,6 +1283,12 @@ final class AgentOps
                 ['method' => 'GET', 'path' => '/agent/locale', 'op' => 'locale.list'],
                 ['method' => 'GET', 'path' => '/agent/locale/validate', 'op' => 'locale.validate', 'query' => ['locale']],
                 ['method' => 'GET', 'path' => '/agent/health', 'op' => 'health', 'query' => ['module']],
+                [
+                    'method' => 'GET',
+                    'path' => '/agent/disk',
+                    'op' => 'disk',
+                    'description' => 'Install-tree disk usage: volume free/total, MySQL estimate, directory sizes (read-only)',
+                ],
                 [
                     'method' => 'GET',
                     'path' => '/agent/doctor',

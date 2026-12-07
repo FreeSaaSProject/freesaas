@@ -4,6 +4,19 @@ declare(strict_types=1);
 $wantsJson = AgentHttp::wantsJson();
 $q = trim((string)($_GET['q'] ?? ''));
 $accountId = (int)($_GET['account_id'] ?? 0);
+if ($accountId > 0) {
+    try {
+        LedgerAccountAcl::assertCanView($accountId);
+    } catch (InvalidArgumentException $e) {
+        if ($wantsJson) {
+            AgentHttp::error($e->getMessage(), 403);
+            return;
+        }
+        flash_set('warn', $e->getMessage());
+        redirect('/ledger/moves');
+        return;
+    }
+}
 $year = (int)($_GET['year'] ?? 0);
 $month = (int)($_GET['month'] ?? 0);
 $paymentId = (int)($_GET['payment_id'] ?? ($_GET['payment'] ?? 0));
@@ -32,6 +45,10 @@ $dateTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) ? $dateTo : '';
 $promise = (int)($_GET['promise'] ?? 0);
 if (!in_array($promise, [0, 1, 2, 3], true)) {
     $promise = 0;
+}
+$unconfirmed = (int)($_GET['unconfirmed'] ?? 0);
+if (!in_array($unconfirmed, [0, 1, 2], true)) {
+    $unconfirmed = 0;
 }
 $bankReview = (int)($_GET['bank_review'] ?? 0);
 if (!in_array($bankReview, [0, 1, 2, 3], true)) {
@@ -65,6 +82,7 @@ $filters = array_merge([
     'payment_id' => $paymentId > 0 ? (string)$paymentId : '',
     'supplier_id' => $supplierId > 0 ? (string)$supplierId : '',
     'promise' => $promise > 0 ? (string)$promise : '',
+    'unconfirmed' => $unconfirmed > 0 ? (string)$unconfirmed : '',
     'bank_review' => $bankReview > 0 ? (string)$bankReview : '',
 ], $lq['query']);
 if (!empty($lq['show_all'])) {
@@ -132,12 +150,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (int)($_POST['fot_ack_move_
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string)($_POST['recon_action'] ?? '') !== '') {
-    if (!Auth::can('ledger.reconcile')) {
+    $action = (string)$_POST['recon_action'];
+    $reconPermOk = $action === 'period_lock'
+        ? Auth::can('ledger.period_lock')
+        : Auth::can('ledger.reconcile');
+    if (!$reconPermOk) {
         if ($wantsJson) {
             AgentHttp::error(t('ledger.err.forbidden'), 403);
         }
     } else {
-        $action = (string)$_POST['recon_action'];
         try {
             $reconAccountId = (int)($_POST['recon_account_id'] ?? 0);
             $reconId = 0;
@@ -164,6 +185,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string)($_POST['recon_acti
                     (string)($_POST['reason'] ?? ''),
                     Auth::userId()
                 );
+            } elseif ($action === 'period_lock') {
+                $reconId = (int)($_POST['recon_id'] ?? 0);
+                $locked = (int)($_POST['period_locked'] ?? 0) > 0;
+                LedgerReconciliationsRepository::setPeriodLocked($reconId, $locked, Auth::userId());
             } else {
                 throw new InvalidArgumentException(t('ledger.recon.err.action'));
             }
@@ -199,6 +224,7 @@ $listOpts = [
     'payment_id' => $paymentId,
     'supplier_id' => $supplierId,
     'promise' => $promise,
+    'unconfirmed' => $unconfirmed,
     'bank_review' => $bankReview,
 ];
 $orderDir = strtoupper((string)$lq['dir']) === 'ASC' ? 'ASC' : 'DESC';
@@ -257,6 +283,7 @@ $onlyAccountFilter = $accountId > 0
     && $paymentId < 1
     && $supplierId < 1
     && $promise < 1
+    && $unconfirmed < 1
     && $bankReview < 1;
 $showRecon = $onlyAccountFilter;
 $balance = $showRecon ? LedgerMovesRepository::accountBalance($accountId) : null;
@@ -450,6 +477,7 @@ if ($wantsJson) {
             'payment_id' => $paymentId,
             'supplier_id' => $supplierId,
             'promise' => $promise,
+            'unconfirmed' => $unconfirmed,
             'bank_review' => $bankReview,
         ],
         'balance' => $balance,
@@ -459,6 +487,7 @@ if ($wantsJson) {
         'recs_by_move_id' => $recsByMoveId,
         'orphan_recs' => $orphanRecs,
         'can_recon' => Auth::can('ledger.reconcile'),
+        'can_period_lock' => Auth::can('ledger.period_lock'),
         'can_edit' => Auth::can('ledger.edit'),
         'badges' => $moveBadges,
         'supplier_suggestions' => $supplierSuggestByMove,
@@ -486,6 +515,7 @@ View::render('moves_list', [
     'paymentId' => $paymentId,
     'supplierId' => $supplierId,
     'promise' => $promise,
+    'unconfirmed' => $unconfirmed,
     'bankReview' => $bankReview,
     'banksFilterAvailable' => $banksFilterAvailable,
     'bankReviewCount' => $bankReviewCount,
@@ -511,6 +541,7 @@ View::render('moves_list', [
     'newHref' => $newHref,
     'canEdit' => Auth::can('ledger.edit'),
     'canRecon' => Auth::can('ledger.reconcile'),
+    'canPeriodLock' => Auth::can('ledger.period_lock'),
     'years' => range((int)date('Y'), (int)date('Y') - 8),
     'sort' => $lq['sort'],
     'dir' => $lq['dir'],

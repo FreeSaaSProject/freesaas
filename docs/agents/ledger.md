@@ -70,6 +70,19 @@ Sums (`summ`, recon `bank_balance`) accept clipboard forms like `1 203 323,23`.
 
 With `account_id`, JSON includes `balance`, `recon_today`, `recs_by_move_id`, `orphan_recs`.
 
+### Period lock (RM-11) + account ACL
+
+On an **active** reconciliation with `|bank − system| ≈ 0`, staff with `ledger.period_lock` can set **Close period**. That blocks create/update/delete/transfer/rollback of DPS with accounting date `DT` ≤ end of that recon day for the account (transfers blocked if **either** side is locked). Unlock does not require zero delta; lock does not clear revision history.
+
+```bash
+curl -sS -b jar.txt -X POST 'https://example/ledger/moves?format=json' \
+  -d 'recon_action=period_lock&recon_account_id=20&recon_id=55&period_locked=1'
+```
+
+Staff ACL on `/accounts/{id}/edit` (`acl_user_ids[]`): empty = **superadmin only**. Staff need `ledger.view` or `ledger.edit` **and** an explicit ACL checkbox on each account. The checkbox list omits superadmin, `IS_HIDDEN`, and users without ledger rights (so a checked box always means they can enter ledger and use the account). Lists/pickers show only allowed accounts.
+
+Move edit shows revision history; `action=restore_revision&revision_id=N` restores a snapshot while the period is open.
+
 ### Move types (`ledger.types.*`)
 
 `POST /account-move-types/{id}/edit?format=json` is a **partial** update: omitted fields keep their current values, so send only what changes (e.g. `fund_enabled=1`). The HTML form still treats an unchecked checkbox as `0`. Create (`/account-move-types/new`) needs `name`; omitted flags default to `0`.

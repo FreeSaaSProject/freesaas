@@ -8,7 +8,17 @@ declare(strict_types=1);
 /** @var string $remoteError */
 /** @var string $instance */
 /** @var bool $canManage */
+/** @var bool $incrPaused */
+/** @var string $incrPausedReason */
+/** @var string $incrFailError */
+/** @var int $incrFailCount */
+/** @var int $incrCooldownUntil */
 $tab = (string)($tab ?? 'runs');
+$incrPaused = !empty($incrPaused);
+$incrPausedReason = (string)($incrPausedReason ?? '');
+$incrFailError = (string)($incrFailError ?? '');
+$incrFailCount = (int)($incrFailCount ?? 0);
+$incrCooldownUntil = (int)($incrCooldownUntil ?? 0);
 $statusLabel = static function (string $s): string {
     $key = 'backups.status.' . $s;
     $t = t($key);
@@ -31,6 +41,37 @@ require __DIR__ . '/_nav.php';
 <?php if ($tab === 'runs'): ?>
 <section class="page-head">
   <p class="lede"><?= te('backups.list.lede') ?></p>
+  <?php if ($incrPaused): ?>
+  <div class="flash flash-danger" role="status">
+    <strong><?= te('backups.incr_pause.banner_title') ?></strong>
+    <p><?= te('backups.incr_pause.banner_body', [
+        'reason' => t('backups.incr_pause.' . ($incrPausedReason !== '' ? $incrPausedReason : 'repeated')),
+        'error' => $incrFailError !== '' ? $incrFailError : '—',
+        'count' => (string)$incrFailCount,
+    ]) ?></p>
+    <?php if (!empty($canManage)): ?>
+    <form method="post" action="/backups/incr/resume" class="inline"
+          onsubmit="return confirm(<?= tj('backups.incr_resume.confirm') ?>);">
+      <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+      <button type="submit" class="btn-primary btn-sm"><?= te('backups.incr_resume.btn') ?></button>
+    </form>
+    <?php endif; ?>
+  </div>
+  <?php elseif ($incrFailCount >= 1 && $incrCooldownUntil > time()): ?>
+  <div class="flash flash-warn" role="status">
+    <?= te('backups.incr_pause.cooldown_body', [
+        'count' => (string)$incrFailCount,
+        'until' => date('Y-m-d H:i', $incrCooldownUntil),
+        'error' => $incrFailError !== '' ? $incrFailError : '—',
+    ]) ?>
+    <?php if (!empty($canManage)): ?>
+    <form method="post" action="/backups/incr/resume" class="inline" style="margin-top:.5rem">
+      <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+      <button type="submit" class="btn-secondary btn-sm"><?= te('backups.incr_resume.btn_clear') ?></button>
+    </form>
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
   <?php if (!empty($canManage)): ?>
   <div class="page-actions">
     <?php if (is_array($running)): ?>

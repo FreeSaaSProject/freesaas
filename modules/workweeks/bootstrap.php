@@ -8,6 +8,9 @@ require_once __DIR__ . '/lib/NeededPeopleBotPlugin.php';
 require_once __DIR__ . '/lib/ShiftsBotPlugin.php';
 require_once __DIR__ . '/lib/WorkweeksBiShiftLanes.php';
 require_once __DIR__ . '/lib/WorkweeksBiContrib.php';
+require_once __DIR__ . '/lib/WorkweeksShiftHorizon.php';
+
+WorkweeksShiftHorizon::register();
 
 EventBus::on('bi.datasets', [WorkweeksBiContrib::class, 'onDatasets']);
 EventBus::on('bi.derive_steps', [WorkweeksBiContrib::class, 'onDeriveSteps']);

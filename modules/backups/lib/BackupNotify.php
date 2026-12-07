@@ -4,6 +4,7 @@ declare(strict_types=1);
 final class BackupNotify
 {
     public const STALE_DEDUP_SEC = 43200; // 12h
+    public const FAIL_DEDUP_SEC = 21600; // 6h — stop fail-storm alerts
 
     /**
      * @param array<string,mixed> $notices
@@ -18,6 +19,18 @@ final class BackupNotify
             return $notices;
         }
         try {
+            if (BackupConfig::isIncrPaused()) {
+                $notices[] = [
+                    'id' => 'backups.incr_paused',
+                    'tone' => 'danger',
+                    'href' => '/backups',
+                    'title' => t('backups.notice.incr_paused_title'),
+                    'short' => t('backups.notice.incr_paused_short', [
+                        'reason' => t('backups.incr_pause.' . (BackupConfig::incrPausedReason() ?: 'repeated')),
+                        'error' => mb_substr(BackupConfig::incrFailError(), 0, 80),
+                    ]),
+                ];
+            }
             $last = BackupRepository::findLast();
             if ($last !== null && ($last['status'] ?? '') === 'error' && BackupConfig::notifyOnFail()) {
                 $notices[] = [
@@ -68,6 +81,9 @@ final class BackupNotify
 
     public static function onFail(array $run): void
     {
+        if (!self::shouldEmitFailAlert((string)($run['kind'] ?? 'full'))) {
+            return;
+        }
         $stats = self::runStats($run);
         if (BackupsNotifyProvider::active()) {
             BackupsNotifyProvider::emit('backups.failed', [
@@ -77,7 +93,8 @@ final class BackupNotify
                 'phase' => (string)($run['phase'] ?? ''),
                 'duration' => $stats['duration'],
                 'bytes' => $stats['bytes'],
-            ], (int)($run['id'] ?? 0));
+            ], (int)($run['id'] ?? 0), 'kind.' . $stats['kind'] . '.' . date('YmdH'));
+            self::markFailAlertSent($stats['kind']);
             return;
         }
         if (!BackupConfig::notifyOnFail()) {
@@ -92,8 +109,57 @@ final class BackupNotify
                 'duration' => $stats['duration'],
                 'bytes' => $stats['bytes'],
             ]),
-            'backups.fail.' . (int)($run['id'] ?? 0)
+            'backups.fail.kind.' . $stats['kind']
         );
+        self::markFailAlertSent($stats['kind']);
+    }
+
+    /** One-shot (per 6h) when incr enters capacity/repeated pause. */
+    public static function onIncrPaused(): void
+    {
+        if (!BackupConfig::isIncrPaused()) {
+            return;
+        }
+        $last = BackupConfig::lastPausedNotifiedAt();
+        if ($last > 0 && (time() - $last) < self::FAIL_DEDUP_SEC) {
+            return;
+        }
+        $reason = BackupConfig::incrPausedReason() ?: 'repeated';
+        $ctx = [
+            'reason' => t('backups.incr_pause.' . $reason),
+            'error' => mb_substr(BackupConfig::incrFailError(), 0, 200),
+            'count' => (string)BackupConfig::incrFailCount(),
+        ];
+        if (BackupsNotifyProvider::active()) {
+            BackupsNotifyProvider::emit('backups.paused_capacity', $ctx, 0, date('YmdH'));
+            BackupConfig::setLastPausedNotifiedAt(time());
+            return;
+        }
+        if (!BackupConfig::notifyOnFail()) {
+            return;
+        }
+        self::sendBots(
+            t('backups.notify.incr_paused', $ctx),
+            'backups.incr_paused.' . date('YmdH')
+        );
+        BackupConfig::setLastPausedNotifiedAt(time());
+    }
+
+    private static function shouldEmitFailAlert(string $kind): bool
+    {
+        $kind = BackupRepository::normalizeKind($kind);
+        $last = BackupConfig::lastFailNotifiedAt();
+        $lastKind = BackupConfig::lastFailNotifyKind();
+        if ($last > 0 && $lastKind === $kind && (time() - $last) < self::FAIL_DEDUP_SEC) {
+            return false;
+        }
+        return true;
+    }
+
+    private static function markFailAlertSent(string $kind): void
+    {
+        BackupConfig::setLastFailNotifiedAt(time());
+        BackupConfig::setLastFailNotifyKind(BackupRepository::normalizeKind($kind));
     }
 
     public static function onSuccess(array $run): void

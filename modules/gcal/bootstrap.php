@@ -6,11 +6,13 @@ require_once __DIR__ . '/lib/GcalSyncRepository.php';
 require_once __DIR__ . '/lib/GcalOAuth.php';
 require_once __DIR__ . '/lib/GcalApi.php';
 require_once __DIR__ . '/lib/GcalSyncService.php';
+require_once __DIR__ . '/lib/GcalDomainHooks.php';
 require_once __DIR__ . '/lib/GcalBotPlugin.php';
 require_once __DIR__ . '/lib/GcalAgentOps.php';
 
 GcalBotPlugin::register();
 GcalAgentOps::register();
+GcalDomainHooks::register();
 
 ModuleManager::registerRoute('/gcal/settings', [
     'module' => 'gcal',

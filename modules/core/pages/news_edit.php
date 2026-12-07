@@ -58,6 +58,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $payload['ID_CURATOR'] = 0;
         $payload['USERS_RESP'] = '';
         $payload['DT_DEADLINE'] = 0;
+        $payload['DT_STARTLINE'] = 0;
+        $payload['TIME_SEC'] = 0;
         $payload['COMMENT_PURGE_LIMIT'] = 0;
     } else {
         $payload['IGNORE_FOLDER'] = 0;
@@ -84,6 +86,36 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $ts = NewsRepository::deadlineFromDate($dl, (int)($row['DT_DEADLINE'] ?? 0));
             if ($ts) {
                 $payload['DT_DEADLINE'] = $ts;
+            }
+        }
+        $showTime = class_exists('GcalConfig', false)
+            && GcalConfig::showTaskTimeFields(
+                Auth::userId(),
+                (int)($payload['ID_CURATOR'] ?? ($row['ID_CURATOR'] ?? 0))
+            );
+        if ($showTime) {
+            $timeHm = trim((string)($_POST['TASK_START_TIME'] ?? ''));
+            $durMin = max(0, (int)($_POST['TASK_DURATION_MIN'] ?? 0));
+            $payload['ALLOW_PARALLEL'] = !empty($_POST['ALLOW_PARALLEL']) ? 1 : 0;
+            if ($timeHm !== '' && $durMin > 0 && $payload['DT_DEADLINE'] > 0) {
+                if (preg_match('/^(\d{1,2}):(\d{2})$/', $timeHm, $m)) {
+                    $payload['DT_STARTLINE'] = (int)mktime(
+                        (int)$m[1],
+                        (int)$m[2],
+                        0,
+                        (int)date('n', $payload['DT_DEADLINE']),
+                        (int)date('j', $payload['DT_DEADLINE']),
+                        (int)date('Y', $payload['DT_DEADLINE'])
+                    );
+                    $payload['TIME_SEC'] = $durMin * 60;
+                    if (empty($payload['ALLOW_PARALLEL'])) {
+                        $payload['ALLOW_PARALLEL'] = 0;
+                    }
+                }
+            } else {
+                $payload['DT_STARTLINE'] = 0;
+                $payload['TIME_SEC'] = 0;
+                $payload['ALLOW_PARALLEL'] = 1;
             }
         }
     }
@@ -174,6 +206,9 @@ if ($isNew && !$row) {
         'STATUS' => $defaultType === 2 ? 1 : 0,
         'ID_CURATOR' => $defaultType === 2 ? Auth::userId() : 0,
         'DT_DEADLINE' => 0,
+        'DT_STARTLINE' => 0,
+        'TIME_SEC' => 0,
+        'ALLOW_PARALLEL' => 1,
         'ACCESS_GROUP' => '',
         'ACCESS_GROUP2' => '',
         'ACCESS_USER' => '',
@@ -184,6 +219,12 @@ if ($isNew && !$row) {
         'USERS_RESP' => '',
     ];
 }
+
+$showTaskTimeFields = class_exists('GcalConfig', false)
+    && GcalConfig::showTaskTimeFields(
+        Auth::userId(),
+        (int)($row['ID_CURATOR'] ?? 0)
+    );
 
 $users = UsersRepository::list(['enabled' => '1', 'limit' => 200]);
 $folders = NewsRepository::folderOptions((int)$row['TYPE'], $id);
@@ -236,4 +277,5 @@ View::render('news_edit', [
     'canDelete' => !$isNew && NewsRepository::canEdit($row, Auth::userId()),
     'folderLocked' => $folderLocked,
     'childCount' => $childCount,
+    'showTaskTimeFields' => $showTaskTimeFields,
 ]);

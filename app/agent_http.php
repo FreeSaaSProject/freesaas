@@ -222,6 +222,9 @@ function agent_api_dispatch(string $path, string $method, string $id): array
     if ($path === '/agent/doctor' && $method === 'GET') {
         return AgentOps::doctor();
     }
+    if ($path === '/agent/disk' && $method === 'GET') {
+        return AgentOps::disk();
+    }
     if ($path === '/agent/i18n' && $method === 'GET') {
         $loc = isset($_GET['locale']) ? (string)$_GET['locale'] : null;
         return AgentOps::localeValidate($loc);

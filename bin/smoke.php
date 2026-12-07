@@ -280,6 +280,7 @@ $extraChecks = [
     'funds_funding' => 'check-funds-funding.php',
     'funds_overdraft' => 'check-funds-overdraft.php',
     'funds_unconfirmed' => 'check-funds-unconfirmed.php',
+    'ledger_period_lock' => 'check-ledger-period-lock.php',
     'budget' => 'check-budget.php',
     'budget_income' => 'check-budget-income.php',
     'rates_budget' => 'check-rates-budget.php',

@@ -3,7 +3,7 @@
     "name": "gcal.module.name",
     "description": "gcal.module.description",
     "summary": "gcal.module.summary",
-    "version": "0.1.13",
+    "version": "0.2.0",
     "recommend_reason": "gcal.module.recommend_reason",
     "recommend_when": ["calendar"],
     "type": "product",
@@ -24,7 +24,11 @@
     },
     "optionalRequires": {
         "bots": ">=1.0.0",
-        "comments": ">=1.0.0"
+        "comments": ">=1.0.0",
+        "calendar": ">=1.0.0",
+        "booking": ">=1.0.0",
+        "orders": ">=1.0.0",
+        "workweeks": ">=1.0.0"
     },
     "provides": [
         "gcal.sync"
@@ -33,7 +37,9 @@
     "tables": [
         "base_gcal_tokens",
         "base_gcal_task_links",
-        "base_gcal_sync_queue"
+        "base_gcal_sync_queue",
+        "base_gcal_links",
+        "base_gcal_mirrors"
     ],
     "permissions": [
         {
@@ -71,7 +77,13 @@
         "subscribe": [
             "core.news_item.meta",
             "core.news.feed_chips",
-            "calendar.event.actions"
+            "calendar.event.actions",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after",
+            "booking.occupancy.collect",
+            "orders.created",
+            "orders.cancelled"
         ]
     },
     "agent": {
@@ -89,7 +101,7 @@
                 "method": "POST",
                 "path": "/gcal/settings",
                 "permission": "gcal.manage",
-                "description": "Save enabled/credentials/workday or staff calendars; action=save|save_cals|run_worker"
+                "description": "Save enabled/credentials/workday or staff calendars; action=save|save_cals|run_worker|probe|use_primary"
             },
             {
                 "id": "gcal.user.connect_status",

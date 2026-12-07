@@ -114,6 +114,39 @@ final class BackupsAdvisor
             ];
         }
 
+        if (BackupConfig::cdcEnabled() && BackupConfig::isIncrPaused()) {
+            $out[] = [
+                'id' => 'backups.incr_paused',
+                'owner' => 'backups',
+                'severity' => 'danger',
+                'title' => t('backups.advisor.incr_paused.title'),
+                'detail' => t('backups.advisor.incr_paused.detail', [
+                    'reason' => t('backups.incr_pause.' . (BackupConfig::incrPausedReason() ?: 'repeated')),
+                    'error' => mb_substr(BackupConfig::incrFailError(), 0, 160),
+                    'count' => (string)BackupConfig::incrFailCount(),
+                ]),
+                'why' => t('backups.advisor.incr_paused.why'),
+                'risk' => t('backups.advisor.incr_paused.risk'),
+                'href' => '/backups',
+            ];
+        } elseif (BackupConfig::cdcEnabled() && BackupConfig::incrFailCount() >= 2) {
+            $until = BackupConfig::incrCooldownUntil();
+            $out[] = [
+                'id' => 'backups.incr_cooldown',
+                'owner' => 'backups',
+                'severity' => 'warn',
+                'title' => t('backups.advisor.incr_cooldown.title'),
+                'detail' => t('backups.advisor.incr_cooldown.detail', [
+                    'count' => (string)BackupConfig::incrFailCount(),
+                    'until' => $until > 0 ? date('Y-m-d H:i', $until) : '—',
+                    'error' => mb_substr(BackupConfig::incrFailError(), 0, 120),
+                ]),
+                'why' => t('backups.advisor.incr_cooldown.why'),
+                'risk' => t('backups.advisor.incr_cooldown.risk'),
+                'href' => '/backups',
+            ];
+        }
+
         if (BackupRepository::tableReady()) {
             $last = BackupRepository::findLast();
             $okRun = BackupRepository::findLastSuccess();

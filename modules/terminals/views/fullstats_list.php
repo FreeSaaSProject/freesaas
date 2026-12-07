@@ -14,6 +14,9 @@ declare(strict_types=1);
 /** @var bool $syncEnabled */
 /** @var bool $onecLive */
 /** @var int $oasisBackfillRemaining */
+/** @var bool $normalizeNeeded */
+/** @var int $normalizeBackfill */
+/** @var int $normalizeJunk */
 /** @var string $sort */
 /** @var string $dir */
 /** @var int $page */
@@ -50,6 +53,9 @@ if ($dayNavActive) {
 }
 $loadReady = $canSync && $syncEnabled && $onecLive;
 $oasisBackfillRemaining = (int)($oasisBackfillRemaining ?? 0);
+$normalizeNeeded = !empty($normalizeNeeded);
+$normalizeBackfill = (int)($normalizeBackfill ?? 0);
+$normalizeJunk = (int)($normalizeJunk ?? 0);
 ?>
 <section class="page-head">
   <div class="page-actions" style="gap:0.5rem;align-items:center;flex-wrap:wrap">
@@ -151,6 +157,64 @@ $oasisBackfillRemaining = (int)($oasisBackfillRemaining ?? 0);
       ev.preventDefault();
       lj.runFormData(new FormData(form), {
         title: <?= json_encode(t('terminals.fullstats.load.title'), JSON_UNESCAPED_UNICODE) ?>
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+<?php endif; ?>
+
+<?php if ($canEdit && $normalizeNeeded): ?>
+<section style="margin:1rem 0">
+  <h2><?= te('terminals.normalize.title') ?></h2>
+  <p class="muted"><?= te('terminals.normalize.hint', [
+      'backfill' => $normalizeBackfill,
+      'junk' => $normalizeJunk,
+  ]) ?></p>
+  <form method="post" data-terminals-fullstats-normalize>
+    <button type="submit" class="btn-primary"><?= te('terminals.normalize.btn') ?></button>
+  </form>
+</section>
+<?= View::capture('_longjob_panel', [
+  'longjobId' => 'terminals-fullstats-normalize',
+  'longjobTitle' => t('terminals.normalize.title'),
+  'longjobDualBars' => false,
+  'longjobShowBytes' => false,
+], 'core') ?>
+<script>
+(function () {
+  function boot() {
+    var form = document.querySelector('[data-terminals-fullstats-normalize]');
+    var overlay = document.getElementById('terminals-fullstats-normalize-overlay');
+    if (!form || !overlay) return;
+    if (!window.LongJobPanel) { setTimeout(boot, 30); return; }
+    if (overlay.getAttribute('data-bound') === '1') return;
+    overlay.setAttribute('data-bound', '1');
+    var lj = LongJobPanel.mount({
+      root: overlay,
+      startUrl: '/terminals/fullstats/normalize',
+      tickUrl: '/terminals/fullstats/normalize',
+      cancelUrl: '/terminals/fullstats/normalize',
+      dualBars: false,
+      showBytes: false,
+      reloadOnOk: true,
+      csrf: <?= json_encode(class_exists('Csrf', false) ? Csrf::token() : '', JSON_UNESCAPED_UNICODE) ?>,
+      i18n: {
+        title: <?= json_encode(t('terminals.normalize.title'), JSON_UNESCAPED_UNICODE) ?>,
+        starting: <?= json_encode(t('core.longjob.starting'), JSON_UNESCAPED_UNICODE) ?>,
+        badJson: <?= json_encode(t('core.longjob.bad_json'), JSON_UNESCAPED_UNICODE) ?>,
+        doneTitle: <?= json_encode(t('core.longjob.done_title'), JSON_UNESCAPED_UNICODE) ?>,
+        errorTitle: <?= json_encode(t('core.longjob.error_title'), JSON_UNESCAPED_UNICODE) ?>,
+        cancelledTitle: <?= json_encode(t('core.longjob.cancelled_title'), JSON_UNESCAPED_UNICODE) ?>,
+        ok: <?= json_encode(t('core.longjob.ok'), JSON_UNESCAPED_UNICODE) ?>
+      }
+    });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      lj.runFormData(new FormData(form), {
+        title: <?= json_encode(t('terminals.normalize.title'), JSON_UNESCAPED_UNICODE) ?>
       });
     });
   }

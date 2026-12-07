@@ -60,6 +60,20 @@ final class LedgerAccountsRepository
                 }
             }
         }
+        if (class_exists('LedgerAccountAcl', false)) {
+            $allowed = LedgerAccountAcl::allowedAccountIds();
+            if ($allowed !== null) {
+                if ($allowed === []) {
+                    $where[] = '0=1';
+                } else {
+                    $ph = implode(',', array_fill(0, count($allowed), '?'));
+                    $where[] = "ID IN ($ph)";
+                    foreach ($allowed as $aid) {
+                        $params[] = $aid;
+                    }
+                }
+            }
+        }
         $sqlWhere = implode(' AND ', $where);
         $stc = $pdo->prepare("SELECT COUNT(*) FROM base_accounts WHERE $sqlWhere");
         $stc->execute($params);
@@ -96,6 +110,20 @@ final class LedgerAccountsRepository
             if ($bf['sql'] !== '') {
                 $where[] = $bf['sql'];
                 $params = $bf['params'];
+            }
+        }
+        if (class_exists('LedgerAccountAcl', false)) {
+            $allowed = LedgerAccountAcl::allowedAccountIds();
+            if ($allowed !== null) {
+                if ($allowed === []) {
+                    $where[] = '0=1';
+                } else {
+                    $ph = implode(',', array_fill(0, count($allowed), '?'));
+                    $where[] = "ID IN ($ph)";
+                    foreach ($allowed as $aid) {
+                        $params[] = $aid;
+                    }
+                }
             }
         }
         $st = Database::pdo()->prepare('SELECT ID, NAME FROM base_accounts WHERE ' . implode(' AND ', $where) . ' ORDER BY NAME ASC');

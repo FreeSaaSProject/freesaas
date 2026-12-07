@@ -38,6 +38,7 @@ final class BackupDoctor
         self::checkPhpExtensions($checks);
         self::checkPhpLimits($checks);
         self::checkDisk($checks);
+        self::checkLocalOrphans($checks);
         self::checkMysqlServer($checks);
         self::checkMysqlGrants($checks);
         self::checkMysqlTriggerProbe($checks);
@@ -204,6 +205,46 @@ final class BackupDoctor
             );
         } else {
             self::add($checks, 'disk.space', 'ok', $detail, '', $data);
+        }
+    }
+
+    /** @param list<array{id:string,status:string,label_key:string,detail:string,hint:string,data:array<string,mixed>}> $checks */
+    private static function checkLocalOrphans(array &$checks): void
+    {
+        $root = BackupConfig::workDir();
+        $dirs = glob($root . '/run-*') ?: [];
+        $n = 0;
+        foreach ($dirs as $d) {
+            if (is_dir($d)) {
+                $n++;
+            }
+        }
+        $keep = BackupConfig::keepLocal();
+        $data = ['count' => $n, 'keep_local' => $keep, 'path' => $root];
+        if ($n > max(1, $keep)) {
+            self::add(
+                $checks,
+                'disk.local_orphans',
+                'warn',
+                $n . ' run-* under ' . $root . ' (keep_local=' . $keep . ')',
+                'Failed runs used to leave work dirs; prune or wait for a successful pack. Resume incr after freeing disk.',
+                $data
+            );
+        } else {
+            self::add($checks, 'disk.local_orphans', 'ok', $n . ' run-* (keep_local=' . $keep . ')', '', $data);
+        }
+        if (BackupConfig::isIncrPaused()) {
+            self::add(
+                $checks,
+                'pipeline.incr_paused',
+                'fail',
+                'Incr paused: ' . BackupConfig::incrPausedReason() . ' — ' . mb_substr(BackupConfig::incrFailError(), 0, 120),
+                'Free disk/FTP space, then Resume incr on /backups.',
+                [
+                    'reason' => BackupConfig::incrPausedReason(),
+                    'fail_count' => BackupConfig::incrFailCount(),
+                ]
+            );
         }
     }
 

@@ -11,6 +11,12 @@ $canDb = Auth::check() && Auth::can('core.db');
 $mode = ($uid > 0) ? DbTools::modeForUser($uid) : DbTools::MODE_NORMAL;
 $isExpert = $mode === DbTools::MODE_EXPERT;
 
+$tabAllow = ['create', 'dumps', 'schema', 'maint', 'inventory'];
+$tab = (string)($_POST['tab'] ?? $_GET['tab'] ?? 'create');
+if (!in_array($tab, $tabAllow, true)) {
+    $tab = 'create';
+}
+
 $ownedTables = [];
 $allTables = [];
 $foreignTables = [];
@@ -39,6 +45,21 @@ $resolveTables = static function (?array $posted) use ($isExpert, $ownedTables, 
     }
     return DbTools::intersectTables($posted, $allTables !== [] ? $allTables : DbTools::allTables());
 };
+
+/**
+ * HTML PRG back to a /db tab (JSON callers emit themselves and never reach here).
+ */
+$redirectTab = static function (string $toTab, string $type, string $msg) use ($tabAllow): void {
+    if (!in_array($toTab, $tabAllow, true)) {
+        $toTab = 'create';
+    }
+    flash_set($type, $msg);
+    redirect(ListQuery::url('/db', ['tab' => $toTab], []));
+};
+
+if ($canDb) {
+    BulkActions::tryHandle('core_db_dumps', '/db', ['tab' => 'dumps']);
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string)($_POST['action'] ?? $_GET['action'] ?? '');
@@ -82,8 +103,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($wantsJson) {
             AgentHttp::emit(['ok' => true, 'action' => 'mode', 'mode' => $mode, 'message' => $message]);
         }
-    } elseif ($action === '__forbidden__') {
-        // error already set
+        $redirectTab($tab, 'ok', $message);
+    } elseif ($action === '__forbidden__' || $action === '__upload_blocked__') {
+        if ($error !== '' && !$wantsJson) {
+            $redirectTab(in_array($tab, $tabAllow, true) ? $tab : 'create', 'warn', $error);
+        }
     } elseif ($action === 'schema') {
         $schemaReport = SchemaMigrator::runAll();
         try {
@@ -126,6 +150,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'pending' => SchemaMigrator::pendingList(),
             ], $errors === 0 ? 200 : 500);
         }
+        // Sync schema (non-LongJob): PRG to schema tab. LongJob uses AJAX and never hits this.
+        if ($error !== '') {
+            $redirectTab('schema', 'warn', $error);
+        }
+        $redirectTab('schema', 'ok', $message);
     } elseif (in_array($action, ['db_job_start', 'db_job_tick', 'db_job_cancel'], true)) {
         if (!$canDb) {
             AgentHttp::error(t('core.db.err.forbidden'), 403);
@@ -233,6 +262,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } elseif ($action === 'db_drop' && $wantsJson) {
             AgentHttp::error(t('core.db.err.drop_ui_only'), 403);
         } else {
+            $prgTab = 'dumps';
+            if (in_array($action, ['db_check', 'db_repair', 'db_optimize', 'db_drop'], true)) {
+                $prgTab = 'maint';
+            }
             try {
                 if ($action === 'db_upload') {
                     $upload = $_FILES['dump'] ?? null;
@@ -244,6 +277,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if ($wantsJson) {
                         AgentHttp::emit(['ok' => true, 'action' => 'db_upload', 'dump' => $result, 'message' => $message]);
                     }
+                    $redirectTab('dumps', 'ok', $message);
                 } elseif ($action === 'db_dump') {
                     $posted = isset($_POST['tables']) && is_array($_POST['tables']) ? $_POST['tables'] : null;
                     $tables = $resolveTables($posted);
@@ -252,6 +286,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if ($wantsJson) {
                         AgentHttp::emit(['ok' => true, 'action' => 'db_dump', 'dump' => $result, 'message' => $message]);
                     }
+                    $redirectTab('dumps', 'ok', $message);
                 } elseif ($action === 'db_restore') {
                     $file = (string)($_POST['file'] ?? '');
                     $allowed = $isExpert
@@ -267,6 +302,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if ($wantsJson) {
                         AgentHttp::emit(['ok' => true, 'action' => 'db_restore', 'result' => $result, 'message' => $message]);
                     }
+                    $redirectTab('dumps', 'ok', $message);
                 } elseif ($action === 'db_delete_dump') {
                     $file = (string)($_POST['file'] ?? '');
                     DbTools::deleteDump($file);
@@ -274,6 +310,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if ($wantsJson) {
                         AgentHttp::emit(['ok' => true, 'action' => 'db_delete_dump', 'file' => basename($file), 'message' => $message]);
                     }
+                    $redirectTab('dumps', 'ok', $message);
                 } elseif ($action === 'db_check' || $action === 'db_repair' || $action === 'db_optimize') {
                     $posted = isset($_POST['tables']) && is_array($_POST['tables']) ? $_POST['tables'] : null;
                     $tables = $resolveTables($posted);
@@ -293,6 +330,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                             'message' => $message,
                         ]);
                     }
+                    // Sync fallback (UI uses LongJob); keep report in session for one view.
+                    $_SESSION['freesaas_db_maint_report'] = $maintReport;
+                    $redirectTab('maint', 'ok', $message);
                 } elseif ($action === 'db_drop') {
                     if (!$isExpert) {
                         throw new RuntimeException(t('core.db.err.expert_required'));
@@ -318,12 +358,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $ownedTables = DbTools::ownedTables();
                     $allTables = DbTools::allTables();
                     $foreignTables = DbTools::foreignTables();
+                    $redirectTab('maint', 'ok', $message);
                 }
             } catch (Throwable $e) {
                 $error = $e->getMessage();
                 if ($wantsJson) {
                     AgentHttp::error($error, 400);
                 }
+                $redirectTab($prgTab, 'warn', $error);
             }
         }
     } elseif ($wantsJson) {
@@ -356,6 +398,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
     }
 }
 
+$flash = flash_take();
+if (is_array($flash)) {
+    $ftype = (string)($flash['type'] ?? 'ok');
+    $fmsg = (string)($flash['message'] ?? '');
+    if ($fmsg !== '') {
+        if ($ftype === 'ok') {
+            $message = $fmsg;
+        } else {
+            $error = $fmsg;
+        }
+    }
+}
+
+if (!empty($_SESSION['freesaas_db_maint_report']) && is_array($_SESSION['freesaas_db_maint_report'])) {
+    $maintReport = $_SESSION['freesaas_db_maint_report'];
+    unset($_SESSION['freesaas_db_maint_report']);
+}
+
 $pending = SchemaMigrator::pendingList();
 $setup = SchemaMigrator::setupStatus();
 $hasUsers = Database::tableExists('base_users');
@@ -364,7 +424,7 @@ $userCount = $hasUsers
     : 0;
 $dumps = [];
 try {
-    if ($canDb) {
+    if ($canDb && ($tab === 'dumps' || $wantsJson)) {
         $dumps = DbTools::listDumps();
     }
 } catch (Throwable $e) {
@@ -376,7 +436,9 @@ $diag = [];
 $diagNeedCount = 0;
 $diagRan = false;
 $diagAt = 0;
-if ($canDb && !empty($_SESSION['freesaas_db_diag']) && is_array($_SESSION['freesaas_db_diag'])) {
+if ($canDb && ($tab === 'maint' || $wantsJson)
+    && !empty($_SESSION['freesaas_db_diag']) && is_array($_SESSION['freesaas_db_diag'])
+) {
     $cached = $_SESSION['freesaas_db_diag'];
     if (($cached['mode'] ?? '') === $mode && is_array($cached['rows'] ?? null)) {
         $diag = $cached['rows'];
@@ -390,13 +452,54 @@ if ($canDb && !empty($_SESSION['freesaas_db_diag']) && is_array($_SESSION['frees
     }
 }
 
-// TEMP: inventory on GET via SHOW TABLE STATUS only (no CHECK) — timing check.
 $inventory = [];
-if ($canDb) {
+$invSort = 'table';
+$invDir = 'asc';
+$invFilters = ['tab' => 'inventory'];
+if ($canDb && ($tab === 'inventory' || $wantsJson)) {
     try {
         $inventory = DbTools::tableInventory();
     } catch (Throwable $e) {
         // ignore
+    }
+    if ($tab === 'inventory' && $inventory !== []) {
+        $invLq = ListQuery::resolve([
+            'list_id' => 'core_db_inventory',
+            'allowed' => [
+                'table' => 'table',
+                'scope' => 'owned',
+                'rows' => 'rows',
+                'size' => 'total_bytes',
+                'engine' => 'engine',
+            ],
+            'default' => 'table',
+            'default_dir' => 'asc',
+        ]);
+        $invSort = (string)$invLq['sort'];
+        $invDir = (string)$invLq['dir'];
+        $invFilters = array_merge(['tab' => 'inventory'], $invLq['query']);
+        $fieldMap = [
+            'table' => 'table',
+            'scope' => 'owned',
+            'rows' => 'rows',
+            'size' => 'total_bytes',
+            'engine' => 'engine',
+        ];
+        $field = $fieldMap[$invSort] ?? 'table';
+        $desc = $invDir === 'desc';
+        usort($inventory, static function (array $a, array $b) use ($field, $desc): int {
+            $va = $a[$field] ?? null;
+            $vb = $b[$field] ?? null;
+            if ($field === 'table' || $field === 'engine') {
+                $cmp = strcasecmp((string)$va, (string)$vb);
+            } else {
+                $cmp = ((int)$va <=> (int)$vb);
+            }
+            if ($cmp === 0 && $field !== 'table') {
+                $cmp = strcasecmp((string)($a['table'] ?? ''), (string)($b['table'] ?? ''));
+            }
+            return $desc ? -$cmp : $cmp;
+        });
     }
 }
 
@@ -407,6 +510,7 @@ if ($wantsJson && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     AgentHttp::emit([
         'ok' => true,
         'mode' => $mode,
+        'tab' => $tab,
         'setup' => $setup,
         'pending' => $pending,
         'pending_count' => (int)($setup['pending'] ?? count($pending)),
@@ -437,11 +541,14 @@ if ($wantsJson && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
 }
 
 $agentTokenOk = AgentAuth::isConfigured();
+$bulkFlash = BulkActions::consumeFlash();
 
 View::render('db', [
     'title' => t('core.db.title'),
+    'tab' => $tab,
     'message' => $message,
     'error' => $error,
+    'bulkFlash' => $bulkFlash,
     'schemaReport' => $schemaReport,
     'maintReport' => $maintReport,
     'pending' => $pending,
@@ -457,6 +564,9 @@ View::render('db', [
     'foreignTables' => $foreignTables,
     'dumps' => $dumps,
     'inventory' => $inventory,
+    'invSort' => $invSort,
+    'invDir' => $invDir,
+    'invFilters' => $invFilters,
     'agentTokenOk' => $agentTokenOk,
     'diag' => $diag,
     'diagNeedCount' => $diagNeedCount,

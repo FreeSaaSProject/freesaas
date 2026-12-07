@@ -277,6 +277,9 @@ final class WorkweeksRepository
             'dt' => (int)$data['dt'],
             'price_col' => (int)$data['price_col'],
         ]));
+        if ($id > 0 && class_exists('GcalSyncService', false)) {
+            GcalSyncService::maybeEnqueueKind('availability', $id, 'create', (int)$data['id_operator']);
+        }
         return $id;
     }
 
@@ -398,6 +401,9 @@ final class WorkweeksRepository
             }
             if (!self::canAssignOperator((int)$row['id_operator'])) {
                 continue;
+            }
+            if (class_exists('GcalSyncRepository', false)) {
+                GcalSyncRepository::enqueueKind('availability', $id, 'delete', (int)$row['id_operator'], true);
             }
             self::delete($id);
             $logBits[] = self::buildLogLine('remove', [

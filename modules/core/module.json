@@ -2,7 +2,7 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.30",
+    "version": "1.1.32",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
@@ -88,6 +88,9 @@
             "/modules/uninstall/longjob",
             "/db",
             "/db/schema/longjob",
+            "/disk",
+            "/disk/longjob",
+            "/agent/disk",
             "/users",
             "/users/new",
             "/users/{id}",
@@ -580,6 +583,50 @@
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
                 "description": "Update position flags; DEFAULT_PRICE_COL=lane id from workweeks.settings (0=lane I on nazop)"
+            },
+            {
+                "id": "core.disk",
+                "method": "GET",
+                "path": "/disk",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Install-tree disk usage snapshot: volume free/total, MySQL estimate, directory sizes (?format=json)",
+                "assistant": false
+            },
+            {
+                "id": "core.disk.agent",
+                "method": "GET",
+                "path": "/agent/disk",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Agent-token twin of /disk snapshot (Surface A)",
+                "assistant": false
+            },
+            {
+                "id": "core.disk.scan",
+                "method": "POST",
+                "path": "/disk/longjob",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Deep disk scan LongJob (POST action=job_start|job_tick|job_cancel; root=var|path). Read-only walk; no deletes",
+                "assistant": false,
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "root": {
+                            "type": "string",
+                            "description": "Relative path under install root (default var)"
+                        },
+                        "job_id": {
+                            "type": "string"
+                        }
+                    }
+                }
             },
             {
                 "id": "core.db.status",
@@ -1077,6 +1124,14 @@
             "group": "core.menu.group.system",
             "kind": "settings",
             "num": 4,
+            "path": "/disk",
+            "icon": "💾",
+            "title": "core.menu.disk"
+        },
+        {
+            "group": "core.menu.group.system",
+            "kind": "settings",
+            "num": 5,
             "path": "/cron",
             "icon": "⏱️",
             "title": "core.menu.cron"
@@ -1084,7 +1139,7 @@
         {
             "group": "core.menu.group.system",
             "kind": "settings",
-            "num": 5,
+            "num": 6,
             "path": "/edge-hosts",
             "icon": "🖥️",
             "title": "core.menu.edge_hosts"
@@ -1184,7 +1239,8 @@
             "core.settings.save",
             "core.menu.items",
             "core.bulk.check_item",
-            "comments.counts"
+            "comments.counts",
+            "disk.usage.roots"
         ]
     },
     "catalog": {

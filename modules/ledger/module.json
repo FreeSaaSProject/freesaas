@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.19",
+    "version": "1.1.23",
     "type": "product",
     "description": "ledger.module.description",
     "catalog": {
@@ -53,6 +53,10 @@
             "label": "ledger.perm.reconcile"
         },
         {
+            "id": "ledger.period_lock",
+            "label": "ledger.perm.period_lock"
+        },
+        {
             "id": "ledger.delete",
             "label": "ledger.perm.delete"
         },
@@ -100,7 +104,7 @@
                 "method": "POST",
                 "path": "/accounts/new",
                 "permission": "ledger.edit",
-                "description": "Create account; also POST /accounts/{id}/edit to update"
+                "description": "Create account; also POST /accounts/{id}/edit to update. acl_user_ids[] staff ACL (empty = superadmin only; staff need ledger.* + explicit ACL)."
             },
             {
                 "id": "ledger.types.list",
@@ -197,7 +201,7 @@
                 "method": "GET",
                 "path": "/ledger/moves",
                 "permission": "ledger.view",
-                "description": "List account moves (newest first). Use q to search purpose/descr (e.g. курица). Also: account_id, type_id, type_ids (comma list), direction (1 income / -1 expense), date_from, date_to (YYYY-MM-DD), year, month, supplier_id."
+                "description": "List account moves (newest first). Use q to search purpose/descr (e.g. курица). Also: account_id, type_id, type_ids (comma list), direction (1 income / -1 expense), date_from, date_to (YYYY-MM-DD), year, month, supplier_id, promise (1/2/3), unconfirmed (1=unconfirmed, 2=confirmed), bank_review (1/2/3)."
             },
             {
                 "id": "ledger.moves.recon",
@@ -205,6 +209,20 @@
                 "path": "/ledger/moves",
                 "permission": "ledger.reconcile",
                 "description": "Bank recon: recon_action=save|update|delete|disable + recon_account_id; bank_balance / recon_id / reason as needed"
+            },
+            {
+                "id": "ledger.moves.period_lock",
+                "method": "POST",
+                "path": "/ledger/moves",
+                "permission": "ledger.period_lock",
+                "description": "Close/open period on a recon: recon_action=period_lock + recon_id + recon_account_id + period_locked=0|1. Set only when |bank−system|≈0."
+            },
+            {
+                "id": "ledger.moves.restore_revision",
+                "method": "POST",
+                "path": "/ledger/moves/{id}/edit",
+                "permission": "ledger.edit",
+                "description": "Rollback move to a revision snapshot: action=restore_revision + revision_id. Refused while period is locked."
             },
             {
                 "id": "ledger.moves.get",
@@ -411,7 +429,9 @@
         "base_account_move_types",
         "base_account_moves",
         "base_account_move_splits",
-        "base_account_reconciliations"
+        "base_account_reconciliations",
+        "base_account_user_acl",
+        "base_ledger_move_revisions"
     ],
     "migrators": [],
     "hooks": {

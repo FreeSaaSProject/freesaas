@@ -64,6 +64,9 @@ try {
             }
             freesaas_emit_ops($doc);
             break;
+        case 'disk':
+            freesaas_cmd_disk($opts);
+            break;
         case 'i18n':
             if ($sub !== 'check') {
                 Cli::usage('Usage: i18n check [--locale=xx] [--format=json]');
@@ -135,6 +138,7 @@ FreeSaaS CLI (HTTP: GET/POST /agent/* + header X-FreeSaaS-Agent-Token)
   locale list|validate [--locale=xx] [--format=json]
   health [--module=id] [--format=json]
   doctor [--format=json] [--issue-body]
+  disk [--deep[=path]] [--format=json]
   i18n check [--locale=xx] [--format=json]
   update status|check|apply [--target=core|moduleId|all] [--no-migrate] [--db-backup] [--format=json]
   update conflicts [--format=json]
@@ -289,6 +293,79 @@ function freesaas_cmd_ai_employees(string $sub, array $opts): void
     // preset-apply
     $preset = isset($opts['preset']) && is_string($opts['preset']) ? trim($opts['preset']) : '';
     Cli::emit(['ok' => true, 'employee' => (string)$emp['UID']] + AiEmpPresets::apply($employeeId, $preset, $actorId));
+}
+
+/**
+ * Disk usage snapshot (+ optional deep LongJob scan).
+ *
+ * @param array<string, string|bool> $opts
+ */
+function freesaas_cmd_disk(array $opts): void
+{
+    if (!class_exists('DiskUsage', false)) {
+        $path = base_path('modules/core/lib/DiskUsage.php');
+        if (is_file($path)) {
+            require_once $path;
+        }
+    }
+    if (!class_exists('DiskUsage', false)) {
+        Cli::fail('DiskUsage unavailable', Cli::EXIT_FAIL);
+    }
+
+    $doDeep = array_key_exists('deep', $opts);
+    if ($doDeep) {
+        $root = is_string($opts['deep']) && $opts['deep'] !== '' && $opts['deep'] !== '1'
+            ? (string)$opts['deep']
+            : 'var';
+        $job = LongJob::start(DiskUsage::LONGJOB_TYPE, ['root' => $root], ['context' => 'cli']);
+        $job = LongJob::runUntilDone((string)$job['id'], DiskUsage::LONGJOB_TYPE);
+        $out = [
+            'ok' => ($job['status'] ?? '') === LongJob::STATUS_DONE,
+            'mode' => 'deep',
+            'root' => $root,
+            'job' => LongJob::public($job),
+        ];
+        if (!Cli::isJson()) {
+            $res = is_array($job['result'] ?? null) ? $job['result'] : [];
+            echo 'DEEP ' . (($out['ok']) ? 'OK' : 'FAIL') . ' — ' . $root
+                . ' · ' . (string)($res['bytes_label'] ?? DiskUsage::formatBytes((int)($res['bytes'] ?? 0)))
+                . ' · files=' . (int)($res['files'] ?? 0) . "\n";
+            foreach (($res['entries'] ?? []) as $e) {
+                if (!is_array($e)) {
+                    continue;
+                }
+                echo '  ' . str_pad((string)($e['bytes_label'] ?? ''), 10, ' ', STR_PAD_LEFT)
+                    . '  ' . (string)($e['path'] ?? '') . "\n";
+            }
+            if (!empty($job['error'])) {
+                fwrite(STDERR, (string)$job['error'] . "\n");
+            }
+            exit($out['ok'] ? Cli::EXIT_OK : Cli::EXIT_FAIL);
+        }
+        freesaas_emit_ops($out);
+        return;
+    }
+
+    $report = AgentOps::disk();
+    if (!Cli::isJson()) {
+        $vol = is_array($report['volume'] ?? null) ? $report['volume'] : [];
+        $free = isset($vol['free_bytes']) ? DiskUsage::formatBytes((int)$vol['free_bytes']) : '?';
+        $total = isset($vol['total_bytes']) ? DiskUsage::formatBytes((int)$vol['total_bytes']) : '?';
+        echo 'DISK free=' . $free . ' / ' . $total
+            . ' · DB≈' . DiskUsage::formatBytes((int)($report['db_bytes'] ?? 0))
+            . (!empty($report['truncated']) ? ' · truncated' : '')
+            . "\n";
+        foreach (($report['entries'] ?? []) as $e) {
+            if (!is_array($e)) {
+                continue;
+            }
+            $mark = !empty($e['truncated']) ? '~' : ' ';
+            echo $mark . str_pad((string)($e['bytes_label'] ?? ''), 10, ' ', STR_PAD_LEFT)
+                . '  ' . (string)($e['path'] ?? '') . "\n";
+        }
+        exit(!empty($report['ok']) ? Cli::EXIT_OK : Cli::EXIT_FAIL);
+    }
+    freesaas_emit_ops($report);
 }
 
 /**

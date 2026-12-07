@@ -562,6 +562,7 @@ final class UsersRepository
             'skin', 'RESTRICT_TYPES', 'RESTRICT_TYPES_ONLINE', 'RESTRICT_PROCS',
             'favorites', 'showNewsAfter', 'status', 'locale', 'IS_ACCEPTOR',
             'bday', 'show_bday_in_cal',
+            'SHIFT_PLAN_HORIZON_DAYS',
         ];
         $sqlCols = self::selectList($cols);
         if ($sqlCols === '') {
@@ -868,6 +869,7 @@ final class UsersRepository
             'IS_ACCEPTOR',
             'locale',
             'bday', 'show_bday_in_cal',
+            'SHIFT_PLAN_HORIZON_DAYS',
         ];
         foreach ($allowed as $col) {
             if (!array_key_exists($col, $data)) {

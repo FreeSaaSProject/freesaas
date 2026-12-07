@@ -9,6 +9,13 @@ declare(strict_types=1);
 /** @var string $defaultRedirect */
 /** @var string $workdayStart */
 /** @var string $workdayEnd */
+/** @var bool $taskTimesEnabled */
+/** @var bool $syncTasks */
+/** @var bool $syncEvents */
+/** @var bool $syncOrders */
+/** @var bool $exportAvailability */
+/** @var int $availabilityHorizonDays */
+/** @var bool $workweeksEnabled */
 /** @var list<array{ID:int,NAME:string,connected:bool,active_cal:string,done_cal:string}> $staff */
 /** @var array<int,list<array{id:string,summary:string,primary:bool}>> $calendarsByUser */
 /** @var int $pending */
@@ -21,6 +28,20 @@ $displayRedirect = $redirectUri !== '' ? $redirectUri : $defaultRedirect;
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
+
+<section class="gcal-wizard">
+  <h2><?= te('gcal.settings.wizard_title') ?></h2>
+  <ol class="muted">
+    <li><?= te('gcal.settings.wizard_1') ?></li>
+    <li><?= te('gcal.settings.wizard_2') ?></li>
+    <li><?= te('gcal.settings.wizard_3') ?></li>
+    <li><?= te('gcal.settings.wizard_4') ?></li>
+  </ol>
+  <?php if ($displayRedirect !== ''): ?>
+    <p><?= te('gcal.settings.redirect_copy') ?></p>
+    <input type="text" readonly class="gcal-redirect-code" value="<?= e($displayRedirect) ?>" onclick="this.select()">
+  <?php endif; ?>
+</section>
 
 <form method="post" class="form-grid form-wide">
   <input type="hidden" name="action" value="save">
@@ -42,9 +63,6 @@ $displayRedirect = $redirectUri !== '' ? $redirectUri : $defaultRedirect;
     <label><?= te('gcal.settings.redirect_uri') ?>
       <input type="url" name="redirect_uri" value="<?= e($redirectUri) ?>" placeholder="<?= e($defaultRedirect) ?>" spellcheck="false">
       <span class="muted"><?= e(t('gcal.settings.redirect_hint', ['url' => $defaultRedirect])) ?></span>
-      <?php if ($displayRedirect !== ''): ?>
-        <code class="gcal-redirect-code" onclick="this.select?.()"><?= e($displayRedirect) ?></code>
-      <?php endif; ?>
     </label>
     <div class="form-row-inline">
       <label><?= te('gcal.settings.workday_start') ?>
@@ -54,6 +72,32 @@ $displayRedirect = $redirectUri !== '' ? $redirectUri : $defaultRedirect;
         <input type="text" name="workday_end" value="<?= e($workdayEnd) ?>" pattern="\d{1,2}:\d{2}" inputmode="numeric">
       </label>
     </div>
+    <label class="check">
+      <input type="checkbox" name="task_times_enabled" value="1"<?= !empty($taskTimesEnabled) ? ' checked' : '' ?>>
+      <?= te('gcal.settings.task_times') ?>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="sync_tasks" value="1"<?= !empty($syncTasks) ? ' checked' : '' ?>>
+      <?= te('gcal.settings.sync_tasks') ?>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="sync_events" value="1"<?= !empty($syncEvents) ? ' checked' : '' ?>>
+      <?= te('gcal.settings.sync_events') ?>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="sync_orders" value="1"<?= !empty($syncOrders) ? ' checked' : '' ?>>
+      <?= te('gcal.settings.sync_orders') ?>
+    </label>
+    <?php if (!empty($workweeksEnabled)): ?>
+      <label class="check">
+        <input type="checkbox" name="export_availability" value="1"<?= !empty($exportAvailability) ? ' checked' : '' ?>>
+        <?= te('gcal.settings.export_availability') ?>
+      </label>
+      <label><?= te('gcal.settings.availability_horizon') ?>
+        <input type="number" name="availability_horizon_days" min="1" max="90" value="<?= (int)$availabilityHorizonDays ?>">
+      </label>
+      <p class="muted"><?= te('gcal.settings.workweeks_link') ?></p>
+    <?php endif; ?>
   </fieldset>
   <div class="page-actions">
     <button type="submit" class="btn-primary"><?= te('core.common.save') ?></button>
@@ -66,6 +110,10 @@ $displayRedirect = $redirectUri !== '' ? $redirectUri : $defaultRedirect;
   <form method="post" class="inline-form">
     <input type="hidden" name="action" value="run_worker">
     <button type="submit" class="btn-secondary"><?= te('gcal.settings.run_worker') ?></button>
+  </form>
+  <form method="post" class="inline-form">
+    <input type="hidden" name="action" value="probe">
+    <button type="submit" class="btn-secondary"><?= te('gcal.settings.probe') ?></button>
   </form>
 </section>
 
@@ -101,12 +149,18 @@ $displayRedirect = $redirectUri !== '' ? $redirectUri : $defaultRedirect;
             </label>
             <label><?= te('gcal.settings.done_cal') ?>
               <select name="done_calendar_id">
+                <option value=""><?= te('gcal.settings.done_optional') ?></option>
                 <?php foreach ($cals as $c): ?>
                   <option value="<?= e($c['id']) ?>"<?= $s['done_cal'] === $c['id'] ? ' selected' : '' ?>><?= e($c['summary']) ?></option>
                 <?php endforeach; ?>
               </select>
             </label>
             <button type="submit" class="btn-secondary"><?= te('gcal.settings.save_cals') ?></button>
+          </form>
+          <form method="post" class="inline-form">
+            <input type="hidden" name="action" value="use_primary">
+            <input type="hidden" name="user_id" value="<?= $sid ?>">
+            <button type="submit" class="btn-secondary"><?= te('gcal.settings.use_primary') ?></button>
           </form>
         <?php elseif ($connected): ?>
           <p class="muted"><?= e($s['active_cal'] !== '' ? $s['active_cal'] : '—') ?></p>

@@ -10,16 +10,21 @@ final class GcalOAuth
     public static function authUrl(int $userId): string
     {
         $state = self::makeState($userId);
-        $q = http_build_query([
+        $params = [
             'client_id' => GcalConfig::clientId(),
             'redirect_uri' => GcalConfig::redirectUri(),
             'response_type' => 'code',
             'scope' => self::SCOPE,
             'access_type' => 'offline',
-            'prompt' => 'consent',
             'state' => $state,
-        ]);
-        return self::AUTH_URL . '?' . $q;
+        ];
+        // Force consent only when we still need a refresh_token.
+        $tok = GcalSyncRepository::getToken($userId);
+        $hasRefresh = $tok && trim((string)($tok['REFRESH_TOKEN'] ?? '')) !== '';
+        if (!$hasRefresh) {
+            $params['prompt'] = 'consent';
+        }
+        return self::AUTH_URL . '?' . http_build_query($params);
     }
 
     public static function makeState(int $userId): string

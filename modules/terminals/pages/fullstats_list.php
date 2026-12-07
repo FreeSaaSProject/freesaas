@@ -67,9 +67,21 @@ if ($wantsJson) {
 
 $loadFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : date('Y-m-d');
 $loadTo = $loadFrom;
-$oasisBackfillRemaining = Auth::can('terminals.edit')
+$canEdit = Auth::can('terminals.edit');
+$oasisBackfillRemaining = $canEdit
     ? FullstatsRepository::oasisBackfillRemaining()
     : 0;
+$normalizeNeeded = $canEdit
+    && class_exists('FullstatsNormalize', false)
+    && Database::tableExists('base_fullstats')
+    && (
+        !FullstatsNormalize::isNormalized()
+        || FullstatsNormalize::junkRemaining() > 0
+    );
+$normalizeBackfill = ($normalizeNeeded && FullstatsNormalize::visitColumnsReady())
+    ? FullstatsNormalize::backfillRemaining()
+    : 0;
+$normalizeJunk = $normalizeNeeded ? FullstatsNormalize::junkRemaining() : 0;
 
 View::render('fullstats_list', [
     'title' => t('terminals.menu.fullstats'),
@@ -83,13 +95,16 @@ View::render('fullstats_list', [
     'to' => $to,
     'mark' => $mark,
     'q' => $q,
-    'canEdit' => Auth::can('terminals.edit'),
+    'canEdit' => $canEdit,
     'canSync' => Auth::can('terminals.sync'),
     'loadFrom' => $loadFrom,
     'loadTo' => $loadTo,
     'syncEnabled' => TerminalsConfig::syncEnabled(),
     'onecLive' => TerminalsConfig::onecLive(),
     'oasisBackfillRemaining' => $oasisBackfillRemaining,
+    'normalizeNeeded' => $normalizeNeeded,
+    'normalizeBackfill' => $normalizeBackfill,
+    'normalizeJunk' => $normalizeJunk,
     'sort' => $lq['sort'],
     'dir' => $lq['dir'],
     'page' => $lq['page'],

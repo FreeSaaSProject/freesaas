@@ -872,6 +872,10 @@ final class EventsRepository
         if (class_exists('ResourceBooking', false) && ResourceBooking::ready()) {
             ResourceBooking::release(ResourceAllocationsRepository::SOURCE_EVENT, $id);
         }
+        EventBus::emit('calendar.event.deleted', [
+            'id' => $id,
+            'row' => $old,
+        ]);
     }
 
     public static function touch(int $id): void

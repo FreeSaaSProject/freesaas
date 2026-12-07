@@ -125,6 +125,17 @@ final class OnecClient
             if ($ticketType === '' && $titleFull !== '') {
                 $ticketType = $titleFull;
             }
+            $parsed = class_exists('FullstatsTicketTitle', false)
+                ? FullstatsTicketTitle::parse($titleFull, $ticketType)
+                : [
+                    'ticket_type' => $ticketType,
+                    'onec_package_id' => 0,
+                    'onec_doc_date' => null,
+                    'title_note' => '',
+                ];
+            if ($ticketType === '' && $parsed['ticket_type'] !== '') {
+                $ticketType = $parsed['ticket_type'];
+            }
 
             $rows[] = [
                 'dtcreate' => $now,
@@ -134,6 +145,9 @@ final class OnecClient
                 'id1c_user' => $id1c,
                 'title_full' => $titleFull,
                 'ticket_type' => $ticketType,
+                'onec_package_id' => (int)$parsed['onec_package_id'],
+                'onec_doc_date' => $parsed['onec_doc_date'],
+                'title_note' => (string)$parsed['title_note'],
                 'id_type' => (int)($item['id_type'] ?? $item['ID_TYPE'] ?? 0),
                 'is_limited' => (int)($item['is_limited'] ?? $item['IS_LIMITED'] ?? 0),
                 'is_payer' => (int)($item['is_payer'] ?? $item['IS_PAYER'] ?? 0),
@@ -145,6 +159,10 @@ final class OnecClient
     /** Quoted substring from ticket title (oper ExtractText); empty if no quotes. */
     public static function extractTicketType(string $title): string
     {
+        // Greedy: handles nested quotes in abonement names before " {id} от ".
+        if (preg_match('/^Пакет услуг "(.*)"\s+\d+\s+от\s+/u', $title, $m) === 1) {
+            return trim((string)$m[1]);
+        }
         if (preg_match('/"([^"]+)"/', $title, $m) === 1) {
             return (string)$m[1];
         }
