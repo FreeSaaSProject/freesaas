@@ -82,28 +82,34 @@ final class MailImapPoll
             }
             if ($msgId > 0 && (!empty($up['created']) || !empty($up['repaired']))) {
                 $attachments = is_array($msg['attachments'] ?? null) ? $msg['attachments'] : [];
-                EventBus::emit('mail.message.received', [
-                    'message_id' => $msgId,
-                    'account_id' => $id,
-                    'employee_id' => $employeeId,
-                    'from' => (string)($msg['from_addr'] ?? ''),
-                    'subject' => (string)($msg['subject'] ?? ''),
-                    'preview' => mb_substr(trim((string)($msg['body_text'] ?? '')), 0, 500),
-                    'attachments' => $attachments,
-                ]);
-                // RM-14: route attachments (bank statements, etc.) before/alongside AI wake.
-                EventBus::emit('mail.inbound.route', [
-                    'handled' => false,
-                    'purpose' => '',
-                    'result' => null,
-                    'message_id' => $msgId,
-                    'account_id' => $id,
-                    'employee_id' => $employeeId,
-                    'from' => (string)($msg['from_addr'] ?? ''),
-                    'subject' => (string)($msg['subject'] ?? ''),
-                    'attachments' => $attachments,
-                    'source' => 'mail',
-                ]);
+                $bounce = class_exists(MailBounce::class, false)
+                    ? MailBounce::handleInbound($msgId, $msg, $employeeId)
+                    : ['is_bounce' => false, 'wake' => false];
+                // DSN/bounce: never treat as a prospect reply; wake via mail.bounce instead.
+                if (empty($bounce['is_bounce'])) {
+                    EventBus::emit('mail.message.received', [
+                        'message_id' => $msgId,
+                        'account_id' => $id,
+                        'employee_id' => $employeeId,
+                        'from' => (string)($msg['from_addr'] ?? ''),
+                        'subject' => (string)($msg['subject'] ?? ''),
+                        'preview' => mb_substr(trim((string)($msg['body_text'] ?? '')), 0, 500),
+                        'attachments' => $attachments,
+                    ]);
+                    // RM-14: route attachments (bank statements, etc.) before/alongside AI wake.
+                    EventBus::emit('mail.inbound.route', [
+                        'handled' => false,
+                        'purpose' => '',
+                        'result' => null,
+                        'message_id' => $msgId,
+                        'account_id' => $id,
+                        'employee_id' => $employeeId,
+                        'from' => (string)($msg['from_addr'] ?? ''),
+                        'subject' => (string)($msg['subject'] ?? ''),
+                        'attachments' => $attachments,
+                        'source' => 'mail',
+                    ]);
+                }
             }
         }
         MailAccountsRepository::touchPoll($id, (int)$res['max_uid'], '');

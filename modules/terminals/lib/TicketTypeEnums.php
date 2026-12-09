@@ -5,19 +5,36 @@ declare(strict_types=1);
 final class TicketTypeEnums
 {
     /**
-     * Oasis visits are allowed only Sep–Nov 2026 (inclusive).
-     * Outside this window IS_OASIS must stay "not oasis" (2).
+     * Oasis visit flag (IS_OASIS=1) only inside [start, end_excl).
+     * Defaults cover Sep–Dec 2026; override via cfg/modules/terminals.ini
+     * oasis_window_start / oasis_window_end_excl (Y-m-d).
+     * Outside the window IS_OASIS stays "not oasis" (2) even for oasis ticket types.
      */
     public static function oasisWindowStart(): int
     {
-        $t = strtotime('2026-09-01 00:00:00');
+        $day = '2026-09-01';
+        if (class_exists('TerminalsConfig', false)) {
+            $raw = trim(TerminalsConfig::string('oasis_window_start', $day));
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+                $day = $raw;
+            }
+        }
+        $t = strtotime($day . ' 00:00:00');
         return $t !== false ? $t : 1756684800;
     }
 
     public static function oasisWindowEndExclusive(): int
     {
-        $t = strtotime('2026-12-01 00:00:00');
-        return $t !== false ? $t : 1764547200;
+        // Inclusive through 2026-12-31 → exclusive 2027-01-01 (season still sold in December).
+        $day = '2027-01-01';
+        if (class_exists('TerminalsConfig', false)) {
+            $raw = trim(TerminalsConfig::string('oasis_window_end_excl', $day));
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+                $day = $raw;
+            }
+        }
+        $t = strtotime($day . ' 00:00:00');
+        return $t !== false ? $t : 1767225600;
     }
 
     public static function dtInOasisWindow(int $dtstart): bool

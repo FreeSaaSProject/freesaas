@@ -16,6 +16,7 @@ return array (
   'mail.setup.choice.open' => 'Открыть настройки',
   'mail.err.table' => 'Нет таблицы очереди почты — выполните миграции',
   'mail.err.recipient' => 'Нужен корректный email получателя',
+  'mail.err.addr_invalid' => 'Адрес заблокирован после постоянной ошибки доставки',
   'mail.err.enqueue_args' => 'Нужны тема и текстовое или HTML-тело письма',
   'mail.err.email' => 'Некорректный email в поле {field}',
   'mail.err.host' => 'Некорректный SMTP-хост',

@@ -152,6 +152,56 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     return;
                 }
                 redirect('/news/' . $id . '?restored=1');
+            } elseif ($action === 'task_time' && !$isFolder && (int)$row['TYPE'] === 2) {
+                $canTime = NewsRepository::canEdit($row, $uid)
+                    || NewsRepository::canManageTicket($row, $uid)
+                    || Auth::isSuperAdmin();
+                $respIdsGate = NewsRepository::parseUserList((string)($row['USERS_RESP'] ?? ''));
+                $showTime = class_exists('GcalConfig', false)
+                    && GcalConfig::showTaskTimeFields($uid, $respIdsGate);
+                if (!$canTime || !$showTime) {
+                    throw new RuntimeException(t('core.news_item.task_time.err.denied'));
+                }
+                if (class_exists('GcalSyncService', false) && GcalSyncService::isMirrorNews($id)) {
+                    throw new RuntimeException(t('core.news_item.task_time.err.mirror'));
+                }
+                $change = NewsRepository::taskTimeChangeFromPost($_POST, $row);
+                if (empty($change['changed'])) {
+                    if ($wantsJson) {
+                        AgentHttp::emit([
+                            'ok' => true,
+                            'action' => 'task_time',
+                            'id' => $id,
+                            'unchanged' => true,
+                            'item' => NewsRepository::forAgent($row, true),
+                        ]);
+                        return;
+                    }
+                    redirect('/news/' . $id . '#comments');
+                }
+                $patch = is_array($change['patch'] ?? null) ? $change['patch'] : [];
+                NewsRepository::update($id, $patch, $uid);
+                $summary = trim((string)($change['summary'] ?? ''));
+                if ($summary !== '' && class_exists('CommentsRepository', false)) {
+                    $userText = trim((string)($_POST['text'] ?? ''));
+                    $body = $userText === '' ? $summary : ($summary . "\n" . $userText);
+                    CommentsRepository::add($id, $uid, $body, ['STATUS_UPDATE' => 1]);
+                }
+                if ($wantsJson) {
+                    $fresh = NewsRepository::find($id) ?: $row;
+                    AgentHttp::emit([
+                        'ok' => true,
+                        'action' => 'task_time',
+                        'id' => $id,
+                        'item' => NewsRepository::forAgent($fresh, true),
+                        'DT_STARTLINE' => (int)($fresh['DT_STARTLINE'] ?? 0),
+                        'TIME_SEC' => (int)($fresh['TIME_SEC'] ?? 0),
+                        'ALLOW_PARALLEL' => (int)($fresh['ALLOW_PARALLEL'] ?? 1),
+                        'summary' => $summary,
+                    ]);
+                    return;
+                }
+                redirect('/news/' . $id . '?ok=1#comments');
             } elseif (!$isFolder && strpos($action, 'checklist_') === 0) {
                 $canCheck = NewsRepository::canEdit($row, $uid) || NewsRepository::canManageTicket($row, $uid);
                 if (!$canCheck && !Auth::isSuperAdmin()) {
@@ -460,7 +510,6 @@ $checklistProgress = !$isFolder ? NewsChecklistRepository::progress($id) : ['don
 $canChecklist = !$isFolder && (
     $canEdit || $canManageTicket || Auth::isSuperAdmin()
 );
-
 View::render('news_item', [
     'title' => (string)$row['NAME'],
     'row' => $row,

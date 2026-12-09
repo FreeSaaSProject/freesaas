@@ -177,6 +177,11 @@ final class CrmCommunicationsRepository
                 'subject' => mb_substr(trim((string)($data['subject'] ?? '')), 0, 255),
             ]);
         }
+        // Hard isolation: synthetic QA clients must never pollute the production journal
+        // even when the agent forgot AiEmpQaContext (or logged after the session ended).
+        if ($clientId > 0 && self::isSyntheticQaClient($clientId)) {
+            throw new RuntimeException('qa_synthetic_client');
+        }
         $dedupe = trim((string)($data['dedupe_key'] ?? ''));
         $pdo = Database::pdo();
         if ($dedupe !== '') {
@@ -232,6 +237,105 @@ final class CrmCommunicationsRepository
     {
         $s = trim((string)($v ?? ''));
         return $s === '' ? null : $s;
+    }
+
+    /**
+     * Update company/deal/client/external_id on an existing row (repair without duplicates).
+     *
+     * @param array{company_id?:int,deal_id?:int,client_id?:int,external_id?:string,dedupe_key?:string} $bind
+     */
+    public static function rebind(int $id, array $bind): bool
+    {
+        if ($id < 1 || !self::tableReady()) {
+            return false;
+        }
+        $sets = [];
+        $params = [];
+        foreach (['company_id', 'deal_id', 'client_id'] as $col) {
+            if (array_key_exists($col, $bind)) {
+                $sets[] = "$col = ?";
+                $params[] = max(0, (int)$bind[$col]);
+            }
+        }
+        if (array_key_exists('external_id', $bind)) {
+            $sets[] = 'external_id = ?';
+            $params[] = mb_substr(trim((string)$bind['external_id']), 0, 191);
+        }
+        if (array_key_exists('dedupe_key', $bind)) {
+            $sets[] = 'dedupe_key = ?';
+            $dk = trim((string)$bind['dedupe_key']);
+            $params[] = $dk !== '' ? mb_substr($dk, 0, 191) : null;
+        }
+        if ($sets === []) {
+            return false;
+        }
+        $params[] = $id;
+        try {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_crm_communications SET ' . implode(', ', $sets) . ' WHERE id = ?'
+            );
+            $st->execute($params);
+            return $st->rowCount() >= 0;
+        } catch (Throwable $e) {
+            error_log('[crm] rebind #' . $id . ': ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function find(int $id): ?array
+    {
+        if ($id < 1 || !self::tableReady()) {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT * FROM base_crm_communications WHERE id = ? LIMIT 1');
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Delete communication rows by id (ops cleanup of QA pollution).
+     *
+     * @param list<int> $ids
+     */
+    public static function deleteByIds(array $ids): int
+    {
+        $clean = [];
+        foreach ($ids as $id) {
+            $n = (int)$id;
+            if ($n > 0) {
+                $clean[$n] = $n;
+            }
+        }
+        $ids = array_values($clean);
+        if ($ids === [] || !self::tableReady()) {
+            return 0;
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $st = Database::pdo()->prepare('DELETE FROM base_crm_communications WHERE id IN (' . $ph . ')');
+        $st->execute($ids);
+        return $st->rowCount();
+    }
+
+    /** Clients created by ai_employees QA (phone 7000… or notes marker). */
+    public static function isSyntheticQaClient(int $clientId): bool
+    {
+        if ($clientId < 1 || !Database::tableExists('base_clients')) {
+            return false;
+        }
+        $st = Database::pdo()->prepare('SELECT tel, notes FROM base_clients WHERE id = ? LIMIT 1');
+        $st->execute([$clientId]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            return false;
+        }
+        $notes = (string)($row['notes'] ?? '');
+        if (str_contains($notes, 'ai_employees_qa_session')) {
+            return true;
+        }
+        $tel = preg_replace('/\D+/', '', (string)($row['tel'] ?? '')) ?? '';
+        return strlen($tel) >= 4 && str_starts_with($tel, '7000');
     }
 
     /**

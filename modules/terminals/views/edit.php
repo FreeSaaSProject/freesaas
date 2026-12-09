@@ -62,6 +62,13 @@ $flag = static function (string $key) use ($row): bool {
   <label><?= te('terminals.col.id_user_locked') ?>
     <input type="number" name="id_user_locked" min="0" value="<?= (int)($row['id_user_locked'] ?? 0) ?>"<?= $canEdit ? '' : ' disabled' ?>>
   </label>
+  <label><?= te('terminals.col.lead_sec') ?>
+    <input type="number" name="lead_sec" min="0" max="7200" step="60"
+           value="<?= (int)($row['lead_sec'] ?? 0) ?>"<?= $canEdit ? '' : ' disabled' ?>>
+    <span class="muted"><?= te('terminals.col.lead_sec_hint', [
+        'global' => (string)(class_exists(TerminalsConfig::class, false) ? TerminalsConfig::leadSec() : 180),
+    ]) ?></span>
+  </label>
 
   <?php if (!$isNew): ?>
   <div class="terminals-runtime muted">

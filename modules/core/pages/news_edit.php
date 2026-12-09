@@ -88,35 +88,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $payload['DT_DEADLINE'] = $ts;
             }
         }
+        $respForGate = NewsRepository::parseUserList((string)(
+            (isset($_POST['users_resp']) || !empty($_POST['users_resp_present']))
+                ? ($payload['USERS_RESP'] ?? '')
+                : ($row['USERS_RESP'] ?? '')
+        ));
         $showTime = class_exists('GcalConfig', false)
-            && GcalConfig::showTaskTimeFields(
-                Auth::userId(),
-                (int)($payload['ID_CURATOR'] ?? ($row['ID_CURATOR'] ?? 0))
-            );
+            && GcalConfig::showTaskTimeFields(Auth::userId(), $respForGate);
         if ($showTime) {
-            $timeHm = trim((string)($_POST['TASK_START_TIME'] ?? ''));
-            $durMin = max(0, (int)($_POST['TASK_DURATION_MIN'] ?? 0));
-            $payload['ALLOW_PARALLEL'] = !empty($_POST['ALLOW_PARALLEL']) ? 1 : 0;
-            if ($timeHm !== '' && $durMin > 0 && $payload['DT_DEADLINE'] > 0) {
-                if (preg_match('/^(\d{1,2}):(\d{2})$/', $timeHm, $m)) {
-                    $payload['DT_STARTLINE'] = (int)mktime(
-                        (int)$m[1],
-                        (int)$m[2],
-                        0,
-                        (int)date('n', $payload['DT_DEADLINE']),
-                        (int)date('j', $payload['DT_DEADLINE']),
-                        (int)date('Y', $payload['DT_DEADLINE'])
-                    );
-                    $payload['TIME_SEC'] = $durMin * 60;
-                    if (empty($payload['ALLOW_PARALLEL'])) {
-                        $payload['ALLOW_PARALLEL'] = 0;
-                    }
-                }
-            } else {
-                $payload['DT_STARTLINE'] = 0;
-                $payload['TIME_SEC'] = 0;
-                $payload['ALLOW_PARALLEL'] = 1;
+            $fallbackDay = (int)($row['DT_STARTLINE'] ?? 0);
+            if ($fallbackDay <= 0) {
+                $fallbackDay = (int)($payload['DT_DEADLINE'] ?? ($row['DT_DEADLINE'] ?? 0));
             }
+            $execDay = NewsRepository::taskExecDateFromPost($_POST, $fallbackDay);
+            $payload = array_merge($payload, NewsRepository::taskTimeFromPost($_POST, $execDay));
         }
     }
     if ($payload['HAS_CHILDREN']) {
@@ -223,7 +208,7 @@ if ($isNew && !$row) {
 $showTaskTimeFields = class_exists('GcalConfig', false)
     && GcalConfig::showTaskTimeFields(
         Auth::userId(),
-        (int)($row['ID_CURATOR'] ?? 0)
+        NewsRepository::parseUserList((string)($row['USERS_RESP'] ?? ''))
     );
 
 $users = UsersRepository::list(['enabled' => '1', 'limit' => 200]);

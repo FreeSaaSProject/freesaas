@@ -3,7 +3,7 @@
     "name": "gcal.module.name",
     "description": "gcal.module.description",
     "summary": "gcal.module.summary",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "recommend_reason": "gcal.module.recommend_reason",
     "recommend_when": ["calendar"],
     "type": "product",

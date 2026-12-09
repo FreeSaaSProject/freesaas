@@ -16,6 +16,7 @@ return array (
   'mail.setup.choice.open' => 'Open settings',
   'mail.err.table' => 'Email queue table is missing — run migrations',
   'mail.err.recipient' => 'A valid recipient email address is required',
+  'mail.err.addr_invalid' => 'This address is blocked after a permanent delivery failure',
   'mail.err.enqueue_args' => 'Subject and a text or HTML body are required',
   'mail.err.email' => 'Invalid email address in field {field}',
   'mail.err.host' => 'Invalid SMTP host',

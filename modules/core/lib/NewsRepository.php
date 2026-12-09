@@ -304,6 +304,161 @@ final class NewsRepository
         return array_values($ids);
     }
 
+    /** Minute grid for task time selects (oper-style). */
+    public static function taskTimeMinuteStep(): int
+    {
+        return 5;
+    }
+
+    /** @return list<int> */
+    public static function taskTimeHourOptions(): array
+    {
+        $out = [];
+        for ($h = 0; $h <= 23; $h++) {
+            $out[] = $h;
+        }
+        return $out;
+    }
+
+    /** @return list<int> minutes 0,5,…,55 */
+    public static function taskTimeMinuteOptions(): array
+    {
+        $step = self::taskTimeMinuteStep();
+        $out = [];
+        for ($m = 0; $m < 60; $m += $step) {
+            $out[] = $m;
+        }
+        return $out;
+    }
+
+    /**
+     * Duration presets (minutes). 0 = clear / unset.
+     *
+     * @return list<int>
+     */
+    public static function taskDurationOptions(): array
+    {
+        return [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480];
+    }
+
+    /** Default duration (minutes) when hour is picked and duration was empty. */
+    public static function taskDurationDefaultMin(): int
+    {
+        return 10;
+    }
+
+    public static function roundTaskMinute(int $minute): int
+    {
+        $step = self::taskTimeMinuteStep();
+        $m = (int)round($minute / $step) * $step;
+        if ($m >= 60) {
+            return 60 - $step;
+        }
+        return max(0, $m);
+    }
+
+    /**
+     * Timed-task fields from ticket / comment POST.
+     * Day = execution date (TASK_EXEC_DATE), not DT_DEADLINE.
+     * Accepts TASK_START_TIME=HH:MM or TASK_HOUR + TASK_MINUTE (5-min grid).
+     *
+     * @param array<string,mixed> $post
+     * @return array{DT_STARTLINE:int,TIME_SEC:int,ALLOW_PARALLEL:int}
+     */
+    public static function taskTimeFromPost(array $post, int $execDayTs): array
+    {
+        $timeHm = trim((string)($post['TASK_START_TIME'] ?? ''));
+        if ($timeHm === '' && (isset($post['TASK_HOUR']) || isset($post['TASK_MINUTE']))) {
+            $hourRaw = trim((string)($post['TASK_HOUR'] ?? ''));
+            $minRaw = trim((string)($post['TASK_MINUTE'] ?? ''));
+            if ($hourRaw !== '' && $minRaw !== '') {
+                $h = max(0, min(23, (int)$hourRaw));
+                $m = self::roundTaskMinute((int)$minRaw);
+                $timeHm = sprintf('%02d:%02d', $h, $m);
+            }
+        }
+        $durMin = max(0, (int)($post['TASK_DURATION_MIN'] ?? 0));
+        $allowParallel = !empty($post['ALLOW_PARALLEL']) ? 1 : 0;
+        if ($timeHm !== '' && $durMin > 0 && $execDayTs > 0
+            && preg_match('/^(\d{1,2}):(\d{2})$/', $timeHm, $m)
+        ) {
+            $minute = self::roundTaskMinute((int)$m[2]);
+            $start = (int)mktime(
+                (int)$m[1],
+                $minute,
+                0,
+                (int)date('n', $execDayTs),
+                (int)date('j', $execDayTs),
+                (int)date('Y', $execDayTs)
+            );
+            return [
+                'DT_STARTLINE' => $start,
+                'TIME_SEC' => $durMin * 60,
+                'ALLOW_PARALLEL' => $allowParallel,
+            ];
+        }
+        return [
+            'DT_STARTLINE' => 0,
+            'TIME_SEC' => 0,
+            'ALLOW_PARALLEL' => 1,
+        ];
+    }
+
+    /**
+     * Execution day from TASK_EXEC_DATE / TASK_DATE (Y-m-d). Not the ticket deadline.
+     */
+    public static function taskExecDateFromPost(array $post, int $fallbackTs = 0): int
+    {
+        $raw = trim((string)($post['TASK_EXEC_DATE'] ?? $post['TASK_DATE'] ?? ''));
+        if ($raw === '') {
+            if ($fallbackTs <= 0) {
+                return 0;
+            }
+            return (int)mktime(0, 0, 0, (int)date('n', $fallbackTs), (int)date('j', $fallbackTs), (int)date('Y', $fallbackTs));
+        }
+        return self::deadlineFromDate($raw, $fallbackTs);
+    }
+
+    /**
+     * Build patch + human change line for STATUS_UPDATE comments.
+     *
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $row
+     * @return array{patch:array<string,int>,changed:bool,summary:string}
+     */
+    public static function taskTimeChangeFromPost(array $post, array $row): array
+    {
+        $oldStart = (int)($row['DT_STARTLINE'] ?? 0);
+        $oldSec = (int)($row['TIME_SEC'] ?? 0);
+        $oldPar = (int)($row['ALLOW_PARALLEL'] ?? 1);
+        $fallbackDay = $oldStart > 0 ? $oldStart : (int)($row['DT_DEADLINE'] ?? 0);
+        $execDay = self::taskExecDateFromPost($post, $fallbackDay);
+        $hourPosted = array_key_exists('TASK_HOUR', $post) || array_key_exists('TASK_MINUTE', $post)
+            || array_key_exists('TASK_START_TIME', $post)
+            || array_key_exists('TASK_DURATION_MIN', $post)
+            || array_key_exists('TASK_EXEC_DATE', $post)
+            || array_key_exists('TASK_DATE', $post);
+        if (!$hourPosted) {
+            return ['patch' => [], 'changed' => false, 'summary' => ''];
+        }
+        $patch = self::taskTimeFromPost($post, $execDay);
+        $changed = (int)$patch['DT_STARTLINE'] !== $oldStart
+            || (int)$patch['TIME_SEC'] !== $oldSec
+            || (int)$patch['ALLOW_PARALLEL'] !== $oldPar;
+        if (!$changed) {
+            return ['patch' => [], 'changed' => false, 'summary' => ''];
+        }
+        if ((int)$patch['TIME_SEC'] > 0 && (int)$patch['DT_STARTLINE'] > 0) {
+            $summary = t('core.ticket.exec_changed', [
+                'when' => date('d.m.Y H:i', (int)$patch['DT_STARTLINE']),
+                'mins' => (string)(int)round(((int)$patch['TIME_SEC']) / 60),
+            ]);
+        } else {
+            $summary = t('core.ticket.exec_cleared');
+        }
+        return ['patch' => $patch, 'changed' => true, 'summary' => $summary];
+    }
+
     /** Encode ids as oper-style #1#,#2# list (empty = everyone / no restriction). */
     public static function encodeIdList(array $ids): string
     {

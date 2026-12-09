@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.10",
+    "version": "0.2.11",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -45,7 +45,9 @@
             "/mail/dialogs/{key}",
             "/agent/mail/settings",
             "/agent/mail/test",
-            "/agent/mail/sends"
+            "/agent/mail/sends",
+            "/agent/mail/mx",
+            "/agent/mail/pilot-repair"
         ]
     },
     "agent": {
@@ -219,6 +221,23 @@
                 "assistant": false
             },
             {
+                "id": "mail.token.mx",
+                "method": "GET",
+                "path": "/agent/mail/mx",
+                "permission": "public",
+                "description": "Agent-token: DNS/MX probe for an email (no SMTP send). Query: email",
+                "assistant": false
+            },
+            {
+                "id": "mail.token.pilot_repair",
+                "method": "POST",
+                "path": "/agent/mail/pilot-repair",
+                "permission": "public",
+                "description": "Agent-token: repair CRM binds for mail pilot (rebinds, ensure_send_ids, purge_comm_ids, mark_invalid, bind_sends, normalize_external_ids)",
+                "side_effect": "write",
+                "assistant": false
+            },
+            {
                 "id": "mail.drafts.list",
                 "method": "GET",
                 "path": "/mail/drafts",
@@ -260,7 +279,7 @@
                 "path": "/mail/api/drafts",
                 "permission": "mail.draft",
                 "side_effect": "write",
-                "description": "Create a draft (status=draft). Body: action=create, to, subject, text|html, optional cc/bcc/to_name/client_id/account_id/idempotency_key. Many drafts allowed; no send.",
+                "description": "Create a draft (status=draft). Body: action=create, to, subject, text|html, optional cc/bcc/to_name/client_id/company_id/deal_id/touch_kind/account_id/idempotency_key/meta. CRM company_id+deal_id persist through approval→SMTP and system-log a communication as mail_send:{id}. Many drafts allowed; no send.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -293,6 +312,16 @@
                         },
                         "client_id": {
                             "type": "integer"
+                        },
+                        "company_id": {
+                            "type": "integer"
+                        },
+                        "deal_id": {
+                            "type": "integer"
+                        },
+                        "touch_kind": {
+                            "type": "string",
+                            "enum": ["initiative", "reply"]
                         },
                         "account_id": {
                             "type": "integer"
@@ -787,7 +816,8 @@
         "base_mail_sends",
         "base_mail_accounts",
         "base_mail_drafts",
-        "base_mail_messages"
+        "base_mail_messages",
+        "base_mail_invalid"
     ],
     "migrators": [
         {
@@ -813,7 +843,9 @@
         ],
         "publish": [
             "mail.send",
+            "mail.send.completed",
             "mail.message.received",
+            "mail.bounce",
             "mail.inbound.route",
             "mail.owner.for_user",
             "mail.account.owner_options"

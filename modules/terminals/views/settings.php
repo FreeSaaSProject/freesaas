@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** @var string $error */
 /** @var array<int,string> $terminalOptions */
 /** @var array<int,string> $staffOptions */
+/** @var list<array{id:int,name:string,lead_sec:int}> $leadOverrides */
 $on = static function (string $key) use ($cfg): bool {
     return ($cfg[$key] ?? '0') === '1';
 };
@@ -89,6 +90,24 @@ if (!isset($staffOptions) || !is_array($staffOptions)) {
              value="<?= e((string)($cfg['lead_sec'] ?? '180')) ?>">
       <span class="muted"><?= te('terminals.settings.lead_sec_hint') ?></span>
     </label>
+    <?php
+    $leadOverrides = is_array($leadOverrides ?? null) ? $leadOverrides : [];
+    if ($leadOverrides !== []):
+    ?>
+      <div class="muted terminals-lead-overrides">
+        <strong><?= te('terminals.settings.lead_overrides') ?></strong>
+        <ul>
+          <?php foreach ($leadOverrides as $ov): ?>
+            <li>
+              <a href="/terminals/<?= (int)$ov['id'] ?>/edit"><?= e((string)$ov['name']) ?></a>
+              — <?= (int)$ov['lead_sec'] ?> <?= te('terminals.settings.lead_overrides_sec') ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    <?php else: ?>
+      <p class="muted"><?= te('terminals.settings.lead_overrides_none') ?></p>
+    <?php endif; ?>
     <label><?= te('terminals.settings.lead_sec_api') ?>
       <input type="number" name="lead_sec_api" min="0" max="7200" step="60"
              value="<?= e((string)($cfg['lead_sec_api'] ?? '600')) ?>">

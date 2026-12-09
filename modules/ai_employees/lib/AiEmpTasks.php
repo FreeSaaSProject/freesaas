@@ -541,6 +541,15 @@ final class AiEmpTasks
             (int)($row['NEWS_ID'] ?? 0),
             0
         );
+        if (class_exists(AiEmpHierarchy::class, false)) {
+            AiEmpHierarchy::notifyManagers($employeeId, 'task_failed', [
+                'entity_key' => 'task_fail:' . $taskId,
+                'source_kind' => (string)($row['SOURCE_KIND'] ?? ''),
+                'title' => 'Task #' . $taskId . ' failed (' . $outcome . ')',
+                'body' => mb_substr($resultMd, 0, 800),
+                'priority' => 80,
+            ]);
+        }
         return true;
     }
 
@@ -552,11 +561,37 @@ final class AiEmpTasks
     {
         $employeeId = (int)$emp['ID'];
         AiEmpSecretGuard::assertClean([$resultMd]);
+        $row = self::find($employeeId, $taskId);
         Database::pdo()->prepare(
             "UPDATE base_ai_emp_task_leases SET EXEC_STATUS = 'done', RESULT_MD = ?, LEASE_ID = '', LEASE_EXPIRES_AT = 0,
                     EXTERNAL_OP_IN_FLIGHT = 0, UPDATED_AT = ?
              WHERE ID = ? AND EXEC_STATUS NOT IN ('done','cancelled')"
         )->execute([AiEmpSupport::str($resultMd, 0), AiEmpSupport::now(), $taskId]);
+        if (class_exists(AiEmpHierarchy::class, false)) {
+            $srcKind = (string)($row['SOURCE_KIND'] ?? '');
+            AiEmpHierarchy::notifyManagers($employeeId, 'task_completed', [
+                'entity_key' => 'task_done:' . $taskId,
+                'source_kind' => $srcKind,
+                'title' => 'Task #' . $taskId . ' completed: ' . (string)($row['TITLE'] ?? ''),
+                'body' => mb_substr($resultMd, 0, 600),
+                'priority' => 50,
+            ]);
+            // Check if subordinate's queue is now empty.
+            $stQ = Database::pdo()->prepare(
+                "SELECT COUNT(*) FROM base_ai_emp_task_leases
+                 WHERE EMPLOYEE_ID = ? AND EXEC_STATUS IN ('pending','running')"
+            );
+            $stQ->execute([$employeeId]);
+            if ((int)$stQ->fetchColumn() === 0) {
+                AiEmpHierarchy::notifyManagers($employeeId, 'queue_empty', [
+                    'entity_key' => 'queue_empty:' . $employeeId,
+                    'source_kind' => $srcKind,
+                    'title' => 'Work queue empty',
+                    'body' => 'Subordinate #' . $employeeId . ' has no pending or running tasks.',
+                    'priority' => 40,
+                ]);
+            }
+        }
         $row = self::find($employeeId, $taskId);
         if ($row === null) {
             return;

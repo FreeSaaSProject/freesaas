@@ -28,6 +28,9 @@ final class TerminalsConfig
             'chill_product_id' => 16,
             // Floor may book past staff PRICE_COL end (still on roster + salon hours).
             'ignore_staff_shift_windows' => '1',
+            // Visit IS_OASIS=1 only inside [start, end_excl) (Y-m-d).
+            'oasis_window_start' => '2026-09-01',
+            'oasis_window_end_excl' => '2027-01-01',
         ];
     }
 
@@ -174,10 +177,25 @@ final class TerminalsConfig
         ];
     }
 
-    /** Floor /t lead (seconds). */
+    /** Floor /t lead (seconds) — global default. */
     public static function leadSec(): int
     {
         return max(0, min(7200, self::int('lead_sec', 180)));
+    }
+
+    /**
+     * Effective /t lead for a terminal row.
+     * Terminal LEAD_SEC > 0 overrides global; 0/missing → global.
+     *
+     * @param array<string,mixed>|null $terminal
+     */
+    public static function leadSecForTerminal(?array $terminal): int
+    {
+        $override = max(0, (int)($terminal['lead_sec'] ?? 0));
+        if ($override > 0) {
+            return min(7200, $override);
+        }
+        return self::leadSec();
     }
 
     /** Agent /terminals/floor API lead (seconds). */

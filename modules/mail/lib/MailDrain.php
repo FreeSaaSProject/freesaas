@@ -107,12 +107,35 @@ final class MailDrain
         }
 
         if (!empty($res['ok'])) {
+            $messageId = (string)($res['message_id'] ?? '');
             MailSendsRepository::mark(
                 $id,
                 MailSendsRepository::STATUS_SENT,
-                t('mail.send.sent') . ((string)($res['message_id'] ?? '') !== '' ? ' ' . $res['message_id'] : '')
+                t('mail.send.sent') . ($messageId !== '' ? ' ' . $messageId : ''),
+                '',
+                $messageId
             );
-            return ['id' => $id, 'to' => $to, 'status' => 'sent', 'message_id' => (string)($res['message_id'] ?? '')];
+            $fresh = MailSendsRepository::find($id) ?? $row;
+            $crmLog = ['id' => 0, 'duplicate' => false, 'skipped' => true, 'reason' => ''];
+            if (class_exists(MailCrmBridge::class, false)) {
+                $crmLog = MailCrmBridge::logOutboundAfterSend($fresh, $messageId);
+            }
+            EventBus::emit('mail.send.completed', [
+                'send_id' => $id,
+                'to' => $to,
+                'subject' => (string)($row['SUBJECT'] ?? ''),
+                'message_id' => $messageId,
+                'crm_communication_id' => (int)($crmLog['id'] ?? 0),
+                'crm_logged' => empty($crmLog['skipped']),
+                'crm_duplicate' => !empty($crmLog['duplicate']),
+            ]);
+            return [
+                'id' => $id,
+                'to' => $to,
+                'status' => 'sent',
+                'message_id' => $messageId,
+                'crm_communication_id' => (int)($crmLog['id'] ?? 0),
+            ];
         }
         $err = (string)($res['error'] ?? '');
         if ($err === '') {

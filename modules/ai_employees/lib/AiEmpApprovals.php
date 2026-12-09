@@ -79,6 +79,14 @@ final class AiEmpApprovals
             'title' => $title,
             'summary' => AiEmpSupport::str($summary, 600),
         ]);
+        if ($status === 'pending' && class_exists(AiEmpHierarchy::class, false)) {
+            AiEmpHierarchy::notifyManagers($employeeId, 'approval_requested', [
+                'entity_key' => 'approval:' . $id,
+                'title' => 'Approval #' . $id . ': ' . $title,
+                'body' => AiEmpSupport::str($summary, 800),
+                'priority' => 80,
+            ]);
+        }
         return ['approval' => $row, 'duplicate' => false];
     }
 
@@ -113,6 +121,9 @@ final class AiEmpApprovals
             throw new AiEmpException('approval_already_decided', 409);
         }
         AiEmpJournal::add((int)$row['EMPLOYEE_ID'], 'state_note', 'Approval ' . $status, (string)$row['TITLE'], '', 0, $actorUserId);
+        if (class_exists(AiEmpRecommendations::class, false)) {
+            AiEmpRecommendations::reconcileApproval($approvalId, $status, $actorUserId);
+        }
         EventBus::emit('ai_employees.approval.decided', [
             'approval_id' => $approvalId,
             'employee_id' => (int)$row['EMPLOYEE_ID'],

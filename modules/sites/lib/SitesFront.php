@@ -12,6 +12,9 @@ final class SitesFront
         if (!AppRuntime::isStorefront()) {
             return;
         }
+        // www.example.com → example.com when apex is a registered host and www is not.
+        // Avoids split sessions (cookie name is host-derived) breaking multi-step forms like /book/.
+        self::redirectWwwToRegisteredApex();
         if (class_exists(SitesHostContext::class)) {
             SitesHostContext::boot();
             SitesHostContext::applyLocale();
@@ -35,6 +38,37 @@ final class SitesFront
             'host_id' => class_exists(SitesHostContext::class) ? SitesHostContext::id() : 0,
             'host' => class_exists(SitesHostContext::class) ? SitesHostContext::host() : '',
         ]);
+    }
+
+    /**
+     * If the request Host is www.* and the apex host is registered (and www is not its own row),
+     * 301 to the apex keeping path + query. No-op when www is intentionally a separate site host.
+     */
+    private static function redirectWwwToRegisteredApex(): void
+    {
+        if (!class_exists(SiteHostsRepository::class, false) || !SiteHostsRepository::tableReady()) {
+            return;
+        }
+        $raw = SiteHostsRepository::normalizeHost((string)($_SERVER['HTTP_HOST'] ?? ''));
+        if ($raw === '' || !str_starts_with($raw, 'www.')) {
+            return;
+        }
+        $apex = substr($raw, 4);
+        if ($apex === '' || SiteHostsRepository::findByHost($apex) === null) {
+            return;
+        }
+        if (SiteHostsRepository::findByHost($raw) !== null) {
+            return;
+        }
+        $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+        if ($uri === '' || $uri[0] !== '/') {
+            $uri = '/';
+        }
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443);
+        header('Location: ' . ($https ? 'https' : 'http') . '://' . $apex . $uri, true, 301);
+        exit;
     }
 
     public static function matchRedirect(string $path): ?string
@@ -269,6 +303,13 @@ final class SitesFront
         $crumbs = [
             ['label' => t('sites.nav.home'), 'href' => '/'],
         ];
+        if ($trail === []) {
+            $name = trim((string)($page['name'] ?? ''));
+            if ($name !== '') {
+                $crumbs[] = ['label' => $name, 'current' => true];
+            }
+            return $crumbs;
+        }
         $last = count($trail) - 1;
         foreach ($trail as $i => $item) {
             if ($i === $last) {
@@ -368,6 +409,13 @@ final class SitesFront
         $hostId = class_exists(SitesHostContext::class) ? SitesHostContext::id() : 0;
         $children = PageCategoriesRepository::listChildrenForStorefront((int)($page['id'] ?? 0), $hostId);
         $seo = PageCategoriesRepository::meta((int)($page['id'] ?? 0));
+        // Synthetic/module pages (id=0) may carry meta_* on the page array.
+        if ($seo['meta_title'] === '' && trim((string)($page['meta_title'] ?? '')) !== '') {
+            $seo['meta_title'] = (string)$page['meta_title'];
+        }
+        if ($seo['meta_descr'] === '' && trim((string)($page['meta_descr'] ?? '')) !== '') {
+            $seo['meta_descr'] = (string)$page['meta_descr'];
+        }
         if (trim($seo['meta_descr']) !== '') {
             $meta['meta_descr'] = $seo['meta_descr'];
         }

@@ -604,10 +604,45 @@ final class AiEmpQa
         $score = AiEmpSupport::int($score, 0, 5, 0);
         $notes = AiEmpSupport::str($notes, 0);
         AiEmpSecretGuard::assertClean([$notes]);
-        Database::pdo()->prepare(
+        $now = AiEmpSupport::now();
+        $pdo = Database::pdo();
+        $pdo->prepare(
             "UPDATE base_ai_emp_qa_sessions SET STATUS = 'finished', SCORE = ?, NOTES_MD = ?, FINISHED_AT = ? WHERE ID = ?"
-        )->execute([$score, $notes, AiEmpSupport::now(), $sessionId]);
-        return ['ok' => true];
+        )->execute([$score, $notes, $now, $sessionId]);
+
+        // Cancel all unfinished tasks belonging to this QA session.
+        $empId = (int)($session['EMPLOYEE_ID'] ?? 0);
+        $cancelledTasks = 0;
+        if (Database::tableExists('base_ai_emp_qa_messages') && Database::tableExists('base_ai_emp_task_leases')) {
+            $st = $pdo->prepare('SELECT DISTINCT TASK_ID FROM base_ai_emp_qa_messages WHERE SESSION_ID = ? AND TASK_ID > 0');
+            $st->execute([$sessionId]);
+            $tids = $st->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            $actor = AiEmpOps::actorUserId();
+            foreach ($tids as $tid) {
+                $tid = (int)$tid;
+                if ($tid < 1) {
+                    continue;
+                }
+                try {
+                    AiEmpTasks::cancel($empId, $tid, 'QA session #' . $sessionId . ' finished', $actor);
+                    $cancelledTasks++;
+                } catch (Throwable $e) {
+                    // Already done/cancelled or missing — ignore.
+                }
+            }
+        }
+        // Mark any unfired deferred QA intents as cancelled so they never fire after finish.
+        $deferred = AiEmpQaContext::deferredIntents($sessionId);
+        $unfired = [];
+        foreach ($deferred as $i => $row) {
+            if (empty($row['fired'])) {
+                $unfired[] = $i;
+            }
+        }
+        if ($unfired !== []) {
+            AiEmpQaContext::markDeferredFired($sessionId, $unfired);
+        }
+        return ['ok' => true, 'cancelled_tasks' => $cancelledTasks, 'cancelled_deferred' => count($unfired)];
     }
 
     /**

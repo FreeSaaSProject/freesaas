@@ -28,6 +28,8 @@ require_once __DIR__ . '/lib/AiEmpTasks.php';
 require_once __DIR__ . '/lib/AiEmpUsage.php';
 require_once __DIR__ . '/lib/AiEmpWake.php';
 require_once __DIR__ . '/lib/AiEmpApprovals.php';
+require_once __DIR__ . '/lib/AiEmpHierarchy.php';
+require_once __DIR__ . '/lib/AiEmpRecommendations.php';
 require_once __DIR__ . '/lib/AiEmpContext.php';
 require_once __DIR__ . '/lib/AiEmpPortability.php';
 require_once __DIR__ . '/lib/AiEmpConnectionPack.php';
@@ -148,9 +150,47 @@ EventBus::on('mail.message.received', static function ($payload) {
             65
         );
         $payload['task_id'] = $res['task_id'] ?? 0;
+        AiEmpHierarchy::notifyManagers((int)$payload['employee_id'], 'client_reply', [
+            'entity_key' => 'mail_msg:' . $msgId,
+            'title' => 'Client reply: ' . (string)($payload['subject'] ?? ('#' . $msgId)),
+            'body' => $body,
+            'priority' => 70,
+        ]);
     } catch (Throwable $e) {
         $payload['error'] = $e instanceof AiEmpException ? $e->getMessage() : 'wake_failed';
         error_log('[ai_employees] mail wake: ' . $e->getMessage());
+    }
+    return $payload;
+});
+
+// DSN/bounce → investigate alternate contacts; do not treat as prospect reply.
+EventBus::on('mail.bounce', static function ($payload) {
+    if (!is_array($payload) || (int)($payload['employee_id'] ?? 0) < 1) {
+        return $payload;
+    }
+    try {
+        $sendId = (int)($payload['send_id'] ?? 0);
+        $to = (string)($payload['to'] ?? '');
+        $perm = !empty($payload['permanent']);
+        $crm = is_array($payload['crm'] ?? null) ? $payload['crm'] : [];
+        $body = 'Delivery ' . ($perm ? 'permanently failed' : 'failed (possibly temporary)')
+            . ' for ' . $to
+            . "\nSend id: " . ($sendId > 0 ? (string)$sendId : 'unknown')
+            . "\nReason: " . (string)($payload['reason'] ?? '')
+            . "\nCompany id: " . (int)($crm['company_id'] ?? 0)
+            . ' / Deal id: ' . (int)($crm['deal_id'] ?? 0)
+            . "\n\nDo NOT reply to mailer-daemon. Find an alternate corporate contact for this company/deal."
+            . ($perm ? "\nThe address is blocked for further proactive sends until cleared." : '');
+        $res = AiEmpWake::event(
+            (int)$payload['employee_id'],
+            'Email bounce: ' . ($to !== '' ? $to : ('send #' . $sendId)),
+            $body,
+            80
+        );
+        $payload['task_id'] = $res['task_id'] ?? 0;
+    } catch (Throwable $e) {
+        $payload['error'] = $e instanceof AiEmpException ? $e->getMessage() : 'wake_failed';
+        error_log('[ai_employees] mail bounce wake: ' . $e->getMessage());
     }
     return $payload;
 });

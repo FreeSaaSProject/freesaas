@@ -19,7 +19,7 @@ return [
     'gcal.settings.redirect_hint' => 'По умолчанию: {url}',
     'gcal.settings.workday_start' => 'Начало рабочего дня (слоты)',
     'gcal.settings.workday_end' => 'Конец рабочего дня',
-    'gcal.settings.task_times' => 'Время у задач (начало + длительность)',
+    'gcal.settings.task_times' => 'Время у задач (начало + длительность; если у ответственного подключён Google)',
     'gcal.settings.sync_tasks' => 'Синхронизировать мои задачи',
     'gcal.settings.sync_events' => 'Синхронизировать визиты/блоки календаря',
     'gcal.settings.sync_orders' => 'Синхронизировать предварительные заказы',

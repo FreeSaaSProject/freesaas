@@ -479,7 +479,7 @@ final class TerminalFloor
                     $operatorId,
                     null,
                     false,
-                    TerminalsConfig::leadSec(),
+                    TerminalsConfig::leadSecForTerminal($terminal),
                     null,
                     TerminalsConfig::bookingSlotOpts()
                 );
@@ -523,7 +523,8 @@ final class TerminalFloor
                 $allowExecutors,
                 $busyMap,
                 $gids,
-                $discountCtx
+                $discountCtx,
+                TerminalsConfig::leadSecForTerminal($terminal)
             );
         } else {
             $mode = 'home';

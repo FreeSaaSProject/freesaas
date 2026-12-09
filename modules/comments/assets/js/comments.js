@@ -166,4 +166,5 @@
       cb.addEventListener('change', syncChips);
     });
   });
+
 })();

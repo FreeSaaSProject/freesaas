@@ -297,6 +297,15 @@ if (AppRuntime::isStorefront()) {
             return $payload;
         }
         $path = (string)($payload['path'] ?? '');
+        // Product modules may mount public paths (e.g. social blog) before CMS.
+        $resolved = EventBus::emit('sites.front.resolve', [
+            'path' => $path,
+            'handled' => false,
+        ]);
+        if (is_array($resolved) && !empty($resolved['handled'])) {
+            $payload['handled'] = true;
+            return $payload;
+        }
         $page = SitesFront::findPageByPath($path);
         if ($page !== null) {
             SitesFront::renderPage($page);

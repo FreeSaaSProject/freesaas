@@ -21,7 +21,7 @@ php bin/freesaas.php health --module=gcal --format=json
 4. Paste Client ID/Secret on `/gcal/settings`, enable sync, toggles (tasks/events/orders/availability).
 5. Each staffer opens **Connect Google** while logged into FreeSaaS as themselves (agents cannot finish this step — `ask_user`).
 
-Optional: `task_times_enabled=1` shows start+duration on ticket edit when that staff has GCal connected. Deadline-only tasks still pack into workday slots.
+Optional: `task_times_enabled=1` shows execution date + start/duration on the comment ticket controls (and ticket edit) when the editor **or a responsible** has GCal connected (curator alone is not enough). Changes are logged as STATUS_UPDATE comments like deadline. `DT_DEADLINE` stays the due date; timed slot uses `DT_STARTLINE`+`TIME_SEC`. Deadline-only tasks still pack into workday slots.
 
 ## Sync authority
 

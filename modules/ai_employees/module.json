@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.31",
+    "version": "0.4.33",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -47,6 +47,7 @@
             "/ai-employees/{id}/models",
             "/ai-employees/{id}/resources",
             "/agent/ai-employees/settings",
+            "/agent/ai-employees/hierarchy",
             "/ai-employees/api/knowledge/pack",
             "/ai-employees/api/context",
             "/ai-employees/api/heartbeat",
@@ -910,6 +911,23 @@
                 }
             },
             {
+                "id": "ai_employees.hierarchy.get",
+                "method": "GET",
+                "path": "/agent/ai-employees/hierarchy",
+                "permission": "public",
+                "description": "Agent-token: managers, subordinates and Dry Run recommendations for an employee",
+                "assistant": false
+            },
+            {
+                "id": "ai_employees.hierarchy.post",
+                "method": "POST",
+                "path": "/agent/ai-employees/hierarchy",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "Agent-token: manage hierarchy (action=manager_add|manager_remove|task_cancel|recommend)",
+                "assistant": false
+            },
+            {
                 "id": "ai_employees.models.list",
                 "method": "GET",
                 "path": "/ai-employees/{id}/models/catalog",
@@ -1571,7 +1589,10 @@
         "base_ai_emp_qa_sessions",
         "base_ai_emp_qa_messages",
         "base_ai_emp_qa_series",
-        "base_ai_emp_task_usage"
+        "base_ai_emp_task_usage",
+        "base_ai_emp_managers",
+        "base_ai_emp_recommendations",
+        "base_ai_emp_trigger_dedupe"
     ],
     "migrators": [
         {
@@ -1609,6 +1630,7 @@
             "ai_employees.wake",
             "ai_employees.approval.decided",
             "mail.message.received",
+            "mail.bounce",
             "mail.owner.for_user",
             "mail.account.owner_options",
             "clients.context.collect"

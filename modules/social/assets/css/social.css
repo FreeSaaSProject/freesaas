@@ -1,0 +1,111 @@
+.social-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+.social-board__col {
+  background: var(--bg-elev, var(--surface-2, #f6f6f6));
+  border: 1px solid var(--line, #ddd);
+  border-radius: 12px;
+  padding: 0.75rem;
+  min-height: 12rem;
+}
+.social-board__col h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+.social-card {
+  background: var(--bg1, #fff);
+  border: 1px solid var(--line, #ddd);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  margin-bottom: 0.5rem;
+}
+.social-card a {
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--text);
+}
+.social-card a:hover {
+  color: var(--accent-2, var(--accent));
+  text-decoration: underline;
+}
+.social-calendar-day {
+  margin-bottom: 1.25rem;
+}
+.social-calendar-day h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.social-nav {
+  margin-bottom: 1rem;
+}
+.social-nav .btn-secondary.is-active,
+.social-nav a[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+
+/* Storefront mount (theme pages) */
+.social-blog-byline {
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+}
+.social-blog-tags a {
+  margin-right: 0.35rem;
+  text-decoration: none;
+}
+.social-blog-tags a:hover {
+  text-decoration: underline;
+}
+.social-blog-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+.social-blog-card {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.social-blog-card:has(.social-blog-card__media) {
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  align-items: start;
+}
+.social-blog-card__media {
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--bg-elev, #eef2f6);
+}
+.social-blog-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.social-blog-card__title {
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+.social-blog-card__title:hover {
+  text-decoration: underline;
+}
+.social-blog-card__meta {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+}
+.social-blog-card__excerpt {
+  margin: 0.45rem 0 0;
+  opacity: 0.9;
+}
+@media (max-width: 640px) {
+  .social-blog-card:has(.social-blog-card__media) {
+    grid-template-columns: 1fr;
+  }
+}

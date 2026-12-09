@@ -191,6 +191,8 @@ final class ImapClient
                 'content_type' => $parsed['content_type'],
                 'content_transfer_encoding' => $parsed['content_transfer_encoding'],
                 'multipart' => $bodies['multipart'],
+                'in_reply_to' => (string)($parsed['in_reply_to'] ?? ''),
+                'references' => (string)($parsed['references'] ?? ''),
             ],
         ];
     }
@@ -528,6 +530,8 @@ final class ImapClient
             'cc' => mb_substr($map['cc'] ?? '', 0, 500),
             'subject' => self::decodeMimeHeader($map['subject'] ?? ''),
             'message_id' => trim($map['message-id'] ?? '', " \t<>"),
+            'in_reply_to' => trim($map['in-reply-to'] ?? '', " \t"),
+            'references' => trim($map['references'] ?? '', " \t"),
             'date_ts' => strtotime($map['date'] ?? '') ?: 0,
             'content_type' => (string)($map['content-type'] ?? ''),
             'content_transfer_encoding' => (string)($map['content-transfer-encoding'] ?? ''),

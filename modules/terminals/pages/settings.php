@@ -20,6 +20,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $cfg = TerminalsConfig::formValues();
 $terminalOptions = TerminalsRepository::names();
+$leadOverrides = TerminalsRepository::listLeadOverrides();
 $adminId = (int)($cfg['booking_admin_id'] ?? 0);
 $staffOptions = class_exists(UsersRepository::class, false)
     ? UsersRepository::staffNamesIncluding($adminId > 0 ? [$adminId] : [])
@@ -30,6 +31,7 @@ if ($wantsJson) {
         'ok' => true,
         'settings' => $cfg,
         'terminal_options' => $terminalOptions,
+        'lead_overrides' => $leadOverrides,
         'staff_options' => $staffOptions,
         'hint' => 'ignore_staff_shift_windows=1 (default): /t and floor book ignore staff PRICE_COL end '
             . '(still need day roster + salon hours). Site, MCP, legacy API always clip. '
@@ -48,5 +50,6 @@ View::render('settings', [
     'error' => $error,
     'cfg' => $cfg,
     'terminalOptions' => $terminalOptions,
+    'leadOverrides' => $leadOverrides,
     'staffOptions' => $staffOptions,
 ], 'layout', 'terminals');

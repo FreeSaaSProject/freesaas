@@ -30,7 +30,6 @@ declare(strict_types=1);
 /** @var list<array<string,mixed>> $checklistItems */
 /** @var array{done:int,total:int,pct:int} $checklistProgress */
 /** @var bool $canChecklist */
-
 $nid = (int)$row['ID'];
 $checklistItems = $checklistItems ?? [];
 $checklistProgress = $checklistProgress ?? ['done' => 0, 'total' => 0, 'pct' => 0];
@@ -38,6 +37,9 @@ $canChecklist = !empty($canChecklist);
 $viewerCount = count($viewers);
 $isTicket = (int)$row['TYPE'] === 2;
 $hasDeadline = (int)$row['DT_DEADLINE'] > 0;
+$taskStartline = (int)($row['DT_STARTLINE'] ?? 0);
+$taskTimeSec = (int)($row['TIME_SEC'] ?? 0);
+$hasTaskTime = $taskStartline > 0 && $taskTimeSec > 0;
 $metaHtml = $metaHtml ?? '';
 $metaActionsHtml = $metaActionsHtml ?? '';
 $contractLocked = !empty($contractLocked);
@@ -96,6 +98,12 @@ $currentDt = (int)($row['DT_UPDATE'] ?? 0) ?: (int)$row['DT'];
       <span class="news-meta-item">
         <span class="news-meta-label"><?= te('core.news_item.deadline') ?></span>
         <?= deadline_chip((int)$row['DT_DEADLINE']) ?>
+      </span>
+    <?php endif; ?>
+    <?php if ($hasTaskTime): ?>
+      <span class="news-meta-item">
+        <span class="news-meta-label"><?= te('core.ticket.exec_date') ?></span>
+        <span><?= e(I18n::formatDate($taskStartline, 'datetime')) ?> · <?= (int)round($taskTimeSec / 60) ?> <?= te('core.news_item.task_time_min') ?></span>
       </span>
     <?php endif; ?>
     <span class="news-meta-item">

@@ -16,6 +16,7 @@ return array (
   'mail.setup.choice.open' => '打开设置',
   'mail.err.table' => '缺少邮件队列表——请运行迁移',
   'mail.err.recipient' => '需要有效的收件人邮箱地址',
+  'mail.err.addr_invalid' => '该地址因永久投递失败已被屏蔽',
   'mail.err.enqueue_args' => '需要主题以及文本或 HTML 正文',
   'mail.err.email' => '字段 {field} 中的邮箱地址无效',
   'mail.err.host' => 'SMTP 主机无效',

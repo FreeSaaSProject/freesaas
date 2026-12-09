@@ -7,6 +7,8 @@ final class MailSendsRepository
     public const STATUS_PENDING = 1;
     public const STATUS_SENT = 2;
     public const STATUS_ERROR = 3;
+    /** SMTP accepted, then DSN/bounce reported permanent or soft failure. */
+    public const STATUS_BOUNCED = 4;
     public const STATUS_SKIPPED = 100;
 
     /** Seconds a claimed row is hidden from other workers (crash → retried afterwards). */
@@ -32,6 +34,10 @@ final class MailSendsRepository
         $to = SmtpClient::cleanAddr((string)($opts['to'] ?? ''));
         if ($to === '') {
             throw new InvalidArgumentException(t('mail.err.recipient'));
+        }
+        $force = !empty($opts['force_invalid']);
+        if (!$force && class_exists(MailInvalid::class, false) && MailInvalid::isBlocked($to)) {
+            throw new RuntimeException(t('mail.err.addr_invalid'));
         }
         $subject = trim(preg_replace('/\s*[\r\n]+\s*/', ' ', (string)($opts['subject'] ?? '')) ?? '');
         $text = (string)($opts['text'] ?? '');
@@ -230,9 +236,24 @@ final class MailSendsRepository
         return self::find($id);
     }
 
-    public static function mark(int $id, int $status, string $descr = '', string $error = ''): void
+    public static function mark(int $id, int $status, string $descr = '', string $error = '', string $messageId = ''): void
     {
         if ($id < 1 || !self::tableReady()) {
+            return;
+        }
+        $hasMid = Database::columnExists('base_mail_sends', 'MESSAGE_ID');
+        if ($hasMid && $messageId !== '') {
+            $st = Database::pdo()->prepare(
+                'UPDATE base_mail_sends SET STATUS = ?, DTSEND = ?, STATUS_DESCR = ?, ERROR = ?, MESSAGE_ID = ? WHERE ID = ?'
+            );
+            $st->execute([
+                $status,
+                time(),
+                $descr !== '' ? substr($descr, 0, 255) : null,
+                $error !== '' ? substr($error, 0, 512) : null,
+                substr(trim($messageId, " \t<>"), 0, 255),
+                $id,
+            ]);
             return;
         }
         $st = Database::pdo()->prepare(
@@ -245,6 +266,64 @@ final class MailSendsRepository
             $error !== '' ? substr($error, 0, 512) : null,
             $id,
         ]);
+    }
+
+    /** Mark a previously sent row as bounced (DSN). Idempotent for already-bounced. */
+    public static function markBounced(int $id, string $reason, string $originalMessageId = '', bool $permanent = true): void
+    {
+        if ($id < 1 || !self::tableReady()) {
+            return;
+        }
+        $row = self::find($id);
+        if ($row === null) {
+            return;
+        }
+        $status = (int)($row['STATUS'] ?? 0);
+        if ($status === self::STATUS_BOUNCED) {
+            return;
+        }
+        $descr = ($permanent ? 'bounce_permanent' : 'bounce_transient') . ': ' . mb_substr($reason, 0, 200);
+        $sets = ['STATUS = ?', 'STATUS_DESCR = ?', 'ERROR = ?'];
+        $params = [self::STATUS_BOUNCED, substr($descr, 0, 255), substr($reason, 0, 512)];
+        if ($originalMessageId !== '' && Database::columnExists('base_mail_sends', 'MESSAGE_ID')
+            && trim((string)($row['MESSAGE_ID'] ?? '')) === ''
+        ) {
+            $sets[] = 'MESSAGE_ID = ?';
+            $params[] = substr(trim($originalMessageId, " \t<>"), 0, 255);
+        }
+        // Merge bounce flag into META_JSON.
+        $meta = [];
+        $raw = trim((string)($row['META_JSON'] ?? ''));
+        if ($raw !== '') {
+            $decoded = json_decode($raw, true);
+            $meta = is_array($decoded) ? $decoded : [];
+        }
+        $meta['bounce'] = [
+            'at' => time(),
+            'permanent' => $permanent,
+            'reason' => mb_substr($reason, 0, 255),
+        ];
+        $sets[] = 'META_JSON = ?';
+        $params[] = json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null;
+        $params[] = $id;
+        Database::pdo()->prepare(
+            'UPDATE base_mail_sends SET ' . implode(', ', $sets) . ' WHERE ID = ? AND STATUS <> ?'
+        )->execute(array_merge($params, [self::STATUS_BOUNCED]));
+    }
+
+    /** Find by stored Message-ID (without angle brackets). */
+    public static function findByMessageId(string $messageId): ?array
+    {
+        $mid = trim($messageId, " \t<>");
+        if ($mid === '' || !self::tableReady() || !Database::columnExists('base_mail_sends', 'MESSAGE_ID')) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT * FROM base_mail_sends WHERE MESSAGE_ID = ? OR MESSAGE_ID = ? ORDER BY ID DESC LIMIT 1'
+        );
+        $st->execute([$mid, '<' . $mid . '>']);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
     }
 
     /**

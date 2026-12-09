@@ -115,8 +115,13 @@ final class GcalConfig
             && trim((string)($tok['ACTIVE_CALENDAR_ID'] ?? '')) !== '';
     }
 
-    /** Show timed-task fields when feature on and editor or curator has GCal. */
-    public static function showTaskTimeFields(int $editorId, int $curatorId = 0): bool
+    /**
+     * Show timed-task fields when feature on and editor or a responsible has GCal.
+     * Curator alone does not unlock the UI — the assignee calendar is what syncs.
+     *
+     * @param list<int> $respIds USERS_RESP ids
+     */
+    public static function showTaskTimeFields(int $editorId, array $respIds = []): bool
     {
         if (!self::taskTimesEnabled()) {
             return false;
@@ -124,7 +129,13 @@ final class GcalConfig
         if (self::staffCalendarReady($editorId)) {
             return true;
         }
-        return $curatorId > 0 && self::staffCalendarReady($curatorId);
+        foreach ($respIds as $rid) {
+            $rid = (int)$rid;
+            if ($rid > 0 && self::staffCalendarReady($rid)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

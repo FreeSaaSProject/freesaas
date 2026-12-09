@@ -1531,6 +1531,37 @@
   }
 })();
 
+// Timed-task hour select: fill empty minutes (00) and default duration (10).
+(function () {
+  function bindTaskTimeDefaults(root) {
+    var hour = root.querySelector('[data-task-time-hour]');
+    var minute = root.querySelector('[data-task-time-minute]');
+    var duration = root.querySelector('[data-task-time-duration]');
+    var defaultDur = parseInt(root.getAttribute('data-default-duration') || '10', 10) || 10;
+    if (!hour || hour.getAttribute('data-task-time-bound') === '1') return;
+    hour.setAttribute('data-task-time-bound', '1');
+    hour.addEventListener('change', function () {
+      if (hour.value === '') return;
+      if (minute && minute.value === '') {
+        minute.value = '0';
+      }
+      if (duration && (duration.value === '' || duration.value === '0')) {
+        if (duration.querySelector('option[value="' + defaultDur + '"]')) {
+          duration.value = String(defaultDur);
+        }
+      }
+    });
+  }
+  function run() {
+    document.querySelectorAll('[data-task-time-fields]').forEach(bindTaskTimeDefaults);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', run);
+  } else {
+    run();
+  }
+})();
+
 // Money fields: type=text + inputmode=decimal so mobile keyboards can type ","
 // (type=number often rejects locale commas). Replace "," → "." as the user types.
 (function () {

@@ -34,7 +34,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
         $extra = AiEmpManage::handle($id, $action, $in);
         if ($wantsJson) {
-            AgentHttp::emit(['ok' => true, 'action' => $action]);
+            AgentHttp::emit(['ok' => true, 'action' => $action] + $extra);
             return;
         }
         if (isset($extra['new_token'])) {
@@ -97,6 +97,11 @@ if ($wantsJson) {
         'ok' => true,
         'card' => AiEmpEmployees::publicCard($emp),
         'now' => AiEmpDigest::now($id),
+        'managers' => class_exists(AiEmpHierarchy::class, false) ? AiEmpHierarchy::listManagers($id) : [],
+        'subordinates' => class_exists(AiEmpHierarchy::class, false) ? AiEmpHierarchy::listSubordinates($id) : [],
+        'recommendations' => class_exists(AiEmpRecommendations::class, false)
+            ? AiEmpRecommendations::list(['manager_employee_id' => $id, 'limit' => 20])
+            : ['items' => [], 'stats' => ['total' => 0, 'pending' => 0, 'matched' => 0, 'diverged' => 0]],
         'tasks' => $tasksJson,
         'tasks_done' => $tasksDoneJson,
         'approvals' => $approvalsJson,

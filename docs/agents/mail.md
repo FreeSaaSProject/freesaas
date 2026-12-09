@@ -31,19 +31,23 @@ Employees should get `mail.view` + `mail.draft` + `mail.inbox` — not `mail.man
 
 ## Drafts → send
 
-1. Create drafts (`status=draft`) via `mail.drafts.create` / UI.
+1. Create drafts (`status=draft`) via `mail.drafts.create` / UI. Pass **`company_id` / `deal_id` / `client_id` / `touch_kind`** (or the same keys inside `meta`) so CRM context survives approval and async SMTP.
 2. `mail.drafts.submit`:
-   - **With** `ai_employees` + owner card → `pending_approval` + outreach approval; on `ai_employees.approval.decided` approve → enqueue / reject → `rejected`.
+   - **With** `ai_employees` + owner card → `pending_approval` + outreach approval; on `ai_employees.approval.decided` approve → enqueue / reject → `rejected`. Re-delivery of the same approval does not double-enqueue once `SEND_ID` is set.
    - **Without** AI (or no card) → enqueue SMTP immediately (`sent`).
-3. Cron `mail.sends_drain` drains `base_mail_sends`.
+3. Cron `mail.sends_drain` drains `base_mail_sends`. After SMTP accept, **`MailCrmBridge`** system-logs a CRM communication with `external_id` / `dedupe_key` = `mail_send:{id}` (LLM need not call CRM). Emits `mail.send.completed`.
 
 ACL: owner-scoped rows when an owner id is set; `mail.manage` / SUPERADMIN see all. Staff can own drafts by `USER_ID` when `EMPLOYEE_ID=0`.
+
+## Bounce / DSN
+
+IMAP poll runs `MailBounce` before prospect wake. Permanent failures mark the send `STATUS=4` (bounced), insert/update `base_mail_invalid`, CRM-log the bounce, emit `mail.bounce` (AI wake: find alternate contact — never reply to mailer-daemon). Further proactive `MailSend::enqueue` to a blocked address fails with `mail.err.addr_invalid` unless `force_invalid`. Soft MX probe: `GET /agent/mail/mx?email=`.
 
 ## IMAP inbound
 
 Cron `mail.imap_poll` (every 5): enabled accounts → UID fetch (bodies + attachments) → `base_mail_messages` →:
 
-1. `mail.message.received` — `ai_employees` may wake the linked card (subscriber lives in AI, not mail).
+1. `mail.message.received` — `ai_employees` may wake the linked card (subscriber lives in AI, not mail). Skipped for DSN/bounce.
 2. `mail.inbound.route` — payload `{attachments, from, …}` → `{handled, purpose, result}` (RM-14). Example: `banks_1c_file` imports 1C `.txt` statements.
 
 ## Enqueue from another module

@@ -12,6 +12,7 @@ final class AiEmpManage
         'token_issue', 'token_revoke', 'approval_decide', 'goal_save', 'memory_lock', 'memory_archive',
         'skill_import', 'skill_lock', 'kb_save', 'kb_bind', 'task_create', 'task_answer', 'task_resolve',
         'preset_apply', 'task_cancel', 'chat_send', 'knowledge_pack_rebuild',
+        'manager_add', 'manager_remove', 'recommend',
     ];
 
     /**
@@ -30,6 +31,49 @@ final class AiEmpManage
         }
         $actor = AiEmpOps::actorUserId();
         $src = AiEmpSupport::SOURCE_MANAGER;
+
+        // Server-enforced Dry Run guard for digital managers: intercept any mutating action on a subordinate.
+        $actorEmp = $actor > 0 ? AiEmpEmployees::findByUserId($actor) : null;
+        if ($actorEmp !== null) {
+            $actorEmpId = (int)($actorEmp['ID'] ?? 0);
+            $link = AiEmpHierarchy::findDigitalLink($employeeId, $actorEmpId);
+            if ($link !== null && !empty($link['dry_run'])) {
+                $kindMap = [
+                    'approval_decide' => 'approval',
+                    'task_create' => 'task_create',
+                    'instructions' => 'instruction_change',
+                    'persona' => 'instruction_change',
+                    'task_cancel' => 'error_triage',
+                    'task_resolve' => 'error_triage',
+                    'recommend' => (string)($in['kind'] ?? 'other'),
+                ];
+                $entityType = '';
+                $entityId = 0;
+                if ($action === 'approval_decide') {
+                    $entityType = 'approval';
+                    $entityId = (int)($in['approval_id'] ?? 0);
+                } elseif (in_array($action, ['task_cancel', 'task_resolve', 'task_answer'], true)) {
+                    $entityType = 'task';
+                    $entityId = (int)($in['task_id'] ?? 0);
+                } elseif ($action === 'recommend') {
+                    $entityType = (string)($in['entity_type'] ?? '');
+                    $entityId = (int)($in['entity_id'] ?? 0);
+                }
+                $recId = AiEmpRecommendations::record($actorEmpId, $employeeId, [
+                    'kind' => $kindMap[$action] ?? 'other',
+                    'entity_type' => $entityType,
+                    'entity_id' => $entityId,
+                    'proposed_action' => $action === 'recommend' ? (string)($in['proposed_action'] ?? 'recommend') : $action,
+                    'payload' => $in,
+                    'rationale_md' => (string)($in['rationale_md'] ?? $in['note'] ?? $in['reason'] ?? ''),
+                ]);
+                return [
+                    'dry_run' => true,
+                    'intercepted_action' => $action,
+                    'recommendation_id' => $recId,
+                ];
+            }
+        }
 
         switch ($action) {
             case 'card':
@@ -139,6 +183,20 @@ final class AiEmpManage
 
             case 'knowledge_pack_rebuild':
                 return ['knowledge_pack' => AiEmpKnowledgePack::rebuild($employeeId, AiEmpSupport::int($in['host_id'] ?? 0, 0, PHP_INT_MAX, 0))];
+
+            case 'manager_add':
+                return ['manager' => AiEmpHierarchy::addManager($employeeId, $in, $actor)];
+
+            case 'manager_remove':
+                return ['removed' => AiEmpHierarchy::removeManager($employeeId, AiEmpSupport::int($in['link_id'] ?? 0, 0, PHP_INT_MAX, 0), $actor)];
+
+            case 'recommend':
+                $recId = AiEmpRecommendations::record(
+                    AiEmpSupport::int($in['manager_employee_id'] ?? 0, 0, PHP_INT_MAX, 0),
+                    $employeeId,
+                    $in
+                );
+                return ['recommendation_id' => $recId];
         }
         return [];
     }

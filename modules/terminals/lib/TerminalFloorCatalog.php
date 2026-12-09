@@ -71,6 +71,9 @@ final class TerminalFloorCatalog
      *   cart:array{items:list<array{id:int,name:string,price:float,price_list?:float,pct?:int}>,sum:float}
      * }
      */
+    /**
+     * @param int|null $leadSecOverride null → resolve from terminal / global
+     */
     public static function buildMatrix(
         array $products,
         int $categoryId,
@@ -81,7 +84,8 @@ final class TerminalFloorCatalog
         array $allowExecutors,
         array $busyMap,
         array $selectedGids = [],
-        array $discountCtx = []
+        array $discountCtx = [],
+        ?int $leadSecOverride = null
     ): array {
         $basePct = array_key_exists('base_pct', $discountCtx)
             ? (float)$discountCtx['base_pct']
@@ -173,9 +177,16 @@ final class TerminalFloorCatalog
                 (int)date('Y', $dayStart)
             );
             if ($dayStart === (int)mktime(0, 0, 0)) {
-                $lead = class_exists(TerminalsConfig::class, false)
-                    ? TerminalsConfig::leadSec()
-                    : (class_exists(BookingSlots::class, false) ? BookingSlots::defaultLeadSec() : 180);
+                if ($leadSecOverride !== null) {
+                    $lead = max(0, min(7200, $leadSecOverride));
+                } elseif (class_exists(TerminalsConfig::class, false)) {
+                    $termRow = ($terminalId > 0 && class_exists(TerminalsRepository::class, false))
+                        ? TerminalsRepository::find($terminalId, false)
+                        : null;
+                    $lead = TerminalsConfig::leadSecForTerminal($termRow);
+                } else {
+                    $lead = class_exists(BookingSlots::class, false) ? BookingSlots::defaultLeadSec() : 180;
+                }
                 $rangeStart = max($rangeStart, time() + $lead);
             }
         }

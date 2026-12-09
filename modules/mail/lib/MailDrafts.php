@@ -116,6 +116,7 @@ final class MailDrafts
                 $from = trim((string)$acc['FROM_EMAIL']);
             }
         }
+        $crm = MailCrmBridge::crmContextFromDraftRow($row);
         $sendId = MailSend::enqueue([
             'to' => (string)$row['TO_ADDR'],
             'to_name' => (string)$row['TO_NAME'],
@@ -124,14 +125,14 @@ final class MailDrafts
             'html' => (string)($row['BODY_HTML'] ?? ''),
             'from' => $from,
             'reply_to' => $from,
-            'client_id' => (int)$row['CLIENT_ID'],
+            'client_id' => $crm['client_id'] > 0 ? $crm['client_id'] : (int)$row['CLIENT_ID'],
             'id_operator' => (int)$row['USER_ID'],
             'dedupe_key' => 'draft-' . $draftId,
-            'meta' => [
+            'meta' => MailCrmBridge::sendMetaFromDraft($row, [
                 'source' => 'mail_draft',
                 'draft_id' => $draftId,
                 'direct' => true,
-            ],
+            ]),
         ]);
         MailDraftsRepository::setStatus($draftId, MailDraftsRepository::STATUS_SENT, [
             'send_id' => $sendId,
@@ -187,6 +188,13 @@ final class MailDrafts
                     $replyTo = $from;
                 }
             }
+            // Already enqueued for this approval (re-delivery / worker restart).
+            if ((string)$draft['STATUS'] === MailDraftsRepository::STATUS_SENT
+                && (int)$draft['SEND_ID'] > 0
+            ) {
+                return $payload;
+            }
+            $crm = MailCrmBridge::crmContextFromDraftRow($draft);
             $sendId = MailSend::enqueue([
                 'to' => (string)$draft['TO_ADDR'],
                 'to_name' => (string)$draft['TO_NAME'],
@@ -195,15 +203,15 @@ final class MailDrafts
                 'html' => (string)($draft['BODY_HTML'] ?? ''),
                 'from' => $from,
                 'reply_to' => $replyTo,
-                'client_id' => (int)$draft['CLIENT_ID'],
+                'client_id' => $crm['client_id'] > 0 ? $crm['client_id'] : (int)$draft['CLIENT_ID'],
                 'id_operator' => (int)$draft['USER_ID'],
                 'dedupe_key' => 'draft-' . $draftId,
-                'meta' => [
+                'meta' => MailCrmBridge::sendMetaFromDraft($draft, [
                     'source' => 'mail_draft',
                     'draft_id' => $draftId,
                     'approval_id' => $approvalId,
                     'employee_id' => (int)$draft['EMPLOYEE_ID'],
-                ],
+                ]),
             ]);
             MailDraftsRepository::setStatus($draftId, MailDraftsRepository::STATUS_SENT, [
                 'send_id' => $sendId,

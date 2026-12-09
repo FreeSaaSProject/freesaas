@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-07T07:41:21+00:00",
+    "generated_at": "2026-12-09T11:58:12+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -211,7 +211,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.30",
+            "version": "0.4.33",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -1292,7 +1292,7 @@
         },
         {
             "id": "booking",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Booking",
@@ -1502,7 +1502,7 @@
         },
         {
             "id": "calendar",
-            "version": "1.0.25",
+            "version": "1.0.26",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -1781,7 +1781,7 @@
         },
         {
             "id": "comments",
-            "version": "1.0.12",
+            "version": "1.0.13",
             "type": "product",
             "name": {
                 "en": "Comments",
@@ -1886,7 +1886,7 @@
         },
         {
             "id": "crm",
-            "version": "0.6.3",
+            "version": "0.6.4",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -2140,7 +2140,7 @@
         },
         {
             "id": "gcal",
-            "version": "0.1.13",
+            "version": "0.2.1",
             "type": "product",
             "name": {
                 "en": "Google Calendar",
@@ -2159,7 +2159,11 @@
             },
             "optionalRequires": {
                 "bots": ">=1.0.0",
-                "comments": ">=1.0.0"
+                "comments": ">=1.0.0",
+                "calendar": ">=1.0.0",
+                "booking": ">=1.0.0",
+                "orders": ">=1.0.0",
+                "workweeks": ">=1.0.0"
             },
             "catalog": {
                 "categories": [
@@ -2408,7 +2412,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.10",
+            "version": "0.2.11",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -3023,7 +3027,7 @@
         },
         {
             "id": "sites",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Sites",
@@ -3058,6 +3062,47 @@
             },
             "agent": {
                 "docs": "docs/agents/sites.md"
+            }
+        },
+        {
+            "id": "social",
+            "version": "0.1.9",
+            "type": "product",
+            "name": {
+                "en": "Social",
+                "ru": "Соцсети"
+            },
+            "description": {
+                "en": "Editorial hub: materials, multilingual posts, channels, scheduled publishing (Telegram, site, Meta).",
+                "ru": "Редакционный хаб: материалы, мультиязычные публикации, каналы, публикация по расписанию (Telegram, сайт, Meta)."
+            },
+            "summary": {
+                "en": "Enable for content calendar, hashtag dictionary, video library and autopost to Telegram / site / Instagram / Threads. Soft deps: media (images), sites, bots (Telegram). Alpha.",
+                "ru": "Включайте для контент-плана, словаря хэштегов, видеобиблиотеки и автопостинга в Telegram / сайт / Instagram / Threads. Soft: media, sites, bots. Alpha."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "media": ">=0.1.0",
+                "sites": ">=1.0.0",
+                "bots": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "site"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "journal",
+                    "transport",
+                    "integration",
+                    "settings"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/social.md"
             }
         },
         {
@@ -3244,7 +3289,7 @@
         },
         {
             "id": "terminals",
-            "version": "1.0.22",
+            "version": "1.0.24",
             "type": "product",
             "name": {
                 "en": "Terminals & therms",
@@ -3492,7 +3537,7 @@
         },
         {
             "id": "workweeks",
-            "version": "1.0.13",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "Shifts",
@@ -3516,7 +3561,9 @@
                 "audio": ">=1.0.0",
                 "bots": ">=1.0.0",
                 "assistant": ">=1.0.0",
-                "bi": ">=1.0.0"
+                "bi": ">=1.0.0",
+                "notify": ">=1.0.0",
+                "gcal": ">=0.2.0"
             },
             "catalog": {
                 "categories": [

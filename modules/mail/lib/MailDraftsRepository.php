@@ -115,8 +115,28 @@ final class MailDraftsRepository
             }
         }
         $now = time();
-        $meta = is_array($data['meta'] ?? null) ? $data['meta'] : null;
-        $metaJson = $meta ? (json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null) : null;
+        $crm = class_exists(MailCrmBridge::class, false)
+            ? MailCrmBridge::crmContextFromInput($data)
+            : [
+                'company_id' => max(0, (int)($data['company_id'] ?? 0)),
+                'deal_id' => max(0, (int)($data['deal_id'] ?? 0)),
+                'client_id' => max(0, (int)($data['client_id'] ?? 0)),
+                'touch_kind' => 'initiative',
+            ];
+        $clientId = $crm['client_id'] > 0 ? $crm['client_id'] : max(0, (int)($data['client_id'] ?? 0));
+        $meta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+        if (class_exists(MailCrmBridge::class, false)) {
+            $meta = MailCrmBridge::mergeIntoMeta($meta, $crm);
+        } else {
+            foreach (['company_id', 'deal_id', 'client_id', 'touch_kind'] as $k) {
+                if (!empty($crm[$k])) {
+                    $meta[$k] = $crm[$k];
+                }
+            }
+        }
+        $metaJson = $meta !== []
+            ? (json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null)
+            : null;
         Database::pdo()->prepare(
             'INSERT INTO base_mail_drafts
              (ACCOUNT_ID, EMPLOYEE_ID, USER_ID, TO_ADDR, TO_NAME, CC_ADDR, BCC_ADDR, SUBJECT, BODY_TEXT, BODY_HTML,
@@ -134,7 +154,7 @@ final class MailDraftsRepository
             $text !== '' ? $text : null,
             $html !== '' ? $html : null,
             self::STATUS_DRAFT,
-            max(0, (int)($data['client_id'] ?? 0)),
+            $clientId,
             $idem !== '' ? $idem : null,
             $metaJson,
             $now,
@@ -198,9 +218,29 @@ final class MailDraftsRepository
                 $params[] = (string)$data[$key];
             }
         }
-        if (isset($data['meta']) && is_array($data['meta'])) {
+        $crmPatch = [];
+        foreach (['company_id', 'deal_id', 'touch_kind'] as $ck) {
+            if (array_key_exists($ck, $data)) {
+                $crmPatch[$ck] = $data[$ck];
+            }
+        }
+        if (array_key_exists('client_id', $data)) {
+            $crmPatch['client_id'] = $data['client_id'];
+        }
+        $wantMeta = isset($data['meta']) && is_array($data['meta']);
+        if ($wantMeta || $crmPatch !== []) {
+            $prev = [];
+            if (trim((string)($row['META_JSON'] ?? '')) !== '') {
+                $decoded = json_decode((string)$row['META_JSON'], true);
+                $prev = is_array($decoded) ? $decoded : [];
+            }
+            $meta = $wantMeta ? array_merge($prev, $data['meta']) : $prev;
+            if (class_exists(MailCrmBridge::class, false)) {
+                $crm = MailCrmBridge::crmContextFromInput($crmPatch + $meta);
+                $meta = MailCrmBridge::mergeIntoMeta($meta, $crm);
+            }
             $sets[] = 'META_JSON = ?';
-            $params[] = json_encode($data['meta'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null;
+            $params[] = json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null;
         }
         if ($sets === []) {
             return;
@@ -287,6 +327,15 @@ final class MailDraftsRepository
             'created_at' => (int)$row['CREATED_AT'],
             'updated_at' => (int)$row['UPDATED_AT'],
         ];
+        if (class_exists(MailCrmBridge::class, false)) {
+            $crm = MailCrmBridge::crmContextFromDraftRow($row);
+            $out['company_id'] = $crm['company_id'];
+            $out['deal_id'] = $crm['deal_id'];
+            $out['touch_kind'] = $crm['touch_kind'];
+            if ($crm['client_id'] > 0) {
+                $out['client_id'] = $crm['client_id'];
+            }
+        }
         return $out + EntityLinks::openFields('mail', 'draft', (int)$row['ID']);
     }
 

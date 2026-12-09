@@ -2,7 +2,7 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.32",
+    "version": "1.1.35",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
@@ -941,13 +941,41 @@
                 "path": "/news/{id}",
                 "permission": "core.news",
                 "side_effect": "write",
-                "description": "News item actions. Comments: comment (optional ticket fields; if COMMENT_PURGE_LIMIT set, oldest regular comments may be hard-deleted after add), edit_comment, hide/show/delete_comment. Checklist: checklist_add/toggle/rename/delete/sort_done. Also like, favorite, delete, restore_version.",
+                "description": "News item actions. Comments: comment (optional ticket fields; if COMMENT_PURGE_LIMIT set, oldest regular comments may be hard-deleted after add), edit_comment, hide/show/delete_comment. Checklist: checklist_add/toggle/rename/delete/sort_done. Task time (gcal timed): task_time with TASK_START_TIME + TASK_DURATION_MIN (+ optional ALLOW_PARALLEL). Also like, favorite, delete, restore_version.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "action": {
                             "type": "string",
-                            "description": "comment|edit_comment|hide_comment|show_comment|delete_comment|checklist_add|checklist_toggle|checklist_rename|checklist_delete|checklist_sort_done|like|favorite|delete|restore_version|color_comment"
+                            "description": "comment|edit_comment|hide_comment|show_comment|delete_comment|checklist_add|checklist_toggle|checklist_rename|checklist_delete|checklist_sort_done|task_time|like|favorite|delete|restore_version|color_comment"
+                        },
+                        "TASK_EXEC_DATE": {
+                            "type": "string",
+                            "description": "task_time: Y-m-d execution day (DT_STARTLINE date; not DT_DEADLINE)"
+                        },
+                        "TASK_DATE": {
+                            "type": "string",
+                            "description": "task_time: alias of TASK_EXEC_DATE"
+                        },
+                        "TASK_HOUR": {
+                            "type": "integer",
+                            "description": "task_time: start hour 0-23; with TASK_MINUTE"
+                        },
+                        "TASK_MINUTE": {
+                            "type": "integer",
+                            "description": "task_time: start minute on 5-min grid"
+                        },
+                        "TASK_START_TIME": {
+                            "type": "string",
+                            "description": "task_time: HH:MM alternative to TASK_HOUR+TASK_MINUTE; empty clears timed slot"
+                        },
+                        "TASK_DURATION_MIN": {
+                            "type": "integer",
+                            "description": "task_time: duration minutes; 0 clears timed slot"
+                        },
+                        "ALLOW_PARALLEL": {
+                            "type": "integer",
+                            "description": "task_time: 1 = allow overlap with other slots/tasks"
                         },
                         "title": {
                             "type": "string",

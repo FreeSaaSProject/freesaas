@@ -19,7 +19,7 @@ return [
     'gcal.settings.redirect_hint' => 'Default: {url}',
     'gcal.settings.workday_start' => 'Workday start (slots)',
     'gcal.settings.workday_end' => 'Workday end',
-    'gcal.settings.task_times' => 'Enable timed tasks (start + duration on tickets)',
+    'gcal.settings.task_times' => 'Timed tasks (start + duration when a responsible has Google connected)',
     'gcal.settings.sync_tasks' => 'Sync my-tasks',
     'gcal.settings.sync_events' => 'Sync calendar visits/blocks',
     'gcal.settings.sync_orders' => 'Sync advance orders (booking)',

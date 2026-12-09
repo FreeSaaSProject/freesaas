@@ -679,6 +679,30 @@ EventBus::on('comments.form.ticket_controls', static function ($payload) {
         ? ''
         : '<button type="button" class="btn-secondary btn-sm" data-ticket-resp-open>'
             . $lblChange . '</button>';
+
+    $execHtml = '';
+    $uidEditor = (int)($payload['uid'] ?? 0);
+    $respForGate = is_array($payload['resp_ids'] ?? null) ? $payload['resp_ids'] : $respIds;
+    $showTaskTime = !empty($payload['show_task_time']);
+    if (!$showTaskTime && class_exists('GcalConfig', false)) {
+        $showTaskTime = GcalConfig::showTaskTimeFields($uidEditor, array_map('intval', $respForGate));
+    }
+    if ($showTaskTime && !$contractLocked) {
+        $startline = (int)($row['DT_STARTLINE'] ?? 0);
+        $timeSec = (int)($row['TIME_SEC'] ?? 0);
+        $allowParallel = (int)($row['ALLOW_PARALLEL'] ?? ($timeSec > 0 ? 0 : 1));
+        $execDayTs = $startline > 0 ? $startline : 0;
+        $includeDate = true;
+        $disabled = false;
+        $showParallel = true;
+        $dateFieldName = 'TASK_EXEC_DATE';
+        $compactLabels = true;
+        ob_start();
+        require base_path('modules/core/views/_task_time_fields.php');
+        $fields = (string)ob_get_clean();
+        $execHtml = '<div class="ticket-controls-row ticket-exec-row">' . $fields . '</div>';
+    }
+
     // Checkboxes stay in the comment form (dialog is a child of ticket-controls → form)
     // so users_resp[] always posts with the submit. Locked: present=0 → prepare_add skips.
     $payload['html'] = <<<HTML
@@ -698,6 +722,7 @@ EventBus::on('comments.form.ticket_controls', static function ($payload) {
       <select name="id_curator" class="ticket-select"{$selectDisabled}>{$curatorOpts}</select>
     </label>
   </div>
+  {$execHtml}
   <div class="ticket-resp" data-ticket-resp>
     <input type="hidden" name="users_resp_present" value="{$respPresent}">
     <div class="ticket-resp-summary">
@@ -778,6 +803,26 @@ EventBus::on('comments.prepare_add', static function ($payload) {
                 $curLabel = 'откл.';
             }
             $changeParts[] = 'Куратор → ' . $curLabel;
+        }
+
+        $respGate = NewsRepository::parseUserList((string)(
+            array_key_exists('USERS_RESP', $updates)
+                ? (string)$updates['USERS_RESP']
+                : (string)($row['USERS_RESP'] ?? '')
+        ));
+        $canTaskTime = class_exists('GcalConfig', false)
+            && GcalConfig::showTaskTimeFields($uid, $respGate);
+        if ($canTaskTime) {
+            $timeChange = NewsRepository::taskTimeChangeFromPost($post, $row);
+            if (!empty($timeChange['changed']) && is_array($timeChange['patch'] ?? null)) {
+                foreach ($timeChange['patch'] as $k => $v) {
+                    $updates[$k] = $v;
+                }
+                $statusUp = true;
+                if ((string)($timeChange['summary'] ?? '') !== '') {
+                    $changeParts[] = (string)$timeChange['summary'];
+                }
+            }
         }
     }
 

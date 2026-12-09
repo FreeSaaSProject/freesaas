@@ -1,0 +1,1305 @@
+{
+    "id": "social",
+    "name": "social.module.name",
+    "description": "social.module.description",
+    "version": "0.1.9",
+    "type": "product",
+    "runtime": "both",
+    "catalog": {
+        "categories": [
+            "communications",
+            "site"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "journal",
+            "transport",
+            "integration",
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "media": ">=0.1.0",
+        "sites": ">=1.0.0",
+        "bots": ">=1.0.0"
+    },
+    "provides": [
+        "social.editorial",
+        "social.publish"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "social.view",
+            "label": "social.perm.view"
+        },
+        {
+            "id": "social.edit",
+            "label": "social.perm.edit"
+        },
+        {
+            "id": "social.approve",
+            "label": "social.perm.approve"
+        },
+        {
+            "id": "social.publish",
+            "label": "social.perm.publish"
+        },
+        {
+            "id": "social.manage",
+            "label": "social.perm.manage"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/social",
+            "/social/calendar",
+            "/social/backlog",
+            "/social/board",
+            "/social/materials/new",
+            "/social/materials/{id}",
+            "/social/materials/{id}/edit",
+            "/social/posts/new",
+            "/social/posts/{id}",
+            "/social/posts/{id}/edit",
+            "/social/assets",
+            "/social/assets/{id}/file",
+            "/social/hashtags",
+            "/social/channels",
+            "/social/channels/new",
+            "/social/channels/{id}/edit",
+            "/social/policy",
+            "/social/settings",
+            "/social/outbox",
+            "/agent/social/status",
+            "/agent/social/policy",
+            "/agent/social/materials",
+            "/agent/social/materials/get",
+            "/agent/social/materials/update",
+            "/agent/social/posts",
+            "/agent/social/posts/get",
+            "/agent/social/posts/update",
+            "/agent/social/posts/adapt",
+            "/agent/social/posts/approve",
+            "/agent/social/posts/schedule",
+            "/agent/social/posts/publish",
+            "/agent/social/channels",
+            "/agent/social/outbox",
+            "/agent/social/outbox/retry",
+            "/agent/social/outbox/mark-posted",
+            "/agent/social/journal",
+            "/agent/social/hashtags",
+            "/agent/social/assets",
+            "/social/api/status",
+            "/social/api/policy",
+            "/social/api/materials",
+            "/social/api/materials/get",
+            "/social/api/materials/update",
+            "/social/api/posts",
+            "/social/api/posts/get",
+            "/social/api/posts/update",
+            "/social/api/posts/adapt",
+            "/social/api/posts/approve",
+            "/social/api/posts/schedule",
+            "/social/api/posts/publish",
+            "/social/api/channels",
+            "/social/api/outbox",
+            "/social/api/outbox/retry",
+            "/social/api/outbox/mark-posted",
+            "/social/api/journal",
+            "/social/api/hashtags",
+            "/social/api/assets",
+            "/social/series",
+            "/social/series/new",
+            "/social/series/{id}/edit",
+            "/agent/social/materials/batch-get",
+            "/agent/social/materials/summary",
+            "/agent/social/materials/moderate",
+            "/agent/social/series",
+            "/agent/social/series/get",
+            "/agent/social/series/update",
+            "/agent/social/series/delete",
+            "/social/api/materials/batch-get",
+            "/social/api/materials/summary",
+            "/social/api/materials/moderate",
+            "/social/api/series",
+            "/social/api/series/get",
+            "/social/api/series/update",
+            "/social/api/series/delete",
+            "/social/material-tags",
+            "/agent/social/materials/bulk-update",
+            "/agent/social/relations",
+            "/agent/social/relations/delete",
+            "/agent/social/relations/bulk-create",
+            "/agent/social/tags",
+            "/agent/social/tags/update",
+            "/agent/social/tags/delete",
+            "/agent/social/tags/merge",
+            "/social/api/materials/bulk-update",
+            "/social/api/relations",
+            "/social/api/relations/delete",
+            "/social/api/relations/bulk-create",
+            "/social/api/tags",
+            "/social/api/tags/update",
+            "/social/api/tags/delete",
+            "/social/api/tags/merge"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/social.md",
+        "ops": [
+            {
+                "id": "social.status",
+                "method": "GET",
+                "path": "/social/api/status",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Drivers, channel count, outbox pending, soft-deps flags"
+            },
+            {
+                "id": "social.policy.get",
+                "method": "GET",
+                "path": "/social/api/policy",
+                "permission": "social.manage",
+                "side_effect": "read",
+                "description": "Effective editorial policy (module + optional channel_id override). Call before generating content.",
+                "capability": "SUPERADMIN_ACCESS"
+            },
+            {
+                "id": "social.policy.save",
+                "method": "POST",
+                "path": "/social/api/policy",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save module editorial policy text fields"
+            },
+            {
+                "id": "social.materials.list",
+                "method": "GET",
+                "path": "/social/api/materials",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "List/search materials; page, per_page, compact=1, q, status, editorial_status, material_kind, backlog, used (incl. part_of indirect), tag|tags|tag_ids (AND), series_id, sort+dir; total/has_more"
+            },
+            {
+                "id": "social.materials.create",
+                "method": "POST",
+                "path": "/social/api/materials",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create material: title, summary, description, tags, editorial_status, priority, material_kind, provenance fields, author_name, sources|source|source_url, status"
+            },
+            {
+                "id": "social.materials.get",
+                "method": "GET",
+                "path": "/social/api/materials/get",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Material + posts + relations + series; id="
+            },
+            {
+                "id": "social.materials.update",
+                "method": "POST",
+                "path": "/social/api/materials/update",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Update material; body id+fields incl. summary/editorial/provenance/tags"
+            },
+            {
+                "id": "social.materials.batch_get",
+                "method": "POST",
+                "path": "/social/api/materials/batch-get",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Batch get by ids[]; fields[] or compact=1; optional with_relations=1"
+            },
+            {
+                "id": "social.materials.summary",
+                "method": "GET",
+                "path": "/social/api/materials/summary",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Backlog aggregates: by_status, by_editorial_status, by_priority, tags, series, used/unused"
+            },
+            {
+                "id": "social.materials.moderate",
+                "method": "POST",
+                "path": "/social/api/materials/moderate",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Batch editorial moderation: ids[] + editorial_status + optional editorial_reason"
+            },
+            {
+                "id": "social.materials.bulk_update",
+                "method": "POST",
+                "path": "/social/api/materials/bulk-update",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Per-item bulk update up to 50: items[{id, summary, material_kind, editorial_*, priority|editorial_priority, editorial_score, fact_status, experience_at, last_verified_at, tags+tags_mode=add|remove|replace}]"
+            },
+            {
+                "id": "social.relations.list",
+                "method": "GET",
+                "path": "/social/api/relations",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "List material relations; material_id / source_material_id / target_material_id / relation_type"
+            },
+            {
+                "id": "social.relations.create",
+                "method": "POST",
+                "path": "/social/api/relations",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create relation; source_material_id, target_material_id, relation_type, notes; blocks self/dup/part_of cycles"
+            },
+            {
+                "id": "social.relations.delete",
+                "method": "POST",
+                "path": "/social/api/relations/delete",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Delete relation; id="
+            },
+            {
+                "id": "social.relations.bulk_create",
+                "method": "POST",
+                "path": "/social/api/relations/bulk-create",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Bulk create relations; items[]"
+            },
+            {
+                "id": "social.tags.list",
+                "method": "GET",
+                "path": "/social/api/tags",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Internal material tag dictionary; q, tag_type"
+            },
+            {
+                "id": "social.tags.create",
+                "method": "POST",
+                "path": "/social/api/tags",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create material tag; name, slug?, tag_type, notes"
+            },
+            {
+                "id": "social.tags.update",
+                "method": "POST",
+                "path": "/social/api/tags/update",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Update material tag; id + fields"
+            },
+            {
+                "id": "social.tags.delete",
+                "method": "POST",
+                "path": "/social/api/tags/delete",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Delete material tag; id="
+            },
+            {
+                "id": "social.tags.merge",
+                "method": "POST",
+                "path": "/social/api/tags/merge",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Merge tags; source_id → target_id keeping links"
+            },
+            {
+                "id": "social.ui.material_tags.get",
+                "method": "GET",
+                "path": "/social/material-tags",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "Material tags UI"
+            },
+            {
+                "id": "social.ui.material_tags.post",
+                "method": "POST",
+                "path": "/social/material-tags",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create/update/delete/merge material tags"
+            },
+            {
+                "id": "social.series.list",
+                "method": "GET",
+                "path": "/social/api/series",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "List thematic series; enabled=1 optional"
+            },
+            {
+                "id": "social.series.create",
+                "method": "POST",
+                "path": "/social/api/series",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create series: title, description, audience, material_ids[]"
+            },
+            {
+                "id": "social.series.get",
+                "method": "GET",
+                "path": "/social/api/series/get",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Series + ordered materials; id="
+            },
+            {
+                "id": "social.series.update",
+                "method": "POST",
+                "path": "/social/api/series/update",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Update series; id + fields / material_ids[]"
+            },
+            {
+                "id": "social.series.delete",
+                "method": "POST",
+                "path": "/social/api/series/delete",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Delete series; id="
+            },
+            {
+                "id": "social.posts.list",
+                "method": "GET",
+                "path": "/social/api/posts",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "List posts; material_id, channel_id, locale, content_status, driver, calendar"
+            },
+            {
+                "id": "social.posts.create",
+                "method": "POST",
+                "path": "/social/api/posts",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create publication adaptation"
+            },
+            {
+                "id": "social.posts.get",
+                "method": "GET",
+                "path": "/social/api/posts/get",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Post + outbox; id="
+            },
+            {
+                "id": "social.posts.update",
+                "method": "POST",
+                "path": "/social/api/posts/update",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Update post; may reset approval"
+            },
+            {
+                "id": "social.posts.adapt",
+                "method": "POST",
+                "path": "/social/api/posts/adapt",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Clone post for locale/channel; source_id + overrides"
+            },
+            {
+                "id": "social.posts.approve",
+                "method": "POST",
+                "path": "/social/api/posts/approve",
+                "permission": "social.approve",
+                "side_effect": "write",
+                "description": "Approve post; id="
+            },
+            {
+                "id": "social.posts.schedule",
+                "method": "POST",
+                "path": "/social/api/posts/schedule",
+                "permission": "social.publish",
+                "side_effect": "write",
+                "description": "Enqueue outbox; id, publish_at?"
+            },
+            {
+                "id": "social.posts.publish",
+                "method": "POST",
+                "path": "/social/api/posts/publish",
+                "permission": "social.publish",
+                "side_effect": "write",
+                "description": "Publish now via drain; id="
+            },
+            {
+                "id": "social.channels.list",
+                "method": "GET",
+                "path": "/social/api/channels",
+                "permission": "social.manage",
+                "side_effect": "read",
+                "description": "Channels without secrets (secrets_configured flag only)",
+                "capability": "SUPERADMIN_ACCESS"
+            },
+            {
+                "id": "social.channels.create",
+                "method": "POST",
+                "path": "/social/api/channels",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Create channel (driver, name, locale, settings, approval_mode)"
+            },
+            {
+                "id": "social.outbox.list",
+                "method": "GET",
+                "path": "/social/api/outbox",
+                "permission": "social.publish",
+                "side_effect": "read",
+                "description": "Outbox rows; filters post_id, channel_id, delivery_status"
+            },
+            {
+                "id": "social.outbox.retry",
+                "method": "POST",
+                "path": "/social/api/outbox/retry",
+                "permission": "social.publish",
+                "side_effect": "write",
+                "description": "Manual retry; id="
+            },
+            {
+                "id": "social.outbox.mark_posted",
+                "method": "POST",
+                "path": "/social/api/outbox/mark-posted",
+                "permission": "social.publish",
+                "side_effect": "write",
+                "description": "Manual channel: mark sent + external_url"
+            },
+            {
+                "id": "social.journal.list",
+                "method": "GET",
+                "path": "/social/api/journal",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Editorial journal with actor types"
+            },
+            {
+                "id": "social.hashtags.list",
+                "method": "GET",
+                "path": "/social/api/hashtags",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "Hashtag dictionary"
+            },
+            {
+                "id": "social.hashtags.create",
+                "method": "POST",
+                "path": "/social/api/hashtags",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create hashtag; name, optional slug/notes"
+            },
+            {
+                "id": "social.assets.list",
+                "method": "GET",
+                "path": "/social/api/assets",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Video asset library"
+            },
+            {
+                "id": "social.ui.home",
+                "method": "GET",
+                "path": "/social",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Alias of calendar"
+            },
+            {
+                "id": "social.ui.calendar",
+                "method": "GET",
+                "path": "/social/calendar",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Publish calendar; filters channel_id,locale,content_status,driver,from,to"
+            },
+            {
+                "id": "social.ui.backlog",
+                "method": "GET",
+                "path": "/social/backlog",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Ideas backlog"
+            },
+            {
+                "id": "social.ui.backlog.create",
+                "method": "POST",
+                "path": "/social/backlog",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create idea; action=create"
+            },
+            {
+                "id": "social.ui.board",
+                "method": "GET",
+                "path": "/social/board",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Kanban board"
+            },
+            {
+                "id": "social.ui.materials.new.get",
+                "method": "GET",
+                "path": "/social/materials/new",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "New material form"
+            },
+            {
+                "id": "social.ui.materials.new.post",
+                "method": "POST",
+                "path": "/social/materials/new",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create material"
+            },
+            {
+                "id": "social.ui.materials.get",
+                "method": "GET",
+                "path": "/social/materials/{id}",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Material card + posts"
+            },
+            {
+                "id": "social.ui.materials.edit.get",
+                "method": "GET",
+                "path": "/social/materials/{id}/edit",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "Edit material form"
+            },
+            {
+                "id": "social.ui.materials.edit.post",
+                "method": "POST",
+                "path": "/social/materials/{id}/edit",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Save material"
+            },
+            {
+                "id": "social.ui.posts.new.get",
+                "method": "GET",
+                "path": "/social/posts/new",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "New post form"
+            },
+            {
+                "id": "social.ui.posts.new.post",
+                "method": "POST",
+                "path": "/social/posts/new",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create post"
+            },
+            {
+                "id": "social.ui.posts.get",
+                "method": "GET",
+                "path": "/social/posts/{id}",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Post card + outbox"
+            },
+            {
+                "id": "social.ui.posts.actions",
+                "method": "POST",
+                "path": "/social/posts/{id}",
+                "permission": "social.publish",
+                "side_effect": "write",
+                "description": "Post actions; action=approve|schedule|publish_now|adapt"
+            },
+            {
+                "id": "social.ui.posts.edit.get",
+                "method": "GET",
+                "path": "/social/posts/{id}/edit",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "Edit post form"
+            },
+            {
+                "id": "social.ui.posts.edit.post",
+                "method": "POST",
+                "path": "/social/posts/{id}/edit",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Save post"
+            },
+            {
+                "id": "social.ui.assets.get",
+                "method": "GET",
+                "path": "/social/assets",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Video library"
+            },
+            {
+                "id": "social.ui.assets.post",
+                "method": "POST",
+                "path": "/social/assets",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Upload/delete video; action=upload|delete"
+            },
+            {
+                "id": "social.ui.assets.file",
+                "method": "GET",
+                "path": "/social/assets/{id}/file",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Stream video file (Range)"
+            },
+            {
+                "id": "social.ui.hashtags.get",
+                "method": "GET",
+                "path": "/social/hashtags",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "Hashtag dictionary"
+            },
+            {
+                "id": "social.ui.hashtags.post",
+                "method": "POST",
+                "path": "/social/hashtags",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Hashtag create/delete; action=create|delete"
+            },
+            {
+                "id": "social.ui.channels",
+                "method": "GET",
+                "path": "/social/channels",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "List channels"
+            },
+            {
+                "id": "social.ui.channels.new.get",
+                "method": "GET",
+                "path": "/social/channels/new",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "New channel form"
+            },
+            {
+                "id": "social.ui.channels.new.post",
+                "method": "POST",
+                "path": "/social/channels/new",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Create channel"
+            },
+            {
+                "id": "social.ui.channels.edit.get",
+                "method": "GET",
+                "path": "/social/channels/{id}/edit",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Edit channel"
+            },
+            {
+                "id": "social.ui.channels.edit.post",
+                "method": "POST",
+                "path": "/social/channels/{id}/edit",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save channel"
+            },
+            {
+                "id": "social.ui.policy.get",
+                "method": "GET",
+                "path": "/social/policy",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Editorial policy"
+            },
+            {
+                "id": "social.ui.policy.post",
+                "method": "POST",
+                "path": "/social/policy",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save policy"
+            },
+            {
+                "id": "social.ui.settings.get",
+                "method": "GET",
+                "path": "/social/settings",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Social settings (secrets masked)"
+            },
+            {
+                "id": "social.ui.settings.post",
+                "method": "POST",
+                "path": "/social/settings",
+                "permission": "social.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save settings"
+            },
+            {
+                "id": "social.ui.outbox.get",
+                "method": "GET",
+                "path": "/social/outbox",
+                "permission": "social.publish",
+                "side_effect": "read",
+                "description": "Outbox list"
+            },
+            {
+                "id": "social.ui.outbox.post",
+                "method": "POST",
+                "path": "/social/outbox",
+                "permission": "social.publish",
+                "side_effect": "write",
+                "description": "Outbox retry/mark; action=retry|mark"
+            },
+            {
+                "id": "social.token.status",
+                "method": "GET",
+                "path": "/agent/social/status",
+                "permission": "public",
+                "description": "Agent-token twin of social.status",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.policy.get",
+                "method": "GET",
+                "path": "/agent/social/policy",
+                "permission": "public",
+                "description": "Agent-token twin of social.policy.get",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.policy.save",
+                "method": "POST",
+                "path": "/agent/social/policy",
+                "permission": "public",
+                "description": "Agent-token twin of social.policy.save",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.materials.list",
+                "method": "GET",
+                "path": "/agent/social/materials",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.materials.create",
+                "method": "POST",
+                "path": "/agent/social/materials",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.materials.get",
+                "method": "GET",
+                "path": "/agent/social/materials/get",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.get",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.materials.update",
+                "method": "POST",
+                "path": "/agent/social/materials/update",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.update",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.list",
+                "method": "GET",
+                "path": "/agent/social/posts",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.posts.create",
+                "method": "POST",
+                "path": "/agent/social/posts",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.get",
+                "method": "GET",
+                "path": "/agent/social/posts/get",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.get",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.posts.update",
+                "method": "POST",
+                "path": "/agent/social/posts/update",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.update",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.adapt",
+                "method": "POST",
+                "path": "/agent/social/posts/adapt",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.adapt",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.approve",
+                "method": "POST",
+                "path": "/agent/social/posts/approve",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.approve",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.schedule",
+                "method": "POST",
+                "path": "/agent/social/posts/schedule",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.schedule",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.publish",
+                "method": "POST",
+                "path": "/agent/social/posts/publish",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.publish",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.channels.list",
+                "method": "GET",
+                "path": "/agent/social/channels",
+                "permission": "public",
+                "description": "Agent-token twin of social.channels.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.channels.create",
+                "method": "POST",
+                "path": "/agent/social/channels",
+                "permission": "public",
+                "description": "Agent-token twin of social.channels.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.outbox.list",
+                "method": "GET",
+                "path": "/agent/social/outbox",
+                "permission": "public",
+                "description": "Agent-token twin of social.outbox.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.outbox.retry",
+                "method": "POST",
+                "path": "/agent/social/outbox/retry",
+                "permission": "public",
+                "description": "Agent-token twin of social.outbox.retry",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.outbox.mark_posted",
+                "method": "POST",
+                "path": "/agent/social/outbox/mark-posted",
+                "permission": "public",
+                "description": "Agent-token twin of social.outbox.mark_posted",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.journal.list",
+                "method": "GET",
+                "path": "/agent/social/journal",
+                "permission": "public",
+                "description": "Agent-token twin of social.journal.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.hashtags.list",
+                "method": "GET",
+                "path": "/agent/social/hashtags",
+                "permission": "public",
+                "description": "Agent-token twin of social.hashtags.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.hashtags.create",
+                "method": "POST",
+                "path": "/agent/social/hashtags",
+                "permission": "public",
+                "description": "Agent-token twin of social.hashtags.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.assets.list",
+                "method": "GET",
+                "path": "/agent/social/assets",
+                "permission": "public",
+                "description": "Agent-token twin of social.assets.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.materials.batch_get",
+                "method": "POST",
+                "path": "/agent/social/materials/batch-get",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.batch_get",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.materials.summary",
+                "method": "GET",
+                "path": "/agent/social/materials/summary",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.summary",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.materials.moderate",
+                "method": "POST",
+                "path": "/agent/social/materials/moderate",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.moderate",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.series.list",
+                "method": "GET",
+                "path": "/agent/social/series",
+                "permission": "public",
+                "description": "Agent-token twin of social.series.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.series.create",
+                "method": "POST",
+                "path": "/agent/social/series",
+                "permission": "public",
+                "description": "Agent-token twin of social.series.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.series.get",
+                "method": "GET",
+                "path": "/agent/social/series/get",
+                "permission": "public",
+                "description": "Agent-token twin of social.series.get",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.series.update",
+                "method": "POST",
+                "path": "/agent/social/series/update",
+                "permission": "public",
+                "description": "Agent-token twin of social.series.update",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.series.delete",
+                "method": "POST",
+                "path": "/agent/social/series/delete",
+                "permission": "public",
+                "description": "Agent-token twin of social.series.delete",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.ui.series.get",
+                "method": "GET",
+                "path": "/social/series",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Series list UI"
+            },
+            {
+                "id": "social.ui.series_new.get",
+                "method": "GET",
+                "path": "/social/series/new",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "New series form"
+            },
+            {
+                "id": "social.ui.series_new.post",
+                "method": "POST",
+                "path": "/social/series/new",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create series"
+            },
+            {
+                "id": "social.ui.series_edit.get",
+                "method": "GET",
+                "path": "/social/series/{id}/edit",
+                "permission": "social.edit",
+                "side_effect": "read",
+                "description": "Edit series form"
+            },
+            {
+                "id": "social.ui.series_edit.post",
+                "method": "POST",
+                "path": "/social/series/{id}/edit",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Update/delete series"
+            },
+            {
+                "id": "social.token.materials.bulk_update",
+                "method": "POST",
+                "path": "/agent/social/materials/bulk-update",
+                "permission": "public",
+                "description": "Agent-token twin of social.materials.bulk_update",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.relations.list",
+                "method": "GET",
+                "path": "/agent/social/relations",
+                "permission": "public",
+                "description": "Agent-token twin of social.relations.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.relations.create",
+                "method": "POST",
+                "path": "/agent/social/relations",
+                "permission": "public",
+                "description": "Agent-token twin of social.relations.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.relations.delete",
+                "method": "POST",
+                "path": "/agent/social/relations/delete",
+                "permission": "public",
+                "description": "Agent-token twin of social.relations.delete",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.relations.bulk_create",
+                "method": "POST",
+                "path": "/agent/social/relations/bulk-create",
+                "permission": "public",
+                "description": "Agent-token twin of social.relations.bulk_create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.tags.list",
+                "method": "GET",
+                "path": "/agent/social/tags",
+                "permission": "public",
+                "description": "Agent-token twin of social.tags.list",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.tags.create",
+                "method": "POST",
+                "path": "/agent/social/tags",
+                "permission": "public",
+                "description": "Agent-token twin of social.tags.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.tags.update",
+                "method": "POST",
+                "path": "/agent/social/tags/update",
+                "permission": "public",
+                "description": "Agent-token twin of social.tags.update",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.tags.delete",
+                "method": "POST",
+                "path": "/agent/social/tags/delete",
+                "permission": "public",
+                "description": "Agent-token twin of social.tags.delete",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.tags.merge",
+                "method": "POST",
+                "path": "/agent/social/tags/merge",
+                "permission": "public",
+                "description": "Agent-token twin of social.tags.merge",
+                "assistant": false,
+                "side_effect": "write"
+            }
+        ]
+    },
+    "menu": [
+        {
+            "group": "social.menu.group",
+            "num": 10,
+            "path": "/social/calendar",
+            "title": "social.menu.calendar",
+            "kind": "work"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 20,
+            "path": "/social/backlog",
+            "title": "social.menu.backlog",
+            "kind": "work"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 25,
+            "path": "/social/series",
+            "title": "social.menu.series",
+            "kind": "work"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 30,
+            "path": "/social/board",
+            "title": "social.menu.board",
+            "kind": "work"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 40,
+            "path": "/social/assets",
+            "title": "social.menu.assets",
+            "kind": "crud"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 50,
+            "path": "/social/hashtags",
+            "title": "social.menu.hashtags",
+            "kind": "crud"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 55,
+            "path": "/social/material-tags",
+            "title": "social.menu.material_tags",
+            "kind": "crud"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 60,
+            "path": "/social/outbox",
+            "title": "social.menu.outbox",
+            "kind": "work"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 70,
+            "path": "/social/channels",
+            "title": "social.menu.channels",
+            "kind": "settings"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 80,
+            "path": "/social/policy",
+            "title": "social.menu.policy",
+            "kind": "settings"
+        },
+        {
+            "group": "social.menu.group",
+            "num": 90,
+            "path": "/social/settings",
+            "title": "social.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "tables": [
+        "base_social_materials",
+        "base_social_channels",
+        "base_social_hashtags",
+        "base_social_assets",
+        "base_social_posts",
+        "base_social_post_hashtags",
+        "base_social_post_media",
+        "base_social_outbox",
+        "base_social_policy",
+        "base_social_journal",
+        "base_social_metrics",
+        "base_social_series",
+        "base_social_series_materials",
+        "base_social_material_tags",
+        "base_social_material_tag_links",
+        "base_social_material_relations"
+    ],
+    "hooks": {
+        "publish": [],
+        "subscribe": [
+            "bots.purposes.collect"
+        ]
+    }
+}

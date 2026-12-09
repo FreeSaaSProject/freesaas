@@ -56,6 +56,9 @@ final class TerminalsRepository
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
         $mass = self::MASS_COL;
+        $leadCol = Database::columnExists('base_terminals', 'LEAD_SEC')
+            ? ', LEAD_SEC AS lead_sec'
+            : ', 0 AS lead_sec';
         $sql = "SELECT ID AS id, DT_CREATE AS dt_create, ID_OPERATOR_CREATE AS id_operator_create,
                        ENABLED AS enabled, NAME AS name, CODE AS code,
                        ID_ADMIN AS id_admin, DT_ADMIN_VALID AS dt_admin_valid,
@@ -70,6 +73,7 @@ final class TerminalsRepository
                        IS_TERMINAL_SHOW_DAY AS is_terminal_show_day,
                        IS_TERMINAL_FLYER_DISCOUNT AS is_terminal_flyer_discount,
                        IS_TERMINAL_CLIENT_HISTORY AS is_terminal_client_history
+                       {$leadCol}
                 FROM base_terminals WHERE $sqlWhere ORDER BY $order";
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
@@ -262,6 +266,9 @@ final class TerminalsRepository
     private static function selectSql(): string
     {
         $mass = self::MASS_COL;
+        $leadCol = Database::columnExists('base_terminals', 'LEAD_SEC')
+            ? ', LEAD_SEC AS lead_sec'
+            : ', 0 AS lead_sec';
         return "SELECT ID AS id, DT_CREATE AS dt_create, ID_OPERATOR_CREATE AS id_operator_create,
                     ENABLED AS enabled, NAME AS name, CODE AS code,
                     ID_ADMIN AS id_admin, DT_ADMIN_VALID AS dt_admin_valid,
@@ -276,6 +283,7 @@ final class TerminalsRepository
                     IS_TERMINAL_SHOW_DAY AS is_terminal_show_day,
                     IS_TERMINAL_FLYER_DISCOUNT AS is_terminal_flyer_discount,
                     IS_TERMINAL_CLIENT_HISTORY AS is_terminal_client_history
+                    {$leadCol}
              FROM base_terminals";
     }
 
@@ -300,7 +308,37 @@ final class TerminalsRepository
         ] as $flag) {
             $row[$flag] = (int)($row[$flag] ?? 0);
         }
+        $row['lead_sec'] = max(0, min(7200, (int)($row['lead_sec'] ?? 0)));
         return $row;
+    }
+
+    /**
+     * Terminals with non-zero LEAD_SEC (floor /t overrides).
+     *
+     * @return list<array{id:int,name:string,lead_sec:int}>
+     */
+    public static function listLeadOverrides(): array
+    {
+        if (!Database::tableExists('base_terminals')
+            || !Database::columnExists('base_terminals', 'LEAD_SEC')
+        ) {
+            return [];
+        }
+        $st = Database::pdo()->query(
+            'SELECT ID AS id, NAME AS name, LEAD_SEC AS lead_sec
+             FROM base_terminals
+             WHERE LEAD_SEC > 0
+             ORDER BY NAME ASC'
+        );
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $out[] = [
+                'id' => (int)$r['id'],
+                'name' => (string)$r['name'],
+                'lead_sec' => max(0, min(7200, (int)$r['lead_sec'])),
+            ];
+        }
+        return $out;
     }
 
     /**
@@ -336,6 +374,7 @@ final class TerminalsRepository
             'executors' => self::normalizeIdListField((string)($post['executors'] ?? '')),
             'goods' => self::normalizeIdListField((string)($post['goods'] ?? '')),
             'id_user_locked' => max(0, (int)($post['id_user_locked'] ?? 0)),
+            'lead_sec' => max(0, min(7200, (int)($post['lead_sec'] ?? 0))),
         ];
     }
 
@@ -343,17 +382,15 @@ final class TerminalsRepository
     public static function create(array $data): int
     {
         $mass = self::MASS_COL;
-        $st = Database::pdo()->prepare(
-            "INSERT INTO base_terminals (
-                DT_CREATE, ID_OPERATOR_CREATE, ENABLED, NAME, CODE,
+        $hasLead = Database::columnExists('base_terminals', 'LEAD_SEC');
+        $cols = "DT_CREATE, ID_OPERATOR_CREATE, ENABLED, NAME, CODE,
                 IS_ADMIN_REG_IGNORE, `{$mass}`, IS_TERM_ADMIN_MODE,
                 EXECUTORS, GOODS, ID_USER_LOCKED,
                 IS_EMPLOYEE_PROCEDURE_NOTIFY, IS_BRACELET_NUM_PROMPT,
                 IS_TERMINAL_REVIEW_INVITE, IS_TERMINAL_SHOW_DAY,
-                IS_TERMINAL_FLYER_DISCOUNT, IS_TERMINAL_CLIENT_HISTORY
-             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
-        );
-        $st->execute([
+                IS_TERMINAL_FLYER_DISCOUNT, IS_TERMINAL_CLIENT_HISTORY";
+        $vals = '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?';
+        $params = [
             time(),
             (int)(Auth::userId() ?? 0),
             (int)$data['enabled'],
@@ -371,7 +408,16 @@ final class TerminalsRepository
             (int)$data['is_terminal_show_day'],
             (int)$data['is_terminal_flyer_discount'],
             (int)$data['is_terminal_client_history'],
-        ]);
+        ];
+        if ($hasLead) {
+            $cols .= ', LEAD_SEC';
+            $vals .= ',?';
+            $params[] = (int)($data['lead_sec'] ?? 0);
+        }
+        $st = Database::pdo()->prepare(
+            "INSERT INTO base_terminals ({$cols}) VALUES ({$vals})"
+        );
+        $st->execute($params);
         return (int)Database::pdo()->lastInsertId();
     }
 
@@ -406,6 +452,10 @@ final class TerminalsRepository
             (int)$data['is_terminal_flyer_discount'],
             (int)$data['is_terminal_client_history'],
         ];
+        if (Database::columnExists('base_terminals', 'LEAD_SEC')) {
+            $sets[] = 'LEAD_SEC = ?';
+            $params[] = (int)($data['lead_sec'] ?? 0);
+        }
         if (($data['code'] ?? '') !== '') {
             array_unshift($sets, 'CODE = ?');
             array_unshift($params, $data['code']);
