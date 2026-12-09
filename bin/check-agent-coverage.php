@@ -42,6 +42,12 @@ require_once $root . '/app/AgentCoverage.php';
 $current = AgentCoverage::scanAll($root);
 
 if ($update) {
+    // Private modules never enter the public baseline, even when present on disk.
+    foreach (array_keys($current) as $id) {
+        if (isset($private[$id])) {
+            unset($current[$id]);
+        }
+    }
     file_put_contents(
         $baselinePath,
         json_encode(['modules' => $current], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n"
@@ -67,6 +73,11 @@ if (is_array($catalog) && is_array($catalog['modules'] ?? null)) {
 }
 
 $errors = [];
+foreach (array_keys($baseModules) as $bid) {
+    if (isset($private[$bid])) {
+        $errors[] = "$bid: private module listed in the public baseline — strip it from docs/agents/agent-coverage-baseline.json";
+    }
+}
 $improved = [];
 $skipped = [];
 foreach ($current as $id => $cur) {
