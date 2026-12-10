@@ -13,6 +13,9 @@ final class AiEmpAgentOps
             'description' => 'Save ai_employees.ini; only keys present in the body change; masked openrouter_api_key keeps the key',
             'body' => [
                 'openrouter_api_key',
+                'openai_api_key',
+                'anthropic_api_key',
+                'llm_base_url',
                 'qa_series_budget_max_usd',
                 'qa_series_budget_default_usd',
                 'qa_per_call_reserve_usd',
@@ -26,8 +29,12 @@ final class AiEmpAgentOps
             'description' => 'Manage hierarchy (action=manager_add|manager_remove|task_cancel|recommend)',
             'body' => ['action', 'employee_id', 'manager_employee_id', 'manager_user_id', 'triggers', 'cooldown_sec', 'dry_run', 'link_id', 'task_id', 'reason'],
         ]);
+        AgentOps::registerModuleOp('POST', '/agent/ai-employees/provision', 'ai_employees.provision.post', [self::class, 'provisionPost'], [
+            'description' => 'Push-provision a digital employee onto an edge host running agent_host',
+            'body' => ['employee_id', 'host_id', 'rotate_token', 'token_days', 'mcp_server'],
+        ]);
 
-        foreach (['/agent/ai-employees/settings', '/agent/ai-employees/hierarchy'] as $path) {
+        foreach (['/agent/ai-employees/settings', '/agent/ai-employees/hierarchy', '/agent/ai-employees/provision'] as $path) {
             ModuleManager::registerRoute($path, [
                 'module' => 'ai_employees',
                 'public' => true,
@@ -107,6 +114,24 @@ final class AiEmpAgentOps
             return ['ok' => false, 'error' => 'unknown_action', 'http' => 400];
         } catch (Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage(), 'http' => $e instanceof AiEmpException ? $e->http : 400];
+        }
+    }
+
+    /** @return array<string,mixed> */
+    public static function provisionPost(): array
+    {
+        $in = AgentOps::requestInput();
+        $empId = max(0, (int)($in['employee_id'] ?? 0));
+        $hostId = max(0, (int)($in['host_id'] ?? 0));
+        try {
+            $res = AiEmpProvision::provision($empId, $hostId, 0, [
+                'rotate_token' => !empty($in['rotate_token']),
+                'token_days' => AiEmpSupport::int($in['token_days'] ?? 365, 1, 3650, 365),
+                'mcp_server' => (string)($in['mcp_server'] ?? ''),
+            ]);
+            return $res + ['http' => 200];
+        } catch (Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage(), 'http' => $e instanceof InvalidArgumentException ? 400 : 502];
         }
     }
 }

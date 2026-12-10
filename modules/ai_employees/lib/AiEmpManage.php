@@ -12,7 +12,7 @@ final class AiEmpManage
         'token_issue', 'token_revoke', 'approval_decide', 'goal_save', 'memory_lock', 'memory_archive',
         'skill_import', 'skill_lock', 'kb_save', 'kb_bind', 'task_create', 'task_answer', 'task_resolve',
         'preset_apply', 'task_cancel', 'chat_send', 'knowledge_pack_rebuild',
-        'manager_add', 'manager_remove', 'recommend',
+        'manager_add', 'manager_remove', 'recommend', 'edge_provision',
     ];
 
     /**
@@ -197,6 +197,18 @@ final class AiEmpManage
                     $in
                 );
                 return ['recommendation_id' => $recId];
+
+            case 'edge_provision':
+                return AiEmpProvision::provision(
+                    $employeeId,
+                    AiEmpSupport::int($in['host_id'] ?? 0, 0, PHP_INT_MAX, 0),
+                    $actor,
+                    [
+                        'rotate_token' => !empty($in['rotate_token']),
+                        'token_days' => AiEmpSupport::int($in['token_days'] ?? 365, 1, 3650, 365),
+                        'mcp_server' => (string)($in['mcp_server'] ?? ''),
+                    ]
+                );
         }
         return [];
     }

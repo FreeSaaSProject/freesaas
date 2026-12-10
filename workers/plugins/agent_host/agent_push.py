@@ -879,6 +879,10 @@ class AgentApi:
         self.max_parallel = max(1, int(push.get("max_parallel") or 8))
         self.max_parallel_per_install = max(1, int(push.get("max_parallel_per_install") or 1))
         self.default_hermes_home = str(cfg.get("hermes_home") or "~/.hermes")
+        self.default_mcp_server = str(cfg.get("mcp_server") or "freesaas")
+        self.template_home = str(push.get("template_home") or self.default_hermes_home)
+        self.employees_root = str(push.get("employees_root") or "~/.hermes-employees")
+        self.auto_map_path = Path(store.path).parent / "employees_auto.json"
         self.store = store
         self.version = version
         self.hermes_ok = hermes_ok
@@ -907,6 +911,42 @@ class AgentApi:
     def _default_home(self) -> str:
         return self.default_hermes_home
 
+    def _effective_employees(self) -> Dict[str, Any]:
+        """Merge auto-provisioned employees with local.json (manual local.json entries win)."""
+        try:
+            from employee_provision import load_auto_employees  # type: ignore
+
+            auto = load_auto_employees(self.auto_map_path)
+        except Exception:  # noqa: BLE001
+            auto = {}
+        merged: Dict[str, Any] = dict(auto)
+        merged.update(self.employees)
+        return merged
+
+    def provision(self, body: Any) -> Dict[str, Any]:
+        """Core of POST /employees/provision."""
+        from employee_provision import provision_employee, validate_provision  # type: ignore
+
+        req, why = validate_provision(body)
+        if req is None:
+            return {"ok": False, "error": why}
+        if not self.enabled:
+            return {"ok": False, "error": "disabled"}
+        try:
+            res = provision_employee(
+                req,
+                template_home=self.template_home,
+                employees_root=self.employees_root,
+                auto_map_path=self.auto_map_path,
+                default_mcp_server=self.default_mcp_server,
+            )
+            self.log(f"agent provisioned uid={req['uid']} created={res.get('created')} env={res.get('updated_env_keys')}")
+            return res
+        except Exception as e:  # noqa: BLE001
+            err = redact(str(e))
+            self.log(f"agent provision failed uid={req['uid']}: {err[:160]}")
+            return {"ok": False, "error": err[:160]}
+
     def status(self) -> Dict[str, Any]:
         inflight = self._inflight()
         procs = (
@@ -930,8 +970,8 @@ class AgentApi:
             "max_parallel": self.max_parallel,
             "max_parallel_per_install": self.max_parallel_per_install,
             "install_gates": gates,
-            "employees": sorted(k for k in self.employees if k != "*"),
-            "any_employee": "*" in self.employees,
+            "employees": sorted(k for k in self._effective_employees() if k != "*"),
+            "any_employee": "*" in self._effective_employees(),
             "counts": self.store.counts(),
             "last": self.store.last(),
             "time": int(time.time()),
@@ -948,7 +988,7 @@ class AgentApi:
             return {"ok": False, "accepted": False, "reason": why}
         if not self.enabled or self.transport is None:
             return {"ok": True, "accepted": False, "reason": "disabled"}
-        entry = resolve_employee(self.employees, task["uid"])
+        entry = resolve_employee(self._effective_employees(), task["uid"])
         if entry is None:
             return {"ok": True, "accepted": False, "reason": "employee_unknown"}
         key = task_key(task["uid"], task["task_id"])
@@ -1011,4 +1051,6 @@ class AgentApi:
             key = task_key(uid, tid)
             done = isinstance(self.transport, CliTransport) and self.transport.cancel(key)
             return 200, {"ok": True, "cancelled": bool(done)}
+        if req.method == "POST" and req.path == "/employees/provision":
+            return 200, self.provision(req.json())
         return 404, {"ok": False, "error": "not_found"}

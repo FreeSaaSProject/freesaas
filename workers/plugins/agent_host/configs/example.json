@@ -16,6 +16,8 @@
     "cli_queue_wait_sec": 3600,
     "cli_infra_retries": 2,
     "db": "var/push/state.json",
+    "template_home": "~/.hermes",
+    "employees_root": "~/.hermes-employees",
     "employees": {
       "*": {
         "route": "freesaas-task",

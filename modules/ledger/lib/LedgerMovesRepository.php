@@ -1864,25 +1864,40 @@ final class LedgerMovesRepository
             $userCreate = (int)($payment['user_id'] ?? 0);
         }
 
-        return self::create([
-            'account_id' => $accountId,
-            'type_id' => (int)$type['id'],
-            'direction' => $dir,
-            'summ' => abs($sum),
-            'descr' => $descr,
-            'dt' => $dt,
-            'dt_create' => time(),
-            'user_create' => $userCreate,
-            'unconfirmed' => 0,
-            'payment_id' => $paymentId,
-            'supplier_id' => 0,
-            'user_payment' => (int)($payment['user_id'] ?? 0),
-            'fund_movement_id' => 0,
-            'linked_id' => 0,
-            'account_to' => 0,
-            'deleted' => 0,
-            'incass_id' => 0,
-        ]);
+        // Auto-DPS from a staff payment (incl. freelancer cash requests): target account is
+        // system-configured (day_pay.account_id / FOT move type), not user-picked — skip user ACL.
+        // PeriodLockGuard still runs inside create().
+        return LedgerAccountAcl::runSystem(static function () use (
+            $accountId,
+            $type,
+            $dir,
+            $sum,
+            $descr,
+            $dt,
+            $userCreate,
+            $paymentId,
+            $payment
+        ): int {
+            return self::create([
+                'account_id' => $accountId,
+                'type_id' => (int)$type['id'],
+                'direction' => $dir,
+                'summ' => abs($sum),
+                'descr' => $descr,
+                'dt' => $dt,
+                'dt_create' => time(),
+                'user_create' => $userCreate,
+                'unconfirmed' => 0,
+                'payment_id' => $paymentId,
+                'supplier_id' => 0,
+                'user_payment' => (int)($payment['user_id'] ?? 0),
+                'fund_movement_id' => 0,
+                'linked_id' => 0,
+                'account_to' => 0,
+                'deleted' => 0,
+                'incass_id' => 0,
+            ]);
+        });
     }
 
     /** @param array<string,mixed>|null $type */

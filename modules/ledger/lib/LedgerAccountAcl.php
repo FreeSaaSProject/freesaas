@@ -8,6 +8,26 @@ declare(strict_types=1);
  */
 final class LedgerAccountAcl
 {
+    /** Nesting depth for system auto-postings (payments auto-DPS, bank sync, acquiring). */
+    private static int $systemDepth = 0;
+
+    /**
+     * Run a system auto-posting without per-user account ACL (period lock still applies).
+     *
+     * @template T
+     * @param callable():T $fn
+     * @return T
+     */
+    public static function runSystem(callable $fn)
+    {
+        self::$systemDepth++;
+        try {
+            return $fn();
+        } finally {
+            self::$systemDepth--;
+        }
+    }
+
     public static function tableReady(): bool
     {
         return Database::tableExists('base_account_user_acl');
@@ -44,9 +64,15 @@ final class LedgerAccountAcl
         if ($accountId < 1) {
             return false;
         }
-        // Session superadmin bypass only when checking the current user (no explicit id).
-        if ($userId === null && Auth::capability('SUPERADMIN_ACCESS')) {
-            return true;
+        // Session-level bypasses apply only when checking the current actor (no explicit userId).
+        if ($userId === null) {
+            if (self::$systemDepth > 0 || Auth::capability('SUPERADMIN_ACCESS')) {
+                return true;
+            }
+            // No logged-in staff session (CLI / cron / webhook / AgentAuth): not a restricted staff user.
+            if (Auth::userId() < 1) {
+                return true;
+            }
         }
         if (!self::tableReady()) {
             return false;
@@ -106,8 +132,10 @@ final class LedgerAccountAcl
      */
     public static function allowedAccountIds(?int $userId = null): ?array
     {
-        if (Auth::capability('SUPERADMIN_ACCESS')) {
-            return null;
+        if ($userId === null) {
+            if (self::$systemDepth > 0 || Auth::capability('SUPERADMIN_ACCESS') || Auth::userId() < 1) {
+                return null;
+            }
         }
         if (!self::tableReady()) {
             return [];

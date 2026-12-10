@@ -102,27 +102,34 @@ final class Acquiring
             return;
         }
         try {
-            LedgerMovesRepository::create([
-                'account_id' => $accountId,
-                'type_id' => $typeId,
-                'direction' => 1,
-                'summ' => $amount,
-                'descr' => t('acquiring.ledger.descr', [
-                    'order' => (string)(int)($payload['order_id'] ?? 0),
-                    'provider' => (string)($payload['provider'] ?? ''),
-                    'ref' => (string)($payload['provider_ref'] ?? ''),
-                ]) . ' ' . $marker,
-                'dt' => time(),
-                'dt_create' => time(),
-                'user_create' => Auth::userId() ?: 0,
-                'unconfirmed' => 0,
-                'payment_id' => 0,
-                'supplier_id' => 0,
-                'user_payment' => 0,
-                'fund_movement_id' => 0,
-                'linked_id' => 0,
-                'account_to' => 0,
-            ]);
+            $post = static function () use ($accountId, $typeId, $amount, $payload, $marker): void {
+                LedgerMovesRepository::create([
+                    'account_id' => $accountId,
+                    'type_id' => $typeId,
+                    'direction' => 1,
+                    'summ' => $amount,
+                    'descr' => t('acquiring.ledger.descr', [
+                        'order' => (string)(int)($payload['order_id'] ?? 0),
+                        'provider' => (string)($payload['provider'] ?? ''),
+                        'ref' => (string)($payload['provider_ref'] ?? ''),
+                    ]) . ' ' . $marker,
+                    'dt' => time(),
+                    'dt_create' => time(),
+                    'user_create' => Auth::userId() ?: 0,
+                    'unconfirmed' => 0,
+                    'payment_id' => 0,
+                    'supplier_id' => 0,
+                    'user_payment' => 0,
+                    'fund_movement_id' => 0,
+                    'linked_id' => 0,
+                    'account_to' => 0,
+                ]);
+            };
+            if (class_exists('LedgerAccountAcl', false)) {
+                LedgerAccountAcl::runSystem($post);
+            } else {
+                $post();
+            }
         } catch (Throwable $e) {
             // Payment already succeeded — do not roll back; surface via logs only.
         }

@@ -253,6 +253,62 @@ try {
             $after !== null && (string)($after['descr'] ?? '') === 'zz plock seed',
             'rollback revision restores snapshot descr'
         );
+
+        // Non-superadmin without account ACL: direct create refused, system auto-DPS allowed (open period).
+        $staffUid = (int)$pdo->query(
+            "SELECT u.id FROM base_users u LEFT JOIN base_admin_statuses s ON s.ID = u.ID_STATUS
+             WHERE (s.SUPERADMIN_ACCESS IS NULL OR s.SUPERADMIN_ACCESS = 0) AND u.enabled = '1'
+             ORDER BY u.id LIMIT 1"
+        )->fetchColumn();
+        if ($staffUid > 0) {
+            Auth::runAs($staffUid, static function () use ($assert, &$created, $accountA, $typeIn, $pastDt): void {
+                $directRefused = false;
+                try {
+                    LedgerMovesRepository::create([
+                        'account_id' => $accountA,
+                        'type_id' => $typeIn,
+                        'direction' => 1,
+                        'summ' => 15.0,
+                        'descr' => 'zz acl direct',
+                        'dt' => $pastDt,
+                        'dt_create' => time(),
+                        'user_create' => Auth::userId(),
+                        'unconfirmed' => 0,
+                        'payment_id' => 0,
+                        'supplier_id' => 0,
+                        'user_payment' => 0,
+                        'fund_movement_id' => 0,
+                        'linked_id' => 0,
+                        'account_to' => 0,
+                    ]);
+                } catch (InvalidArgumentException $e) {
+                    $directRefused = true;
+                }
+                $assert($directRefused, 'non-ACL staff direct create refused');
+
+                $sysId = LedgerAccountAcl::runSystem(static function () use ($accountA, $typeIn, $pastDt): int {
+                    return LedgerMovesRepository::create([
+                        'account_id' => $accountA,
+                        'type_id' => $typeIn,
+                        'direction' => 1,
+                        'summ' => 15.0,
+                        'descr' => 'zz acl system auto-dps',
+                        'dt' => $pastDt,
+                        'dt_create' => time(),
+                        'user_create' => Auth::userId(),
+                        'unconfirmed' => 0,
+                        'payment_id' => 0,
+                        'supplier_id' => 0,
+                        'user_payment' => 0,
+                        'fund_movement_id' => 0,
+                        'linked_id' => 0,
+                        'account_to' => 0,
+                    ]);
+                });
+                $created['moves'][] = $sysId;
+                $assert($sysId > 0, 'non-ACL staff system auto-DPS allowed in open period');
+            });
+        }
     });
 } catch (Throwable $e) {
     echo 'FAIL exception: ' . $e->getMessage() . "\n";

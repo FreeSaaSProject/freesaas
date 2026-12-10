@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-09T11:58:12+00:00",
+    "generated_at": "2026-12-10T06:11:59+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2256,7 +2256,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.23",
+            "version": "1.1.24",
             "type": "product",
             "name": {
                 "en": "Account ledger",

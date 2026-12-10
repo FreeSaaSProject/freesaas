@@ -68,27 +68,32 @@ final class RemittanceFeePoster
                 return ['ok' => true, 'fee_move_id' => $lockedFee, 'error' => ''];
             }
 
-            $feeId = LedgerMovesRepository::create([
-                'account_id' => $accountId,
-                'type_id' => $typeId,
-                'direction' => -1,
-                'summ' => $fee,
-                'descr' => $descr,
-                'dt' => (int)$move['dt'],
-                'dt_create' => time(),
-                'user_create' => Auth::userId(),
-                'unconfirmed' => 0,
-                'payment_id' => 0,
-                'supplier_id' => (int)($agreement['supplier_id'] ?? 0),
-                'user_payment' => 0,
-                'fund_movement_id' => 0,
-                'linked_id' => 0,
-                'account_to' => 0,
-                'act2_in' => 0,
-                'act2_not_req' => 0,
-                'dt_promised' => 0,
-                'promise_executed' => 0,
-            ]);
+            $postFee = static function () use ($accountId, $typeId, $fee, $descr, $move, $agreement): int {
+                return LedgerMovesRepository::create([
+                    'account_id' => $accountId,
+                    'type_id' => $typeId,
+                    'direction' => -1,
+                    'summ' => $fee,
+                    'descr' => $descr,
+                    'dt' => (int)$move['dt'],
+                    'dt_create' => time(),
+                    'user_create' => Auth::userId(),
+                    'unconfirmed' => 0,
+                    'payment_id' => 0,
+                    'supplier_id' => (int)($agreement['supplier_id'] ?? 0),
+                    'user_payment' => 0,
+                    'fund_movement_id' => 0,
+                    'linked_id' => 0,
+                    'account_to' => 0,
+                    'act2_in' => 0,
+                    'act2_not_req' => 0,
+                    'dt_promised' => 0,
+                    'promise_executed' => 0,
+                ]);
+            };
+            $feeId = class_exists('LedgerAccountAcl', false)
+                ? LedgerAccountAcl::runSystem($postFee)
+                : $postFee();
             if (!RemittanceBatchesRepository::setFeeMoveId($batchId, $feeId)) {
                 // Lost race — roll back our move; return the winner's fee id.
                 $pdo->rollBack();

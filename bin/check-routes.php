@@ -410,6 +410,7 @@ $allowed = [
 
     // Module agent HTTP (agent_token gated in app/agent_http.php): ai_employees hierarchy, mail MX/pilot, social editorial hub
     '/agent/ai-employees/hierarchy' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token ai_employees ai-employees hierarchy'],
+    '/agent/ai-employees/provision' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token ai_employees edge host provision'],
     '/agent/mail/mx' => ['methods' => ['GET'], 'why' => 'agent_token mail mail mx'],
     '/agent/mail/pilot-repair' => ['methods' => ['POST'], 'why' => 'agent_token mail mail pilot-repair'],
     '/agent/social/assets' => ['methods' => ['GET'], 'why' => 'agent_token social social assets'],

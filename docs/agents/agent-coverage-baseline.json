@@ -99,6 +99,7 @@
                 "ai_employees.new",
                 "ai_employees.persona.get",
                 "ai_employees.persona.update",
+                "ai_employees.provision.post",
                 "ai_employees.qa.create",
                 "ai_employees.qa.finish",
                 "ai_employees.qa.fire_deferred",

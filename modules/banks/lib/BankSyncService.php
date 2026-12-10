@@ -234,7 +234,14 @@ final class BankSyncService
                         'ext_id' => $extId,
                         'date' => date('d.m.Y', $bankDt),
                     ]);
-                    LedgerMovesRepository::appendDescr($moveId, $note);
+                    $appendNote = static function () use ($moveId, $note): void {
+                        LedgerMovesRepository::appendDescr($moveId, $note);
+                    };
+                    if (class_exists('LedgerAccountAcl', false)) {
+                        LedgerAccountAcl::runSystem($appendNote);
+                    } else {
+                        $appendNote();
+                    }
                     $linked++;
                     $messages[] = t('banks.sync.linked_log', [
                         'ext_id' => $extId,
@@ -265,23 +272,28 @@ final class BankSyncService
                 }
                 $descr = self::buildDescr($tx, $provider);
                 $supplierId = self::resolveSupplierId($tx, $typeId);
-                $moveId = LedgerMovesRepository::create([
-                    'account_id' => $accountId,
-                    'type_id' => $typeId,
-                    'direction' => $direction,
-                    'summ' => $amount,
-                    'descr' => $descr,
-                    'dt' => $bankDt,
-                    'dt_create' => $now,
-                    'user_create' => $userId,
-                    'unconfirmed' => 0,
-                    'payment_id' => 0,
-                    'supplier_id' => $supplierId,
-                    'user_payment' => 0,
-                    'fund_movement_id' => 0,
-                    'linked_id' => 0,
-                    'account_to' => 0,
-                ]);
+                $createMove = static function () use ($accountId, $typeId, $direction, $amount, $descr, $bankDt, $now, $userId, $supplierId): int {
+                    return LedgerMovesRepository::create([
+                        'account_id' => $accountId,
+                        'type_id' => $typeId,
+                        'direction' => $direction,
+                        'summ' => $amount,
+                        'descr' => $descr,
+                        'dt' => $bankDt,
+                        'dt_create' => $now,
+                        'user_create' => $userId,
+                        'unconfirmed' => 0,
+                        'payment_id' => 0,
+                        'supplier_id' => $supplierId,
+                        'user_payment' => 0,
+                        'fund_movement_id' => 0,
+                        'linked_id' => 0,
+                        'account_to' => 0,
+                    ]);
+                };
+                $moveId = class_exists('LedgerAccountAcl', false)
+                    ? LedgerAccountAcl::runSystem($createMove)
+                    : $createMove();
                 BankTxMapRepository::bindMove($provider, $claimKey, $moveId);
                 $created++;
                 $createdIds[] = $moveId;
@@ -698,8 +710,13 @@ final class BankSyncService
                 'ext_id' => $extId !== '' ? $extId : ('move:' . $orphanId),
                 'date' => date('d.m.Y', $bankDt),
             ]);
-            LedgerMovesRepository::appendDescr($targetId, $note);
-            $del = LedgerMovesRepository::softDeleteByIds([$orphanId]);
+            $relinkOps = static function () use ($targetId, $note, $orphanId): array {
+                LedgerMovesRepository::appendDescr($targetId, $note);
+                return LedgerMovesRepository::softDeleteByIds([$orphanId]);
+            };
+            $del = class_exists('LedgerAccountAcl', false)
+                ? LedgerAccountAcl::runSystem($relinkOps)
+                : $relinkOps();
             $relinked++;
             $deleted += (int)($del['done'] ?? 0);
             $messages[] = t('banks.relink.item', [

@@ -625,6 +625,22 @@ $fmtN = static function ($n): string {
     <a class="btn-secondary" href="/ai-employees/<?= $id ?>/connection-pack"><?= te('ai_employees.access.pack') ?></a>
     <span class="muted"><?= te('ai_employees.access.pack_hint') ?></span>
   </p>
+  <?php if ($canManage): $edgeHosts = AiEmpProvision::availableHosts(); if ($edgeHosts !== []): ?>
+  <form method="post" action="/ai-employees/<?= $id ?>" class="inline-form" style="margin:0.75rem 0;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+    <?= Csrf::field() ?>
+    <input type="hidden" name="action" value="edge_provision">
+    <select name="host_id" aria-label="<?= te('ai_employees.access.edge_host') ?>">
+      <?php foreach ($edgeHosts as $eh): ?>
+        <option value="<?= (int)$eh['ID'] ?>"><?= e((string)$eh['NAME']) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <label style="display:inline-flex;align-items:center;gap:0.25rem;">
+      <input type="checkbox" name="rotate_token" value="1">
+      <?= te('ai_employees.access.edge_rotate') ?>
+    </label>
+    <button type="submit" class="btn-primary"><?= te('ai_employees.access.edge_provision') ?></button>
+  </form>
+  <?php endif; endif; ?>
   <div class="table-wrap">
     <table class="data">
       <thead><tr>

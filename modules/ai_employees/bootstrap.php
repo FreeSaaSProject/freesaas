@@ -16,6 +16,7 @@ require_once __DIR__ . '/lib/AiEmpKnowledgePack.php';
 require_once __DIR__ . '/lib/AiEmpKnowledgeQuery.php';
 require_once __DIR__ . '/lib/AiEmpQaContext.php';
 require_once __DIR__ . '/lib/AiEmpConfig.php';
+require_once __DIR__ . '/lib/AiEmpProvision.php';
 require_once __DIR__ . '/lib/AiEmpInference.php';
 require_once __DIR__ . '/lib/AiEmpModels.php';
 require_once __DIR__ . '/lib/AiEmpQaBudget.php';

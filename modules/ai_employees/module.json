@@ -48,6 +48,7 @@
             "/ai-employees/{id}/resources",
             "/agent/ai-employees/settings",
             "/agent/ai-employees/hierarchy",
+            "/agent/ai-employees/provision",
             "/ai-employees/api/knowledge/pack",
             "/ai-employees/api/context",
             "/ai-employees/api/heartbeat",
@@ -925,6 +926,15 @@
                 "permission": "public",
                 "side_effect": "write",
                 "description": "Agent-token: manage hierarchy (action=manager_add|manager_remove|task_cancel|recommend)",
+                "assistant": false
+            },
+            {
+                "id": "ai_employees.provision.post",
+                "method": "POST",
+                "path": "/agent/ai-employees/provision",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "Agent-token: push-provision a digital employee onto an edge host running agent_host",
                 "assistant": false
             },
             {
