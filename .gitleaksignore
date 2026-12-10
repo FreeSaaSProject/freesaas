@@ -2,3 +2,7 @@
 c51e9864ecbc032f47846346c8cf2718086fa9c0:workers/core/tests/test_gateway.py:generic-api-key:66
 # False positive: deleted one-shot migrator built a PLACEHOLDER_MAX_* string (not a real token).
 d09cf62ceebdd50652fa59a11712452b5577b9ef:modules/bots/migrators/seed_beautytime_messenger.php:generic-api-key:157
+# False positive: fake fsae_* employee runtime tokens in workers/plugins/agent_host/tests/test_provision.py (unit test fixtures).
+b0c93d152bce9b9600c8ffc605f763adb74d0e99:workers/plugins/agent_host/tests/test_provision.py:generic-api-key:34
+b0c93d152bce9b9600c8ffc605f763adb74d0e99:workers/plugins/agent_host/tests/test_provision.py:generic-api-key:76
+b0c93d152bce9b9600c8ffc605f763adb74d0e99:workers/plugins/agent_host/tests/test_provision.py:generic-api-key:91
