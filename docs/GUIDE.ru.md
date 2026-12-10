@@ -46,48 +46,63 @@ php bin/freesaas.php bootstrap --login=admin --password='…' --agent-token='…
 ## Структура репозитория
 
 ```
-freesaas.likespa.hm/
-├── index.php              # Front controller → Router::dispatch()
+freesaas/
+├── index.php              # Front controller (admin) → Router::dispatch()
+├── site.php               # Front controller (storefront / сайты) → AppRuntime
 ├── .htaccess              # Rewrite на index.php; блок app/cfg/bin/docs
+├── VERSION                # Производная копия версии core (обновляется через module bump)
+├── modules-catalog.json   # Каталог модулей для UpdateEngine (build-modules-catalog.php)
+├── Dockerfile             # + docker-compose.yml, docker/
 ├── cfg/
 │   ├── config.ini         # Платформа: connect/app/salts/modules (не в git)
 │   ├── config.example.ini
 │   └── modules/           # Live ini модулей (*.ini gitignored); примеры в modules/<id>/config.example.ini
 ├── app/                   # Ядро платформы (не модуль)
 │   ├── bootstrap.php      # Загрузка сервисов + ModuleManager
+│   ├── AppRuntime.php     # Роль запуска: admin | storefront
 │   ├── Config.php         # INI-конфиг, enable/disable модулей
 │   ├── Database.php       # PDO, tableExists / columnExists
 │   ├── Auth.php           # Сессия, права, capability по статусу
+│   ├── Csrf.php           # Централизованная CSRF-защита в Router
 │   ├── I18n.php           # Локализация UI (t / каталоги / locale)
 │   ├── Router.php         # Маршруты из ModuleManager
 │   ├── View.php           # Рендер views + layout
+│   ├── Assets.php         # Page-scoped CSS/JS модулей
+│   ├── NavContext.php     # Автоматический возврат с фильтрами (ret=)
 │   ├── EventBus.php       # Хуки между модулями
 │   ├── ModuleManager.php  # Discovery, deps, меню, registry
+│   ├── ModuleCatalog.php  # Каталог модулей (categories, maturity, tags)
 │   ├── SchemaMigrator.php # DDL-миграции modules/*/migrations
 │   ├── DataMigrator.php   # Опциональные одноразовые data-миграторы из манифестов
-│   ├── StageTiming.php    # Тайминги этапов запроса
+│   ├── Cron.php           # Реестр фоновых задач (/cron/tick)
+│   ├── LongJob.php        # Тяжёлые пошаговые задачи (start/tick/cancel)
+│   ├── Health.php         # Liveness/readiness/health-проверки
+│   ├── AgentOps.php       # + AgentHttp, AgentAuth — /agent/* и JSON-ответы
+│   ├── UpdateEngine.php   # + app/Update/* — самообновление ядра/модулей/тем
+│   ├── DbTools.php        # + app/Db/* — бэкап, восстановление, обслуживание БД
 │   ├── ListQuery.php      # Пагинация и сортировка списков
 │   ├── BulkActions.php    # Выделение строк и групповые операции
+│   ├── EntityDelete.php   # Удаление на экране редактирования
 │   ├── helpers.php        # e(), t(), redirect(), safe_html(), …
-│   └── lang/              # Общие строки UI (ru/en)
+│   └── lang/              # Общие строки UI (ru/en/zh)
 ├── bin/
-│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health)
-│   ├── build-release-artifacts.sh  # Release zips + manifest for UpdateEngine
-│   ├── smoke.php          # Minimal CI smoke
-│   ├── schema-migrate.php
-│   ├── data-migrate.php
-│   ├── check-i18n.php
-│   ├── health.php
-│   └── module-validate.php
-├── modules/
-│   ├── core/              # Платформа: auth, users, news, settings…
-│   ├── comments/          # Комментарии к новостям/заявкам (без своих URL)
-│   ├── contracts/         # Контракты / офферы
-│   └── clients/           # Клиентская база + статусы клиентов
+│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health, cron, user)
+│   ├── smoke.php          # Быстрый CI smoke
+│   ├── build-modules-catalog.php    # Генерация modules-catalog.json
+│   ├── build-release-artifacts.sh   # Release zips + manifest для UpdateEngine
+│   ├── check-*.php        # CI-проверки (i18n, routes, agent-coverage, docs-modules, csrf, safe-html, …)
+│   ├── schema-migrate.php # Совместимость: DDL-миграции
+│   └── data-migrate.php   # Совместимость: data-миграторы
+├── modules/               # Модули платформы и продукта (97 публичных, см. AGENTS.md)
+│   ├── core/              # Платформа: auth, users, news, settings, modules UI…
+│   ├── <id>/              # Product-модули (crm, booking, ledger, sites, ai_employees, …)
+│   └── <id>/assets/       # CSS/JS модуля (page-scoped via Assets)
+├── themes/                # Темы витрины (storefront / site.php)
+├── workers/               # Edge-воркеры (whisper, video, audioloader, timetrack_cursor, …)
 ├── assets/css|js          # Ядро (core.css / core.js)
-├── modules/<id>/assets/   # CSS/JS модуля (page-scoped via Assets)
-├── docs/                  # Документация
-└── log/                   # Логи (если используются)
+├── .agents/skills/        # Портативные Agent Skills
+├── docs/                  # Документация и runbooks (docs/agents/)
+└── var/                   # Runtime-данные: сессии, кэш, setup.key (не в git)
 ```
 
 ---
@@ -129,10 +144,13 @@ freesaas.likespa.hm/
 | **View** | `modules/<module>/views/<name>.php` + layout из `modules/core/views/`. |
 | **ListQuery** | Общий листатель (`page`) и сортировка колонок (`sort`/`dir`) для list/CRUD. Allow-list SQL, HTML pager + `sortTh`. |
 | **BulkActions** | Выделение строк в таблицах и групповые операции. Регистрация действий в `bootstrap` модуля; UI-хелперы; проверки зависимостей через `core.bulk.check_item`. |
-| **I18n** | UI-локали `ru`/`en`: каталоги `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`, cookie/session/`base_users.locale`, переключатель `/locale`. |
+| **I18n** | UI-локали `ru`/`en`/`zh`: каталоги `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`, cookie/session/`base_users.locale`, переключатель `/locale`. |
 | **EventBus** | `on` / `emit`: цепочка слушателей мутирует payload и возвращает его. |
 | **SchemaMigrator** | Файлы `migrations/*.php` по порядку имени; ledger `base_schema_migrations`. |
 | **DataMigrator** | Файлы `migrators/*.php` по списку в `module.json` (одноразовый replace/seed; не часть обычного runtime). |
+| **Cron** / **LongJob** | Реестр фоновых задач (`/cron/tick`, `Cron::register`) и тяжёлых пошаговых операций (`LongJob::register`, start/tick/cancel). |
+| **NavContext** / **Assets** / **Csrf** | Автовозврат с фильтрами (`ret=`), page-scoped CSS/JS модулей, централизованная CSRF-защита в `Router`. |
+| **UpdateEngine** / **DbTools** | Самообновление ядра/модулей/тем (`app/Update/*`) и хаб обслуживания/бэкапов БД (`app/Db/*`). |
 
 Хелперы (`helpers.php`): экранирование (`e`, `e_nl`, `safe_html`, `comment_html`), перевод UI (`t`, `te`, `tj`), `redirect`, `request_path`, `base_path`, UI-фичи ленты (`deadline_chip`, `status_pill`, `status_comment_parts`).
 
@@ -179,6 +197,9 @@ modules/<id>/
 | `routes.pages` | Список путей (фактическая регистрация — в `bootstrap.php`) |
 | `menu` | Пункты бокового меню: `group`, `num`, `path`, `title` — `group`/`title` тоже i18n-ключи |
 | `tables` | Эксклюзивно свои `base_*` (uninstall dump→DROP). Не перечислять чужие таблицы, которые модуль только использует/`ALTER` |
+| `runtime` | Опционально: `admin`\|`storefront`\|`both` (роль `AppRuntime`) |
+| `agent.ops` / `setup.steps` | Декларация product JSON-операций для агентов и шагов активации `/modules/{id}/activate` |
+| `uninstall.strategy` | Опционально: `leave_tables` запрещает DROP в `module uninstall --confirm` |
 | `migrators` | Спеки data-миграторов |
 | `hooks.subscribe` / `hooks.publish` | Документация событий EventBus |
 
@@ -190,7 +211,7 @@ modules/<id>/
 - `core` нельзя выключить.
 - Если hard-dep не выполнен, модуль не бутится (`_block_reason` в лог/UI).
 
-### Текущие модули
+### Текущие модули (примеры)
 
 | Модуль | Роль |
 |--------|------|
@@ -204,6 +225,8 @@ modules/<id>/
 | **funds** | Фонды и фондовые движения (CAPUSE/REFUND); требует ledger |
 | **finance** | Финансовая отчётность (ОДДС/ОПиУ/баланс без инфляции и амортизации) |
 | **liquid_assets** | Ликвидные активы + T-Invest (снимки портфеля); требует ledger; soft funds; отключаемый |
+
+Полный список (97 публичных модулей): [`AGENTS.md`](../AGENTS.md) («Existing modules»), [`TABLE_MAP.md`](TABLE_MAP.md) и [`agents/README.md`](agents/README.md).
 
 ---
 
@@ -475,7 +498,7 @@ HTTP (тот же `Health::run` / `AgentOps`):
 
 Health: платформенные checks (DB, ledger, config, blocked modules, agent_token) + авто-проверка `tables[]` из `module.json` + модульные `Health::register` (например `asr.worker_token`). Модули регистрируют checks в `bootstrap.php`.
 
-Локали: список из файлов `app/lang/*.php`; опционально `app.locales` в ini. Uninstall по-прежнему = disable (таблицы остаются) — см. [`agent-native-audit.md`](agent-native-audit.md). Agent runbooks: [`agents/`](agents/).
+Локали: список из файлов `app/lang/*.php`; опционально `app.locales` в ini. `module disable` оставляет таблицы, а `module uninstall --confirm` дампит и удаляет эксклюзивно принадлежащие модулю таблицы (`tables[]`, если не задан `leave_tables`) — см. [`agent-native-audit.md`](agent-native-audit.md). Agent runbooks: [`agents/`](agents/).
 
 ---
 

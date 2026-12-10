@@ -26,3 +26,11 @@ $showCta = ((string)($cfg['show_calendar_cta'] ?? '1')) === '1';
     <span class="muted"><?= te('booking.settings.lead_sec_hint') ?></span>
   </label>
 </fieldset>
+<fieldset class="form-fieldset">
+  <legend><?= te('booking.settings.sec.limits') ?></legend>
+  <label><?= te('booking.settings.max_active_orders_per_phone') ?>
+    <input type="number" name="max_active_orders_per_phone" min="0" max="50" step="1"
+           value="<?= e((string)($cfg['max_active_orders_per_phone'] ?? '2')) ?>">
+    <span class="muted"><?= te('booking.settings.max_active_orders_per_phone_hint') ?></span>
+  </label>
+</fieldset>

@@ -1600,6 +1600,20 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "projects": {
+            "ops": [
+                "projects.create",
+                "projects.edit_form",
+                "projects.get",
+                "projects.list",
+                "projects.members.list",
+                "projects.members.save",
+                "projects.new",
+                "projects.update"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "rates": {
             "ops": [
                 "rates.create",
@@ -1929,6 +1943,30 @@
                 "job_start",
                 "job_tick"
             ]
+        },
+        "timetrack": {
+            "ops": [
+                "timetrack.chats.bind",
+                "timetrack.chats.bulk_bind",
+                "timetrack.chats.get",
+                "timetrack.chats.list",
+                "timetrack.entries.create",
+                "timetrack.entries.edit_form",
+                "timetrack.entries.list",
+                "timetrack.entries.new",
+                "timetrack.entries.update",
+                "timetrack.inbox.list",
+                "timetrack.inbox.resolve",
+                "timetrack.ingest",
+                "timetrack.project.get",
+                "timetrack.settings.get",
+                "timetrack.settings.save",
+                "timetrack.status",
+                "timetrack.summary",
+                "timetrack.user.get"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "units": {
             "ops": [

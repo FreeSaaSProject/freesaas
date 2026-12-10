@@ -80,6 +80,22 @@ def enabled_plugins(host: Optional[Dict[str, Any]] = None) -> List[PluginSpec]:
     return out
 
 
+def set_plugin_enabled(plugin_id: str, enabled: bool, path: Optional[Path] = None) -> List[str]:
+    """Add or remove plugin_id in host.local.json enabled_plugins."""
+    pid = plugin_id.strip()
+    target = path or HOST_LOCAL
+    host = load_json(target) if target.is_file() else load_host()
+    cur = [str(x).strip() for x in (host.get("enabled_plugins") or []) if str(x).strip()]
+    if enabled:
+        if pid and pid not in cur:
+            cur.append(pid)
+    else:
+        cur = [x for x in cur if x != pid]
+    host["enabled_plugins"] = cur
+    save_json(target, host)
+    return cur
+
+
 def deep_merge(base: Dict[str, Any], overlay: Dict[str, Any]) -> Dict[str, Any]:
     result = deepcopy(base)
     for k, v in overlay.items():

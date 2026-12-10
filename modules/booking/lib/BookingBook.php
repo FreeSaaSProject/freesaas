@@ -241,46 +241,63 @@ final class BookingBook
         }
         $summ = round((float)($payload['summ'] ?? $summ), 2);
 
-        $bookFn = static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload, $effBranch): array {
-            return BookingLock::withOperatorDay(
-                $operatorId,
-                $dtStart,
-                10,
-                static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload, $effBranch): array {
-                    BookingValidate::assertSlot(
-                        $productIds,
-                        $operatorId,
-                        $dtStart,
-                        null,
-                        false,
-                        $leadSec,
-                        null,
-                        $assertOpts
-                    );
-                    if (class_exists('ResourceBooking', false) && ResourceBooking::ready()) {
-                        $products = BookingAvailability::loadProducts($productIds);
-                        $probe = BookingSlots::check(
-                            $products,
-                            $operatorId,
-                            [],
-                            $dtStart,
-                            $dtStart + 86400
-                        );
-                        $duration = max(BookingSlots::INTERVAL_SEC, (int)$probe['totalTime']);
-                        ResourceBooking::assertWindow($productIds, $dtStart, $dtStart + $duration, null, $effBranch);
-                    }
-                    $orderId = OrdersRepository::create($payload);
-                    $row = OrdersRepository::find($orderId);
-                    if (is_array($row) && class_exists('ResourceBooking', false) && ResourceBooking::ready()) {
-                        ResourceBooking::syncOrder($row);
-                    }
-                    return ['order_id' => $orderId, 'row' => $row];
+        $source = (string)($payload['source'] ?? '');
+        $activeLimit = ($source !== 'staff' && empty($input['skip_active_limit']) && class_exists(BookingConfig::class, false))
+            ? BookingConfig::maxActiveOrdersPerPhone()
+            : 0;
+
+        $runBooked = static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload, $effBranch, $activeLimit, $phone, $clientId): ?array {
+            if ($activeLimit > 0) {
+                $activeCount = OrdersRepository::countActiveUpcomingByPhone($phone, $clientId);
+                if ($activeCount >= $activeLimit) {
+                    throw new RuntimeException(t('booking.err.active_orders_limit', ['limit' => $activeLimit]));
                 }
-            );
+            }
+            $bookFn = static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload, $effBranch): array {
+                return BookingLock::withOperatorDay(
+                    $operatorId,
+                    $dtStart,
+                    10,
+                    static function () use ($productIds, $operatorId, $dtStart, $leadSec, $assertOpts, $payload, $effBranch): array {
+                        BookingValidate::assertSlot(
+                            $productIds,
+                            $operatorId,
+                            $dtStart,
+                            null,
+                            false,
+                            $leadSec,
+                            null,
+                            $assertOpts
+                        );
+                        if (class_exists('ResourceBooking', false) && ResourceBooking::ready()) {
+                            $products = BookingAvailability::loadProducts($productIds);
+                            $probe = BookingSlots::check(
+                                $products,
+                                $operatorId,
+                                [],
+                                $dtStart,
+                                $dtStart + 86400
+                            );
+                            $duration = max(BookingSlots::INTERVAL_SEC, (int)$probe['totalTime']);
+                            ResourceBooking::assertWindow($productIds, $dtStart, $dtStart + $duration, null, $effBranch);
+                        }
+                        $orderId = OrdersRepository::create($payload);
+                        $row = OrdersRepository::find($orderId);
+                        if (is_array($row) && class_exists('ResourceBooking', false) && ResourceBooking::ready()) {
+                            ResourceBooking::syncOrder($row);
+                        }
+                        return ['order_id' => $orderId, 'row' => $row];
+                    }
+                );
+            };
+            return class_exists('ResourceBooking', false) && ResourceBooking::ready()
+                ? ResourceBooking::withDayLock($dtStart, $productIds, 10, $bookFn)
+                : $bookFn();
         };
-        $locked = class_exists('ResourceBooking', false) && ResourceBooking::ready()
-            ? ResourceBooking::withDayLock($dtStart, $productIds, 10, $bookFn)
-            : $bookFn();
+
+        $locked = $activeLimit > 0
+            ? BookingLock::withPhone($phone, 10, $runBooked)
+            : $runBooked();
         if ($locked === null) {
             throw new RuntimeException(t('booking.err.lock_busy'));
         }

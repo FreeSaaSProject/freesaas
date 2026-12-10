@@ -1,0 +1,274 @@
+{
+  "id": "timetrack",
+  "name": "timetrack.module.name",
+  "description": "timetrack.module.description",
+  "version": "0.1.0",
+  "type": "product",
+  "requires": {
+    "core": ">=1.0.0",
+    "projects": ">=0.1.0"
+  },
+  "optionalRequires": [],
+  "provides": [
+    "timetrack.ingest",
+    "timetrack.summary"
+  ],
+  "migrations": "migrations/",
+  "permissions": [
+    {
+      "id": "timetrack.view_own",
+      "label": "timetrack.perm.view_own"
+    },
+    {
+      "id": "timetrack.log_own",
+      "label": "timetrack.perm.log_own"
+    },
+    {
+      "id": "timetrack.edit_own",
+      "label": "timetrack.perm.edit_own"
+    },
+    {
+      "id": "timetrack.view_project",
+      "label": "timetrack.perm.view_project"
+    },
+    {
+      "id": "timetrack.view_all",
+      "label": "timetrack.perm.view_all"
+    },
+    {
+      "id": "timetrack.edit_others",
+      "label": "timetrack.perm.edit_others"
+    },
+    {
+      "id": "timetrack.manage_settings",
+      "label": "timetrack.perm.manage_settings"
+    }
+  ],
+  "menu": [
+    {
+      "title": "timetrack.menu.summary",
+      "path": "/timetrack",
+      "permission": "timetrack.view_own",
+      "group": "projects.menu.group",
+      "kind": "work",
+      "num": 20
+    },
+    {
+      "title": "timetrack.menu.entries",
+      "path": "/timetrack/entries",
+      "permission": "timetrack.view_own",
+      "group": "projects.menu.group",
+      "kind": "work",
+      "num": 25
+    },
+    {
+      "title": "timetrack.menu.chats",
+      "path": "/timetrack/chats",
+      "permission": "timetrack.view_own",
+      "group": "projects.menu.group",
+      "kind": "work",
+      "num": 30
+    },
+    {
+      "title": "timetrack.menu.inbox",
+      "path": "/timetrack/inbox",
+      "permission": "timetrack.view_own",
+      "group": "projects.menu.group",
+      "kind": "work",
+      "num": 35
+    },
+    {
+      "title": "timetrack.menu.settings",
+      "path": "/timetrack/settings",
+      "permission": "timetrack.manage_settings",
+      "group": "projects.menu.group",
+      "kind": "settings",
+      "num": 90
+    }
+  ],
+  "routes": {
+    "pages": [
+      "/timetrack",
+      "/timetrack/project/{id}",
+      "/timetrack/user/{id}",
+      "/timetrack/entries",
+      "/timetrack/entries/new",
+      "/timetrack/entries/{id}/edit",
+      "/timetrack/chats",
+      "/timetrack/chats/{id}",
+      "/timetrack/inbox",
+      "/timetrack/settings",
+      "/agent/timetrack/ingest",
+      "/agent/timetrack/status"
+    ]
+  },
+  "tables": [
+    "base_timetrack_project_settings",
+    "base_timetrack_devices",
+    "base_timetrack_chats",
+    "base_timetrack_raw_events",
+    "base_timetrack_entries"
+  ],
+  "hooks": {
+    "publish": [],
+    "subscribe": [
+      "projects.list.enhance",
+      "projects.card.sections"
+    ]
+  },
+  "setup": {
+    "steps": []
+  },
+  "catalog": {
+    "categories": [
+      "team",
+      "integrations"
+    ],
+    "maturity": "alpha",
+    "tags": [
+      "journal",
+      "report",
+      "integration",
+      "embed"
+    ],
+    "screenshots": []
+  },
+  "agent": {
+    "docs": "docs/agents/timetrack.md",
+    "ops": [
+      {
+        "id": "timetrack.summary",
+        "method": "GET",
+        "path": "/timetrack",
+        "permission": "timetrack.view_own",
+        "description": "Time tracking summary across projects and users; params: date_from, date_to, project_id, user_id, source, activity_kind, group_by (project_user|user_project|project_chat|date_project)"
+      },
+      {
+        "id": "timetrack.project.get",
+        "method": "GET",
+        "path": "/timetrack/project/{id}",
+        "permission": "timetrack.view_own",
+        "description": "Project time breakdown by participants; params: date_from, date_to"
+      },
+      {
+        "id": "timetrack.user.get",
+        "method": "GET",
+        "path": "/timetrack/user/{id}",
+        "permission": "timetrack.view_own",
+        "description": "User daily timeline and summary; params: date (YYYY-MM-DD) or date_from/date_to"
+      },
+      {
+        "id": "timetrack.entries.list",
+        "method": "GET",
+        "path": "/timetrack/entries",
+        "permission": "timetrack.view_own",
+        "description": "List time entries; params: date_from, date_to, project_id, user_id, source, actor_kind, limit, offset"
+      },
+      {
+        "id": "timetrack.entries.new",
+        "method": "GET",
+        "path": "/timetrack/entries/new",
+        "permission": "timetrack.log_own",
+        "description": "Metadata for creating a manual/MCP time entry"
+      },
+      {
+        "id": "timetrack.entries.create",
+        "method": "POST",
+        "path": "/timetrack/entries/new",
+        "permission": "timetrack.log_own",
+        "side_effect": "write",
+        "description": "Create or upsert (by context_key/idempotency_key) a time entry: project_id, duration_sec or started_ts+ended_ts, title, note, source, actor_kind, activity_kind, measurement_method (exact|estimated|manual|incomplete), context_key, idempotency_key"
+      },
+      {
+        "id": "timetrack.entries.edit_form",
+        "method": "GET",
+        "path": "/timetrack/entries/{id}/edit",
+        "permission": "timetrack.edit_own",
+        "description": "Get time entry fields for editing"
+      },
+      {
+        "id": "timetrack.entries.update",
+        "method": "POST",
+        "path": "/timetrack/entries/{id}/edit",
+        "permission": "timetrack.edit_own",
+        "side_effect": "write",
+        "description": "Update a time entry (project_id, duration_sec/min, title, note, activity_kind, measurement_method) or exclude/remove (action=save|exclude|delete)"
+      },
+      {
+        "id": "timetrack.chats.list",
+        "method": "GET",
+        "path": "/timetrack/chats",
+        "permission": "timetrack.view_own",
+        "description": "List tracked chats/contexts; params: project_id, user_id, needs_review, q, limit, offset"
+      },
+      {
+        "id": "timetrack.chats.bulk_bind",
+        "method": "POST",
+        "path": "/timetrack/chats",
+        "permission": "timetrack.edit_own",
+        "side_effect": "write",
+        "description": "Bulk bind chats to a project: action=bulk_bind, chat_ids[], project_id, optional work_title, optional dry_run=1"
+      },
+      {
+        "id": "timetrack.chats.get",
+        "method": "GET",
+        "path": "/timetrack/chats/{id}",
+        "permission": "timetrack.view_own",
+        "description": "Get chat details and its calculated entries"
+      },
+      {
+        "id": "timetrack.chats.bind",
+        "method": "POST",
+        "path": "/timetrack/chats/{id}",
+        "permission": "timetrack.edit_own",
+        "side_effect": "write",
+        "description": "Bind chat to a project (action=bind: project_id, work_title) or toggle exclude (action=exclude)"
+      },
+      {
+        "id": "timetrack.inbox.list",
+        "method": "GET",
+        "path": "/timetrack/inbox",
+        "permission": "timetrack.view_own",
+        "description": "List unassigned or needs_review chats and entries"
+      },
+      {
+        "id": "timetrack.inbox.resolve",
+        "method": "POST",
+        "path": "/timetrack/inbox",
+        "permission": "timetrack.edit_own",
+        "side_effect": "write",
+        "description": "Resolve inbox item: action=bind_chat (chat_id, project_id, optional save_folder_rule=1) or action=exclude_chat (chat_id)"
+      },
+      {
+        "id": "timetrack.settings.get",
+        "method": "GET",
+        "path": "/timetrack/settings",
+        "permission": "timetrack.manage_settings",
+        "description": "Get timetrack settings, devices list, and project folder rules"
+      },
+      {
+        "id": "timetrack.settings.save",
+        "method": "POST",
+        "path": "/timetrack/settings",
+        "permission": "timetrack.manage_settings",
+        "side_effect": "write",
+        "description": "Manage timetrack settings (action=save_settings|save_project_rules|create_device|revoke_device|recalc)"
+      },
+      {
+        "id": "timetrack.ingest",
+        "method": "POST",
+        "path": "/agent/timetrack/ingest",
+        "permission": "timetrack.log_own",
+        "side_effect": "write",
+        "description": "Device-token (Bearer fstt_*) batch ingest of up to 200 Cursor/agent events"
+      },
+      {
+        "id": "timetrack.status",
+        "method": "GET",
+        "path": "/agent/timetrack/status",
+        "permission": "timetrack.view_own",
+        "description": "Device-token (Bearer fstt_*) health and sync status probe"
+      }
+    ]
+  }
+}

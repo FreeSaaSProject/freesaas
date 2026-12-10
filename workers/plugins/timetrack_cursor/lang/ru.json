@@ -1,0 +1,5 @@
+{
+  "title": "Учёт времени Cursor",
+  "action.flush_now": "Отправить спул сейчас",
+  "action.install_hooks": "Установить хуки Cursor"
+}

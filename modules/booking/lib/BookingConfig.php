@@ -10,6 +10,7 @@ final class BookingConfig
         return [
             'lead_sec' => 180,
             'show_calendar_cta' => 1,
+            'max_active_orders_per_phone' => 2,
         ];
     }
 
@@ -19,6 +20,7 @@ final class BookingConfig
         return [
             'lead_sec' => (string)self::leadSec(),
             'show_calendar_cta' => self::showCalendarCta() ? '1' : '0',
+            'max_active_orders_per_phone' => (string)self::maxActiveOrdersPerPhone(),
         ];
     }
 
@@ -32,11 +34,26 @@ final class BookingConfig
         if (array_key_exists('show_calendar_cta', $post)) {
             Config::set('booking', 'show_calendar_cta', !empty($post['show_calendar_cta']) ? '1' : '0');
         }
+        if (array_key_exists('max_active_orders_per_phone', $post)) {
+            $maxActive = max(0, min(50, (int)$post['max_active_orders_per_phone']));
+            Config::set('booking', 'max_active_orders_per_phone', (string)$maxActive);
+        }
     }
 
     public static function leadSec(): int
     {
         return BookingSlots::defaultLeadSec();
+    }
+
+    /** Max upcoming unconfirmed orders per phone on external channels (0 = unlimited). */
+    public static function maxActiveOrdersPerPhone(): int
+    {
+        $raw = trim((string)Config::get('booking', 'max_active_orders_per_phone', '2'));
+        if ($raw === '' || !is_numeric($raw)) {
+            return 2;
+        }
+
+        return max(0, min(50, (int)$raw));
     }
 
     /** Show “New booking” on calendar day/week chrome. */

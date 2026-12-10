@@ -1,0 +1,14 @@
+{
+  "base_url": "https://admin.freesaas.ru",
+  "token": "fstt_REPLACE_ME",
+  "device_id": "macbook-main",
+  "source": "cursor",
+  "send_titles": true,
+  "paused": false,
+  "flush_interval_sec": 30,
+  "batch_size": 100,
+  "max_spool_files": 5000,
+  "excluded_dirs": [],
+  "spool_dir": "~/.freesaas/timetrack/spool",
+  "cursor_global_db": "~/Library/Application Support/Cursor/User/globalStorage/state.vscdb"
+}

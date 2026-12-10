@@ -19,6 +19,34 @@ final class BookingLock
         }
         $ymd = date('Ymd', $dayTs > 0 ? $dayTs : time());
         $name = 'book_op_' . $operatorId . '_' . $ymd;
+        return self::withNamedLock($name, $timeoutSec, $fn);
+    }
+
+    /**
+     * Per-phone MySQL named lock to serialize active-order limit checks across operators.
+     *
+     * @template T
+     * @param callable():T $fn
+     * @return T|null null when lock not acquired
+     */
+    public static function withPhone(string $phoneDigits, int $timeoutSec, callable $fn)
+    {
+        $digits = preg_replace('/\D+/', '', $phoneDigits) ?? '';
+        if ($digits === '') {
+            return $fn();
+        }
+        $name = 'book_phone_' . $digits;
+
+        return self::withNamedLock($name, $timeoutSec, $fn);
+    }
+
+    /**
+     * @template T
+     * @param callable():T $fn
+     * @return T|null null when lock not acquired
+     */
+    private static function withNamedLock(string $name, int $timeoutSec, callable $fn)
+    {
         if (strlen($name) > 64) {
             $name = substr($name, 0, 64);
         }

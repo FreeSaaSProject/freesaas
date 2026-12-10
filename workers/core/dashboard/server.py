@@ -12,8 +12,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Tuple
 
+from .. import install as install_mod
 from .. import supervisor
-from ..config import load_host, load_json, save_json
+from ..config import load_host, load_json, save_json, set_plugin_enabled
 from ..i18n import catalog_for_js, clear_cache, get_locale, normalize_locale, t
 from ..logs import resolve_log_file, tail_lines
 from .. import autostart as autostart_mod
@@ -24,7 +25,7 @@ from ..notify import (
     save_notify_settings,
 )
 from ..paths import HOST_LOCAL
-from ..plugin import load_plugin
+from ..plugin import discover_all, load_plugin
 from . import widgets as widgets_mod
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
@@ -181,11 +182,38 @@ def api_status(plugin: str = "") -> Dict[str, Any]:
     data["asr_language"] = _whisper_asr_language() if "whisper" in (host.get("enabled_plugins") or []) else ""
     data["notify"] = notify_public_status()
     data["autostart"] = autostart_mod.status()
+    enabled_set = set(host.get("enabled_plugins") or [])
+    avail: List[Dict[str, Any]] = []
+    for pid, spec in discover_all().items():
+        if pid in enabled_set:
+            continue
+        has_req = False
+        if spec.requirements_path.is_file():
+            try:
+                req_lines = [
+                    ln.strip()
+                    for ln in spec.requirements_path.read_text(encoding="utf-8").splitlines()
+                    if ln.strip() and not ln.strip().startswith("#")
+                ]
+                has_req = bool(req_lines)
+            except OSError:
+                has_req = False
+        avail.append({
+            "id": spec.id,
+            "title": spec.title,
+            "version": spec.version,
+            "has_config": spec.config_local.is_file(),
+            "has_requirements": has_req,
+        })
+    data["available_plugins"] = avail
     # stale: no status update longer than idle+90
     now = int(time.time())
     for p in data.get("plugins") or []:
         st = p.get("status") or {}
-        updated = int(st.get("updated_at") or 0)
+        try:
+            updated = int(st.get("updated_at") or 0)
+        except (TypeError, ValueError):
+            updated = 0
         idle = 180
         try:
             spec = load_plugin(str(p.get("id") or ""))
@@ -238,6 +266,24 @@ def do_core_action(action: str, payload: Dict[str, Any]) -> str:
         if not plugin:
             return "restart needs plugin"
         return supervisor.restart_plugin(plugin)
+    if action == "disable_plugin":
+        if not plugin:
+            return "disable_plugin needs plugin"
+        stop_msg = supervisor.stop_plugin(plugin, pause=False)
+        set_plugin_enabled(plugin, False)
+        return f"{plugin}: disabled ({stop_msg})"
+    if action == "enable_plugin":
+        if not plugin:
+            return "enable_plugin needs plugin"
+        spec = load_plugin(plugin)
+        if not spec:
+            return f"unknown plugin: {plugin}"
+        set_plugin_enabled(plugin, True)
+        notes = install_mod.ensure_configs([spec])
+        if payload.get("install_deps") in (True, 1, "1", "true", "yes"):
+            notes.extend(install_mod.pip_install([spec]))
+        tail = ("; " + "; ".join(notes)) if notes else ""
+        return f"{plugin}: enabled{tail}"
     if action == "set_locale":
         loc = _set_locale(str(payload.get("locale") or "ru"))
         return f"{t('dash.locale_saved')} ({loc}). {t('dash.restart_for_logs')}"
@@ -377,6 +423,10 @@ def render_page(*, csrf_token: str) -> str:
   <section class="card">
     <h2>{t('dash.plugins', locale=locale)}</h2>
     <div id="pluginsBody">{t('dash.loading', locale=locale)}</div>
+    <details id="availablePluginsWrap" style="margin-top:10px" hidden>
+      <summary class="muted" style="cursor:pointer;user-select:none" id="availablePluginsSummary">{t('dash.available_plugins', locale=locale)}</summary>
+      <div id="availablePluginsBody" style="margin-top:8px"></div>
+    </details>
   </section>
   <section class="card">
     <h2>{t('dash.autostart', locale=locale)}</h2>
@@ -507,31 +557,62 @@ function renderPlugins(data) {{
   const btnStopAll = $('btnStopAll');
   if (btnStartAll) {{ if (anyStop) btnStartAll.removeAttribute('hidden'); else btnStartAll.setAttribute('hidden', ''); }}
   if (btnStopAll) {{ if (anyRun) btnStopAll.removeAttribute('hidden'); else btnStopAll.setAttribute('hidden', ''); }}
-  let html = `<table><thead><tr>
-    <th></th><th>${{tt('dash.state')}}</th><th>${{tt('dash.cpu')}}</th><th>${{tt('dash.rss')}}</th>
-    <th>${{tt('dash.activity')}}</th><th></th></tr></thead><tbody>`;
-  for (const p of plugins) {{
-    const act = p.activity || {{}};
-    let st;
-    if (p.running) st = `<span class="ok">${{tt('dash.running')}}</span>`;
-    else if (p.paused) st = `<span class="warn">${{tt('dash.paused')}}</span>`;
-    else st = `<span class="bad">${{tt('dash.stopped')}}</span>`;
-    const stale = p.stale ? ` <span class="badge stale">${{tt('dash.stale')}}</span>` : '';
-    const ctl = p.running
-      ? `<button type="button" data-act="stop" data-plugin="${{esc(p.id)}}">${{tt('dash.stop')}}</button>`
-      : `<button type="button" data-act="start" data-plugin="${{esc(p.id)}}">${{tt('dash.start')}}</button>`;
-    html += `<tr>
-      <td><strong>${{esc(p.title || p.id)}}</strong><div class="muted">pid ${{p.pid || '—'}}</div></td>
-      <td>${{st}}${{stale}}</td>
-      <td>${{fmtCpu(p.cpu_percent)}}</td>
-      <td>${{p.rss_mb != null ? p.rss_mb + ' MB' : '—'}}</td>
-      <td class="activity"><span class="phase">${{esc(phaseLabel(act.phase))}}</span>
-        <div class="muted">${{esc(act.detail || '')}}</div></td>
-      <td>${{ctl}}</td>
-    </tr>`;
+  if (!plugins.length) {{
+    $('pluginsBody').innerHTML = `<div class="muted">${{tt('dash.no_enabled_plugins')}}</div>`;
+  }} else {{
+    let html = `<table><thead><tr>
+      <th></th><th>${{tt('dash.state')}}</th><th>${{tt('dash.cpu')}}</th><th>${{tt('dash.rss')}}</th>
+      <th>${{tt('dash.activity')}}</th><th></th></tr></thead><tbody>`;
+    for (const p of plugins) {{
+      const act = p.activity || {{}};
+      let st;
+      if (p.running) st = `<span class="ok">${{tt('dash.running')}}</span>`;
+      else if (p.paused) st = `<span class="warn">${{tt('dash.paused')}}</span>`;
+      else st = `<span class="bad">${{tt('dash.stopped')}}</span>`;
+      const stale = p.stale ? ` <span class="badge stale">${{tt('dash.stale')}}</span>` : '';
+      const ctl = p.running
+        ? `<button type="button" data-act="stop" data-plugin="${{esc(p.id)}}">${{tt('dash.stop')}}</button>`
+        : `<button type="button" data-act="start" data-plugin="${{esc(p.id)}}">${{tt('dash.start')}}</button>`;
+      const dis = `<button type="button" data-act="disable_plugin" data-plugin="${{esc(p.id)}}" data-confirm="${{esc(tt('dash.disable_confirm'))}}">${{tt('dash.disable')}}</button>`;
+      html += `<tr>
+        <td><strong>${{esc(p.title || p.id)}}</strong><div class="muted">pid ${{p.pid || '—'}}</div></td>
+        <td>${{st}}${{stale}}</td>
+        <td>${{fmtCpu(p.cpu_percent)}}</td>
+        <td>${{p.rss_mb != null ? p.rss_mb + ' MB' : '—'}}</td>
+        <td class="activity"><span class="phase">${{esc(phaseLabel(act.phase))}}</span>
+          <div class="muted">${{esc(act.detail || '')}}</div></td>
+        <td style="white-space:nowrap">${{ctl}} ${{dis}}</td>
+      </tr>`;
+    }}
+    html += '</tbody></table>';
+    $('pluginsBody').innerHTML = html;
   }}
-  html += '</tbody></table>';
-  $('pluginsBody').innerHTML = html;
+  const avail = data.available_plugins || [];
+  const avWrap = $('availablePluginsWrap');
+  if (avWrap) {{
+    if (!avail.length) {{
+      avWrap.setAttribute('hidden', '');
+    }} else {{
+      avWrap.removeAttribute('hidden');
+      $('availablePluginsSummary').textContent = `${{tt('dash.available_plugins')}} (${{avail.length}})`;
+      let ahtml = '<table><tbody>';
+      for (const a of avail) {{
+        const cfgBadge = a.has_config
+          ? `<span class="ok">${{tt('dash.config_ready')}}</span>`
+          : `<span class="muted">${{tt('dash.config_missing')}}</span>`;
+        const instBtn = a.has_requirements
+          ? ` <button type="button" data-act="enable_plugin" data-plugin="${{esc(a.id)}}" data-install-deps="1">${{tt('dash.install_enable')}}</button>`
+          : '';
+        ahtml += `<tr>
+          <td><strong>${{esc(a.title || a.id)}}</strong> <span class="muted">(${{esc(a.id)}} v${{esc(a.version || '')}})</span></td>
+          <td>${{cfgBadge}}</td>
+          <td style="text-align:right;white-space:nowrap"><button type="button" data-act="enable_plugin" data-plugin="${{esc(a.id)}}">${{tt('dash.enable')}}</button>${{instBtn}}</td>
+        </tr>`;
+      }}
+      ahtml += '</tbody></table>';
+      $('availablePluginsBody').innerHTML = ahtml;
+    }}
+  }}
   const p = plugins.find(x => x.id === sel.value) || plugins[0];
   if (p) {{
     const src = $('logSource');
@@ -581,7 +662,7 @@ document.addEventListener('click', async (ev) => {{
     const res = await postAction(act, payload);
     if (res.message) {{
       console.log(res.message);
-      if (act === 'stop' || act === 'start' || act === 'restart') {{
+      if (act === 'stop' || act === 'start' || act === 'restart' || act === 'enable_plugin' || act === 'disable_plugin') {{
         const el = document.createElement('div');
         el.className = 'muted';
         el.style.cssText = 'position:fixed;bottom:12px;right:12px;background:#1a2332;border:1px solid #243044;padding:8px 12px;border-radius:6px;z-index:99;max-width:420px';

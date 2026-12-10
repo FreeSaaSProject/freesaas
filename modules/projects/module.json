@@ -1,0 +1,156 @@
+{
+  "id": "projects",
+  "name": "projects.module.name",
+  "description": "projects.module.description",
+  "version": "0.1.0",
+  "type": "product",
+  "requires": {
+    "core": ">=1.0.0"
+  },
+  "optionalRequires": {
+    "ai_employees": ">=0.1.0"
+  },
+  "provides": [
+    "projects.registry",
+    "projects.members"
+  ],
+  "migrations": "migrations/",
+  "permissions": [
+    {
+      "id": "projects.view",
+      "label": "projects.perm.view"
+    },
+    {
+      "id": "projects.view_all",
+      "label": "projects.perm.view_all"
+    },
+    {
+      "id": "projects.create",
+      "label": "projects.perm.create"
+    },
+    {
+      "id": "projects.edit",
+      "label": "projects.perm.edit"
+    },
+    {
+      "id": "projects.manage_members",
+      "label": "projects.perm.manage_members"
+    },
+    {
+      "id": "projects.archive",
+      "label": "projects.perm.archive"
+    }
+  ],
+  "menu": [
+    {
+      "title": "projects.menu.list",
+      "path": "/projects",
+      "permission": "projects.view",
+      "group": "projects.menu.group",
+      "kind": "work",
+      "num": 10
+    }
+  ],
+  "routes": {
+    "pages": [
+      "/projects",
+      "/projects/new",
+      "/projects/{id}",
+      "/projects/{id}/edit",
+      "/projects/{id}/members"
+    ]
+  },
+  "tables": [
+    "base_projects",
+    "base_project_members"
+  ],
+  "hooks": {
+    "publish": [
+      "projects.list.enhance",
+      "projects.card.sections",
+      "projects.created",
+      "projects.updated",
+      "projects.status_changed"
+    ],
+    "subscribe": []
+  },
+  "setup": {
+    "steps": []
+  },
+  "catalog": {
+    "categories": [
+      "team",
+      "crm"
+    ],
+    "maturity": "alpha",
+    "tags": [
+      "dictionary",
+      "crm"
+    ],
+    "screenshots": []
+  },
+  "agent": {
+    "docs": "docs/agents/projects.md",
+    "ops": [
+      {
+        "id": "projects.list",
+        "method": "GET",
+        "path": "/projects",
+        "permission": "projects.view",
+        "description": "List accessible projects; params: status (active|paused|completed|archived|all, default active), q (name/code/aliases), member_id, manager_id, limit, offset"
+      },
+      {
+        "id": "projects.new",
+        "method": "GET",
+        "path": "/projects/new",
+        "permission": "projects.create",
+        "description": "Metadata for creating a project (statuses, staff list)"
+      },
+      {
+        "id": "projects.create",
+        "method": "POST",
+        "path": "/projects/new",
+        "permission": "projects.create",
+        "side_effect": "write",
+        "description": "Create a project: name, optional code, aliases (array or comma string), description, status, manager_user_id, start_date, planned_end_date"
+      },
+      {
+        "id": "projects.get",
+        "method": "GET",
+        "path": "/projects/{id}",
+        "permission": "projects.view",
+        "description": "Get project details, active members, and extension sections"
+      },
+      {
+        "id": "projects.edit_form",
+        "method": "GET",
+        "path": "/projects/{id}/edit",
+        "permission": "projects.edit",
+        "description": "Get project fields for editing"
+      },
+      {
+        "id": "projects.update",
+        "method": "POST",
+        "path": "/projects/{id}/edit",
+        "permission": "projects.edit",
+        "side_effect": "write",
+        "description": "Update project fields (partial update in JSON) or archive with action=archive"
+      },
+      {
+        "id": "projects.members.list",
+        "method": "GET",
+        "path": "/projects/{id}/members",
+        "permission": "projects.view",
+        "description": "List project members (active and ended)"
+      },
+      {
+        "id": "projects.members.save",
+        "method": "POST",
+        "path": "/projects/{id}/members",
+        "permission": "projects.manage_members",
+        "side_effect": "write",
+        "description": "Add/update project member (action=save: user_id, optional ai_employee_id, role manager|member|observer) or end participation (action=remove: member_id)"
+      }
+    ]
+  }
+}

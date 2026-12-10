@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'projects.module.name' => 'Projects',
+    'projects.module.description' => 'Project registry, statuses, members, and extension hooks for other modules',
+    'projects.module.summary' => 'Enable to manage a registry of projects, their members, and connect project-scoped modules such as timetrack. Independent of CRM or finance.',
+
+    'projects.menu.group' => 'Projects',
+    'projects.menu.list' => 'Projects',
+
+    'projects.perm.view' => 'View accessible projects',
+    'projects.perm.view_all' => 'View all organization projects',
+    'projects.perm.create' => 'Create projects',
+    'projects.perm.edit' => 'Edit projects',
+    'projects.perm.manage_members' => 'Manage project members',
+    'projects.perm.archive' => 'Archive projects',
+
+    'projects.status.active' => 'Active',
+    'projects.status.paused' => 'Paused',
+    'projects.status.completed' => 'Completed',
+    'projects.status.archived' => 'Archived',
+    'projects.status.all' => 'All statuses',
+
+    'projects.role.manager' => 'Manager',
+    'projects.role.member' => 'Member',
+    'projects.role.observer' => 'Observer',
+
+    'projects.member_status.active' => 'Active',
+    'projects.member_status.ended' => 'Ended',
+
+    'projects.title.list' => 'Projects',
+    'projects.title.new' => 'New project',
+    'projects.title.edit' => 'Edit project',
+    'projects.title.members' => 'Project members',
+
+    'projects.action.new' => 'New project',
+    'projects.action.edit' => 'Edit',
+    'projects.action.members' => 'Members',
+    'projects.action.archive' => 'Archive',
+    'projects.action.save' => 'Save',
+    'projects.action.add_member' => 'Add member',
+    'projects.action.end_member' => 'End membership',
+    'projects.action.filter' => 'Apply',
+    'projects.action.reset' => 'Reset',
+
+    'projects.field.code' => 'Code (slug)',
+    'projects.field.code_hint' => 'Latin letters, digits, dash/underscore; leave blank to auto-generate',
+    'projects.field.name' => 'Name',
+    'projects.field.aliases' => 'Aliases (comma-separated)',
+    'projects.field.aliases_hint' => 'Short names for automatic chat recognition (e.g. FS, FreeSaaS)',
+    'projects.field.description' => 'Description',
+    'projects.field.status' => 'Status',
+    'projects.field.manager' => 'Manager',
+    'projects.field.start_date' => 'Start date',
+    'projects.field.planned_end_date' => 'Planned end date',
+    'projects.field.actual_end_date' => 'Actual end date',
+    'projects.field.user' => 'Staff member',
+    'projects.field.ai_employee' => 'AI employee (optional)',
+    'projects.field.role' => 'Role',
+    'projects.field.started_at' => 'From',
+    'projects.field.ended_at' => 'To',
+    'projects.field.members_count' => 'Members',
+    'projects.field.search' => 'Search by name, code, or aliases',
+
+    'projects.none' => '— None —',
+    'projects.empty' => 'No projects found.',
+    'projects.members.empty' => 'No members yet.',
+    'projects.members.active_heading' => 'Active members',
+    'projects.members.history_heading' => 'Ended memberships',
+    'projects.members.current_manager_hint' => 'Current manager',
+    'projects.confirm.archive' => 'Move this project to archive?',
+    'projects.confirm.end_member' => 'End this membership in the project?',
+
+    'projects.flash.created' => 'Project created.',
+    'projects.flash.updated' => 'Project updated.',
+    'projects.flash.archived' => 'Project archived.',
+    'projects.flash.member_saved' => 'Member saved.',
+    'projects.flash.member_ended' => 'Membership ended.',
+
+    'projects.err.not_found' => 'Project not found.',
+    'projects.err.forbidden' => 'You do not have access to this project.',
+    'projects.err.name_required' => 'Project name is required.',
+    'projects.err.code_taken' => 'A project with this code already exists.',
+    'projects.err.member_required' => 'Select a staff member or an AI employee.',
+    'projects.err.cannot_remove_manager' => 'Cannot remove the current project manager. Reassign the manager first.',
+];

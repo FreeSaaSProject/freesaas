@@ -1,0 +1,5 @@
+{
+  "title": "Cursor Time Tracking",
+  "action.flush_now": "Flush spool now",
+  "action.install_hooks": "Install Cursor hooks"
+}

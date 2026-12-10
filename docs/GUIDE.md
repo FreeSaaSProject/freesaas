@@ -47,47 +47,62 @@ Enable/disable modules: UI `/modules` → **Activate**, CLI `module activate` / 
 
 ```
 freesaas/
-├── index.php              # Front controller → Router::dispatch()
+├── index.php              # Front controller (admin) → Router::dispatch()
+├── site.php               # Front controller (storefront / sites) → AppRuntime
 ├── .htaccess              # Rewrite to index.php; block app/cfg/bin/docs
+├── VERSION                # Derived copy of core version (synced via module bump)
+├── modules-catalog.json   # Module catalog for UpdateEngine (build-modules-catalog.php)
+├── Dockerfile             # + docker-compose.yml, docker/
 ├── cfg/
 │   ├── config.ini         # Platform: connect/app/salts/modules (not in git)
 │   ├── config.example.ini
 │   └── modules/           # Live module ini (*.ini gitignored); examples in modules/<id>/config.example.ini
 ├── app/                   # Platform core (not a module)
 │   ├── bootstrap.php      # Load services + ModuleManager
+│   ├── AppRuntime.php     # Runtime role: admin | storefront
 │   ├── Config.php         # INI config, enable/disable modules
 │   ├── Database.php       # PDO, tableExists / columnExists
 │   ├── Auth.php           # Session, permissions, status capabilities
+│   ├── Csrf.php           # Central CSRF enforcement in Router
 │   ├── I18n.php           # UI localization (t / catalogs / locale)
 │   ├── Router.php         # Routes from ModuleManager
 │   ├── View.php           # Render views + layout
+│   ├── Assets.php         # Page-scoped module CSS/JS
+│   ├── NavContext.php     # Automatic return-with-filters (ret=)
 │   ├── EventBus.php       # Cross-module hooks
 │   ├── ModuleManager.php  # Discovery, deps, menu, registry
+│   ├── ModuleCatalog.php  # Module catalog (categories, maturity, tags)
 │   ├── SchemaMigrator.php # DDL migrations modules/*/migrations
 │   ├── DataMigrator.php   # Optional one-shot data migrators from manifests
-│   ├── StageTiming.php    # Request stage timings
+│   ├── Cron.php           # Scheduled background job registry (/cron/tick)
+│   ├── LongJob.php        # Heavy step-by-step jobs (start/tick/cancel)
+│   ├── Health.php         # Liveness/readiness/health checks
+│   ├── AgentOps.php       # + AgentHttp, AgentAuth — /agent/* and JSON responses
+│   ├── UpdateEngine.php   # + app/Update/* — self-update for core/modules/themes
+│   ├── DbTools.php        # + app/Db/* — DB dump, restore, maintenance
 │   ├── ListQuery.php      # List pagination and column sort
 │   ├── BulkActions.php    # Row selection and group operations
+│   ├── EntityDelete.php   # Delete button on edit screens
 │   ├── helpers.php        # e(), t(), redirect(), safe_html(), …
-│   └── lang/              # Shared UI strings (ru/en)
+│   └── lang/              # Shared UI strings (ru/en/zh)
 ├── bin/
-│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health)
-│   ├── build-release-artifacts.sh  # Release zips + manifest for UpdateEngine
-│   ├── smoke.php          # Minimal CI smoke
-│   ├── schema-migrate.php
-│   ├── data-migrate.php
-│   ├── check-i18n.php
-│   ├── health.php
-│   └── module-validate.php
-├── modules/
-│   ├── core/              # Platform: auth, users, news, settings…
-│   ├── comments/          # Comments on news/tickets (no own URLs)
-│   ├── contracts/         # Contracts / offers
-│   └── clients/           # Client base + client statuses
+│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health, cron, user)
+│   ├── smoke.php          # Fast CI smoke
+│   ├── build-modules-catalog.php    # Generate modules-catalog.json
+│   ├── build-release-artifacts.sh   # Release zips + manifest for UpdateEngine
+│   ├── check-*.php        # CI guards (i18n, routes, agent-coverage, docs-modules, csrf, safe-html, …)
+│   ├── schema-migrate.php # Compat: DDL migrations
+│   └── data-migrate.php   # Compat: data migrators
+├── modules/               # Platform & product modules (97 public, see AGENTS.md)
+│   ├── core/              # Platform: auth, users, news, settings, modules UI…
+│   ├── <id>/              # Product modules (crm, booking, ledger, sites, ai_employees, …)
+│   └── <id>/assets/       # Module CSS/JS (page-scoped via Assets)
+├── themes/                # Storefront themes (site.php)
+├── workers/               # Edge workers (whisper, video, audioloader, timetrack_cursor, …)
 ├── assets/css|js          # Core chrome (core.css / core.js)
-├── modules/<id>/assets/   # Module CSS/JS (page-scoped via Assets)
-├── docs/                  # Documentation
-└── log/                   # Logs (if used)
+├── .agents/skills/        # Portable Agent Skills
+├── docs/                  # Documentation and runbooks (docs/agents/)
+└── var/                   # Runtime data: sessions, cache, setup.key (not in git)
 ```
 
 ---
@@ -129,10 +144,13 @@ Important details:
 | **View** | `modules/<module>/views/<name>.php` + layout from `modules/core/views/`. |
 | **ListQuery** | Shared pager (`page`) and column sort (`sort`/`dir`) for list/CRUD. SQL allow-list, HTML pager + `sortTh`. |
 | **BulkActions** | Row checkboxes and group ops. Register actions in module `bootstrap`; UI helpers; dependency checks via `core.bulk.check_item`. |
-| **I18n** | UI locales `ru`/`en`: catalogs `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`, cookie/session/`base_users.locale`, switcher `/locale`. |
+| **I18n** | UI locales `ru`/`en`/`zh`: catalogs `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`, cookie/session/`base_users.locale`, switcher `/locale`. |
 | **EventBus** | `on` / `emit`: listener chain mutates payload and returns it. |
 | **SchemaMigrator** | Files `migrations/*.php` by name order; ledger `base_schema_migrations`. |
 | **DataMigrator** | Files `migrators/*.php` listed in `module.json` (one-shot replace/seed; not normal runtime). |
+| **Cron** / **LongJob** | Scheduled background job registry (`/cron/tick`, `Cron::register`) and heavy step-by-step operations (`LongJob::register`, start/tick/cancel). |
+| **NavContext** / **Assets** / **Csrf** | Automatic return-with-filters (`ret=`), page-scoped module CSS/JS, central CSRF enforcement in `Router`. |
+| **UpdateEngine** / **DbTools** | Core/module/theme self-update (`app/Update/*`) and DB dump/restore/maintenance hub (`app/Db/*`). |
 
 Helpers (`helpers.php`): escaping (`e`, `e_nl`, `safe_html`, `comment_html`), UI translation (`t`, `te`, `tj`), `redirect`, `request_path`, `base_path`, feed UI helpers (`deadline_chip`, `status_pill`, `status_comment_parts`).
 
@@ -179,6 +197,9 @@ Not every module has `pages/` (e.g. `comments` only extends other screens via ho
 | `routes.pages` | Path list (actual registration is in `bootstrap.php`) |
 | `menu` | Rail items: `group`, `num`, `path`, `title` — `group`/`title` are i18n keys too |
 | `tables` | Exclusively owned `base_*` (uninstall dump→DROP). Do not list foreign tables the module only uses/`ALTER`s |
+| `runtime` | Optional: `admin`\|`storefront`\|`both` (`AppRuntime` role) |
+| `agent.ops` / `setup.steps` | Product JSON operations for agents and `/modules/{id}/activate` setup steps |
+| `uninstall.strategy` | Optional: `leave_tables` refuses DROP in `module uninstall --confirm` |
 | `migrators` | Data-migrator specs |
 | `hooks.subscribe` / `hooks.publish` | EventBus event documentation |
 

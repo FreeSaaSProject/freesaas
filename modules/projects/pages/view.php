@@ -1,0 +1,89 @@
+<?php
+declare(strict_types=1);
+
+$id = (int)(Router::param('id') ?? 0);
+$viewerId = Auth::userId();
+$hasViewAll = Auth::can('projects.view_all');
+
+$project = ProjectsRepository::find($id);
+if ($project === null) {
+    if (AgentHttp::wantsJson()) {
+        AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
+        return;
+    }
+    flash('error', t('projects.err.not_found'));
+    redirect('/projects');
+    return;
+}
+
+if (!ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
+    if (AgentHttp::wantsJson()) {
+        AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+        return;
+    }
+    flash('error', t('projects.err.forbidden'));
+    redirect('/projects');
+    return;
+}
+
+$members = ProjectMembersRepository::listForProject($id, true);
+$staffIds = [];
+if ((int)($project['MANAGER_USER_ID'] ?? 0) > 0) {
+    $staffIds[] = (int)$project['MANAGER_USER_ID'];
+}
+foreach ($members as $m) {
+    if ((int)($m['USER_ID'] ?? 0) > 0) {
+        $staffIds[] = (int)$m['USER_ID'];
+    }
+}
+$staffNames = UsersRepository::staffNamesIncluding($staffIds);
+$aiNames = ProjectMembersRepository::listAiEmployees();
+
+$sectionsPayload = EventBus::emit('projects.card.sections', [
+    'project' => $project,
+    'viewer_id' => $viewerId,
+    'sections' => [],
+    'json_sections' => [],
+]);
+$sections = is_array($sectionsPayload['sections'] ?? null) ? $sectionsPayload['sections'] : [];
+
+if (AgentHttp::wantsJson()) {
+    $mOut = [];
+    foreach ($members as $m) {
+        $uid = (int)$m['USER_ID'];
+        $aid = (int)$m['AI_EMPLOYEE_ID'];
+        $mOut[] = [
+            'id' => (int)$m['ID'],
+            'user_id' => $uid,
+            'user_name' => $uid > 0 ? ($staffNames[$uid] ?? ('#' . $uid)) : null,
+            'ai_employee_id' => $aid,
+            'ai_employee_name' => $aid > 0 ? ($aiNames[$aid] ?? ('#' . $aid)) : null,
+            'role' => (string)$m['ROLE'],
+            'status' => (string)$m['STATUS'],
+            'started_at' => (string)$m['STARTED_AT'],
+        ];
+    }
+    AgentHttp::emit([
+        'ok' => true,
+        'project' => ProjectsRepository::toCompactJson($project),
+        'description' => (string)($project['DESCRIPTION'] ?? ''),
+        'members' => $mOut,
+        'extensions' => is_array($sectionsPayload['json_sections'] ?? null) ? $sectionsPayload['json_sections'] : [],
+    ]);
+    return;
+}
+
+View::render('view', [
+    'title' => (string)$project['NAME'],
+    'breadcrumbs' => Breadcrumbs::withHome([
+        ['label' => t('projects.menu.list'), 'href' => '/projects'],
+        ['label' => (string)$project['NAME'], 'current' => true],
+    ]),
+    'project' => $project,
+    'members' => $members,
+    'staffNames' => $staffNames,
+    'aiNames' => $aiNames,
+    'sections' => $sections,
+    'canEdit' => Auth::can('projects.edit'),
+    'canManageMembers' => Auth::can('projects.manage_members'),
+], 'layout', 'projects');

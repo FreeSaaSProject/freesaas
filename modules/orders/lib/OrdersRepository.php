@@ -1213,6 +1213,45 @@ final class OrdersRepository
     }
 
     /**
+     * Count upcoming unconfirmed (NEW_STATUSES) orders for a normalized phone (and optional client id).
+     */
+    public static function countActiveUpcomingByPhone(string $phoneDigits, int $clientId = 0, ?int $now = null): int
+    {
+        if (!Database::tableExists('base_orders')) {
+            return 0;
+        }
+        $phone = preg_replace('/\D+/', '', $phoneDigits) ?? '';
+        if (strlen($phone) === 11 && $phone[0] === '8') {
+            $phone = '7' . substr($phone, 1);
+        }
+        if ($phone === '' && $clientId < 1) {
+            return 0;
+        }
+        $cutoff = $now !== null ? $now : time();
+        $in = self::newStatusInSql();
+        $conds = [];
+        $params = [];
+        if ($phone !== '') {
+            $conds[] = 'PHONE = ?';
+            $params[] = $phone;
+            if (strlen($phone) === 11 && $phone[0] === '7') {
+                $conds[] = 'PHONE = ?';
+                $params[] = '8' . substr($phone, 1);
+            }
+        }
+        if ($clientId > 0) {
+            $conds[] = 'ID_USER = ?';
+            $params[] = $clientId;
+        }
+        $params[] = $cutoff;
+        $sql = 'SELECT COUNT(*) FROM base_orders WHERE (' . implode(' OR ', $conds) . ") AND STATUS IN ($in) AND DT_EVENT_NEW >= ?";
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+
+        return (int)$st->fetchColumn();
+    }
+
+    /**
      * Client-facing state of an order (channels like client MCP / bots must not parse STATUS codes).
      *
      * @param array<string,mixed> $order row from find()

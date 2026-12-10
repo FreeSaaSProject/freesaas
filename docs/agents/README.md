@@ -25,6 +25,10 @@ Operation-first guides (not project history). Platform standard: [`../agent-nati
 | [modify-module.md](modify-module.md) | Change existing module / field / EventBus |
 | [migrations.md](migrations.md) | Schema / data migrators |
 | [db-backup.md](db-backup.md) | DB hub: dump/restore/maintenance (`/db`, owned for agents) |
+| [backups.md](backups.md) | Scheduled DB+files → FTP/FTPS, CDC hourly incr, restore wizard |
+| [standby.md](standby.md) | Warm standby replication (`backups`) |
+| [bank-plugin.md](bank-plugin.md) | Authoring/configuring `type=bank` provider plugins for `banks` |
+| [asr_dia.md](asr_dia.md) | Cabin speaker diarization (`audio_diarize`, WeSpeaker on edge) |
 | [localization.md](localization.md) | New locale |
 | [remote-api.md](remote-api.md) | Shared hosting: HTTPS `/agent/*` + token |
 | [update.md](update.md) | Self-update: core + private module zips (`cfg/updates.ini`) |
@@ -53,7 +57,7 @@ Operation-first guides (not project history). Platform standard: [`../agent-nati
 | [long-jobs.md](long-jobs.md) | Heavy ops: `LongJob` start/tick/cancel, module budgets, agent surfaces, UI overlay |
 | [debugging.md](debugging.md) | Health, blocked modules, workers |
 | [workers.md](workers.md) | Edge workers host Mac/Windows (video + whisper + audioloader; dashboard / logs) |
-| [audioloader.md](audioloader.md) | Pointer → workers.md (badge USB → FTP → ingest plugin) |
+| [audioloader.md](audioloader.md) / [audioloader-worker.md](audioloader-worker.md) | Pointer → workers.md (badge USB → FTP → ingest plugin) |
 | [video-worker.md](video-worker.md) | Pointer → workers.md (video plugin) |
 | [whisper-worker.md](whisper-worker.md) | Pointer → workers.md (whisper plugin) |
 | [core.md](core.md) | Platform core: users, news, modules, help (`core.help.*`) |
@@ -125,5 +129,30 @@ Staff/MCP how-to uses these via `core.help.search` / `core.help.get`. Keep **Hum
 | [yclients.md](yclients.md) | `yclients` |
 | [assistant.md](assistant.md) | `assistant` |
 | [assistant-groups.md](assistant-groups.md) | `assistant_groups` |
+| [abcd.md](abcd.md) | `abcd` |
+| [acquiring.md](acquiring.md) | `acquiring` |
+| [activity.md](activity.md) | `activity` |
+| [advisor.md](advisor.md) | `advisor` |
+| [ai-employees.md](ai-employees.md) | `ai_employees` |
+| [ai-employees-bot.md](ai-employees-bot.md) | `ai_employees_bot` |
+| [amocrm.md](amocrm.md) | `amocrm` |
+| [backups.md](backups.md) | `backups` |
+| [bitrix.md](bitrix.md) | `bitrix` |
+| [branches.md](branches.md) | `branches` |
+| [client_portal.md](client_portal.md) | `client_portal` |
+| [courses.md](courses.md) | `courses` |
+| [crm.md](crm.md) | `crm` |
+| [docs.md](docs.md) | `docs` |
+| [egisz.md](egisz.md) | `egisz` |
+| [import.md](import.md) | `import` |
+| [medcard-audio.md](medcard-audio.md) | `medcard_audio` |
+| [media.md](media.md) | `media` |
+| [poll_speech.md](poll_speech.md) | `poll_speech` |
+| [projects.md](projects.md) | `projects` |
+| [resources.md](resources.md) | `resources` |
+| [social.md](social.md) | `social` |
+| [timetrack.md](timetrack.md) | `timetrack` |
+| [video.md](video.md) | `video` |
+| [video-label.md](video-label.md) | `video_label` |
 
 Canonical CLI: `php bin/freesaas.php … --format=json`. First bring-up: `bootstrap` or `POST /agent/bootstrap`. HTTP twin: `/agent/*` (see remote-api). Diagnose: `doctor`. Smoke: `php bin/smoke.php`.

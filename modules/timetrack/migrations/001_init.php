@@ -1,0 +1,125 @@
+<?php
+declare(strict_types=1);
+
+return static function (PDO $pdo): void {
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS base_timetrack_project_settings (
+            PROJECT_ID INT UNSIGNED NOT NULL,
+            FOLDER_RULES_JSON TEXT NULL,
+            UPDATED_AT DATETIME NOT NULL,
+            PRIMARY KEY (PROJECT_ID)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS base_timetrack_devices (
+            ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            USER_ID INT UNSIGNED NOT NULL,
+            DEVICE_ID VARCHAR(64) NOT NULL,
+            LABEL VARCHAR(120) NOT NULL DEFAULT '',
+            SOURCE VARCHAR(32) NOT NULL DEFAULT 'cursor',
+            TOKEN_PREFIX VARCHAR(16) NOT NULL,
+            TOKEN_HASH CHAR(64) NOT NULL,
+            ENABLED TINYINT(1) NOT NULL DEFAULT 1,
+            SEND_TITLES TINYINT(1) NOT NULL DEFAULT 1,
+            EXCLUDED_DIRS_JSON TEXT NULL,
+            LAST_SEEN_AT DATETIME NULL,
+            LAST_INGEST_AT DATETIME NULL,
+            LAST_ERROR VARCHAR(255) NULL,
+            EVENTS_ACCEPTED INT UNSIGNED NOT NULL DEFAULT 0,
+            REVOKED_AT DATETIME NULL,
+            CREATED_BY INT UNSIGNED NOT NULL DEFAULT 0,
+            CREATED_AT DATETIME NOT NULL,
+            PRIMARY KEY (ID),
+            UNIQUE KEY uq_tt_device_token (TOKEN_HASH),
+            KEY idx_tt_device_user (USER_ID, ENABLED)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS base_timetrack_chats (
+            ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            USER_ID INT UNSIGNED NOT NULL,
+            SOURCE VARCHAR(32) NOT NULL DEFAULT 'cursor',
+            DEVICE_ID VARCHAR(64) NOT NULL DEFAULT '',
+            EXTERNAL_CHAT_ID VARCHAR(128) NOT NULL,
+            WORKSPACE_PATH VARCHAR(512) NOT NULL DEFAULT '',
+            CURRENT_TITLE VARCHAR(255) NOT NULL DEFAULT '',
+            TITLE_UPDATED_AT DATETIME NULL,
+            FIRST_EVENT_AT DATETIME NULL,
+            LAST_EVENT_AT DATETIME NULL,
+            TURNS_COUNT INT UNSIGNED NOT NULL DEFAULT 0,
+            CURRENT_PROJECT_ID INT UNSIGNED NOT NULL DEFAULT 0,
+            CURRENT_WORK_TITLE VARCHAR(255) NOT NULL DEFAULT '',
+            BINDING_METHOD VARCHAR(24) NOT NULL DEFAULT '',
+            BINDING_CONFIRMED TINYINT(1) NOT NULL DEFAULT 0,
+            NEEDS_REVIEW TINYINT(1) NOT NULL DEFAULT 0,
+            REVIEW_REASON VARCHAR(120) NOT NULL DEFAULT '',
+            EXCLUDED TINYINT(1) NOT NULL DEFAULT 0,
+            UPDATED_AT DATETIME NOT NULL,
+            PRIMARY KEY (ID),
+            UNIQUE KEY uq_tt_chat_ext (USER_ID, SOURCE, DEVICE_ID, EXTERNAL_CHAT_ID),
+            KEY idx_tt_chat_project (CURRENT_PROJECT_ID),
+            KEY idx_tt_chat_review (USER_ID, NEEDS_REVIEW, EXCLUDED)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS base_timetrack_raw_events (
+            ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            EVENT_UID VARCHAR(128) NOT NULL,
+            USER_ID INT UNSIGNED NOT NULL,
+            SOURCE VARCHAR(32) NOT NULL DEFAULT 'cursor',
+            DEVICE_ID VARCHAR(64) NOT NULL DEFAULT '',
+            CHAT_ID INT UNSIGNED NOT NULL DEFAULT 0,
+            EXTERNAL_CHAT_ID VARCHAR(128) NOT NULL DEFAULT '',
+            GENERATION_ID VARCHAR(128) NOT NULL DEFAULT '',
+            SUBAGENT_ID VARCHAR(128) NOT NULL DEFAULT '',
+            PARENT_GENERATION_ID VARCHAR(128) NOT NULL DEFAULT '',
+            EVENT_TYPE VARCHAR(32) NOT NULL,
+            EVENT_TS DATETIME NOT NULL,
+            RECEIVED_TS DATETIME NOT NULL,
+            META_JSON TEXT NULL,
+            PROCESSED TINYINT(1) NOT NULL DEFAULT 0,
+            PRIMARY KEY (ID),
+            UNIQUE KEY uq_tt_raw_uid (USER_ID, SOURCE, DEVICE_ID, EVENT_UID),
+            KEY idx_tt_raw_chat_ts (CHAT_ID, EVENT_TS),
+            KEY idx_tt_raw_received (RECEIVED_TS)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS base_timetrack_entries (
+            ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            USER_ID INT UNSIGNED NOT NULL,
+            PROJECT_ID INT UNSIGNED NOT NULL DEFAULT 0,
+            CHAT_ID INT UNSIGNED NOT NULL DEFAULT 0,
+            SOURCE VARCHAR(32) NOT NULL DEFAULT 'manual',
+            REG_METHOD VARCHAR(16) NOT NULL DEFAULT 'manual',
+            ACTOR_KIND VARCHAR(16) NOT NULL DEFAULT 'human',
+            ACTIVITY_KIND VARCHAR(48) NOT NULL DEFAULT 'work',
+            MEASUREMENT_METHOD VARCHAR(16) NOT NULL DEFAULT 'manual',
+            STARTED_TS DATETIME NULL,
+            ENDED_TS DATETIME NULL,
+            DURATION_SEC INT UNSIGNED NOT NULL DEFAULT 0,
+            TITLE VARCHAR(255) NOT NULL DEFAULT '',
+            NOTE TEXT NULL,
+            CONTEXT_KEY VARCHAR(160) NOT NULL DEFAULT '',
+            IDEMPOTENCY_KEY VARCHAR(128) NOT NULL DEFAULT '',
+            SOURCE_EVENT_IDS_JSON TEXT NULL,
+            IS_MANUAL_OVERRIDE TINYINT(1) NOT NULL DEFAULT 0,
+            IS_EXCLUDED TINYINT(1) NOT NULL DEFAULT 0,
+            NEEDS_REVIEW TINYINT(1) NOT NULL DEFAULT 0,
+            REVIEW_REASON VARCHAR(120) NOT NULL DEFAULT '',
+            CREATED_BY INT UNSIGNED NOT NULL DEFAULT 0,
+            CREATED_AT DATETIME NOT NULL,
+            UPDATED_AT DATETIME NOT NULL,
+            PRIMARY KEY (ID),
+            KEY idx_tt_ent_user_ts (USER_ID, STARTED_TS),
+            KEY idx_tt_ent_proj_ts (PROJECT_ID, STARTED_TS),
+            KEY idx_tt_ent_chat (CHAT_ID),
+            KEY idx_tt_ent_ctx (USER_ID, CONTEXT_KEY),
+            KEY idx_tt_ent_idem (USER_ID, IDEMPOTENCY_KEY)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+};

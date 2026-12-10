@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'projects.module.name' => 'Проекты',
+    'projects.module.description' => 'Реестр проектов, статусы, участники и точки расширения для других модулей',
+    'projects.module.summary' => 'Включайте для ведения списка проектов, их участников и подключения проектных модулей вроде учёта времени (timetrack). Не зависит от CRM или финансов.',
+
+    'projects.menu.group' => 'Проекты',
+    'projects.menu.list' => 'Проекты',
+
+    'projects.perm.view' => 'Просмотр доступных проектов',
+    'projects.perm.view_all' => 'Просмотр всех проектов организации',
+    'projects.perm.create' => 'Создание проектов',
+    'projects.perm.edit' => 'Редактирование проектов',
+    'projects.perm.manage_members' => 'Управление участниками проектов',
+    'projects.perm.archive' => 'Архивирование проектов',
+
+    'projects.status.active' => 'Активный',
+    'projects.status.paused' => 'На паузе',
+    'projects.status.completed' => 'Завершён',
+    'projects.status.archived' => 'В архиве',
+    'projects.status.all' => 'Все статусы',
+
+    'projects.role.manager' => 'Руководитель',
+    'projects.role.member' => 'Участник',
+    'projects.role.observer' => 'Наблюдатель',
+
+    'projects.member_status.active' => 'Активен',
+    'projects.member_status.ended' => 'Завершён',
+
+    'projects.title.list' => 'Проекты',
+    'projects.title.new' => 'Новый проект',
+    'projects.title.edit' => 'Редактирование проекта',
+    'projects.title.members' => 'Участники проекта',
+
+    'projects.action.new' => 'Создать проект',
+    'projects.action.edit' => 'Редактировать',
+    'projects.action.members' => 'Участники',
+    'projects.action.archive' => 'В архив',
+    'projects.action.save' => 'Сохранить',
+    'projects.action.add_member' => 'Добавить участника',
+    'projects.action.end_member' => 'Завершить участие',
+    'projects.action.filter' => 'Применить',
+    'projects.action.reset' => 'Сбросить',
+
+    'projects.field.code' => 'Код (слаг)',
+    'projects.field.code_hint' => 'Латиница, цифры, дефис/подчёркивание; если пусто — сгенерируется автоматически',
+    'projects.field.name' => 'Название',
+    'projects.field.aliases' => 'Алиасы (через запятую)',
+    'projects.field.aliases_hint' => 'Короткие имена для автоматического распознавания в чатах (например: FS, FreeSaaS)',
+    'projects.field.description' => 'Описание',
+    'projects.field.status' => 'Статус',
+    'projects.field.manager' => 'Руководитель',
+    'projects.field.start_date' => 'Дата старта',
+    'projects.field.planned_end_date' => 'Плановая дата завершения',
+    'projects.field.actual_end_date' => 'Фактическая дата завершения',
+    'projects.field.user' => 'Сотрудник',
+    'projects.field.ai_employee' => 'Цифровой сотрудник (опц.)',
+    'projects.field.role' => 'Роль',
+    'projects.field.started_at' => 'С',
+    'projects.field.ended_at' => 'По',
+    'projects.field.members_count' => 'Участники',
+    'projects.field.search' => 'Поиск по названию, коду, алиасам',
+
+    'projects.none' => '— Не указан —',
+    'projects.empty' => 'Проекты не найдены.',
+    'projects.members.empty' => 'Участников пока нет.',
+    'projects.members.active_heading' => 'Активные участники',
+    'projects.members.history_heading' => 'Завершённое участие',
+    'projects.members.current_manager_hint' => 'Действующий руководитель',
+    'projects.confirm.archive' => 'Перенести проект в архив?',
+    'projects.confirm.end_member' => 'Завершить участие сотрудника в проекте?',
+
+    'projects.flash.created' => 'Проект создан.',
+    'projects.flash.updated' => 'Проект обновлён.',
+    'projects.flash.archived' => 'Проект перенесён в архив.',
+    'projects.flash.member_saved' => 'Участник сохранён.',
+    'projects.flash.member_ended' => 'Участие завершено.',
+
+    'projects.err.not_found' => 'Проект не найден.',
+    'projects.err.forbidden' => 'Нет доступа к этому проекту.',
+    'projects.err.name_required' => 'Укажите название проекта.',
+    'projects.err.code_taken' => 'Проект с таким кодом уже существует.',
+    'projects.err.member_required' => 'Выберите сотрудника или цифрового сотрудника.',
+    'projects.err.cannot_remove_manager' => 'Нельзя исключить действующего руководителя проекта. Сначала смените руководителя.',
+];

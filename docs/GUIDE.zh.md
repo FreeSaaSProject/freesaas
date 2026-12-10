@@ -47,47 +47,62 @@ php bin/freesaas.php bootstrap --login=admin --password='…' --agent-token='…
 
 ```
 freesaas/
-├── index.php              # Front controller → Router::dispatch()
+├── index.php              # Front controller (admin) → Router::dispatch()
+├── site.php               # Front controller (storefront / 站点) → AppRuntime
 ├── .htaccess              # Rewrite to index.php; block app/cfg/bin/docs
+├── VERSION                # core 版本的派生副本（由 module bump 同步）
+├── modules-catalog.json   # UpdateEngine 模块目录（build-modules-catalog.php）
+├── Dockerfile             # + docker-compose.yml, docker/
 ├── cfg/
 │   ├── config.ini         # Platform: connect/app/salts/modules (not in git)
 │   ├── config.example.ini
 │   └── modules/           # Live module ini (*.ini gitignored); examples in modules/<id>/config.example.ini
 ├── app/                   # Platform core (not a module)
 │   ├── bootstrap.php      # Load services + ModuleManager
+│   ├── AppRuntime.php     # Runtime role: admin | storefront
 │   ├── Config.php         # INI config, enable/disable modules
 │   ├── Database.php       # PDO, tableExists / columnExists
 │   ├── Auth.php           # Session, permissions, status capabilities
+│   ├── Csrf.php           # Central CSRF enforcement in Router
 │   ├── I18n.php           # UI localization (t / catalogs / locale)
 │   ├── Router.php         # Routes from ModuleManager
 │   ├── View.php           # Render views + layout
+│   ├── Assets.php         # Page-scoped module CSS/JS
+│   ├── NavContext.php     # Automatic return-with-filters (ret=)
 │   ├── EventBus.php       # Cross-module hooks
 │   ├── ModuleManager.php  # Discovery, deps, menu, registry
+│   ├── ModuleCatalog.php  # Module catalog (categories, maturity, tags)
 │   ├── SchemaMigrator.php # DDL migrations modules/*/migrations
 │   ├── DataMigrator.php   # Optional one-shot data migrators from manifests
-│   ├── StageTiming.php    # Request stage timings
+│   ├── Cron.php           # Scheduled background job registry (/cron/tick)
+│   ├── LongJob.php        # Heavy step-by-step jobs (start/tick/cancel)
+│   ├── Health.php         # Liveness/readiness/health checks
+│   ├── AgentOps.php       # + AgentHttp, AgentAuth — /agent/* and JSON responses
+│   ├── UpdateEngine.php   # + app/Update/* — self-update for core/modules/themes
+│   ├── DbTools.php        # + app/Db/* — DB dump, restore, maintenance
 │   ├── ListQuery.php      # List pagination and column sort
 │   ├── BulkActions.php    # Row selection and group operations
+│   ├── EntityDelete.php   # Delete button on edit screens
 │   ├── helpers.php        # e(), t(), redirect(), safe_html(), …
-│   └── lang/              # Shared UI strings (ru/en)
+│   └── lang/              # Shared UI strings (ru/en/zh)
 ├── bin/
-│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health)
-│   ├── build-release-artifacts.sh  # Release zips + manifest for UpdateEngine
-│   ├── smoke.php          # Minimal CI smoke
-│   ├── schema-migrate.php
-│   ├── data-migrate.php
-│   ├── check-i18n.php
-│   ├── health.php
-│   └── module-validate.php
-├── modules/
-│   ├── core/              # Platform: auth, users, news, settings…
-│   ├── comments/          # Comments on news/tickets (no own URLs)
-│   ├── contracts/         # Contracts / offers
-│   └── clients/           # Client base + client statuses
+│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health, cron, user)
+│   ├── smoke.php          # Fast CI smoke
+│   ├── build-modules-catalog.php    # Generate modules-catalog.json
+│   ├── build-release-artifacts.sh   # Release zips + manifest for UpdateEngine
+│   ├── check-*.php        # CI guards (i18n, routes, agent-coverage, docs-modules, csrf, safe-html, …)
+│   ├── schema-migrate.php # Compat: DDL migrations
+│   └── data-migrate.php   # Compat: data migrators
+├── modules/               # Platform & product modules (97 public, see AGENTS.md)
+│   ├── core/              # Platform: auth, users, news, settings, modules UI…
+│   ├── <id>/              # Product modules (crm, booking, ledger, sites, ai_employees, …)
+│   └── <id>/assets/       # Module CSS/JS (page-scoped via Assets)
+├── themes/                # Storefront themes (site.php)
+├── workers/               # Edge workers (whisper, video, audioloader, timetrack_cursor, …)
 ├── assets/css|js          # Core chrome (core.css / core.js)
-├── modules/<id>/assets/   # Module CSS/JS (page-scoped via Assets)
-├── docs/                  # Documentation
-└── log/                   # Logs (if used)
+├── .agents/skills/        # Portable Agent Skills
+├── docs/                  # Documentation and runbooks (docs/agents/)
+└── var/                   # Runtime data: sessions, cache, setup.key (not in git)
 ```
 
 ---
@@ -129,10 +144,13 @@ Browser → .htaccess → index.php
 | **View** | `modules/<module>/views/<name>.php` + 来自 `modules/core/views/` 的布局。 |
 | **ListQuery** | 列表/CRUD 共用的分页（`page`）和列排序（`sort`/`dir`）。SQL 白名单，HTML 分页器 + `sortTh`。 |
 | **BulkActions** | 行复选框和批量操作。在模块 `bootstrap` 中注册操作；界面辅助函数；通过 `core.bulk.check_item` 做依赖检查。 |
-| **I18n** | 界面语言 `ru`/`en`：目录 `app/lang/` + `modules/*/lang/`，`t()`/`te()`/`tj()`，cookie/会话/`base_users.locale`，切换器 `/locale`。 |
+| **I18n** | 界面语言 `ru`/`en`/`zh`：目录 `app/lang/` + `modules/*/lang/`，`t()`/`te()`/`tj()`，cookie/会话/`base_users.locale`，切换器 `/locale`。 |
 | **EventBus** | `on` / `emit`：监听器链修改 payload 并将其返回。 |
 | **SchemaMigrator** | 按文件名顺序执行 `migrations/*.php`；账本为 `base_schema_migrations`。 |
 | **DataMigrator** | `module.json` 中列出的 `migrators/*.php` 文件（一次性替换/种子数据；不属于常规运行时）。 |
+| **Cron** / **LongJob** | 定时后台任务注册表（`/cron/tick`、`Cron::register`）和重型分步任务（`LongJob::register`、start/tick/cancel）。 |
+| **NavContext** / **Assets** / **Csrf** | 自动携带筛选条件返回（`ret=`）、按页加载模块 CSS/JS、在 `Router` 中集中强制 CSRF 校验。 |
+| **UpdateEngine** / **DbTools** | 核心/模块/主题自更新（`app/Update/*`）与数据库备份/恢复/维护中心（`app/Db/*`）。 |
 
 辅助函数（`helpers.php`）：转义（`e`、`e_nl`、`safe_html`、`comment_html`），界面翻译（`t`、`te`、`tj`），`redirect`、`request_path`、`base_path`，信息流界面辅助函数（`deadline_chip`、`status_pill`、`status_comment_parts`）。
 
@@ -179,6 +197,9 @@ modules/<id>/
 | `routes.pages` | 路径列表（实际注册在 `bootstrap.php` 中） |
 | `menu` | 侧栏项：`group`、`num`、`path`、`title` — `group`/`title` 同样是 i18n 键 |
 | `tables` | 独占拥有的 `base_*` 表（卸载时导出→DROP）。不要列出模块仅使用/`ALTER` 的外部表 |
+| `runtime` | 可选：`admin`\|`storefront`\|`both`（`AppRuntime` 运行角色） |
+| `agent.ops` / `setup.steps` | 面向智能体的产品 JSON 操作以及 `/modules/{id}/activate` 的初始化步骤 |
+| `uninstall.strategy` | 可选：`leave_tables` 会拒绝在 `module uninstall --confirm` 时 DROP 表 |
 | `migrators` | 数据迁移器规格 |
 | `hooks.subscribe` / `hooks.publish` | EventBus 事件文档 |
 

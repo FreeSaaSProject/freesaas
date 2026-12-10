@@ -1,0 +1,15 @@
+{
+  "id": "timetrack_cursor",
+  "title": "Timetrack Cursor (hooks + title poller)",
+  "version": "0.1.0",
+  "entrypoint": "worker.py",
+  "requirements": "requirements.txt",
+  "status_file": "logs/status.json",
+  "depends_binaries": [],
+  "models": [],
+  "widgets": ["health", "queue"],
+  "actions": ["flush_now", "install_hooks"],
+  "log_sources": {},
+  "platforms": ["darwin"],
+  "comment": "Collects Cursor hook events from local spool and chat titles from state.vscdb (read-only), flushing batches to FreeSaaS POST /agent/timetrack/ingest."
+}

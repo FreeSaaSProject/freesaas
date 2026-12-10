@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-10T06:11:59+00:00",
+    "generated_at": "2026-12-10T12:29:41+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2878,6 +2878,43 @@
             }
         },
         {
+            "id": "projects",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Projects",
+                "ru": "Проекты"
+            },
+            "description": {
+                "en": "Project registry, statuses, members, and extension hooks for other modules",
+                "ru": "Реестр проектов, статусы, участники и точки расширения для других модулей"
+            },
+            "summary": {
+                "en": "Enable to manage a registry of projects, their members, and connect project-scoped modules such as timetrack. Independent of CRM or finance.",
+                "ru": "Включайте для ведения списка проектов, их участников и подключения проектных модулей вроде учёта времени (timetrack). Не зависит от CRM или финансов."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "ai_employees": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "team",
+                    "crm"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "dictionary",
+                    "crm"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/projects.md"
+            }
+        },
+        {
             "id": "rates",
             "version": "1.2.2",
             "type": "product",
@@ -3324,6 +3361,44 @@
             },
             "agent": {
                 "docs": "docs/agents/terminals.md"
+            }
+        },
+        {
+            "id": "timetrack",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Time tracking",
+                "ru": "Учёт времени"
+            },
+            "description": {
+                "en": "Automatic and manual tracking of human and AI agent time by project (Cursor, ChatGPT/MCP, manual)",
+                "ru": "Автоматический и ручной учёт человеческого и агентского времени по проектам (Cursor, ChatGPT/MCP, ручной ввод)"
+            },
+            "summary": {
+                "en": "Enable with projects to track team and AI agent time (Cursor via worker, ChatGPT via MCP, manual entries), triage unassigned chats, and view project summaries.",
+                "ru": "Включайте вместе с projects для учёта времени команды и AI-агентов (Cursor через воркер, ChatGPT через MCP, ручные записи), разбора нераспределённых чатов и сводок по проектам."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "projects": ">=0.1.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "team",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "journal",
+                    "report",
+                    "integration",
+                    "embed"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/timetrack.md"
             }
         },
         {

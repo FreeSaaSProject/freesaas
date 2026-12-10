@@ -287,6 +287,44 @@ final class UsersRepository
     }
 
     /**
+     * Filter-selector options for list pages: only the given users (any status) plus $selectedId,
+     * so saved URL filters keep working. Disabled users get the same suffix as staffNamesIncluding().
+     * Callers pass DISTINCT ids taken from the visible dataset (never the full staff list).
+     *
+     * @param list<int> $ids
+     * @return array<int,string> id => label, sorted by label
+     */
+    public static function staffFilterOptions(array $ids, int $selectedId = 0): array
+    {
+        $want = [];
+        foreach ($ids as $id) {
+            $id = (int)$id;
+            if ($id > 0) {
+                $want[$id] = true;
+            }
+        }
+        if ($selectedId > 0) {
+            $want[$selectedId] = true;
+        }
+        if ($want === [] || !Database::tableExists('base_users')) {
+            return [];
+        }
+        $in = implode(',', array_map('intval', array_keys($want)));
+        $rows = Database::pdo()->query("SELECT id, login, name, enabled FROM base_users WHERE id IN ({$in})")->fetchAll() ?: [];
+        $out = [];
+        foreach ($rows as $r) {
+            $id = (int)$r['id'];
+            $label = trim((string)$r['name']) !== '' ? (string)$r['name'] : (string)$r['login'];
+            if ((string)$r['enabled'] !== '1') {
+                $label .= ' (' . t('core.users.filter_disabled') . ')';
+            }
+            $out[$id] = $label;
+        }
+        asort($out, SORT_STRING | SORT_FLAG_CASE);
+        return $out;
+    }
+
+    /**
      * Staff picker including disabled (rates / skill UI). Labels mark disabled.
      *
      * @return array<int,string> id => label
