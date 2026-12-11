@@ -13,13 +13,13 @@ if (AgentHttp::wantsJson()) {
 }
 
 if (!empty($res['ok'])) {
-    flash('ok', t('saby.sync.done', [
+    flash_set('ok', t('saby.sync.done', [
         'created' => (int)$res['created'],
         'updated' => (int)$res['updated'],
         'closed' => (int)$res['closed'],
         'active' => (int)$res['active'],
     ]));
 } else {
-    flash('err', t('saby.sync.err_failed', ['error' => (string)($res['error'] ?? '')]));
+    flash_set('err', t('saby.sync.err_failed', ['error' => (string)($res['error'] ?? '')]));
 }
 redirect('/saby/settings');

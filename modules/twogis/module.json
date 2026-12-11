@@ -1,0 +1,182 @@
+{
+    "id": "twogis",
+    "name": "twogis.module.name",
+    "description": "twogis.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "both",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "booking": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "branches": ">=0.1.0",
+        "sites": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "acquisition": ">=0.1.0"
+    },
+    "provides": [
+        "twogis.feed",
+        "twogis.booking",
+        "twogis.widgets"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "twogis.view",
+            "label": "twogis.perm.view"
+        },
+        {
+            "id": "twogis.edit",
+            "label": "twogis.perm.edit"
+        }
+    ],
+    "menu": [
+        {
+            "title": "twogis.menu.status",
+            "path": "/twogis",
+            "group": "twogis.menu.group",
+            "permission": "twogis.view",
+            "kind": "work",
+            "num": 20
+        },
+        {
+            "title": "twogis.menu.settings",
+            "path": "/twogis/settings",
+            "group": "twogis.menu.group",
+            "permission": "twogis.edit",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 95
+        }
+    ],
+    "tables": [
+        "base_twogis_branches",
+        "base_twogis_services",
+        "base_twogis_appointments",
+        "base_twogis_sync_log"
+    ],
+    "hooks": {
+        "publish": [
+            "twogis.appointment.created",
+            "twogis.appointment.cancelled"
+        ],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": [
+            "/twogis",
+            "/twogis/settings",
+            "/twogis/feed.xml",
+            "/twogis/export.csv",
+            "/twogis/webhook"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/twogis.md",
+        "ops": [
+            {
+                "id": "twogis.status",
+                "method": "GET",
+                "path": "/twogis",
+                "permission": "twogis.view",
+                "side_effect": "read",
+                "description": "Integration status, branch links, YML feed URLs, service export mappings, and recent sync log. Secrets are never returned."
+            },
+            {
+                "id": "twogis.ping",
+                "method": "POST",
+                "path": "/twogis",
+                "permission": "twogis.edit",
+                "side_effect": "read",
+                "description": "Test 2GIS Partner API connection. Body: action=ping."
+            },
+            {
+                "id": "twogis.push_schedule",
+                "method": "POST",
+                "path": "/twogis",
+                "permission": "twogis.edit",
+                "side_effect": "write",
+                "description": "Export free slots to 2GIS Partner API (stub or live). Body: action=push_schedule."
+            },
+            {
+                "id": "twogis.save_branch",
+                "method": "POST",
+                "path": "/twogis",
+                "permission": "twogis.edit",
+                "side_effect": "write",
+                "description": "Bind a branch (ID_BRANCH) to a 2GIS firm ID, map URL, booking URL override, and reviews widget HTML. Body: action=save_branch."
+            },
+            {
+                "id": "twogis.save_service",
+                "method": "POST",
+                "path": "/twogis",
+                "permission": "twogis.edit",
+                "side_effect": "write",
+                "description": "Configure catalog product export to 2GIS YML feed and partner API. Body: action=save_service, product_id, export_enabled, custom_title, custom_desc, external_id."
+            },
+            {
+                "id": "twogis.settings.get",
+                "method": "GET",
+                "path": "/twogis/settings",
+                "permission": "twogis.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Read 2GIS integration settings (secrets masked)."
+            },
+            {
+                "id": "twogis.settings.save",
+                "method": "POST",
+                "path": "/twogis/settings",
+                "permission": "twogis.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save 2GIS settings (mode, feed token, storefront URL, partner API credentials, horizon, cron)."
+            },
+            {
+                "id": "twogis.feed",
+                "method": "GET",
+                "path": "/twogis/feed.xml",
+                "public": true,
+                "side_effect": "read",
+                "description": "Public YML price-list feed for 2GIS Pro auto-import. Optional query: branch_id, token."
+            },
+            {
+                "id": "twogis.export_csv",
+                "method": "GET",
+                "path": "/twogis/export.csv",
+                "permission": "twogis.view",
+                "side_effect": "read",
+                "description": "Download CSV price list for manual upload in 2GIS cabinet."
+            },
+            {
+                "id": "twogis.webhook",
+                "method": "POST",
+                "path": "/twogis/webhook",
+                "public": true,
+                "side_effect": "write",
+                "description": "Inbound 2GIS Partner Booking webhook for creating or cancelling appointments (validated via webhook_secret)."
+            }
+        ]
+    }
+}

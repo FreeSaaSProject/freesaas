@@ -1,0 +1,173 @@
+{
+    "id": "prodoctorov",
+    "name": "prodoctorov.module.name",
+    "description": "prodoctorov.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0",
+        "booking": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "workweeks": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "branches": ">=0.1.0",
+        "sites": ">=1.0.0",
+        "acquisition": ">=0.1.0"
+    },
+    "provides": [
+        "prodoctorov.booking",
+        "prodoctorov.widgets"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "prodoctorov.view",
+            "label": "prodoctorov.perm.view"
+        },
+        {
+            "id": "prodoctorov.edit",
+            "label": "prodoctorov.perm.edit"
+        }
+    ],
+    "menu": [
+        {
+            "title": "prodoctorov.menu.status",
+            "path": "/prodoctorov",
+            "group": "prodoctorov.menu.group",
+            "permission": "prodoctorov.view",
+            "kind": "work",
+            "num": 10
+        },
+        {
+            "title": "prodoctorov.menu.settings",
+            "path": "/prodoctorov/settings",
+            "group": "prodoctorov.menu.group",
+            "permission": "prodoctorov.edit",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 90
+        }
+    ],
+    "tables": [
+        "base_prodoctorov_doctors",
+        "base_prodoctorov_services",
+        "base_prodoctorov_appointments",
+        "base_prodoctorov_sync_log"
+    ],
+    "hooks": {
+        "publish": [
+            "prodoctorov.appointment.created",
+            "prodoctorov.appointment.cancelled"
+        ],
+        "subscribe": [
+            "core.user_edit.sections",
+            "core.user_edit.save"
+        ]
+    },
+    "routes": {
+        "pages": [
+            "/prodoctorov",
+            "/prodoctorov/settings",
+            "/prodoctorov/webhook"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/prodoctorov.md",
+        "ops": [
+            {
+                "id": "prodoctorov.status",
+                "method": "GET",
+                "path": "/prodoctorov",
+                "permission": "prodoctorov.view",
+                "side_effect": "read",
+                "description": "Integration status, doctor/service binding counts, 30%/3-doctor readiness check, and recent sync log. Secrets are never returned."
+            },
+            {
+                "id": "prodoctorov.ping",
+                "method": "POST",
+                "path": "/prodoctorov",
+                "permission": "prodoctorov.edit",
+                "side_effect": "read",
+                "description": "Test MedFlex connection. Body: action=ping."
+            },
+            {
+                "id": "prodoctorov.push_schedule",
+                "method": "POST",
+                "path": "/prodoctorov",
+                "permission": "prodoctorov.edit",
+                "side_effect": "write",
+                "description": "Export free slots to MedFlex. Body: action=push_schedule."
+            },
+            {
+                "id": "prodoctorov.push_services",
+                "method": "POST",
+                "path": "/prodoctorov",
+                "permission": "prodoctorov.edit",
+                "side_effect": "write",
+                "description": "Export mapped catalog services to MedFlex. Body: action=push_services."
+            },
+            {
+                "id": "prodoctorov.sync_meta",
+                "method": "POST",
+                "path": "/prodoctorov",
+                "permission": "prodoctorov.edit",
+                "side_effect": "write",
+                "description": "Sync doctor ratings from MedFlex clinic token. Body: action=sync_meta."
+            },
+            {
+                "id": "prodoctorov.save_service",
+                "method": "POST",
+                "path": "/prodoctorov",
+                "permission": "prodoctorov.edit",
+                "side_effect": "write",
+                "description": "Map a catalog product to a MedFlex service ID. Body: action=save_service, product_id, external_id, booking_enabled."
+            },
+            {
+                "id": "prodoctorov.settings.get",
+                "method": "GET",
+                "path": "/prodoctorov/settings",
+                "permission": "prodoctorov.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Read ProDoctorov/MedFlex configuration (secrets masked)."
+            },
+            {
+                "id": "prodoctorov.settings.save",
+                "method": "POST",
+                "path": "/prodoctorov/settings",
+                "permission": "prodoctorov.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save ProDoctorov/MedFlex settings (mode, API URL, tokens, clinic profile/widget, horizon)."
+            },
+            {
+                "id": "prodoctorov.webhook",
+                "method": "POST",
+                "path": "/prodoctorov/webhook",
+                "public": true,
+                "side_effect": "write",
+                "description": "Inbound MedFlex webhook for creating or cancelling online appointments (validated via webhook_secret)."
+            }
+        ]
+    }
+}

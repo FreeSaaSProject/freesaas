@@ -1,0 +1,163 @@
+{
+    "id": "napopravku",
+    "name": "napopravku.module.name",
+    "description": "napopravku.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0",
+        "booking": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "workweeks": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "branches": ">=0.1.0",
+        "sites": ">=1.0.0",
+        "acquisition": ">=0.1.0"
+    },
+    "provides": [
+        "napopravku.booking"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "napopravku.view",
+            "label": "napopravku.perm.view"
+        },
+        {
+            "id": "napopravku.edit",
+            "label": "napopravku.perm.edit"
+        }
+    ],
+    "menu": [
+        {
+            "title": "napopravku.menu.status",
+            "path": "/napopravku",
+            "group": "napopravku.menu.group",
+            "permission": "napopravku.view",
+            "kind": "work",
+            "num": 10
+        },
+        {
+            "title": "napopravku.menu.settings",
+            "path": "/napopravku/settings",
+            "group": "napopravku.menu.group",
+            "permission": "napopravku.edit",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 90
+        }
+    ],
+    "tables": [
+        "base_napopravku_doctors",
+        "base_napopravku_services",
+        "base_napopravku_appointments",
+        "base_napopravku_sync_log"
+    ],
+    "hooks": {
+        "publish": [
+            "napopravku.appointment.created",
+            "napopravku.appointment.cancelled"
+        ],
+        "subscribe": [
+            "core.user_edit.sections",
+            "core.user_edit.save"
+        ]
+    },
+    "routes": {
+        "pages": [
+            "/napopravku",
+            "/napopravku/settings"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/napopravku.md",
+        "ops": [
+            {
+                "id": "napopravku.status",
+                "method": "GET",
+                "path": "/napopravku",
+                "permission": "napopravku.view",
+                "side_effect": "read",
+                "description": "Integration status, doctor/service binding counts, appointment count, and recent sync log. Secrets are never returned."
+            },
+            {
+                "id": "napopravku.ping",
+                "method": "POST",
+                "path": "/napopravku",
+                "permission": "napopravku.edit",
+                "side_effect": "read",
+                "description": "Test NaPopravku RTA API connection. Body: action=ping."
+            },
+            {
+                "id": "napopravku.push_catalog",
+                "method": "POST",
+                "path": "/napopravku",
+                "permission": "napopravku.edit",
+                "side_effect": "write",
+                "description": "Export clinics, doctors, and mapped services to NaPopravku RTA API. Body: action=push_catalog."
+            },
+            {
+                "id": "napopravku.push_schedule",
+                "method": "POST",
+                "path": "/napopravku",
+                "permission": "napopravku.edit",
+                "side_effect": "write",
+                "description": "Export free slots for horizon_days to NaPopravku RTA API. Body: action=push_schedule."
+            },
+            {
+                "id": "napopravku.poll_appointments",
+                "method": "POST",
+                "path": "/napopravku",
+                "permission": "napopravku.edit",
+                "side_effect": "write",
+                "description": "Poll unreceived appointments from NaPopravku RTA API and create/cancel orders in FreeSaaS. Body: action=poll_appointments."
+            },
+            {
+                "id": "napopravku.save_service",
+                "method": "POST",
+                "path": "/napopravku",
+                "permission": "napopravku.edit",
+                "side_effect": "write",
+                "description": "Map a catalog product to a NaPopravku service ID. Body: action=save_service, product_id, external_id, booking_enabled."
+            },
+            {
+                "id": "napopravku.settings.get",
+                "method": "GET",
+                "path": "/napopravku/settings",
+                "permission": "napopravku.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Read NaPopravku RTA API configuration (secrets masked)."
+            },
+            {
+                "id": "napopravku.settings.save",
+                "method": "POST",
+                "path": "/napopravku/settings",
+                "permission": "napopravku.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save NaPopravku RTA API settings (mode, API URL, token, clinic ID, horizon, slot step, cron)."
+            }
+        ]
+    }
+}

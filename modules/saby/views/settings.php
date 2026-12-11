@@ -36,6 +36,20 @@ declare(strict_types=1);
     <h2><?= te('saby.settings.section.auth') ?></h2>
     <p class="muted"><?= te('saby.settings.section.auth_hint') ?></p>
 
+    <details class="muted" style="margin-bottom:12px">
+        <summary style="cursor:pointer"><?= te('saby.settings.guide.title') ?></summary>
+        <ol style="margin:8px 0 6px 20px;line-height:1.5">
+            <li><?= te('saby.settings.guide.step1') ?></li>
+            <li><?= te('saby.settings.guide.step2') ?></li>
+            <li><?= te('saby.settings.guide.step3') ?></li>
+            <li><?= te('saby.settings.guide.step4') ?></li>
+            <li><?= te('saby.settings.guide.step5') ?></li>
+        </ol>
+        <p style="margin:4px 0 0">
+            <a href="https://saby.ru/help/integration/api/auth/add_app" target="_blank" rel="noopener"><?= te('saby.settings.guide.docs') ?></a>
+        </p>
+    </details>
+
     <label>
         <span><?= te('saby.settings.app_client_id') ?></span>
         <input type="text" name="app_client_id" value="<?= e((string)$cfg['app_client_id']) ?>" autocomplete="off">

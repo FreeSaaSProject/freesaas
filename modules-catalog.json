@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-11T13:13:55+00:00",
+    "generated_at": "2026-12-11T15:11:28+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2523,6 +2523,49 @@
             }
         },
         {
+            "id": "napopravku",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "NaPopravku (RTA API)",
+                "ru": "НаПоправку (RTA API)"
+            },
+            "description": {
+                "en": "Online booking, schedule, doctor and service sync with NaPopravku via RTA API",
+                "ru": "Онлайн-запись, выгрузка расписания, врачей и услуг в НаПоправку по RTA API"
+            },
+            "summary": {
+                "en": "Enable for clinics listed on NaPopravku: push clinics/doctors/services and 30-day slots (every 10 min) and poll inbound appointments via RTA API. Requires clients, booking, catalog, workweeks.",
+                "ru": "Включайте для клиник, работающих с НаПоправку: выгрузка клиник/врачей/услуг и слотов (раз в 10 мин) + приём записей по RTA API. Требует clients, booking, catalog, workweeks."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "clients": ">=1.0.0",
+                "booking": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "workweeks": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "branches": ">=0.1.0",
+                "sites": ">=1.0.0",
+                "acquisition": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "booking"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/napopravku.md"
+            }
+        },
+        {
             "id": "norms",
             "version": "1.0.3",
             "type": "product",
@@ -2880,6 +2923,49 @@
             }
         },
         {
+            "id": "prodoctorov",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "ProDoctorov",
+                "ru": "ПроДокторов"
+            },
+            "description": {
+                "en": "ProDoctorov / MedFlex integration: doctor binding, widgets, and online booking",
+                "ru": "Интеграция с ПроДокторов / МедФлекс: привязка врачей, виджеты и онлайн-запись"
+            },
+            "summary": {
+                "en": "Enable for clinics integrated with ProDoctorov via MedFlex: schedule and service export, inbound online bookings into booking/calendar, staff profile binding, and storefront widgets/ratings.",
+                "ru": "Включайте для клиник, работающих с порталом ПроДокторов через МедФлекс: выгрузка расписания и прайса, приём онлайн-записей в booking/calendar, привязка специалистов и вывод виджетов/рейтинга на витрине sites."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "clients": ">=1.0.0",
+                "booking": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "workweeks": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "branches": ">=0.1.0",
+                "sites": ">=1.0.0",
+                "acquisition": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "booking"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/prodoctorov.md"
+            }
+        },
+        {
             "id": "projects",
             "version": "0.1.0",
             "type": "product",
@@ -3096,6 +3182,49 @@
                     "sync",
                     "settings"
                 ]
+            }
+        },
+        {
+            "id": "sberzdorovye",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "SberZdorovye (Partner API)",
+                "ru": "СберЗдоровье (Partner API)"
+            },
+            "description": {
+                "en": "Online booking and pull JSON API for SberZdorovye (clinics, doctors, services, slots, tickets)",
+                "ru": "Онлайн-запись и JSON API расписания, врачей и услуг для СберЗдоровья"
+            },
+            "summary": {
+                "en": "Enable for clinics listed on SberZdorovye: token-authenticated pull endpoints for clinics, doctors, services, slots, and appointment create/cancel/status. Requires clients, booking, catalog, workweeks.",
+                "ru": "Включайте для клиник, работающих со СберЗдоровьем: токен-защищённые pull-эндпоинты клиник, врачей, услуг, слотов и талонов (создание/отмена/статус). Требует clients, booking, catalog, workweeks."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "clients": ">=1.0.0",
+                "booking": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "workweeks": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "branches": ">=0.1.0",
+                "sites": ">=1.0.0",
+                "acquisition": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "booking"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/sberzdorovye.md"
             }
         },
         {
@@ -3440,6 +3569,49 @@
             }
         },
         {
+            "id": "twogis",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "2GIS",
+                "ru": "2ГИС"
+            },
+            "description": {
+                "en": "Price-list export (YML/CSV), UTM online booking links, and 2GIS Partner API scaffold.",
+                "ru": "Экспорт прайс-листа (YML/CSV), ссылки онлайн-записи с UTM и партнёрский API 2ГИС."
+            },
+            "summary": {
+                "en": "Enable to export service cards to 2GIS Pro via YML feed or CSV, connect storefront online booking, and prepare Partner API sync.",
+                "ru": "Включите, чтобы выгружать карточки услуг в 2ГИС Про по YML-фиду или CSV, подключить онлайн-запись с витрины и подготовить партнёрский API."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "booking": ">=1.0.0",
+                "clients": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "branches": ">=0.1.0",
+                "sites": ">=1.0.0",
+                "workweeks": ">=1.0.0",
+                "acquisition": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "booking"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/twogis.md"
+            }
+        },
+        {
             "id": "units",
             "version": "1.0.2",
             "type": "product",
@@ -3687,6 +3859,49 @@
             },
             "agent": {
                 "docs": "docs/agents/workweeks.md"
+            }
+        },
+        {
+            "id": "yandex_maps",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Yandex Maps",
+                "ru": "Яндекс Карты"
+            },
+            "description": {
+                "en": "Price-list export (YML/CSV), UTM online booking links, and Yandex Business Partner API scaffold.",
+                "ru": "Экспорт прайс-листа (YML/CSV), ссылки онлайн-записи с UTM и партнёрский API Яндекс Бизнеса."
+            },
+            "summary": {
+                "en": "Enable to export service cards to Yandex Business via YML feed or CSV, connect storefront online booking, and prepare Partner API sync.",
+                "ru": "Включите, чтобы выгружать карточки услуг в Яндекс Бизнес по YML-фиду или CSV, подключить онлайн-запись с витрины и подготовить партнёрский API."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "booking": ">=1.0.0",
+                "clients": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "branches": ">=0.1.0",
+                "sites": ">=1.0.0",
+                "workweeks": ">=1.0.0",
+                "acquisition": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "booking"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/yandex-maps.md"
             }
         },
         {

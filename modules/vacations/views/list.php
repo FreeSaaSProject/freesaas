@@ -15,7 +15,7 @@ declare(strict_types=1);
 /** @var array<int,string> $staff */
 /** @var array<int,string> $staffFilter */
 /** @var list<array<string,mixed>> $schedule */
-/** @var array<int,int> $scheduleLeft */
+/** @var array<int,array{left:int,unpaid:int}> $scheduleSummary */
 /** @var bool $canSeeOthers */
 /** @var bool $canEdit */
 /** @var string $sort */
@@ -268,24 +268,40 @@ $bulk = $bulkOpen !== '';
         </tr>
       </thead>
       <tbody>
-      <?php foreach ($schedule as $sr):
+      <?php foreach ($schedule as $idx => $sr):
           $suid = (int)$sr['user_id'];
-          $pStart = (int)$sr['dt_start'] > 0 ? date('d.m.Y', (int)$sr['dt_start']) : '—';
-          $pEnd = (int)$sr['dt_end'] > 0 ? date('d.m.Y', (int)$sr['dt_end']) : '—';
-          $leftDays = (int)($scheduleLeft[$suid] ?? 0);
-          if ($leftDays === 0) {
-              $sumText = t('vacations.schedule.summary_zero');
-          } elseif ($leftDays > 0) {
-              $sumText = t('vacations.schedule.summary_left', ['n' => $leftDays]);
+          $isEmpty = !empty($sr['_empty']);
+          $periodText = $isEmpty
+              ? '—'
+              : (((int)$sr['dt_start'] > 0 ? date('d.m.Y', (int)$sr['dt_start']) : '—')
+                  . ' – '
+                  . ((int)$sr['dt_end'] > 0 ? date('d.m.Y', (int)$sr['dt_end']) : '—'));
+          $isLastForUser = !isset($schedule[$idx + 1]) || (int)$schedule[$idx + 1]['user_id'] !== $suid;
+          if (!$isLastForUser) {
+              $sumText = '—';
           } else {
-              $sumText = t('vacations.schedule.summary_over', ['n' => abs($leftDays)]);
+              $info = $scheduleSummary[$suid] ?? ['left' => 0, 'unpaid' => 0];
+              $leftDays = (int)$info['left'];
+              $unpaidDays = (int)$info['unpaid'];
+              $netLeft = $leftDays - $unpaidDays;
+              if ($leftDays < 0 && $unpaidDays > 0) {
+                  $sumText = t('vacations.schedule.summary_over_with_unpaid', ['n' => abs($netLeft), 'u' => $unpaidDays]);
+              } elseif ($leftDays < 0) {
+                  $sumText = t('vacations.schedule.summary_over', ['n' => abs($leftDays)]);
+              } elseif ($netLeft < 0) {
+                  $sumText = t('vacations.schedule.summary_over_unpaid', ['n' => abs($netLeft)]);
+              } elseif ($leftDays === 0) {
+                  $sumText = t('vacations.schedule.summary_zero');
+              } else {
+                  $sumText = t('vacations.schedule.summary_left', ['n' => $leftDays]);
+              }
           }
           ?>
         <tr>
           <td><?= e((string)($staff[$suid] ?? ('#' . $suid))) ?></td>
-          <td><?= e($pStart . ' – ' . $pEnd) ?></td>
-          <td><?= (int)$sr['days_long'] ?></td>
-          <td><?= e((string)$sr['descr']) ?></td>
+          <td><?= e($periodText) ?></td>
+          <td><?= $isEmpty ? '—' : (int)$sr['days_long'] ?></td>
+          <td><?= $isEmpty ? '—' : e((string)$sr['descr']) ?></td>
           <td><?= e($sumText) ?></td>
         </tr>
       <?php endforeach; ?>

@@ -1,0 +1,148 @@
+{
+    "id": "sberzdorovye",
+    "name": "sberzdorovye.module.name",
+    "description": "sberzdorovye.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0",
+        "booking": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "workweeks": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "branches": ">=0.1.0",
+        "sites": ">=1.0.0",
+        "acquisition": ">=0.1.0"
+    },
+    "provides": [
+        "sberzdorovye.booking"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "sberzdorovye.view",
+            "label": "sberzdorovye.perm.view"
+        },
+        {
+            "id": "sberzdorovye.edit",
+            "label": "sberzdorovye.perm.edit"
+        }
+    ],
+    "menu": [
+        {
+            "title": "sberzdorovye.menu.status",
+            "path": "/sberzdorovye",
+            "group": "sberzdorovye.menu.group",
+            "permission": "sberzdorovye.view",
+            "kind": "work",
+            "num": 10
+        },
+        {
+            "title": "sberzdorovye.menu.settings",
+            "path": "/sberzdorovye/settings",
+            "group": "sberzdorovye.menu.group",
+            "permission": "sberzdorovye.edit",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 90
+        }
+    ],
+    "tables": [
+        "base_sberzdorovye_doctors",
+        "base_sberzdorovye_services",
+        "base_sberzdorovye_appointments",
+        "base_sberzdorovye_sync_log"
+    ],
+    "hooks": {
+        "publish": [
+            "sberzdorovye.appointment.created",
+            "sberzdorovye.appointment.cancelled"
+        ],
+        "subscribe": [
+            "core.user_edit.sections",
+            "core.user_edit.save"
+        ]
+    },
+    "routes": {
+        "pages": [
+            "/sberzdorovye",
+            "/sberzdorovye/settings",
+            "/sberzdorovye/api/{action}"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/sberzdorovye.md",
+        "ops": [
+            {
+                "id": "sberzdorovye.status",
+                "method": "GET",
+                "path": "/sberzdorovye",
+                "permission": "sberzdorovye.view",
+                "side_effect": "read",
+                "description": "Integration status, doctor/service binding counts, appointment count, and recent sync log. Secrets are never returned."
+            },
+            {
+                "id": "sberzdorovye.preview_feed",
+                "method": "POST",
+                "path": "/sberzdorovye",
+                "permission": "sberzdorovye.edit",
+                "side_effect": "read",
+                "description": "Build and verify SberZdorovye clinics/doctors/services/slots feed locally. Body: action=preview_feed."
+            },
+            {
+                "id": "sberzdorovye.save_service",
+                "method": "POST",
+                "path": "/sberzdorovye",
+                "permission": "sberzdorovye.edit",
+                "side_effect": "write",
+                "description": "Map a catalog product to a SberZdorovye service ID. Body: action=save_service, product_id, external_id, booking_enabled."
+            },
+            {
+                "id": "sberzdorovye.settings.get",
+                "method": "GET",
+                "path": "/sberzdorovye/settings",
+                "permission": "sberzdorovye.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Read SberZdorovye partner API configuration (secrets masked)."
+            },
+            {
+                "id": "sberzdorovye.settings.save",
+                "method": "POST",
+                "path": "/sberzdorovye/settings",
+                "permission": "sberzdorovye.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save SberZdorovye partner API settings (mode, api_token, clinic ID/name, horizon, slot step)."
+            },
+            {
+                "id": "sberzdorovye.api",
+                "method": "POST",
+                "path": "/sberzdorovye/api/{action}",
+                "public": true,
+                "side_effect": "write",
+                "description": "Token-authenticated SberZdorovye pull JSON API (clinics, doctors, services, slots, appointment_create, appointment_cancel, appointment_status)."
+            }
+        ]
+    }
+}

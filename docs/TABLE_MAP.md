@@ -21,6 +21,11 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_bitrix_sync_state`, `base_bitrix_outbox`, `base_bitrix_webhook_events` | bitrix | Bitrix24 dual-run bridge (id map → `import` `base_import_id_map`) |
 | `base_amocrm_sync_state`, `base_amocrm_outbox`, `base_amocrm_webhook_events` | amocrm | AmoCRM/Kommo dual-run bridge (id map → `import` `base_import_id_map`) |
 | `base_clientics_sync_state`, `base_clientics_outbox`, `base_clientics_webhook_events` | clientics | Clientics dual-run bridge (id map → `import`; optional WaitingList→CRM) |
+| `base_prodoctorov_doctors`, `base_prodoctorov_services`, `base_prodoctorov_appointments`, `base_prodoctorov_sync_log` | prodoctorov | ProDoctorov / MedFlex doctor & service bindings, inbound booking map, sync log |
+| `base_yandex_maps_branches`, `base_yandex_maps_services`, `base_yandex_maps_appointments`, `base_yandex_maps_sync_log` | yandex_maps | Yandex Maps / Yandex Business branch & service export bindings, inbound booking map, sync log |
+| `base_twogis_branches`, `base_twogis_services`, `base_twogis_appointments`, `base_twogis_sync_log` | twogis | 2GIS / 2GIS Pro branch & service export bindings, inbound booking map, sync log |
+| `base_napopravku_doctors`, `base_napopravku_services`, `base_napopravku_appointments`, `base_napopravku_sync_log` | napopravku | NaPopravku RTA API doctor & service bindings, inbound appointment map, sync log |
+| `base_sberzdorovye_doctors`, `base_sberzdorovye_services`, `base_sberzdorovye_appointments`, `base_sberzdorovye_sync_log` | sberzdorovye | SberZdorovye Partner API doctor & service bindings, ticket map, exchange log |
 | `base_import_id_map`, `base_import_batches`, `base_import_batch_items`, `base_import_mapping_cache` | import | Canonical ext↔local id map + POS/tabular batch journal |
 | `base_categories`, `base_products`, `base_product_relations` | catalog | Categories / products / relations. Column `base_products.onec_id` is written via `terminals` (product edit section); catalog create/update leave it untouched so values survive module disable. Optional `COVER_URL` (storefront/cover image URL string). |
 | `base_units` | units | UoM dictionary |

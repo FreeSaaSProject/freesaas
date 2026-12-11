@@ -129,6 +129,8 @@ return [
     'vacations.schedule.summary_zero' => 'Всё израсходовано',
     'vacations.schedule.summary_left' => 'Осталось {n} дн.',
     'vacations.schedule.summary_over' => 'Перерасход {n} дн.',
+    'vacations.schedule.summary_over_unpaid' => 'Перерасход {n} дн. (за счёт неоплачиваемых)',
+    'vacations.schedule.summary_over_with_unpaid' => 'Перерасход {n} дн. (в т.ч. {u} дн. неоплачиваемых)',
     'vacations.list.balance' => 'Отпускные дни за {year}: запланировано {planned} из {limit}, осталось {left}',
     'vacations.calendar.on_leave' => 'О:',
     'vacations.wizard.title' => 'Заявка на отпуск',

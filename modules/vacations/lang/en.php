@@ -129,6 +129,8 @@ return [
     'vacations.schedule.summary_zero' => 'All used',
     'vacations.schedule.summary_left' => '{n} days left',
     'vacations.schedule.summary_over' => 'Overused by {n} days',
+    'vacations.schedule.summary_over_unpaid' => 'Overused by {n} days (unpaid leave)',
+    'vacations.schedule.summary_over_with_unpaid' => 'Overused by {n} days (incl. {u} unpaid)',
     'vacations.list.balance' => 'Leave days for {year}: planned {planned} of {limit}, {left} left',
     'vacations.calendar.on_leave' => 'On leave:',
     'vacations.wizard.title' => 'Leave request',

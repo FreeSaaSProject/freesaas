@@ -317,6 +317,46 @@ final class VacationsRepository
     }
 
     /**
+     * Active team staff IDs: enabled, not marked NOT_IN_TEAM, not IS_HIDDEN.
+     *
+     * @return list<int>
+     */
+    public static function activeTeamUserIds(): array
+    {
+        if (!Database::tableExists('base_users')) {
+            return [];
+        }
+        $where = ["enabled = '1'"];
+        if (Database::columnExists('base_users', 'NOT_IN_TEAM')) {
+            $where[] = 'COALESCE(NOT_IN_TEAM, 0) = 0';
+        }
+        if (Database::columnExists('base_users', 'IS_HIDDEN')) {
+            $where[] = 'COALESCE(IS_HIDDEN, 0) = 0';
+        }
+        $sql = 'SELECT id FROM base_users WHERE ' . implode(' AND ', $where) . ' ORDER BY id ASC';
+        $rows = Database::pdo()->query($sql)->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        return array_values(array_map('intval', $rows));
+    }
+
+    /**
+     * Unpaid leave days taken in the given year (ID_TYPE = 2).
+     */
+    public static function unpaidDaysForYear(int $userId, int $year): int
+    {
+        if ($userId < 1 || $year < 1 || !Database::tableExists('base_vacations')) {
+            return 0;
+        }
+        $from = (int)mktime(0, 0, 0, 1, 1, $year);
+        $to = (int)mktime(0, 0, 0, 1, 1, $year + 1);
+        $st = Database::pdo()->prepare(
+            'SELECT COALESCE(SUM(-CAST(DIRECTION AS SIGNED) * CAST(DAYS_LONG AS SIGNED)), 0) FROM base_vacations
+             WHERE ID_USER = ? AND ID_TYPE = 2 AND DT_START >= ? AND DT_START < ?'
+        );
+        $st->execute([$userId, $from, $to]);
+        return max(0, (int)$st->fetchColumn());
+    }
+
+    /**
      * All rows matching the active filters for the year schedule table (no pagination).
      *
      * @param array<string,mixed> $opts

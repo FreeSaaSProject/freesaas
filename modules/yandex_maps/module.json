@@ -1,0 +1,182 @@
+{
+    "id": "yandex_maps",
+    "name": "yandex_maps.module.name",
+    "description": "yandex_maps.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "both",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "booking": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "branches": ">=0.1.0",
+        "sites": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "acquisition": ">=0.1.0"
+    },
+    "provides": [
+        "yandex_maps.feed",
+        "yandex_maps.booking",
+        "yandex_maps.widgets"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "yandex_maps.view",
+            "label": "yandex_maps.perm.view"
+        },
+        {
+            "id": "yandex_maps.edit",
+            "label": "yandex_maps.perm.edit"
+        }
+    ],
+    "menu": [
+        {
+            "title": "yandex_maps.menu.status",
+            "path": "/yandex-maps",
+            "group": "yandex_maps.menu.group",
+            "permission": "yandex_maps.view",
+            "kind": "work",
+            "num": 10
+        },
+        {
+            "title": "yandex_maps.menu.settings",
+            "path": "/yandex-maps/settings",
+            "group": "yandex_maps.menu.group",
+            "permission": "yandex_maps.edit",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 90
+        }
+    ],
+    "tables": [
+        "base_yandex_maps_branches",
+        "base_yandex_maps_services",
+        "base_yandex_maps_appointments",
+        "base_yandex_maps_sync_log"
+    ],
+    "hooks": {
+        "publish": [
+            "yandex_maps.appointment.created",
+            "yandex_maps.appointment.cancelled"
+        ],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": [
+            "/yandex-maps",
+            "/yandex-maps/settings",
+            "/yandex-maps/feed.xml",
+            "/yandex-maps/export.csv",
+            "/yandex-maps/webhook"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/yandex-maps.md",
+        "ops": [
+            {
+                "id": "yandex_maps.status",
+                "method": "GET",
+                "path": "/yandex-maps",
+                "permission": "yandex_maps.view",
+                "side_effect": "read",
+                "description": "Integration status, branch links, YML feed URLs, service export mappings, and recent sync log. Secrets are never returned."
+            },
+            {
+                "id": "yandex_maps.ping",
+                "method": "POST",
+                "path": "/yandex-maps",
+                "permission": "yandex_maps.edit",
+                "side_effect": "read",
+                "description": "Test Yandex Business Partner API connection. Body: action=ping."
+            },
+            {
+                "id": "yandex_maps.push_schedule",
+                "method": "POST",
+                "path": "/yandex-maps",
+                "permission": "yandex_maps.edit",
+                "side_effect": "write",
+                "description": "Export free slots to Yandex Business Partner API (stub or live). Body: action=push_schedule."
+            },
+            {
+                "id": "yandex_maps.save_branch",
+                "method": "POST",
+                "path": "/yandex-maps",
+                "permission": "yandex_maps.edit",
+                "side_effect": "write",
+                "description": "Bind a branch (ID_BRANCH) to a Yandex Business organization ID, map URL, booking URL override, and reviews widget HTML. Body: action=save_branch."
+            },
+            {
+                "id": "yandex_maps.save_service",
+                "method": "POST",
+                "path": "/yandex-maps",
+                "permission": "yandex_maps.edit",
+                "side_effect": "write",
+                "description": "Configure catalog product export to Yandex Maps YML feed and partner API. Body: action=save_service, product_id, export_enabled, custom_title, custom_desc, external_id."
+            },
+            {
+                "id": "yandex_maps.settings.get",
+                "method": "GET",
+                "path": "/yandex-maps/settings",
+                "permission": "yandex_maps.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Read Yandex Maps integration settings (secrets masked)."
+            },
+            {
+                "id": "yandex_maps.settings.save",
+                "method": "POST",
+                "path": "/yandex-maps/settings",
+                "permission": "yandex_maps.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save Yandex Maps settings (mode, feed token, storefront URL, partner API credentials, horizon, cron)."
+            },
+            {
+                "id": "yandex_maps.feed",
+                "method": "GET",
+                "path": "/yandex-maps/feed.xml",
+                "public": true,
+                "side_effect": "read",
+                "description": "Public YML price-list feed for Yandex Business auto-import. Optional query: branch_id, token."
+            },
+            {
+                "id": "yandex_maps.export_csv",
+                "method": "GET",
+                "path": "/yandex-maps/export.csv",
+                "permission": "yandex_maps.view",
+                "side_effect": "read",
+                "description": "Download CSV price list for manual upload in Yandex Business cabinet."
+            },
+            {
+                "id": "yandex_maps.webhook",
+                "method": "POST",
+                "path": "/yandex-maps/webhook",
+                "public": true,
+                "side_effect": "write",
+                "description": "Inbound Yandex Business Partner Booking webhook for creating or cancelling appointments (validated via webhook_secret)."
+            }
+        ]
+    }
+}

@@ -1445,6 +1445,20 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "napopravku": {
+            "ops": [
+                "napopravku.ping",
+                "napopravku.poll_appointments",
+                "napopravku.push_catalog",
+                "napopravku.push_schedule",
+                "napopravku.save_service",
+                "napopravku.settings.get",
+                "napopravku.settings.save",
+                "napopravku.status"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "norms": {
             "ops": [
                 "norms.create",
@@ -1602,6 +1616,21 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "prodoctorov": {
+            "ops": [
+                "prodoctorov.ping",
+                "prodoctorov.push_schedule",
+                "prodoctorov.push_services",
+                "prodoctorov.save_service",
+                "prodoctorov.settings.get",
+                "prodoctorov.settings.save",
+                "prodoctorov.status",
+                "prodoctorov.sync_meta",
+                "prodoctorov.webhook"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "projects": {
             "ops": [
                 "projects.create",
@@ -1671,6 +1700,18 @@
                 "saby.settings.get",
                 "saby.settings.save",
                 "saby.sync.run"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "sberzdorovye": {
+            "ops": [
+                "sberzdorovye.api",
+                "sberzdorovye.preview_feed",
+                "sberzdorovye.save_service",
+                "sberzdorovye.settings.get",
+                "sberzdorovye.settings.save",
+                "sberzdorovye.status"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []
@@ -1981,6 +2022,22 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "twogis": {
+            "ops": [
+                "twogis.export_csv",
+                "twogis.feed",
+                "twogis.ping",
+                "twogis.push_schedule",
+                "twogis.save_branch",
+                "twogis.save_service",
+                "twogis.settings.get",
+                "twogis.settings.save",
+                "twogis.status",
+                "twogis.webhook"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "units": {
             "ops": [
                 "units.create",
@@ -2180,6 +2237,22 @@
                 "workweeks.settings.get",
                 "workweeks.settings.update",
                 "workweeks.update"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "yandex_maps": {
+            "ops": [
+                "yandex_maps.export_csv",
+                "yandex_maps.feed",
+                "yandex_maps.ping",
+                "yandex_maps.push_schedule",
+                "yandex_maps.save_branch",
+                "yandex_maps.save_service",
+                "yandex_maps.settings.get",
+                "yandex_maps.settings.save",
+                "yandex_maps.status",
+                "yandex_maps.webhook"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []

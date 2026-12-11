@@ -75,6 +75,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sites_branch_select']
     redirect('/cart');
 }
 
+// Deep-link entry from geo-maps (Yandex Maps, 2GIS, etc.): ?branch_id=&product_id=&utm_source=
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$ajax) {
+    $deepBranch = max(0, (int)($_GET['branch_id'] ?? 0));
+    if ($deepBranch > 0 && class_exists('BranchContext', false)) {
+        BranchContext::setStorefrontBranchId($deepBranch);
+    }
+    $deepUtmSource = trim((string)($_GET['utm_source'] ?? ''));
+    if ($deepUtmSource !== '') {
+        $_SESSION['sites_utm'] = [
+            'utm_source' => mb_substr($deepUtmSource, 0, 64),
+            'utm_medium' => mb_substr(trim((string)($_GET['utm_medium'] ?? '')), 0, 64),
+            'utm_campaign' => mb_substr(trim((string)($_GET['utm_campaign'] ?? '')), 0, 128),
+        ];
+    }
+    $deepProductId = max(0, (int)($_GET['product_id'] ?? 0));
+    if ($deepProductId > 0 && class_exists('ProductsRepository', false)) {
+        $alreadyInCart = false;
+        foreach (SitesCart::lines() as $line) {
+            if ((int)($line['id'] ?? 0) === $deepProductId) {
+                $alreadyInCart = true;
+                break;
+            }
+        }
+        if (!$alreadyInCart) {
+            $p = ProductsRepository::find($deepProductId);
+            if (SitesCatalog::isProductVisible($p)) {
+                ['price' => $price, 'original' => $original] = SitesCatalog::onlinePrice($p);
+                SitesCart::add($deepProductId, (string)$p['name'], $price, $original);
+            }
+        }
+    }
+}
+
 if ($ajax && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $snap = SitesCart::snapshot();
     // Restored mobile tabs keep stale HTML tokens after the session cookie is gone.

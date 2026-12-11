@@ -129,6 +129,8 @@ return [
     'vacations.schedule.summary_zero' => '已全部休完',
     'vacations.schedule.summary_left' => '剩余 {n} 天',
     'vacations.schedule.summary_over' => '超休 {n} 天',
+    'vacations.schedule.summary_over_unpaid' => '超休 {n} 天（含无薪休假）',
+    'vacations.schedule.summary_over_with_unpaid' => '超休 {n} 天（其中无薪 {u} 天）',
     'vacations.list.balance' => '{year} 年休假天数：已计划 {planned}/{limit}，剩余 {left}',
     'vacations.calendar.on_leave' => '休假：',
     'vacations.wizard.title' => '休假申请',

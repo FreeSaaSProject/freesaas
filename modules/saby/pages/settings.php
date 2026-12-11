@@ -14,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             ]);
             return;
         }
-        flash('ok', t('saby.settings.saved'));
+        flash_set('ok', t('saby.settings.saved'));
         redirect('/saby/settings');
     }
     if (AgentHttp::wantsJson()) {

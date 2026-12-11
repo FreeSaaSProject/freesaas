@@ -112,6 +112,29 @@ $intersections = VacationsRepository::intersectionsFor($result['items']);
 
 $schedule = $year > 0 ? VacationsRepository::scheduleForYear($listOpts) : [];
 
+if ($year > 0 && $q === '' && $month === 0 && $sign === 0 && $idType === 0 && $direction === 0) {
+    $haveInSchedule = [];
+    foreach ($schedule as $sr) {
+        $haveInSchedule[(int)$sr['user_id']] = true;
+    }
+    $teamIds = $canSeeOthers
+        ? ($userId > 0 ? [$userId] : VacationsRepository::activeTeamUserIds())
+        : [Auth::userId()];
+    foreach ($teamIds as $tid) {
+        if ($tid > 0 && !isset($haveInSchedule[$tid])) {
+            $schedule[] = [
+                'id' => 0,
+                'user_id' => $tid,
+                'dt_start' => 0,
+                'dt_end' => 0,
+                'days_long' => 0,
+                'descr' => '',
+                '_empty' => true,
+            ];
+        }
+    }
+}
+
 $rowUserIds = [];
 if ($userId > 0) {
     $rowUserIds[$userId] = true;
@@ -129,13 +152,16 @@ foreach ($schedule as $sr) {
 }
 $staff = UsersRepository::staffNamesIncluding(array_keys($rowUserIds));
 
-$scheduleLeft = [];
+$scheduleSummary = [];
 if ($schedule !== []) {
     $annualLimit = VacationsConfig::annualLimit();
     foreach ($schedule as $sr) {
         $suid = (int)$sr['user_id'];
-        if (!array_key_exists($suid, $scheduleLeft)) {
-            $scheduleLeft[$suid] = VacationsRepository::leaveLeft($suid, $year, $annualLimit);
+        if (!array_key_exists($suid, $scheduleSummary)) {
+            $scheduleSummary[$suid] = [
+                'left' => VacationsRepository::leaveLeft($suid, $year, $annualLimit),
+                'unpaid' => VacationsRepository::unpaidDaysForYear($suid, $year),
+            ];
         }
     }
     usort($schedule, static function (array $a, array $b) use ($staff): int {
@@ -180,7 +206,7 @@ View::render('list', [
     'staff' => $staff,
     'staffFilter' => $staffFilter,
     'schedule' => $schedule,
-    'scheduleLeft' => $scheduleLeft,
+    'scheduleSummary' => $scheduleSummary,
     'canSeeOthers' => $canSeeOthers,
     'canEdit' => $canSeeOthers && Auth::can('vacations.edit'),
     'intersections' => $intersections,
