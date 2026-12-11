@@ -272,10 +272,78 @@
     });
   }
 
+  function bindItems(root) {
+    root.querySelectorAll('[data-docs-items]').forEach(function (box) {
+      var name = box.getAttribute('data-name') || '';
+      var rows = box.querySelector('.docs-items-rows');
+      var add = box.querySelector('[data-docs-item-add]');
+      var totalEl = box.querySelector('[data-docs-items-total]');
+      function fmt(n) {
+        return (Math.round(n * 100) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      }
+      function recalc() {
+        var total = 0;
+        rows.querySelectorAll('.docs-item-row').forEach(function (r) {
+          var q = parseFloat((r.querySelector('input[name$="[qty][]"]') || {}).value || '0') || 0;
+          var p = parseFloat((r.querySelector('input[name$="[price][]"]') || {}).value || '0') || 0;
+          var s = q * p;
+          total += s;
+          var sEl = r.querySelector('.docs-item-sum');
+          if (sEl) sEl.textContent = fmt(s);
+        });
+        if (totalEl) totalEl.textContent = fmt(total);
+      }
+      function wireRow(row) {
+        row.querySelectorAll('input[type="number"]').forEach(function (inp) {
+          inp.addEventListener('input', recalc);
+        });
+        var rm = row.querySelector('[data-docs-item-remove]');
+        if (rm) rm.addEventListener('click', function () { row.remove(); recalc(); });
+      }
+      rows.querySelectorAll('.docs-item-row').forEach(wireRow);
+      recalc();
+      if (!add) return;
+      add.addEventListener('click', function () {
+        var row = document.createElement('div');
+        row.className = 'docs-item-row';
+        var fields = [
+          { type: 'text', key: 'name', ph: add.getAttribute('data-ph-name') || '', val: '' },
+          { type: 'text', key: 'unit', ph: add.getAttribute('data-ph-unit') || '', val: add.getAttribute('data-unit-default') || '' },
+          { type: 'number', key: 'qty', ph: add.getAttribute('data-ph-qty') || '', val: '1', step: 'any' },
+          { type: 'number', key: 'price', ph: add.getAttribute('data-ph-price') || '', val: '0', step: '0.01' }
+        ];
+        fields.forEach(function (f) {
+          var inp = document.createElement('input');
+          inp.type = f.type;
+          inp.name = name + '[' + f.key + '][]';
+          inp.placeholder = f.ph;
+          inp.value = f.val;
+          if (f.step) { inp.step = f.step; inp.min = '0'; }
+          row.appendChild(inp);
+        });
+        var sumSpan = document.createElement('span');
+        sumSpan.className = 'docs-item-sum';
+        sumSpan.textContent = '0.00';
+        row.appendChild(sumSpan);
+        var rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'btn-secondary btn-sm';
+        rm.setAttribute('data-docs-item-remove', '1');
+        rm.setAttribute('aria-label', add.getAttribute('data-remove-label') || '×');
+        rm.textContent = '×';
+        row.appendChild(rm);
+        rows.appendChild(row);
+        wireRow(row);
+        recalc();
+      });
+    });
+  }
+
   function boot() {
     bindConfirm(document);
     bindCheckAll(document);
     bindSegments(document);
+    bindItems(document);
     document.querySelectorAll('.docs-def-form').forEach(function (form) {
       bindBuilder(form);
       bindPlaceholders(form);

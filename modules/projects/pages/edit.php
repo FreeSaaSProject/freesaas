@@ -14,7 +14,7 @@ if ($isEdit) {
             AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
             return;
         }
-        flash('error', t('projects.err.not_found'));
+        flash_set('error', t('projects.err.not_found'));
         redirect('/projects');
         return;
     }
@@ -23,7 +23,7 @@ if ($isEdit) {
             AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
             return;
         }
-        flash('error', t('projects.err.forbidden'));
+        flash_set('error', t('projects.err.forbidden'));
         redirect('/projects');
         return;
     }
@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
                 return;
             }
-            flash('error', t('projects.err.forbidden'));
+            flash_set('error', t('projects.err.forbidden'));
             redirect('/projects/' . $id);
             return;
         }
@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AgentHttp::emit(['ok' => true, 'project' => $fresh !== null ? ProjectsRepository::toCompactJson($fresh) : null]);
             return;
         }
-        flash('ok', t('projects.flash.archived'));
+        flash_set('ok', t('projects.flash.archived'));
         redirect('/projects/' . $id);
         return;
     }
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'project' => $fresh !== null ? ProjectsRepository::toCompactJson($fresh) : null]);
                 return;
             }
-            flash('ok', t('projects.flash.updated'));
+            flash_set('ok', t('projects.flash.updated'));
             redirect('/projects/' . $id);
             return;
         } else {
@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'id' => $newId, 'project' => $fresh !== null ? ProjectsRepository::toCompactJson($fresh) : null], 201);
                 return;
             }
-            flash('ok', t('projects.flash.created'));
+            flash_set('ok', t('projects.flash.created'));
             redirect('/projects/' . $newId);
             return;
         }

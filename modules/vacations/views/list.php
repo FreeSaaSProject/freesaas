@@ -10,8 +10,11 @@ declare(strict_types=1);
 /** @var int $year */
 /** @var int $month */
 /** @var list<int> $years */
+/** @var list<int> $availableMonths */
 /** @var list<int> $periodTypes */
 /** @var array<int,string> $staff */
+/** @var array<int,string> $staffFilter */
+/** @var list<array<string,mixed>> $schedule */
 /** @var bool $canSeeOthers */
 /** @var bool $canEdit */
 /** @var string $sort */
@@ -32,8 +35,11 @@ $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filter
 $bulk = !empty($canSeeOthers);
 $colSpan = ($canSeeOthers ? 9 : 7) + ($bulk ? BulkActions::colSpanExtra($listId) : 0);$actionUrl = ListQuery::url($path, $filters, []);
 $months = [];
-for ($m = 1; $m <= 12; $m++) {
-    $months[$m] = t('vacations.month.' . $m);
+foreach ($availableMonths ?? range(1, 12) as $m) {
+    $m = (int)$m;
+    if ($m >= 1 && $m <= 12) {
+        $months[$m] = t('vacations.month.' . $m);
+    }
 }
 $today = (int)mktime(0, 0, 0);
 $me = Auth::userId();
@@ -66,7 +72,7 @@ $rowForms = '';
   <label><?= te('vacations.list.filter_user') ?>
     <select name="user_id">
       <option value="0"><?= te('vacations.list.filter_all') ?></option>
-      <?php foreach ($staff as $sid => $sname): ?>
+      <?php foreach ($staffFilter as $sid => $sname): ?>
         <option value="<?= (int)$sid ?>"<?= (int)$userId === (int)$sid ? ' selected' : '' ?>><?= e($sname) ?></option>
       <?php endforeach; ?>
     </select>
@@ -168,10 +174,14 @@ $bulk = $bulkOpen !== '';
         $canSignRow = (int)$r['sign_req'] === 1 && (int)$r['user_sign'] < 1
             && ($mine || ($canSeeOthers && Auth::can('vacations.edit')));
         if ($canSignRow) {
-            $rowForms .= '<form id="vac-sign-' . $rid . '" method="post" action="/vacations/' . $rid . '/sign" hidden></form>';
+            $rowForms .= '<form id="vac-sign-' . $rid . '" method="post" action="/vacations/' . $rid . '/sign" hidden>'
+                . '<input type="hidden" name="return" value="' . e($actionUrl) . '">'
+                . '</form>';
         }
         if (VacationsRepository::canWithdraw($r)) {
-            $rowForms .= '<form id="vac-withdraw-' . $rid . '" method="post" action="/vacations/' . $rid . '/withdraw" hidden></form>';
+            $rowForms .= '<form id="vac-withdraw-' . $rid . '" method="post" action="/vacations/' . $rid . '/withdraw" hidden>'
+                . '<input type="hidden" name="return" value="' . e($actionUrl) . '">'
+                . '</form>';
         }
         ?>
       <tr>
@@ -241,3 +251,34 @@ $bulk = $bulkOpen !== '';
 <?= $rowForms ?>
 
 <?= $pager ?>
+
+<?php if ((int)$year > 0 && !empty($schedule)): ?>
+<section class="vac-schedule">
+  <h2><?= te('vacations.schedule.title', ['year' => (int)$year]) ?></h2>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th><?= te('vacations.schedule.col_fio') ?></th>
+          <th><?= te('vacations.schedule.col_period') ?></th>
+          <th><?= te('vacations.schedule.col_days') ?></th>
+          <th><?= te('vacations.col.descr') ?></th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach ($schedule as $sr):
+          $pStart = (int)$sr['dt_start'] > 0 ? date('d.m.Y', (int)$sr['dt_start']) : '—';
+          $pEnd = (int)$sr['dt_end'] > 0 ? date('d.m.Y', (int)$sr['dt_end']) : '—';
+          ?>
+        <tr>
+          <td><?= e((string)($staff[(int)$sr['user_id']] ?? ('#' . (int)$sr['user_id']))) ?></td>
+          <td><?= e($pStart . ' – ' . $pEnd) ?></td>
+          <td><?= (int)$sr['days_long'] ?></td>
+          <td><?= e((string)$sr['descr']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+<?php endif; ?>

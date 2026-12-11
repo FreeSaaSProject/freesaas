@@ -50,9 +50,11 @@ $enhanced = EventBus::emit('projects.list.enhance', [
     'viewer_id' => $viewerId,
     'query' => $_GET,
     'filters_html' => [],
+    'top_html' => [],
     'columns' => [],
 ]);
 $extraFiltersHtml = is_array($enhanced['filters_html'] ?? null) ? $enhanced['filters_html'] : [];
+$extraTopHtml = is_array($enhanced['top_html'] ?? null) ? $enhanced['top_html'] : [];
 $extraColumns = is_array($enhanced['columns'] ?? null) ? $enhanced['columns'] : [];
 
 View::render('list', [
@@ -71,6 +73,7 @@ View::render('list', [
     'managerOptions' => $managerOptions,
     'memberOptions' => $memberOptions,
     'extraFiltersHtml' => $extraFiltersHtml,
+    'extraTopHtml' => $extraTopHtml,
     'extraColumns' => $extraColumns,
     'canCreate' => Auth::can('projects.create'),
 ], 'layout', 'projects');

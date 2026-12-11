@@ -151,6 +151,13 @@ if ($wantsJson) {
     return;
 }
 
+$extraPayload = EventBus::emit('crm.deal.sections', [
+    'deal' => $row,
+    'deal_id' => $id,
+    'html' => '',
+]);
+$extraHtml = (string)($extraPayload['html'] ?? '');
+
 View::render('deal_view', [
     'title' => (string)$row['title'],
     'breadcrumbs' => Breadcrumbs::withHome([
@@ -170,6 +177,7 @@ View::render('deal_view', [
     'pollOptions' => CrmPolls::pollOptions(),
     'ticketsAvailable' => CrmTickets::available() && Auth::can('core.news'),
     'staff' => CrmUi::staffOptions([(int)$row['responsible_user_id']]),
+    'extraHtml' => $extraHtml,
     'canEdit' => Auth::can('crm.edit'),
     'canCreateClient' => Auth::can('clients.edit'),
     'message' => $message,

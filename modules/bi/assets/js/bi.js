@@ -730,6 +730,9 @@
     }
   };
 
+  // Public entry for other modules that render `.bi-chart-wrap` markup (e.g. timetrack day chart).
+  window.biRenderCharts = renderBiCharts;
+
   function buildWorkUrl(cfg, form, action) {
     var fd = new FormData(form);
     var params = new URLSearchParams();

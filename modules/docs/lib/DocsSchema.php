@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class DocsSchema
 {
-    public const TYPES = ['text', 'textarea', 'number', 'date', 'checkbox', 'select', 'multiselect', 'staff', 'segments'];
+    public const TYPES = ['text', 'textarea', 'number', 'date', 'checkbox', 'select', 'multiselect', 'staff', 'segments', 'items'];
 
     /**
      * @param mixed $raw JSON string or decoded array
@@ -165,6 +165,8 @@ final class DocsSchema
                 return $out;
             case 'segments':
                 return self::normalizeSegments($raw);
+            case 'items':
+                return self::normalizeItems($raw);
             case 'textarea':
                 return mb_substr(trim((string)(is_array($raw) ? '' : $raw)), 0, 20000);
             default:
@@ -207,6 +209,56 @@ final class DocsSchema
                 'from' => $from,
                 'to' => $to,
                 'note' => mb_substr(trim((string)($r['note'] ?? '')), 0, 255),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Line items table for invoices/acts: [{name, unit, qty, price, sum}].
+     *
+     * @param mixed $raw list of rows or form columns name[]/unit[]/qty[]/price[]
+     * @return list<array{name:string,unit:string,qty:float,price:float,sum:float}>
+     */
+    public static function normalizeItems($raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+        $rows = [];
+        if (isset($raw['name']) && is_array($raw['name'])) {
+            foreach ($raw['name'] as $i => $name) {
+                $rows[] = [
+                    'name' => $name,
+                    'unit' => $raw['unit'][$i] ?? '',
+                    'qty' => $raw['qty'][$i] ?? 1,
+                    'price' => $raw['price'][$i] ?? 0,
+                ];
+            }
+        } else {
+            $rows = $raw;
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            if (!is_array($r)) {
+                continue;
+            }
+            $name = mb_substr(trim((string)($r['name'] ?? '')), 0, 500);
+            if ($name === '') {
+                continue;
+            }
+            $unit = mb_substr(trim((string)($r['unit'] ?? '')), 0, 32);
+            $qtyRaw = str_replace(',', '.', trim((string)($r['qty'] ?? '1')));
+            $priceRaw = str_replace(',', '.', trim((string)($r['price'] ?? '0')));
+            $qty = is_numeric($qtyRaw) ? max(0.0, round((float)$qtyRaw, 4)) : 1.0;
+            $price = is_numeric($priceRaw) ? max(0.0, round((float)$priceRaw, 2)) : 0.0;
+            $sum = round($qty * $price, 2);
+            $out[] = [
+                'name' => $name,
+                'unit' => $unit !== '' ? $unit : t('docs.items.unit_default'),
+                'qty' => $qty,
+                'price' => $price,
+                'sum' => $sum,
             ];
         }
         return $out;
@@ -312,6 +364,21 @@ final class DocsSchema
                         $bit .= ' (' . (string)$seg['note'] . ')';
                     }
                     $bits[] = $bit;
+                }
+                return implode('; ', $bits);
+            case 'items':
+                $bits = [];
+                foreach ((array)$value as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $n = (string)($item['name'] ?? '');
+                    $q = (float)($item['qty'] ?? 0);
+                    $u = (string)($item['unit'] ?? '');
+                    $s = (float)($item['sum'] ?? 0);
+                    if ($n !== '') {
+                        $bits[] = $n . ' (' . $q . ($u !== '' ? ' ' . $u : '') . ' — ' . number_format($s, 2, '.', ' ') . ')';
+                    }
                 }
                 return implode('; ', $bits);
             default:

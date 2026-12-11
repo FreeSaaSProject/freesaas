@@ -3,7 +3,7 @@ declare(strict_types=1);
 /** @var string $content */
 /** @var string $title */
 $brand = (string)Config::get('app', 'name', 'FreeSaaS');
-$instance = SystemRepository::companyName();
+$instance = class_exists('SystemRepository', false) ? SystemRepository::companyName() : '';
 $titleSuffix = $instance !== '' ? $instance : $brand;
 $htmlLang = I18n::locale();
 $jsI18n = I18n::jsDict(['crm.reply_hint', 'crm.link_prompt', 'core.layout.nav_loading']);

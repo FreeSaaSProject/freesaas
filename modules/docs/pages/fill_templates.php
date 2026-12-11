@@ -4,6 +4,16 @@ declare(strict_types=1);
 $wantsJson = AgentHttp::wantsJson();
 DocsDefsRepository::ensureSeeded();
 
+if (!DocsConfig::fillTemplatesEnabled()) {
+    if ($wantsJson) {
+        AgentHttp::error(t('docs.fill.err.disabled'), 404);
+        return;
+    }
+    http_response_code(404);
+    View::render('error', ['title' => t('core.common.not_found'), 'message' => t('docs.fill.err.disabled')]);
+    return;
+}
+
 if (!Auth::can('docs.edit') || !Auth::can('docs.medical')) {
     if ($wantsJson) {
         AgentHttp::error(t('docs.err.no_medical'), 403);

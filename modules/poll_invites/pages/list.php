@@ -12,11 +12,9 @@ $progress = (string)($_GET['progress'] ?? '');
 $idOperator = (int)($_GET['id_operator'] ?? 0);
 $idResp = (int)($_GET['id_resp'] ?? 0);
 
-// Absent day → today; progress=unviewed without day → all days; day=all → all.
+// Absent day → all days (deal/CRM links must not look empty); day=YYYY-MM-DD → that procedure day; day=today → today.
 $dayRaw = array_key_exists('day', $_GET) ? trim((string)$_GET['day']) : null;
-if ($dayRaw === null) {
-    $day = ($progress === 'unviewed') ? '' : $today;
-} elseif ($dayRaw === '' || $dayRaw === 'all') {
+if ($dayRaw === null || $dayRaw === '' || $dayRaw === 'all') {
     $day = '';
 } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dayRaw)) {
     $day = $dayRaw;

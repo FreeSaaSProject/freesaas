@@ -278,3 +278,69 @@ Health::register('calendar.hours', 'calendar', static function (): array {
         'meta' => ['hour_start' => $start, 'hour_end' => $end],
     ];
 }, 'Calendar day hours');
+
+EventBus::on('projects.link_types.collect', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $payload['types'][] = [
+        'type' => 'calendar_event',
+        'label' => t('projects.links.type.calendar_event'),
+        'module' => 'calendar',
+        'permission' => 'calendar.view',
+        'resolve' => static function (array $ids): array {
+            $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $v): bool => $v > 0));
+            if ($ids === []) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::pdo()->prepare("SELECT ID, DTSTART, CONTENT, DESCR FROM base_events WHERE ID IN ({$in})");
+            $stmt->execute($ids);
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $dt = (int)($r['DTSTART'] ?? 0) > 0 ? date('d.m.Y H:i', (int)$r['DTSTART']) : '';
+                $title = trim((string)($r['CONTENT'] ?? ''));
+                if ($title === '') {
+                    $title = trim((string)($r['DESCR'] ?? ''));
+                }
+                if ($title === '') {
+                    $title = '#' . $id;
+                }
+                $out[$id] = [
+                    'title' => mb_substr($title, 0, 120),
+                    'subtitle' => $dt,
+                    'url' => '/calendar/events/' . $id . '/edit',
+                    'badge' => '',
+                ];
+            }
+            return $out;
+        },
+        'search' => static function (string $q, int $limit): array {
+            $pdo = Database::pdo();
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $stmt = $pdo->prepare('SELECT ID, DTSTART, CONTENT, DESCR FROM base_events WHERE CONTENT LIKE ? OR DESCR LIKE ? ORDER BY DTSTART DESC, ID DESC LIMIT ' . (int)$limit);
+                $stmt->execute([$like, $like]);
+            } else {
+                $stmt = $pdo->query('SELECT ID, DTSTART, CONTENT, DESCR FROM base_events ORDER BY DTSTART DESC, ID DESC LIMIT ' . (int)$limit);
+            }
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $dt = (int)($r['DTSTART'] ?? 0) > 0 ? date('d.m.Y H:i', (int)$r['DTSTART']) : '';
+                $title = trim((string)($r['CONTENT'] ?? ''));
+                if ($title === '') {
+                    $title = trim((string)($r['DESCR'] ?? ''));
+                }
+                $out[] = [
+                    'id' => $id,
+                    'title' => $title !== '' ? mb_substr($title, 0, 120) : ('#' . $id),
+                    'subtitle' => $dt,
+                ];
+            }
+            return $out;
+        },
+    ];
+    return $payload;
+});

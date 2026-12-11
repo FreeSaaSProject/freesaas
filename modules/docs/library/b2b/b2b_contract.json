@@ -1,0 +1,32 @@
+{
+  "format": "freesaas.doc-template",
+  "format_version": 1,
+  "code": "b2b_contract",
+  "name": "Договор оказания услуг (B2B)",
+  "kind": "contract",
+  "scope": "client",
+  "trigger_mode": "manual",
+  "expire_days": 365,
+  "require_medcard": 0,
+  "orientation": "portrait",
+  "format_page": "A4",
+  "copies": 1,
+  "schema": {
+    "sections": [
+      {
+        "id": "main",
+        "title": "Условия договора",
+        "fields": [
+          {"id": "contract_no", "type": "text", "label": "Номер договора", "required": true},
+          {"id": "contract_date", "type": "date", "label": "Дата договора", "required": true},
+          {"id": "subject", "type": "textarea", "label": "Предмет договора (состав работ / услуг)", "required": true},
+          {"id": "amount", "type": "text", "label": "Стоимость и порядок оплаты", "required": true},
+          {"id": "term", "type": "text", "label": "Срок выполнения / действия"},
+          {"id": "counterparty_rep", "type": "text", "label": "Представитель заказчика (ФИО, должность, основание)"},
+          {"id": "counterparty_bank", "type": "textarea", "label": "Банковские реквизиты заказчика"}
+        ]
+      }
+    ]
+  },
+  "print_html": "<h2 style=\"text-align:center\">ДОГОВОР № {contract_no|{doc.id}}</h2><p style=\"text-align:center\">г. {org.city|________} &nbsp;&nbsp;&nbsp;&nbsp; {contract_date|{doc.date}}</p><p><b>{org.name|________}</b>, именуемое в дальнейшем «Исполнитель», в лице {org.director_genitive|________}, с одной стороны, и <b>{company.name|{client.name}}</b> (ИНН {company.inn|________}), именуемое в дальнейшем «Заказчик», в лице {counterparty_rep|________}, с другой стороны, заключили настоящий договор о нижеследующем:</p><h3>1. Предмет договора</h3><p>{subject}</p><h3>2. Стоимость и порядок расчётов</h3><p>{amount}</p><h3>3. Сроки</h3><p>{term|Согласно согласованному графику работ.}</p><h3>4. Порядок сдачи-приёмки</h3><p>По факту оказания услуг стороны подписывают акт приёма-передачи. При отсутствии мотивированных возражений в течение 5 рабочих дней услуги считаются принятыми.</p><h3>5. Реквизиты и подписи сторон</h3><table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"6\" cellspacing=\"0\"><tr><td style=\"width:50%;vertical-align:top\"><b>Исполнитель:</b><br>{org.name}<br>ИНН {org.inn} / КПП {org.kpp}<br>Адрес: {org.address}<br>Банк: {org.bank}, БИК {org.bik}<br>р/с {org.account}, к/с {org.corr_account}<br><br>{org.signature} ________________ / {org.director_short} /</td><td style=\"width:50%;vertical-align:top\"><b>Заказчик:</b><br>{company.name|{client.name}}<br>ИНН {company.inn|________}<br>Адрес: {company.address|{client.address}}<br>{counterparty_bank}<br><br>________________ / {counterparty_rep|________} /</td></tr></table>"
+}

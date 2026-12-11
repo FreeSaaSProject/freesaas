@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** @var array<int,string> $managerOptions */
 /** @var array<int,string> $memberOptions */
 /** @var list<string> $extraFiltersHtml */
+/** @var list<string> $extraTopHtml */
 /** @var list<array{key:string,label:string,cells:array<int,string>}> $extraColumns */
 /** @var bool $canCreate */
 ?>
@@ -42,6 +43,10 @@ declare(strict_types=1);
     <?php endforeach; ?>
     <a class="btn-ghost" href="/projects"><?= te('projects.action.reset') ?></a>
 </form>
+
+<?php foreach ($extraTopHtml as $topHtml): ?>
+    <?= $topHtml ?>
+<?php endforeach; ?>
 
 <?php if (empty($rows)): ?>
     <p class="muted"><?= te('projects.empty') ?></p>

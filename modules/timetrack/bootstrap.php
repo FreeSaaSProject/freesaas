@@ -7,12 +7,14 @@ require_once __DIR__ . '/lib/TimetrackClassifier.php';
 require_once __DIR__ . '/lib/TimetrackCalculator.php';
 require_once __DIR__ . '/lib/TimetrackIngest.php';
 require_once __DIR__ . '/lib/TimetrackRepository.php';
+require_once __DIR__ . '/lib/TimetrackDailyChart.php';
 require_once __DIR__ . '/lib/TimetrackAgentOps.php';
 
 TimetrackAgentOps::register();
 
 Assets::register('timetrack', [
     'css' => ['timetrack.css'],
+    'js' => ['timetrack-charts.js'],
 ]);
 
 Cron::register('timetrack.prune_raw', [
@@ -56,6 +58,13 @@ EventBus::on('projects.list.enhance', static function ($payload) {
     }
 
     $projectIds = is_array($payload['project_ids'] ?? null) ? $payload['project_ids'] : [];
+
+    // Rolling 30-day chart above the list: sums of the projects shown on the page; last bar = today.
+    $chartHtml = TimetrackDailyChart::renderForProjects($projectIds, $viewerId);
+    if ($chartHtml !== '') {
+        $payload['top_html'][] = $chartHtml;
+    }
+
     $totals = TimetrackRepository::totalsByProjects($projectIds, $viewerId, $dateFrom, $dateTo);
 
     $cells = [];

@@ -68,9 +68,18 @@ if ($speechAudio !== []) {
       <textarea name="text_admin_to_user" rows="2"><?= e((string)($row['text_admin_to_user'] ?? '')) ?></textarea>
     </label>
     <?php if (!$isNew): ?>
+    <?php $inviteCode = (string)($row['code'] ?? ''); ?>
     <label><?= te('poll_invites.field.code') ?>
-      <input value="<?= e((string)($row['code'] ?? '')) ?>" disabled>
+      <input value="<?= e($inviteCode) ?>" disabled>
     </label>
+    <?php if (strlen($inviteCode) >= PollPublic::MIN_PUBLIC_CODE_LEN): ?>
+    <label><?= te('poll_invites.field.public_link') ?>
+      <input class="poll-invites-public-link" value="<?= e(PollPublic::url($inviteCode)) ?>" readonly onclick="this.select()">
+      <span class="muted"><?= te('poll_invites.field.public_link_hint') ?></span>
+    </label>
+    <?php else: ?>
+    <p class="muted"><?= te('poll_invites.field.public_link_short') ?></p>
+    <?php endif; ?>
     <?php endif; ?>
   </fieldset>
 
@@ -130,6 +139,7 @@ if ($speechAudio !== []) {
 </form>
 
 <?php if (empty($isNew) && empty($is_new)): ?>
+<?= (string)($extraHtml ?? '') ?>
 <?= EntityDelete::form('poll_invites', (int)($row['id'] ?? 0)) ?>
 <?php endif; ?>
 

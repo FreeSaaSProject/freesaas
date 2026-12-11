@@ -99,19 +99,14 @@ final class VacationsRepository
     }
 
     /**
-     * @param array{
-     *   q?:string,user_id?:int,sign?:int,id_type?:int,direction?:int,
-     *   year?:int|string,month?:int|string,show_user_only?:bool,
-     *   order?:string,limit?:int,offset?:int,scope_user_id?:int
-     * } $opts
-     * @return array{items:list<array<string,mixed>>,total:int}
+     * Build SQL WHERE clause + params for list/facets/schedule queries.
+     * $exclude can be 'user_id', 'year' (also skips month), or 'month'.
+     *
+     * @param array<string,mixed> $opts
+     * @return array{0:string,1:list<mixed>}
      */
-    public static function list(array $opts = []): array
+    private static function buildWhere(array $opts, string $exclude = ''): array
     {
-        if (!Database::tableExists('base_vacations')) {
-            return ['items' => [], 'total' => 0];
-        }
-        $pdo = Database::pdo();
         $where = ['1=1'];
         $params = [];
 
@@ -130,10 +125,12 @@ final class VacationsRepository
             $params[] = '%' . $q . '%';
             $params[] = $q;
         }
-        $userId = (int)($opts['user_id'] ?? 0);
-        if ($userId > 0) {
-            $where[] = 'v.ID_USER = ?';
-            $params[] = $userId;
+        if ($exclude !== 'user_id') {
+            $userId = (int)($opts['user_id'] ?? 0);
+            if ($userId > 0) {
+                $where[] = 'v.ID_USER = ?';
+                $params[] = $userId;
+            }
         }
         $sign = (int)($opts['sign'] ?? 0);
         if ($sign === 1) {
@@ -156,29 +153,48 @@ final class VacationsRepository
             $where[] = 'v.DIRECTION = -1';
         }
 
-        $yearRaw = $opts['year'] ?? '';
-        $monthRaw = $opts['month'] ?? '';
-        $year = (is_numeric($yearRaw) && (int)$yearRaw > 0) ? (int)$yearRaw : 0;
-        $month = (is_numeric($monthRaw) && (int)$monthRaw >= 1 && (int)$monthRaw <= 12) ? (int)$monthRaw : 0;
-        if ($year > 0) {
-            if ($month > 0) {
-                $tStart = mktime(0, 0, 0, $month, 1, $year) ?: 0;
-                $tEnd = mktime(0, 0, 0, $month + 1, 1, $year) ?: 0;
-            } else {
-                $tStart = mktime(0, 0, 0, 1, 1, $year) ?: 0;
-                $tEnd = mktime(0, 0, 0, 1, 1, $year + 1) ?: 0;
-            }
-            if ($tStart > 0 && $tEnd > $tStart) {
-                // Overlap: start or end falls inside selected window (oper semantics).
-                $where[] = '((v.DT_START >= ? AND v.DT_START < ?) OR (v.DT_END >= ? AND v.DT_END < ?))';
-                $params[] = $tStart;
-                $params[] = $tEnd;
-                $params[] = $tStart;
-                $params[] = $tEnd;
+        if ($exclude !== 'year') {
+            $yearRaw = $opts['year'] ?? '';
+            $monthRaw = $exclude === 'month' ? '' : ($opts['month'] ?? '');
+            $year = (is_numeric($yearRaw) && (int)$yearRaw > 0) ? (int)$yearRaw : 0;
+            $month = (is_numeric($monthRaw) && (int)$monthRaw >= 1 && (int)$monthRaw <= 12) ? (int)$monthRaw : 0;
+            if ($year > 0) {
+                if ($month > 0) {
+                    $tStart = mktime(0, 0, 0, $month, 1, $year) ?: 0;
+                    $tEnd = mktime(0, 0, 0, $month + 1, 1, $year) ?: 0;
+                } else {
+                    $tStart = mktime(0, 0, 0, 1, 1, $year) ?: 0;
+                    $tEnd = mktime(0, 0, 0, 1, 1, $year + 1) ?: 0;
+                }
+                if ($tStart > 0 && $tEnd > $tStart) {
+                    // Overlap: start or end falls inside selected window (oper semantics).
+                    $where[] = '((v.DT_START >= ? AND v.DT_START < ?) OR (v.DT_END >= ? AND v.DT_END < ?))';
+                    $params[] = $tStart;
+                    $params[] = $tEnd;
+                    $params[] = $tStart;
+                    $params[] = $tEnd;
+                }
             }
         }
 
-        $sqlWhere = implode(' AND ', $where);
+        return [implode(' AND ', $where), $params];
+    }
+
+    /**
+     * @param array{
+     *   q?:string,user_id?:int,sign?:int,id_type?:int,direction?:int,
+     *   year?:int|string,month?:int|string,show_user_only?:bool,
+     *   order?:string,limit?:int,offset?:int,scope_user_id?:int
+     * } $opts
+     * @return array{items:list<array<string,mixed>>,total:int}
+     */
+    public static function list(array $opts = []): array
+    {
+        if (!Database::tableExists('base_vacations')) {
+            return ['items' => [], 'total' => 0];
+        }
+        $pdo = Database::pdo();
+        [$sqlWhere, $params] = self::buildWhere($opts);
         $stc = $pdo->prepare("SELECT COUNT(*) FROM base_vacations v WHERE $sqlWhere");
         $stc->execute($params);
         $total = (int)$stc->fetchColumn();
@@ -207,6 +223,143 @@ final class VacationsRepository
             $items[] = self::castRow($row);
         }
         return ['items' => $items, 'total' => $total];
+    }
+
+    /**
+     * Live (faceted) filter options: each selector is constrained by all OTHER active filters,
+     * while always preserving the currently selected value so saved URL filters keep working.
+     *
+     * @param array<string,mixed> $opts
+     * @return array{user_ids:list<int>,years:list<int>,months:list<int>}
+     */
+    public static function filterFacets(array $opts = []): array
+    {
+        $selYear = (is_numeric($opts['year'] ?? '') && (int)$opts['year'] > 0) ? (int)$opts['year'] : 0;
+        $selMonth = (is_numeric($opts['month'] ?? '') && (int)$opts['month'] >= 1 && (int)$opts['month'] <= 12)
+            ? (int)$opts['month']
+            : 0;
+        if (!Database::tableExists('base_vacations')) {
+            return [
+                'user_ids' => [],
+                'years' => $selYear > 0 ? [$selYear] : [],
+                'months' => $selMonth > 0 ? [$selMonth] : [],
+            ];
+        }
+        $pdo = Database::pdo();
+
+        // 1. Available staff ids (all filters except user_id)
+        [$wUser, $pUser] = self::buildWhere($opts, 'user_id');
+        $stU = $pdo->prepare("SELECT DISTINCT v.ID_USER FROM base_vacations v WHERE $wUser AND v.ID_USER > 0");
+        $stU->execute($pUser);
+        $userIds = array_values(array_map('intval', $stU->fetchAll(PDO::FETCH_COLUMN) ?: []));
+
+        // 2. Available years (all filters except year/month)
+        [$wYear, $pYear] = self::buildWhere($opts, 'year');
+        $stY = $pdo->prepare(
+            "SELECT DISTINCT
+                YEAR(FROM_UNIXTIME(v.DT_START)) AS y1,
+                YEAR(FROM_UNIXTIME(v.DT_END)) AS y2
+             FROM base_vacations v
+             WHERE $wYear AND v.DT_START > 0"
+        );
+        $stY->execute($pYear);
+        $yearSet = [];
+        foreach ($stY->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            foreach (['y1', 'y2'] as $k) {
+                $y = (int)($r[$k] ?? 0);
+                if ($y >= 1970 && $y <= 2100) {
+                    $yearSet[$y] = true;
+                }
+            }
+        }
+        if ($selYear > 0) {
+            $yearSet[$selYear] = true;
+        }
+        $years = array_keys($yearSet);
+        rsort($years);
+
+        // 3. Available months (all filters except month)
+        [$wMonth, $pMonth] = self::buildWhere($opts, 'month');
+        $stM = $pdo->prepare(
+            "SELECT DISTINCT
+                YEAR(FROM_UNIXTIME(v.DT_START)) AS y1,
+                MONTH(FROM_UNIXTIME(v.DT_START)) AS m1,
+                YEAR(FROM_UNIXTIME(v.DT_END)) AS y2,
+                MONTH(FROM_UNIXTIME(v.DT_END)) AS m2
+             FROM base_vacations v
+             WHERE $wMonth AND v.DT_START > 0"
+        );
+        $stM->execute($pMonth);
+        $monthSet = [];
+        foreach ($stM->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $y1 = (int)($r['y1'] ?? 0);
+            $m1 = (int)($r['m1'] ?? 0);
+            $y2 = (int)($r['y2'] ?? 0);
+            $m2 = (int)($r['m2'] ?? 0);
+            if ($m1 >= 1 && $m1 <= 12 && ($selYear === 0 || $y1 === $selYear)) {
+                $monthSet[$m1] = true;
+            }
+            if ($m2 >= 1 && $m2 <= 12 && ($selYear === 0 || $y2 === $selYear)) {
+                $monthSet[$m2] = true;
+            }
+        }
+        if ($selMonth > 0) {
+            $monthSet[$selMonth] = true;
+        }
+        $months = array_keys($monthSet);
+        sort($months);
+
+        return [
+            'user_ids' => $userIds,
+            'years' => $years,
+            'months' => $months,
+        ];
+    }
+
+    /**
+     * All rows matching the active filters for the year schedule table (no pagination).
+     *
+     * @param array<string,mixed> $opts
+     * @return list<array<string,mixed>>
+     */
+    public static function scheduleForYear(array $opts): array
+    {
+        $year = (is_numeric($opts['year'] ?? '') && (int)$opts['year'] > 0) ? (int)$opts['year'] : 0;
+        if ($year < 1) {
+            return [];
+        }
+        $opts['limit'] = 0;
+        $opts['offset'] = 0;
+        $opts['order'] = 'v.DT_START ASC, v.ID ASC';
+        return self::list($opts)['items'];
+    }
+
+    /**
+     * Build a safe redirect URL back to /vacations preserving active list filters.
+     *
+     * @param array<string,string|int> $extra
+     */
+    public static function returnUrl(string $raw, array $extra = []): string
+    {
+        $raw = trim($raw);
+        $base = '/vacations';
+        $query = [];
+        if ($raw !== '' && strpos($raw, "\r") === false && strpos($raw, "\n") === false
+            && str_starts_with($raw, '/vacations') && !str_starts_with($raw, '//')) {
+            $parts = parse_url($raw);
+            if (is_array($parts) && ($parts['path'] ?? '') === '/vacations') {
+                if (!empty($parts['query'])) {
+                    parse_str($parts['query'], $query);
+                }
+            }
+        }
+        foreach (['signed', 'withdrawn', 'booked', 'denied'] as $flashKey) {
+            unset($query[$flashKey]);
+        }
+        foreach ($extra as $k => $v) {
+            $query[$k] = $v;
+        }
+        return $query !== [] ? ($base . '?' . http_build_query($query)) : $base;
     }
 
     /**

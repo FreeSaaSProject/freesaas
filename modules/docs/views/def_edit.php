@@ -172,6 +172,17 @@ foreach (DocsSchema::TYPES as $t) {
   </div>
 </form>
 
+<?php if (!$isNew && $def !== null): ?>
+  <?php if ((int)($instanceCount ?? 0) === 0): ?>
+    <form method="post" style="margin-top:.75rem">
+      <button type="submit" name="action" value="delete" class="btn-secondary"
+              data-confirm="<?= te('docs.def.delete_confirm') ?>"><?= te('docs.def.delete') ?></button>
+    </form>
+  <?php else: ?>
+    <p class="form-hint" style="margin-top:.75rem"><?= te('docs.def.delete_blocked', ['n' => (string)(int)$instanceCount]) ?></p>
+  <?php endif; ?>
+<?php endif; ?>
+
 <?php if ($versions !== []): ?>
 <section class="docs-versions">
   <h2><?= te('docs.def.versions') ?></h2>

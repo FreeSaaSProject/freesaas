@@ -29,13 +29,51 @@ final class PollPublic
 
     public static function url(string $code): string
     {
+        $base = self::publicOrigin();
+        return $base . '/q/' . rawurlencode($code);
+    }
+
+    /**
+     * Public origin for respondent links: prefers storefront host (current storefront HTTP_HOST,
+     * app.public_host, sites.public_host, or default enabled SiteHostsRepository host),
+     * falling back to app.base_url / current HTTP_HOST.
+     */
+    private static function publicOrigin(): string
+    {
+        if (class_exists('AppRuntime', false) && AppRuntime::isStorefront() && !empty($_SERVER['HTTP_HOST'])) {
+            $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+            return ($https ? 'https://' : 'http://') . (string)$_SERVER['HTTP_HOST'];
+        }
+        foreach ([
+            (string)Config::get('app', 'public_host', ''),
+            (string)Config::get('sites', 'public_host', ''),
+        ] as $cand) {
+            $cand = trim($cand);
+            if ($cand !== '') {
+                $host = preg_replace('#^https?://#i', '', $cand) ?? $cand;
+                $host = rtrim($host, '/');
+                if ($host !== '') {
+                    return 'https://' . $host;
+                }
+            }
+        }
+        if (class_exists('SiteHostsRepository', false) && SiteHostsRepository::tableReady()) {
+            foreach (SiteHostsRepository::list(['enabled' => '1', 'limit' => 20, 'order' => 'is_default DESC, num ASC, id ASC'])['items'] as $h) {
+                $host = strtolower(trim((string)($h['host'] ?? '')));
+                if ($host === '' || $host === 'localhost') {
+                    continue;
+                }
+                return 'https://' . $host;
+            }
+        }
         $base = rtrim((string)Config::get('app', 'base_url', ''), '/');
         if ($base === '' && !empty($_SERVER['HTTP_HOST'])) {
             $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
                 || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
             $base = ($https ? 'https://' : 'http://') . (string)$_SERVER['HTTP_HOST'];
         }
-        return $base . '/q/' . rawurlencode($code);
+        return $base;
     }
 
     /** @return array{skip_qids:list<int>,hints:array<int,string>,vars:array<string,string>} */

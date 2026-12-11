@@ -69,6 +69,58 @@ ModuleManager::registerRoute('/documents/qr/{hash}', [
     },
 ]);
 
+// Public client share link for non-medical documents (view, print, acknowledge).
+ModuleManager::registerRoute('/documents/s/{token}', [
+    'module' => 'docs',
+    'methods' => ['GET', 'POST'],
+    'public' => true,
+    'handler' => static function (): void {
+        require base_path('modules/docs/pages/share.php');
+    },
+]);
+
+EventBus::on('crm.deal.timeline', static function ($payload) {
+    if (!is_array($payload) || !DocsInstancesRepository::b2bShareReady()) {
+        return $payload;
+    }
+    $dealId = (int)($payload['deal_id'] ?? 0);
+    if ($dealId < 1) {
+        return $payload;
+    }
+    $items = is_array($payload['items'] ?? null) ? $payload['items'] : [];
+    foreach (DocsInstancesRepository::listForDeal($dealId) as $doc) {
+        $docId = (int)$doc['id'];
+        $label = (string)$doc['def_name'] . ' #' . $docId;
+        $items[] = [
+            'type' => 'docs',
+            'id' => 'doc-' . $docId,
+            'at' => (int)$doc['dt_create'],
+            'author_id' => (int)$doc['id_admin_create'],
+            'kind_label' => t('docs.crm.timeline_created'),
+            'html' => '<a href="/documents/' . $docId . '/edit">' . e($label) . '</a> (' . e(DocsDefsRepository::kindLabel((string)$doc['kind'])) . ')',
+        ];
+        if ((int)$doc['dt_client_ack'] > 0) {
+            $ackText = t('docs.crm.timeline_acked', [
+                'doc' => $label,
+                'name' => (string)$doc['client_ack_name'],
+            ]);
+            if (trim((string)$doc['client_ack_note']) !== '') {
+                $ackText .= ' — ' . (string)$doc['client_ack_note'];
+            }
+            $items[] = [
+                'type' => 'docs_ack',
+                'id' => 'doc-ack-' . $docId,
+                'at' => (int)$doc['dt_client_ack'],
+                'author_id' => 0,
+                'kind_label' => t('docs.crm.timeline_ack_label'),
+                'text' => $ackText,
+            ];
+        }
+    }
+    $payload['items'] = $items;
+    return $payload;
+});
+
 BulkActions::register('docs_instances', 'delete', [
     'label' => 'core.bulk.delete',
     'permission' => 'docs.edit',
@@ -236,5 +288,78 @@ EventBus::on('procedures.edit.sections', static function ($payload) {
         'visitDef' => $visitDef,
         'canEdit' => Auth::can('docs.edit'),
     ], 'docs');
+    return $payload;
+});
+
+EventBus::on('projects.link_types.collect', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $payload['types'][] = [
+        'type' => 'doc_instance',
+        'label' => t('projects.links.type.doc_instance'),
+        'module' => 'docs',
+        'permission' => 'docs.view',
+        'resolve' => static function (array $ids): array {
+            $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $v): bool => $v > 0));
+            if ($ids === []) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::pdo()->prepare(
+                "SELECT i.ID, i.STATUS, i.DT_CREATE, d.NAME AS DEF_NAME
+                 FROM base_doc_instances i
+                 LEFT JOIN base_doc_defs d ON d.ID = i.ID_DEF
+                 WHERE i.ID IN ({$in})"
+            );
+            $stmt->execute($ids);
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $name = trim((string)($r['DEF_NAME'] ?? ''));
+                $dt = (int)($r['DT_CREATE'] ?? 0) > 0 ? date('d.m.Y H:i', (int)$r['DT_CREATE']) : (string)($r['DT_CREATE'] ?? '');
+                $out[$id] = [
+                    'title' => ($name !== '' ? $name : 'Doc') . ' #' . $id,
+                    'subtitle' => $dt,
+                    'url' => '/documents/' . $id . '/edit',
+                    'badge' => (string)($r['STATUS'] ?? ''),
+                ];
+            }
+            return $out;
+        },
+        'search' => static function (string $q, int $limit): array {
+            $pdo = Database::pdo();
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $stmt = $pdo->prepare(
+                    'SELECT i.ID, i.STATUS, i.DT_CREATE, d.NAME AS DEF_NAME
+                     FROM base_doc_instances i
+                     LEFT JOIN base_doc_defs d ON d.ID = i.ID_DEF
+                     WHERE d.NAME LIKE ? OR CAST(i.ID AS CHAR) LIKE ?
+                     ORDER BY i.ID DESC LIMIT ' . (int)$limit
+                );
+                $stmt->execute([$like, $like]);
+            } else {
+                $stmt = $pdo->query(
+                    'SELECT i.ID, i.STATUS, i.DT_CREATE, d.NAME AS DEF_NAME
+                     FROM base_doc_instances i
+                     LEFT JOIN base_doc_defs d ON d.ID = i.ID_DEF
+                     ORDER BY i.ID DESC LIMIT ' . (int)$limit
+                );
+            }
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $name = trim((string)($r['DEF_NAME'] ?? ''));
+                $dt = (int)($r['DT_CREATE'] ?? 0) > 0 ? date('d.m.Y H:i', (int)$r['DT_CREATE']) : (string)($r['DT_CREATE'] ?? '');
+                $out[] = [
+                    'id' => $id,
+                    'title' => ($name !== '' ? $name : 'Doc') . ' #' . $id,
+                    'subtitle' => $dt,
+                ];
+            }
+            return $out;
+        },
+    ];
     return $payload;
 });

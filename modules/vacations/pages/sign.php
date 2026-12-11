@@ -4,13 +4,14 @@ declare(strict_types=1);
 $wantsJson = AgentHttp::wantsJson();
 $id = (int)(Router::param('id') ?? 0);
 
+$returnRaw = (string)($_POST['return'] ?? '');
 $row = VacationsRepository::find($id);
 if (!$row) {
     if ($wantsJson) {
         AgentHttp::error(t('vacations.err.not_found', ['id' => $id]), 404);
         return;
     }
-    redirect('/vacations');
+    redirect(VacationsRepository::returnUrl($returnRaw));
     return;
 }
 // Staff sign their own rows; managers (CAN_SEE_SUM_OTHERS) sign any. Scoping is enforced in the repository.
@@ -24,4 +25,4 @@ if ($wantsJson) {
     AgentHttp::emit(['ok' => true, 'id' => $id, 'signed' => true]);
     return;
 }
-redirect($done ? '/vacations?signed=1' : '/vacations?denied=1');
+redirect(VacationsRepository::returnUrl($returnRaw, $done ? ['signed' => 1] : ['denied' => 1]));

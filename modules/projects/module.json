@@ -57,17 +57,21 @@
       "/projects/new",
       "/projects/{id}",
       "/projects/{id}/edit",
-      "/projects/{id}/members"
+      "/projects/{id}/members",
+      "/projects/{id}/links",
+      "/projects/entity-links"
     ]
   },
   "tables": [
     "base_projects",
-    "base_project_members"
+    "base_project_members",
+    "base_project_links"
   ],
   "hooks": {
     "publish": [
       "projects.list.enhance",
       "projects.card.sections",
+      "projects.link_types.collect",
       "projects.created",
       "projects.updated",
       "projects.status_changed"
@@ -150,6 +154,22 @@
         "permission": "projects.manage_members",
         "side_effect": "write",
         "description": "Add/update project member (action=save: user_id, optional ai_employee_id, role manager|member|observer) or end participation (action=remove: member_id)"
+      },
+      {
+        "id": "projects.entity_links.save",
+        "method": "POST",
+        "path": "/projects/entity-links",
+        "permission": "projects.edit",
+        "side_effect": "write",
+        "description": "Attach (action=attach: project_id, entity_type, entity_id, optional note) or detach (action=detach: project_id, link_id) an entity from its card or via MCP"
+      },
+      {
+        "id": "projects.links.save",
+        "method": "POST",
+        "path": "/projects/{id}/links",
+        "permission": "projects.edit",
+        "side_effect": "write",
+        "description": "Attach (action=attach: entity_type, entity_id, optional note) or detach (action=detach: link_id) a linked entity on a project"
       }
     ]
   }

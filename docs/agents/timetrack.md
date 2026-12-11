@@ -27,3 +27,9 @@
 2. Add `"timetrack_cursor"` to `enabled_plugins` in `workers/host.local.json`.
 3. Run `python3 workers/plugins/timetrack_cursor/install_hooks.py` (or trigger `install_hooks` in the worker dashboard `http://127.0.0.1:8766/`).
 4. Start/autostart workers (`./workers/bin/freesaas-workers autostart on`) and monitor status at `http://127.0.0.1:8766/`.
+
+## Daily chart on the projects list
+
+- `TimetrackDailyChart` adds a chart above the projects list (`/projects`, via the list's `top_html`): hours per local day for the last 30 days, ending today (the last bar is partial). Sums cover the projects shown on the page.
+- Two series: human time and AI time (agent + subagent).
+- Rendering: ECharts through the `bi` chart engine when `bi` is enabled; otherwise an inline SVG, so `timetrack` does not require `bi`.

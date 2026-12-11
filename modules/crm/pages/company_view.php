@@ -100,6 +100,13 @@ if ($wantsJson) {
     return;
 }
 
+$extraPayload = EventBus::emit('crm.company.sections', [
+    'company' => $row,
+    'company_id' => $id,
+    'html' => '',
+]);
+$extraHtml = (string)($extraPayload['html'] ?? '');
+
 View::render('company_view', [
     'title' => (string)$row['name'],
     'breadcrumbs' => Breadcrumbs::withHome([
@@ -113,6 +120,7 @@ View::render('company_view', [
     'cfDefs' => $cfDefs,
     'cfValues' => $cfValues,
     'deals' => $deals,
+    'extraHtml' => $extraHtml,
     'canEdit' => Auth::can('crm.edit'),
     'canCreateClient' => Auth::can('clients.edit'),
     'message' => $message,

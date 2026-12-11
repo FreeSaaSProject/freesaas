@@ -15,6 +15,14 @@ declare(strict_types=1);
 <?php else:
     $intro = trim(PollPublic::render((string)($invite['text_admin_to_user'] ?? ''), $vars));
     $pollIntro = trim(PollPublic::render((string)($poll['descr_site'] ?? ''), $vars));
+    $fmtHtml = static function (string $s): string {
+        if (preg_match('/<\s*(?:p|div|ul|ol|li|h[1-6]|table)\b/i', $s)) {
+            return safe_html($s);
+        }
+        $s = str_replace(["\r\n", "\r"], "\n", $s);
+        $s = (string)preg_replace('/(?<!<br>)(?<!<br\/>)(?<!<br \/>)\n/i', "<br>\n", $s);
+        return safe_html($s);
+    };
     $n = 0;
 ?>
   <h1><?= e($title) ?></h1>
@@ -22,8 +30,8 @@ declare(strict_types=1);
     <div class="flash <?= ($flash['type'] ?? '') === 'ok' ? 'flash-ok' : 'flash-warn' ?>"><?= e((string)$flash['message']) ?></div>
   <?php endif; ?>
   <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
-  <?php if ($intro !== ''): ?><div class="poll-public-intro"><?= e_nl($intro) ?></div><?php endif; ?>
-  <?php if ($pollIntro !== ''): ?><div class="poll-public-intro muted"><?= e_nl($pollIntro) ?></div><?php endif; ?>
+  <?php if ($intro !== ''): ?><div class="poll-public-intro"><?= $fmtHtml($intro) ?></div><?php endif; ?>
+  <?php if ($pollIntro !== ''): ?><div class="poll-public-intro muted"><?= $fmtHtml($pollIntro) ?></div><?php endif; ?>
   <?php if ($state === 'completed'): ?>
     <p class="muted"><?= (int)$invite['dt_expire'] > 0
         ? te('poll_invites.public.can_edit_until', ['date' => I18n::formatDate((int)$invite['dt_expire'], 'datetime')])
@@ -42,7 +50,7 @@ declare(strict_types=1);
     ?>
     <fieldset class="poll-public-q<?= $missingQid === $qid ? ' is-missing' : '' ?>" id="q<?= $qid ?>">
       <legend><span class="muted"><?= $n ?>.</span> <?= e(PollPublic::render((string)$q['name'], $vars)) ?></legend>
-      <?php if ($hint !== ''): ?><p class="muted poll-public-hint"><?= e_nl($hint) ?></p><?php endif; ?>
+      <?php if ($hint !== ''): ?><div class="muted poll-public-hint"><?= $fmtHtml($hint) ?></div><?php endif; ?>
       <?php foreach ($answers as $aid => $a):
           $aid = (int)$aid;
           $checked = $multi ? (is_array($chosen) && isset($chosen[$aid])) : ((int)$chosen === $aid && $chosen !== null);

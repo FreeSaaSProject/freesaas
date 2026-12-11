@@ -117,6 +117,8 @@ $allowed = [
     '/stickers/printstickers' => ['methods' => ['GET'], 'why' => 'optional anonymous sticker A4 print sheet'],
     // Document archive QR (handler 404 unless docs.qr_archive; no PII; POST sign needs session + docs.sign)
     '/documents/qr/{hash}' => ['methods' => ['GET', 'POST'], 'why' => 'printed document archive check / archivist sign'],
+    // Public client share link for non-medical documents (token-gated; medical kinds 404)
+    '/documents/s/{token}' => ['methods' => ['GET', 'POST'], 'why' => 'client document review and acknowledgement via secret token'],
 
     // LikeSpa legacy drop-in APIs (handlers 503 unless legacy_api_enabled)
     '/api_termy.php' => ['methods' => ['GET'], 'why' => 'Termy order-mode booking drop-in'],

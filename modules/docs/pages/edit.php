@@ -27,7 +27,14 @@ if ($isNew) {
     }
     $eventId = (int)($_POST['event'] ?? $_GET['event'] ?? 0);
     $clientId = (int)($_POST['client'] ?? $_GET['client'] ?? 0);
+    $companyId = (int)($_POST['company_id'] ?? $_POST['company'] ?? $_GET['company_id'] ?? $_GET['company'] ?? 0);
+    $dealId = (int)($_POST['deal_id'] ?? $_POST['deal'] ?? $_GET['deal_id'] ?? $_GET['deal'] ?? 0);
     $procedureId = (int)($_POST['procedure'] ?? $_GET['procedure'] ?? 0);
+    if ($companyId < 1 && $dealId > 0 && Database::tableExists('base_crm_deals')) {
+        $st = Database::pdo()->prepare('SELECT company_id FROM base_crm_deals WHERE id = ? LIMIT 1');
+        $st->execute([$dealId]);
+        $companyId = (int)$st->fetchColumn();
+    }
     if ($clientId < 1 && $eventId > 0 && class_exists('EventsRepository', false)) {
         $ev = EventsRepository::find($eventId);
         $clientId = $ev ? (int)($ev['id_user'] ?? 0) : 0;
@@ -45,6 +52,8 @@ if ($isNew) {
         'id_version' => (int)$def['id_version_current'],
         'kind' => (string)$def['kind'],
         'id_client' => $clientId,
+        'id_company' => $companyId,
+        'id_deal' => $dealId,
         'id_event' => $eventId,
         'id_procedure' => $procedureId,
         'id_parent' => 0,
@@ -90,6 +99,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($isNew) {
             $newId = DocsInstancesRepository::create($def, [
                 'client' => (int)$row['id_client'],
+                'company' => (int)($row['id_company'] ?? 0),
+                'deal' => (int)($row['id_deal'] ?? 0),
                 'event' => (int)$row['id_event'],
                 'procedure' => (int)$row['id_procedure'],
                 'payload' => $values,
@@ -113,6 +124,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             case 'void':
                 DocsInstancesRepository::setStatus($id, 'void');
                 $message = t('docs.msg.voided');
+                break;
+            case 'share_create':
+                $expireDays = isset($_POST['expire_days']) ? max(0, (int)$_POST['expire_days']) : 30;
+                $share = DocsInstancesRepository::createShare($id, $expireDays);
+                $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+                $shareUrl = ($host !== '' ? $scheme . '://' . $host : '') . '/documents/s/' . $share['token'];
+                if ($wantsJson) {
+                    AgentHttp::emit(['ok' => true, 'id' => $id, 'share_token' => $share['token'], 'share_expire' => $share['expire'], 'share_url' => $shareUrl]);
+                    return;
+                }
+                $message = t('docs.share.created');
+                break;
+            case 'share_revoke':
+                DocsInstancesRepository::revokeShare($id);
+                if ($wantsJson) {
+                    AgentHttp::emit(['ok' => true, 'id' => $id, 'revoked' => true]);
+                    return;
+                }
+                $message = t('docs.share.revoked');
                 break;
             case 'accept':
             case 'reject':

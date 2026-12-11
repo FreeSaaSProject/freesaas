@@ -27,17 +27,15 @@ declare(strict_types=1);
 <?php endif; ?>
 
 <div class="card" style="margin-bottom:16px">
-    <form class="form" method="post" action="/timetrack/settings">
+    <form class="form-grid form-wide" method="post" action="/timetrack/settings">
         <?= Csrf::field() ?>
         <input type="hidden" name="action" value="save_settings">
-        <div class="form-row">
-            <label><?= te('timetrack.field.idle_gap_min') ?></label>
+        <label><?= te('timetrack.field.idle_gap_min') ?>
             <input type="number" min="1" max="180" name="idle_gap_min" value="<?= $idleGapMin ?>">
-        </div>
-        <div class="form-row">
-            <label><?= te('timetrack.field.raw_retention_days') ?></label>
+        </label>
+        <label><?= te('timetrack.field.raw_retention_days') ?>
             <input type="number" min="7" max="3650" name="raw_retention_days" value="<?= $rawRetentionDays ?>">
-        </div>
+        </label>
         <div class="page-actions">
             <button class="btn-primary" type="submit"><?= te('timetrack.action.save') ?></button>
         </div>

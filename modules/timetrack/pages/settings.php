@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'idle_gap_min' => TimetrackConfig::idleGapMinutes(), 'raw_retention_days' => TimetrackConfig::rawRetentionDays()]);
                 return;
             }
-            flash('ok', t('timetrack.flash.saved'));
+            flash_set('ok', t('timetrack.flash.saved'));
             redirect('/timetrack/settings');
             return;
         }
@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'project_id' => $pid, 'rules' => TimetrackConfig::getProjectFolderRules($pid)]);
                 return;
             }
-            flash('ok', t('timetrack.flash.saved'));
+            flash_set('ok', t('timetrack.flash.saved'));
             redirect('/timetrack/settings');
             return;
         }
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'revoked_id' => $did]);
                 return;
             }
-            flash('ok', t('timetrack.flash.device_revoked'));
+            flash_set('ok', t('timetrack.flash.device_revoked'));
             redirect('/timetrack/settings');
             return;
         }
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'recalculated_entries' => $cnt]);
                 return;
             }
-            flash('ok', t('timetrack.flash.recalc_done'));
+            flash_set('ok', t('timetrack.flash.recalc_done'));
             redirect('/timetrack/settings');
             return;
         }

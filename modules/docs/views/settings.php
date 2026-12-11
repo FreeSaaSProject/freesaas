@@ -32,6 +32,11 @@ $long = ['license_scope', 'license_issuer_address', 'address', 'registrar'];
     <?php if (!$qrLib): ?>
       <p class="flash flash-warn"><?= te('docs.settings.qr_no_lib') ?></p>
     <?php endif; ?>
+    <label class="check" style="margin-top:.75rem">
+      <input type="checkbox" name="fill_templates" value="1"<?= !empty($fillTemplates) ? ' checked' : '' ?>>
+      <?= te('docs.settings.fill_templates') ?>
+    </label>
+    <p class="form-hint"><?= te('docs.settings.fill_templates_hint') ?></p>
   </fieldset>
   <div class="page-actions">
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>

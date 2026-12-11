@@ -224,3 +224,58 @@ EventBus::on('core.dashboard.widgets', static function ($widgets) {
 });
 
 ClientBotPlugin::register();
+
+EventBus::on('projects.link_types.collect', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $payload['types'][] = [
+        'type' => 'client',
+        'label' => t('projects.links.type.client'),
+        'module' => 'clients',
+        'permission' => 'clients.view',
+        'resolve' => static function (array $ids): array {
+            $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $v): bool => $v > 0));
+            if ($ids === []) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::pdo()->prepare("SELECT id, name, tel, mail FROM base_clients WHERE id IN ({$in})");
+            $stmt->execute($ids);
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['id'];
+                $sub = array_filter([(string)($r['tel'] ?? ''), (string)($r['mail'] ?? '')]);
+                $out[$id] = [
+                    'title' => trim((string)($r['name'] ?? '')) !== '' ? (string)$r['name'] : ('#' . $id),
+                    'subtitle' => implode(' · ', $sub),
+                    'url' => '/clients/' . $id,
+                    'badge' => '',
+                ];
+            }
+            return $out;
+        },
+        'search' => static function (string $q, int $limit): array {
+            $pdo = Database::pdo();
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $stmt = $pdo->prepare('SELECT id, name, tel, mail FROM base_clients WHERE name LIKE ? OR tel LIKE ? OR mail LIKE ? ORDER BY id DESC LIMIT ' . (int)$limit);
+                $stmt->execute([$like, $like, $like]);
+            } else {
+                $stmt = $pdo->query('SELECT id, name, tel, mail FROM base_clients ORDER BY id DESC LIMIT ' . (int)$limit);
+            }
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['id'];
+                $sub = array_filter([(string)($r['tel'] ?? ''), (string)($r['mail'] ?? '')]);
+                $out[] = [
+                    'id' => $id,
+                    'title' => trim((string)($r['name'] ?? '')) !== '' ? (string)$r['name'] : ('#' . $id),
+                    'subtitle' => implode(' · ', $sub),
+                ];
+            }
+            return $out;
+        },
+    ];
+    return $payload;
+});

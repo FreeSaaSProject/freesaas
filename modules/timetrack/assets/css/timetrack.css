@@ -35,3 +35,64 @@
 .tt-badge--agent { background: #e8f0fe; color: #1967d2; }
 .tt-badge--subagent { background: #f3e8fd; color: #7627bb; }
 .tt-badge--warn { background: #fef7e0; color: #b06000; }
+
+/* Projects list: rolling day chart (SVG fallback, or BI engine wrapper when bi is enabled). */
+.tt-chart {
+    margin: 0 0 14px;
+    background: var(--surface-alt, #f8f9fb);
+    border: 1px solid var(--border, #e2e6ee);
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+.tt-chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: baseline;
+}
+
+.tt-chart-meta {
+    margin-top: 4px;
+    font-size: 13px;
+}
+
+.tt-chart-today-line {
+    font-weight: 600;
+}
+
+.tt-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted, #667085);
+}
+
+.tt-chart-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+.tt-chart-swatch--human { background: var(--accent, #2dd4bf); }
+.tt-chart-swatch--ai { background: var(--accent-2, #38bdf8); opacity: 0.6; }
+
+.tt-chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 6px;
+}
+
+.tt-chart-svg .tt-chart-human { fill: var(--accent, #2dd4bf); }
+.tt-chart-svg .tt-chart-ai { fill: var(--accent-2, #38bdf8); opacity: 0.6; }
+.tt-chart-svg .tt-chart-grid { stroke: var(--border, #e2e6ee); stroke-dasharray: 3 3; }
+.tt-chart-svg .tt-chart-base { stroke: var(--border, #cbd2dc); }
+.tt-chart-svg .tt-chart-axis { fill: var(--muted, #667085); font-size: 11px; }
+.tt-chart-svg .tt-chart-today-band { fill: var(--accent-soft, rgba(45, 212, 191, 0.12)); }
+.tt-chart-svg .tt-chart-today-val { fill: var(--text, #101828); font-size: 11px; font-weight: 700; }

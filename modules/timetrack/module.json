@@ -8,7 +8,9 @@
     "core": ">=1.0.0",
     "projects": ">=0.1.0"
   },
-  "optionalRequires": [],
+  "optionalRequires": {
+    "bi": ">=0.1.0"
+  },
   "provides": [
     "timetrack.ingest",
     "timetrack.summary"

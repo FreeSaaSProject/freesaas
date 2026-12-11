@@ -262,3 +262,116 @@ EventBus::on('clients.view.profile', static function ($payload) {
     $payload['html'] = (string)($payload['html'] ?? '') . $html;
     return $payload;
 });
+
+EventBus::on('projects.link_types.collect', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $payload['types'][] = [
+        'type' => 'crm_company',
+        'label' => t('projects.links.type.crm_company'),
+        'module' => 'crm',
+        'permission' => 'crm.view',
+        'resolve' => static function (array $ids): array {
+            $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $v): bool => $v > 0));
+            if ($ids === []) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::pdo()->prepare("SELECT id, name, inn, phone, email FROM base_crm_companies WHERE id IN ({$in})");
+            $stmt->execute($ids);
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['id'];
+                $sub = array_filter([
+                    trim((string)($r['inn'] ?? '')) !== '' ? ('ИНН ' . $r['inn']) : '',
+                    (string)($r['phone'] ?? ''),
+                    (string)($r['email'] ?? ''),
+                ]);
+                $out[$id] = [
+                    'title' => trim((string)($r['name'] ?? '')) !== '' ? (string)$r['name'] : ('#' . $id),
+                    'subtitle' => implode(' · ', $sub),
+                    'url' => '/crm/companies/' . $id,
+                    'badge' => '',
+                ];
+            }
+            return $out;
+        },
+        'search' => static function (string $q, int $limit): array {
+            $pdo = Database::pdo();
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $stmt = $pdo->prepare('SELECT id, name, inn, phone FROM base_crm_companies WHERE name LIKE ? OR inn LIKE ? OR phone LIKE ? ORDER BY id DESC LIMIT ' . (int)$limit);
+                $stmt->execute([$like, $like, $like]);
+            } else {
+                $stmt = $pdo->query('SELECT id, name, inn, phone FROM base_crm_companies ORDER BY id DESC LIMIT ' . (int)$limit);
+            }
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['id'];
+                $sub = array_filter([
+                    trim((string)($r['inn'] ?? '')) !== '' ? ('ИНН ' . $r['inn']) : '',
+                    (string)($r['phone'] ?? ''),
+                ]);
+                $out[] = [
+                    'id' => $id,
+                    'title' => trim((string)($r['name'] ?? '')) !== '' ? (string)$r['name'] : ('#' . $id),
+                    'subtitle' => implode(' · ', $sub),
+                ];
+            }
+            return $out;
+        },
+    ];
+
+    $payload['types'][] = [
+        'type' => 'crm_deal',
+        'label' => t('projects.links.type.crm_deal'),
+        'module' => 'crm',
+        'permission' => 'crm.view',
+        'resolve' => static function (array $ids): array {
+            $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $v): bool => $v > 0));
+            if ($ids === []) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::pdo()->prepare("SELECT id, title, amount, currency FROM base_crm_deals WHERE id IN ({$in})");
+            $stmt->execute($ids);
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['id'];
+                $amt = (float)($r['amount'] ?? 0);
+                $cur = trim((string)($r['currency'] ?? ''));
+                $out[$id] = [
+                    'title' => trim((string)($r['title'] ?? '')) !== '' ? (string)$r['title'] : ('#' . $id),
+                    'subtitle' => $amt > 0 ? (number_format($amt, 0, '.', ' ') . ($cur !== '' ? ' ' . $cur : '')) : '',
+                    'url' => '/crm/deals/' . $id,
+                    'badge' => '',
+                ];
+            }
+            return $out;
+        },
+        'search' => static function (string $q, int $limit): array {
+            $pdo = Database::pdo();
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $stmt = $pdo->prepare('SELECT id, title, amount, currency FROM base_crm_deals WHERE title LIKE ? ORDER BY id DESC LIMIT ' . (int)$limit);
+                $stmt->execute([$like]);
+            } else {
+                $stmt = $pdo->query('SELECT id, title, amount, currency FROM base_crm_deals ORDER BY id DESC LIMIT ' . (int)$limit);
+            }
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['id'];
+                $amt = (float)($r['amount'] ?? 0);
+                $cur = trim((string)($r['currency'] ?? ''));
+                $out[] = [
+                    'id' => $id,
+                    'title' => trim((string)($r['title'] ?? '')) !== '' ? (string)$r['title'] : ('#' . $id),
+                    'subtitle' => $amt > 0 ? (number_format($amt, 0, '.', ' ') . ($cur !== '' ? ' ' . $cur : '')) : '',
+                ];
+            }
+            return $out;
+        },
+    ];
+    return $payload;
+});

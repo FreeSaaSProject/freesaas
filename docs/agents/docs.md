@@ -293,6 +293,15 @@ Session auth; `?format=json` or `Accept: application/json`. See `module.json` �
 
 Editing templates on request: `docs.defs.get` (current `schema_json` + `print_html`; visit sheets also return `fillable` + `clinic_fill`) → `docs.defs.update` with only the changed keys (JSON requests merge with the current values; `schema_json` may be an object). Changed schema/HTML creates a new version; existing documents keep theirs. Check the result with `docs.defs.sample` (`sample_fields` / `fillable` for fill-template drafting). `docs.settings` is partial too (`qr_archive`, `org[key]`).
 
+## B2B documents: CRM links and client share
+
+- Columns on `base_doc_instances` (migration `004_b2b_crm_share`): `ID_COMPANY` and `ID_DEAL` (CRM company / deal the document belongs to), `SHARE_TOKEN` (unique), `SHARE_EXPIRE`, `DT_CLIENT_ACK`, `CLIENT_ACK_NAME`, `CLIENT_ACK_IP`, `CLIENT_ACK_NOTE`.
+- Share: `docs.update` (`/documents/{id}/edit`) with `action=share_create` (`expire_days`) creates a token for the public link `/documents/s/{token}`; `action=share_revoke` clears it.
+- Public page (no login): shows the print snapshot when the document is printed, otherwise the rendered draft. The client acknowledges with a name (required) and an optional note. The ack stores name, IP (first `X-Forwarded-For` hop when present), note and time.
+- Refusals: void documents → 404; expired (`SHARE_EXPIRE`) → 410. Medical kinds (`medcard_*`) are never served by the share page.
+- The CRM deal timeline lists the deal's documents once `DocsInstancesRepository::b2bShareReady()` is true (migration 004 applied).
+- B2B pack `modules/docs/library/b2b/` (`freesaas.doc-template-pack`, scope `client`): `b2b_contract` (service contract, kind `contract`), `b2b_invoice` (invoice with items table and amount in words, kind `invoice`), `b2b_act` (acceptance act / blank, kind `act`). Import via `/documents/defs/import`; imported definitions start disabled.
+
 ## Disable / uninstall
 
 - `module disable docs` — routes, menu and hook listeners disappear; calendar / clients / procedures pages render without the docs sections; tables and `cfg/modules/docs.ini` stay.

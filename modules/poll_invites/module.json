@@ -4,6 +4,7 @@
     "description": "poll_invites.module.description",
     "version": "0.2.4",
     "type": "product",
+    "runtime": "both",
     "requires": {
         "core": ">=1.0.0",
         "polls": ">=0.1.0"
@@ -66,13 +67,13 @@
                 "method": "GET",
                 "path": "/poll-invites",
                 "permission": "poll_invites.view",
-                "description": "List poll invites; filters: day (YYYY-MM-DD|all, default today), q, id_poll, progress (open|done|expired|unviewed|unfilled), id_operator, id_resp",
+                "description": "List poll invites; filters: day (YYYY-MM-DD|today|all, default all), q, id_poll, progress (open|done|expired|unviewed|unfilled), id_operator, id_resp. Day filter matches invites whose procedure falls on that day; invites without a procedure (CRM/standalone) appear only with day omitted or all.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "day": {
                             "type": "string",
-                            "description": "YYYY-MM-DD procedure day; omit=today; all=no day filter"
+                            "description": "YYYY-MM-DD procedure day, or today; omit or all = no day filter (default)"
                         },
                         "q": {
                             "type": "string"
@@ -132,7 +133,39 @@
                 "path": "/poll-invites/new",
                 "permission": "poll_invites.edit",
                 "side_effect": "write",
-                "description": "Create a poll invite"
+                "description": "Create a standalone poll invite for a root poll (id_poll required). Returns {id, code, url}: url = /q/{code} public link (24-char token, no login). Invalid or missing id_poll returns ok=false with error. For a CRM deal contact prefer crm.deals.send_poll (links the invite to the deal and moves it to QUESTIONNAIRE_SENT). To create the poll and the invite in one call use polls.create_brief.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id_poll": {
+                            "type": "integer",
+                            "description": "Root poll id (polls.list, el_type=poll)"
+                        },
+                        "id_user": {
+                            "type": "integer",
+                            "description": "Respondent client id (clients.id); 0 = anonymous link"
+                        },
+                        "id_operator_linked": {
+                            "type": "integer",
+                            "description": "Staff user id who owns the invite; 0 = none"
+                        },
+                        "text_admin_to_user": {
+                            "type": "string",
+                            "description": "Personal intro shown to the respondent"
+                        },
+                        "dt_avail": {
+                            "type": "string",
+                            "description": "Available from: YYYY-MM-DD HH:MM or unix timestamp; default now"
+                        },
+                        "dt_expire": {
+                            "type": "string",
+                            "description": "Expires: YYYY-MM-DD HH:MM or unix timestamp; default now + 72h"
+                        }
+                    },
+                    "required": [
+                        "id_poll"
+                    ]
+                }
             },
             {
                 "id": "poll_invites.oral_asked",

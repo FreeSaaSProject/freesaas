@@ -13,7 +13,7 @@ if ($isEdit) {
             AgentHttp::error(404, 'not_found', t('timetrack.err.not_found'));
             return;
         }
-        flash('error', t('timetrack.err.not_found'));
+        flash_set('error', t('timetrack.err.not_found'));
         redirect('/timetrack/entries');
         return;
     }
@@ -22,7 +22,7 @@ if ($isEdit) {
             AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
             return;
         }
-        flash('error', t('timetrack.err.forbidden'));
+        flash_set('error', t('timetrack.err.forbidden'));
         redirect('/timetrack/entries');
         return;
     }
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'id' => $id, 'excluded' => true]);
                 return;
             }
-            flash('ok', t('timetrack.flash.excluded'));
+            flash_set('ok', t('timetrack.flash.excluded'));
             redirect('/timetrack/entries');
             return;
         }
@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'deleted_id' => $id]);
                 return;
             }
-            flash('ok', t('timetrack.flash.deleted'));
+            flash_set('ok', t('timetrack.flash.deleted'));
             redirect('/timetrack/entries');
             return;
         }
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'entry' => TimetrackRepository::findEntry($id)]);
                 return;
             }
-            flash('ok', t('timetrack.flash.saved'));
+            flash_set('ok', t('timetrack.flash.saved'));
             redirect('/timetrack/entries');
             return;
         }
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AgentHttp::emit(['ok' => true, 'id' => $newId, 'entry' => TimetrackRepository::findEntry($newId)], 201);
             return;
         }
-        flash('ok', t('timetrack.flash.saved'));
+        flash_set('ok', t('timetrack.flash.saved'));
         redirect('/timetrack/entries');
         return;
     } catch (Throwable $e) {

@@ -1,0 +1,30 @@
+{
+  "format": "freesaas.doc-template",
+  "format_version": 1,
+  "code": "b2b_act",
+  "name": "Акт / бланк приёма-передачи (B2B)",
+  "kind": "act",
+  "scope": "client",
+  "trigger_mode": "manual",
+  "expire_days": 0,
+  "require_medcard": 0,
+  "orientation": "portrait",
+  "format_page": "A4",
+  "copies": 1,
+  "schema": {
+    "sections": [
+      {
+        "id": "main",
+        "title": "Сведения о передаче",
+        "fields": [
+          {"id": "act_no", "type": "text", "label": "Номер акта / бланка", "required": true},
+          {"id": "act_date", "type": "date", "label": "Дата передачи", "required": true},
+          {"id": "basis", "type": "text", "label": "Основание (договор / счёт)"},
+          {"id": "items", "type": "items", "label": "Передаваемые работы / услуги / ценности", "required": true},
+          {"id": "notes", "type": "textarea", "label": "Примечания и комплектность"}
+        ]
+      }
+    ]
+  },
+  "print_html": "<h2>АКТ (БЛАНК) ПРИЁМА-ПЕРЕДАЧИ № {act_no|{doc.id}} от {act_date|{doc.date}}</h2><p><b>Передал (Исполнитель):</b> {org.name}, ИНН {org.inn}, {org.address}</p><p><b>Принял (Заказчик):</b> {company.name|{client.name}}, ИНН {company.inn|________}, {company.address|{client.address}}</p><p><b>Основание:</b> {basis|Договор № {contract.id} от {contract.date}}</p>{items}<p><b>Всего на сумму:</b> {items.total} руб. ({items.total_words})</p><p>{notes|Вышеперечисленные услуги (работы / позиции) выполнены и переданы полностью и в срок. Претензий по объёму, качеству и срокам стороны не имеют.}</p><table style=\"width:100%;margin-top:1.5em\" border=\"0\" cellpadding=\"4\"><tr><td style=\"width:50%\"><b>Сдал:</b><br><br>{org.signature} ________________ / {org.director_short} /</td><td style=\"width:50%\"><b>Принял:</b><br><br>________________ / ________________ /</td></tr></table>"
+}

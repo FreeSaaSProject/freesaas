@@ -16,6 +16,11 @@ $chk = static function (string $key) use ($row): string {
 <section class="page-head">
   <h1><?= $isNew ? te('polls.edit.heading_new') : e((string)($row['name'] ?? '')) ?></h1>
   <p class="muted"><?= e(PollsRepository::elTypeLabel($elType)) ?></p>
+  <?php if (!empty($canCreateInvite)): ?>
+  <div class="page-actions">
+    <a class="btn-primary" href="/poll-invites/new?id_poll=<?= $id ?>"><?= te('polls.edit.create_invite') ?></a>
+  </div>
+  <?php endif; ?>
 </section>
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
@@ -236,3 +241,4 @@ $chk = static function (string $key) use ($row): string {
   </div>
 </section>
 <?php endif; ?>
+<?= (string)($extraHtml ?? '') ?>

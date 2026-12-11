@@ -127,6 +127,11 @@
   text-transform: uppercase;
   vertical-align: middle;
 }
+.poll-invites-public-link {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+}
 .poll-invites-inline-mark {
   display: inline-block;
   margin-right: 0.35rem;

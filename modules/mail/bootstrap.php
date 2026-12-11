@@ -451,3 +451,71 @@ EventBus::on('client_portal.password_reset.notify', static function ($payload) {
 
 // Recommendations: this module reports its own state to the advisor.
 EventBus::on('advisor.collect', [MailAdvisor::class, 'collect']);
+
+EventBus::on('projects.link_types.collect', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $payload['types'][] = [
+        'type' => 'mail_message',
+        'label' => t('projects.links.type.mail_message'),
+        'module' => 'mail',
+        'permission' => 'mail.inbox',
+        'resolve' => static function (array $ids): array {
+            $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $v): bool => $v > 0));
+            if ($ids === []) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::pdo()->prepare("SELECT ID, SUBJECT, FROM_NAME, FROM_ADDR, RECEIVED_AT FROM base_mail_messages WHERE ID IN ({$in})");
+            $stmt->execute($ids);
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $subj = trim((string)($r['SUBJECT'] ?? ''));
+                $from = trim((string)($r['FROM_NAME'] ?? '')) !== '' ? (string)$r['FROM_NAME'] : (string)($r['FROM_ADDR'] ?? '');
+                $dt = trim((string)($r['RECEIVED_AT'] ?? ''));
+                $out[$id] = [
+                    'title' => $subj !== '' ? mb_substr($subj, 0, 140) : ('#' . $id),
+                    'subtitle' => implode(' · ', array_filter([$from, $dt])),
+                    'url' => '/mail/inbox/' . $id,
+                    'badge' => '',
+                ];
+            }
+            return $out;
+        },
+        'search' => static function (string $q, int $limit): array {
+            $pdo = Database::pdo();
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $stmt = $pdo->prepare(
+                    'SELECT ID, SUBJECT, FROM_NAME, FROM_ADDR, RECEIVED_AT
+                     FROM base_mail_messages
+                     WHERE SUBJECT LIKE ? OR FROM_ADDR LIKE ? OR FROM_NAME LIKE ? OR TO_ADDRS LIKE ?
+                     ORDER BY RECEIVED_AT DESC, ID DESC LIMIT ' . (int)$limit
+                );
+                $stmt->execute([$like, $like, $like, $like]);
+            } else {
+                $stmt = $pdo->query(
+                    'SELECT ID, SUBJECT, FROM_NAME, FROM_ADDR, RECEIVED_AT
+                     FROM base_mail_messages
+                     ORDER BY RECEIVED_AT DESC, ID DESC LIMIT ' . (int)$limit
+                );
+            }
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $subj = trim((string)($r['SUBJECT'] ?? ''));
+                $from = trim((string)($r['FROM_NAME'] ?? '')) !== '' ? (string)$r['FROM_NAME'] : (string)($r['FROM_ADDR'] ?? '');
+                $dt = trim((string)($r['RECEIVED_AT'] ?? ''));
+                $out[] = [
+                    'id' => $id,
+                    'title' => $subj !== '' ? mb_substr($subj, 0, 140) : ('#' . $id),
+                    'subtitle' => implode(' · ', array_filter([$from, $dt])),
+                ];
+            }
+            return $out;
+        },
+    ];
+    return $payload;
+});

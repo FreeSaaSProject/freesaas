@@ -708,7 +708,8 @@ final class PollInvitesRepository
         }
     }
 
-    public static function generateCode(int $len = 6): string
+    /** Default length matches the public /q/{code} token (short legacy codes are not served publicly). */
+    public static function generateCode(int $len = PollPublic::CODE_LEN): string
     {
         $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         $max = strlen($alphabet) - 1;

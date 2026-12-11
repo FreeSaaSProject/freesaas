@@ -46,6 +46,23 @@ $form = [
 $message = '';
 $error = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!$isNew && (string)($_POST['action'] ?? '') === 'delete') {
+        try {
+            DocsDefsRepository::delete($id);
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true, 'deleted' => $id]);
+                return;
+            }
+            redirect('/documents/defs?deleted=1');
+            return;
+        } catch (Throwable $e) {
+            if ($wantsJson) {
+                AgentHttp::error($e->getMessage(), 400);
+                return;
+            }
+            $error = $e->getMessage();
+        }
+    }
     $post = $_POST;
     // Agents send only what they change; the HTML form always posts every field (checkbox absent = off).
     if ($wantsJson) {
@@ -142,8 +159,9 @@ View::render('def_edit', [
     'def' => $def,
     'form' => $form,
     'versions' => $isNew ? [] : DocsDefsRepository::versions($id),
+    'instanceCount' => $isNew ? 0 : DocsDefsRepository::instanceCount($id),
     'placeholders' => DocsRender::placeholderKeys($schemaForKeys, (string)$form['kind']),
-    'showClinicFill' => !$isNew && DocsFillTemplates::isVisitKind((string)($def['kind'] ?? $form['kind'])) && DocsFillTemplates::tableReady(),
+    'showClinicFill' => !$isNew && DocsConfig::fillTemplatesEnabled() && DocsFillTemplates::isVisitKind((string)($def['kind'] ?? $form['kind'])) && DocsFillTemplates::tableReady(),
     'clinicFillFields' => $clinicFillFields,
     'clinicFillEnabled' => $clinicFillEnabled,
     'fillSchema' => $schemaForKeys,

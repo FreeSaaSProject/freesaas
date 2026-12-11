@@ -11,7 +11,7 @@ if ($targetUserId !== $viewerId && !Auth::can('timetrack.view_all') && !Auth::ca
         AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
         return;
     }
-    flash('error', t('timetrack.err.forbidden'));
+    flash_set('error', t('timetrack.err.forbidden'));
     redirect('/timetrack');
     return;
 }

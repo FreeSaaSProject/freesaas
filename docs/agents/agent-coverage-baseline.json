@@ -1137,7 +1137,8 @@
             "uncovered_routes": [
                 "/documents/clients/{id}/medcard",
                 "/documents/defs/import/sample",
-                "/documents/qr/{hash}"
+                "/documents/qr/{hash}",
+                "/documents/s/{token}"
             ],
             "uncovered_actions": [
                 "accept",
@@ -1562,6 +1563,7 @@
         "polls": {
             "ops": [
                 "polls.create",
+                "polls.create_brief",
                 "polls.delete",
                 "polls.get",
                 "polls.list",
@@ -1604,7 +1606,9 @@
             "ops": [
                 "projects.create",
                 "projects.edit_form",
+                "projects.entity_links.save",
                 "projects.get",
+                "projects.links.save",
                 "projects.list",
                 "projects.members.list",
                 "projects.members.save",
@@ -1658,6 +1662,15 @@
                 "resources.get",
                 "resources.list",
                 "resources.update"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "saby": {
+            "ops": [
+                "saby.settings.get",
+                "saby.settings.save",
+                "saby.sync.run"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []

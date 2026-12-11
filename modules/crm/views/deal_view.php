@@ -328,5 +328,6 @@ $passed = true;
       <?php if (!$timeline): ?><li class="muted"><?= te('crm.timeline.empty') ?></li><?php endif; ?>
       </ol>
     </section>
+    <?= (string)($extraHtml ?? '') ?>
   </main>
 </div>

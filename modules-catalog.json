@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-10T12:29:41+00:00",
+    "generated_at": "2026-12-11T13:13:55+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2780,7 +2780,9 @@
             },
             "optionalRequires": {
                 "procedures": ">=1.0.0",
-                "catalog": ">=1.0.0"
+                "catalog": ">=1.0.0",
+                "poll_invites": ">=0.2.0",
+                "crm": ">=0.6.0"
             },
             "catalog": {
                 "categories": [
@@ -3060,6 +3062,40 @@
             },
             "agent": {
                 "docs": "docs/agents/resources.md"
+            }
+        },
+        {
+            "id": "saby",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Saby (SBIS)",
+                "ru": "СБИС (Saby)"
+            },
+            "description": {
+                "en": "Scheduled Saby (SBIS) polling (assigned tasks, documents awaiting signature, ELN sick leaves, document messages) aggregated into a single ticket.",
+                "ru": "Регулярный опрос СБИС (задачи на мне, документы на подпись, больничные ЭЛН, сообщения по документам) с агрегацией в одну заявку."
+            },
+            "summary": {
+                "en": "Enable to avoid missing Saby (SBIS) documents awaiting signature, assigned tasks, SFR sick leave (ELN) notices, and unread document messages. Requires core and comments. Active items are posted as comments on one ticket with automatic view-mark reset and in-work/done status transitions.",
+                "ru": "Включайте, чтобы не пропускать документы на подпись, задачи, больничные листы (ЭЛН СФР) и сообщения по документам из СБИС (Saby). Требует core и comments. Все активные объекты складываются комментариями в одну заявку с автосбросом просмотров и статусами «в работе» / «выполнен»."
+            },
+            "requires": {
+                "core": ">=0.3.0",
+                "comments": ">=0.1.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "accounting"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync",
+                    "settings"
+                ]
             }
         },
         {
@@ -3383,7 +3419,9 @@
                 "core": ">=1.0.0",
                 "projects": ">=0.1.0"
             },
-            "optionalRequires": [],
+            "optionalRequires": {
+                "bi": ">=0.1.0"
+            },
             "catalog": {
                 "categories": [
                     "team",

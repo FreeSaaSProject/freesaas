@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** Document definitions (base_doc_defs) + immutable versions (base_doc_def_versions). */
 final class DocsDefsRepository
 {
-    public const KINDS = ['consent', 'contract', 'check', 'medcard_profile', 'medcard_visit', 'medcard_dossier'];
+    public const KINDS = ['consent', 'contract', 'invoice', 'act', 'check', 'medcard_profile', 'medcard_visit', 'medcard_dossier'];
     public const MEDICAL_KINDS = ['medcard_profile', 'medcard_visit', 'medcard_dossier'];
     public const SCOPES = ['client', 'event'];
     public const TRIGGERS = ['manual', 'every', 'medical', 'non_medical', 'types', 'procs'];
@@ -53,6 +53,65 @@ final class DocsDefsRepository
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         return $row ? self::normalize($row) : null;
+    }
+
+    public static function instanceCount(int $defId): int
+    {
+        if ($defId < 1 || !Database::tableExists('base_doc_instances')) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare('SELECT COUNT(*) FROM base_doc_instances WHERE ID_DEF = ?');
+        $st->execute([$defId]);
+        return (int)$st->fetchColumn();
+    }
+
+    /** Delete a definition and its versions when no document instances exist. */
+    public static function delete(int $id): void
+    {
+        if ($id < 1 || !self::tableReady()) {
+            throw new InvalidArgumentException(t('docs.def.err.not_found', ['id' => (string)$id]));
+        }
+        $def = self::find($id);
+        if ($def === null) {
+            throw new InvalidArgumentException(t('docs.def.err.not_found', ['id' => (string)$id]));
+        }
+        $count = self::instanceCount($id);
+        if ($count > 0) {
+            throw new InvalidArgumentException(t('docs.def.err.has_instances', ['n' => (string)$count]));
+        }
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            if (Database::tableExists('base_doc_fill_templates')) {
+                $pdo->prepare('DELETE FROM base_doc_fill_templates WHERE ID_DEF = ?')->execute([$id]);
+            }
+            $pdo->prepare('DELETE FROM base_doc_def_versions WHERE ID_DEF = ?')->execute([$id]);
+            $pdo->prepare('DELETE FROM base_doc_defs WHERE ID = ?')->execute([$id]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+        $code = (string)$def['code'];
+        if ($code !== '') {
+            $deleted = self::deletedSeedCodes();
+            if (!in_array($code, $deleted, true)) {
+                $deleted[] = $code;
+                Config::set('docs', 'deleted_seeds', implode(',', $deleted));
+            }
+        }
+    }
+
+    /** @return list<string> */
+    private static function deletedSeedCodes(): array
+    {
+        $raw = trim((string)Config::get('docs', 'deleted_seeds', ''));
+        if ($raw === '') {
+            return [];
+        }
+        return array_values(array_filter(array_map('trim', explode(',', $raw)), static fn(string $s): bool => $s !== ''));
     }
 
     /** @return array<string,mixed>|null */
@@ -309,8 +368,10 @@ final class DocsDefsRepository
         }
         self::$seedChecked = true;
         $created = false;
+        $deletedSeeds = self::deletedSeedCodes();
         foreach (DocsSeed::definitions() as $seed) {
-            if (self::findByCode((string)$seed['meta']['code']) !== null) {
+            $code = (string)$seed['meta']['code'];
+            if (in_array($code, $deletedSeeds, true) || self::findByCode($code) !== null) {
                 continue;
             }
             self::create($seed['meta'], $seed['version']);

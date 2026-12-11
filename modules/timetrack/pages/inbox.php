@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
             return;
         }
-        flash('error', t('timetrack.err.forbidden'));
+        flash_set('error', t('timetrack.err.forbidden'));
         redirect('/timetrack/inbox');
         return;
     }
@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'chat_id' => $chatId, 'excluded' => true]);
                 return;
             }
-            flash('ok', t('timetrack.flash.excluded'));
+            flash_set('ok', t('timetrack.flash.excluded'));
             redirect('/timetrack/inbox');
             return;
         }
@@ -53,9 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     return;
                 }
                 if (!empty($in['save_folder_rule']) && !$ruleSaved) {
-                    flash('ok', t('timetrack.flash.bound_no_workspace'));
+                    flash_set('ok', t('timetrack.flash.bound_no_workspace'));
                 } else {
-                    flash('ok', t('timetrack.flash.bound'));
+                    flash_set('ok', t('timetrack.flash.bound'));
                 }
                 redirect('/timetrack/inbox');
                 return;
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     AgentHttp::error(500, 'bind_failed', $e->getMessage());
                     return;
                 }
-                flash('error', $e->getMessage());
+                flash_set('error', $e->getMessage());
                 redirect('/timetrack/inbox');
                 return;
             }

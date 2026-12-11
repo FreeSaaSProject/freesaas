@@ -20,6 +20,14 @@ All routes support JSON via `AgentHttp` and are automatically exposed on `/llm/m
 - `POST /projects/{id}/edit` (`projects.update`): partial update or `action=archive`.
 - `GET/POST /projects/{id}/members` (`projects.members.list`, `projects.members.save`).
 
+## Links to other entities
+
+- `base_project_links` (`PROJECT_ID`, `ENTITY_TYPE`, `ENTITY_ID`, `NOTE`, `CREATED_BY`, `CREATED_AT`): polymorphic project ↔ entity link. Attaching an existing pair only updates its note.
+- Entity types come from EventBus `projects.link_types.collect` (`ProjectLinksRegistry`). Each entry has `type`, `label`, `module`, optional `permission`, `resolve(ids)` (title / subtitle / url / badge) and `search(q, limit)` for the picker. Types the viewer has no permission for are hidden.
+- Entity cards that show the projects widget: `client`, `poll`, `poll_invite`, `crm_company`, `crm_deal`, `calendar_event`.
+- Ops: `projects.entity_links.save` (`POST /projects/entity-links`: `action=attach` with `project_id`, `entity_type`, `entity_id`, optional `note`; or `action=detach` with `project_id`, `link_id`). `projects.links.save` (`POST /projects/{id}/links`) takes the same actions without `project_id`. Both need `projects.edit`.
+- Visibility: a link shows only for projects the viewer can access (`ProjectsRepository::canUserAccess`).
+
 ## Extension hooks
 
 - `EventBus::emit('projects.card.sections', ['project' => $project, 'viewer_id' => $viewerId, 'sections' => [], 'json_sections' => []])` — used by `timetrack` and future modules to attach summary blocks to the project card.

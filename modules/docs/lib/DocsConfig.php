@@ -54,6 +54,17 @@ final class DocsConfig
         Config::set('docs', 'qr_archive', $on ? '1' : '0');
     }
 
+    public static function fillTemplatesEnabled(): bool
+    {
+        $raw = strtolower(trim((string)Config::get('docs', 'fill_templates', '1')));
+        return !in_array($raw, ['0', 'false', 'off', 'no'], true);
+    }
+
+    public static function setFillTemplatesEnabled(bool $on): void
+    {
+        Config::set('docs', 'fill_templates', $on ? '1' : '0');
+    }
+
     /** Medcard kinds: medical staff, or desk print (labels + print buttons only). */
     public static function canSeeKind(string $kind): bool
     {

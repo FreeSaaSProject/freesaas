@@ -134,5 +134,6 @@ $dash = '<span class="muted">—</span>';
       <?php if (!$notes): ?><li class="muted"><?= te('crm.notes.empty') ?></li><?php endif; ?>
       </ol>
     </section>
+    <?= (string)($extraHtml ?? '') ?>
   </main>
 </div>

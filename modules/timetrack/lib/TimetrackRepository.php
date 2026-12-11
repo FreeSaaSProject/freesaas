@@ -140,6 +140,39 @@ final class TimetrackRepository
     }
 
     /**
+     * Non-excluded entries of the given projects that start inside [fromUtc, toUtc).
+     * Timestamps are UTC, DB format (Y-m-d H:i:s). Used for per-day charts; bucketing is done by the caller.
+     *
+     * @param list<int> $projectIds
+     * @return list<array{TS:string,ACTOR_KIND:string,DURATION_SEC:int|string}>
+     */
+    public static function entriesInRange(array $projectIds, int $viewerId, string $fromUtc, string $toUtc): array
+    {
+        $ids = [];
+        foreach ($projectIds as $pid) {
+            $pid = (int)$pid;
+            if ($pid > 0) {
+                $ids[$pid] = $pid;
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $vis = self::visibilityWhere('e', $viewerId);
+        $stmt = Database::pdo()->prepare(
+            "SELECT COALESCE(e.STARTED_TS, e.CREATED_AT) AS TS, e.ACTOR_KIND, e.DURATION_SEC
+             FROM base_timetrack_entries e
+             WHERE e.IS_EXCLUDED = 0
+               AND e.PROJECT_ID IN (" . implode(',', $ids) . ")
+               AND {$vis['sql']}
+               AND COALESCE(e.STARTED_TS, e.CREATED_AT) >= ?
+               AND COALESCE(e.STARTED_TS, e.CREATED_AT) < ?"
+        );
+        $stmt->execute(array_merge($vis['params'], [$fromUtc, $toUtc]));
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    /**
      * @param array<string,mixed> $filters
      * @return array{totals:array<string,mixed>, groups:list<array<string,mixed>>}
      */

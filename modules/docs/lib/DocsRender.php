@@ -22,6 +22,8 @@ final class DocsRender
         'profile.bmi', 'profile.ana_gyno_print',
         'dossier.diagnoses', 'dossier.visits', 'dossier.procedures', 'dossier.stage_epicrisis',
         'org.ogrn_boxes', 'doc.id', 'doc.code', 'doc.name', 'doc.date', 'doc.expire', 'doc.confirmed', 'staff.name', 'qr',
+        'company.name', 'company.inn', 'company.address', 'company.phone', 'company.email', 'company.website',
+        'deal.id', 'deal.title', 'deal.amount',
     ];
 
     /** Flags for {?flag:yes|no}. */
@@ -115,9 +117,15 @@ final class DocsRender
             },
             $template
         );
+        $htmlKeys = self::HTML_KEYS;
+        foreach (DocsSchema::fieldMap((array)($ver['schema'] ?? [])) as $fid => $f) {
+            if ((string)($f['type'] ?? '') === 'items') {
+                $htmlKeys[] = $fid;
+            }
+        }
         $body = (string)preg_replace_callback(
-            '/\{([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)?)(?:\|([^{}]*))?\}/u',
-            static function (array $m) use ($vars): string {
+            '/\{([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*)(?:\|([^{}]*))?\}/u',
+            static function (array $m) use ($vars, $htmlKeys): string {
                 $key = $m[1];
                 $hasDefault = array_key_exists(2, $m);
                 if (!array_key_exists($key, $vars)) {
@@ -127,7 +135,7 @@ final class DocsRender
                 if ($hasDefault && trim(strip_tags($value)) === '') {
                     return e($m[2]);
                 }
-                return in_array($key, self::HTML_KEYS, true) ? $value : nl2br(e($value), false);
+                return in_array($key, $htmlKeys, true) ? $value : nl2br(e($value), false);
             },
             $template
         );
@@ -291,7 +299,21 @@ final class DocsRender
         $kind = (string)$instance['kind'];
         $template = (string)$ver['print_html'];
         foreach (DocsSchema::fieldMap($schema) as $fid => $f) {
-            $vars[$fid] = DocsSchema::displayValue($f, $payload[$fid] ?? null);
+            if ((string)($f['type'] ?? '') === 'items') {
+                $itemRows = is_array($payload[$fid] ?? null) ? $payload[$fid] : [];
+                $total = 0.0;
+                foreach ($itemRows as $ir) {
+                    if (is_array($ir)) {
+                        $total += (float)($ir['sum'] ?? ((float)($ir['qty'] ?? 0) * (float)($ir['price'] ?? 0)));
+                    }
+                }
+                $vars[$fid] = self::itemsTableHtml($itemRows);
+                $vars[$fid . '.total'] = number_format($total, 2, '.', ' ');
+                $vars[$fid . '.total_words'] = DocsMoney::words($total);
+                $vars[$fid . '.count'] = (string)count($itemRows);
+            } else {
+                $vars[$fid] = DocsSchema::displayValue($f, $payload[$fid] ?? null);
+            }
         }
         $vars['fields'] = self::fieldsHtml($schema, $payload);
 
@@ -315,7 +337,12 @@ final class DocsRender
         foreach (self::doctorVars($doctorId) as $k => $v) {
             $vars['doctor.' . $k] = $v;
         }
-        foreach (self::contractVars($clientId, (int)$instance['id']) as $k => $v) {
+        $companyId = (int)($instance['id_company'] ?? 0);
+        $dealId = (int)($instance['id_deal'] ?? 0);
+        foreach (self::crmVars($companyId, $dealId) as $k => $v) {
+            $vars[$k] = $v;
+        }
+        foreach (self::contractVars($clientId, $companyId, (int)$instance['id']) as $k => $v) {
             $vars['contract.' . $k] = $v;
         }
 
@@ -880,8 +907,110 @@ final class DocsRender
     }
 
     /** Latest contract of the client (acts reference it: legacy {actDogNum}/{actDogDate}). */
-    private static function contractVars(int $clientId, int $selfId): array
+    /** @param list<array<string,mixed>> $rows */
+    private static function itemsTableHtml(array $rows): string
     {
+        if ($rows === []) {
+            return '';
+        }
+        $html = '<table class="docs-items-table" style="width:100%;border-collapse:collapse;margin:.4em 0" border="1" cellpadding="4" cellspacing="0">'
+            . '<thead><tr>'
+            . '<th style="width:2.5em">#</th>'
+            . '<th>' . e(t('docs.items.name')) . '</th>'
+            . '<th style="width:4em">' . e(t('docs.items.unit')) . '</th>'
+            . '<th style="width:5em;text-align:right">' . e(t('docs.items.qty')) . '</th>'
+            . '<th style="width:7em;text-align:right">' . e(t('docs.items.price')) . '</th>'
+            . '<th style="width:8em;text-align:right">' . e(t('docs.items.sum')) . '</th>'
+            . '</tr></thead><tbody>';
+        $total = 0.0;
+        $n = 0;
+        foreach ($rows as $r) {
+            if (!is_array($r)) {
+                continue;
+            }
+            $n++;
+            $qty = (float)($r['qty'] ?? 0);
+            $price = (float)($r['price'] ?? 0);
+            $sum = round((float)($r['sum'] ?? ($qty * $price)), 2);
+            $total += $sum;
+            $html .= '<tr>'
+                . '<td style="text-align:center">' . $n . '</td>'
+                . '<td>' . e((string)($r['name'] ?? '')) . '</td>'
+                . '<td style="text-align:center">' . e((string)($r['unit'] ?? '')) . '</td>'
+                . '<td style="text-align:right">' . e(rtrim(rtrim(number_format($qty, 4, '.', ' '), '0'), '.')) . '</td>'
+                . '<td style="text-align:right">' . e(number_format($price, 2, '.', ' ')) . '</td>'
+                . '<td style="text-align:right">' . e(number_format($sum, 2, '.', ' ')) . '</td>'
+                . '</tr>';
+        }
+        $html .= '</tbody><tfoot><tr>'
+            . '<td colspan="5" style="text-align:right;font-weight:bold">' . e(t('docs.items.total')) . ':</td>'
+            . '<td style="text-align:right;font-weight:bold">' . e(number_format($total, 2, '.', ' ')) . '</td>'
+            . '</tr></tfoot></table>';
+        return $html;
+    }
+
+    /** @return array<string,string> */
+    private static function crmVars(int $companyId, int $dealId): array
+    {
+        $out = [
+            'company.name' => '', 'company.inn' => '', 'company.address' => '',
+            'company.phone' => '', 'company.email' => '', 'company.website' => '',
+            'deal.id' => '', 'deal.title' => '', 'deal.amount' => '',
+        ];
+        $pdo = Database::pdo();
+        if ($dealId > 0 && Database::tableExists('base_crm_deals')) {
+            $st = $pdo->prepare('SELECT id, title, amount, company_id FROM base_crm_deals WHERE id = ? LIMIT 1');
+            $st->execute([$dealId]);
+            $d = $st->fetch(PDO::FETCH_ASSOC);
+            if (is_array($d)) {
+                $out['deal.id'] = (string)(int)$d['id'];
+                $out['deal.title'] = (string)($d['title'] ?? '');
+                $out['deal.amount'] = number_format((float)($d['amount'] ?? 0), 2, '.', ' ');
+                if ($companyId < 1 && (int)($d['company_id'] ?? 0) > 0) {
+                    $companyId = (int)$d['company_id'];
+                }
+            }
+        }
+        if ($companyId > 0 && Database::tableExists('base_crm_companies')) {
+            $st = $pdo->prepare('SELECT name, inn, address, phone, email, website FROM base_crm_companies WHERE id = ? LIMIT 1');
+            $st->execute([$companyId]);
+            $c = $st->fetch(PDO::FETCH_ASSOC);
+            if (is_array($c)) {
+                foreach (['name', 'inn', 'address', 'phone', 'email', 'website'] as $k) {
+                    $out['company.' . $k] = trim((string)($c[$k] ?? ''));
+                }
+            }
+            if (Database::tableExists('base_crm_custom_fields') && Database::tableExists('base_crm_custom_values')) {
+                $st = $pdo->prepare(
+                    "SELECT f.code_name, v.val_text
+                     FROM base_crm_custom_values v
+                     INNER JOIN base_crm_custom_fields f ON f.id = v.field_id
+                     WHERE v.entity = 'company' AND v.entity_id = ?"
+                );
+                $st->execute([$companyId]);
+                foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $cf) {
+                    $code = strtolower(trim((string)($cf['code_name'] ?? '')));
+                    if ($code !== '' && preg_match('/^[a-z0-9_]+$/', $code)) {
+                        $out['company.cf.' . $code] = trim((string)($cf['val_text'] ?? ''));
+                    }
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** @return array{id:string,date:string} */
+    private static function contractVars(int $clientId, int $companyId, int $selfId): array
+    {
+        if ($companyId > 0 && DocsInstancesRepository::b2bShareReady()) {
+            foreach (DocsInstancesRepository::list(['company' => $companyId, 'kind' => 'contract', 'limit' => 5])['items'] as $c) {
+                if ((int)$c['id'] === $selfId) {
+                    continue;
+                }
+                $ts = (int)$c['dt_print'] > 0 ? (int)$c['dt_print'] : (int)$c['dt_create'];
+                return ['id' => (string)(int)$c['id'], 'date' => I18n::formatDate($ts, 'date')];
+            }
+        }
         if ($clientId < 1) {
             return ['id' => '', 'date' => ''];
         }

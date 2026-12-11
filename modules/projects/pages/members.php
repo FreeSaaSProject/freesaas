@@ -11,7 +11,7 @@ if ($project === null) {
         AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
         return;
     }
-    flash('error', t('projects.err.not_found'));
+    flash_set('error', t('projects.err.not_found'));
     redirect('/projects');
     return;
 }
@@ -20,7 +20,7 @@ if (!ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
         AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
         return;
     }
-    flash('error', t('projects.err.forbidden'));
+    flash_set('error', t('projects.err.forbidden'));
     redirect('/projects');
     return;
 }
@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
             return;
         }
-        flash('error', t('projects.err.forbidden'));
+        flash_set('error', t('projects.err.forbidden'));
         redirect('/projects/' . $id . '/members');
         return;
     }
@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'ended_member_id' => $memberId]);
                 return;
             }
-            flash('ok', t('projects.flash.member_ended'));
+            flash_set('ok', t('projects.flash.member_ended'));
             redirect('/projects/' . $id . '/members');
             return;
         }
@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AgentHttp::emit(['ok' => true, 'member_id' => $mid]);
             return;
         }
-        flash('ok', t('projects.flash.member_saved'));
+        flash_set('ok', t('projects.flash.member_saved'));
         redirect('/projects/' . $id . '/members');
         return;
     } catch (Throwable $e) {

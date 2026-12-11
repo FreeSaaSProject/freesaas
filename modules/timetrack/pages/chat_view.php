@@ -9,7 +9,7 @@ if ($chat === null) {
         AgentHttp::error(404, 'not_found', t('timetrack.err.not_found'));
         return;
     }
-    flash('error', t('timetrack.err.not_found'));
+    flash_set('error', t('timetrack.err.not_found'));
     redirect('/timetrack/chats');
     return;
 }
@@ -18,7 +18,7 @@ if ((int)$chat['USER_ID'] !== $viewerId && !Auth::can('timetrack.view_all') && !
         AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
         return;
     }
-    flash('error', t('timetrack.err.forbidden'));
+    flash_set('error', t('timetrack.err.forbidden'));
     redirect('/timetrack/chats');
     return;
 }
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
             return;
         }
-        flash('error', t('timetrack.err.forbidden'));
+        flash_set('error', t('timetrack.err.forbidden'));
         redirect('/timetrack/chats/' . $cid);
         return;
     }
@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AgentHttp::emit(['ok' => true, 'chat' => TimetrackRepository::findChat($cid)]);
             return;
         }
-        flash('ok', t('timetrack.flash.excluded'));
+        flash_set('ok', t('timetrack.flash.excluded'));
         redirect('/timetrack/chats/' . $cid);
         return;
     }
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         AgentHttp::emit(['ok' => true, 'chat' => TimetrackRepository::findChat($cid)]);
         return;
     }
-    flash('ok', t('timetrack.flash.bound'));
+    flash_set('ok', t('timetrack.flash.bound'));
     redirect('/timetrack/chats/' . $cid);
     return;
 }

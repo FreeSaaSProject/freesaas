@@ -17,33 +17,28 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
     <div class="flash flash-error"><?= e($error) ?></div>
 <?php endif; ?>
 
-<form class="form" method="post" action="<?= $isEdit ? '/projects/' . (int)$p['ID'] . '/edit' : '/projects/new' ?>">
+<form class="form-grid form-wide" method="post" action="<?= $isEdit ? '/projects/' . (int)$p['ID'] . '/edit' : '/projects/new' ?>">
     <?= Csrf::field() ?>
-    <div class="form-row">
-        <label><?= te('projects.field.name') ?> *</label>
+    <label><?= te('projects.field.name') ?> *
         <input type="text" name="name" required value="<?= e((string)($p['NAME'] ?? '')) ?>">
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.code') ?></label>
+    </label>
+    <label><?= te('projects.field.code') ?>
         <input type="text" name="code" value="<?= e((string)($p['CODE'] ?? '')) ?>">
-        <div class="muted"><?= te('projects.field.code_hint') ?></div>
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.aliases') ?></label>
+    </label>
+    <p class="form-hint"><?= te('projects.field.code_hint') ?></p>
+    <label><?= te('projects.field.aliases') ?>
         <input type="text" name="aliases" value="<?= e($aliasesStr) ?>">
-        <div class="muted"><?= te('projects.field.aliases_hint') ?></div>
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.status') ?></label>
+    </label>
+    <p class="form-hint"><?= te('projects.field.aliases_hint') ?></p>
+    <label><?= te('projects.field.status') ?>
         <select name="status">
             <?php $curSt = (string)($p['STATUS'] ?? 'active'); ?>
             <?php foreach (ProjectsRepository::STATUSES as $st): ?>
                 <option value="<?= e($st) ?>" <?= $curSt === $st ? 'selected' : '' ?>><?= te('projects.status.' . $st) ?></option>
             <?php endforeach; ?>
         </select>
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.manager') ?></label>
+    </label>
+    <label><?= te('projects.field.manager') ?>
         <select name="manager_user_id">
             <option value="0"><?= te('projects.none') ?></option>
             <?php $curMgr = (int)($p['MANAGER_USER_ID'] ?? 0); ?>
@@ -52,23 +47,19 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
                 <option value="<?= $sid ?>" <?= $curMgr === $sid ? 'selected' : '' ?>><?= e($sname) ?></option>
             <?php endforeach; ?>
         </select>
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.start_date') ?></label>
+    </label>
+    <label><?= te('projects.field.start_date') ?>
         <input type="date" name="start_date" value="<?= e((string)($p['START_DATE'] ?? '')) ?>">
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.planned_end_date') ?></label>
+    </label>
+    <label><?= te('projects.field.planned_end_date') ?>
         <input type="date" name="planned_end_date" value="<?= e((string)($p['PLANNED_END_DATE'] ?? '')) ?>">
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.actual_end_date') ?></label>
+    </label>
+    <label><?= te('projects.field.actual_end_date') ?>
         <input type="date" name="actual_end_date" value="<?= e((string)($p['ACTUAL_END_DATE'] ?? '')) ?>">
-    </div>
-    <div class="form-row">
-        <label><?= te('projects.field.description') ?></label>
+    </label>
+    <label><?= te('projects.field.description') ?>
         <textarea name="description" rows="4"><?= e((string)($p['DESCRIPTION'] ?? '')) ?></textarea>
-    </div>
+    </label>
     <div class="page-actions">
         <button class="btn-primary" type="submit"><?= te('projects.action.save') ?></button>
     </div>

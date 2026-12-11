@@ -375,6 +375,89 @@ final class PollsRepository
         return $id;
     }
 
+    /**
+     * One-call brief: root poll + questions + answer options in a single transaction.
+     * Questions keep list order (NUM). A question without options is an open text question.
+     * Options: string or {name, ans_end_poll}.
+     *
+     * @param array<string,mixed> $spec name, descr_site, descr_admin, enabled, questions[]
+     * @return array{poll_id:int,question_ids:list<int>,answer_ids:list<int>}
+     */
+    public static function createWithQuestions(array $spec): array
+    {
+        $questions = is_array($spec['questions'] ?? null) ? array_values($spec['questions']) : [];
+        if ($questions === []) {
+            throw new InvalidArgumentException(t('polls.err.questions_required'));
+        }
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        $createdIds = [];
+        try {
+            $pollId = self::create(self::dataFromPost([
+                'el_type' => self::EL_POLL,
+                'name' => (string)($spec['name'] ?? ''),
+                'descr_site' => (string)($spec['descr_site'] ?? ''),
+                'descr_admin' => (string)($spec['descr_admin'] ?? ''),
+                'enabled' => self::truthy($spec['enabled'] ?? true) ? 1 : 0,
+            ]));
+            $createdIds[] = $pollId;
+            $questionIds = [];
+            $answerIds = [];
+            foreach ($questions as $qi => $q) {
+                if (!is_array($q)) {
+                    throw new InvalidArgumentException(t('polls.err.name_required'));
+                }
+                $qid = self::create(self::dataFromPost([
+                    'el_type' => self::EL_QUESTION,
+                    'pid' => $pollId,
+                    'name' => (string)($q['name'] ?? ''),
+                    'descr_site' => (string)($q['descr_site'] ?? ''),
+                    'num' => $qi + 1,
+                    'multy_opts' => self::truthy($q['multy_opts'] ?? false) ? 1 : 0,
+                    'free_text' => self::truthy($q['free_text'] ?? false) ? '1' : '0',
+                    'enabled' => 1,
+                ]));
+                $createdIds[] = $qid;
+                $questionIds[] = $qid;
+                $options = is_array($q['options'] ?? null) ? array_values($q['options']) : [];
+                foreach ($options as $ai => $opt) {
+                    $isObj = is_array($opt);
+                    $aid = self::create(self::dataFromPost([
+                        'el_type' => self::EL_ANSWER,
+                        'pid' => $qid,
+                        'name' => $isObj ? (string)($opt['name'] ?? '') : (string)$opt,
+                        'num' => $ai + 1,
+                        'ans_end_poll' => $isObj && self::truthy($opt['ans_end_poll'] ?? false) ? 1 : 0,
+                        'enabled' => 1,
+                    ]));
+                    $createdIds[] = $aid;
+                    $answerIds[] = $aid;
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            // Non-transactional engines (MyISAM on some installs) keep partial rows: remove what this call wrote, children first.
+            self::deleteByIds(array_reverse($createdIds));
+            throw $e;
+        }
+        return ['poll_id' => $pollId, 'question_ids' => $questionIds, 'answer_ids' => $answerIds];
+    }
+
+    /** Loose boolean for JSON / form input: '', '0', 'false', 'no', 'off' are false. */
+    public static function truthy(mixed $v): bool
+    {
+        if (is_bool($v)) {
+            return $v;
+        }
+        if (is_array($v)) {
+            return false;
+        }
+        return !in_array(strtolower(trim((string)$v)), ['', '0', 'false', 'no', 'off'], true);
+    }
+
     /** @param array<string,mixed> $data */
     public static function update(int $id, array $data): void
     {

@@ -1,0 +1,116 @@
+{
+    "id": "saby",
+    "name": "saby.module.name",
+    "description": "saby.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "requires": {
+        "core": ">=0.3.0",
+        "comments": ">=0.1.0"
+    },
+    "optionalRequires": {},
+    "provides": [],
+    "migrations": "migrations/",
+    "permissions": [
+        {
+            "id": "saby.manage",
+            "label": "saby.perm.manage"
+        }
+    ],
+    "menu": [
+        {
+            "title": "saby.menu.settings",
+            "path": "/saby/settings",
+            "permission": "saby.manage",
+            "capability": "SUPERADMIN_ACCESS",
+            "group": "core.menu.group.system",
+            "kind": "settings",
+            "num": 85
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/saby/settings",
+            "/saby/sync"
+        ]
+    },
+    "tables": [
+        "base_saby_items"
+    ],
+    "hooks": {
+        "publish": [],
+        "subscribe": []
+    },
+    "setup": {
+        "steps": [
+            {
+                "id": "settings",
+                "title": "saby.setup.settings",
+                "path": "/saby/settings"
+            }
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "accounting"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync",
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "agent": {
+        "ops": [
+            {
+                "id": "saby.settings.get",
+                "method": "GET",
+                "path": "/saby/settings",
+                "permission": "saby.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Read Saby (SBIS) integration settings (secrets masked), linked ticket ID, and tracked item counters. SUPERADMIN + saby.manage."
+            },
+            {
+                "id": "saby.settings.save",
+                "method": "POST",
+                "path": "/saby/settings",
+                "permission": "saby.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save Saby (SBIS) integration settings into cfg/modules/saby.ini (app_client_id, app_secret, secret_key, employee_id, employee_fio, ticket_id, status_in_work_id, status_done_id, poll_minutes). Masked secrets keep stored values.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["save"]
+                        },
+                        "app_client_id": { "type": "string" },
+                        "app_secret": { "type": "string" },
+                        "secret_key": { "type": "string" },
+                        "employee_id": { "type": "string" },
+                        "employee_fio": { "type": "string" },
+                        "ticket_id": { "type": "integer" },
+                        "status_in_work_id": { "type": "integer" },
+                        "status_done_id": { "type": "integer" },
+                        "poll_minutes": { "type": "integer" }
+                    },
+                    "required": ["action"]
+                }
+            },
+            {
+                "id": "saby.sync.run",
+                "method": "POST",
+                "path": "/saby/sync",
+                "permission": "saby.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Run Saby (SBIS) poll now: fetch tasks assigned to user, incoming documents/ELN changes, and unread document messages; update linked ticket comments, view marks, and status."
+            }
+        ]
+    }
+}

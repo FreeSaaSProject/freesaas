@@ -11,7 +11,7 @@ if ($project === null) {
         AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
         return;
     }
-    flash('error', t('projects.err.not_found'));
+    flash_set('error', t('projects.err.not_found'));
     redirect('/projects');
     return;
 }
@@ -21,7 +21,7 @@ if (!ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
         AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
         return;
     }
-    flash('error', t('projects.err.forbidden'));
+    flash_set('error', t('projects.err.forbidden'));
     redirect('/projects');
     return;
 }
@@ -47,6 +47,10 @@ $sectionsPayload = EventBus::emit('projects.card.sections', [
 ]);
 $sections = is_array($sectionsPayload['sections'] ?? null) ? $sectionsPayload['sections'] : [];
 
+$linkTypes = ProjectLinksRegistry::types(true);
+$rawLinks = ProjectLinksRepository::listForProject($id);
+$linkedGroups = ProjectLinksRegistry::resolveGrouped($rawLinks, $linkTypes);
+
 if (AgentHttp::wantsJson()) {
     $mOut = [];
     foreach ($members as $m) {
@@ -68,6 +72,7 @@ if (AgentHttp::wantsJson()) {
         'project' => ProjectsRepository::toCompactJson($project),
         'description' => (string)($project['DESCRIPTION'] ?? ''),
         'members' => $mOut,
+        'links' => $linkedGroups,
         'extensions' => is_array($sectionsPayload['json_sections'] ?? null) ? $sectionsPayload['json_sections'] : [],
     ]);
     return;
@@ -83,6 +88,8 @@ View::render('view', [
     'members' => $members,
     'staffNames' => $staffNames,
     'aiNames' => $aiNames,
+    'linkTypes' => $linkTypes,
+    'linkedGroups' => $linkedGroups,
     'sections' => $sections,
     'canEdit' => Auth::can('projects.edit'),
     'canManageMembers' => Auth::can('projects.manage_members'),

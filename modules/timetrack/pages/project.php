@@ -9,7 +9,7 @@ if ($project === null || !ProjectsRepository::canUserAccess($project, $viewerId,
         AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
         return;
     }
-    flash('error', t('projects.err.not_found'));
+    flash_set('error', t('projects.err.not_found'));
     redirect('/timetrack');
     return;
 }

@@ -14,6 +14,21 @@ Assets::register('poll_invites', [
     'css' => ['poll_invites.css'],
 ]);
 
+// Respondent fill by personal link (no login). Long random codes only — see PollPublic.
+// Registered on both admin and storefront so links work on public site domains (/q/{code}).
+ModuleManager::registerRoute('/q/{code}', [
+    'module' => 'poll_invites',
+    'methods' => ['GET', 'POST'],
+    'public' => true,
+    'handler' => static function (): void {
+        require base_path('modules/poll_invites/pages/public.php');
+    },
+]);
+
+if (class_exists('AppRuntime', false) && AppRuntime::isStorefront()) {
+    return;
+}
+
 LongJob::register(PollInvitesLongJob::TYPE_DELETE_UNFILLED, [
     'module' => 'poll_invites',
     'permission' => 'poll_invites.delete',
@@ -70,16 +85,6 @@ $pages = [
         'file' => 'refill.php',
     ],
 ];
-
-// Respondent fill by personal link (no login). Long random codes only — see PollPublic.
-ModuleManager::registerRoute('/q/{code}', [
-    'module' => 'poll_invites',
-    'methods' => ['GET', 'POST'],
-    'public' => true,
-    'handler' => static function (): void {
-        require base_path('modules/poll_invites/pages/public.php');
-    },
-]);
 
 foreach ($pages as $path => $def) {
     $file = (string)$def['file'];
@@ -284,5 +289,81 @@ EventBus::on('client_portal.render', static function (array $payload): array {
         echo '</ul>';
     }
     $payload['html'] = (string)ob_get_clean();
+    return $payload;
+});
+
+EventBus::on('projects.link_types.collect', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $payload['types'][] = [
+        'type' => 'poll_invite',
+        'label' => t('projects.links.type.poll_invite'),
+        'module' => 'poll_invites',
+        'permission' => 'poll_invites.view',
+        'resolve' => static function (array $ids): array {
+            $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $v): bool => $v > 0));
+            if ($ids === []) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::pdo()->prepare(
+                "SELECT i.ID, i.CODE, i.DT_CREATE, i.DT_COMPLETED, p.NAME AS POLL_NAME
+                 FROM base_poll_invites i
+                 LEFT JOIN base_polls p ON p.ID = i.ID_POLL
+                 WHERE i.ID IN ({$in})"
+            );
+            $stmt->execute($ids);
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $pname = trim((string)($r['POLL_NAME'] ?? ''));
+                $code = trim((string)($r['CODE'] ?? ''));
+                $dt = (int)($r['DT_CREATE'] ?? 0) > 0 ? date('d.m.Y', (int)$r['DT_CREATE']) : '';
+                $sub = array_filter([$code, $dt]);
+                $out[$id] = [
+                    'title' => ($pname !== '' ? $pname : 'Invite') . ' #' . $id,
+                    'subtitle' => implode(' · ', $sub),
+                    'url' => '/poll-invites/' . $id,
+                    'badge' => (int)($r['DT_COMPLETED'] ?? 0) > 0 ? 'OK' : '',
+                ];
+            }
+            return $out;
+        },
+        'search' => static function (string $q, int $limit): array {
+            $pdo = Database::pdo();
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $stmt = $pdo->prepare(
+                    'SELECT i.ID, i.CODE, i.DT_CREATE, p.NAME AS POLL_NAME
+                     FROM base_poll_invites i
+                     LEFT JOIN base_polls p ON p.ID = i.ID_POLL
+                     WHERE i.CODE LIKE ? OR p.NAME LIKE ? OR CAST(i.ID AS CHAR) LIKE ?
+                     ORDER BY i.ID DESC LIMIT ' . (int)$limit
+                );
+                $stmt->execute([$like, $like, $like]);
+            } else {
+                $stmt = $pdo->query(
+                    'SELECT i.ID, i.CODE, i.DT_CREATE, p.NAME AS POLL_NAME
+                     FROM base_poll_invites i
+                     LEFT JOIN base_polls p ON p.ID = i.ID_POLL
+                     ORDER BY i.ID DESC LIMIT ' . (int)$limit
+                );
+            }
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+                $id = (int)$r['ID'];
+                $pname = trim((string)($r['POLL_NAME'] ?? ''));
+                $code = trim((string)($r['CODE'] ?? ''));
+                $dt = (int)($r['DT_CREATE'] ?? 0) > 0 ? date('d.m.Y', (int)$r['DT_CREATE']) : '';
+                $out[] = [
+                    'id' => $id,
+                    'title' => ($pname !== '' ? $pname : 'Invite') . ' #' . $id,
+                    'subtitle' => implode(' · ', array_filter([$code, $dt])),
+                ];
+            }
+            return $out;
+        },
+    ];
     return $payload;
 });

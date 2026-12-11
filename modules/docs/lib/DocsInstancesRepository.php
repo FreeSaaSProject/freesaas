@@ -17,6 +17,9 @@ final class DocsInstancesRepository
     /** @var bool|null */
     private static $confirmReady = null;
 
+    /** @var bool|null */
+    private static $b2bShareReady = null;
+
     public static function tableReady(): bool
     {
         return Database::tableExists('base_doc_instances');
@@ -31,9 +34,24 @@ final class DocsInstancesRepository
         return self::$confirmReady;
     }
 
+    /** B2B CRM links + public share columns exist (migration 004). */
+    public static function b2bShareReady(): bool
+    {
+        if (self::$b2bShareReady === null) {
+            self::$b2bShareReady = self::tableReady()
+                && Database::columnExists('base_doc_instances', 'ID_COMPANY')
+                && Database::columnExists('base_doc_instances', 'SHARE_TOKEN');
+        }
+        return self::$b2bShareReady;
+    }
+
     private static function metaCols(): string
     {
-        return self::META_COLS . (self::confirmReady() ? ', i.DT_CONFIRMED, i.ID_USER_CONFIRMED' : '');
+        return self::META_COLS
+            . (self::confirmReady() ? ', i.DT_CONFIRMED, i.ID_USER_CONFIRMED' : '')
+            . (self::b2bShareReady()
+                ? ', i.ID_COMPANY, i.ID_DEAL, i.SHARE_TOKEN, i.SHARE_EXPIRE, i.DT_CLIENT_ACK, i.CLIENT_ACK_NAME, i.CLIENT_ACK_IP, i.CLIENT_ACK_NOTE'
+                : '');
     }
 
     /** @return array<string,mixed>|null */
@@ -67,6 +85,23 @@ final class DocsInstancesRepository
         $st->execute([$hash]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         return $row ? self::normalize($row, false) : null;
+    }
+
+    /** @return array<string,mixed>|null full row by public share token */
+    public static function findByShareToken(string $token): ?array
+    {
+        $token = strtolower(trim($token));
+        if (!preg_match('/^[a-f0-9]{64}$/', $token) || !self::b2bShareReady()) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ' . self::metaCols() . ', i.PAYLOAD, i.PRINT_SNAPSHOT, d.NAME AS DEF_NAME, d.CODE AS DEF_CODE
+             FROM base_doc_instances i LEFT JOIN base_doc_defs d ON d.ID = i.ID_DEF
+             WHERE i.SHARE_TOKEN = ? LIMIT 1'
+        );
+        $st->execute([$token]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return $row ? self::normalize($row, true) : null;
     }
 
     /** @return array<string,string> */
@@ -112,6 +147,15 @@ final class DocsInstancesRepository
             if ($v > 0) {
                 $where[] = $col . ' = ?';
                 $params[] = $v;
+            }
+        }
+        if (self::b2bShareReady()) {
+            foreach (['company' => 'i.ID_COMPANY', 'deal' => 'i.ID_DEAL'] as $key => $col) {
+                $v = (int)($opts[$key] ?? 0);
+                if ($v > 0) {
+                    $where[] = $col . ' = ?';
+                    $params[] = $v;
+                }
             }
         }
         $status = (string)($opts['status'] ?? '');
@@ -161,6 +205,125 @@ final class DocsInstancesRepository
             return [];
         }
         return self::list(['event' => $eventId, 'limit' => 100, 'order' => 'i.ID ASC'])['items'];
+    }
+
+    /** @return list<array<string,mixed>> meta rows, newest first */
+    public static function listForDeal(int $dealId): array
+    {
+        if ($dealId < 1 || !self::b2bShareReady()) {
+            return [];
+        }
+        return self::list(['deal' => $dealId, 'limit' => 100, 'order' => 'i.ID DESC'])['items'];
+    }
+
+    /** @return list<array<string,mixed>> meta rows, newest first */
+    public static function listForCompany(int $companyId): array
+    {
+        if ($companyId < 1 || !self::b2bShareReady()) {
+            return [];
+        }
+        return self::list(['company' => $companyId, 'limit' => 100, 'order' => 'i.ID DESC'])['items'];
+    }
+
+    /** @return array<string,mixed>|null latest non-void instance for a CRM company + kind */
+    public static function latestForCompany(int $companyId, string $kind): ?array
+    {
+        if ($companyId < 1 || !self::b2bShareReady()) {
+            return null;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT ' . self::metaCols() . ', i.PAYLOAD, i.PRINT_SNAPSHOT, d.NAME AS DEF_NAME, d.CODE AS DEF_CODE
+             FROM base_doc_instances i LEFT JOIN base_doc_defs d ON d.ID = i.ID_DEF
+             WHERE i.ID_COMPANY = ? AND i.KIND = ? AND i.STATUS <> \'void\'
+             ORDER BY i.ID DESC LIMIT 1'
+        );
+        $st->execute([$companyId, $kind]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        return $row ? self::normalize($row, true) : null;
+    }
+
+    /**
+     * Create or rotate a public client share token for a non-medical document.
+     *
+     * @return array{token:string,expire:int}
+     */
+    public static function createShare(int $id, int $expireDays = 30): array
+    {
+        if (!self::b2bShareReady()) {
+            throw new RuntimeException(t('docs.share.err.not_ready'));
+        }
+        $row = self::find($id);
+        if ($row === null) {
+            throw new InvalidArgumentException(t('docs.err.not_found', ['id' => $id]));
+        }
+        if (DocsDefsRepository::isMedicalKind((string)$row['kind'])) {
+            throw new InvalidArgumentException(t('docs.share.err.medical'));
+        }
+        if ((string)$row['status'] === 'void') {
+            throw new InvalidArgumentException(t('docs.share.err.void'));
+        }
+        $token = bin2hex(random_bytes(32));
+        $expire = $expireDays > 0 ? time() + ($expireDays * 86400) : 0;
+        Database::pdo()->prepare(
+            'UPDATE base_doc_instances SET SHARE_TOKEN = ?, SHARE_EXPIRE = ?, DT_UPDATE = ?, ID_ADMIN_UPDATE = ? WHERE ID = ?'
+        )->execute([$token, $expire, time(), (int)(Auth::userId() ?? 0), $id]);
+        return ['token' => $token, 'expire' => $expire];
+    }
+
+    public static function revokeShare(int $id): void
+    {
+        if (!self::b2bShareReady() || $id < 1) {
+            return;
+        }
+        Database::pdo()->prepare(
+            'UPDATE base_doc_instances SET SHARE_TOKEN = NULL, SHARE_EXPIRE = 0, DT_UPDATE = ?, ID_ADMIN_UPDATE = ? WHERE ID = ?'
+        )->execute([time(), (int)(Auth::userId() ?? 0), $id]);
+    }
+
+    /**
+     * Record external client acknowledgement/approval on a shared document (idempotent).
+     *
+     * @return array{already:bool,dt_client_ack:int,client_ack_name:string}
+     */
+    public static function recordClientAck(int $id, string $name, string $ip, string $note = ''): array
+    {
+        if (!self::b2bShareReady()) {
+            throw new RuntimeException(t('docs.share.err.not_ready'));
+        }
+        $row = self::find($id);
+        if ($row === null) {
+            throw new InvalidArgumentException(t('docs.err.not_found', ['id' => $id]));
+        }
+        if ((int)$row['dt_client_ack'] > 0) {
+            return [
+                'already' => true,
+                'dt_client_ack' => (int)$row['dt_client_ack'],
+                'client_ack_name' => (string)$row['client_ack_name'],
+            ];
+        }
+        $now = time();
+        $cleanName = mb_substr(trim($name), 0, 255);
+        $cleanIp = substr(trim($ip), 0, 64);
+        $cleanNote = mb_substr(trim($note), 0, 2000);
+        Database::pdo()->prepare(
+            'UPDATE base_doc_instances
+             SET DT_CLIENT_ACK = ?, CLIENT_ACK_NAME = ?, CLIENT_ACK_IP = ?, CLIENT_ACK_NOTE = ?, DT_UPDATE = ?
+             WHERE ID = ? AND DT_CLIENT_ACK = 0'
+        )->execute([$now, $cleanName, $cleanIp, $cleanNote !== '' ? $cleanNote : null, $now, $id]);
+
+        EventBus::emit('docs.instance.client_ack', [
+            'id' => $id,
+            'kind' => (string)$row['kind'],
+            'def_name' => (string)$row['def_name'],
+            'id_client' => (int)$row['id_client'],
+            'id_company' => (int)$row['id_company'],
+            'id_deal' => (int)$row['id_deal'],
+            'dt_client_ack' => $now,
+            'client_ack_name' => $cleanName,
+            'client_ack_note' => $cleanNote,
+        ]);
+
+        return ['already' => false, 'dt_client_ack' => $now, 'client_ack_name' => $cleanName];
     }
 
     /** Current (latest non-void) instance of a kind for a client, with payload. */
@@ -282,28 +445,55 @@ final class DocsInstancesRepository
         }
         $status = DocsSchema::missingRequired($schema, $payload) === [] ? 'ready' : 'draft';
         $pdo = Database::pdo();
-        $pdo->prepare(
-            'INSERT INTO base_doc_instances
-             (ID_DEF, ID_VERSION, KIND, ID_CLIENT, ID_EVENT, ID_PROCEDURE, ID_PARENT, STATUS, PAYLOAD,
-              HASH, HASH_EXT, DT_CREATE, DT_UPDATE, ID_ADMIN_CREATE, ID_ADMIN_UPDATE)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
-            (int)$def['id'],
-            (int)$ver['id'],
-            (string)$def['kind'],
-            max(0, (int)($opts['client'] ?? 0)),
-            max(0, (int)($opts['event'] ?? 0)),
-            max(0, (int)($opts['procedure'] ?? 0)),
-            max(0, (int)($opts['parent'] ?? 0)),
-            $status,
-            self::encodePayload($payload),
-            bin2hex(random_bytes(16)),
-            bin2hex(random_bytes(16)),
-            $now,
-            $now,
-            (int)(Auth::userId() ?? 0),
-            (int)(Auth::userId() ?? 0),
-        ]);
+        if (self::b2bShareReady()) {
+            $pdo->prepare(
+                'INSERT INTO base_doc_instances
+                 (ID_DEF, ID_VERSION, KIND, ID_CLIENT, ID_COMPANY, ID_DEAL, ID_EVENT, ID_PROCEDURE, ID_PARENT, STATUS, PAYLOAD,
+                  HASH, HASH_EXT, DT_CREATE, DT_UPDATE, ID_ADMIN_CREATE, ID_ADMIN_UPDATE)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                (int)$def['id'],
+                (int)$ver['id'],
+                (string)$def['kind'],
+                max(0, (int)($opts['client'] ?? 0)),
+                max(0, (int)($opts['company'] ?? 0)),
+                max(0, (int)($opts['deal'] ?? 0)),
+                max(0, (int)($opts['event'] ?? 0)),
+                max(0, (int)($opts['procedure'] ?? 0)),
+                max(0, (int)($opts['parent'] ?? 0)),
+                $status,
+                self::encodePayload($payload),
+                bin2hex(random_bytes(16)),
+                bin2hex(random_bytes(16)),
+                $now,
+                $now,
+                (int)(Auth::userId() ?? 0),
+                (int)(Auth::userId() ?? 0),
+            ]);
+        } else {
+            $pdo->prepare(
+                'INSERT INTO base_doc_instances
+                 (ID_DEF, ID_VERSION, KIND, ID_CLIENT, ID_EVENT, ID_PROCEDURE, ID_PARENT, STATUS, PAYLOAD,
+                  HASH, HASH_EXT, DT_CREATE, DT_UPDATE, ID_ADMIN_CREATE, ID_ADMIN_UPDATE)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                (int)$def['id'],
+                (int)$ver['id'],
+                (string)$def['kind'],
+                max(0, (int)($opts['client'] ?? 0)),
+                max(0, (int)($opts['event'] ?? 0)),
+                max(0, (int)($opts['procedure'] ?? 0)),
+                max(0, (int)($opts['parent'] ?? 0)),
+                $status,
+                self::encodePayload($payload),
+                bin2hex(random_bytes(16)),
+                bin2hex(random_bytes(16)),
+                $now,
+                $now,
+                (int)(Auth::userId() ?? 0),
+                (int)(Auth::userId() ?? 0),
+            ]);
+        }
         $id = (int)$pdo->lastInsertId();
         self::syncIndex($id, $schema, $payload, (string)$def['kind'], (int)($opts['client'] ?? 0));
         return $id;
@@ -585,12 +775,20 @@ final class DocsInstancesRepository
             'id_version' => (int)$row['ID_VERSION'],
             'kind' => (string)$row['KIND'],
             'id_client' => (int)$row['ID_CLIENT'],
+            'id_company' => (int)($row['ID_COMPANY'] ?? 0),
+            'id_deal' => (int)($row['ID_DEAL'] ?? 0),
             'id_event' => (int)$row['ID_EVENT'],
             'id_procedure' => (int)$row['ID_PROCEDURE'],
             'id_parent' => (int)$row['ID_PARENT'],
             'status' => (string)$row['STATUS'],
             'hash' => (string)$row['HASH'],
             'hash_ext' => (string)$row['HASH_EXT'],
+            'share_token' => (string)($row['SHARE_TOKEN'] ?? ''),
+            'share_expire' => (int)($row['SHARE_EXPIRE'] ?? 0),
+            'dt_client_ack' => (int)($row['DT_CLIENT_ACK'] ?? 0),
+            'client_ack_name' => (string)($row['CLIENT_ACK_NAME'] ?? ''),
+            'client_ack_ip' => (string)($row['CLIENT_ACK_IP'] ?? ''),
+            'client_ack_note' => (string)($row['CLIENT_ACK_NOTE'] ?? ''),
             'dt_create' => (int)$row['DT_CREATE'],
             'dt_update' => (int)$row['DT_UPDATE'],
             'dt_print' => (int)$row['DT_PRINT'],

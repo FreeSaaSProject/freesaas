@@ -190,6 +190,47 @@ $fieldMap = DocsSchema::fieldMap($schema);
                       data-remove-label="<?= te('docs.segments.remove') ?>"><?= te('docs.segments.add') ?></button>
             <?php endif; ?>
           </div>
+        <?php elseif ($f['type'] === 'items'):
+            $itemRows = is_array($value) ? $value : [];
+            $itemsTotal = 0.0;
+            foreach ($itemRows as $ir) {
+                if (is_array($ir)) {
+                    $itemsTotal += (float)($ir['sum'] ?? ((float)($ir['qty'] ?? 0) * (float)($ir['price'] ?? 0)));
+                }
+            }
+            ?>
+          <div class="docs-items" data-docs-items data-name="<?= e($name) ?>">
+            <span class="docs-field-label"><?= e((string)$f['label']) ?><?= $req ? ' *' : '' ?> <?= $badge ?></span>
+            <div class="docs-items-rows">
+              <?php foreach ($itemRows as $ir):
+                  $iq = (float)($ir['qty'] ?? 1);
+                  $ip = (float)($ir['price'] ?? 0);
+                  $is = round($iq * $ip, 2);
+                  ?>
+                <div class="docs-item-row">
+                  <input type="text" name="<?= e($name) ?>[name][]" value="<?= e((string)($ir['name'] ?? '')) ?>" placeholder="<?= te('docs.items.name') ?>"<?= $dis ?>>
+                  <input type="text" name="<?= e($name) ?>[unit][]" value="<?= e((string)($ir['unit'] ?? '')) ?>" placeholder="<?= te('docs.items.unit') ?>" size="6"<?= $dis ?>>
+                  <input type="number" step="any" min="0" name="<?= e($name) ?>[qty][]" value="<?= e((string)$iq) ?>" placeholder="<?= te('docs.items.qty') ?>"<?= $dis ?>>
+                  <input type="number" step="0.01" min="0" name="<?= e($name) ?>[price][]" value="<?= e((string)$ip) ?>" placeholder="<?= te('docs.items.price') ?>"<?= $dis ?>>
+                  <span class="docs-item-sum"><?= number_format($is, 2, '.', ' ') ?></span>
+                  <?php if (!$readonly): ?><button type="button" class="btn-secondary btn-sm" data-docs-item-remove aria-label="<?= te('docs.items.remove') ?>">×</button><?php endif; ?>
+                </div>
+              <?php endforeach; ?>
+            </div>
+            <input type="hidden" name="<?= e($name) ?>[name][]" value="">
+            <div class="docs-items-foot">
+              <?php if (!$readonly): ?>
+                <button type="button" class="btn-secondary btn-sm" data-docs-item-add
+                        data-ph-name="<?= te('docs.items.name') ?>"
+                        data-ph-unit="<?= te('docs.items.unit') ?>"
+                        data-unit-default="<?= te('docs.items.unit_default') ?>"
+                        data-ph-qty="<?= te('docs.items.qty') ?>"
+                        data-ph-price="<?= te('docs.items.price') ?>"
+                        data-remove-label="<?= te('docs.items.remove') ?>"><?= te('docs.items.add') ?></button>
+              <?php endif; ?>
+              <span class="docs-items-total"><?= te('docs.items.total') ?>: <strong data-docs-items-total><?= number_format($itemsTotal, 2, '.', ' ') ?></strong></span>
+            </div>
+          </div>
         <?php else: ?>
           <label><?= e((string)$f['label']) ?><?= $req ? ' *' : '' ?> <?= $badge ?>
             <?php if ($f['type'] === 'textarea'): ?>
@@ -246,7 +287,7 @@ $fieldMap = DocsSchema::fieldMap($schema);
     <?php if (!$isNew && $hasSegments && !$readonly): ?>
       <button class="btn-secondary" type="submit" name="action" value="pull_segments" formnovalidate><?= te('docs.edit.pull_segments') ?></button>
     <?php endif; ?>
-    <?php if (!$isNew && !$readonly && DocsFillTemplates::isVisitKind((string)$row['kind']) && DocsFillTemplates::tableReady()): ?>
+    <?php if (!$isNew && !$readonly && DocsConfig::fillTemplatesEnabled() && DocsFillTemplates::isVisitKind((string)$row['kind']) && DocsFillTemplates::tableReady()): ?>
       <button class="btn-secondary" type="submit" name="action" value="fill_gaps" formnovalidate><?= te('docs.fill.apply') ?></button>
     <?php endif; ?>
     <?php if (!$isNew && $canEdit && $row['status'] !== 'void'): ?>
@@ -260,4 +301,51 @@ $fieldMap = DocsSchema::fieldMap($schema);
       <a class="btn-secondary" href="/documents/clients/<?= (int)$row['id_client'] ?>/medcard"><?= te('docs.client.dossier') ?></a>
     <?php endif; ?>
   </div>
+  <?php if ($isNew && (int)($row['id_company'] ?? 0) > 0): ?>
+    <input type="hidden" name="company_id" value="<?= (int)$row['id_company'] ?>">
+  <?php endif; ?>
+  <?php if ($isNew && (int)($row['id_deal'] ?? 0) > 0): ?>
+    <input type="hidden" name="deal_id" value="<?= (int)$row['id_deal'] ?>">
+  <?php endif; ?>
 </form>
+
+<?php if (!$isNew && $row['status'] !== 'void' && !DocsDefsRepository::isMedicalKind((string)$row['kind']) && DocsInstancesRepository::b2bShareReady()):
+    $shareTok = (string)($row['share_token'] ?? '');
+    $shareExp = (int)($row['share_expire'] ?? 0);
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+    $shareUrl = $shareTok !== '' ? (($host !== '' ? $scheme . '://' . $host : '') . '/documents/s/' . $shareTok) : '';
+    ?>
+  <section class="card" style="margin-top:1rem">
+    <h3 style="margin-top:0"><?= te('docs.share.box_title') ?></h3>
+    <?php if ((int)($row['dt_client_ack'] ?? 0) > 0): ?>
+      <p class="flash flash-ok" style="margin-bottom:.75rem">
+        <strong><?= te('docs.share.acked_title') ?></strong>:
+        <?= e((string)$row['client_ack_name']) ?> (<?= e(I18n::formatDate((int)$row['dt_client_ack'], 'datetime')) ?>)
+        <?php if (trim((string)($row['client_ack_note'] ?? '')) !== ''): ?>
+          — <?= e((string)$row['client_ack_note']) ?>
+        <?php endif; ?>
+      </p>
+    <?php endif; ?>
+    <?php if ($shareUrl !== ''): ?>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem">
+        <input type="text" readonly value="<?= e($shareUrl) ?>" style="flex:1;min-width:260px" onclick="this.select()">
+        <a class="btn-secondary btn-sm" href="/documents/s/<?= e($shareTok) ?>" target="_blank" rel="noopener"><?= te('docs.share.open') ?></a>
+      </div>
+      <?php if ($shareExp > 0): ?>
+        <p class="muted" style="margin:.2rem 0 .6rem"><?= te('docs.share.expires', ['date' => I18n::formatDate($shareExp, 'datetime')]) ?></p>
+      <?php endif; ?>
+      <?php if ($canEdit): ?>
+        <form method="post" style="display:inline-flex;gap:.5rem">
+          <button type="submit" name="action" value="share_create" class="btn-secondary btn-sm"><?= te('docs.share.rotate') ?></button>
+          <button type="submit" name="action" value="share_revoke" class="btn-secondary btn-sm"><?= te('docs.share.revoke') ?></button>
+        </form>
+      <?php endif; ?>
+    <?php elseif ($canEdit): ?>
+      <p class="muted"><?= te('docs.share.box_hint') ?></p>
+      <form method="post">
+        <button type="submit" name="action" value="share_create" class="btn-secondary"><?= te('docs.share.create') ?></button>
+      </form>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>

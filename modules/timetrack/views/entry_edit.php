@@ -16,10 +16,9 @@ $durMin = isset($eRow['DURATION_SEC']) ? round(((int)$eRow['DURATION_SEC']) / 60
     <div class="flash flash-error"><?= e($error) ?></div>
 <?php endif; ?>
 
-<form class="form" method="post" action="<?= $isEdit ? '/timetrack/entries/' . (int)$eRow['ID'] . '/edit' : '/timetrack/entries/new' ?>">
+<form class="form-grid form-wide" method="post" action="<?= $isEdit ? '/timetrack/entries/' . (int)$eRow['ID'] . '/edit' : '/timetrack/entries/new' ?>">
     <?= Csrf::field() ?>
-    <div class="form-row">
-        <label><?= te('timetrack.field.project') ?></label>
+    <label><?= te('timetrack.field.project') ?>
         <select name="project_id">
             <option value="0"><?= te('timetrack.unassigned') ?></option>
             <?php $curP = (int)($eRow['PROJECT_ID'] ?? 0); ?>
@@ -27,32 +26,27 @@ $durMin = isset($eRow['DURATION_SEC']) ? round(((int)$eRow['DURATION_SEC']) / 60
                 <option value="<?= (int)$pr['ID'] ?>" <?= $curP === (int)$pr['ID'] ? 'selected' : '' ?>><?= e((string)$pr['NAME']) ?></option>
             <?php endforeach; ?>
         </select>
-    </div>
-    <div class="form-row">
-        <label><?= te('timetrack.field.duration_min') ?> *</label>
+    </label>
+    <label><?= te('timetrack.field.duration_min') ?> *
         <input type="number" step="0.5" min="0.5" name="duration_min" value="<?= e((string)$durMin) ?>">
-    </div>
-    <div class="form-row">
-        <label><?= te('timetrack.field.actor') ?></label>
+    </label>
+    <label><?= te('timetrack.field.actor') ?>
         <select name="actor_kind">
             <?php $curAk = (string)($eRow['ACTOR_KIND'] ?? 'human'); ?>
             <?php foreach (['human', 'agent', 'subagent'] as $ak): ?>
                 <option value="<?= e($ak) ?>" <?= $curAk === $ak ? 'selected' : '' ?>><?= te('timetrack.actor.' . $ak) ?></option>
             <?php endforeach; ?>
         </select>
-    </div>
-    <div class="form-row">
-        <label><?= te('timetrack.field.activity') ?></label>
+    </label>
+    <label><?= te('timetrack.field.activity') ?>
         <input type="text" name="activity_kind" value="<?= e((string)($eRow['ACTIVITY_KIND'] ?? 'work')) ?>">
-    </div>
-    <div class="form-row">
-        <label><?= te('timetrack.field.title') ?></label>
+    </label>
+    <label><?= te('timetrack.field.title') ?>
         <input type="text" name="title" value="<?= e((string)($eRow['TITLE'] ?? '')) ?>">
-    </div>
-    <div class="form-row">
-        <label><?= te('timetrack.field.note') ?></label>
+    </label>
+    <label><?= te('timetrack.field.note') ?>
         <textarea name="note" rows="3"><?= e((string)($eRow['NOTE'] ?? '')) ?></textarea>
-    </div>
+    </label>
     <div class="page-actions">
         <button class="btn-primary" type="submit"><?= te('timetrack.action.save') ?></button>
     </div>

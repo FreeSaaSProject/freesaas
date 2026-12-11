@@ -59,7 +59,7 @@ if (!empty($lq['show_all'])) {
 
 BulkActions::tryHandle('vacations', '/vacations', $filters);
 
-$result = VacationsRepository::list([
+$listOpts = [
     'q' => $q,
     'user_id' => $canSeeOthers ? $userId : 0,
     'sign' => $sign,
@@ -70,10 +70,13 @@ $result = VacationsRepository::list([
     'types' => VacationsRepository::allowedTypes(),
     'show_user_only' => $showUserOnly,
     'scope_user_id' => $scopeUserId,
+];
+
+$result = VacationsRepository::list(array_merge($listOpts, [
     'limit' => ListQuery::sqlLimit($lq),
     'offset' => $lq['offset'],
     'order' => $lq['order_sql'],
-]);
+]));
 
 if ($wantsJson) {
     AgentHttp::emit([
@@ -98,15 +101,43 @@ if ($wantsJson) {
     return;
 }
 
-$staff = [];
-foreach (UsersRepository::listEnabledStaff() as $u) {
-    $staff[(int)$u['id']] = trim((string)$u['name']) !== '' ? (string)$u['name'] : (string)$u['login'];
-}
+$facets = VacationsRepository::filterFacets($listOpts);
+$staffFilter = $canSeeOthers ? UsersRepository::staffFilterOptions($facets['user_ids'], $userId) : [];
+
 $bulkFlash = BulkActions::consumeFlash();
 
 $periodTypes = VacationsRepository::allowedTypes();
 
 $intersections = VacationsRepository::intersectionsFor($result['items']);
+
+$schedule = $year > 0 ? VacationsRepository::scheduleForYear($listOpts) : [];
+
+$rowUserIds = [];
+if ($userId > 0) {
+    $rowUserIds[$userId] = true;
+}
+foreach ($result['items'] as $it) {
+    $rowUserIds[(int)$it['user_id']] = true;
+}
+foreach ($intersections as $hits) {
+    foreach ($hits as $h) {
+        $rowUserIds[(int)$h['user_id']] = true;
+    }
+}
+foreach ($schedule as $sr) {
+    $rowUserIds[(int)$sr['user_id']] = true;
+}
+$staff = UsersRepository::staffNamesIncluding(array_keys($rowUserIds));
+
+if ($schedule !== []) {
+    usort($schedule, static function (array $a, array $b) use ($staff): int {
+        $na = mb_strtolower((string)($staff[(int)$a['user_id']] ?? ('#' . (int)$a['user_id'])), 'UTF-8');
+        $nb = mb_strtolower((string)($staff[(int)$b['user_id']] ?? ('#' . (int)$b['user_id'])), 'UTF-8');
+        return strcmp($na, $nb)
+            ?: ((int)$a['dt_start'] <=> (int)$b['dt_start'])
+            ?: ((int)$a['id'] <=> (int)$b['id']);
+    });
+}
 
 // Balance for the staff member in focus (self, or the filtered one for managers).
 $balance = VacationsRepository::balanceFor($canSeeOthers ? $userId : Auth::userId(), $year);
@@ -135,9 +166,12 @@ View::render('list', [
     'direction' => $direction,
     'year' => $year,
     'month' => $month,
-    'years' => VacationsRepository::yearOptions(),
+    'years' => $facets['years'],
+    'availableMonths' => $facets['months'],
     'periodTypes' => $periodTypes,
     'staff' => $staff,
+    'staffFilter' => $staffFilter,
+    'schedule' => $schedule,
     'canSeeOthers' => $canSeeOthers,
     'canEdit' => $canSeeOthers && Auth::can('vacations.edit'),
     'intersections' => $intersections,

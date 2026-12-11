@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/ProjectsRepository.php';
 require_once __DIR__ . '/lib/ProjectMembersRepository.php';
+require_once __DIR__ . '/lib/ProjectLinksRepository.php';
+require_once __DIR__ . '/lib/ProjectLinksRegistry.php';
 
 Assets::register('projects', [
     'css' => ['projects.css'],
@@ -54,3 +56,94 @@ ModuleManager::registerRoute('/projects/{id}/members', [
         require base_path('modules/projects/pages/members.php');
     },
 ]);
+
+ModuleManager::registerRoute('/projects/{id}/links', [
+    'module' => 'projects',
+    'methods' => ['POST'],
+    'permission' => 'projects.edit',
+    'handler' => static function (): void {
+        require base_path('modules/projects/pages/links.php');
+    },
+]);
+
+ModuleManager::registerRoute('/projects/entity-links', [
+    'module' => 'projects',
+    'methods' => ['POST'],
+    'permission' => 'projects.edit',
+    'handler' => static function (): void {
+        require base_path('modules/projects/pages/entity_links.php');
+    },
+]);
+
+// Active-project selector widget in client, CRM company, CRM deal, and calendar event cards (via EventBus).
+EventBus::on('clients.view.profile', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $clientId = (int)($payload['id'] ?? $payload['client']['id'] ?? $payload['client']['ID'] ?? $payload['client_id'] ?? 0);
+    $html = ProjectLinksRegistry::renderEntityProjectsHtml('client', $clientId, Auth::userId(), '/clients/' . $clientId, 'card');
+    if ($html !== '') {
+        $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    }
+    return $payload;
+});
+
+EventBus::on('polls.edit.sections', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $pollId = (int)($payload['id'] ?? $payload['poll']['id'] ?? $payload['poll']['ID'] ?? 0);
+    $html = ProjectLinksRegistry::renderEntityProjectsHtml('poll', $pollId, Auth::userId(), '/polls/' . $pollId . '/edit', 'card');
+    if ($html !== '') {
+        $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    }
+    return $payload;
+});
+
+EventBus::on('poll_invites.edit.sections', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $inviteId = (int)($payload['id'] ?? $payload['invite']['id'] ?? $payload['invite']['ID'] ?? 0);
+    $html = ProjectLinksRegistry::renderEntityProjectsHtml('poll_invite', $inviteId, Auth::userId(), '/poll-invites/' . $inviteId, 'card');
+    if ($html !== '') {
+        $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    }
+    return $payload;
+});
+
+EventBus::on('crm.company.sections', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $companyId = (int)($payload['company_id'] ?? $payload['company']['id'] ?? 0);
+    $html = ProjectLinksRegistry::renderEntityProjectsHtml('crm_company', $companyId, Auth::userId(), '/crm/companies/' . $companyId, 'crm-panel');
+    if ($html !== '') {
+        $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    }
+    return $payload;
+});
+
+EventBus::on('crm.deal.sections', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $dealId = (int)($payload['deal_id'] ?? $payload['deal']['id'] ?? 0);
+    $html = ProjectLinksRegistry::renderEntityProjectsHtml('crm_deal', $dealId, Auth::userId(), '/crm/deals/' . $dealId, 'crm-panel');
+    if ($html !== '') {
+        $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    }
+    return $payload;
+});
+
+EventBus::on('calendar.event.sections', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $eventId = (int)($payload['event']['ID'] ?? $payload['event_id'] ?? 0);
+    $html = ProjectLinksRegistry::renderEntityProjectsHtml('calendar_event', $eventId, Auth::userId(), '/calendar/events/' . $eventId . '/edit', 'card');
+    if ($html !== '') {
+        $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    }
+    return $payload;
+});

@@ -119,6 +119,11 @@ $crumbs[] = [
 ];
 
 $canEdit = Auth::can('polls.edit');
+$canCreateInvite = !$isNew
+    && $elType === PollsRepository::EL_POLL
+    && !empty($row['enabled'])
+    && ModuleManager::isEnabled('poll_invites')
+    && Auth::can('poll_invites.edit');
 
 if ($wantsJson) {
     if ((int)($row['el_type'] ?? 0) === PollsRepository::EL_QUESTION) {
@@ -132,6 +137,16 @@ if ($wantsJson) {
     return;
 }
 
+$extraHtml = '';
+if (!$isNew && $id > 0) {
+    $ep = EventBus::emit('polls.edit.sections', [
+        'poll' => $row,
+        'id' => $id,
+        'html' => '',
+    ]);
+    $extraHtml = is_array($ep) ? (string)($ep['html'] ?? '') : '';
+}
+
 View::render('edit', [
     'title' => $isNew
         ? t('polls.edit.title_new')
@@ -141,7 +156,9 @@ View::render('edit', [
     'children' => $children,
     'elType' => $elType,
     'canEdit' => $canEdit,
+    'canCreateInvite' => $canCreateInvite,
     'hasProcedures' => ModuleManager::isEnabled('procedures'),
+    'extraHtml' => $extraHtml,
     'message' => $message,
     'error' => $error,
     'breadcrumbs' => Breadcrumbs::withHome($crumbs),

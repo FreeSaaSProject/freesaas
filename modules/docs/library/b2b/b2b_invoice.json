@@ -1,0 +1,30 @@
+{
+  "format": "freesaas.doc-template",
+  "format_version": 1,
+  "code": "b2b_invoice",
+  "name": "Счёт на оплату (B2B)",
+  "kind": "invoice",
+  "scope": "client",
+  "trigger_mode": "manual",
+  "expire_days": 30,
+  "require_medcard": 0,
+  "orientation": "portrait",
+  "format_page": "A4",
+  "copies": 1,
+  "schema": {
+    "sections": [
+      {
+        "id": "main",
+        "title": "Реквизиты счёта",
+        "fields": [
+          {"id": "invoice_no", "type": "text", "label": "Номер счёта", "required": true},
+          {"id": "invoice_date", "type": "date", "label": "Дата счёта", "required": true},
+          {"id": "basis", "type": "text", "label": "Основание (договор / сделка)"},
+          {"id": "items", "type": "items", "label": "Позиции счёта", "required": true},
+          {"id": "vat_note", "type": "text", "label": "Примечание по НДС (например: Без налога (НДС))"}
+        ]
+      }
+    ]
+  },
+  "print_html": "<table style=\"width:100%;border-collapse:collapse;font-size:9pt\" border=\"1\" cellpadding=\"4\" cellspacing=\"0\"><tr><td colspan=\"2\" rowspan=\"2\">{org.bank}<br><small>Банк получателя</small></td><td>БИК</td><td>{org.bik}</td></tr><tr><td>Сч. №</td><td>{org.corr_account}</td></tr><tr><td>ИНН {org.inn}</td><td>КПП {org.kpp}</td><td rowspan=\"2\">Сч. №</td><td rowspan=\"2\">{org.account}</td></tr><tr><td colspan=\"2\">{org.name}<br><small>Получатель</small></td></tr></table><h2>Счёт на оплату № {invoice_no|{doc.id}} от {invoice_date|{doc.date}}</h2><p><b>Поставщик:</b> {org.name}, ИНН {org.inn}, КПП {org.kpp}, {org.address}</p><p><b>Покупатель:</b> {company.name|{client.name}}, ИНН {company.inn|________}, {company.address|{client.address}}</p><p><b>Основание:</b> {basis|Договор № {contract.id} от {contract.date}}</p>{items}<p><b>Итого к оплате:</b> {items.total} руб. ({vat_note|Без налога (НДС)})</p><p><b>Всего наименований {items.count}, на сумму {items.total} руб.:</b> {items.total_words}</p><p style=\"margin-top:1.5em\">Руководитель {org.signature} ________________ / {org.director_short} /</p>"
+}

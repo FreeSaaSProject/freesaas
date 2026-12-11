@@ -93,7 +93,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if ($isNew) {
                 $newId = PollInvitesRepository::create($data);
                 if (AgentHttp::wantsJson()) {
-                    AgentHttp::emit(['ok' => true, 'id' => $newId]);
+                    $created = PollInvitesRepository::find($newId) ?? [];
+                    $newCode = (string)($created['code'] ?? '');
+                    $hasPublicLink = strlen($newCode) >= PollPublic::MIN_PUBLIC_CODE_LEN;
+                    AgentHttp::emit([
+                        'ok' => true,
+                        'id' => $newId,
+                        'code' => $newCode,
+                        'url' => $hasPublicLink ? PollPublic::url($newCode) : '',
+                    ]);
                     return;
                 }
                 redirect('/poll-invites/' . $newId . '/edit?saved=1');
@@ -103,6 +111,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $message = t('core.common.saved');
             $row = PollInvitesRepository::find($id) ?: $row;
         } catch (Throwable $e) {
+            AgentHttp::rethrowIfCapture($e);
+            if (AgentHttp::wantsJson()) {
+                AgentHttp::error($e->getMessage(), 400);
+                return;
+            }
             $error = $e->getMessage();
             $row = array_merge($row, $_POST);
         }
@@ -198,6 +211,16 @@ if ($canSuper && !$isNew && ModuleManager::isEnabled('audio')) {
     }
 }
 
+$extraHtml = '';
+if (!$isNew && $id > 0) {
+    $ep = EventBus::emit('poll_invites.edit.sections', [
+        'invite' => $row,
+        'id' => $id,
+        'html' => '',
+    ]);
+    $extraHtml = is_array($ep) ? (string)($ep['html'] ?? '') : '';
+}
+
 View::render('edit', [
     'title' => $isNew
         ? t('poll_invites.edit.title_new')
@@ -212,6 +235,7 @@ View::render('edit', [
     'canScoreEdit' => $canScoreEdit,
     'speechAudio' => $speechAudio,
     'activeRecordId' => $activeRecordId,
+    'extraHtml' => $extraHtml,
     'message' => $message,
     'error' => $error,
     'breadcrumbs' => Breadcrumbs::withHome([
