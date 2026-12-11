@@ -15,6 +15,7 @@ declare(strict_types=1);
 /** @var array<int,string> $staff */
 /** @var array<int,string> $staffFilter */
 /** @var list<array<string,mixed>> $schedule */
+/** @var array<int,int> $scheduleLeft */
 /** @var bool $canSeeOthers */
 /** @var bool $canEdit */
 /** @var string $sort */
@@ -263,18 +264,29 @@ $bulk = $bulkOpen !== '';
           <th><?= te('vacations.schedule.col_period') ?></th>
           <th><?= te('vacations.schedule.col_days') ?></th>
           <th><?= te('vacations.col.descr') ?></th>
+          <th><?= te('vacations.schedule.col_summary') ?></th>
         </tr>
       </thead>
       <tbody>
       <?php foreach ($schedule as $sr):
+          $suid = (int)$sr['user_id'];
           $pStart = (int)$sr['dt_start'] > 0 ? date('d.m.Y', (int)$sr['dt_start']) : '—';
           $pEnd = (int)$sr['dt_end'] > 0 ? date('d.m.Y', (int)$sr['dt_end']) : '—';
+          $leftDays = (int)($scheduleLeft[$suid] ?? 0);
+          if ($leftDays === 0) {
+              $sumText = t('vacations.schedule.summary_zero');
+          } elseif ($leftDays > 0) {
+              $sumText = t('vacations.schedule.summary_left', ['n' => $leftDays]);
+          } else {
+              $sumText = t('vacations.schedule.summary_over', ['n' => abs($leftDays)]);
+          }
           ?>
         <tr>
-          <td><?= e((string)($staff[(int)$sr['user_id']] ?? ('#' . (int)$sr['user_id']))) ?></td>
+          <td><?= e((string)($staff[$suid] ?? ('#' . $suid))) ?></td>
           <td><?= e($pStart . ' – ' . $pEnd) ?></td>
           <td><?= (int)$sr['days_long'] ?></td>
           <td><?= e((string)$sr['descr']) ?></td>
+          <td><?= e($sumText) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

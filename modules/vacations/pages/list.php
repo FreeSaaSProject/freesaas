@@ -129,7 +129,15 @@ foreach ($schedule as $sr) {
 }
 $staff = UsersRepository::staffNamesIncluding(array_keys($rowUserIds));
 
+$scheduleLeft = [];
 if ($schedule !== []) {
+    $annualLimit = VacationsConfig::annualLimit();
+    foreach ($schedule as $sr) {
+        $suid = (int)$sr['user_id'];
+        if (!array_key_exists($suid, $scheduleLeft)) {
+            $scheduleLeft[$suid] = VacationsRepository::leaveLeft($suid, $year, $annualLimit);
+        }
+    }
     usort($schedule, static function (array $a, array $b) use ($staff): int {
         $na = mb_strtolower((string)($staff[(int)$a['user_id']] ?? ('#' . (int)$a['user_id'])), 'UTF-8');
         $nb = mb_strtolower((string)($staff[(int)$b['user_id']] ?? ('#' . (int)$b['user_id'])), 'UTF-8');
@@ -172,6 +180,7 @@ View::render('list', [
     'staff' => $staff,
     'staffFilter' => $staffFilter,
     'schedule' => $schedule,
+    'scheduleLeft' => $scheduleLeft,
     'canSeeOthers' => $canSeeOthers,
     'canEdit' => $canSeeOthers && Auth::can('vacations.edit'),
     'intersections' => $intersections,
