@@ -527,6 +527,34 @@ final class AgentOps
     }
 
     /**
+     * Import a local zip (module / theme / appearance_pack) without GitHub/FTP.
+     *
+     * @param array{kinds?:list<string>} $opts
+     * @return array<string,mixed>
+     */
+    public static function packageImport(string $zipPath, array $opts = []): array
+    {
+        $r = UpdateEngine::importLocalPackage($zipPath, $opts);
+        if (!empty($r['ok']) && ($r['kind'] ?? '') === 'module') {
+            $id = (string)($r['id'] ?? '');
+            $r['hint'] = 'Module imported to modules/' . $id . ' (disabled if new). Next: /modules/' . $id . '/activate or module activate.';
+            $r['activate_ui'] = '/modules/' . $id . '/activate';
+            $r['activate_agent'] = '/agent/modules/' . $id . '/activate';
+        }
+        return $r;
+    }
+
+    /**
+     * Build a zip of module|theme|appearance_pack. Caller streams or moves `path`.
+     *
+     * @return array<string,mixed>
+     */
+    public static function packageExport(string $kind, string $id): array
+    {
+        return UpdateEngine::exportLocalPackage($kind, $id);
+    }
+
+    /**
      * Activate wizard snapshot (enable / grant / setup.steps).
      *
      * @return array<string,mixed>
@@ -1250,6 +1278,20 @@ final class AgentOps
                     'path' => '/agent/modules/{id}/install',
                     'op' => 'module.install',
                     'description' => 'Download module not yet on disk from update repo (modules-catalog.json). Leaves disabled; then module.enable.',
+                ],
+                [
+                    'method' => 'POST',
+                    'path' => '/agent/packages/import',
+                    'op' => 'package.import',
+                    'body' => ['file', 'path'],
+                    'description' => 'Import local zip (module.json / theme.json / pack.json). Multipart file= or JSON/form path= under var/. No GitHub/FTP. New modules left disabled.',
+                ],
+                [
+                    'method' => 'GET',
+                    'path' => '/agent/packages/export',
+                    'op' => 'package.export',
+                    'query' => ['kind', 'id'],
+                    'description' => 'Export module|theme|appearance_pack as zip. Returns path+filename under var/updates (caller downloads).',
                 ],
                 [
                     'method' => 'POST',

@@ -179,3 +179,26 @@ Apply requires `updates.apply` + `SUPERADMIN_ACCESS`.
 2. Tag / publish a GitHub Release → CI attaches `freesaas-*.zip` + manifest (for `channel=stable`).
 3. Instances on `channel=stable` pull the release; `channel=main` can use zipball without a Release.
 4. Private module in another repo → `[module.id]` + optional `--module=id` zip.
+
+## Local package import/export (no GitHub / FTP)
+
+Direct zip transfer on the instance via `UpdateLocalPackage` (`app/Update/UpdateLocalPackage.php`). Reuses overlay for modules/themes; appearance packs go to `var/appearance/packs/`.
+
+| Archive root | Kind | Destination |
+|--------------|------|-------------|
+| `module.json` | `module` | `modules/<id>/` (new → `[modules] id=0`, then activate) |
+| `theme.json` | `theme` | `themes/<id>/` |
+| `pack.json` | `appearance_pack` | `var/appearance/packs/<id>/` |
+
+**UI:** `/modules` → «Upload package (.zip)» / per-module «Download .zip»; `/appearance` for pack upload/export.
+
+**CLI:**
+
+```bash
+php bin/freesaas.php package import --file=./my-module.zip --format=json
+php bin/freesaas.php package export --kind=module --id=appearance --out=./appearance.zip --format=json
+```
+
+**Agent (token):** `POST /agent/packages/import` (multipart `file=` or `path=` under `var/`), `GET /agent/packages/export?kind=module&id=…`.
+
+Does **not** replace the GitHub self-update channel for fleet rollouts.

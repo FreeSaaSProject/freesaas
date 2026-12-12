@@ -1,0 +1,112 @@
+/* Appearance pack `books` — warm paper / sepia look inspired by Apple Books. */
+
+/* ---------- Day: cream paper ---------- */
+html[data-theme-pack="books"][data-theme="light"] {
+  color-scheme: light;
+  --bg0: #f4ead5;
+  --bg1: #faf3e6;
+  --bg2: #e8d9bc;
+  --bg-rail: #f7efde;
+  --bg-topbar: #f7efde;
+  --bg-panel: #faf6ec;
+  --bg-elev: #fffaf0;
+  --bg-input: #fff8ea;
+  --bg-code: #efe2c8;
+  --line: #d4c3a0;
+  --text: #3b2f1f;
+  --muted: #7a684c;
+  --accent: #a05a18;
+  --accent-2: #b56a22;
+  --accent-soft: rgba(160, 90, 24, 0.14);
+  --accent-ring: rgba(160, 90, 24, 0.35);
+  --warn: #9a5800;
+  --danger: #b42318;
+  --ok: #3d6b2f;
+  --btn-primary-fg: #fff8ea;
+  --shadow: 0 14px 36px rgba(80, 55, 20, 0.14);
+  --radius: 10px;
+}
+
+html[data-theme-pack="books"][data-theme="light"] body {
+  background:
+    radial-gradient(80vw 50vh at 10% -10%, rgba(255, 248, 230, 0.9), transparent 55%),
+    radial-gradient(60vw 45vh at 100% 0%, rgba(232, 210, 160, 0.35), transparent 50%),
+    linear-gradient(180deg, #f6ecda 0%, #efe2c8 100%);
+}
+html[data-theme-pack="books"][data-theme="light"] body::before {
+  display: none;
+}
+
+/* ---------- Night: warm brown ---------- */
+html[data-theme-pack="books"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg0: #1c1610;
+  --bg1: #241c14;
+  --bg2: #32271b;
+  --bg-rail: #211a12;
+  --bg-topbar: #211a12;
+  --bg-panel: #2a2117;
+  --bg-elev: #33281c;
+  --bg-input: #3a2d1f;
+  --bg-code: #3f3223;
+  --line: #4a3b2a;
+  --text: #f0e2c8;
+  --muted: #b5a283;
+  --accent: #e0a45a;
+  --accent-2: #ebb06a;
+  --accent-soft: rgba(224, 164, 90, 0.16);
+  --accent-ring: rgba(224, 164, 90, 0.38);
+  --warn: #e0a45a;
+  --danger: #e07a6a;
+  --ok: #8cbc6a;
+  --btn-primary-fg: #1c1610;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --radius: 10px;
+}
+
+html[data-theme-pack="books"][data-theme="dark"] body {
+  background:
+    radial-gradient(70vw 45vh at 0% 0%, rgba(80, 55, 30, 0.35), transparent 55%),
+    linear-gradient(180deg, #1c1610 0%, #15110c 100%);
+}
+html[data-theme-pack="books"][data-theme="dark"] body::before {
+  display: none;
+}
+
+/* Shared chrome tweaks */
+html[data-theme-pack="books"] .topbar,
+html[data-theme-pack="books"] .rail {
+  border-color: var(--line);
+  background: var(--bg-rail);
+}
+html[data-theme-pack="books"] .rail-group.is-open {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+}
+html[data-theme-pack="books"] .btn-primary,
+html[data-theme-pack="books"] .pager-chip.is-current {
+  background: var(--accent);
+  color: var(--btn-primary-fg);
+  border-color: transparent;
+  box-shadow: none;
+}
+html[data-theme-pack="books"] .btn-primary:hover,
+html[data-theme-pack="books"] .pager-chip.is-current:hover {
+  background: var(--accent-2);
+}
+html[data-theme-pack="books"] .appearance-picker-toggle {
+  border-color: var(--line);
+  background: var(--bg-input);
+}
+html[data-theme-pack="books"] .appearance-picker-panel {
+  background: var(--bg-panel);
+  border-color: var(--line);
+}
+html[data-theme-pack="books"] .lang-switch-select {
+  border-color: var(--line);
+  background-color: var(--bg-input);
+}
+html[data-theme-pack="books"] ::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}

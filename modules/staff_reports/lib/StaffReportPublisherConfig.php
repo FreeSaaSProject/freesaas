@@ -29,6 +29,7 @@ final class StaffReportPublisherConfig
             'gratitude_news_id' => 0,
             'gratitude_mark' => 'headphones',
             'contract_working_days' => 5,
+            'bot_push_enabled' => true,
             'llm' => ['enabled' => false],
         ];
     }
@@ -78,6 +79,11 @@ final class StaffReportPublisherConfig
             'contract_working_days',
             $d['contract_working_days']
         ));
+        $d['bot_push_enabled'] = self::truthy(Config::get(
+            'staff_reports',
+            'bot_push_enabled',
+            $d['bot_push_enabled'] ? '1' : '0'
+        ));
         $d['llm'] = [
             'enabled' => self::truthy(Config::get('staff_reports', 'llm_enabled', '0')),
         ];
@@ -111,6 +117,7 @@ final class StaffReportPublisherConfig
             'contract_working_days',
             (string)max(0, (int)($data['contract_working_days'] ?? $d['contract_working_days']))
         );
+        Config::set('staff_reports', 'bot_push_enabled', !empty($data['bot_push_enabled']) ? '1' : '0');
         $llm = is_array($data['llm'] ?? null) ? $data['llm'] : [];
         Config::set('staff_reports', 'llm_enabled', !empty($llm['enabled']) ? '1' : '0');
     }
@@ -132,6 +139,7 @@ final class StaffReportPublisherConfig
             'allow_same_day_publish' => !empty($c['allow_same_day_publish']),
             'gratitude_news_id' => (int)($c['gratitude_news_id'] ?? 0),
             'gratitude_mark' => self::normalizeGratitudeMark((string)($c['gratitude_mark'] ?? 'headphones')),
+            'bot_push_enabled' => !empty($c['bot_push_enabled']),
         ];
     }
 

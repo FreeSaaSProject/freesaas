@@ -14,10 +14,15 @@ require_once __DIR__ . '/lib/GratitudeBoard.php';
 require_once __DIR__ . '/lib/DayRewardContract.php';
 require_once __DIR__ . '/lib/StaffReportRunner.php';
 require_once __DIR__ . '/lib/CalendarRewardOverlay.php';
+require_once __DIR__ . '/lib/StaffReportBotText.php';
+require_once __DIR__ . '/lib/StaffReportBotPush.php';
+require_once __DIR__ . '/lib/StaffReportsBotPlugin.php';
 
 Assets::register('staff_reports', [
     'css' => ['staff_reports.css'],
 ]);
+
+StaffReportsBotPlugin::register();
 
 $pages = [
     '/staff-reports/generate' => [
@@ -91,6 +96,7 @@ EventBus::on('audio.settings.save', static function ($payload) {
         'gratitude_news_id' => (int)($post['sr_gratitude_news_id'] ?? 0),
         'gratitude_mark' => (string)($post['sr_gratitude_mark'] ?? 'headphones'),
         'contract_working_days' => (int)($post['sr_contract_working_days'] ?? 5),
+        'bot_push_enabled' => !empty($post['sr_bot_push_enabled']),
         'llm' => ['enabled' => !empty($post['sr_llm_enabled'])],
     ]);
     return $payload;

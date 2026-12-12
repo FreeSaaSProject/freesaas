@@ -86,6 +86,7 @@ final class FullstatsNormalize
                 IS_LIMITED TINYINT UNSIGNED NOT NULL DEFAULT 0,
                 IS_PAYER TINYINT UNSIGNED NOT NULL DEFAULT 0,
                 IS_OASIS TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                IS_ABONEMENT TINYINT UNSIGNED NOT NULL DEFAULT 0,
                 PRIMARY KEY (ID),
                 UNIQUE KEY uq_ticket_type (TICKET_TYPE)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"

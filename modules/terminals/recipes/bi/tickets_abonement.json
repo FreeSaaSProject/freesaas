@@ -1,0 +1,469 @@
+{
+  "v": 1,
+  "id": "tickets_abonement",
+  "title": "Билеты: абонементы vs обычные",
+  "requires": [
+    "guests",
+    "fullstats_ticket_types"
+  ],
+  "queries": [
+    {
+      "as": "abon_totals",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "op": "=",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "abon_guests"
+        }
+      ]
+    },
+    {
+      "as": "regular_totals",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "op": "=",
+          "value": 2
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "regular_guests"
+        }
+      ]
+    },
+    {
+      "as": "unknown_totals",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "op": "=",
+          "value": 0
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "unknown_guests"
+        }
+      ]
+    },
+    {
+      "as": "guest_totals",
+      "from": "guests",
+      "select": [
+        {
+          "agg": "count",
+          "as": "total_guests"
+        }
+      ]
+    },
+    {
+      "as": "abon_raw",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "op": "=",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "field": "id",
+          "as": "guest_id"
+        },
+        {
+          "field": "dtstart",
+          "as": "dtstart"
+        }
+      ],
+      "limit": 100000
+    },
+    {
+      "as": "regular_raw",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "op": "=",
+          "value": 2
+        }
+      ],
+      "select": [
+        {
+          "field": "id",
+          "as": "guest_id"
+        },
+        {
+          "field": "dtstart",
+          "as": "dtstart"
+        }
+      ],
+      "limit": 100000
+    }
+  ],
+  "derive": [
+    {
+      "as": "abon_key",
+      "from": "abon_totals",
+      "compute": [
+        {
+          "as": "k",
+          "expr": {
+            "lit": 1
+          }
+        }
+      ]
+    },
+    {
+      "as": "regular_key",
+      "from": "regular_totals",
+      "compute": [
+        {
+          "as": "k",
+          "expr": {
+            "lit": 1
+          }
+        }
+      ]
+    },
+    {
+      "as": "kpi",
+      "from": "abon_key",
+      "join_frame": {
+        "frame": "regular_key",
+        "type": "left",
+        "left": "k",
+        "right": "k"
+      },
+      "compute": [
+        {
+          "as": "regular_guests",
+          "expr": {
+            "coalesce": [
+              {
+                "field": "regular_guests"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        },
+        {
+          "as": "abon_share",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "field": "abon_guests"
+                      },
+                      {
+                        "nullif": [
+                          {
+                            "add": [
+                              {
+                                "field": "abon_guests"
+                              },
+                              {
+                                "field": "regular_guests"
+                              }
+                            ]
+                          },
+                          {
+                            "lit": 0
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "lit": 100
+                  }
+                ]
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "abon_day",
+      "from": "abon_raw",
+      "compute": [
+        {
+          "as": "day_start",
+          "expr": {
+            "day_start": [
+              {
+                "field": "dtstart"
+              }
+            ]
+          }
+        },
+        {
+          "as": "day_label",
+          "expr": {
+            "day_label": [
+              {
+                "field": "dtstart"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "regular_day",
+      "from": "regular_raw",
+      "compute": [
+        {
+          "as": "day_start",
+          "expr": {
+            "day_start": [
+              {
+                "field": "dtstart"
+              }
+            ]
+          }
+        },
+        {
+          "as": "day_label",
+          "expr": {
+            "day_label": [
+              {
+                "field": "dtstart"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "day_abon",
+      "from": "abon_day",
+      "group_by": [
+        "day_start",
+        "day_label"
+      ],
+      "aggs": [
+        {
+          "as": "abon_guests",
+          "op": "count"
+        }
+      ]
+    },
+    {
+      "as": "day_regular",
+      "from": "regular_day",
+      "group_by": [
+        "day_start",
+        "day_label"
+      ],
+      "aggs": [
+        {
+          "as": "regular_guests",
+          "op": "count"
+        }
+      ]
+    },
+    {
+      "as": "day_merged",
+      "from": "day_regular",
+      "join_frame": {
+        "frame": "day_abon",
+        "type": "left",
+        "left": "day_start",
+        "right": "day_start"
+      },
+      "compute": [
+        {
+          "as": "abon_guests",
+          "expr": {
+            "coalesce": [
+              {
+                "field": "abon_guests"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        },
+        {
+          "as": "regular_guests",
+          "expr": {
+            "coalesce": [
+              {
+                "field": "regular_guests"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        },
+        {
+          "as": "abon_share",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "field": "abon_guests"
+                      },
+                      {
+                        "nullif": [
+                          {
+                            "add": [
+                              {
+                                "field": "abon_guests"
+                              },
+                              {
+                                "field": "regular_guests"
+                              }
+                            ]
+                          },
+                          {
+                            "lit": 0
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "lit": 100
+                  }
+                ]
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        }
+      ],
+      "sort": [
+        {
+          "field": "day_start",
+          "dir": "asc"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "За период",
+      "items": [
+        {
+          "label": "Всего билетов",
+          "from": "guest_totals",
+          "field": "total_guests"
+        },
+        {
+          "label": "Абонементы",
+          "from": "abon_totals",
+          "field": "abon_guests"
+        },
+        {
+          "label": "Обычные",
+          "from": "regular_totals",
+          "field": "regular_guests"
+        },
+        {
+          "label": "Без разметки",
+          "from": "unknown_totals",
+          "field": "unknown_guests"
+        },
+        {
+          "label": "Доля абонементов, %",
+          "from": "kpi",
+          "field": "abon_share"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "По дням",
+      "from": "day_merged",
+      "columns": [
+        {
+          "id": "day_label",
+          "label": "День"
+        },
+        {
+          "id": "abon_guests",
+          "label": "Абонементы"
+        },
+        {
+          "id": "regular_guests",
+          "label": "Обычные"
+        },
+        {
+          "id": "abon_share",
+          "label": "Доля абон. %"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "title": "Пояснение",
+      "body": "Абонемент = тип билета с IS_ABONEMENT=1 (каталог base_fullstats_ticket_types). Обычные = IS_ABONEMENT=2. Разметка: /terminals/fullstats/classify (regex + LLM). Сертификаты и разовые входные (в т.ч. безлимит на день) — обычные."
+    }
+  ]
+}

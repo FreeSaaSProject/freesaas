@@ -43,6 +43,18 @@ final class TicketTypeClassifier
             $avgMin = (float)($row['avg_min'] ?? 0);
             $maxMin = (int)($row['max_min'] ?? 0);
             $rx = self::viaRegex($ticketType, $title, $avgMin, $maxMin);
+            // Keep already-saved catalog flags (age/duration/…) so abonement re-runs do not regress.
+            $existing = FullstatsTicketTypesRepository::tableExists()
+                ? FullstatsTicketTypesRepository::findByType($ticketType)
+                : null;
+            if (is_array($existing)) {
+                foreach (['id_type', 'is_limited', 'is_payer', 'is_oasis', 'is_abonement'] as $fk) {
+                    $cur = (int)($existing[$fk] ?? 0);
+                    if ($cur > 0) {
+                        $rx[$fk] = $cur;
+                    }
+                }
+            }
             $proposals[] = [
                 'ticket_type' => $ticketType,
                 'title_sample' => $title,
@@ -54,6 +66,7 @@ final class TicketTypeClassifier
                 'is_limited' => (int)$rx['is_limited'],
                 'is_payer' => (int)$rx['is_payer'],
                 'is_oasis' => (int)$rx['is_oasis'],
+                'is_abonement' => (int)($rx['is_abonement'] ?? 0),
                 'source' => (string)$rx['source'],
                 'rationale' => (string)$rx['rationale'],
             ];
@@ -63,7 +76,8 @@ final class TicketTypeClassifier
             $need = [];
             foreach ($proposals as $i => $p) {
                 if ((int)$p['id_type'] < 1 || (int)$p['is_limited'] < 1
-                    || (int)$p['is_payer'] < 1 || (int)$p['is_oasis'] < 1) {
+                    || (int)$p['is_payer'] < 1 || (int)$p['is_oasis'] < 1
+                    || (int)($p['is_abonement'] ?? 0) < 1) {
                     $need[$i] = $p;
                 }
             }
@@ -115,7 +129,7 @@ final class TicketTypeClassifier
     }
 
     /**
-     * @return array{id_type:int,is_limited:int,is_payer:int,is_oasis:int,source:string,rationale:string}
+     * @return array{id_type:int,is_limited:int,is_payer:int,is_oasis:int,is_abonement:int,source:string,rationale:string}
      */
     public static function viaRegex(
         string $ticketType,
@@ -128,10 +142,12 @@ final class TicketTypeClassifier
         $isLimited = 0;
         $isPayer = 0;
         $isOasis = 0;
+        $isAbonement = 0;
         $bits = [];
 
-        // Certificates are always adult tickets.
-        if (preg_match('/сертификат|certificat|серт(?![а-яa-z])/u', $text)) {
+        // Certificates are always adult tickets (gift cert ≠ subscription).
+        $isCert = (bool)preg_match('/сертификат|certificat|серт(?![а-яa-z])/u', $text);
+        if ($isCert) {
             $idType = 3;
             $bits[] = 'age=adult(cert)';
         } elseif (preg_match('/детск|ребен|ребён|child|kids?/u', $text)) {
@@ -195,11 +211,44 @@ final class TicketTypeClassifier
             $bits[] = 'payer=no';
         }
 
+        // Abonement (multi-visit subscription) vs single visit / gift cert.
+        if ($isCert) {
+            $isAbonement = 2;
+            $bits[] = 'abon=no(cert)';
+        } elseif (preg_match('/абонемент|abonement|\bабон\b|\bабон\./u', $text)
+            || preg_match('/\d+\s*посещ/u', $text)
+            || (preg_match('/\d+\s*мин\b/u', $text) && preg_match('/абон/u', $text))
+        ) {
+            $isAbonement = 1;
+            $bits[] = 'abon=yes';
+            // Named abonement packs rarely spell age → default adult payer.
+            if ($idType < 1) {
+                $idType = 3;
+                $bits[] = 'age=adult(abon)';
+            }
+            if ($isPayer < 1) {
+                $isPayer = 1;
+                $bits[] = 'payer=yes(abon)';
+            }
+            if ($isLimited < 1 && preg_match('/безлим|unlim|без\s*лимит|любой\s*день/u', $text)) {
+                $isLimited = 1;
+                $bits[] = 'dur=unlim(abon)';
+            } elseif ($isLimited < 1) {
+                $isLimited = 1;
+                $bits[] = 'dur=unlim(abon-default)';
+            }
+        } else {
+            // Entrance / visit tickets (even unlimited day passes) are regular.
+            $isAbonement = 2;
+            $bits[] = 'abon=no';
+        }
+
         return [
             'id_type' => TicketTypeEnums::normalizeIdType($idType),
             'is_limited' => TicketTypeEnums::normalizeIsLimited($isLimited),
             'is_payer' => TicketTypeEnums::normalizeIsPayer($isPayer),
             'is_oasis' => TicketTypeEnums::normalizeIsOasis($isOasis),
+            'is_abonement' => TicketTypeEnums::normalizeIsAbonement($isAbonement),
             'source' => $bits !== [] ? 'regex' : 'none',
             'rationale' => $bits !== [] ? implode(', ', $bits) : '',
         ];
@@ -266,6 +315,7 @@ final class TicketTypeClassifier
                     'is_limited' => (int)$p['is_limited'],
                     'is_payer' => (int)$p['is_payer'],
                     'is_oasis' => (int)$p['is_oasis'],
+                    'is_abonement' => (int)($p['is_abonement'] ?? 0),
                 ];
             }
             $catalog = TicketTypeEnums::llmCatalog();
@@ -273,11 +323,13 @@ final class TicketTypeClassifier
                 [
                     'role' => 'system',
                     'content' => 'You classify spa/therm ticket types for analytics. '
-                        . 'Return JSON {"items":[{"i":0,"id_type":N,"is_limited":N,"is_payer":N,"is_oasis":N,"confidence":0.0,"rationale":"..."}]}. '
+                        . 'Return JSON {"items":[{"i":0,"id_type":N,"is_limited":N,"is_payer":N,"is_oasis":N,"is_abonement":N,"confidence":0.0,"rationale":"..."}]}. '
                         . 'Only fill fields that are currently 0; keep known non-zero values. '
-                        . 'Hard rules: certificates (сертификат) → id_type=3 adult; '
+                        . 'Hard rules: certificates (сертификат) → id_type=3 adult and is_abonement=2; '
                         . 'id_type=1 child → is_payer=2; id_type=2|3 adult/senior → is_payer=1; '
                         . 'name contains оазис/oasis → is_oasis=1 else usually is_oasis=2. '
+                        . 'is_abonement=1 only for multi-visit subscriptions (абонемент, N посещений, minute packs); '
+                        . 'single-day entrance / посещение / входной билет (even безлимит) → is_abonement=2. '
                         . 'Duration hints from real visits: avg_visit_min / max_visit_min (minutes). '
                         . 'If max_visit_min > 240, is_limited is usually 1 (unlimited). '
                         . 'If visits cluster near 60/120/180/240/300 minutes, pick that timed bucket '
@@ -350,6 +402,13 @@ final class TicketTypeClassifier
                     $v = TicketTypeEnums::normalizeIsOasis((int)($row['is_oasis'] ?? 0));
                     if ($v > 0) {
                         $cur['is_oasis'] = $v;
+                        $changed = true;
+                    }
+                }
+                if ((int)($cur['is_abonement'] ?? 0) < 1) {
+                    $v = TicketTypeEnums::normalizeIsAbonement((int)($row['is_abonement'] ?? 0));
+                    if ($v > 0) {
+                        $cur['is_abonement'] = $v;
                         $changed = true;
                     }
                 }

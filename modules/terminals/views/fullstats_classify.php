@@ -15,6 +15,7 @@ $q = (string)($q ?? '');
   <div class="page-actions">
     <a class="btn-secondary" href="/terminals/fullstats?mark=unclassified"><?= te('terminals.fullstats.mark.unclassified') ?></a>
     <a class="btn-secondary" href="/terminals/fullstats?q=оазис"><?= te('terminals.fullstats.classify.search_oasis') ?></a>
+    <a class="btn-secondary" href="/terminals/fullstats?q=абонемент"><?= te('terminals.fullstats.classify.search_abonement') ?></a>
     <a class="btn-secondary" href="/terminals/fullstats"><?= te('terminals.menu.fullstats') ?></a>
   </div>
 </section>
@@ -75,6 +76,7 @@ $q = (string)($q ?? '');
 <section>
   <h2><?= te('terminals.fullstats.classify.review_title', ['n' => (string)count($proposals)]) ?></h2>
   <p class="muted"><?= te('terminals.fullstats.classify.review_hint') ?></p>
+  <?php $showAbonement = FullstatsTicketTypesRepository::hasAbonementColumn(); ?>
   <form method="post">
     <input type="hidden" name="action" value="apply">
     <input type="hidden" name="q" value="<?= e($q) ?>">
@@ -91,6 +93,9 @@ $q = (string)($q ?? '');
             <th><?= te('terminals.fullstats.col.is_limited') ?></th>
             <th><?= te('terminals.fullstats.col.is_payer') ?></th>
             <th><?= te('terminals.fullstats.col.is_oasis') ?></th>
+            <?php if ($showAbonement): ?>
+            <th><?= te('terminals.fullstats.col.is_abonement') ?></th>
+            <?php endif; ?>
             <th><?= te('terminals.fullstats.classify.col.source') ?></th>
           </tr>
         </thead>
@@ -102,7 +107,9 @@ $q = (string)($q ?? '');
             $isLimited = (int)($p['is_limited'] ?? 0);
             $isPayer = (int)($p['is_payer'] ?? 0);
             $isOasis = (int)($p['is_oasis'] ?? 0);
-            $complete = $idType > 0 && $isLimited > 0 && $isPayer > 0 && $isOasis > 0;
+            $isAbonement = (int)($p['is_abonement'] ?? 0);
+            $complete = $idType > 0 && $isLimited > 0 && $isPayer > 0 && $isOasis > 0
+                && (!$showAbonement || $isAbonement > 0);
           ?>
           <tr<?= $complete ? '' : ' class="warn-row"' ?>>
             <td>
@@ -125,6 +132,11 @@ $q = (string)($q ?? '');
             <td>
               <select name="rows[<?= $i ?>][is_oasis]"><?= TicketTypeEnums::optionsHtml(TicketTypeEnums::isOasisKeys(), $isOasis) ?></select>
             </td>
+            <?php if ($showAbonement): ?>
+            <td>
+              <select name="rows[<?= $i ?>][is_abonement]"><?= TicketTypeEnums::optionsHtml(TicketTypeEnums::isAbonementKeys(), $isAbonement) ?></select>
+            </td>
+            <?php endif; ?>
             <td class="muted"><?= e((string)($p['source'] ?? '')) ?></td>
           </tr>
         <?php endforeach; ?>

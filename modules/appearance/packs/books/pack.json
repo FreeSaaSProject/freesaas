@@ -1,0 +1,10 @@
+{
+    "id": "books",
+    "name": "appearance.pack.books",
+    "version": "1.0.0",
+    "description": "appearance.pack.books_desc",
+    "assets": {
+        "css": ["books.css"],
+        "js": []
+    }
+}

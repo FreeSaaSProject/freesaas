@@ -16,6 +16,7 @@ require_once __DIR__ . '/lib/DocsMoney.php';
 require_once __DIR__ . '/lib/DocsSample.php';
 require_once __DIR__ . '/lib/DocsLibrary.php';
 require_once __DIR__ . '/lib/DocsFillTemplates.php';
+require_once __DIR__ . '/lib/DocsCrmUi.php';
 
 Assets::register('docs', [
     'css' => ['docs.css'],
@@ -118,6 +119,56 @@ EventBus::on('crm.deal.timeline', static function ($payload) {
         }
     }
     $payload['items'] = $items;
+    return $payload;
+});
+
+EventBus::on('crm.deal.sections', static function ($payload) {
+    if (!is_array($payload) || !Auth::can('docs.view') || !DocsInstancesRepository::tableReady()) {
+        return $payload;
+    }
+    $deal = is_array($payload['deal'] ?? null) ? $payload['deal'] : [];
+    $dealId = (int)($payload['deal_id'] ?? ($deal['id'] ?? 0));
+    if ($dealId < 1) {
+        return $payload;
+    }
+    $companyId = (int)($deal['company_id'] ?? 0);
+    $clientId = DocsCrmUi::primaryClientId($dealId, $companyId);
+    $docs = DocsInstancesRepository::b2bShareReady()
+        ? DocsInstancesRepository::listForDeal($dealId)
+        : [];
+    $html = DocsCrmUi::sectionHtml(
+        $docs,
+        DocsCrmUi::commercialDefs(),
+        $companyId,
+        $dealId,
+        $clientId,
+        Auth::can('docs.edit'),
+        DocsInstancesRepository::b2bShareReady()
+    );
+    $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    return $payload;
+});
+
+EventBus::on('crm.company.sections', static function ($payload) {
+    if (!is_array($payload) || !Auth::can('docs.view') || !DocsInstancesRepository::tableReady()) {
+        return $payload;
+    }
+    $company = is_array($payload['company'] ?? null) ? $payload['company'] : [];
+    $companyId = (int)($payload['company_id'] ?? ($company['id'] ?? 0));
+    if ($companyId < 1 || !DocsInstancesRepository::b2bShareReady()) {
+        return $payload;
+    }
+    $clientId = DocsCrmUi::primaryClientId(0, $companyId);
+    $html = DocsCrmUi::sectionHtml(
+        DocsInstancesRepository::listForCompany($companyId),
+        DocsCrmUi::commercialDefs(),
+        $companyId,
+        0,
+        $clientId,
+        Auth::can('docs.edit'),
+        true
+    );
+    $payload['html'] = (string)($payload['html'] ?? '') . $html;
     return $payload;
 });
 

@@ -1,0 +1,178 @@
+/* Appearance pack `oled` — adapted from MBA glass-night (OLED) + high-contrast light. */
+/* ============================================================
+   «Ночная» тема для OLED-экранов (модуль glass).
+   Подключается поверх тёмной темы, когда в браузере выбрана «Ночная»
+   (cookie fs_glass_night=1). Чистый чёрный фон — пиксели OLED выключены,
+   без цветных пятен, размытия и теней (меньше нагрузка на видеокарту),
+   текст приглушённо-серый вместо белого. Контраст не ниже WCAG AA.
+   ============================================================ */
+html[data-theme-pack="oled"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg0: #000000;
+  --bg1: #000000;
+  --bg2: #0e0e10;
+  --bg-rail: #000000;
+  --bg-topbar: #000000;
+  --bg-panel: #050505;
+  --bg-elev: #0b0b0c;
+  --bg-input: #0f0f11;
+  --bg-code: #141416;
+  --line: #1e1e21;
+  --text: #b6b6bc;        /* серый вместо белого: 10:1 на чёрном */
+  --muted: #7d7d85;       /* 4,9:1 на чёрном */
+  --accent: #5b95d6;
+  --accent-2: #6aa0dc;
+  --accent-soft: rgba(91, 149, 214, 0.13);
+  --accent-ring: rgba(91, 149, 214, 0.35);
+  --warn: #c99a4a;
+  --danger: #d0675f;
+  --ok: #4fa863;
+  --btn-primary-fg: #d6d6db;
+  --shadow: none;
+
+  --lg-fill: #0b4c8c;           /* приглушённая синяя заливка: текст #d6d6db — 6,4:1 */
+  --lg-fill-hover: #0d569e;
+  --lg-fill-fg: #d6d6db;
+  --lg-glass: #000000;
+  --lg-card: #000000;
+  --lg-pop: #0a0a0b;
+  --lg-control: #0f0f11;
+  --lg-control-hover: #18181b;
+  --lg-knob: #26262a;
+  --lg-edge: #1e1e21;
+  --lg-hi: transparent;
+  --lg-lo: transparent;
+  --lg-hover: #111113;
+  --lg-shadow: none;
+  --lg-shadow-sm: none;
+  --lg-blur: none;
+  --lg-blur-soft: none;
+  --lg-wall: none;
+}
+html[data-theme-pack="oled"][data-theme="dark"] body { background: #000; }
+html[data-theme-pack="oled"][data-theme="dark"] body::before { display: none; }
+html[data-theme-pack="oled"][data-theme="dark"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-theme-pack="oled"][data-theme="dark"] ::selection { background: rgba(91, 149, 214, 0.3); }
+html[data-theme-pack="oled"][data-theme="dark"] dialog::backdrop { background: rgba(0, 0, 0, 0.78); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Кнопки без свечения */
+html[data-theme-pack="oled"][data-theme="dark"] :is(.btn-primary, .chat-send, .pager-chip.is-current) { box-shadow: none; }
+
+/* Логотип в «Ночной» — чуть приглушённее */
+html[data-theme-pack="oled"][data-theme="dark"] img.brand-logo { filter: brightness(0.85); }
+
+/* Круглая кнопка помощника и прочие белые плавающие кнопки — приглушить.
+   .agents-hub-fab — значок последнего агента (Атлас) вместо кнопки Алисы, модуль agents_hub, с 03.12.2026 */
+html[data-theme-pack="oled"][data-theme="dark"] :is(#assistant-fab, .agents-hub-fab) { filter: brightness(0.62); box-shadow: none; }
+
+/* Цветные плитки меню — приглушить, чтобы не «светили» в темноте */
+html[data-theme-pack="oled"][data-theme="dark"] .rail-icon:is([data-lg-icon], .lg-logo) { filter: brightness(0.72) saturate(0.8); box-shadow: none; }
+
+/* Чат: свои сообщения — тёмно-синие, чужие — почти чёрные, текст серый */
+html[data-theme-pack="oled"][data-theme="dark"] .chat-app {
+  --chat-mine: #0c3561; --chat-other: #141416; --chat-wall: #000; --chat-pattern: transparent;
+  --chat-head-bg: #050505; --chat-card: #0e0e10; --chat-card-shadow: none;
+}
+/* OLED: фон чата чисто чёрный, без узора и теней */
+html[data-theme-pack="oled"][data-theme="dark"] .chat-room::before { display: none; }
+html[data-theme-pack="oled"][data-theme="dark"] :is(.chat-compose, .chat-rec, .chat-ctx, .chat-pending),
+html[data-theme-pack="oled"][data-theme="dark"] .chat-compose:focus-within { border: 1px solid #1e1e21; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-bubble { box-shadow: none !important; }
+html[data-theme-pack="oled"][data-theme="dark"] :is(.chat-sep span, .chat-sys span, .chat-seen) { background: #141416; color: #9a9aa2; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-react { box-shadow: none; border-color: #1e1e21; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-msg.is-mine .chat-bubble { color: #d0d0d6; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-msg.is-mine :is(.chat-text a, .chat-mention, .chat-ticks, .chat-ticks.is-read, .chat-file-icon, .chat-call-icon) { color: #d0d0d6; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-msg.is-mine :is(.chat-meta, .chat-fwd, .chat-author, .chat-call-by, .chat-file-size) { color: rgba(208, 208, 214, 0.75); }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-msg.is-mine .chat-call .btn-primary { background: #d0d0d6; color: #0c3561; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-count { color: #d6d6db; }
+
+/* Окно звонка */
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body { background: #000; color: #b6b6bc; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body::before { display: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-head, html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-controls, html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-card { background: #0a0a0b; box-shadow: none; border-color: #1e1e21; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-tile { background: #0e0e10; box-shadow: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-btn { background: #151517; color: #b6b6bc; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-btn.is-on { background: #b6b6bc; color: #000; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body :is(.cw-join, .cw-sound) { background: #0b4c8c; color: #d6d6db; box-shadow: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-overlay { background: rgba(0, 0, 0, 0.92); }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-menu { background: #0a0a0b; border-color: #1e1e21; box-shadow: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-menu-item:hover, html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-menu-item:focus-visible { background: #18181b; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-dev { background: #151517; border-color: #2a2a2e; color: #b6b6bc; box-shadow: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-dev[aria-expanded="true"] { background: #b6b6bc; color: #000; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-full { background: rgba(0, 0, 0, 0.7); border-color: #2a2a2e; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-share-badge { background: #176b31; color: #d6d6db; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-tile.is-screen::after { border-color: #2f8f47; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-menu-check { color: #5b95d6; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-fx { background: #151517; border-color: #2a2a2e; box-shadow: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-fx.is-on { border-color: #5b95d6; box-shadow: 0 0 0 2px #5b95d6; }
+html[data-theme-pack="oled"][data-theme="dark"] .cw-body .cw-fx-add { background: #0a0a0b; border-color: #3a3a3f; }
+
+/* Баннер «Начался звонок» */
+html[data-theme-pack="oled"][data-theme="dark"] .chat-callbar { background: #0a0a0b; border-color: #176b31; box-shadow: none; animation: chat-callbar-in 0.3s ease-out; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-callbar-icon, html[data-theme-pack="oled"][data-theme="dark"] .chat-callbar-join, html[data-theme-pack="oled"][data-theme="dark"] .chat-callbar-phone { background: #176b31; color: #d6d6db; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-callbar-join { box-shadow: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-callbar-phone { border-color: #0a0a0b; }
+html[data-theme-pack="oled"][data-theme="dark"] .chat-callbar-close { background: #151517; border-color: #2a2a2e; color: #b6b6bc; }
+
+/* Чаты ИИ-агентов (любой агент, договор .agent-*): как «Общение» в «Ночной» — чёрный фон без узора */
+html[data-theme-pack="oled"][data-theme="dark"] .agent-page {
+  --agent-wall: #000; --agent-pattern: transparent; --agent-mine: #0c3561; --agent-other: #141416;
+  --agent-card: #0e0e10; --agent-card-shadow: none; --agent-pill-bg: #141416;
+}
+
+
+/* OLED pack — high-contrast light (paired with pure-black dark). */
+html[data-theme-pack="oled"][data-theme="light"] {
+  color-scheme: light;
+  --bg0: #ffffff;
+  --bg1: #ffffff;
+  --bg2: #f0f0f2;
+  --bg-rail: #ffffff;
+  --bg-topbar: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-elev: #f5f5f7;
+  --bg-input: #f0f0f2;
+  --bg-code: #e8e8ed;
+  --line: #c7c7cc;
+  --text: #000000;
+  --muted: #3a3a3c;
+  --accent: #0055cc;
+  --accent-2: #0055cc;
+  --accent-soft: rgba(0, 85, 204, 0.12);
+  --accent-ring: rgba(0, 85, 204, 0.35);
+  --warn: #9a4d00;
+  --danger: #c00010;
+  --ok: #0b6b2f;
+  --btn-primary-fg: #ffffff;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --lg-fill: #0055cc;
+  --lg-fill-hover: #004bb0;
+  --lg-fill-fg: #ffffff;
+  --lg-glass: #ffffff;
+  --lg-card: #ffffff;
+  --lg-pop: #ffffff;
+  --lg-control: #f0f0f2;
+  --lg-control-hover: #e5e5ea;
+  --lg-knob: #ffffff;
+  --lg-edge: #c7c7cc;
+  --lg-hi: transparent;
+  --lg-lo: transparent;
+  --lg-hover: rgba(0, 0, 0, 0.06);
+  --lg-shadow: none;
+  --lg-shadow-sm: none;
+  --lg-blur: none;
+  --lg-blur-soft: none;
+  --lg-wall: none;
+}
+html[data-theme-pack="oled"][data-theme="light"] body { background: #fff; }
+html[data-theme-pack="oled"][data-theme="light"] body::before { display: none; }
+html[data-theme-pack="oled"][data-theme="light"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-theme-pack="oled"][data-theme="light"] .rail-group.is-open {
+  background: #f0f0f2;
+  border: 1px solid #c7c7cc;
+}
+html[data-theme-pack="oled"][data-theme="dark"] .rail-group.is-open {
+  background: #141416;
+  border: 1px solid #2a2a2e;
+}

@@ -405,6 +405,16 @@ final class TerminalBooking
             'product_name' => $productName,
         ];
 
+        // Sale path: guest id + ticket ID1C via phone and/or visitor code (local).
+        if ($clientId > 0 && $onecClient !== '' && class_exists(ClientOnecMapRepository::class, false)) {
+            try {
+                $visitorCode = trim((string)($input['onec_visitor_code'] ?? ''));
+                ClientOnecMapRepository::rememberGuestAndTickets($clientId, $onecClient, 'booking', $visitorCode);
+            } catch (Throwable $e) {
+                // Soft — booking already succeeded.
+            }
+        }
+
         $paymentId = null;
         if ($isEmployee && $staffUserId > 0 && class_exists(EmployeeProcedureSettle::class, false)) {
             try {

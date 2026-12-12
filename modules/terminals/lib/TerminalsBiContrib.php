@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** EventBus bi.datasets / bi.recipes — guests + admin conversion. */
+/** EventBus bi.datasets / bi.recipes — guests + admin conversion + ticket↔client map. */
 final class TerminalsBiContrib
 {
     /**
@@ -18,6 +18,8 @@ final class TerminalsBiContrib
         $guestFields = [
             ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
             ['id' => 'dtstart', 'col' => 'DTSTART', 'type' => 'datetime'],
+            ['id' => 'duration', 'col' => 'DURATION', 'type' => 'int'],
+            ['id' => 'id1c_user', 'col' => 'ID1C_USER', 'type' => 'string'],
             ['id' => 'is_oasis', 'col' => 'IS_OASIS', 'type' => 'int'],
         ];
         $guestJoins = [];
@@ -40,6 +42,14 @@ final class TerminalsBiContrib
             ];
         }
 
+        if (Database::tableExists('base_client_onec_map')) {
+            $guestJoins[] = [
+                'dataset' => 'client_onec_map',
+                'left' => 'id1c_user',
+                'right' => 'onec_id',
+            ];
+        }
+
         $list[] = BiDatasetCatalog::define('guests', 'Guests (fullstats)', 'base_fullstats', 'terminals', [
             'period_field' => 'DTSTART',
             'period_kind' => 'half_open',
@@ -49,6 +59,17 @@ final class TerminalsBiContrib
         ]);
 
         if (Database::tableExists('base_fullstats_ticket_types')) {
+            $typeFields = [
+                ['id' => 'id', 'col' => 'ID', 'type' => 'int'],
+                ['id' => 'ticket_type', 'col' => 'TICKET_TYPE', 'type' => 'string'],
+                ['id' => 'id_type', 'col' => 'ID_TYPE', 'type' => 'int'],
+                ['id' => 'is_limited', 'col' => 'IS_LIMITED', 'type' => 'int'],
+                ['id' => 'is_payer', 'col' => 'IS_PAYER', 'type' => 'int'],
+                ['id' => 'is_oasis', 'col' => 'IS_OASIS', 'type' => 'int'],
+            ];
+            if (FullstatsTicketTypesRepository::hasAbonementColumn()) {
+                $typeFields[] = ['id' => 'is_abonement', 'col' => 'IS_ABONEMENT', 'type' => 'int'];
+            }
             $list[] = BiDatasetCatalog::define(
                 'fullstats_ticket_types',
                 'Fullstats ticket types',
@@ -58,15 +79,32 @@ final class TerminalsBiContrib
                     'period_field' => null,
                     'period_kind' => null,
                     'filters' => [],
-                    'fields' => [
-                        ['id' => 'id', 'col' => 'ID', 'type' => 'int'],
-                        ['id' => 'ticket_type', 'col' => 'TICKET_TYPE', 'type' => 'string'],
-                        ['id' => 'id_type', 'col' => 'ID_TYPE', 'type' => 'int'],
-                        ['id' => 'is_limited', 'col' => 'IS_LIMITED', 'type' => 'int'],
-                        ['id' => 'is_payer', 'col' => 'IS_PAYER', 'type' => 'int'],
-                        ['id' => 'is_oasis', 'col' => 'IS_OASIS', 'type' => 'int'],
-                    ],
+                    'fields' => $typeFields,
                     'joins' => [],
+                ]
+            );
+        }
+
+        if (Database::tableExists('base_client_onec_map')) {
+            $list[] = BiDatasetCatalog::define(
+                'client_onec_map',
+                '1C ticket ↔ client map',
+                'base_client_onec_map',
+                'terminals',
+                [
+                    'period_field' => null,
+                    'period_kind' => null,
+                    'filters' => [],
+                    'fields' => [
+                        ['id' => 'onec_id', 'col' => 'onec_id', 'type' => 'string'],
+                        ['id' => 'client_id', 'col' => 'client_id', 'type' => 'int'],
+                        ['id' => 'first_seen', 'col' => 'first_seen', 'type' => 'datetime'],
+                        ['id' => 'last_seen', 'col' => 'last_seen', 'type' => 'datetime'],
+                        ['id' => 'source', 'col' => 'source', 'type' => 'string'],
+                    ],
+                    'joins' => [
+                        ['dataset' => 'procedures', 'left' => 'client_id', 'right' => 'id_user'],
+                    ],
                 ]
             );
         }
@@ -85,7 +123,7 @@ final class TerminalsBiContrib
             return ['recipes' => []];
         }
         $list = is_array($payload['recipes'] ?? null) ? $payload['recipes'] : [];
-        foreach (['admin_conversion', 'tickets_oasis'] as $rid) {
+        foreach (['admin_conversion', 'tickets_oasis', 'tickets_abonement', 'tickets_spa_conversion'] as $rid) {
             $path = base_path('modules/terminals/recipes/bi/' . $rid . '.json');
             if (is_file($path)) {
                 $list[] = ['id' => $rid, 'module' => 'terminals', 'path' => $path];

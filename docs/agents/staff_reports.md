@@ -15,7 +15,7 @@ Permissions: `staff_reports.view`, `staff_reports.edit`.
 ## Dependencies
 
 - Requires: `core` >=0.3.0, `audio` >=0.1.0, `audio_dicts` >=0.1.0, `comments` >=0.1.0, `procedures` >=0.1.0
-- Soft: `audio_reports` >=0.2.0, `audio_pipeline` >=0.1.0, `contracts` >=0.1.0, `audio_llm` >=0.1.0
+- Soft: `audio_reports` >=0.2.0, `audio_pipeline` >=0.1.0, `contracts` >=0.1.0, `audio_llm` >=0.1.0, `bots`, `workweeks`
 
 ## Tables
 
@@ -53,6 +53,13 @@ Session auth; `?format=json` or `Accept: application/json`. See `module.json` �
 curl -sS -b jar.txt 'https://example/staff-reports/generate?format=json'
 curl -sS -b jar.txt 'https://example/staff-reports/day?format=json'
 ```
+
+## Staff bot
+
+Soft `bots` (+ `workweeks` for shift list). Cabinet plugin id `audio_reports`:
+
+- On-demand: pick a recent shift → compact `/audio/calendar/day-report` text (header + quality), not the standing ticket.
+- Push: after publish when `parseStatus.is_ready`, if `bot_push_enabled` (publisher on `/audio/settings`). Dedupe `staff_report:{emp}:{date}:sum{offerSum}` — re-sends when reward sum changes (e.g. dictionary enrichment reparse).
 
 ## Notes
 

@@ -2,7 +2,7 @@
     "id": "terminals",
     "name": "terminals.module.name",
     "description": "terminals.module.description",
-    "version": "1.0.24",
+    "version": "1.0.36",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -50,6 +50,9 @@
             "/terminals/bracelets",
             "/terminals/bracelets/new",
             "/terminals/bracelets/{id}/edit",
+            "/terminals/onec-map",
+            "/terminals/onec-map/new",
+            "/terminals/onec-map/{id}/edit",
             "/terminals/termloads",
             "/terminals/fullstats",
             "/terminals/fullstats/{id}/edit",
@@ -207,6 +210,36 @@
                 "path": "/terminals/bracelets/{id}/edit",
                 "permission": "terminals.edit",
                 "description": "Update bracelet"
+            },
+            {
+                "id": "terminals.onec_map.list",
+                "method": "GET",
+                "path": "/terminals/onec-map",
+                "permission": "terminals.view",
+                "description": "List durable ticket ID1C ↔ client map; filters: q"
+            },
+            {
+                "id": "terminals.onec_map.get",
+                "method": "GET",
+                "path": "/terminals/onec-map/{id}/edit",
+                "permission": "terminals.view",
+                "description": "One ticket↔client map row; path id = onec_id"
+            },
+            {
+                "id": "terminals.onec_map.create",
+                "method": "POST",
+                "path": "/terminals/onec-map/new",
+                "permission": "terminals.edit",
+                "side_effect": "write",
+                "description": "Create ticket↔client map row; body onec_id, client_id"
+            },
+            {
+                "id": "terminals.onec_map.update",
+                "method": "POST",
+                "path": "/terminals/onec-map/{id}/edit",
+                "permission": "terminals.edit",
+                "side_effect": "write",
+                "description": "Update or delete map row; action=save|delete; body onec_id, client_id, source"
             },
             {
                 "id": "terminals.termloads.day",
@@ -401,6 +434,14 @@
         },
         {
             "group": "terminals.menu.group",
+            "num": 45,
+            "path": "/terminals/onec-map",
+            "icon": "🔗",
+            "title": "terminals.menu.onec_map",
+            "kind": "crud"
+        },
+        {
+            "group": "terminals.menu.group",
             "num": 50,
             "path": "/terminals/1c",
             "icon": "1️⃣",
@@ -426,6 +467,7 @@
         "base_term_orders",
         "base_terminals_activations",
         "base_client_onec_bindings",
+        "base_client_onec_map",
         "base_staff_bracelets"
     ],
     "migrators": [],
@@ -455,6 +497,10 @@
         },
         {
             "list_id": "terminals_bracelets",
+            "action": "delete"
+        },
+        {
+            "list_id": "terminals_onec_map",
             "action": "delete"
         }
     ],

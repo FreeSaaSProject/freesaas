@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-11T15:11:28+00:00",
+    "generated_at": "2026-12-12T18:25:24+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -324,6 +324,39 @@
             }
         },
         {
+            "id": "appearance",
+            "version": "0.2.0",
+            "type": "product",
+            "name": {
+                "en": "Appearance",
+                "ru": "Оформление"
+            },
+            "description": {
+                "en": "Admin UI appearance packs (CSS on top of core): Liquid Glass, OLED, and custom packs. Data stays the same — only the look changes.",
+                "ru": "Пакеты оформления админки (CSS поверх core): Liquid Glass, OLED и свои packs. Данные не меняются — только внешний вид."
+            },
+            "summary": {
+                "en": "Enable to restyle the staff UI. Everyone picks a pack freely; instance default applies until they choose.",
+                "ru": "Включайте, чтобы сменить вид системы. Каждый выбирает pack сам; пока не выбрал — действует значение по умолчанию."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "platform"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "settings"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/appearance.md"
+            }
+        },
+        {
             "id": "asr",
             "version": "1.0.8",
             "type": "product",
@@ -400,7 +433,7 @@
         },
         {
             "id": "assistant_groups",
-            "version": "1.0.25",
+            "version": "1.0.26",
             "type": "product",
             "name": {
                 "en": "Assistant in groups",
@@ -1335,7 +1368,7 @@
         },
         {
             "id": "bots",
-            "version": "1.1.14",
+            "version": "1.1.15",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -2223,7 +2256,7 @@
         },
         {
             "id": "laundry",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Laundry",
@@ -2840,7 +2873,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.47",
+            "version": "1.0.48",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -3309,7 +3342,7 @@
         },
         {
             "id": "staff_reports",
-            "version": "1.0.12",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "Staff reports",
@@ -3335,7 +3368,9 @@
                 "audio_pipeline": ">=1.0.0",
                 "contracts": ">=1.0.0",
                 "payments": ">=1.0.0",
-                "audio_llm": ">=0.1.0"
+                "audio_llm": ">=0.1.0",
+                "bots": ">=1.0.0",
+                "workweeks": ">=1.0.0"
             },
             "catalog": {
                 "categories": [
@@ -3491,7 +3526,7 @@
         },
         {
             "id": "terminals",
-            "version": "1.0.24",
+            "version": "1.0.36",
             "type": "product",
             "name": {
                 "en": "Terminals & therms",

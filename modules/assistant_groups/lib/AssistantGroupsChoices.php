@@ -80,6 +80,18 @@ final class AssistantGroupsChoices
             AssistantGroupsKeyboards::reply($apiToken, $chatId, t('assistant.preflight.noop'));
             return;
         }
+        if (!empty($preflight['replan'])) {
+            AssistantGroupsKeyboards::reply(
+                $apiToken,
+                $chatId,
+                t('assistant.preflight.replan', [
+                    'v' => class_exists('AssistantWritePreflight', false)
+                        ? AssistantWritePreflight::blockerText($preflight)
+                        : '',
+                ])
+            );
+            return;
+        }
 
         $reqPerm = AssistantHarness::requirementForOp($opMeta);
         $row = PendingActionsRepository::create($uid, $opId, $args, $preview['summary'], [

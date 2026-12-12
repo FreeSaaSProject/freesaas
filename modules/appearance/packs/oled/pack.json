@@ -1,0 +1,10 @@
+{
+    "id": "oled",
+    "name": "appearance.pack.oled",
+    "version": "1.0.0",
+    "description": "appearance.pack.oled_desc",
+    "assets": {
+        "css": ["oled.css"],
+        "js": []
+    }
+}

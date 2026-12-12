@@ -88,6 +88,16 @@ final class TicketTypeEnums
         ];
     }
 
+    /** @return array<int,string> */
+    public static function isAbonementKeys(): array
+    {
+        return [
+            0 => 'terminals.fullstats.enum.is_abonement.0',
+            1 => 'terminals.fullstats.enum.is_abonement.1',
+            2 => 'terminals.fullstats.enum.is_abonement.2',
+        ];
+    }
+
     /** @return list<int> */
     public static function idTypeValues(): array
     {
@@ -112,6 +122,12 @@ final class TicketTypeEnums
         return array_map('intval', array_keys(self::isOasisKeys()));
     }
 
+    /** @return list<int> */
+    public static function isAbonementValues(): array
+    {
+        return array_map('intval', array_keys(self::isAbonementKeys()));
+    }
+
     public static function normalizeIdType(int $v): int
     {
         return in_array($v, self::idTypeValues(), true) ? $v : 0;
@@ -130,6 +146,11 @@ final class TicketTypeEnums
     public static function normalizeIsOasis(int $v): int
     {
         return in_array($v, self::isOasisValues(), true) ? $v : 0;
+    }
+
+    public static function normalizeIsAbonement(int $v): int
+    {
+        return in_array($v, self::isAbonementValues(), true) ? $v : 0;
     }
 
     public static function labelIdType(int $v): string
@@ -156,6 +177,18 @@ final class TicketTypeEnums
         return isset($keys[$v]) ? t($keys[$v]) : (string)$v;
     }
 
+    public static function labelIsAbonement(int $v): string
+    {
+        $keys = self::isAbonementKeys();
+        return isset($keys[$v]) ? t($keys[$v]) : (string)$v;
+    }
+
+    public static function hasAbonementColumn(): bool
+    {
+        return Database::tableExists('base_fullstats_ticket_types')
+            && FullstatsNormalize::columnExists('base_fullstats_ticket_types', 'IS_ABONEMENT');
+    }
+
     /**
      * Catalog for LLM prompts (id + human label).
      *
@@ -163,7 +196,8 @@ final class TicketTypeEnums
      *   id_type:list<array{id:int,name:string}>,
      *   is_limited:list<array{id:int,name:string}>,
      *   is_payer:list<array{id:int,name:string}>,
-     *   is_oasis:list<array{id:int,name:string}>
+     *   is_oasis:list<array{id:int,name:string}>,
+     *   is_abonement:list<array{id:int,name:string}>
      * }
      */
     public static function llmCatalog(): array
@@ -180,6 +214,7 @@ final class TicketTypeEnums
             'is_limited' => $map(self::isLimitedKeys()),
             'is_payer' => $map(self::isPayerKeys()),
             'is_oasis' => $map(self::isOasisKeys()),
+            'is_abonement' => $map(self::isAbonementKeys()),
         ];
     }
 

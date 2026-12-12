@@ -161,6 +161,37 @@ function agent_api_dispatch(string $path, string $method, string $id): array
             'maturity' => (string)($_GET['maturity'] ?? ''),
         ]);
     }
+    if ($path === '/agent/packages/import' && $method === 'POST') {
+        $zipPath = '';
+        $file = $_FILES['file'] ?? ($_FILES['pack_zip'] ?? null);
+        if (is_array($file) && (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+            $tmp = (string)($file['tmp_name'] ?? '');
+            if ($tmp !== '' && is_uploaded_file($tmp)) {
+                $zipPath = $tmp;
+            }
+        }
+        if ($zipPath === '') {
+            $pathOpt = trim((string)($_POST['path'] ?? ($_GET['path'] ?? '')));
+            if ($pathOpt !== '' && strpos($pathOpt, '..') === false) {
+                $abs = $pathOpt[0] === '/' ? $pathOpt : base_path($pathOpt);
+                // Only allow under var/
+                $varRoot = realpath(base_path('var'));
+                $real = realpath($abs);
+                if ($varRoot !== false && $real !== false && strpos($real, $varRoot) === 0 && is_file($real)) {
+                    $zipPath = $real;
+                }
+            }
+        }
+        if ($zipPath === '') {
+            return ['ok' => false, 'error' => 'Provide multipart file= or path= under var/', 'http' => 400];
+        }
+        return AgentOps::packageImport($zipPath);
+    }
+    if ($path === '/agent/packages/export' && $method === 'GET') {
+        $kind = trim((string)($_GET['kind'] ?? 'module'));
+        $id = trim((string)($_GET['id'] ?? ''));
+        return AgentOps::packageExport($kind, $id);
+    }
     if ($path === '/agent/validate' && $method === 'GET') {
         return AgentOps::moduleValidate(null);
     }

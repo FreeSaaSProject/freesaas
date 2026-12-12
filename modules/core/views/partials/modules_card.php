@@ -245,6 +245,9 @@ $recommendOff = $isRecommended && $st !== 'enabled';
     <?php endif; ?>
 
     <a class="btn-secondary btn-sm" href="/modules/<?= e(rawurlencode($id)) ?>"><?= te('core.modules.btn_details') ?></a>
+    <?php if (!$isInstallable && Auth::capability('SUPERADMIN_ACCESS') && $id !== 'core'): ?>
+      <a class="btn-secondary btn-sm" href="/modules/export/<?= e(rawurlencode($id)) ?>"><?= te('core.modules.btn_export_zip') ?></a>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
 </article>

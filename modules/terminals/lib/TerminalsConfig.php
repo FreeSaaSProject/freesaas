@@ -31,6 +31,8 @@ final class TerminalsConfig
             // Visit IS_OASIS=1 only inside [start, end_excl) (Y-m-d).
             'oasis_window_start' => '2026-09-01',
             'oasis_window_end_excl' => '2027-01-01',
+            // Purge map rows older than N days with no salon procedures (0 = off).
+            'onec_map_purge_days' => 3,
         ];
     }
 
@@ -43,7 +45,7 @@ final class TerminalsConfig
                 $out[$key] = self::flag($key, (string)$default === '1') ? '1' : '0';
                 continue;
             }
-            if (in_array($key, ['1c_timeout_sec', 'lead_sec', 'lead_sec_api', 'slot_interval_min', 'chill_product_id'], true)) {
+            if (in_array($key, ['1c_timeout_sec', 'lead_sec', 'lead_sec_api', 'slot_interval_min', 'chill_product_id', 'onec_map_purge_days'], true)) {
                 $out[$key] = (string)self::int($key, (int)$default);
                 continue;
             }
@@ -79,6 +81,11 @@ final class TerminalsConfig
         Config::set('terminals', 'lead_sec_api', (string)max(0, min(7200, (int)($post['lead_sec_api'] ?? 600))));
         self::saveSlotIntervalFromPost($post);
         Config::set('terminals', 'chill_product_id', (string)max(0, (int)($post['chill_product_id'] ?? 16)));
+        Config::set(
+            'terminals',
+            'onec_map_purge_days',
+            (string)max(0, min(90, (int)($post['onec_map_purge_days'] ?? 3)))
+        );
 
         foreach (['1c_auth', '1c_apikey', 'worker_token'] as $secretKey) {
             $incoming = (string)($post[$secretKey] ?? '');

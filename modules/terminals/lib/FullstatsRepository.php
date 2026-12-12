@@ -9,6 +9,12 @@ final class FullstatsRepository
     /** @var bool|null */
     private static $hasOasis = null;
 
+    /** @var bool|null */
+    private static $hasClientPhone = null;
+
+    /** @var bool|null */
+    private static $hasVisitorCode = null;
+
     /** @return array<string,string> */
     public static function listSortMap(): array
     {
@@ -39,6 +45,28 @@ final class FullstatsRepository
             return self::$hasOasis = false;
         }
         return self::$hasOasis = FullstatsNormalize::columnExists('base_fullstats', 'IS_OASIS');
+    }
+
+    public static function hasClientPhoneColumn(): bool
+    {
+        if (self::$hasClientPhone !== null) {
+            return self::$hasClientPhone;
+        }
+        if (!Database::tableExists('base_fullstats')) {
+            return self::$hasClientPhone = false;
+        }
+        return self::$hasClientPhone = FullstatsNormalize::columnExists('base_fullstats', 'CLIENT_PHONE');
+    }
+
+    public static function hasVisitorCodeColumn(): bool
+    {
+        if (self::$hasVisitorCode !== null) {
+            return self::$hasVisitorCode;
+        }
+        if (!Database::tableExists('base_fullstats')) {
+            return self::$hasVisitorCode = false;
+        }
+        return self::$hasVisitorCode = FullstatsNormalize::columnExists('base_fullstats', 'CLIENT_VISITOR_CODE');
     }
 
     /**
@@ -103,6 +131,9 @@ final class FullstatsRepository
         $offset = max(0, (int)($opts['offset'] ?? 0));
         $hasOasis = self::hasOasisColumn();
         $oasisSel = $hasOasis ? ', f.IS_OASIS AS is_oasis' : ', 0 AS is_oasis';
+        $abonSel = FullstatsTicketTypesRepository::hasAbonementColumn()
+            ? ', COALESCE(tt.IS_ABONEMENT, 0) AS is_abonement'
+            : ', 0 AS is_abonement';
         $sql = "SELECT f.ID AS id, f.DTCREATE AS dtcreate, f.DTSTART AS dtstart, f.DTEND AS dtend,
                        f.DURATION AS duration, f.ID1C_USER AS id1c_user,
                        f.ID_TICKET_TYPE AS id_ticket_type,
@@ -114,6 +145,7 @@ final class FullstatsRepository
                        COALESCE(tt.IS_LIMITED, 0) AS is_limited,
                        COALESCE(tt.IS_PAYER, 0) AS is_payer
                        $oasisSel
+                       $abonSel
                 FROM $fromSql
                 WHERE $sqlWhere ORDER BY $order";
         if ($limit > 0) {
@@ -272,6 +304,9 @@ final class FullstatsRepository
         if (FullstatsNormalize::canUseNormalizedQueries()) {
             $hasOasis = self::hasOasisColumn();
             $oasisSel = $hasOasis ? ', f.IS_OASIS AS is_oasis' : ', 0 AS is_oasis';
+            $abonSel = FullstatsTicketTypesRepository::hasAbonementColumn()
+                ? ', COALESCE(tt.IS_ABONEMENT, 0) AS is_abonement'
+                : ', 0 AS is_abonement';
             $st = Database::pdo()->prepare(
                 "SELECT f.ID AS id, f.DTCREATE AS dtcreate, f.DTSTART AS dtstart, f.DTEND AS dtend,
                         f.DURATION AS duration, f.ID1C_USER AS id1c_user,
@@ -284,6 +319,7 @@ final class FullstatsRepository
                         COALESCE(tt.IS_LIMITED, 0) AS is_limited,
                         COALESCE(tt.IS_PAYER, 0) AS is_payer
                         $oasisSel
+                        $abonSel
                  FROM base_fullstats f
                  LEFT JOIN base_fullstats_ticket_types tt ON tt.ID = f.ID_TICKET_TYPE
                  WHERE f.ID = ? LIMIT 1"
@@ -324,7 +360,8 @@ final class FullstatsRepository
             (int)($post['id_type'] ?? 0),
             (int)($post['is_limited'] ?? 0),
             (int)($post['is_payer'] ?? 0),
-            (int)($post['is_oasis'] ?? 0)
+            (int)($post['is_oasis'] ?? 0),
+            (int)($post['is_abonement'] ?? 0)
         );
     }
 
@@ -336,7 +373,8 @@ final class FullstatsRepository
         int $idType,
         int $isLimited,
         int $isPayer,
-        int $isOasis = 0
+        int $isOasis = 0,
+        int $isAbonement = 0
     ): int {
         $ticketType = trim($ticketType);
         if ($ticketType === '' || !Database::tableExists('base_fullstats')) {
@@ -346,6 +384,7 @@ final class FullstatsRepository
         $isLimited = TicketTypeEnums::normalizeIsLimited($isLimited);
         $isPayer = TicketTypeEnums::normalizeIsPayer($isPayer);
         $isOasis = TicketTypeEnums::normalizeIsOasis($isOasis);
+        $isAbonement = TicketTypeEnums::normalizeIsAbonement($isAbonement);
         if ($idType === 1) {
             $isPayer = 2;
         } elseif ($idType === 2 || $idType === 3) {
@@ -358,7 +397,8 @@ final class FullstatsRepository
                 $idType,
                 $isLimited,
                 $isPayer,
-                $isOasis
+                $isOasis,
+                $isAbonement
             );
             $n = 0;
             if ($typeId > 0 && self::hasOasisColumn() && FullstatsNormalize::hasFkColumn()) {
@@ -397,7 +437,7 @@ final class FullstatsRepository
             self::clearDayCache();
             return $n;
         }
-        $n = self::classifyByTypeLegacy($ticketType, $idType, $isLimited, $isPayer, $isOasis);
+        $n = self::classifyByTypeLegacy($ticketType, $idType, $isLimited, $isPayer, $isOasis); // legacy has no abonement col
         self::clearDayCache();
         return $n;
     }
@@ -466,7 +506,11 @@ final class FullstatsRepository
             WHEN f.DTEND > f.DTSTART THEN ROUND((f.DTEND - f.DTSTART) / 60)
             ELSE NULL
         END';
-        $where = ['(tt.ID_TYPE = 0 OR tt.IS_LIMITED = 0 OR tt.IS_PAYER = 0)', "tt.TICKET_TYPE <> ''"];
+        $flagGaps = '(tt.ID_TYPE = 0 OR tt.IS_LIMITED = 0 OR tt.IS_PAYER = 0)';
+        if (FullstatsTicketTypesRepository::hasAbonementColumn()) {
+            $flagGaps = '(' . substr($flagGaps, 1, -1) . ' OR tt.IS_ABONEMENT = 0)';
+        }
+        $where = [$flagGaps, "tt.TICKET_TYPE <> ''"];
         $params = [];
         $q = trim($q);
         if ($q !== '') {
@@ -573,6 +617,8 @@ final class FullstatsRepository
         $dayEnd = $dayStart + 86400 - 1;
         $pdo = Database::pdo();
         $hasOasis = self::hasOasisColumn();
+        $hasPhone = self::hasClientPhoneColumn();
+        $hasVisitor = self::hasVisitorCodeColumn();
         $legacy = FullstatsNormalize::hasLegacyTitleColumn();
         $classByType = [];
         if ($copyClassification) {
@@ -591,22 +637,26 @@ final class FullstatsRepository
             $del = $pdo->prepare('DELETE FROM base_fullstats WHERE DTSTART BETWEEN ? AND ?');
             $del->execute([$dayStart, $dayEnd]);
 
+            $phoneCol = $hasPhone ? ', CLIENT_PHONE' : '';
+            $phonePh = $hasPhone ? ',?' : '';
+            $visCol = $hasVisitor ? ', CLIENT_NAMEANONIM, CLIENT_VISITOR_CODE' : '';
+            $visPh = $hasVisitor ? ',?,?' : '';
             if ($legacy) {
                 $ins = $pdo->prepare(
                     'INSERT INTO base_fullstats
-                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER,
+                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER' . $phoneCol . $visCol . ',
                       ID_TICKET_TYPE, ONEC_PACKAGE_ID, ONEC_DOC_DATE, TITLE_NOTE,
                       TITLE_FULL, TICKET_TYPE, ID_TYPE, IS_LIMITED, IS_PAYER'
                     . ($hasOasis ? ', IS_OASIS' : '') . ')
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?' . ($hasOasis ? ',?' : '') . ')'
+                     VALUES (?,?,?,?,?' . $phonePh . $visPh . ',?,?,?,?,?,?,?,?,?' . ($hasOasis ? ',?' : '') . ')'
                 );
             } else {
                 $ins = $pdo->prepare(
                     'INSERT INTO base_fullstats
-                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER,
+                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER' . $phoneCol . $visCol . ',
                       ID_TICKET_TYPE, ONEC_PACKAGE_ID, ONEC_DOC_DATE, TITLE_NOTE'
                     . ($hasOasis ? ', IS_OASIS' : '') . ')
-                     VALUES (?,?,?,?,?,?,?,?,?' . ($hasOasis ? ',?' : '') . ')'
+                     VALUES (?,?,?,?,?' . $phonePh . $visPh . ',?,?,?,?' . ($hasOasis ? ',?' : '') . ')'
                 );
             }
 
@@ -677,11 +727,23 @@ final class FullstatsRepository
                     $u32((int)($r['dtend'] ?? 0)),
                     $u32((int)($r['duration'] ?? 0)),
                     (string)($r['id1c_user'] ?? ''),
-                    $typeId,
-                    $packageId,
-                    $docDate,
-                    FullstatsTicketTitle::normalizeNote($note),
                 ];
+                if ($hasPhone) {
+                    $vals[] = self::normalizeClientPhone((string)($r['client_phone'] ?? ''));
+                }
+                if ($hasVisitor) {
+                    $anon = trim((string)($r['client_nameanonim'] ?? ''));
+                    $vals[] = mb_substr($anon, 0, 120);
+                    $code = trim((string)($r['client_visitor_code'] ?? ''));
+                    if ($code === '' && class_exists('OnecClient', false)) {
+                        $code = OnecClient::extractVisitorCode($anon);
+                    }
+                    $vals[] = mb_substr($code, 0, 32);
+                }
+                $vals[] = $typeId;
+                $vals[] = $packageId;
+                $vals[] = $docDate;
+                $vals[] = FullstatsTicketTitle::normalizeNote($note);
                 if ($legacy) {
                     $vals[] = $titleFull !== ''
                         ? $titleFull
@@ -712,6 +774,21 @@ final class FullstatsRepository
         }
     }
 
+    private static function normalizeClientPhone(string $raw): string
+    {
+        if (class_exists('OnecClient', false)) {
+            return OnecClient::normalizePhoneDigits($raw);
+        }
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if (strlen($digits) === 11 && ($digits[0] === '8' || $digits[0] === '7')) {
+            return '7' . substr($digits, 1);
+        }
+        if (strlen($digits) === 10) {
+            return '7' . $digits;
+        }
+        return strlen($digits) >= 10 ? $digits : '';
+    }
+
     /**
      * @param list<array<string,mixed>> $rows
      */
@@ -720,6 +797,8 @@ final class FullstatsRepository
         $dayEnd = $dayStart + 86400 - 1;
         $pdo = Database::pdo();
         $hasOasis = self::hasOasisColumn();
+        $hasPhone = self::hasClientPhoneColumn();
+        $hasVisitor = self::hasVisitorCodeColumn();
         $classByType = [];
         if ($copyClassification) {
             $types = [];
@@ -737,17 +816,21 @@ final class FullstatsRepository
         try {
             $del = $pdo->prepare('DELETE FROM base_fullstats WHERE DTSTART BETWEEN ? AND ?');
             $del->execute([$dayStart, $dayEnd]);
+            $phoneCol = $hasPhone ? ', CLIENT_PHONE' : '';
+            $phonePh = $hasPhone ? ',?' : '';
+            $visCol = $hasVisitor ? ', CLIENT_NAMEANONIM, CLIENT_VISITOR_CODE' : '';
+            $visPh = $hasVisitor ? ',?,?' : '';
             if ($hasOasis) {
                 $ins = $pdo->prepare(
                     'INSERT INTO base_fullstats
-                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER, TITLE_FULL, TICKET_TYPE, ID_TYPE, IS_LIMITED, IS_PAYER, IS_OASIS)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER' . $phoneCol . $visCol . ', TITLE_FULL, TICKET_TYPE, ID_TYPE, IS_LIMITED, IS_PAYER, IS_OASIS)
+                     VALUES (?,?,?,?,?' . $phonePh . $visPh . ',?,?,?,?,?,?)'
                 );
             } else {
                 $ins = $pdo->prepare(
                     'INSERT INTO base_fullstats
-                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER, TITLE_FULL, TICKET_TYPE, ID_TYPE, IS_LIMITED, IS_PAYER)
-                     VALUES (?,?,?,?,?,?,?,?,?,?)'
+                     (DTCREATE, DTSTART, DTEND, DURATION, ID1C_USER' . $phoneCol . $visCol . ', TITLE_FULL, TICKET_TYPE, ID_TYPE, IS_LIMITED, IS_PAYER)
+                     VALUES (?,?,?,?,?' . $phonePh . $visPh . ',?,?,?,?,?)'
                 );
             }
             $n = 0;
@@ -782,12 +865,24 @@ final class FullstatsRepository
                     $u32((int)($r['dtend'] ?? 0)),
                     $u32((int)($r['duration'] ?? 0)),
                     (string)($r['id1c_user'] ?? ''),
-                    (string)($r['title_full'] ?? ''),
-                    $ticketType,
-                    $u32($idType),
-                    $u32($isLimited),
-                    $u32($isPayer),
                 ];
+                if ($hasPhone) {
+                    $vals[] = self::normalizeClientPhone((string)($r['client_phone'] ?? ''));
+                }
+                if ($hasVisitor) {
+                    $anon = trim((string)($r['client_nameanonim'] ?? ''));
+                    $vals[] = mb_substr($anon, 0, 120);
+                    $code = trim((string)($r['client_visitor_code'] ?? ''));
+                    if ($code === '' && class_exists('OnecClient', false)) {
+                        $code = OnecClient::extractVisitorCode($anon);
+                    }
+                    $vals[] = mb_substr($code, 0, 32);
+                }
+                $vals[] = (string)($r['title_full'] ?? '');
+                $vals[] = $ticketType;
+                $vals[] = $u32($idType);
+                $vals[] = $u32($isLimited);
+                $vals[] = $u32($isPayer);
                 if ($hasOasis) {
                     $vals[] = $isOasis > 0 ? $u32($isOasis) : 2;
                 }

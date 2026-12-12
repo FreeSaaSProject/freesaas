@@ -93,7 +93,41 @@
                 "path": "/documents/new",
                 "permission": "docs.edit",
                 "side_effect": "write",
-                "description": "Create instance; def (id or code), client, event, procedure; optional f[field_id] values"
+                "description": "Create instance; def (id or code), client, event, procedure; optional CRM company_id/deal_id (aliases company/deal); optional f[field_id] values. Print pulls {company.*}/{deal.*}/{org.*} from links; form fields still need f[].",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "def": {
+                            "type": "string",
+                            "description": "Template id (digits) or code"
+                        },
+                        "client": {
+                            "type": "integer",
+                            "description": "base_clients id (contact); pass explicitly for CRM deals"
+                        },
+                        "company_id": {
+                            "type": "integer",
+                            "description": "CRM company id (ID_COMPANY); alias: company"
+                        },
+                        "deal_id": {
+                            "type": "integer",
+                            "description": "CRM deal id (ID_DEAL); alias: deal. If company_id omitted, resolved from the deal"
+                        },
+                        "event": {
+                            "type": "integer"
+                        },
+                        "procedure": {
+                            "type": "integer"
+                        },
+                        "f": {
+                            "type": "object",
+                            "description": "Map of schema field_id → value (items = array of {name,unit,qty,price,sum})",
+                            "additionalProperties": true
+                        }
+                    },
+                    "required": ["def"],
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "docs.update",
@@ -101,7 +135,43 @@
                 "path": "/documents/{id}/edit",
                 "permission": "docs.edit",
                 "side_effect": "write",
-                "description": "action=save (f[field_id]) | revise | void | accept (proposal_id) | reject (proposal_id) | pull_segments | fill_gaps | share_create (expire_days) | share_revoke"
+                "description": "action=save (f[field_id]) | revise | void | accept (proposal_id) | reject (proposal_id) | pull_segments | fill_gaps | share_create (expire_days, default 30) | share_revoke",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Instance id (path)"
+                        },
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "save",
+                                "revise",
+                                "void",
+                                "accept",
+                                "reject",
+                                "pull_segments",
+                                "fill_gaps",
+                                "share_create",
+                                "share_revoke",
+                                "confirm"
+                            ]
+                        },
+                        "expire_days": {
+                            "type": "integer",
+                            "description": "For share_create: link TTL in days (default 30)"
+                        },
+                        "f": {
+                            "type": "object",
+                            "additionalProperties": true
+                        },
+                        "proposal_id": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": true
+                }
             },
             {
                 "id": "docs.instance.confirm",
@@ -486,12 +556,16 @@
             "clients.view.profile",
             "procedures.edit.sections",
             "audio_llm.study.result",
-            "docs.instance.propose"
+            "docs.instance.propose",
+            "crm.deal.timeline",
+            "crm.deal.sections",
+            "crm.company.sections"
         ],
         "publish": [
             "docs.merge.context",
             "docs.instance.saved",
-            "docs.instance.propose"
+            "docs.instance.propose",
+            "docs.instance.client_ack"
         ]
     },
     "bulkActions": [

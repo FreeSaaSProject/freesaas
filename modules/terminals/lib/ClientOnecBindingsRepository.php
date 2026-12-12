@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Current (ephemeral) 1C ticket ↔ client binding.
- * History of visits stays in base_fullstats / base_procedures.
+ * Current (ephemeral) 1C ticket ↔ client binding for the live floor.
+ * Durable analytics identity lives in base_client_onec_map (ClientOnecMapRepository).
+ * Visit rows stay in base_fullstats / base_procedures (no client_id column on fullstats).
  */
 final class ClientOnecBindingsRepository
 {
@@ -95,6 +96,11 @@ final class ClientOnecBindingsRepository
              VALUES (?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE onec_id = VALUES(onec_id), dt_valid = VALUES(dt_valid), updated_at = VALUES(updated_at)'
         )->execute([$clientId, $onecId, max(0, $dtValid), $now]);
+
+        // Durable analytics map (survives TTL + fullstats day reload).
+        if (class_exists(ClientOnecMapRepository::class, false)) {
+            ClientOnecMapRepository::rememberGuestAndTickets($clientId, $onecId, 'floor', '');
+        }
     }
 
     public static function unbind(int $clientId): void

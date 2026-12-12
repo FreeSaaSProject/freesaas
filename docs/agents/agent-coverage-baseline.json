@@ -164,6 +164,17 @@
                 "job_tick"
             ]
         },
+        "appearance": {
+            "ops": [
+                "appearance.export",
+                "appearance.get",
+                "appearance.pack_asset",
+                "appearance.preview",
+                "appearance.save"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "asr": {
             "ops": [
                 "asr.voice.worker",
@@ -909,7 +920,9 @@
                 "core.help.search",
                 "core.jobs.habits_reminders",
                 "core.modules.activate",
+                "core.modules.export",
                 "core.modules.get",
+                "core.modules.import_package",
                 "core.modules.install",
                 "core.modules.list",
                 "core.modules.uninstall",
@@ -923,6 +936,8 @@
                 "core.news_statuses.get",
                 "core.news_statuses.list",
                 "core.news_statuses.update",
+                "core.packages.export",
+                "core.packages.import",
                 "core.settings.get",
                 "core.settings.save",
                 "core.statuses.create",
@@ -1141,7 +1156,6 @@
                 "/documents/s/{token}"
             ],
             "uncovered_actions": [
-                "accept",
                 "upload"
             ]
         },
@@ -1981,6 +1995,10 @@
                 "terminals.jobs.tickets",
                 "terminals.list",
                 "terminals.onec.diag",
+                "terminals.onec_map.create",
+                "terminals.onec_map.get",
+                "terminals.onec_map.list",
+                "terminals.onec_map.update",
                 "terminals.settings.get",
                 "terminals.settings.save",
                 "terminals.t.get",

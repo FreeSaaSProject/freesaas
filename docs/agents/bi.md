@@ -234,6 +234,7 @@ Full allowlist: **`GET /bi/legend`** (`agent_howto`, `recipe_shape`, `datasets`,
 | `admin_funnel` | acquisition | `modules/acquisition/recipes/bi/` — inquiry/call results |
 | `admin_conversion` | terminals | `modules/terminals/recipes/bi/` |
 | `tickets_oasis` | terminals | same — oasis vs regular ticket counts |
+| `tickets_abonement` | terminals | abonement vs regular visits (`IS_ABONEMENT` on ticket types) |
 | `audio_desk_month` | audio_reports | `modules/audio_reports/recipes/bi/` |
 
 On-disk but not shipped by default (spa / marketing drafts): `masseur_shifts`, `romi_by_source`, `demo_counts`, `staff_kpi`.

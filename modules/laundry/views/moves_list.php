@@ -58,7 +58,12 @@ $dirLabel = static function (int $d): string {
 <?php foreach ($items as $r): ?>
 <tr>
   <td><?= (int)$r['id'] ?></td>
-  <td class="muted"><?= (int)$r['dt'] > 0 ? e(date('d.m.Y H:i', (int)$r['dt'])) : '—' ?></td>
+  <td class="muted">
+    <?= (int)$r['dt'] > 0 ? e(date('d.m.Y H:i', (int)$r['dt'])) : '—' ?>
+    <?php $uid = (int)($r['id_user_create'] ?? 0); if ($uid > 0): ?>
+      <?= UsersRepository::badgeHtml($uid, true, true) ?>
+    <?php endif; ?>
+  </td>
   <td><?= e($accounts[(int)$r['id_account']] ?? ('#' . (int)$r['id_account'])) ?></td>
   <td><?= e($types[(int)$r['id_item_type']] ?? ('#' . (int)$r['id_item_type'])) ?></td>
   <td><?= e($dirLabel((int)$r['direction'])) ?></td>

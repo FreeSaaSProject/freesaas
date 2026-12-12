@@ -58,11 +58,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $isLimited = (int)($row['is_limited'] ?? 0);
                 $isPayer = (int)($row['is_payer'] ?? 0);
                 $isOasis = (int)($row['is_oasis'] ?? 0);
-                if ($ticketType === '' || $idType < 1 || $isLimited < 1 || $isPayer < 1 || $isOasis < 1) {
+                $isAbonement = (int)($row['is_abonement'] ?? 0);
+                $needAbon = FullstatsTicketTypesRepository::hasAbonementColumn();
+                if ($ticketType === '' || $idType < 1 || $isLimited < 1 || $isPayer < 1 || $isOasis < 1
+                    || ($needAbon && $isAbonement < 1)
+                ) {
                     $skipped++;
                     continue;
                 }
-                $n = FullstatsRepository::classifyByType($ticketType, $idType, $isLimited, $isPayer, $isOasis);
+                $n = FullstatsRepository::classifyByType(
+                    $ticketType,
+                    $idType,
+                    $isLimited,
+                    $isPayer,
+                    $isOasis,
+                    $isAbonement
+                );
                 $rowsAffected += $n;
                 $applied++;
             }

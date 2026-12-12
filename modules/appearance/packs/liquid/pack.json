@@ -1,0 +1,10 @@
+{
+    "id": "liquid",
+    "name": "appearance.pack.liquid",
+    "version": "1.0.1",
+    "description": "appearance.pack.liquid_desc",
+    "assets": {
+        "css": ["liquid.css"],
+        "js": []
+    }
+}

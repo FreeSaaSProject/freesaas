@@ -143,6 +143,9 @@ final class OnecClient
                 'dtend' => $dtEnd,
                 'duration' => $duration,
                 'id1c_user' => $id1c,
+                'client_phone' => self::extractClientPhoneDigits($client, $item),
+                'client_nameanonim' => self::extractNameanonim($client),
+                'client_visitor_code' => self::extractVisitorCode(self::extractNameanonim($client)),
                 'title_full' => $titleFull,
                 'ticket_type' => $ticketType,
                 'onec_package_id' => (int)$parsed['onec_package_id'],
@@ -154,6 +157,103 @@ final class OnecClient
             ];
         }
         return ['ok' => true, 'rows' => $rows, 'raw' => $raw];
+    }
+
+    /**
+     * First usable phone from workload client payload (already in club_workload_detail — no extra 1C call).
+     *
+     * @param array<string,mixed> $client
+     * @param array<string,mixed> $item
+     */
+    public static function extractClientPhoneDigits(array $client, array $item = []): string
+    {
+        $candidates = [];
+        $phones = $client['phones'] ?? $item['phones'] ?? null;
+        if (is_array($phones)) {
+            foreach ($phones as $p) {
+                $candidates[] = (string)$p;
+            }
+        } elseif (is_string($phones) && $phones !== '') {
+            $candidates[] = $phones;
+        }
+        foreach (['phone', 'Phone', 'tel', 'Tel'] as $k) {
+            if (isset($client[$k]) && is_scalar($client[$k])) {
+                $candidates[] = (string)$client[$k];
+            }
+            if (isset($item[$k]) && is_scalar($item[$k])) {
+                $candidates[] = (string)$item[$k];
+            }
+        }
+        foreach ($candidates as $raw) {
+            $d = self::normalizePhoneDigits($raw);
+            if ($d !== '') {
+                return $d;
+            }
+        }
+        return '';
+    }
+
+    /** Normalize to 11-digit 7… when possible; empty if under 10 digits. */
+    public static function normalizePhoneDigits(string $raw): string
+    {
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+        if (strlen($digits) === 11 && ($digits[0] === '8' || $digits[0] === '7')) {
+            return '7' . substr($digits, 1);
+        }
+        if (strlen($digits) === 10) {
+            return '7' . $digits;
+        }
+        return strlen($digits) >= 10 ? $digits : '';
+    }
+
+    /** @param array<string,mixed> $client */
+    public static function extractNameanonim(array $client): string
+    {
+        return trim((string)($client['nameanonim'] ?? $client['nameAnonim'] ?? $client['NameAnonim'] ?? ''));
+    }
+
+    /**
+     * Bracelet/day-guest number from «Посетитель 000981540» / name «000981540».
+     * Prefers 0-prefixed codes — not RU mobiles (7…).
+     */
+    public static function extractVisitorCode(string $raw): string
+    {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return '';
+        }
+        if (preg_match('/Посетитель\s*(\d{6,})/u', $raw, $m) === 1) {
+            return (string)$m[1];
+        }
+        if (preg_match('/\b(0\d{5,})\b/', $raw, $m) === 1) {
+            return (string)$m[1];
+        }
+        return '';
+    }
+
+    /**
+     * From client_by_id / bracelet guest payload (no extra HTTP — caller already has detail).
+     *
+     * @param array<string,mixed> $detail
+     */
+    public static function extractVisitorCodeFromGuestDetail(array $detail): string
+    {
+        $name = trim((string)($detail['name'] ?? ''));
+        $last = trim((string)($detail['last_name'] ?? $detail['LastName'] ?? ''));
+        if ($last === 'Посетитель' || str_starts_with($last, 'Посетитель')) {
+            $code = self::extractVisitorCode($name);
+            if ($code !== '') {
+                return $code;
+            }
+            return self::extractVisitorCode($last . ' ' . $name);
+        }
+        if (preg_match('/^0\d{5,}$/', $name) === 1) {
+            return $name;
+        }
+        return self::extractVisitorCode($name);
     }
 
     /** Quoted substring from ticket title (oper ExtractText); empty if no quotes. */

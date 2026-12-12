@@ -1,0 +1,10 @@
+{
+    "id": "ny_frost",
+    "name": "appearance.pack.ny_frost",
+    "version": "1.0.1",
+    "description": "appearance.pack.ny_frost_desc",
+    "assets": {
+        "css": ["ny_frost.css"],
+        "js": []
+    }
+}

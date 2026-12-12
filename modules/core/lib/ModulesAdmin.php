@@ -56,6 +56,42 @@ final class ModulesAdmin
                 ]))];
             }
 
+            if ($action === 'import_package') {
+                if (!Auth::capability('SUPERADMIN_ACCESS')) {
+                    throw new RuntimeException(t('core.modules.err.superadmin'));
+                }
+                $file = $_FILES['package_zip'] ?? null;
+                if (!is_array($file) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                    throw new RuntimeException(t('core.modules.err.import_no_file'));
+                }
+                if ((int)($file['error'] ?? 0) !== UPLOAD_ERR_OK) {
+                    throw new RuntimeException(t('core.modules.err.import'));
+                }
+                $tmp = (string)($file['tmp_name'] ?? '');
+                if ($tmp === '' || !is_uploaded_file($tmp)) {
+                    throw new RuntimeException(t('core.modules.err.import'));
+                }
+                $report = UpdateEngine::importLocalPackage($tmp);
+                if (empty($report['ok'])) {
+                    throw new RuntimeException((string)($report['error'] ?? t('core.modules.err.import')));
+                }
+                $kind = (string)($report['kind'] ?? '');
+                $id = (string)($report['id'] ?? '');
+                $ver = (string)($report['version'] ?? '');
+                if ($kind === 'module') {
+                    $activate = '/modules/' . rawurlencode($id) . '/activate';
+                    return ['redirect' => self::withQuery($activate, 'msg', t('core.modules.msg.imported_module', [
+                        'module' => $id,
+                        'version' => $ver,
+                    ]))];
+                }
+                return ['redirect' => self::withQuery($ret, 'msg', t('core.modules.msg.imported', [
+                    'kind' => $kind,
+                    'id' => $id,
+                    'version' => $ver,
+                ]))];
+            }
+
             if ($action === 'dismiss_available' || $action === 'restore_available') {
                 if (!Auth::capability('SUPERADMIN_ACCESS')) {
                     throw new RuntimeException(t('core.modules.err.superadmin'));

@@ -42,9 +42,10 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_redirects` | sites | Site URL redirects; `site_host_id` (0 = all hosts) |
 | ~~`base_system`~~ (legacy) | — | Settings moved to ini: company → `[app] instance`; SEO/tel → `[sites]`; work hours → `[calendar]`; flyer/promo/free ticket → `[likespa]`; day bounds → `[audio_reports]`. Copied by `*_from_base_system` migrations; the table is no longer owned by any module — drop it as a foreign table in `/db` after migrate |
 | `base_terminals`, `base_bracelets`, `base_terminals_activations` | terminals | Device registry + locker bracelet UIDs (disableable) |
-| `base_termloads`, `base_fullstats`, `base_fullstats_ticket_types` | terminals | Therm occupancy / ticket visits (+ normalized ticket-type catalog) |
+| `base_termloads`, `base_fullstats`, `base_fullstats_ticket_types` | terminals | Therm occupancy / ticket visits (+ `CLIENT_PHONE` / `CLIENT_VISITOR_CODE` from workload for map glue) |
 | `base_term_orders` | terminals (legacy) | Old Volga Termy feed; table may remain, UI/import removed |
 | `base_client_onec_bindings` | terminals | Current 1C ticket ↔ client (ephemeral TTL; no ALTER `base_clients`) |
+| `base_client_onec_map` | terminals | Durable 1C ticket (`ID1C_USER`) ↔ `client_id` (+ optional `visitor_code` for guest→ticket) |
 | `base_staff_bracelets` | terminals | Permanent staff NFC UID ↔ `base_users.id` (no ALTER `base_users`) |
 | `base_staff_report_profiles` | staff_reports | Per-position quality report config (traffic lights) |
 | `base_tables` | tables | Massage tables; optional `ID_TABLE` |

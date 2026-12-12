@@ -13,6 +13,7 @@ foreach ([
     'UpdateCatalog.php',
     'UpdateCheck.php',
     'UpdateApply.php',
+    'UpdateLocalPackage.php',
 ] as $f) {
     require_once $dir . '/' . $f;
 }

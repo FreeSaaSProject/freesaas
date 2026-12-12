@@ -34,19 +34,30 @@ $showNav = count($sections) > 1 || $installable !== [];
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
 
-<?php if ($canInstall && $updatesConfigured): ?>
+<?php if ($canInstall): ?>
   <div class="modules-catalog-bar">
-    <form method="post" action="/modules" class="inline-form">
-      <input type="hidden" name="action" value="refresh_catalog">
+    <?php if ($updatesConfigured): ?>
+      <form method="post" action="/modules" class="inline-form">
+        <input type="hidden" name="action" value="refresh_catalog">
+        <input type="hidden" name="ret" value="<?= e($listPath) ?>">
+        <button class="btn-secondary btn-sm" type="submit"><?= te('core.modules.btn_refresh_catalog') ?></button>
+      </form>
+    <?php else: ?>
+      <p class="muted modules-catalog-hint">
+        <?= te('core.modules.catalog_configure') ?>
+        — <a href="/updates/settings"><?= te('core.modules.catalog_configure_link') ?></a>
+      </p>
+    <?php endif; ?>
+    <form method="post" action="/modules" enctype="multipart/form-data" class="inline-form modules-import-form">
+      <input type="hidden" name="action" value="import_package">
       <input type="hidden" name="ret" value="<?= e($listPath) ?>">
-      <button class="btn-secondary btn-sm" type="submit"><?= te('core.modules.btn_refresh_catalog') ?></button>
+      <label class="btn-secondary btn-sm">
+        <?= te('core.modules.btn_import_zip') ?>
+        <input type="file" name="package_zip" accept=".zip,application/zip" required hidden onchange="this.form.requestSubmit()">
+      </label>
+      <span class="muted"><?= te('core.modules.import_hint') ?></span>
     </form>
   </div>
-<?php elseif ($canInstall && !$updatesConfigured): ?>
-  <p class="muted modules-catalog-hint">
-    <?= te('core.modules.catalog_configure') ?>
-    — <a href="/updates/settings"><?= te('core.modules.catalog_configure_link') ?></a>
-  </p>
 <?php endif; ?>
 
 <form method="get" action="/modules" class="modules-filters" data-modules-filters>

@@ -367,6 +367,11 @@ final class TerminalFloor
                     !empty($discountCtx['promo_active']),
                     is_array($discountCtx['type_limits']) ? $discountCtx['type_limits'] : []
                 );
+                $visitorCode = '';
+                if (class_exists(OnecClient::class, false)) {
+                    $detail = is_array($guest['data'] ?? null) ? $guest['data'] : [];
+                    $visitorCode = OnecClient::extractVisitorCodeFromGuestDetail($detail);
+                }
                 $bookIn = [
                     'product_id' => $gid,
                     'operator_id' => $operatorId,
@@ -375,6 +380,7 @@ final class TerminalFloor
                     'dt_start' => $cursor,
                     'client_id' => $clientId,
                     'onec_client_id' => (string)($guest['client_id'] ?? ''),
+                    'onec_visitor_code' => $visitorCode,
                     'onec_bracelet' => $bracelet,
                     'token' => $itemToken,
                     'disable_1c' => $disable1c,
@@ -1062,6 +1068,27 @@ final class TerminalFloor
         if ($row === null) {
             return ['mode' => 'need_phone', 'client_id' => 0];
         }
+
+        // Durable map: guest id + ticket ID1C via phone and/or visitor code (nameanonim).
+        if ($clientId > 0 && $onecId !== '' && class_exists(ClientOnecMapRepository::class, false)) {
+            try {
+                $visitorCode = '';
+                if (class_exists(OnecClient::class, false)) {
+                    $detail = is_array($guest['data'] ?? null) ? $guest['data'] : [];
+                    $visitorCode = OnecClient::extractVisitorCodeFromGuestDetail($detail);
+                    if ($visitorCode === '') {
+                        $visitorCode = OnecClient::extractVisitorCode(
+                            trim((string)($guest['name'] ?? '')) . ' '
+                            . trim((string)($guest['ticket_name'] ?? ''))
+                        );
+                    }
+                }
+                ClientOnecMapRepository::rememberGuestAndTickets($clientId, $onecId, 'floor', $visitorCode);
+            } catch (Throwable $e) {
+                // Soft — identity UX must not fail on map write.
+            }
+        }
+
         $name = trim((string)($row['name'] ?? ''));
         $tel = trim((string)($row['tel'] ?? ''));
         $placeholder = $name === '' || $name === $tel || self::isPlaceholderGuestName($name);

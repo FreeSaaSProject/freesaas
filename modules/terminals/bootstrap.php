@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/JobsAuth.php';
 require_once __DIR__ . '/lib/TerminalsRepository.php';
 require_once __DIR__ . '/lib/BraceletsRepository.php';
 require_once __DIR__ . '/lib/ClientOnecBindingsRepository.php';
+require_once __DIR__ . '/lib/ClientOnecMapRepository.php';
 require_once __DIR__ . '/lib/StaffBraceletsRepository.php';
 require_once __DIR__ . '/lib/TermloadsRepository.php';
 require_once __DIR__ . '/lib/FullstatsTicketTitle.php';
@@ -27,6 +28,8 @@ require_once __DIR__ . '/lib/TerminalFloorCatalog.php';
 require_once __DIR__ . '/lib/TerminalFloor.php';
 require_once __DIR__ . '/lib/TerminalFormGuard.php';
 require_once __DIR__ . '/lib/TerminalsBiContrib.php';
+require_once __DIR__ . '/lib/TerminalsAgentOps.php';
+TerminalsAgentOps::register();
 
 LongJob::register(TicketsLongJob::TYPE_IMPORT, [
     'module' => 'terminals',
@@ -106,6 +109,9 @@ $pages = [
     '/terminals/bracelets' => ['permission' => 'terminals.view', 'methods' => ['GET', 'POST'], 'file' => 'bracelets_list.php'],
     '/terminals/bracelets/new' => ['permission' => 'terminals.edit', 'methods' => ['GET', 'POST'], 'file' => 'bracelets_edit.php'],
     '/terminals/bracelets/{id}/edit' => ['permission' => 'terminals.view', 'methods' => ['GET', 'POST'], 'file' => 'bracelets_edit.php'],
+    '/terminals/onec-map' => ['permission' => 'terminals.view', 'methods' => ['GET', 'POST'], 'file' => 'onec_map_list.php'],
+    '/terminals/onec-map/new' => ['permission' => 'terminals.edit', 'methods' => ['GET', 'POST'], 'file' => 'onec_map_edit.php'],
+    '/terminals/onec-map/{id}/edit' => ['permission' => 'terminals.view', 'methods' => ['GET', 'POST'], 'file' => 'onec_map_edit.php'],
     '/terminals/termloads' => ['permission' => 'terminals.view', 'methods' => ['GET'], 'file' => 'termloads.php'],
     '/terminals/fullstats' => ['permission' => 'terminals.view', 'methods' => ['GET'], 'file' => 'fullstats_list.php'],
     '/terminals/fullstats/longjob' => ['permission' => 'terminals.sync', 'methods' => ['POST'], 'file' => 'longjob.php'],
@@ -163,6 +169,16 @@ BulkActions::register('terminals_bracelets', 'delete', [
     'confirm' => 'core.bulk.confirm_delete',
     'run' => static function (array $ids, array $params): array {
         return ['done' => BraceletsRepository::deleteByIds($ids), 'skipped' => []];
+    },
+]);
+
+BulkActions::register('terminals_onec_map', 'delete', [
+    'label' => 'core.bulk.delete',
+    'permission' => 'terminals.delete',
+    'confirm' => 'core.bulk.confirm_delete',
+    'id_type' => 'string',
+    'run' => static function (array $ids, array $params): array {
+        return ['done' => ClientOnecMapRepository::deleteByOnecIds($ids), 'skipped' => []];
     },
 ]);
 
@@ -253,6 +269,28 @@ Cron::register('terminals.oasis_backfill', [
             'processed' => (int)$res['updated'],
             'written' => (int)$res['updated'],
             'message' => 'updated=' . (int)$res['updated'] . ' remaining=' . (int)$res['remaining'],
+        ];
+    },
+]);
+
+Cron::register('terminals.onec_map_purge', [
+    'module' => 'terminals',
+    'label' => 'terminals.cron.onec_map_purge',
+    'daily_at' => '03:40',
+    'handler' => static function (): array {
+        $days = TerminalsConfig::int('onec_map_purge_days', 3);
+        if ($days < 1) {
+            return ['ok' => true, 'skipped' => 1, 'message' => 'purge disabled'];
+        }
+        if (!ClientOnecMapRepository::tableReady()) {
+            return ['ok' => true, 'skipped' => 1, 'message' => 'no map table'];
+        }
+        $n = ClientOnecMapRepository::purgeWithoutServices($days);
+        return [
+            'ok' => true,
+            'processed' => $n,
+            'written' => $n,
+            'message' => 'purged=' . $n . ' days=' . $days,
         ];
     },
 ]);

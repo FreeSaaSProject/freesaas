@@ -75,7 +75,8 @@ final class LaundryMovesRepository
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
         $sql = "SELECT ID AS id, ID_ACCOUNT AS id_account, ID_ACCOUNT_TO AS id_account_to,
-                       ID_ITEM_TYPE AS id_item_type, ID_MOVEMENT_LINKED AS id_movement_linked,
+                       ID_ITEM_TYPE AS id_item_type, ID_USER_CREATE AS id_user_create,
+                       ID_MOVEMENT_LINKED AS id_movement_linked,
                        ID_SHIPMENT AS id_shipment, ID_RETURN AS id_return,
                        DIRECTION AS direction, SUMM AS summ, DESCR AS descr, WEIGHT AS weight, DT AS dt
                 FROM base_laundry_moves WHERE $sqlWhere ORDER BY $order";

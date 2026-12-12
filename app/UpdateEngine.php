@@ -80,6 +80,25 @@ final class UpdateEngine
         return UpdateCatalog::installModule($id);
     }
 
+    /**
+     * Import a local zip (module / theme / appearance_pack). No GitHub channel.
+     *
+     * @param array{kinds?:list<string>} $opts
+     * @return array{ok:bool,kind?:string,id?:string,version?:string,files_copied?:int,error?:string,http:int}
+     */
+    public static function importLocalPackage(string $zipPath, array $opts = []): array
+    {
+        return UpdateLocalPackage::import($zipPath, $opts);
+    }
+
+    /**
+     * @return array{ok:bool,path?:string,filename?:string,kind?:string,id?:string,error?:string,http:int}
+     */
+    public static function exportLocalPackage(string $kind, string $id): array
+    {
+        return UpdateLocalPackage::export($kind, $id);
+    }
+
     public static function frozenModules(): array
     {
         return UpdateConfig::frozenModules();

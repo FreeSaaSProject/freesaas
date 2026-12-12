@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Dry-run BookingValidate / noop detection for assistant procedures.update drafts.
+ * Dry-run BookingValidate / noop detection for assistant procedures.* drafts.
  * Fills EventBus assistant.write.preflight (blockers + optional workweeks.update suggest).
+ * set_admin: reject unresolved staff ids (0) before the draft is queued (replan).
  */
 final class ProceduresAssignPreflight
 {
@@ -20,15 +21,29 @@ final class ProceduresAssignPreflight
     public static function onWritePreflight(array $payload): array
     {
         $opId = (string)($payload['op_id'] ?? '');
+        $args = is_array($payload['args'] ?? null) ? $payload['args'] : [];
+
+        if ($opId === 'procedures.set_admin') {
+            return self::preflightSetAdmin($payload, $args);
+        }
         if ($opId !== 'procedures.update' && $opId !== 'procedures.create') {
             return $payload;
         }
-        $args = is_array($payload['args'] ?? null) ? $payload['args'] : [];
         $blockers = is_array($payload['blockers'] ?? null) ? $payload['blockers'] : [];
         $suggest = is_array($payload['suggest'] ?? null) ? $payload['suggest'] : [];
         $choices = is_array($payload['choices'] ?? null) ? $payload['choices'] : [];
 
         if ($opId === 'procedures.update') {
+            if (array_key_exists('id_admin', $args) || array_key_exists('admin_id', $args)) {
+                $adminId = (int)($args['id_admin'] ?? $args['admin_id'] ?? 0);
+                if ($adminId < 1) {
+                    return self::block(
+                        $payload,
+                        'set_admin_target',
+                        t('procedures.assistant.preflight.set_admin_target')
+                    );
+                }
+            }
             $id = (int)($args['id'] ?? 0);
             $current = $id > 0 ? ProceduresRepository::find($id) : null;
             if ($current === null) {
@@ -84,6 +99,107 @@ final class ProceduresAssignPreflight
         $payload['suggest'] = $suggest;
         $payload['choices'] = $choices;
         return $payload;
+    }
+
+    /**
+     * Desk-admin reassignment: never queue a draft that Confirm would reject (id_admin=0 etc.).
+     *
+     * @param array<string,mixed> $payload
+     * @param array<string,mixed> $args
+     * @return array<string,mixed>
+     */
+    private static function preflightSetAdmin(array $payload, array $args): array
+    {
+        $ids = self::normalizeIds($args['ids'] ?? $args['id'] ?? null);
+        $adminId = (int)($args['id_admin'] ?? $args['admin_id'] ?? 0);
+        $fromAdmin = (int)($args['from_id_admin'] ?? $args['from_admin'] ?? 0);
+        $date = trim((string)($args['date'] ?? $args['date_from'] ?? ''));
+        if ($date === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            $date = date('Y-m-d');
+        }
+
+        if ($adminId < 1) {
+            return self::block(
+                $payload,
+                'set_admin_target',
+                t('procedures.assistant.preflight.set_admin_target')
+            );
+        }
+        if ($ids === [] && $fromAdmin < 1) {
+            return self::block(
+                $payload,
+                'set_admin_source',
+                t('procedures.assistant.preflight.set_admin_source')
+            );
+        }
+        if ($fromAdmin > 0 && $fromAdmin === $adminId && $ids === []) {
+            return self::block(
+                $payload,
+                'set_admin_same',
+                t('procedures.assistant.preflight.set_admin_same')
+            );
+        }
+        if ($ids === [] && $fromAdmin > 0) {
+            try {
+                $ids = ProceduresRepository::idsByAdminOnDate($fromAdmin, $date);
+            } catch (Throwable $e) {
+                $ids = [];
+            }
+            if ($ids === []) {
+                $fromLabel = class_exists('UsersRepository', false)
+                    ? (string)(UsersRepository::nameById($fromAdmin) ?: ('#' . $fromAdmin))
+                    : ('#' . $fromAdmin);
+                return self::block(
+                    $payload,
+                    'set_admin_none_today',
+                    t('procedures.err.set_admin_none_today', [
+                        'admin' => $fromLabel,
+                        'date' => $date,
+                    ])
+                );
+            }
+        }
+        return $payload;
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    private static function block(array $payload, string $code, string $message): array
+    {
+        $blockers = is_array($payload['blockers'] ?? null) ? $payload['blockers'] : [];
+        $blockers[] = ['code' => $code, 'message' => $message];
+        $payload['blockers'] = $blockers;
+        $payload['replan'] = true;
+        return $payload;
+    }
+
+    /**
+     * @param mixed $raw
+     * @return list<int>
+     */
+    private static function normalizeIds($raw): array
+    {
+        $ids = [];
+        if (is_array($raw)) {
+            foreach ($raw as $v) {
+                $ids[] = (int)$v;
+            }
+        } elseif (is_string($raw) || is_int($raw) || is_float($raw)) {
+            foreach (preg_split('/[\s,;]+/', trim((string)$raw)) ?: [] as $part) {
+                if ($part !== '' && ctype_digit($part)) {
+                    $ids[] = (int)$part;
+                }
+            }
+        }
+        $out = [];
+        foreach ($ids as $id) {
+            if ($id > 0) {
+                $out[$id] = $id;
+            }
+        }
+        return array_values($out);
     }
 
     /**

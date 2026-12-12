@@ -981,17 +981,18 @@ final class DocsRender
                 }
             }
             if (Database::tableExists('base_crm_custom_fields') && Database::tableExists('base_crm_custom_values')) {
+                // Columns are `code` / `value_text` (not code_name / val_text).
                 $st = $pdo->prepare(
-                    "SELECT f.code_name, v.val_text
+                    "SELECT f.code, v.value_text
                      FROM base_crm_custom_values v
                      INNER JOIN base_crm_custom_fields f ON f.id = v.field_id
                      WHERE v.entity = 'company' AND v.entity_id = ?"
                 );
                 $st->execute([$companyId]);
                 foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $cf) {
-                    $code = strtolower(trim((string)($cf['code_name'] ?? '')));
+                    $code = strtolower(trim((string)($cf['code'] ?? '')));
                     if ($code !== '' && preg_match('/^[a-z0-9_]+$/', $code)) {
-                        $out['company.cf.' . $code] = trim((string)($cf['val_text'] ?? ''));
+                        $out['company.cf.' . $code] = trim((string)($cf['value_text'] ?? ''));
                     }
                 }
             }

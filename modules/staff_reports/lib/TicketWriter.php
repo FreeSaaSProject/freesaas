@@ -74,13 +74,7 @@ final class TicketWriter
         $id = self::findTicketId($employeeId, $config);
         if ($id > 0) {
             self::ensureTicketMeta($id, $config);
-            $folderId = NewsRepository::ensureSystemArchiveFolder('staff_reports');
-            if ($folderId > 0) {
-                $row = NewsRepository::find($id);
-                if ($row !== null && (int)($row['PID'] ?? 0) !== $folderId) {
-                    NewsRepository::moveIntoArchiveFolder([$id], $folderId);
-                }
-            }
+            // Keep whatever folder the operator chose (massage / admin / …).
             return $id;
         }
         return self::createTicket($employeeId, $config);
@@ -116,7 +110,7 @@ final class TicketWriter
             'PID_CONTRACT' => max(0, (int)($config['managing_contract_id'] ?? 0)),
             'COMMENTS_LOCKED' => 0,
             'HAS_CHILDREN' => 0,
-            'PID' => NewsRepository::ensureSystemArchiveFolder('staff_reports'),
+            'PID' => 0,
         ], $authorId);
         // Author of ticket should be the employee (legacy parity) when robot created it.
         if ($id > 0 && Database::tableExists('base_news')) {
@@ -166,8 +160,8 @@ final class TicketWriter
     }
 
     /**
-     * @param bool|null $clearViews null = never clear (mechanical tickets live in the archive
-     *                              folder and must not bump unread chips);
+     * @param bool|null $clearViews null = never clear (mechanical day reports must not
+     *                              bump unread chips on routine text updates);
      *                              true = always clear (e.g. reward sum changed);
      *                              false = never clear (e.g. text-only reparse, sum unchanged).
      * @return array{comment_id:int,changed:bool,views_cleared:bool}
@@ -203,7 +197,7 @@ final class TicketWriter
             if ($textChanged) {
                 CommentsRepository::updateText($existing, $stored);
             }
-            // Mechanical report tickets live under an archive folder — never bump unread.
+            // Mechanical day reports: do not bump unread unless reward sum changed.
             $shouldClear = $clearViews === true;
             $viewsCleared = false;
             if ($shouldClear) {

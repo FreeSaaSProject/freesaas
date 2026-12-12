@@ -37,7 +37,7 @@ final class BotMenuCatalog
             [
                 'id' => 'audio_reports',
                 'label_key' => 'bots.catalog.staff.audio_reports',
-                'module' => 'audio_reports',
+                'module' => 'staff_reports',
                 'aliases' => ['audio_reports'],
                 'kind' => 'cabinet',
             ],

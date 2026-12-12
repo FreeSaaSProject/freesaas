@@ -98,10 +98,26 @@ final class TicketsImporter
             $out['message'] = $out['error'];
             return $out;
         }
+        $linkedPhone = 0;
+        $linkedVisitor = 0;
+        if (class_exists('ClientOnecMapRepository', false)) {
+            try {
+                $link = ClientOnecMapRepository::linkFromVisitRows($valid, 'visit_phone');
+                $linkedPhone = (int)($link['phone'] ?? 0);
+                $linkedVisitor = (int)($link['visitor'] ?? 0);
+            } catch (Throwable $e) {
+                // Soft — ticket import must not fail on map glue.
+            }
+        }
         $out['ok'] = true;
         $out['imported'] = $n;
         $out['skipped'] = $skipped;
-        $out['message'] = 'day=' . $day . ' imported=' . $n;
+        $out['linked'] = $linkedPhone + $linkedVisitor;
+        $out['linked_phone'] = $linkedPhone;
+        $out['linked_visitor'] = $linkedVisitor;
+        $out['message'] = 'day=' . $day . ' imported=' . $n
+            . ' linked_phone=' . $linkedPhone
+            . ' linked_visitor=' . $linkedVisitor;
         return $out;
     }
 }

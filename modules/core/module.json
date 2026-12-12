@@ -83,9 +83,12 @@
             "/locale",
             "/logout",
             "/modules",
+            "/modules/export/{id}",
             "/modules/{id}",
             "/modules/{id}/activate",
             "/modules/uninstall/longjob",
+            "/agent/packages/import",
+            "/agent/packages/export",
             "/db",
             "/db/schema/longjob",
             "/disk",
@@ -257,6 +260,40 @@
                         }
                     }
                 }
+            },
+            {
+                "id": "core.modules.import_package",
+                "method": "POST",
+                "path": "/modules",
+                "permission": "core.modules",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "POST action=import_package + multipart package_zip — local zip with module.json / theme.json / pack.json (no GitHub/FTP)."
+            },
+            {
+                "id": "core.modules.export",
+                "method": "GET",
+                "path": "/modules/export/{id}",
+                "permission": "core.modules",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Download modules/<id>/ as a zip (release-artifact shape)."
+            },
+            {
+                "id": "core.packages.import",
+                "method": "POST",
+                "path": "/agent/packages/import",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "Platform twin: multipart file= or path= under var/ — import module/theme/appearance_pack zip."
+            },
+            {
+                "id": "core.packages.export",
+                "method": "GET",
+                "path": "/agent/packages/export",
+                "permission": "public",
+                "side_effect": "read",
+                "description": "Platform twin: ?kind=module|theme|appearance_pack&id= — build zip under var/updates."
             },
             {
                 "id": "core.modules.uninstall",

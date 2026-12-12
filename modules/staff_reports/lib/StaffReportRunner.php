@@ -380,6 +380,14 @@ final class StaffReportRunner
             'quality' => $quality,
         ];
         $after = EventBus::emit('staff_reports.day.after_publish', $after);
+        if (class_exists('StaffReportBotPush', false)) {
+            StaffReportBotPush::maybeSend(
+                $employeeId,
+                $bounds,
+                is_array($quality) ? $quality : [],
+                $newOfferSum
+            );
+        }
         $cyclic = is_array($after['cyclic_llm'] ?? null) ? $after['cyclic_llm'] : null;
         if (is_array($cyclic) && ((int)($cyclic['processed'] ?? 0) > 0 || (int)($cyclic['skipped'] ?? 0) > 0)) {
             self::log(

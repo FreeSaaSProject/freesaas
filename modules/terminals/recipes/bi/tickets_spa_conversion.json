@@ -1,0 +1,1176 @@
+{
+  "v": 1,
+  "id": "tickets_spa_conversion",
+  "title": "Билеты → покупки LikeSpa",
+  "requires": [
+    "guests",
+    "fullstats_ticket_types",
+    "client_onec_map",
+    "procedures"
+  ],
+  "queries": [
+    {
+      "as": "guest_totals",
+      "from": "guests",
+      "select": [
+        {
+          "agg": "count",
+          "as": "total_guests"
+        }
+      ]
+    },
+    {
+      "as": "abon_totals",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "op": "=",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "abon_guests"
+        }
+      ]
+    },
+    {
+      "as": "regular_totals",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "where": [
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "op": "=",
+          "value": 2
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "regular_guests"
+        }
+      ]
+    },
+    {
+      "as": "guests_typed",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        }
+      ],
+      "select": [
+        {
+          "field": "id",
+          "as": "guest_id"
+        },
+        {
+          "field": "dtstart",
+          "as": "dtstart"
+        },
+        {
+          "field": "duration",
+          "as": "duration_min"
+        },
+        {
+          "field": "id1c_user",
+          "as": "id1c_user"
+        },
+        {
+          "field": "fullstats_ticket_types.ticket_type",
+          "as": "ticket_type"
+        },
+        {
+          "field": "fullstats_ticket_types.is_limited",
+          "as": "is_limited"
+        },
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "as": "is_abonement"
+        }
+      ],
+      "limit": 100000
+    },
+    {
+      "as": "guests_mapped",
+      "from": "guests",
+      "join": [
+        {
+          "dataset": "fullstats_ticket_types",
+          "left": "id_ticket_type",
+          "right": "id"
+        },
+        {
+          "dataset": "client_onec_map",
+          "left": "id1c_user",
+          "right": "onec_id"
+        }
+      ],
+      "where": [
+        {
+          "field": "client_onec_map.client_id",
+          "op": ">",
+          "value": 0
+        }
+      ],
+      "select": [
+        {
+          "field": "id",
+          "as": "guest_id"
+        },
+        {
+          "field": "dtstart",
+          "as": "dtstart"
+        },
+        {
+          "field": "duration",
+          "as": "duration_min"
+        },
+        {
+          "field": "id1c_user",
+          "as": "id1c_user"
+        },
+        {
+          "field": "client_onec_map.client_id",
+          "as": "client_id"
+        },
+        {
+          "field": "fullstats_ticket_types.ticket_type",
+          "as": "ticket_type"
+        },
+        {
+          "field": "fullstats_ticket_types.is_limited",
+          "as": "is_limited"
+        },
+        {
+          "field": "fullstats_ticket_types.is_abonement",
+          "as": "is_abonement"
+        }
+      ],
+      "limit": 100000
+    },
+    {
+      "as": "spa_totals",
+      "from": "procedures",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "agg": "count",
+          "as": "spa_services"
+        },
+        {
+          "agg": "count_distinct",
+          "field": "id_user",
+          "as": "spa_clients"
+        },
+        {
+          "agg": "sum",
+          "field": "summ",
+          "as": "spa_summ"
+        }
+      ]
+    },
+    {
+      "as": "spa_raw",
+      "from": "procedures",
+      "where": [
+        {
+          "field": "enabled",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "field": "restored",
+          "op": "<",
+          "value": 1
+        }
+      ],
+      "select": [
+        {
+          "field": "id",
+          "as": "proc_id"
+        },
+        {
+          "field": "dtstart",
+          "as": "dtstart"
+        },
+        {
+          "field": "id_user",
+          "as": "id_user"
+        },
+        {
+          "field": "summ",
+          "as": "summ"
+        }
+      ],
+      "limit": 100000
+    }
+  ],
+  "derive": [
+    {
+      "as": "guest_key",
+      "from": "guest_totals",
+      "compute": [
+        {
+          "as": "k",
+          "expr": { "lit": 1 }
+        }
+      ]
+    },
+    {
+      "as": "abon_key",
+      "from": "abon_totals",
+      "compute": [
+        {
+          "as": "k",
+          "expr": { "lit": 1 }
+        }
+      ]
+    },
+    {
+      "as": "regular_key",
+      "from": "regular_totals",
+      "compute": [
+        {
+          "as": "k",
+          "expr": { "lit": 1 }
+        }
+      ]
+    },
+    {
+      "as": "spa_key",
+      "from": "spa_totals",
+      "compute": [
+        {
+          "as": "k",
+          "expr": { "lit": 1 }
+        }
+      ]
+    },
+    {
+      "as": "map_cov",
+      "from": "guests_mapped",
+      "group_by": [],
+      "aggs": [
+        {
+          "as": "mapped_guests",
+          "op": "count"
+        }
+      ],
+      "compute_after": [
+        {
+          "as": "k",
+          "expr": { "lit": 1 }
+        }
+      ]
+    },
+    {
+      "as": "volume_kpi",
+      "from": "guest_key",
+      "join_frame": {
+        "frame": "spa_key",
+        "type": "left",
+        "left": "k",
+        "right": "k"
+      },
+      "compute": [
+        {
+          "as": "spa_services",
+          "expr": {
+            "coalesce": [{ "field": "spa_services" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "spa_clients",
+          "expr": {
+            "coalesce": [{ "field": "spa_clients" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "spa_summ",
+          "expr": {
+            "coalesce": [{ "field": "spa_summ" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "volume_conversion_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      { "field": "spa_services" },
+                      {
+                        "nullif": [{ "field": "total_guests" }, { "lit": 0 }]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "mix_kpi",
+      "from": "abon_key",
+      "join_frame": {
+        "frame": "regular_key",
+        "type": "left",
+        "left": "k",
+        "right": "k"
+      },
+      "compute": [
+        {
+          "as": "regular_guests",
+          "expr": {
+            "coalesce": [{ "field": "regular_guests" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "abon_share_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      { "field": "abon_guests" },
+                      {
+                        "nullif": [
+                          {
+                            "add": [
+                              { "field": "abon_guests" },
+                              { "field": "regular_guests" }
+                            ]
+                          },
+                          { "lit": 0 }
+                        ]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "coverage_kpi",
+      "from": "guest_key",
+      "join_frame": {
+        "frame": "map_cov",
+        "type": "left",
+        "left": "k",
+        "right": "k"
+      },
+      "compute": [
+        {
+          "as": "mapped_guests",
+          "expr": {
+            "coalesce": [{ "field": "mapped_guests" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "map_coverage_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "coalesce": [{ "field": "mapped_guests" }, { "lit": 0 }]
+                      },
+                      {
+                        "nullif": [{ "field": "total_guests" }, { "lit": 0 }]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "mapped_day",
+      "from": "guests_mapped",
+      "compute": [
+        {
+          "as": "day_start",
+          "expr": {
+            "day_start": [{ "field": "dtstart" }]
+          }
+        },
+        {
+          "as": "group_label",
+          "expr": {
+            "if": [
+              { "eq": [{ "field": "is_abonement" }, { "lit": 1 }] },
+              { "lit": "абонемент" },
+              {
+                "if": [
+                  { "eq": [{ "field": "is_abonement" }, { "lit": 2 }] },
+                  { "lit": "обычный" },
+                  { "lit": "без разметки" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "spa_day",
+      "from": "spa_raw",
+      "filter": {
+        "gt": [{ "field": "id_user" }, { "lit": 0 }]
+      },
+      "compute": [
+        {
+          "as": "day_start",
+          "expr": {
+            "day_start": [{ "field": "dtstart" }]
+          }
+        }
+      ]
+    },
+    {
+      "as": "spa_by_client_day",
+      "from": "spa_day",
+      "group_by": ["id_user", "day_start"],
+      "aggs": [
+        { "as": "spa_services", "op": "count" },
+        { "as": "spa_summ", "op": "sum", "field": "summ" }
+      ]
+    },
+    {
+      "as": "guest_with_spa",
+      "from": "mapped_day",
+      "join_frame": {
+        "frame": "spa_by_client_day",
+        "type": "inner",
+        "on": [
+          { "left": "client_id", "right": "id_user" },
+          { "left": "day_start", "right": "day_start" }
+        ]
+      }
+    },
+    {
+      "as": "buyer_visits",
+      "from": "guest_with_spa",
+      "group_by": [
+        "guest_id",
+        "client_id",
+        "ticket_type",
+        "is_limited",
+        "is_abonement",
+        "group_label",
+        "day_start"
+      ],
+      "aggs": [
+        { "as": "spa_services", "op": "max", "field": "spa_services" },
+        { "as": "spa_summ", "op": "max", "field": "spa_summ" }
+      ]
+    },
+    {
+      "as": "buyer_client_days",
+      "from": "guest_with_spa",
+      "group_by": ["client_id", "day_start"],
+      "aggs": [
+        { "as": "spa_services", "op": "max", "field": "spa_services" },
+        { "as": "spa_summ", "op": "max", "field": "spa_summ" },
+        { "as": "primary_guest_id", "op": "min", "field": "guest_id" }
+      ]
+    },
+    {
+      "as": "primary_buyer_visits",
+      "from": "guest_with_spa",
+      "join_frame": {
+        "frame": "buyer_client_days",
+        "type": "inner",
+        "on": [
+          { "left": "client_id", "right": "client_id" },
+          { "left": "day_start", "right": "day_start" },
+          { "left": "guest_id", "right": "primary_guest_id" }
+        ]
+      }
+    },
+    {
+      "as": "buyers_visits_kpi",
+      "from": "buyer_visits",
+      "group_by": [],
+      "aggs": [
+        { "as": "linked_buyer_visits", "op": "count" }
+      ],
+      "compute_after": [
+        { "as": "k", "expr": { "lit": 1 } }
+      ]
+    },
+    {
+      "as": "buyers_revenue_kpi",
+      "from": "buyer_client_days",
+      "group_by": [],
+      "aggs": [
+        { "as": "linked_buyer_client_days", "op": "count" },
+        { "as": "linked_spa_services", "op": "sum", "field": "spa_services" },
+        { "as": "linked_spa_summ", "op": "sum", "field": "spa_summ" }
+      ],
+      "compute_after": [
+        { "as": "k", "expr": { "lit": 1 } }
+      ]
+    },
+    {
+      "as": "buyers_kpi",
+      "from": "buyers_visits_kpi",
+      "join_frame": {
+        "frame": "buyers_revenue_kpi",
+        "type": "left",
+        "left": "k",
+        "right": "k"
+      },
+      "compute": [
+        {
+          "as": "linked_buyer_visits",
+          "expr": {
+            "coalesce": [{ "field": "linked_buyer_visits" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "linked_buyer_client_days",
+          "expr": {
+            "coalesce": [{ "field": "linked_buyer_client_days" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "linked_spa_services",
+          "expr": {
+            "coalesce": [{ "field": "linked_spa_services" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "linked_spa_summ",
+          "expr": {
+            "coalesce": [{ "field": "linked_spa_summ" }, { "lit": 0 }]
+          }
+        },
+        { "as": "k", "expr": { "lit": 1 } }
+      ]
+    },
+    {
+      "as": "direct_kpi",
+      "from": "coverage_kpi",
+      "join_frame": {
+        "frame": "buyers_kpi",
+        "type": "left",
+        "left": "k",
+        "right": "k"
+      },
+      "compute": [
+        {
+          "as": "linked_buyer_visits",
+          "expr": {
+            "coalesce": [{ "field": "linked_buyer_visits" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "linked_buyer_client_days",
+          "expr": {
+            "coalesce": [{ "field": "linked_buyer_client_days" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "linked_spa_services",
+          "expr": {
+            "coalesce": [{ "field": "linked_spa_services" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "linked_spa_summ",
+          "expr": {
+            "coalesce": [{ "field": "linked_spa_summ" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "direct_conversion_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "coalesce": [
+                          { "field": "linked_buyer_visits" },
+                          { "lit": 0 }
+                        ]
+                      },
+                      {
+                        "nullif": [
+                          {
+                            "coalesce": [
+                              { "field": "mapped_guests" },
+                              { "lit": 0 }
+                            ]
+                          },
+                          { "lit": 0 }
+                        ]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        },
+        {
+          "as": "linked_of_all_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "coalesce": [
+                          { "field": "linked_buyer_visits" },
+                          { "lit": 0 }
+                        ]
+                      },
+                      {
+                        "nullif": [{ "field": "total_guests" }, { "lit": 0 }]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "typed_enriched",
+      "from": "guests_typed",
+      "compute": [
+        {
+          "as": "group_label",
+          "expr": {
+            "if": [
+              { "eq": [{ "field": "is_abonement" }, { "lit": 1 }] },
+              { "lit": "абонемент" },
+              {
+                "if": [
+                  { "eq": [{ "field": "is_abonement" }, { "lit": 2 }] },
+                  { "lit": "обычный" },
+                  { "lit": "без разметки" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "by_group",
+      "from": "typed_enriched",
+      "group_by": ["group_label", "is_abonement"],
+      "aggs": [
+        { "as": "guests", "op": "count" },
+        { "as": "avg_duration_min", "op": "avg", "field": "duration_min" }
+      ],
+      "compute_after": [
+        {
+          "as": "avg_duration_min",
+          "expr": {
+            "round": [
+              {
+                "coalesce": [{ "field": "avg_duration_min" }, { "lit": 0 }]
+              },
+              { "lit": 0 }
+            ]
+          }
+        }
+      ],
+      "sort": [{ "field": "is_abonement", "dir": "asc" }]
+    },
+    {
+      "as": "by_group_mapped",
+      "from": "mapped_day",
+      "group_by": ["group_label", "is_abonement"],
+      "aggs": [
+        { "as": "mapped_guests", "op": "count" }
+      ]
+    },
+    {
+      "as": "by_group_buyer_visits",
+      "from": "buyer_visits",
+      "group_by": ["group_label", "is_abonement"],
+      "aggs": [
+        { "as": "linked_buyer_visits", "op": "count" }
+      ]
+    },
+    {
+      "as": "by_group_revenue",
+      "from": "primary_buyer_visits",
+      "group_by": ["group_label", "is_abonement"],
+      "aggs": [
+        { "as": "linked_spa_summ", "op": "sum", "field": "spa_summ" }
+      ]
+    },
+    {
+      "as": "by_group_cov",
+      "from": "by_group",
+      "join_frame": {
+        "frame": "by_group_mapped",
+        "type": "left",
+        "on": [{ "left": "group_label", "right": "group_label" }]
+      },
+      "compute": [
+        {
+          "as": "mapped_guests",
+          "expr": {
+            "coalesce": [{ "field": "mapped_guests" }, { "lit": 0 }]
+          }
+        }
+      ]
+    },
+    {
+      "as": "by_group_buy",
+      "from": "by_group_cov",
+      "join_frame": {
+        "frame": "by_group_buyer_visits",
+        "type": "left",
+        "on": [{ "left": "group_label", "right": "group_label" }]
+      },
+      "compute": [
+        {
+          "as": "linked_buyer_visits",
+          "expr": {
+            "coalesce": [{ "field": "linked_buyer_visits" }, { "lit": 0 }]
+          }
+        }
+      ]
+    },
+    {
+      "as": "by_group_joined",
+      "from": "by_group_buy",
+      "join_frame": {
+        "frame": "by_group_revenue",
+        "type": "left",
+        "on": [{ "left": "group_label", "right": "group_label" }]
+      },
+      "compute": [
+        {
+          "as": "linked_spa_summ",
+          "expr": {
+            "coalesce": [{ "field": "linked_spa_summ" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "map_coverage_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "coalesce": [
+                          { "field": "mapped_guests" },
+                          { "lit": 0 }
+                        ]
+                      },
+                      {
+                        "nullif": [{ "field": "guests" }, { "lit": 0 }]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        },
+        {
+          "as": "direct_conversion_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "coalesce": [
+                          { "field": "linked_buyer_visits" },
+                          { "lit": 0 }
+                        ]
+                      },
+                      {
+                        "nullif": [
+                          {
+                            "coalesce": [
+                              { "field": "mapped_guests" },
+                              { "lit": 0 }
+                            ]
+                          },
+                          { "lit": 0 }
+                        ]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ],
+      "sort": [{ "field": "is_abonement", "dir": "asc" }]
+    },
+    {
+      "as": "by_ticket",
+      "from": "typed_enriched",
+      "group_by": ["ticket_type", "is_limited", "group_label"],
+      "aggs": [
+        { "as": "guests", "op": "count" },
+        { "as": "avg_duration_min", "op": "avg", "field": "duration_min" }
+      ],
+      "compute_after": [
+        {
+          "as": "avg_duration_min",
+          "expr": {
+            "round": [
+              {
+                "coalesce": [{ "field": "avg_duration_min" }, { "lit": 0 }]
+              },
+              { "lit": 0 }
+            ]
+          }
+        }
+      ],
+      "sort": [{ "field": "guests", "dir": "desc" }],
+      "limit": 80
+    },
+    {
+      "as": "by_ticket_mapped",
+      "from": "mapped_day",
+      "group_by": ["ticket_type", "is_limited", "group_label"],
+      "aggs": [
+        { "as": "mapped_guests", "op": "count" }
+      ]
+    },
+    {
+      "as": "by_ticket_buyer_visits",
+      "from": "buyer_visits",
+      "group_by": ["ticket_type", "is_limited", "group_label"],
+      "aggs": [
+        { "as": "linked_buyer_visits", "op": "count" }
+      ]
+    },
+    {
+      "as": "by_ticket_revenue",
+      "from": "primary_buyer_visits",
+      "group_by": ["ticket_type", "is_limited", "group_label"],
+      "aggs": [
+        { "as": "linked_spa_summ", "op": "sum", "field": "spa_summ" }
+      ]
+    },
+    {
+      "as": "by_ticket_cov",
+      "from": "by_ticket",
+      "join_frame": {
+        "frame": "by_ticket_mapped",
+        "type": "left",
+        "on": [
+          { "left": "ticket_type", "right": "ticket_type" },
+          { "left": "is_limited", "right": "is_limited" }
+        ]
+      },
+      "compute": [
+        {
+          "as": "mapped_guests",
+          "expr": {
+            "coalesce": [{ "field": "mapped_guests" }, { "lit": 0 }]
+          }
+        }
+      ]
+    },
+    {
+      "as": "by_ticket_buy",
+      "from": "by_ticket_cov",
+      "join_frame": {
+        "frame": "by_ticket_buyer_visits",
+        "type": "left",
+        "on": [
+          { "left": "ticket_type", "right": "ticket_type" },
+          { "left": "is_limited", "right": "is_limited" }
+        ]
+      },
+      "compute": [
+        {
+          "as": "linked_buyer_visits",
+          "expr": {
+            "coalesce": [{ "field": "linked_buyer_visits" }, { "lit": 0 }]
+          }
+        }
+      ]
+    },
+    {
+      "as": "by_ticket_joined",
+      "from": "by_ticket_buy",
+      "join_frame": {
+        "frame": "by_ticket_revenue",
+        "type": "left",
+        "on": [
+          { "left": "ticket_type", "right": "ticket_type" },
+          { "left": "is_limited", "right": "is_limited" }
+        ]
+      },
+      "compute": [
+        {
+          "as": "linked_spa_summ",
+          "expr": {
+            "coalesce": [{ "field": "linked_spa_summ" }, { "lit": 0 }]
+          }
+        },
+        {
+          "as": "map_coverage_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "coalesce": [
+                          { "field": "mapped_guests" },
+                          { "lit": 0 }
+                        ]
+                      },
+                      {
+                        "nullif": [{ "field": "guests" }, { "lit": 0 }]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        },
+        {
+          "as": "direct_conversion_pct",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {
+                        "coalesce": [
+                          { "field": "linked_buyer_visits" },
+                          { "lit": 0 }
+                        ]
+                      },
+                      {
+                        "nullif": [
+                          {
+                            "coalesce": [
+                              { "field": "mapped_guests" },
+                              { "lit": 0 }
+                            ]
+                          },
+                          { "lit": 0 }
+                        ]
+                      }
+                    ]
+                  },
+                  { "lit": 100 }
+                ]
+              },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ],
+      "sort": [{ "field": "guests", "dir": "desc" }],
+      "limit": 80
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Объём (все билеты + процедуры салона)",
+      "items": [
+        {
+          "label": "Билеты (визиты)",
+          "from": "guest_totals",
+          "field": "total_guests"
+        },
+        {
+          "label": "Абонементы",
+          "from": "abon_totals",
+          "field": "abon_guests"
+        },
+        {
+          "label": "Обычные",
+          "from": "regular_totals",
+          "field": "regular_guests"
+        },
+        {
+          "label": "Доля абонементов, %",
+          "from": "mix_kpi",
+          "field": "abon_share_pct"
+        },
+        {
+          "label": "Процедуры салона",
+          "from": "volume_kpi",
+          "field": "spa_services"
+        },
+        {
+          "label": "Клиенты с процедурой",
+          "from": "volume_kpi",
+          "field": "spa_clients"
+        },
+        {
+          "label": "Выручка процедур",
+          "from": "volume_kpi",
+          "field": "spa_summ",
+          "format": "money"
+        },
+        {
+          "label": "Объёмная конверсия, %",
+          "from": "volume_kpi",
+          "field": "volume_conversion_pct"
+        }
+      ]
+    },
+    {
+      "type": "metrics",
+      "title": "Прямая склейка (карта ID1C → клиент → процедура в тот же день)",
+      "items": [
+        {
+          "label": "Визиты с картой",
+          "from": "coverage_kpi",
+          "field": "mapped_guests"
+        },
+        {
+          "label": "Покрытие карты, %",
+          "from": "coverage_kpi",
+          "field": "map_coverage_pct"
+        },
+        {
+          "label": "Склеенные визиты с покупкой",
+          "from": "direct_kpi",
+          "field": "linked_buyer_visits"
+        },
+        {
+          "label": "Уник. клиент×дни с покупкой",
+          "from": "direct_kpi",
+          "field": "linked_buyer_client_days"
+        },
+        {
+          "label": "Прямая конверсия mapped, %",
+          "from": "direct_kpi",
+          "field": "direct_conversion_pct"
+        },
+        {
+          "label": "Склеенные / все билеты, %",
+          "from": "direct_kpi",
+          "field": "linked_of_all_pct"
+        },
+        {
+          "label": "Склеенная выручка (уник.)",
+          "from": "direct_kpi",
+          "field": "linked_spa_summ",
+          "format": "money"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Абонемент vs обычный",
+      "from": "by_group_joined",
+      "columns": [
+        { "id": "group_label", "label": "Группа" },
+        { "id": "guests", "label": "Билеты" },
+        { "id": "mapped_guests", "label": "С картой" },
+        { "id": "map_coverage_pct", "label": "Покрытие карты %" },
+        { "id": "avg_duration_min", "label": "Ср. мин" },
+        { "id": "linked_buyer_visits", "label": "Склеенные с покупкой" },
+        { "id": "direct_conversion_pct", "label": "Конв. mapped %" },
+        { "id": "linked_spa_summ", "label": "Выручка уник.", "format": "money" }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "По типу билета и длительности",
+      "from": "by_ticket_joined",
+      "columns": [
+        { "id": "ticket_type", "label": "Тип билета" },
+        { "id": "group_label", "label": "Группа" },
+        { "id": "is_limited", "label": "Лимит (код)" },
+        { "id": "avg_duration_min", "label": "Ср. мин" },
+        { "id": "guests", "label": "Билеты" },
+        { "id": "mapped_guests", "label": "С картой" },
+        { "id": "map_coverage_pct", "label": "Покрытие карты %" },
+        { "id": "linked_buyer_visits", "label": "Склеенные с покупкой" },
+        { "id": "direct_conversion_pct", "label": "Конв. mapped %" },
+        { "id": "linked_spa_summ", "label": "Выручка уник.", "format": "money" }
+      ]
+    },
+    {
+      "type": "text",
+      "title": "Как читать",
+      "body": "Объёмная конверсия = все enabled/не restored процедуры салона / все билеты за период (без фильтра TYPE). Прямая склейка = визит fullstats.ID1C_USER → base_client_onec_map → любая процедура того же календарного дня. Выручка считается один раз на пару клиент×день (если несколько билетов склеены в одного клиента в один день, сумма процедур не умножается). Конв. mapped % = склеенные визиты с покупкой / визиты с картой в этой строке. Покрытие карты % — отдельно по группе и типу билета. Отчёт tickets_oasis по-прежнему только TYPE 48/49. Журнал /terminals/onec-map — склеенные визиты."
+    }
+  ]
+}

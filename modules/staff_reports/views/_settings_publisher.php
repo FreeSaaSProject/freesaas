@@ -52,6 +52,11 @@ $llm = is_array($publisher['llm'] ?? null) ? $publisher['llm'] : [];
   </label>
   <p class="muted small"><?= te('staff_reports.settings.contract_working_days_hint') ?></p>
   <label class="checkbox">
+    <input type="checkbox" name="sr_bot_push_enabled" value="1"<?= !empty($publisher['bot_push_enabled']) ? ' checked' : '' ?>>
+    <?= te('staff_reports.settings.bot_push_enabled') ?>
+  </label>
+  <p class="muted small"><?= te('staff_reports.settings.bot_push_enabled_hint') ?></p>
+  <label class="checkbox">
     <input type="checkbox" name="sr_llm_enabled" value="1"<?= !empty($llm['enabled']) ? ' checked' : '' ?>>
     <?= te('staff_reports.settings.llm_enabled') ?>
   </label>

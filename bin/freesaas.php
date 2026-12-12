@@ -108,6 +108,9 @@ try {
         case 'ai-employees':
             freesaas_cmd_ai_employees($sub, $opts);
             break;
+        case 'package':
+            freesaas_cmd_package($sub, $opts);
+            break;
         default:
             Cli::usage("Unknown command: {$cmd}\n\n" . freesaas_cli_help());
     }
@@ -168,6 +171,8 @@ FreeSaaS CLI (HTTP: GET/POST /agent/* + header X-FreeSaaS-Agent-Token)
   backups replica-check|replica-pull [--format=json]
   sites hosts [--format=json]
   sites theme --theme=<id> (--host=<domain|id> | --all) [--format=json]
+  package import --file=path.zip [--format=json]
+  package export --kind=module|theme|appearance_pack --id=… [--out=path.zip] [--format=json]
   ai-employees export --employee=<id|uid> [--out=<file.json>]
   ai-employees pack --employee=<id|uid> [--out=<file.json>]
   ai-employees import --employee=<id|uid> --file=<bundle.json> --as=<login> [--format=json]
@@ -181,6 +186,48 @@ TXT;
  *
  * @param array<string, string|bool> $opts
  */
+/**
+ * Local zip import/export (module / theme / appearance_pack) — no GitHub/FTP.
+ *
+ * @param array<string, string|bool> $opts
+ */
+function freesaas_cmd_package(string $sub, array $opts): void
+{
+    if ($sub === 'import') {
+        $file = trim((string)($opts['file'] ?? ''));
+        if ($file === '') {
+            Cli::usage('Usage: package import --file=path.zip [--format=json]');
+        }
+        $path = $file[0] === '/' ? $file : getcwd() . '/' . $file;
+        freesaas_emit_ops(AgentOps::packageImport($path));
+    }
+    if ($sub === 'export') {
+        $kind = trim((string)($opts['kind'] ?? 'module'));
+        $id = trim((string)($opts['id'] ?? ''));
+        if ($id === '') {
+            Cli::usage('Usage: package export --kind=module|theme|appearance_pack --id=… [--out=path.zip] [--format=json]');
+        }
+        $r = AgentOps::packageExport($kind, $id);
+        if (empty($r['ok'])) {
+            freesaas_emit_ops($r);
+        }
+        $out = trim((string)($opts['out'] ?? ''));
+        $src = (string)($r['path'] ?? '');
+        if ($out !== '') {
+            $dest = $out[0] === '/' ? $out : getcwd() . '/' . $out;
+            if (!@rename($src, $dest) && !@copy($src, $dest)) {
+                freesaas_emit_ops(['ok' => false, 'error' => 'Cannot write ' . $dest, 'http' => 500]);
+            }
+            @unlink($src);
+            $r['path'] = $dest;
+            $r['saved'] = $dest;
+        }
+        freesaas_emit_ops($r);
+    }
+    Cli::usage("Usage:\n  package import --file=path.zip [--format=json]\n"
+        . '  package export --kind=module|theme|appearance_pack --id=… [--out=path.zip] [--format=json]');
+}
+
 function freesaas_cmd_sites(string $sub, array $opts): void
 {
     $usage = "Usage:\n  sites hosts [--format=json]\n"

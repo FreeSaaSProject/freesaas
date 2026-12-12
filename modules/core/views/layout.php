@@ -98,6 +98,13 @@ $gateFloating = (string)($layoutGate['floating'] ?? '');
 $gateMainPrefix = (string)($layoutGate['main_prefix'] ?? '');
 $gateDemoBanner = (string)($layoutGate['demo_banner'] ?? '');
 $pageContextJson = (string)($layoutGate['page_context_json'] ?? '');
+$appearancePack = trim((string)($layoutGate['appearance_pack'] ?? ''));
+$appearanceNy = trim((string)($layoutGate['appearance_ny'] ?? ''));
+if ($appearancePack === '' && class_exists('AppearancePacks', false) && Auth::check()) {
+    $appearanceResolved = AppearancePacks::resolve();
+    $appearancePack = (string)($appearanceResolved['pack'] ?? '');
+    $appearanceNy = (string)($appearanceResolved['ny'] ?? '');
+}
 // Admin UI and demo stands stay out of search; storefront (site.php) uses theme layouts, not this one.
 $demoNoIndex = (class_exists('DemoMode', false) && DemoMode::readonly())
     || (class_exists('AppRuntime', false) && AppRuntime::isAdmin());
@@ -120,7 +127,7 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?= e($htmlLang) ?>">
+<html lang="<?= e($htmlLang) ?>"<?= $appearancePack !== '' ? ' data-theme-pack="' . e($appearancePack) . '"' : '' ?><?= $appearanceNy !== '' ? ' data-theme-ny="' . e($appearanceNy) . '"' : '' ?>>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -154,6 +161,7 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/core.css?v=<?= (int)@filemtime(base_path('assets/css/core.css')) ?>">
   <?= Assets::cssTags() ?>
+  <?= class_exists('AppearancePacks', false) ? AppearancePacks::assetTags() : '' ?>
 </head>
 <?php
   $railPeek = false;

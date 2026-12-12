@@ -1,0 +1,125 @@
+{
+    "id": "appearance",
+    "name": "appearance.module.name",
+    "description": "appearance.module.description",
+    "version": "0.2.0",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "platform"
+        ],
+        "maturity": "beta",
+        "tags": [
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": [],
+    "provides": [
+        "appearance.packs"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "permissions": [
+        {
+            "id": "appearance.view",
+            "label": "appearance.perm.view"
+        },
+        {
+            "id": "appearance.manage",
+            "label": "appearance.perm.manage"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/appearance",
+            "/appearance/pack-asset/{id}/{file}",
+            "/appearance/preview",
+            "/appearance/export/{id}"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/appearance.md",
+        "ops": [
+            {
+                "id": "appearance.get",
+                "method": "GET",
+                "path": "/appearance",
+                "permission": "appearance.view",
+                "side_effect": "read",
+                "description": "Appearance settings: default_pack, packs[], resolve{pack}, disabled_packs."
+            },
+            {
+                "id": "appearance.save",
+                "method": "POST",
+                "path": "/appearance",
+                "permission": "appearance.manage",
+                "side_effect": "write",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Save appearance: action=save|upload_pack|delete_pack|set_pack. Fields: default_pack; pack_id for delete/set_pack; file zip for upload_pack. set_pack also allowed with appearance.view."
+            },
+            {
+                "id": "appearance.preview",
+                "method": "POST",
+                "path": "/appearance/preview",
+                "permission": "appearance.view",
+                "side_effect": "write",
+                "description": "Personal pack pick: action=set_pack, pack_id (stock|none or pack id)."
+            },
+            {
+                "id": "appearance.pack_asset",
+                "method": "GET",
+                "path": "/appearance/pack-asset/{id}/{file}",
+                "permission": "public",
+                "side_effect": "read",
+                "description": "Serve pack CSS/JS/asset for the active appearance pack (auth session required by router)."
+            },
+            {
+                "id": "appearance.export",
+                "method": "GET",
+                "path": "/appearance/export/{id}",
+                "permission": "appearance.manage",
+                "side_effect": "read",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Download appearance pack as zip."
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "core.menu.group.system",
+            "num": 35,
+            "path": "/appearance",
+            "icon": "🎨",
+            "title": "appearance.menu.settings",
+            "permission": "appearance.view",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "core.layout.gate",
+            "core.dashboard.rail_options",
+            "core.dashboard.rail_options_save",
+            "core.settings.sections"
+        ],
+        "publish": [
+            "core.layout.theme.resolve"
+        ]
+    },
+    "setup": {
+        "steps": []
+    },
+    "recommended": true,
+    "recommend_reason": "appearance.module.recommend"
+}

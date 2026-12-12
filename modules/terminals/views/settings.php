@@ -118,6 +118,11 @@ if (!isset($staffOptions) || !is_array($staffOptions)) {
              value="<?= e((string)($cfg['chill_product_id'] ?? '16')) ?>">
       <span class="muted"><?= te('terminals.settings.chill_product_id_hint') ?></span>
     </label>
+    <label><?= te('terminals.settings.onec_map_purge_days') ?>
+      <input type="number" name="onec_map_purge_days" min="0" max="90" step="1"
+             value="<?= e((string)($cfg['onec_map_purge_days'] ?? '3')) ?>">
+      <span class="muted"><?= te('terminals.onec_map.purge_note', ['days' => (string)(int)($cfg['onec_map_purge_days'] ?? 3)]) ?></span>
+    </label>
     <label class="check"><input type="checkbox" name="ignore_staff_shift_windows" value="1"<?= $on('ignore_staff_shift_windows') ? ' checked' : '' ?>> <?= te('terminals.settings.ignore_staff_shift_windows') ?></label>
     <p class="muted"><?= te('terminals.settings.ignore_staff_shift_windows_hint') ?></p>
   </fieldset>

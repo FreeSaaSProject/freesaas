@@ -1,0 +1,201 @@
+/* Appearance module chrome (settings + picker). */
+
+/* Core light/dark/system switch is replaced by the appearance picker. */
+.theme-switch {
+  display: none !important;
+}
+
+.appearance-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.appearance-picker-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 8px);
+  background: var(--bg-elev, transparent);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.appearance-picker-toggle:hover,
+.appearance-picker-toggle:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.appearance-picker.is-open .appearance-picker-toggle {
+  border-color: var(--accent);
+  background: var(--accent-soft, rgba(0, 102, 204, 0.12));
+}
+
+.appearance-picker-icon {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.2rem;
+  background:
+    linear-gradient(135deg, var(--accent, #06c) 0 50%, transparent 50%),
+    linear-gradient(225deg, var(--text, #111) 0 50%, transparent 50%),
+    linear-gradient(45deg, var(--muted, #888) 0 50%, transparent 50%),
+    linear-gradient(315deg, var(--bg2, #ddd) 0 50%, transparent 50%);
+  background-size: 50% 50%;
+  background-position: 0 0, 100% 0, 0 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.appearance-picker-panel {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 60;
+  min-width: min(22rem, calc(100vw - 1.5rem));
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 10px);
+  background: var(--bg-panel, var(--bg1, #fff));
+  box-shadow: var(--shadow, 0 12px 32px rgba(0, 0, 0, 0.18));
+}
+
+.appearance-picker.is-open .appearance-picker-panel {
+  display: block;
+}
+
+.appearance-picker-rail .appearance-picker-panel {
+  right: auto;
+  left: 0;
+  bottom: calc(100% + 0.4rem);
+  top: auto;
+}
+
+.appearance-picker-table {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.appearance-picker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.35rem 0.4rem;
+  border-radius: calc(var(--radius, 8px) - 2px);
+}
+
+.appearance-picker-row.is-active-pack {
+  background: var(--accent-soft, rgba(0, 102, 204, 0.1));
+}
+
+.appearance-picker-name {
+  font-size: 0.9rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appearance-picker-themes {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.appearance-picker-theme {
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.appearance-picker-theme:hover,
+.appearance-picker-theme:focus-visible {
+  border-color: var(--line);
+  background: var(--bg-elev, transparent);
+  outline: none;
+}
+
+.appearance-picker-theme.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft, rgba(0, 102, 204, 0.14));
+}
+
+.appearance-picker-foot {
+  margin-top: 0.45rem;
+  padding: 0.4rem 0.4rem 0.15rem;
+  border-top: 1px solid var(--line);
+}
+
+.appearance-picker-link {
+  font-size: 0.85rem;
+}
+
+.appearance-picker.is-busy {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.appearance-pack-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.appearance-pack-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem 1rem;
+  align-items: start;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+
+.appearance-pack-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.appearance-pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.appearance-rail-opts {
+  margin-top: 0.75rem;
+}
+
+/* Keep language + appearance icon on one row in the rail foot. */
+.rail-foot-switches {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.rail-foot-switches .appearance-picker-rail {
+  flex: none;
+  margin: 0;
+  align-self: center;
+}
+.rail-foot-switches .lang-switch-rail {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rail-foot-switches .lang-switch-rail .lang-switch-select {
+  width: 100%;
+  min-width: 3.4rem;
+  max-width: none;
+}

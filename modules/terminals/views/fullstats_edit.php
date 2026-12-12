@@ -7,6 +7,8 @@ $idType = (int)($row['id_type'] ?? 0);
 $isLimited = (int)($row['is_limited'] ?? 0);
 $isPayer = (int)($row['is_payer'] ?? 0);
 $isOasis = (int)($row['is_oasis'] ?? 0);
+$isAbonement = (int)($row['is_abonement'] ?? 0);
+$showAbonement = FullstatsTicketTypesRepository::hasAbonementColumn();
 ?>
 <section class="page-head">
   <h1><?= te('terminals.fullstats.edit.title', ['type' => (string)($row['ticket_type'] ?? '')]) ?></h1>
@@ -30,6 +32,11 @@ $isOasis = (int)($row['is_oasis'] ?? 0);
   <label><?= te('terminals.fullstats.col.is_oasis') ?>
     <select name="is_oasis"><?= TicketTypeEnums::optionsHtml(TicketTypeEnums::isOasisKeys(), $isOasis) ?></select>
   </label>
+  <?php if ($showAbonement): ?>
+  <label><?= te('terminals.fullstats.col.is_abonement') ?>
+    <select name="is_abonement"><?= TicketTypeEnums::optionsHtml(TicketTypeEnums::isAbonementKeys(), $isAbonement) ?></select>
+  </label>
+  <?php endif; ?>
   <div class="page-actions">
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
     <a class="btn-secondary" href="/terminals/fullstats"><?= te('core.common.cancel') ?></a>
