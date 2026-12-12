@@ -23,6 +23,8 @@
   background: var(--bg-elev, transparent);
   color: var(--text);
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .appearance-picker-toggle:hover,
@@ -48,6 +50,7 @@
   background-size: 50% 50%;
   background-position: 0 0, 100% 0, 0 100%, 100% 100%;
   background-repeat: no-repeat;
+  pointer-events: none;
 }
 
 .appearance-picker-panel {
@@ -57,6 +60,10 @@
   right: 0;
   z-index: 60;
   min-width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70vh, 28rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 0.55rem;
   border: 1px solid var(--line);
   border-radius: var(--radius, 10px);
@@ -109,6 +116,8 @@
 .appearance-picker-theme {
   width: 1.85rem;
   height: 1.85rem;
+  min-width: 1.85rem;
+  min-height: 1.85rem;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -117,6 +126,7 @@
   cursor: pointer;
   font-size: 0.95rem;
   line-height: 1;
+  touch-action: manipulation;
 }
 
 .appearance-picker-theme:hover,
@@ -198,4 +208,35 @@
   width: 100%;
   min-width: 3.4rem;
   max-width: none;
+}
+
+/* Mobile: lang/appearance live in the sandwich drawer (same as core theme-switch). */
+@media (max-width: 900px) {
+  .topbar .appearance-picker {
+    display: none !important;
+  }
+
+  .appearance-picker-theme {
+    width: 2.35rem;
+    height: 2.35rem;
+    min-width: 2.35rem;
+    min-height: 2.35rem;
+    font-size: 1.05rem;
+  }
+
+  .appearance-picker-row {
+    padding: 0.45rem 0.4rem;
+  }
+}
+
+/* Ported sheet (JS moves panel to body — rail transform would trap position:fixed). */
+.appearance-picker-panel.is-ported {
+  display: block;
+  position: fixed;
+  z-index: 80;
+  min-width: 0;
+  max-height: min(70dvh, 28rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }

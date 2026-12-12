@@ -10,10 +10,21 @@
   var i18n = (window.FREESAAS_I18N && typeof window.FREESAAS_I18N === 'object')
     ? window.FREESAAS_I18N
     : {};
+  var ignoreDocCloseUntil = 0;
+  var mqMobile = null;
+  try {
+    mqMobile = window.matchMedia('(max-width: 900px)');
+  } catch (e) {
+    mqMobile = null;
+  }
 
   function t(key, fallback) {
     var v = i18n[key];
     return (typeof v === 'string' && v !== '') ? v : (fallback || key);
+  }
+
+  function isMobile() {
+    return !!(mqMobile && mqMobile.matches);
   }
 
   function getThemeMode() {
@@ -87,6 +98,41 @@
     });
   }
 
+  function dockPanel(root) {
+    var panel = root._appearancePanel;
+    if (!panel || !root._panelHome) {
+      return;
+    }
+    if (panel.parentNode !== root._panelHome) {
+      root._panelHome.appendChild(panel);
+    }
+    panel.classList.remove('is-ported');
+    panel.style.left = '';
+    panel.style.top = '';
+    panel.style.right = '';
+    panel.style.bottom = '';
+    panel.style.width = '';
+    panel.style.transform = '';
+  }
+
+  function placePanelMobile(root) {
+    var panel = root._appearancePanel;
+    if (!panel) {
+      return;
+    }
+    // Leave the transformed/overflow rail so the sheet is not clipped.
+    if (panel.parentNode !== document.body) {
+      document.body.appendChild(panel);
+    }
+    panel.classList.add('is-ported');
+    panel.style.left = '50%';
+    panel.style.right = 'auto';
+    panel.style.top = 'auto';
+    panel.style.bottom = 'max(0.85rem, env(safe-area-inset-bottom, 0px))';
+    panel.style.width = 'min(22rem, calc(100vw - 1.25rem))';
+    panel.style.transform = 'translateX(-50%)';
+  }
+
   function closeAll(except) {
     document.querySelectorAll('[data-appearance-picker].is-open').forEach(function (el) {
       if (except && el === except) {
@@ -97,7 +143,29 @@
       if (btn) {
         btn.setAttribute('aria-expanded', 'false');
       }
+      dockPanel(el);
     });
+    document.documentElement.classList.remove('appearance-picker-open');
+  }
+
+  function setOpen(root, open) {
+    closeAll(open ? root : null);
+    root.classList.toggle('is-open', open);
+    var toggle = root.querySelector('[data-appearance-toggle]');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    document.documentElement.classList.toggle('appearance-picker-open', open);
+    if (open) {
+      ignoreDocCloseUntil = Date.now() + 400;
+      if (isMobile() && root.classList.contains('appearance-picker-rail')) {
+        placePanelMobile(root);
+      } else {
+        dockPanel(root);
+      }
+    } else {
+      dockPanel(root);
+    }
   }
 
   function buildPicker(isRail) {
@@ -119,6 +187,7 @@
     panel.className = 'appearance-picker-panel';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', t('appearance.picker_aria', 'Appearance'));
+    panel.setAttribute('data-appearance-panel', '1');
 
     var table = document.createElement('div');
     table.className = 'appearance-picker-table';
@@ -196,14 +265,19 @@
     panel.appendChild(foot);
     root.appendChild(toggle);
     root.appendChild(panel);
+    root._appearancePanel = panel;
+    root._panelHome = root;
 
-    toggle.addEventListener('click', function (ev) {
+    function onToggle(ev) {
       ev.preventDefault();
       ev.stopPropagation();
-      var open = !root.classList.contains('is-open');
-      closeAll(open ? root : null);
-      root.classList.toggle('is-open', open);
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      setOpen(root, !root.classList.contains('is-open'));
+    }
+    toggle.addEventListener('click', onToggle);
+    toggle.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType === 'touch' || ev.pointerType === 'pen') {
+        ev.stopPropagation();
+      }
     });
 
     return root;
@@ -222,11 +296,14 @@
   }
 
   document.addEventListener('click', function (ev) {
-    var t = ev.target;
-    if (!(t instanceof Element)) {
+    if (Date.now() < ignoreDocCloseUntil) {
       return;
     }
-    if (t.closest('[data-appearance-picker]')) {
+    var target = ev.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    if (target.closest('[data-appearance-picker], [data-appearance-panel]')) {
       return;
     }
     closeAll();

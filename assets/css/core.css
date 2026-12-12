@@ -2222,9 +2222,10 @@ form.form + .entity-delete-flash + .entity-delete {
   }
   .rail-close { display: inline-flex; align-items: center; justify-content: center; }
 
-  /* Lang/theme live in the sandwich drawer footer, not the top bar. */
+  /* Lang/theme/appearance live in the sandwich drawer footer, not the top bar. */
   .topbar .lang-switch,
-  .topbar .theme-switch { display: none !important; }
+  .topbar .theme-switch,
+  .topbar .appearance-picker { display: none !important; }
 
   .workspace {
     grid-column: 1;
