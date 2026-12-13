@@ -159,6 +159,13 @@ function readRecord(int $id, int $maxBytes, int $ctxN): array
         if ($res['selection_complete'] !== ($res['next_offset'] === null)) {
             $issues[] = "selection_complete disagrees with next_offset on call $calls";
         }
+        $wantRem = $res['next_offset'] === null ? 0 : (int)$res['total'] - (int)$res['next_offset'];
+        if ((int)($res['remaining'] ?? -1) !== $wantRem) {
+            $issues[] = "remaining disagrees with total/next_offset on call $calls";
+        }
+        if ($res['next_offset'] !== null && strpos((string)($res['hint'] ?? ''), 'offset=') === false) {
+            $issues[] = "hint missing next offset on call $calls";
+        }
         if (!$complete) {
             if ($res['next_offset'] !== $offset || (int)($res['next_line_from'] ?? 0) !== $prevTo + 1) {
                 $issues[] = "cursor does not stay on the partial record on call $calls";
@@ -226,6 +233,31 @@ foreach (array_keys($ids) as $id) {
 }
 $checkRecord($longest, 30000, 1);
 
+$cap = TranscriptsBatch::run(['ids' => (string)$longest, 'limit' => '15', 'max_bytes' => '80000']);
+$assert(!empty($cap['ok']) && (int)($cap['limit'] ?? 0) === 15, 'limit 15 is accepted (LIMIT_MAX=40)');
+$assert((int)($cap['max_bytes'] ?? 0) === 80000, 'max_bytes 80000 is accepted');
+$assert(array_key_exists('remaining', $cap), 'envelope has remaining');
+$multiIds = array_keys($ids);
+if (count($multiIds) >= 2) {
+    $page = TranscriptsBatch::run([
+        'ids' => implode(',', $multiIds),
+        'max_bytes' => '4000',
+        'limit' => '40',
+        'context_before' => '1',
+    ]);
+    $assert(!empty($page['ok']), 'tiny-budget multi-id page ok');
+    if (!empty($page['ok']) && $page['next_offset'] !== null) {
+        $assert(
+            (int)$page['remaining'] === (int)$page['total'] - (int)$page['next_offset'],
+            'tiny-budget page remaining = total - next_offset'
+        );
+        $assert(
+            strpos((string)($page['hint'] ?? ''), 'offset=') !== false,
+            'tiny-budget incomplete page hint names offset='
+        );
+    }
+}
+
 // ---- 2) day sweeps: every selected record exactly once, complete, in order ----
 $dts = $pdo->query('SELECT DT_RECORDED FROM base_records WHERE DT_RECORDED > 0 ORDER BY ID DESC LIMIT 4000')->fetchAll(PDO::FETCH_COLUMN) ?: [];
 $perDay = [];
@@ -288,6 +320,13 @@ $sweep = static function (string $label, array $args, array $expectedIds) use ($
         }
         if ($res['selection_complete'] !== ($res['next_offset'] === null)) {
             $issues[] = "page $pages: selection_complete disagrees with next_offset";
+        }
+        $wantRem = $res['next_offset'] === null ? 0 : (int)$res['total'] - (int)$res['next_offset'];
+        if ((int)($res['remaining'] ?? -1) !== $wantRem) {
+            $issues[] = "page $pages: remaining disagrees with total/next_offset";
+        }
+        if ($res['next_offset'] !== null && strpos((string)($res['hint'] ?? ''), 'offset=') === false) {
+            $issues[] = "page $pages: hint missing next offset";
         }
         if (!$allComplete && $res['next_offset'] === null) {
             $issues[] = "page $pages: partial transcript but next_offset is null";

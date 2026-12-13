@@ -525,19 +525,24 @@ html[data-theme-pack="liquid"] .main .actions { margin: 0.5rem 0; }
 /* Полноэкранные страницы (чат и т. п.): почти без полей — как задумано ядром */
 html[data-theme-pack="liquid"] .main.main-flush { padding: 0.75rem; max-width: none; }
 html[data-theme-pack="liquid"] body.rail-collapsed .workspace .main { padding-left: 3.6rem; }
-/* «Хлебные крошки» вида «Главная / Раздел» дублируют подсвеченный пункт меню — не показываем.
-   Если уровней больше («Главная / Сделки / Новая сделка») — оставляем, они помогают вернуться. */
-/* Два уровня («Главная / Сотрудники»): «Главная /» убираем, а название раздела — это и есть заголовок страницы
-   (на многих страницах FreeSaaS другого заголовка нет; на телефоне меню скрыто — без него непонятно, где вы). */
-html[data-theme-pack="liquid"] .breadcrumbs-row { margin-bottom: 0.6rem; font-size: 0.85rem; align-items: center; }
-/* «Возврат» — круглая кнопка со стрелкой, как остальные кнопки панели */
-html[data-theme-pack="liquid"] a.lg-return {
+html[data-theme-pack="liquid"] .breadcrumbs-row {
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+  align-items: center;
+}
+html[data-theme-pack="liquid"] .breadcrumbs a { color: var(--accent-2); }
+html[data-theme-pack="liquid"] .breadcrumbs .bc-sep { color: var(--muted); }
+html[data-theme-pack="liquid"] .breadcrumbs .bc-current {
+  font-weight: 650;
+  color: var(--text);
+}
+html[data-theme-pack="liquid"] a.bc-return {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 2.1rem;
-  height: 2.1rem;
+  min-height: 2.1rem;
+  padding: 0 0.75rem;
   border-radius: 999px;
   border: 1px solid var(--lg-edge);
   background: var(--lg-control);
@@ -546,31 +551,12 @@ html[data-theme-pack="liquid"] a.lg-return {
   box-shadow: inset 0 1px 0 var(--lg-hi), var(--lg-shadow-sm);
   transition: background-color 0.18s var(--lg-ease), transform 0.12s var(--lg-ease);
 }
-html[data-theme-pack="liquid"] .breadcrumbs-row:has(a.lg-return) { display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 0.6rem; }
-html[data-theme-pack="liquid"] .breadcrumbs-row:has(a.lg-return) .breadcrumbs { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-theme-pack="liquid"] a.lg-return { order: -1; width: 2rem; height: 2rem; }
-html[data-theme-pack="liquid"] a.lg-return:hover { background: var(--lg-control-hover); text-decoration: none; }
-html[data-theme-pack="liquid"] a.lg-return:active { transform: scale(0.94); }
-html[data-theme-pack="liquid"] a.lg-return .lg-icon { width: 1.1rem; height: 1.1rem; }
-html[data-theme-pack="liquid"] .breadcrumbs:has(> :last-child:nth-child(3)) > :not(:last-child) { display: none; }
-html[data-theme-pack="liquid"] .breadcrumbs:has(> :last-child:nth-child(3)) > :last-child {
-  font-family: var(--display);
-  font-size: clamp(1.3rem, 1.8vw, 1.55rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+html[data-theme-pack="liquid"] a.bc-return:hover {
+  background: var(--lg-control-hover);
   color: var(--text);
   text-decoration: none;
 }
-/* Только «Главная» (главная страница) — не нужно */
-html[data-theme-pack="liquid"] .breadcrumbs-row:has(> .breadcrumbs > :last-child:nth-child(1)):not(:has(> :not(.breadcrumbs))) { display: none; }
-/* Если у страницы свой заголовок или это полноэкранный чат — строку двух уровней прячем совсем */
-html[data-theme-pack="liquid"] .main:is(.main-flush, :has(h1)) .breadcrumbs-row:has(> .breadcrumbs > :last-child:nth-child(3)):not(:has(> :not(.breadcrumbs))) { display: none; }
-/* Свой заголовок h1 и кнопка «назад»: glass.js переносит кнопку в строку заголовка (h1.lg-has-return),
-   а строка крошек не повторяет название — последняя «крошка» с разделителем скрыта, остаётся путь «Главная / Раздел». */
-html[data-theme-pack="liquid"] h1.lg-has-return { display: flex; align-items: center; gap: 0.6rem; }
-html[data-theme-pack="liquid"] h1.lg-has-return > a.lg-return { font-size: 1rem; }
-html[data-theme-pack="liquid"] .main:has(h1.lg-has-return) .breadcrumbs:has(> :last-child:nth-child(n+5)) > :is(:last-child, :nth-last-child(2)) { display: none; }
+html[data-theme-pack="liquid"] a.bc-return:active { transform: scale(0.94); }
 /* На полноэкранных страницах служебная строка «Время загрузки» под окном не нужна (страница не прокручивается) */
 html[data-theme-pack="liquid"] .workspace:has(> .main.main-flush) > .app-footer:not(:has(.perm-setup-warn)) { display: none; }
 

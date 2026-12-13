@@ -2,7 +2,7 @@
     "id": "audio",
     "name": "audio.module.name",
     "description": "audio.module.description",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -259,7 +259,7 @@
                 "path": "/audio/transcripts",
                 "permission": "audio.view",
                 "side_effect": "read",
-                "description": "Batch cleaned transcripts (lines like [MM:SS->MM:SS]text, timecodes relative to dt_recorded) for many records in one call. Select by ids (max 200) or by date (+ time_from/time_to HH:MM, admin, badge, review=pending|marked, disabled, search). Add context_before=N to include up to N preceding records of the same admin (or badge when unassigned) on the same day, flagged context=true. Two independent completeness signals: (1) selection: next_offset is null only when every selected record was delivered completely; (2) transcript: each item has complete (true/false), line_from, line_to and lines (total). A long record is delivered in slices of whole lines: when next_offset is not null, call again with the same arguments, offset=next_offset and line_from=next_line_from (null = omit/1). Context records come whole or are listed in context_omitted: read those with ids=<id> (add line_from to continue). Any single record can always be read fully with ids=<id> and the line cursor. Dictionary markup: include_instances=1 (or dict_ids, which implies it) adds items[].marks[] = key hits of exactly the delivered lines {line (1-based, same numbering as line_from/line_to), key_id, key (dictionary key NAME incl. patterns), dict (dictionary id), text (the highlighted fragment of the delivered line), from/to (character offsets in the line text after the closing bracket), orig (raw ASR fragment, only when an approved ASR correction replaced it)} plus top-level dicts{dictionary id: name}; marks count toward the byte budget, so slices hold fewer lines. Overlapping keys may share a span (the UI shows the first). Prefer this over repeated audio.get.",
+                "description": "Pager of cleaned transcripts (not 'all ids in one call'). ids/review/date only select; one response is one page under max_bytes. If next_offset is not null, CALL AGAIN NOW with the same arguments, offset=next_offset and line_from=next_line_from (omit when null). remaining = selected records not yet fully delivered; selection_complete=true only when the whole selection is done. Moderation queue: review=pending (no need to list ids from audio.list). Lines look like [MM:SS->MM:SS]text (timecodes relative to dt_recorded). Select by ids (max 200) or by date (+ time_from/time_to HH:MM, admin, badge, review=pending|marked, disabled, search). context_before=N (0..5) adds preceding same-admin/badge records that day (context=true); they do not advance the cursor. Per item: complete, line_from, line_to, lines. Context omitted from the budget is in context_omitted[] — read with ids=<id>. Dictionary markup: include_instances=1 (or dict_ids) adds items[].marks[] for the delivered lines {line, key_id, key, dict, text, from, to} (+ orig when an ASR correction replaced the fragment) and top-level dicts{id: name}. Prefer this over repeated audio.get.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -268,7 +268,7 @@
                             "items": {
                                 "type": "integer"
                             },
-                            "description": "Record ids (max 200); a comma-separated string is also accepted. When set, other filters are ignored"
+                            "description": "Selection of record ids (max 200), not page size. CSV also accepted. When set, other filters are ignored. Follow next_offset until selection_complete"
                         },
                         "date": {
                             "type": "string",
@@ -297,7 +297,7 @@
                         "review": {
                             "type": "string",
                             "enum": ["pending", "marked"],
-                            "description": "pending = in review queue; marked = any review row"
+                            "description": "pending = moderation queue (use this instead of listing ids from audio.list); marked = any review row"
                         },
                         "disabled": {
                             "type": "integer",
@@ -313,7 +313,7 @@
                         },
                         "limit": {
                             "type": "integer",
-                            "description": "Selected records per call, 1..10 (default 5)"
+                            "description": "Selected records per page, 1..40 (default 10). Byte budget may return fewer"
                         },
                         "offset": {
                             "type": "integer",
@@ -336,7 +336,7 @@
                         },
                         "max_bytes": {
                             "type": "integer",
-                            "description": "Response byte budget, 4000..30000 (default 12000). Keep the default: above 12000 the in-system assistant compacts the result and drops transcripts"
+                            "description": "Response byte budget, 4000..80000 (default 24000). MCP can use up to ~80000; in-system assistant compactifies above 12000 so keep 12000 there"
                         }
                     }
                 }

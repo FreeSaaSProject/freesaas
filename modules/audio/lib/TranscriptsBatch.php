@@ -10,6 +10,7 @@ declare(strict_types=1);
  *
  * Paging has two independent signals:
  *  - selection: next_offset (index into the selected records); null = every selected record delivered.
+ *    remaining = selected records not yet fully delivered. hint always says to call again while incomplete.
  *  - transcript: per item `complete`; a long record is delivered in slices of whole lines, the cursor is
  *    (next_offset, next_line_from) and next_offset stays on that record until its last line is out.
  * Context records are delivered whole or listed in context_omitted (fetch them with ids=<id>, line_from=1).
@@ -23,15 +24,15 @@ final class TranscriptsBatch
 {
     public const MAX_IDS = 200;
     /**
-     * Small pages on purpose: long tool results get cut by MCP clients and by the in-system
-     * assistant (AssistantToolPayload caps tool results at 12000 bytes and compacts above that).
+     * Pages sized for MCP (tools/call text up to ~100KB). The in-system assistant still
+     * compactifies results above 12000 bytes — keep max_bytes at 12000 there.
      */
-    public const LIMIT_DEFAULT = 5;
-    public const LIMIT_MAX = 10;
+    public const LIMIT_DEFAULT = 10;
+    public const LIMIT_MAX = 40;
     public const CONTEXT_MAX = 5;
-    public const BYTES_DEFAULT = 12000;
+    public const BYTES_DEFAULT = 24000;
     public const BYTES_MIN = 4000;
-    public const BYTES_MAX = 30000;
+    public const BYTES_MAX = 80000;
 
     /** Reserved for the envelope (ok, total, next_offset, …) on top of the items. */
     private const ENVELOPE_RESERVE = 768;
@@ -264,6 +265,7 @@ final class TranscriptsBatch
         }
         sort($contextOmitted);
 
+        $remaining = $nextOffset === null ? 0 : max(0, $total - (int)$nextOffset);
         $out = [
             'ok' => true,
             'total' => $total,
@@ -275,6 +277,7 @@ final class TranscriptsBatch
             'next_line_from' => $nextLine,
             'selection_complete' => $nextOffset === null,
             'transcripts_complete' => $partial === null,
+            'remaining' => $remaining,
             'context_omitted' => $contextOmitted,
             'bytes' => 0,
             'max_bytes' => $maxBytes,
@@ -284,16 +287,42 @@ final class TranscriptsBatch
         if ($marks !== null) {
             $out['dicts'] = $legend === [] ? new stdClass() : $legend;
         }
-        if ($partial !== null) {
-            $out['hint'] = 'Record ' . (int)$partial['id'] . ' is partial (lines ' . (int)$partial['line_from'] . '-'
-                . (int)$partial['line_to'] . ' of ' . (int)$partial['lines'] . '). Call again with the same arguments, '
-                . 'offset=' . (int)$nextOffset . ' and line_from=' . (int)$nextLine . '.';
-        } elseif ($contextOmitted !== []) {
-            $out['hint'] = 'Context records ' . implode(',', $contextOmitted) . ' were left out to fit the budget; '
-                . 'read them with ids=<id> (add line_from to continue a long one).';
+        $hint = self::pageHint($total, $completed, $remaining, $nextOffset, $nextLine, $partial, $contextOmitted);
+        if ($hint !== '') {
+            $out['hint'] = $hint;
         }
         $out['bytes'] = strlen((string)json_encode($out, self::JSON_FLAGS));
         return $out;
+    }
+
+    /**
+     * @param array<string,mixed>|null $partial
+     * @param list<int> $contextOmitted
+     */
+    private static function pageHint(
+        int $total,
+        int $completed,
+        int $remaining,
+        ?int $nextOffset,
+        ?int $nextLine,
+        ?array $partial,
+        array $contextOmitted
+    ): string {
+        $parts = [];
+        if ($partial !== null) {
+            $parts[] = 'Record ' . (int)$partial['id'] . ' is partial (lines ' . (int)$partial['line_from'] . '-'
+                . (int)$partial['line_to'] . ' of ' . (int)$partial['lines'] . '). Call again with the same arguments, '
+                . 'offset=' . (int)$nextOffset . ' and line_from=' . (int)$nextLine . '.';
+        } elseif ($nextOffset !== null) {
+            $parts[] = 'Returned ' . $completed . ' of ' . $total . ' selected (' . $remaining
+                . ' remaining). This is one page, not the whole selection. Call again now with the same arguments and offset='
+                . $nextOffset . '.';
+        }
+        if ($contextOmitted !== []) {
+            $parts[] = 'Context records ' . implode(',', $contextOmitted) . ' were left out to fit the budget; '
+                . 'read them with ids=<id> (add line_from to continue a long one).';
+        }
+        return implode(' ', $parts);
     }
 
     /**
