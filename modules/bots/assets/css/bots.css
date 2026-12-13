@@ -150,3 +150,44 @@
   margin: 0.5rem 0 0;
 }
 .bots-result .flash > div + div { margin-top: 0.2rem; }
+
+.bots-sends-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: flex-start;
+}
+.bots-sends-error {
+  color: var(--warn, #b45309);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  max-width: 18rem;
+}
+.bots-sends-text {
+  max-width: 22rem;
+  overflow-wrap: anywhere;
+}
+.bots-send-meta {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.35rem 1rem;
+  max-width: 44rem;
+  margin: 0 0 1.25rem;
+}
+.bots-send-meta dt {
+  color: var(--muted);
+  margin: 0;
+}
+.bots-send-meta dd {
+  margin: 0;
+}
+.bots-send-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 44rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}

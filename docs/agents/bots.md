@@ -98,6 +98,7 @@ See [`module-agent-api.md`](module-agent-api.md). Same routes as UI; `?format=js
 | `bots.settings.get` | `GET /bots/settings?format=json` |
 | `bots.settings.save` | `POST /bots/settings` (form fields `staff_telegram_token`, …) |
 | `bots.queue.list` | `GET /bots/sends?format=json&status=&audience=&q=` |
+| `bots.queue.get` | `GET /bots/sends/{id}?format=json` |
 | `bots.queue.drain` | `POST /bots/sends/work` body `limit`, optional `audience` |
 | `bots.send.test` | `POST /bots/sends/test` body `user_id` or `client_id`, `text`, `audience`, optional `drain=1` (superadmin; hidden from assistant) |
 | `bots.recipients.list` | `GET /bots/recipients?format=json&q=` — linked staff + linked clients + known Max groups (`bots.message`) |

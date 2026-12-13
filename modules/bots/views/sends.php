@@ -62,7 +62,6 @@ $pager = ListQuery::pager((int)$total, (int)$page, $perPage, $path, $filters, $s
       <th><?= te('bots.sends.col.name') ?></th>
       <th><?= te('bots.sends.col.text') ?></th>
       <th><?= te('bots.sends.col.dtsend') ?></th>
-      <th><?= te('bots.sends.col.error') ?></th>
     </tr>
   </thead>
   <tbody>
@@ -70,22 +69,31 @@ $pager = ListQuery::pager((int)$total, (int)$page, $perPage, $path, $filters, $s
     <?php
       $st = (int)($row['STATUS'] ?? 0);
       $src = (int)($row['BOT_SOURCE'] ?? 1);
+      $rid = (int)($row['ID'] ?? 0);
+      $uid = (int)($row['ID_USER'] ?? 0);
       $aud = $src === 2 ? t('bots.settings.audience.staff') : t('bots.settings.audience.client');
-      $stLabel = te('bots.sends.status.' . $st);
-      $text = (string)($row['TEXT'] ?? '');
-      if (strlen($text) > 120) {
-          $text = substr($text, 0, 120) . '…';
+      $stLabel = t('bots.sends.status.' . $st);
+      $who = BotSendsRepository::recipientMeta($src, $uid);
+      $preview = BotSendsRepository::previewText((string)($row['TEXT'] ?? ''));
+      $err = trim((string)($row['ERROR'] ?? ''));
+      if ($err === '') {
+          $err = trim((string)($row['STATUS_DESCR'] ?? ''));
       }
+      $viewHref = '/bots/sends/' . $rid;
     ?>
     <tr>
-      <td><?= (int)$row['ID'] ?></td>
-      <td><?= (int)$row['ID_USER'] ?></td>
+      <td><a href="<?= e($viewHref) ?>"><?= $rid ?></a></td>
+      <td><?= $who['html'] ?></td>
       <td><?= e($aud) ?></td>
-      <td><?= e($stLabel) ?></td>
+      <td class="bots-sends-status">
+        <span><?= e($stLabel) ?></span>
+        <?php if ($err !== ''): ?>
+          <span class="bots-sends-error"><?= e($err) ?></span>
+        <?php endif; ?>
+      </td>
       <td><?= e((string)($row['NAME'] ?? '')) ?></td>
-      <td><?= e($text) ?></td>
+      <td class="bots-sends-text"><a href="<?= e($viewHref) ?>"><?= $preview !== '' ? e($preview) : '—' ?></a></td>
       <td><?= ((int)($row['DTSEND'] ?? 0) > 0) ? e(I18n::formatDate((int)$row['DTSEND'], 'datetime')) : '—' ?></td>
-      <td><?= e((string)($row['ERROR'] ?? $row['STATUS_DESCR'] ?? '')) ?></td>
     </tr>
   <?php endforeach; ?>
   </tbody>

@@ -33,11 +33,13 @@ $pctLabel = (abs($pct - (int)$pct) < 0.05)
     : rtrim(rtrim(number_format($pct, 1, '.', ''), '0'), '.');
 ?>
 <div class="cal-stat-yoy <?= e($tone) ?>">
-  <span class="cal-stat-yoy-arrow" aria-hidden="true"><?= e($arrow) ?></span>
-  <strong class="cal-stat-yoy-pct"><?= e($pctLabel) ?>%</strong>
-  <span class="cal-stat-yoy-label"><?= te('procedures.stats.yoy') ?></span>
+  <span class="cal-stat-yoy-head">
+    <span class="cal-stat-yoy-arrow" aria-hidden="true"><?= e($arrow) ?></span>
+    <strong class="cal-stat-yoy-pct"><?= e($pctLabel) ?>%</strong>
+    <span class="cal-stat-yoy-label"><?= te('procedures.stats.yoy') ?></span>
+  </span>
   <?php if ($showAmounts): ?>
-    <small class="cal-stat-yoy-amounts">(<?= e(number_format($current, 0, '.', ' ')) ?>
-      / <?= e(number_format($lastYear, 0, '.', ' ')) ?>)</small>
+    <small class="cal-stat-yoy-amounts"><?= e(number_format($current, 0, '.', ' ')) ?>
+      / <?= e(number_format($lastYear, 0, '.', ' ')) ?></small>
   <?php endif; ?>
 </div>

@@ -658,6 +658,7 @@
                 "bots.message.send",
                 "bots.plugins.list",
                 "bots.queue.drain",
+                "bots.queue.get",
                 "bots.queue.list",
                 "bots.recipients.list",
                 "bots.registry.agent_save",

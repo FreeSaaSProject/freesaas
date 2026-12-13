@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.15",
+    "version": "1.1.17",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -38,6 +38,7 @@
             "/bots/types/{audience}",
             "/bots/settings",
             "/bots/sends",
+            "/bots/sends/{id}",
             "/bots/sends/work",
             "/bots/sends/test",
             "/bots/plugins",
@@ -159,6 +160,13 @@
                 "path": "/bots/sends",
                 "permission": "bots.view",
                 "description": "List outbound queue; filters: status, audience, q"
+            },
+            {
+                "id": "bots.queue.get",
+                "method": "GET",
+                "path": "/bots/sends/{id}",
+                "permission": "bots.view",
+                "description": "One outbound queue row: full text, recipient, status"
             },
             {
                 "id": "bots.queue.drain",

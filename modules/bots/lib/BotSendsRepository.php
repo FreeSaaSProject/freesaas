@@ -16,6 +16,93 @@ final class BotSendsRepository
         return Database::tableExists('base_telegram_sends');
     }
 
+    /** @return array<string,mixed>|null */
+    public static function find(int $id): ?array
+    {
+        if ($id < 1 || !self::tableReady()) {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT * FROM base_telegram_sends WHERE ID = ? LIMIT 1');
+        $st->execute([$id]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    /**
+     * Staff acronym badge or client profile link.
+     *
+     * @return array{kind:string,id:int,label:string,href:string,html:string}
+     */
+    public static function recipientMeta(int $source, int $entityId): array
+    {
+        $entityId = max(0, $entityId);
+        if ($source === self::SOURCE_STAFF) {
+            $label = class_exists('UsersRepository', false)
+                ? trim(UsersRepository::acronymsList([$entityId]))
+                : '';
+            if ($label === '') {
+                $label = $entityId > 0 ? '#' . $entityId : '—';
+            }
+            $href = $entityId > 0 ? '/users/' . $entityId : '';
+            $html = class_exists('UsersRepository', false)
+                ? UsersRepository::badgeHtml($entityId)
+                : e($label);
+
+            return ['kind' => 'staff', 'id' => $entityId, 'label' => $label, 'href' => $href, 'html' => $html];
+        }
+
+        $label = $entityId > 0 ? '#' . $entityId : '—';
+        $href = '';
+        $canClient = class_exists('ModuleManager', false)
+            && ModuleManager::isEnabled('clients')
+            && class_exists('ClientsRepository', false)
+            && class_exists('Auth', false)
+            && Auth::can('clients.view');
+        if ($entityId > 0 && $canClient) {
+            $href = '/clients/' . $entityId;
+            $row = ClientsRepository::find($entityId);
+            if (is_array($row)) {
+                $name = ClientsRepository::preferFioDisplayName($row);
+                if ($name === '') {
+                    $name = trim((string)($row['name'] ?? ''));
+                }
+                if ($name === '') {
+                    $name = trim((string)($row['tel'] ?? ''));
+                }
+                if ($name !== '') {
+                    $label = $name;
+                }
+            }
+        }
+        $html = $href !== ''
+            ? '<a href="' . e($href) . '">' . e($label) . '</a>'
+            : e($label);
+
+        return ['kind' => 'client', 'id' => $entityId, 'label' => $label, 'href' => $href, 'html' => $html];
+    }
+
+    public static function previewText(string $text, int $max = 120): string
+    {
+        [$clean] = self::extractButtons($text);
+        $clean = trim($clean);
+        if ($clean === '') {
+            return '';
+        }
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            if (mb_strlen($clean, 'UTF-8') <= $max) {
+                return $clean;
+            }
+
+            return mb_substr($clean, 0, $max, 'UTF-8') . '…';
+        }
+        if (strlen($clean) <= $max) {
+            return $clean;
+        }
+
+        return substr($clean, 0, $max) . '…';
+    }
+
     public static function audienceToSource(string $audience): int
     {
         return strtolower($audience) === 'client' ? self::SOURCE_CLIENT : self::SOURCE_STAFF;

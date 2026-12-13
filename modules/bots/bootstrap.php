@@ -82,6 +82,12 @@ $pages = [
         'methods' => ['GET'],
         'file' => 'sends.php',
     ],
+    '/bots/sends/{id}' => [
+        'permission' => 'bots.view',
+        'capability' => 'SUPERADMIN_ACCESS',
+        'methods' => ['GET'],
+        'file' => 'sends_view.php',
+    ],
     '/bots/sends/work' => [
         'permission' => 'bots.manage',
         'capability' => 'SUPERADMIN_ACCESS',

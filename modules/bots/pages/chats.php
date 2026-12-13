@@ -1,13 +1,10 @@
 <?php
 declare(strict_types=1);
 
-Auth::requireCapability('SUPERADMIN_ACCESS');
-
 $message = '';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    Csrf::check();
     $action = trim((string)($_POST['action'] ?? 'save'));
     if ($action === 'delete') {
         $id = (int)($_POST['id'] ?? 0);

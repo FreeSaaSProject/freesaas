@@ -36,6 +36,19 @@ $result = BotSendsRepository::list([
 ]);
 
 if (AgentHttp::wantsJson()) {
+    $items = [];
+    foreach ($result['items'] as $row) {
+        $src = (int)($row['BOT_SOURCE'] ?? 1);
+        $uid = (int)($row['ID_USER'] ?? 0);
+        $who = BotSendsRepository::recipientMeta($src, $uid);
+        $row['recipient'] = [
+            'kind' => $who['kind'],
+            'id' => $who['id'],
+            'label' => $who['label'],
+            'href' => $who['href'],
+        ];
+        $items[] = $row;
+    }
     AgentHttp::emit([
         'ok' => true,
         'total' => $result['total'],
@@ -43,7 +56,7 @@ if (AgentHttp::wantsJson()) {
         'per_page' => $lq['per_page'],
         'show_all' => $lq['show_all'],
         'pending' => BotSendsRepository::countPending($audience !== '' ? $audience : null),
-        'items' => $result['items'],
+        'items' => $items,
     ]);
 }
 
