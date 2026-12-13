@@ -234,8 +234,8 @@ foreach (array_keys($ids) as $id) {
 $checkRecord($longest, 30000, 1);
 
 $cap = TranscriptsBatch::run(['ids' => (string)$longest, 'limit' => '15', 'max_bytes' => '80000']);
-$assert(!empty($cap['ok']) && (int)($cap['limit'] ?? 0) === 15, 'limit 15 is accepted (LIMIT_MAX=40)');
-$assert((int)($cap['max_bytes'] ?? 0) === 80000, 'max_bytes 80000 is accepted');
+$assert(!empty($cap['ok']) && (int)($cap['limit'] ?? 0) === 15, 'limit 15 is accepted (LIMIT_MAX=20)');
+$assert((int)($cap['max_bytes'] ?? 0) === TranscriptsBatch::BYTES_MAX, 'max_bytes 80000 is clamped to BYTES_MAX');
 $assert(array_key_exists('remaining', $cap), 'envelope has remaining');
 $multiIds = array_keys($ids);
 if (count($multiIds) >= 2) {

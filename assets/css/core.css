@@ -3813,10 +3813,11 @@ h2.subhead .db-help,
   max-height: calc(100vh - 2rem);
   overflow: auto;
   padding: 1.25rem 1.5rem;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, #ccc);
-  border-radius: 6px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  background: var(--bg-panel, #fff);
+  border: 1px solid var(--line, #ccc);
+  border-radius: var(--radius, 6px);
+  color: var(--text);
+  box-shadow: var(--shadow, 0 8px 32px rgba(0, 0, 0, 0.18));
 }
 .db-job-msg {
   min-height: 2.5em;
@@ -3837,9 +3838,10 @@ h2.subhead .db-help,
   max-height: 14rem;
   overflow: auto;
   padding: 0.55rem 0.65rem;
-  background: var(--bg-muted, #f6f7f8);
-  border: 1px solid var(--border, #ddd);
+  background: var(--bg-code, #f6f7f8);
+  border: 1px solid var(--line, #ddd);
   border-radius: 4px;
+  color: var(--text);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -3873,7 +3875,7 @@ h2.subhead .db-help,
 }
 .db-job-bar {
   height: 0.55rem;
-  background: var(--border, #ddd);
+  background: var(--line, #ddd);
   border-radius: 999px;
   overflow: hidden;
 }

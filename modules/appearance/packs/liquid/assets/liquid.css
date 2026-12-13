@@ -767,6 +767,38 @@ html[data-theme-pack="liquid"] .notice-chip {
 html[data-theme-pack="liquid"] .user-badge { border-radius: var(--lg-r-btn); padding: 0.14rem 0.5rem; }
 html[data-theme-pack="liquid"] code { border-radius: 6px; }
 
+/* LongJob / db-job overlay (core tokens; glass chrome on top) */
+html[data-theme-pack="liquid"] .db-job-panel {
+  background: var(--lg-pop);
+  border: 1px solid var(--lg-edge);
+  color: var(--text);
+  border-radius: var(--lg-r-xl);
+  box-shadow: inset 0 1px 0 var(--lg-hi), var(--shadow);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+}
+html[data-theme-pack="liquid"] .db-job-log {
+  background: var(--bg-code);
+  border-color: var(--lg-edge);
+  color: var(--text);
+}
+html[data-theme-pack="liquid"] .db-job-bar {
+  background: var(--lg-control);
+}
+html[data-theme-pack="liquid"] .transcript {
+  background: var(--bg-code);
+  border-color: var(--lg-edge);
+  color: var(--text);
+}
+html[data-theme-pack="liquid"] :is(.audio-speaker-filter, .audio-speaker-assign-bar, .add-key-popover) {
+  background: var(--bg-input);
+  border-color: var(--lg-edge);
+  color: var(--text);
+}
+html[data-theme-pack="liquid"] .add-key-popover {
+  background: var(--lg-pop);
+}
+
 /* Окна (dialog) */
 html[data-theme-pack="liquid"] dialog {
   border: 1px solid var(--lg-edge);

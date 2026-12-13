@@ -24,15 +24,16 @@ final class TranscriptsBatch
 {
     public const MAX_IDS = 200;
     /**
-     * Pages sized for MCP (tools/call text up to ~100KB). The in-system assistant still
-     * compactifies results above 12000 bytes — keep max_bytes at 12000 there.
+     * Pages sized so ChatGPT still sees the whole JSON (tool results are truncated
+     * around 10000 tokens ≈ 18–20KB of Russian). Larger pages lose the cursor and tail.
+     * The in-system assistant compactifies above 12000 bytes — default stays near that.
      */
-    public const LIMIT_DEFAULT = 10;
-    public const LIMIT_MAX = 40;
+    public const LIMIT_DEFAULT = 8;
+    public const LIMIT_MAX = 20;
     public const CONTEXT_MAX = 5;
-    public const BYTES_DEFAULT = 24000;
+    public const BYTES_DEFAULT = 14000;
     public const BYTES_MIN = 4000;
-    public const BYTES_MAX = 80000;
+    public const BYTES_MAX = 18000;
 
     /** Reserved for the envelope (ok, total, next_offset, …) on top of the items. */
     private const ENVELOPE_RESERVE = 768;
@@ -312,11 +313,12 @@ final class TranscriptsBatch
         if ($partial !== null) {
             $parts[] = 'Record ' . (int)$partial['id'] . ' is partial (lines ' . (int)$partial['line_from'] . '-'
                 . (int)$partial['line_to'] . ' of ' . (int)$partial['lines'] . '). Call again with the same arguments, '
-                . 'offset=' . (int)$nextOffset . ' and line_from=' . (int)$nextLine . '.';
+                . 'offset=' . (int)$nextOffset . ' and line_from=' . (int)$nextLine
+                . '. Do not raise max_bytes: ChatGPT truncates tool output around 10000 tokens.';
         } elseif ($nextOffset !== null) {
             $parts[] = 'Returned ' . $completed . ' of ' . $total . ' selected (' . $remaining
                 . ' remaining). This is one page, not the whole selection. Call again now with the same arguments and offset='
-                . $nextOffset . '.';
+                . $nextOffset . '. Do not raise max_bytes: ChatGPT truncates tool output around 10000 tokens.';
         }
         if ($contextOmitted !== []) {
             $parts[] = 'Context records ' . implode(',', $contextOmitted) . ' were left out to fit the budget; '
