@@ -217,6 +217,11 @@ if (class_exists('AiEmpEmployees', false) && AiEmpEmployees::tableReady()) {
     }
 }
 
+$authLog = [];
+if (class_exists('BotAuthLogRepository', false) && BotAuthLogRepository::tableReady()) {
+    $authLog = BotAuthLogRepository::recent(50);
+}
+
 if (AgentHttp::wantsJson()) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $error !== '') {
         AgentHttp::error($error, 400, $testResult !== null ? ['test' => $testResult] : []);
@@ -239,6 +244,8 @@ if (AgentHttp::wantsJson()) {
         'purge_unverified' => $purgeUnverified,
         'telegram_webhooks' => $telegramWebhooks,
         'telegram_me' => $telegramMe,
+        'auth_log' => $authLog,
+        'auth_log_cap' => BotAuthLogRepository::MAX_ROWS,
     ]);
 }
 
@@ -264,6 +271,7 @@ View::render('settings', [
     'aiEmployees' => $aiEmployees,
     'telegramWebhooks' => $telegramWebhooks,
     'telegramMe' => $telegramMe,
+    'authLog' => $authLog,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('bots.menu.settings'), 'current' => true],
     ]),

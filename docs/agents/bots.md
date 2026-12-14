@@ -71,6 +71,8 @@ Staff UI: **Bot link code** on `/users/{id}` (superadmin). Codes are 10 chars fr
 
 Writes chat ids into **`base_bot_links`** (`BOT_SOURCE` 2=staff, 1=client). Existing different chat is not overwritten (unlink first). Disabled users/clients are not linkable.
 
+**Debug link attempts:** capped journal `base_bot_auth_log` (≤200 rows / 14 days). UI: `/bots/settings` → «Links & options» → Link journal. CLI: `php bin/freesaas.php bot auth-log [--limit=50] [--format=json]`. Agent: `GET /bots/settings?format=json` → `auth_log[]` (`outcome`, normalized `phone`, `detail` soft-match hint when `staff_not_found` / `client_not_found`).
+
 ## Bot types (menu)
 
 Rail group **Bots** lists types present by enabled modules:
@@ -260,5 +262,6 @@ Staff/client messenger fields: `bots` via EventBus — `core.user_edit.*`, `core
 - `base_telegram_sends` — outbound queue (`BOT_SOURCE` 1=client, 2=staff; STATUS 1/2/3/100; optional `PLATFORM` for direct `CHAT_ID`; optional `BOT_CODE` pins a registry bot)
 - `base_bot_links` — messenger identities (`BOT_SOURCE`, `ID_ENTITY`, `telegram_chat_id`, `max_user_id`, `BOT_NO_SEND`)
 - `base_bot_inbound` — thin inbound/outbound journal for ClientContext + messenger tickets
+- `base_bot_auth_log` — capped link/auth attempts (phone / code) for ops debug
 
 Legacy columns on `base_users` / `base_clients` (if present) are copied then dropped by migration `002_bot_links_extract`. Fresh installs never add them.

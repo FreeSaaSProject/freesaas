@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.17",
+    "version": "1.1.18",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -70,7 +70,7 @@
                 "method": "GET",
                 "path": "/bots/settings",
                 "permission": "bots.manage",
-                "description": "Channel config (tokens masked), webhook URL hints"
+                "description": "Channel config (tokens masked), webhook URL hints, auth_log (recent link attempts)"
             },
             {
                 "id": "bots.settings.save",
@@ -279,7 +279,8 @@
         "base_bot_link_codes",
         "base_bot_link_throttle",
         "base_bot_chats",
-        "base_bot_inbound"
+        "base_bot_inbound",
+        "base_bot_auth_log"
     ],
     "migrators": [],
     "hooks": {

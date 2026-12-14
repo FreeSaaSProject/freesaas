@@ -161,6 +161,7 @@ FreeSaaS CLI (HTTP: GET/POST /agent/* + header X-FreeSaaS-Agent-Token)
   demo status [--format=json]
   bot unlink <login|client:<id>> [--platform=telegram|max] [--format=json]
   bot link-code <login|client:<id>> [--ttl=600] [--format=json]
+  bot auth-log [--limit=50] [--format=json]
   bot subscribe --code=staff|client|<registry code> --platform=telegram|max [--url=https://…] [--format=json]
   bot list [--format=json]
   bot add --code=<code> --platform=telegram|max [--audience=staff|client] [--title=…] [--purposes=a,b] [--token=…] [--format=json]
@@ -654,11 +655,44 @@ function freesaas_cmd_bot(string $sub, array $args, array $opts): void
     require_once base_path('modules/bots/lib/BotLinksRepository.php');
     require_once base_path('modules/bots/lib/BotIdentity.php');
     require_once base_path('modules/bots/lib/BotLinkCodesRepository.php');
+    require_once base_path('modules/bots/lib/BotAuthLogRepository.php');
     require_once base_path('modules/bots/lib/BotsAgentOps.php');
     require_once base_path('modules/core/lib/UsersRepository.php');
 
     if ($sub === 'list') {
         freesaas_emit_ops(['ok' => true, 'bots' => BotRegistry::listForUi()]);
+        return;
+    }
+
+    if ($sub === 'auth-log') {
+        $limit = isset($opts['limit']) ? (int)$opts['limit'] : 50;
+        $rows = BotAuthLogRepository::recent($limit);
+        if (!Cli::isJson()) {
+            if ($rows === []) {
+                echo "(empty — migrate bots if needed, then retry a link attempt)\n";
+                return;
+            }
+            foreach ($rows as $row) {
+                $ts = (int)($row['created_at'] ?? 0);
+                echo sprintf(
+                    "%s %s/%s %s phone=%s chat=%s %s\n",
+                    $ts > 0 ? date('Y-m-d H:i:s', $ts) : '—',
+                    (string)($row['audience'] ?? ''),
+                    (string)($row['platform'] ?? ''),
+                    (string)($row['outcome'] ?? ''),
+                    (string)(($row['phone'] ?? '') !== '' ? $row['phone'] : '—'),
+                    (string)(($row['chat_id'] ?? '') !== '' ? $row['chat_id'] : '—'),
+                    (string)($row['detail'] ?? '')
+                );
+            }
+            return;
+        }
+        freesaas_emit_ops([
+            'ok' => true,
+            'items' => $rows,
+            'cap' => BotAuthLogRepository::MAX_ROWS,
+            'ttl_seconds' => BotAuthLogRepository::TTL_SECONDS,
+        ]);
         return;
     }
 
@@ -775,7 +809,7 @@ function freesaas_cmd_bot(string $sub, array $args, array $opts): void
         return;
     }
 
-    Cli::usage('Usage: bot list|add|delete|unlink|link-code|subscribe …');
+    Cli::usage('Usage: bot list|add|delete|unlink|link-code|auth-log|subscribe …');
 }
 
 /**

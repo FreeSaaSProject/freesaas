@@ -366,4 +366,50 @@ $tabItems = [
       <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
     </div>
   </form>
+
+  <?php
+  $authLog = is_array($authLog ?? null) ? $authLog : [];
+  ?>
+  <section class="bots-card bots-section" style="margin-top:1.5rem">
+    <h3><?= te('bots.settings.sec.auth_log') ?></h3>
+    <p class="muted"><?= te('bots.settings.auth_log_hint') ?></p>
+    <?php if ($authLog === []): ?>
+      <p class="muted"><?= te('bots.settings.auth_log_empty') ?></p>
+    <?php else: ?>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th><?= te('bots.settings.auth_log.when') ?></th>
+              <th><?= te('bots.settings.auth_log.audience') ?></th>
+              <th><?= te('bots.settings.auth_log.platform') ?></th>
+              <th><?= te('bots.settings.auth_log.outcome') ?></th>
+              <th><?= te('bots.settings.auth_log.phone') ?></th>
+              <th><?= te('bots.settings.auth_log.chat') ?></th>
+              <th><?= te('bots.settings.auth_log.detail') ?></th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($authLog as $row): ?>
+              <?php
+                $ts = (int)($row['created_at'] ?? 0);
+                $when = $ts > 0 ? date('Y-m-d H:i:s', $ts) : '—';
+              ?>
+              <tr>
+                <td><?= e($when) ?></td>
+                <td><?= e((string)($row['audience'] ?? '')) ?><?php
+                  $bc = trim((string)($row['bot_code'] ?? ''));
+                  if ($bc !== '' && $bc !== (string)($row['audience'] ?? '')): ?> / <?= e($bc) ?><?php endif; ?></td>
+                <td><?= e((string)($row['platform'] ?? '')) ?></td>
+                <td><code><?= e((string)($row['outcome'] ?? '')) ?></code></td>
+                <td><?= e((string)(($row['phone'] ?? '') !== '' ? $row['phone'] : '—')) ?></td>
+                <td><code><?= e((string)(($row['chat_id'] ?? '') !== '' ? $row['chat_id'] : '—')) ?></code></td>
+                <td class="muted"><?= e((string)(($row['detail'] ?? '') !== '' ? $row['detail'] : '—')) ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
 <?php endif; ?>

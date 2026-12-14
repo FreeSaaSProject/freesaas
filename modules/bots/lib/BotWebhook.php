@@ -168,6 +168,7 @@ final class BotWebhook
             $contactUid = isset($msg['contact']['user_id']) ? (string)$msg['contact']['user_id'] : '';
             self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $phone, $fromId, $contactUid): void {
                 if ($fromId === '' || $contactUid === '' || $contactUid !== $fromId) {
+                    self::logAuth($cfg, 'telegram', $chatId, 'contact_not_own', BotIdentity::normalizePhone($phone) ?? '');
                     BotClient::sendUiMessage(
                         'telegram',
                         $cfg['token'],
@@ -206,7 +207,9 @@ final class BotWebhook
                     self::afterClientLinked($cfg, 'telegram', $chatId, $user);
                     return;
                 }
-                if (BotIdentity::normalizePhone($text) !== null) {
+                $normText = BotIdentity::normalizePhone($text);
+                if ($normText !== null) {
+                    self::logAuth($cfg, 'telegram', $chatId, 'phone_text_refused', $normText);
                     BotClient::sendUiMessage(
                         'telegram',
                         $cfg['token'],
@@ -336,7 +339,14 @@ final class BotWebhook
         if ($contact['present'] || $contactPhone !== '') {
             // Unsigned contact cards (forwarded / picked from the address book) are not proven to belong
             // to the sender. Staff may use a link code; clients must use the verified share-phone button.
-            self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId): void {
+            self::withUiSession($cfg['audience'], null, static function () use ($cfg, $chatId, $contactPhone): void {
+                self::logAuth(
+                    $cfg,
+                    'max',
+                    $chatId,
+                    'contact_unsigned',
+                    BotIdentity::normalizePhone($contactPhone) ?? ''
+                );
                 $isClient = ($cfg['audience'] ?? '') === 'client';
                 $key = $isClient
                     ? (BotsConfig::maxContactLink() ? 'bots.auth.contact_unsigned_client' : 'bots.auth.prompt_client')
@@ -368,7 +378,9 @@ final class BotWebhook
                     self::afterClientLinked($cfg, 'max', $chatId, $user);
                     return;
                 }
-                if (BotIdentity::normalizePhone($text) !== null) {
+                $normText = BotIdentity::normalizePhone($text);
+                if ($normText !== null) {
+                    self::logAuth($cfg, 'max', $chatId, 'phone_text_refused', $normText);
                     $isClient = ($cfg['audience'] ?? '') === 'client';
                     $key = $isClient
                         ? 'bots.auth.phone_text_disabled_client'
@@ -854,6 +866,7 @@ final class BotWebhook
         }
         $channel = $cfg['audience'];
         if (BotLinkCodesRepository::isChatLocked($platform, $channel, $chatId)) {
+            self::logAuth($cfg, $platform, $chatId, 'code_chat_locked');
             BotClient::sendUiMessage(
                 $platform,
                 $cfg['token'],
@@ -876,6 +889,10 @@ final class BotWebhook
                 BotLinkCodesRepository::registerCodeMiss($text);
             }
             $locked = BotLinkCodesRepository::recordChatFail($platform, $channel, $chatId);
+            $outcome = $locked
+                ? 'code_chat_locked'
+                : ($reason === 'wrong_audience' ? 'code_wrong_audience' : 'code_invalid');
+            self::logAuth($cfg, $platform, $chatId, $outcome, '', 'reason=' . $reason);
             $msg = $locked
                 ? t('bots.auth.code_chat_locked')
                 : ($reason === 'wrong_audience'
@@ -901,6 +918,7 @@ final class BotWebhook
             ? BotIdentity::bindClient($entityId, $platform, $chatId)
             : BotIdentity::bindStaff($entityId, $platform, $chatId);
         if ($result === 'conflict') {
+            self::logAuth($cfg, $platform, $chatId, 'link_conflict', '', 'code entity#' . $entityId);
             BotClient::sendUiMessage(
                 $platform,
                 $cfg['token'],
@@ -915,6 +933,7 @@ final class BotWebhook
             return true;
         }
         if ($result !== 'ok') {
+            self::logAuth($cfg, $platform, $chatId, 'link_failed', '', 'code entity#' . $entityId);
             BotClient::sendUiMessage(
                 $platform,
                 $cfg['token'],
@@ -928,6 +947,7 @@ final class BotWebhook
 
             return true;
         }
+        self::logAuth($cfg, $platform, $chatId, 'linked', '', 'code entity#' . $entityId);
         BotClient::sendUiMessage(
             $platform,
             $cfg['token'],
@@ -942,11 +962,12 @@ final class BotWebhook
         return true;
     }
 
-    /** @param array{audience:string,platform:string,token:string,webhook_secret:string} $cfg */
+    /** @param array{audience:string,platform:string,token:string,webhook_secret:string,code?:string} $cfg */
     private static function tryLinkPhone(array $cfg, string $platform, string $chatId, string $phoneRaw): void
     {
         $tel = BotIdentity::normalizePhone($phoneRaw);
         if ($tel === null) {
+            self::logAuth($cfg, $platform, $chatId, 'bad_phone', substr(trim($phoneRaw), 0, 16));
             BotClient::sendUiMessage(
                 $platform,
                 $cfg['token'],
@@ -965,6 +986,10 @@ final class BotWebhook
                 $row = self::autoCreateClientFromContact($tel, $cfg, $platform, $chatId);
             }
             if ($row === null) {
+                $hint = class_exists('BotAuthLogRepository', false)
+                    ? BotAuthLogRepository::clientPhoneHint($tel)
+                    : '';
+                self::logAuth($cfg, $platform, $chatId, 'client_not_found', $tel, $hint);
                 BotClient::sendUiMessage(
                     $platform,
                     $cfg['token'],
@@ -981,11 +1006,23 @@ final class BotWebhook
             if ($result === 'ok' && class_exists('BotInboundRepository', false)) {
                 BotInboundRepository::backfillClientId($platform, $chatId, (int)$row['id']);
             }
+            self::logAuth(
+                $cfg,
+                $platform,
+                $chatId,
+                $result === 'ok' ? 'linked' : ($result === 'conflict' ? 'link_conflict' : 'link_failed'),
+                $tel,
+                'client#' . (int)$row['id']
+            );
             self::replyBindResult($cfg, $platform, $chatId, $result);
             return;
         }
         $row = BotIdentity::findStaffByPhone($tel);
         if ($row === null) {
+            $hint = class_exists('BotAuthLogRepository', false)
+                ? BotAuthLogRepository::staffPhoneHint($tel)
+                : '';
+            self::logAuth($cfg, $platform, $chatId, 'staff_not_found', $tel, $hint);
             BotClient::sendUiMessage(
                 $platform,
                 $cfg['token'],
@@ -999,7 +1036,40 @@ final class BotWebhook
             return;
         }
         $result = BotIdentity::bindStaff((int)$row['id'], $platform, $chatId);
+        self::logAuth(
+            $cfg,
+            $platform,
+            $chatId,
+            $result === 'ok' ? 'linked' : ($result === 'conflict' ? 'link_conflict' : 'link_failed'),
+            $tel,
+            'staff#' . (int)$row['id']
+        );
         self::replyBindResult($cfg, $platform, $chatId, $result);
+    }
+
+    /**
+     * @param array{audience:string,platform:string,token:string,webhook_secret:string,code?:string} $cfg
+     */
+    private static function logAuth(
+        array $cfg,
+        string $platform,
+        string $chatId,
+        string $outcome,
+        string $phone = '',
+        string $detail = ''
+    ): void {
+        if (!class_exists('BotAuthLogRepository', false)) {
+            return;
+        }
+        BotAuthLogRepository::add([
+            'audience' => (string)($cfg['audience'] ?? ''),
+            'platform' => $platform,
+            'bot_code' => (string)($cfg['code'] ?? ''),
+            'chat_id' => $chatId,
+            'outcome' => $outcome,
+            'phone' => $phone,
+            'detail' => $detail,
+        ]);
     }
 
     /**

@@ -296,6 +296,25 @@ final class LikespaConfig
         return self::slotIntervalMinTermy() * 60;
     }
 
+    /** Generate and persist a new legacy API key (64 hex). Returns plaintext once. */
+    public static function generateLegacyApiKey(): string
+    {
+        $token = bin2hex(random_bytes(32));
+        Config::set('likespa', 'legacy_api_key', $token);
+        return $token;
+    }
+
+    /** Masked preview for UI (never full secret after the generate flash). */
+    public static function legacyApiKeyMasked(): string
+    {
+        $raw = trim(self::string('legacy_api_key', ''));
+        if ($raw === '') {
+            return '';
+        }
+        $len = strlen($raw);
+        return $len <= 12 ? str_repeat('•', $len) : (substr($raw, 0, 4) . '…' . substr($raw, -4));
+    }
+
     /**
      * Optional allowlist for legacy HTTP API (exact IP or CIDR). Empty = IP not required (OR with key).
      *

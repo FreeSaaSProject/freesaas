@@ -9,6 +9,15 @@ declare(strict_types=1);
 /** @var list<array{user_id:int,uid:string,updated_at:int,name:string}> $staffDebtsBraceletUsers */
 /** @var array<int,true> $staffDebtsExcludeIds */
 /** @var int $freeTicketThreshold */
+/** @var string $legacyApiKeyPlain */
+/** @var bool $legacyApiKeyJustGenerated */
+/** @var string $legacyApiKeyMasked */
+/** @var string $legacyApiBase */
+$legacyApiKeyPlain = (string)($legacyApiKeyPlain ?? '');
+$legacyApiKeyJustGenerated = !empty($legacyApiKeyJustGenerated);
+$legacyApiKeyMasked = (string)($legacyApiKeyMasked ?? '');
+$legacyApiBase = rtrim((string)($legacyApiBase ?? ''), '/');
+$legacyApiKeySet = ($cfg['legacy_api_key_set'] ?? '0') === '1' || $legacyApiKeyJustGenerated;
 $c = static function (string $key, string $fallback = '') use ($cfg): string {
     return (string)($cfg[$key] ?? $fallback);
 };
@@ -47,12 +56,35 @@ $discountTypes = is_array($flyerPromo['discount_types'] ?? null) ? $flyerPromo['
       <input type="number" name="legacy_api_termy_category" min="1" step="1"
              value="<?= (int)$c('legacy_api_termy_category', '16') ?>">
     </label>
-    <label><?= te('likespa.settings.legacy_api_key') ?>
-      <input type="password" name="legacy_api_key" value="" autocomplete="new-password">
-      <span class="muted"><?= te('likespa.settings.legacy_api_key_hint') ?>
-        <?= $c('legacy_api_key_set', '0') === '1' ? te('likespa.settings.legacy_api_key_set') : te('likespa.settings.legacy_api_key_empty') ?>
-      </span>
-    </label>
+
+    <div class="likespa-legacy-api-key">
+      <p class="muted"><?= te('likespa.settings.legacy_api_key') ?></p>
+      <?php if ($legacyApiKeySet): ?>
+        <p>
+          <?= te('likespa.settings.legacy_api_key.status_ok') ?>
+          <?php if ($legacyApiKeyMasked !== ''): ?>
+            <code><?= e($legacyApiKeyMasked) ?></code>
+          <?php endif; ?>
+          <?php if ($legacyApiKeyPlain !== ''): ?>
+            <button type="button" class="btn-secondary" data-copy-text="<?= e($legacyApiKeyPlain) ?>"><?= te('likespa.settings.legacy_api_key.btn_copy') ?></button>
+          <?php endif; ?>
+        </p>
+        <?php if ($legacyApiKeyJustGenerated && $legacyApiKeyPlain !== ''): ?>
+          <p class="flash flash-ok">
+            <?= te('likespa.settings.legacy_api_key.generated_once') ?>
+            <code class="likespa-legacy-api-key-plain"><?= e($legacyApiKeyPlain) ?></code>
+          </p>
+        <?php endif; ?>
+      <?php else: ?>
+        <p class="muted"><?= te('likespa.settings.legacy_api_key_empty') ?></p>
+      <?php endif; ?>
+      <p class="muted"><?= te('likespa.settings.legacy_api_key.save_note') ?></p>
+      <label><?= te('likespa.settings.legacy_api_key.manual') ?>
+        <input type="password" name="legacy_api_key" value="" autocomplete="new-password">
+        <span class="muted"><?= te('likespa.settings.legacy_api_key_hint') ?></span>
+      </label>
+    </div>
+
     <label><?= te('likespa.settings.legacy_api_allowed_ips') ?>
       <input type="text" name="legacy_api_allowed_ips" value="<?= e($c('legacy_api_allowed_ips')) ?>"
              autocomplete="off" placeholder="203.0.113.10, 10.0.0.0/8">
@@ -69,6 +101,46 @@ $discountTypes = is_array($flyerPromo['discount_types'] ?? null) ? $flyerPromo['
       <span class="muted"><?= te('likespa.settings.lead_sec_termy_hint') ?></span>
     </label>
     <p><a href="/likespa/legacy-api/status"><?= te('likespa.legacy_api.status_title') ?></a></p>
+
+    <details class="likespa-legacy-api-docs">
+      <summary><?= te('likespa.settings.legacy_api_docs.title') ?></summary>
+      <p class="muted"><?= te('likespa.settings.legacy_api_docs.lede') ?></p>
+      <p><?= te('likespa.settings.legacy_api_docs.auth') ?></p>
+      <ul>
+        <li><code>X-Likespa-Api-Key: &lt;key&gt;</code></li>
+        <li><code>?api_key=&lt;key&gt;</code> <?= te('likespa.settings.legacy_api_docs.or') ?> <code>?key=&lt;key&gt;</code></li>
+        <li><?= te('likespa.settings.legacy_api_docs.ip_or') ?></li>
+      </ul>
+      <p><?= te('likespa.settings.legacy_api_docs.base') ?>
+        <?php if ($legacyApiBase !== ''): ?>
+          <a href="<?= e($legacyApiBase) ?>/api.php?endpoint=health" target="_blank" rel="noopener"><?= e($legacyApiBase) ?>/api.php</a>
+        <?php else: ?>
+          <code>/api.php</code>
+        <?php endif; ?>
+      </p>
+      <p class="muted"><?= te('likespa.settings.legacy_api_docs.endpoints') ?></p>
+      <pre class="codeblock"><?php
+        $base = $legacyApiBase !== '' ? $legacyApiBase : 'https://example.com';
+        echo e(
+            "# health\n"
+            . "curl -sS -H 'X-Likespa-Api-Key: YOUR_KEY' \\\n"
+            . "  '" . $base . "/api.php?endpoint=health'\n\n"
+            . "# employee by phone (Termy staff bot)\n"
+            . "curl -sS -H 'X-Likespa-Api-Key: YOUR_KEY' \\\n"
+            . "  '" . $base . "/api.php?endpoint=get_employee_status&phone=79277227504'\n\n"
+            . "# same via query param\n"
+            . "curl -sS '" . $base . "/api.php?endpoint=get_employee_status&phone=79277227504&api_key=YOUR_KEY'\n\n"
+            . "# Termy catalog API\n"
+            . "curl -sS -H 'X-Likespa-Api-Key: YOUR_KEY' \\\n"
+            . "  '" . $base . "/api_termy.php?endpoint=health'"
+        );
+      ?></pre>
+      <p>
+        <a href="/likespa/legacy-api/status"><?= te('likespa.legacy_api.status_title') ?></a>
+        ·
+        <a href="<?= e(($legacyApiBase !== '' ? $legacyApiBase : '') . '/api.php?endpoint=health') ?>" target="_blank" rel="noopener"><?= te('likespa.settings.legacy_api_docs.link_health') ?></a>
+      </p>
+    </details>
   </fieldset>
 
   <fieldset>
@@ -292,3 +364,37 @@ $discountTypes = is_array($flyerPromo['discount_types'] ?? null) ? $flyerPromo['
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
   </div>
 </form>
+
+<form method="post" class="actions likespa-legacy-api-key-gen" style="margin-top:.75rem"
+      onsubmit="return <?= $legacyApiKeySet ? 'confirm(' . tj('likespa.settings.legacy_api_key.confirm_regen') . ')' : 'true' ?>;">
+  <input type="hidden" name="action" value="legacy_api_key_generate">
+  <button class="btn-secondary" type="submit">
+    <?= te($legacyApiKeySet ? 'likespa.settings.legacy_api_key.btn_regen' : 'likespa.settings.legacy_api_key.btn_generate') ?>
+  </button>
+</form>
+
+<script>
+(function () {
+  var copied = <?= json_encode(t('likespa.settings.legacy_api_key.copied'), JSON_UNESCAPED_UNICODE) ?>;
+  var promptLabel = <?= json_encode(t('likespa.settings.legacy_api_key.copy_prompt'), JSON_UNESCAPED_UNICODE) ?>;
+  document.querySelectorAll('[data-copy-text]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      var label = btn.textContent;
+      function done() {
+        btn.textContent = copied;
+        setTimeout(function () { btn.textContent = label; }, 1600);
+      }
+      function fallback() {
+        window.prompt(promptLabel, text);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+})();
+</script>

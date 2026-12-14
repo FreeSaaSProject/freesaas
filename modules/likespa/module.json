@@ -2,7 +2,7 @@
     "id": "likespa",
     "name": "likespa.module.name",
     "description": "likespa.module.description",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -126,7 +126,7 @@
                 "method": "POST",
                 "path": "/likespa/settings",
                 "permission": "likespa.edit",
-                "description": "Save LikeSpa settings; free_ticket_threshold (0=off)"
+                "description": "Save LikeSpa settings (default) or action=legacy_api_key_generate (returns plain key once; free_ticket_threshold 0=off)"
             },
             {
                 "id": "likespa.staff_debts.status",

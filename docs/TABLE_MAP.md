@@ -87,6 +87,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_mail_invalid` | mail | Permanent bounce / invalid address blocklist (`ADDR` unique; `CLEARED_AT=0` active) |
 | `base_bot_chats` | bots | Known messenger group chats (targets for notify / staff bots) |
 | `base_bot_inbound` | bots | Thin inbound/outbound messenger journal for ClientContext + handoff threads |
+| `base_bot_auth_log` | bots | Capped ring buffer of chat link/auth attempts (phone / link-code; ≤200 rows, 14d TTL) |
 | `base_notify_rules` | notify | Notification/confirm rules (conditions, targets, stages, template) |
 | `base_notify_deliveries` | notify | Delivery journal (`CLIENT_ID` about / `RCPT_KIND`+`RCPT_ID` to whom) |
 | `base_notify_tasks` | notify | Confirmation tasks (stages, outcomes, bot message edit) |
