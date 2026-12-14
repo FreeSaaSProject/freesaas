@@ -492,11 +492,57 @@
         submitFilter();
       });
     });
+    // Datalist / catalog pickers: submit only on option match (or clear).
+    // Match is case-insensitive (Cyrillic via toLocaleLowerCase); value is
+    // normalized to the canonical option text before submit.
+    form.querySelectorAll('input[data-filter-pick]').forEach(function (pick) {
+      var last = pick.value;
+      var listId = pick.getAttribute('list') || '';
+      var list = listId ? document.getElementById(listId) : null;
+      function fold(s) {
+        return String(s).trim().toLocaleLowerCase();
+      }
+      function findOption(val) {
+        if (!list || !list.options) return null;
+        var needle = fold(val);
+        if (needle === '') return null;
+        for (var i = 0; i < list.options.length; i++) {
+          if (fold(list.options[i].value) === needle) return list.options[i];
+        }
+        return null;
+      }
+      function maybeSubmit() {
+        var raw = pick.value;
+        var trimmed = String(raw).trim();
+        if (trimmed === '') {
+          if (raw === last) return;
+          last = raw;
+          submitFilter(pick);
+          return;
+        }
+        var opt = findOption(raw);
+        if (!opt) return;
+        if (pick.value !== opt.value) pick.value = opt.value;
+        if (pick.value === last) return;
+        last = pick.value;
+        submitFilter(pick);
+      }
+      pick.addEventListener('input', maybeSubmit);
+      pick.addEventListener('change', maybeSubmit);
+      pick.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          maybeSubmit();
+        }
+      });
+    });
     // Bind every debounced / search field (forms often have 2+: PIN + product name).
     // Optional per-field override: data-filter-debounce="1200" (ms).
     // Text search: wait until ≥2 chars (empty still submits to clear). Number ids stay 1+.
+    // Skip data-filter-pick — those wait for an exact datalist selection.
     var FILTER_SEARCH_MIN_CHARS = 2;
     form.querySelectorAll('input[data-filter-debounce], input[type="search"]').forEach(function (search) {
+      if (search.hasAttribute('data-filter-pick')) return;
       var t = null;
       var last = search.value;
       var rawDelay = search.getAttribute('data-filter-debounce');

@@ -58,7 +58,7 @@ $months = [
 <form class="filters filters--dense" method="get" action="<?= e($path) ?>" data-auto-filter>
   <?= ListQuery::sortHiddenInputs($sort, $dir, (int)$perPage) ?>
   <input type="search" name="q" value="<?= e($f['q'] ?? '') ?>" placeholder="<?= te('stickers.filter.q') ?>" data-filter-debounce title="<?= te('stickers.filter.q') ?>">
-  <input type="search" name="good_q" class="filters-good" value="<?= e($f['good_q'] ?? '') ?>" placeholder="<?= te('stickers.filter.good_q') ?>" data-filter-debounce list="stickers-materials" title="<?= te('stickers.filter.good_q') ?>">
+  <input type="search" name="good_q" class="filters-good" value="<?= e($f['good_q'] ?? '') ?>" placeholder="<?= te('stickers.filter.good_q') ?>" data-filter-pick list="stickers-materials" autocomplete="off" title="<?= te('stickers.filter.good_q') ?>">
   <input type="hidden" name="id_good" value="<?= $idGood > 0 ? $idGood : '' ?>">
   <datalist id="stickers-materials">
     <?php foreach ($materials as $mid => $pname): ?>
@@ -280,11 +280,14 @@ $avgUnit = ((int)$total > 0) ? round((float)$sums['unit_price_sum'] / (int)$tota
   var list = document.getElementById('stickers-materials');
   if (!good || !hid || !list) return;
   good.addEventListener('input', function () {
-    // Clear pinned id until server re-resolves (or exact datalist pick).
-    var v = good.value.trim();
+    // Clear pinned id until server re-resolves (or datalist pick, case-insensitive).
+    var v = good.value.trim().toLocaleLowerCase();
     var hit = null;
     for (var i = 0; i < list.options.length; i++) {
-      if (list.options[i].value === v) { hit = list.options[i]; break; }
+      if (String(list.options[i].value).trim().toLocaleLowerCase() === v) {
+        hit = list.options[i];
+        break;
+      }
     }
     hid.value = hit && hit.getAttribute('data-id') ? hit.getAttribute('data-id') : '';
   });

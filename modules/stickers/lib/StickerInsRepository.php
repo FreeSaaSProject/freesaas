@@ -156,7 +156,7 @@ final class StickerInsRepository
         $goodQ = trim((string)($opts['good_q'] ?? ''));
         if ($goodQ !== '' && empty($opts['id_good']) && Database::tableExists('base_products')) {
             // Name match (materials preferred via resolveGoodQuery → id_good when unique).
-            $where[] = 'ID_GOOD IN (SELECT id FROM base_products WHERE name LIKE ?)';
+            $where[] = 'ID_GOOD IN (SELECT id FROM base_products WHERE LOWER(name) LIKE LOWER(?))';
             $params[] = '%' . $goodQ . '%';
         }
         $year = (string)($opts['year'] ?? '');
