@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Drop-in legacy HTTP API (api_termy.php / api.php) over FreeSaaS booking/orders/terminals.
- * Public routes; optional legacy_api_key; Termy shape for Volga Termy clients.
+ * Public routes; optional legacy_api_key and/or IP allowlist (OR); Termy shape for Volga Termy clients.
  */
 final class LikespaLegacyApi
 {
@@ -14,30 +14,34 @@ final class LikespaLegacyApi
             && class_exists(OrdersRepository::class, false);
     }
 
+    /**
+     * Gate: neither key nor IP list → open (legacy Termy).
+     * Key and/or IP list set → allow if valid key OR REMOTE_ADDR in allowlist (or both).
+     */
     public static function assertKey(): void
     {
-        self::assertAllowedIp();
         $key = trim(LikespaConfig::string('legacy_api_key', ''));
-        if ($key === '') {
+        $allow = LikespaConfig::legacyApiAllowedIps();
+        $keyConfigured = $key !== '';
+        $ipConfigured = $allow !== [];
+        if (!$keyConfigured && !$ipConfigured) {
             return;
         }
+
         $got = (string)($_SERVER['HTTP_X_LIKESPA_API_KEY'] ?? $_GET['api_key'] ?? $_GET['key'] ?? '');
-        if (!hash_equals($key, $got)) {
+        $keyOk = $keyConfigured && $got !== '' && hash_equals($key, $got);
+
+        $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+        $ipOk = $ipConfigured && $ip !== '' && self::ipInAllowlist($ip, $allow);
+
+        if ($keyOk || $ipOk) {
+            return;
+        }
+
+        if ($keyConfigured && ($got !== '' || !$ipConfigured)) {
             self::json(['error' => 'unauthorized'], 401);
         }
-    }
-
-    /** Optional IP/CIDR allowlist (REMOTE_ADDR). Empty list = no IP gate. */
-    private static function assertAllowedIp(): void
-    {
-        $allow = LikespaConfig::legacyApiAllowedIps();
-        if ($allow === []) {
-            return;
-        }
-        $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
-        if ($ip === '' || !self::ipInAllowlist($ip, $allow)) {
-            self::json(['error' => 'forbidden'], 403);
-        }
+        self::json(['error' => 'forbidden'], 403);
     }
 
     /**

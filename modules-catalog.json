@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-14T08:39:06+00:00",
+    "generated_at": "2026-12-14T10:23:21+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2330,7 +2330,7 @@
         },
         {
             "id": "likespa",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "LikeSpa",

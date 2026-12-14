@@ -297,7 +297,7 @@ final class LikespaConfig
     }
 
     /**
-     * Optional allowlist for legacy HTTP API (exact IP or CIDR). Empty = no IP gate.
+     * Optional allowlist for legacy HTTP API (exact IP or CIDR). Empty = IP not required (OR with key).
      *
      * @return list<string>
      */

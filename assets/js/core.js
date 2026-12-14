@@ -452,8 +452,21 @@
   }
 
   // Auto-submit filters
+  // Search debounce default is intentionally generous: these forms do a full GET
+  // navigation (not AJAX). 400ms forced users to type without pauses; 800ms +
+  // focus restore after reload is comfortable for material/PIN queries.
+  var FILTER_SEARCH_DEBOUNCE_MS = 800;
+  var FILTER_FOCUS_KEY = 'freesaas.filterFocus';
   document.querySelectorAll('form[data-auto-filter]').forEach(function (form) {
-    function submitFilter() {
+    function submitFilter(fromEl) {
+      if (fromEl && fromEl.name) {
+        try {
+          sessionStorage.setItem(
+            FILTER_FOCUS_KEY,
+            (location.pathname || '') + '|' + fromEl.name + '|' + String(fromEl.selectionStart || 0)
+          );
+        } catch (err) { /* private mode */ }
+      }
       if (window.FreesaasNav) window.FreesaasNav.start();
       // Native submit() skips the submit event; yield a frame so the bar paints
       requestAnimationFrame(function () {
@@ -480,27 +493,68 @@
       });
     });
     // Bind every debounced / search field (forms often have 2+: PIN + product name).
+    // Optional per-field override: data-filter-debounce="1200" (ms).
+    // Text search: wait until ≥2 chars (empty still submits to clear). Number ids stay 1+.
+    var FILTER_SEARCH_MIN_CHARS = 2;
     form.querySelectorAll('input[data-filter-debounce], input[type="search"]').forEach(function (search) {
       var t = null;
       var last = search.value;
+      var rawDelay = search.getAttribute('data-filter-debounce');
+      var delay = FILTER_SEARCH_DEBOUNCE_MS;
+      if (rawDelay !== null && rawDelay !== '' && /^\d+$/.test(rawDelay)) {
+        delay = Math.max(200, parseInt(rawDelay, 10));
+      }
+      var isTextSearch = search.type === 'search' || search.type === 'text' || search.type === '';
+      function readyToSearch(val) {
+        if (!isTextSearch) return true;
+        var len = String(val).trim().length;
+        return len === 0 || len >= FILTER_SEARCH_MIN_CHARS;
+      }
       search.addEventListener('input', function () {
-        var val = search.value;
         clearTimeout(t);
         t = setTimeout(function () {
+          var val = search.value;
           if (val === last) return;
+          if (!readyToSearch(val)) return;
           last = val;
-          submitFilter();
-        }, 400);
+          submitFilter(search);
+        }, delay);
       });
       search.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
           e.preventDefault();
           clearTimeout(t);
-          submitFilter();
+          var val = search.value;
+          if (!readyToSearch(val)) return;
+          if (val !== last) last = val;
+          submitFilter(search);
         }
       });
     });
   });
+  // After a debounced filter GET, put caret back so typing can continue.
+  (function restoreFilterFocus() {
+    var raw;
+    try {
+      raw = sessionStorage.getItem(FILTER_FOCUS_KEY);
+      if (raw) sessionStorage.removeItem(FILTER_FOCUS_KEY);
+    } catch (err) {
+      return;
+    }
+    if (!raw) return;
+    var parts = raw.split('|');
+    if (parts.length < 2 || parts[0] !== (location.pathname || '')) return;
+    var formEl = document.querySelector('form[data-auto-filter]');
+    var el = formEl && formEl.elements ? formEl.elements.namedItem(parts[1]) : null;
+    if (el && el.length !== undefined && el.tagName === undefined) el = el[0] || null;
+    if (!el || typeof el.focus !== 'function') return;
+    el.focus();
+    if (typeof el.setSelectionRange === 'function' && el.type !== 'number') {
+      var pos = parseInt(parts[2] || String(el.value.length), 10);
+      if (isNaN(pos) || pos < 0) pos = el.value.length;
+      try { el.setSelectionRange(pos, pos); } catch (err2) { /* not text-like */ }
+    }
+  })();
 
   // Pager: keyboard ←/→ (no swipe — conflicts with horizontal table scroll on mobile)
   (function () {
