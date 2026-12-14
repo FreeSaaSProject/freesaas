@@ -137,6 +137,9 @@
       try { c.dispose(); } catch (e) { /* ignore */ }
     });
     biChartInstances = [];
+    document.querySelectorAll('[data-bi-spark-done]').forEach(function (el) {
+      el.removeAttribute('data-bi-spark-done');
+    });
   }
 
   function echartsUrl() {
@@ -173,7 +176,7 @@
       text: cssVar('--text', '#0f172a'),
       muted: cssVar('--muted', '#64748b'),
       line: cssVar('--line', 'rgba(15,23,42,0.08)'),
-      panel: cssVar('--panel', '#ffffff')
+      panel: cssVar('--bg-panel', '#ffffff')
     };
   }
 
@@ -901,11 +904,26 @@
     });
   }
 
+  function bindThemeRerender() {
+    if (window.__biThemeObs) return;
+    window.__biThemeObs = true;
+    var last = document.documentElement.getAttribute('data-theme') || '';
+    var obs = new MutationObserver(function () {
+      var next = document.documentElement.getAttribute('data-theme') || '';
+      if (next === last) return;
+      last = next;
+      if (!document.querySelector('.bi-chart-wrap, [data-bi-spark]')) return;
+      renderBiCharts(document);
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
   function bind() {
     bindRun();
     bindSharesAudience();
     bindCopy();
     bindPresent();
+    bindThemeRerender();
   }
 
   if (document.readyState === 'loading') {

@@ -19,6 +19,7 @@
         "clients": ">=1.0.0",
         "terminals": ">=1.0.0",
         "comments": ">=1.0.0",
+        "bots": ">=1.0.0",
         "remittances": ">=0.1.0"
     },
     "provides": [

@@ -14,6 +14,8 @@ final class LikespaConfig
             'restores_enabled' => '1',
             'employee_settle_enabled' => '1',
             'staff_debts_enabled' => '0',
+            'staff_debts_bot_warn_enabled' => '0',
+            'staff_debts_bot_warn_text' => '',
             'legacy_api_enabled' => '0',
             'legacy_api_termy_category' => 16,
             'legacy_api_key' => '',
@@ -59,6 +61,7 @@ final class LikespaConfig
                 'restores_enabled',
                 'employee_settle_enabled',
                 'staff_debts_enabled',
+                'staff_debts_bot_warn_enabled',
                 'promo_term_scan_conversion',
                 'legacy_api_enabled',
             ], true)) {
@@ -111,6 +114,7 @@ final class LikespaConfig
             'restores_enabled',
             'employee_settle_enabled',
             'staff_debts_enabled',
+            'staff_debts_bot_warn_enabled',
             'promo_term_scan_conversion',
             'legacy_api_enabled',
         ] as $key) {
@@ -170,6 +174,11 @@ final class LikespaConfig
             'likespa',
             'staff_debts_exclude_user_ids',
             $excludeIds !== [] ? implode(',', $excludeIds) : ''
+        );
+        Config::set(
+            'likespa',
+            'staff_debts_bot_warn_text',
+            trim((string)($post['staff_debts_bot_warn_text'] ?? ''))
         );
 
         Config::set(
@@ -374,6 +383,21 @@ final class LikespaConfig
     public static function staffDebtsExcludeUserIds(): array
     {
         return self::intList('staff_debts_exclude_user_ids', []);
+    }
+
+    /** Soft bots: DM debtor when folio debt found. */
+    public static function staffDebtsBotWarnEnabled(): bool
+    {
+        return self::flag('staff_debts_bot_warn_enabled', false);
+    }
+
+    /**
+     * Custom warn template; empty = use i18n likespa.staff_debts.bot.warn.
+     * Placeholder: {sum}.
+     */
+    public static function staffDebtsBotWarnText(): string
+    {
+        return trim(self::string('staff_debts_bot_warn_text', ''));
     }
 
     /**

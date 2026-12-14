@@ -7,23 +7,66 @@ declare(strict_types=1);
  */
 final class CollectRunner
 {
-    /** Allowed COND_TYPE values on metric parts. */
+    /** Allowed COND_TYPE values on window-metric parts (empty IDS_DICTONARYS). */
     private const COND_TYPES = [
         'intersect', 'no_intersect',
         'volume_gt', 'volume_lt',
         'strings_gt', 'strings_lt',
     ];
 
+    /** Cue-line / word density (v1 constants, not extra columns). */
+    private const ANTI_PING_STRINGS_MAX = 2;
+    private const ANTI_PING_WORDS_MAX = 8;
+    private const ANTI_DENSE_STRINGS_MIN = 5;
+    private const ANTI_DENSE_WORDS_MIN = 20;
+    /** Used when part COND_VALUE is 0. */
+    private const ANTI_DEFAULT_MIN_WORDS = 80;
+    /** Used when antipattern part KPI (tile sec) is 0. */
+    private const ANTI_DEFAULT_TILE_SEC = 90;
+
+    /**
+     * Bench / override hooks for antipattern (via $window on run()).
+     * @var array{whole_cut?:bool,tile_sec?:int|null}|null
+     */
+    private static $antipatternOpts = null;
+
     /**
      * @param list<int>|null $onlyAdminIds when set, rebuild only these admins (day-scoped reparse)
-     * @param array{start?:int,end?:int,time_budget_sec?:int,as_of?:int}|null $window optional DT window
+     * @param array{
+     *   start?:int,end?:int,time_budget_sec?:int,as_of?:int,
+     *   antipattern_whole_cut?:bool,antipattern_tile_sec?:int
+     * }|null $window optional DT window
      * @return array{ok:bool,processed:int,skipped:int,message:string,extra?:array}
      */
     public static function run(bool $fullRebuild = false, ?array $onlyAdminIds = null, ?array $window = null): array
     {
         JobRunner::applyTimeLimit(isset($window['time_budget_sec']) ? (int)$window['time_budget_sec'] : null);
         $deadline = JobRunner::deadline(isset($window['time_budget_sec']) ? (int)$window['time_budget_sec'] : null);
+        self::$antipatternOpts = [
+            'whole_cut' => !empty($window['antipattern_whole_cut']),
+            'tile_sec' => array_key_exists('antipattern_tile_sec', $window ?? [])
+                ? (int)$window['antipattern_tile_sec']
+                : null,
+        ];
 
+        try {
+            return self::runInner($fullRebuild, $onlyAdminIds, $window, $deadline);
+        } finally {
+            self::$antipatternOpts = null;
+        }
+    }
+
+    /**
+     * @param list<int>|null $onlyAdminIds
+     * @param array<string,mixed>|null $window
+     * @return array{ok:bool,processed:int,skipped:int,message:string,extra?:array}
+     */
+    private static function runInner(
+        bool $fullRebuild,
+        ?array $onlyAdminIds,
+        ?array $window,
+        float $deadline
+    ): array {
         if (!Database::tableExists('base_records_instances')
             || !Database::tableExists('base_records_collections')
             || !Database::tableExists('base_records_scripts')
@@ -173,6 +216,7 @@ final class CollectRunner
      *   roots:array<int,array<string,mixed>>,
      *   key_to_parts:array<int,list<array{script:int,part:int}>>,
      *   metric_parts:array<int,list<array<string,mixed>>>,
+     *   antipattern_parts:array<int,list<array<string,mixed>>>,
      *   version_by_script:array<int,int>
      * }
      */
@@ -195,6 +239,7 @@ final class CollectRunner
      *   roots:array<int,array<string,mixed>>,
      *   key_to_parts:array<int,list<array{script:int,part:int}>>,
      *   metric_parts:array<int,list<array<string,mixed>>>,
+     *   antipattern_parts:array<int,list<array<string,mixed>>>,
      *   version_by_script:array<int,int>
      * }
      */
@@ -204,6 +249,7 @@ final class CollectRunner
         $roots = [];
         $keyToParts = [];
         $metricParts = [];
+        $antipatternParts = [];
 
         $hasRating = Database::columnExists('base_records_scripts', 'RATING_ENABLED');
         $hasScoreRate = Database::columnExists('base_records_scripts', 'SCORE_RATE');
@@ -285,6 +331,7 @@ final class CollectRunner
             if ($pid === 0) {
                 $roots[$id] = $meta;
                 $metricParts[$id] = [];
+                $antipatternParts[$id] = [];
             }
         }
 
@@ -296,6 +343,13 @@ final class CollectRunner
             }
             $cond = (string)$meta['cond_type'];
             $dicts = self::parseIds((string)$meta['ids_dictonarys']);
+            if ($cond === 'antipattern') {
+                if (!isset($antipatternParts[$pid])) {
+                    $antipatternParts[$pid] = [];
+                }
+                $antipatternParts[$pid][] = $meta;
+                continue;
+            }
             if ($cond !== '' && in_array($cond, self::COND_TYPES, true) && $dicts === []) {
                 if (!isset($metricParts[$pid])) {
                     $metricParts[$pid] = [];
@@ -339,6 +393,7 @@ final class CollectRunner
             'roots' => $roots,
             'key_to_parts' => $keyToParts,
             'metric_parts' => $metricParts,
+            'antipattern_parts' => $antipatternParts,
             'version_by_script' => [],
         ];
     }
@@ -451,15 +506,40 @@ final class CollectRunner
             $st->execute([$adminId]);
         }
         $instances = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        if ($instances === []) {
-            return ['collections' => 0, 'offers' => 0];
-        }
-
-        // Soft: audio_diarize — skip script credit when cue speaker is another matched staff.
-        $speakerByRecLine = self::matchedSpeakerByRecordLine($instances);
 
         // Root ID_POSITION: empty/0 = all roles; else only matching staff (incl. ID_AUDIO_POSITION peers).
         $allowedScripts = self::scriptIdsAllowedForAdmin($adminId, $scripts['roots'] ?? []);
+
+        $saved = 0;
+        $offersTotal = 0;
+        if ($instances !== []) {
+            $built = self::rebuildAdminKeyed($adminId, $scripts, $instances, $allowedScripts);
+            $saved += (int)($built['collections'] ?? 0);
+            $offersTotal += (int)($built['offers'] ?? 0);
+        }
+        $saved += self::rebuildAntipattern($adminId, $scripts, $allowedScripts, $winStart, $winEnd);
+
+        if ($offersTotal > 0 && $winStart > 0) {
+            self::bumpOffersOnRecords($adminId, $winStart, $winEnd, $offersTotal);
+        }
+
+        return ['collections' => $saved, 'offers' => $offersTotal];
+    }
+
+    /**
+     * @param list<array<string,mixed>> $instances
+     * @param array{by_id:array,roots:array,key_to_parts:array,metric_parts:array} $scripts
+     * @param array<int,true> $allowedScripts
+     * @return array{collections:int,offers:int}
+     */
+    private static function rebuildAdminKeyed(
+        int $adminId,
+        array $scripts,
+        array $instances,
+        array $allowedScripts
+    ): array {
+        // Soft: audio_diarize — skip script credit when cue speaker is another matched staff.
+        $speakerByRecLine = self::matchedSpeakerByRecordLine($instances);
 
         /** @var array<int, array{save:int,finish:int,timeout:int,last:int,kpi_last:int,parts:array<int,list<array>>,offers:int}> $open */
         $open = [];
@@ -618,11 +698,6 @@ final class CollectRunner
             $flushed = self::flushOpen($adminId, $scriptId, $state, $scripts);
             $saved += $flushed['saved'];
             $offersTotal += $flushed['offers'];
-        }
-
-        // Propagate OFFERS onto overlapping records (sum of KPI hits from collections built).
-        if ($offersTotal > 0 && $winStart > 0) {
-            self::bumpOffersOnRecords($adminId, $winStart, $winEnd, $offersTotal);
         }
 
         return ['collections' => $saved, 'offers' => $offersTotal];
@@ -1051,6 +1126,524 @@ final class CollectRunner
         // Stem still writes OFFERS from type KPI; we leave record OFFERS alone here
         // to avoid double-counting until types are retired. No-op for now.
         unset($adminId, $winStart, $winEnd, $offers);
+    }
+
+    /**
+     * Dense speech without work keys (exception dicts ignored). Independent of instances.
+     *
+     * @param array{by_id:array,roots:array,metric_parts:array,antipattern_parts?:array} $scripts
+     * @param array<int,true> $allowedScripts
+     */
+    private static function rebuildAntipattern(
+        int $adminId,
+        array $scripts,
+        array $allowedScripts,
+        int $winStart,
+        int $winEnd
+    ): int {
+        $byScript = $scripts['antipattern_parts'] ?? [];
+        if ($byScript === [] || !Database::tableExists('base_records')) {
+            return 0;
+        }
+        $jobs = [];
+        foreach ($byScript as $scriptId => $parts) {
+            $scriptId = (int)$scriptId;
+            if ($scriptId < 1 || !isset($allowedScripts[$scriptId])) {
+                continue;
+            }
+            foreach ($parts as $part) {
+                if (!is_array($part)) {
+                    continue;
+                }
+                $jobs[] = ['script' => $scriptId, 'part' => $part];
+            }
+        }
+        if ($jobs === []) {
+            return 0;
+        }
+
+        $records = self::loadAdminRecordsForAntipattern($adminId, $winStart, $winEnd);
+        if ($records === []) {
+            return 0;
+        }
+        $hitsByRecord = self::loadRecordKeyHits($adminId, $winStart, $winEnd);
+        $keyToDict = self::loadKeyDictMap();
+
+        $saved = 0;
+        foreach ($jobs as $job) {
+            $saved += self::runAntipatternJob(
+                $adminId,
+                (int)$job['script'],
+                $job['part'],
+                $records,
+                $hitsByRecord,
+                $keyToDict,
+                $scripts
+            );
+        }
+        return $saved;
+    }
+
+    /**
+     * @param array<string,mixed> $part
+     * @param list<array{id:int,dt_start:int,dt_end:int,strings:int,words:int,kind:string,transcription?:string}> $records
+     * @param array<int,list<array{id:int,id_key:int,dt_start:int}>> $hitsByRecord
+     * @param array<int,int> $keyToDict
+     * @param array{by_id:array,roots:array,metric_parts:array} $scripts
+     */
+    private static function runAntipatternJob(
+        int $adminId,
+        int $scriptId,
+        array $part,
+        array $records,
+        array $hitsByRecord,
+        array $keyToDict,
+        array $scripts
+    ): int {
+        $partId = (int)($part['id'] ?? 0);
+        if ($partId < 1) {
+            return 0;
+        }
+        $exDicts = [];
+        foreach (self::parseIds((string)($part['ids_dictonarys'] ?? '')) as $did) {
+            $exDicts[$did] = true;
+        }
+        $minWords = (int)($part['cond_value'] ?? 0);
+        if ($minWords < 1) {
+            $minWords = self::ANTI_DEFAULT_MIN_WORDS;
+        }
+        $gapSec = max(0, (int)($part['timeout'] ?? 0));
+        $maxWorkKeys = max(0, (int)($part['diversity'] ?? 0));
+        $score = (int)($part['score'] ?? 0);
+        $scoreRate = (int)($part['score_rate'] ?? 0);
+
+        $wholeCut = !empty(self::$antipatternOpts['whole_cut']);
+        $tileSec = self::$antipatternOpts['tile_sec'] ?? null;
+        if ($tileSec === null) {
+            $tileSec = max(0, (int)($part['kpi'] ?? 0));
+        }
+        if ($tileSec < 1) {
+            $tileSec = self::ANTI_DEFAULT_TILE_SEC;
+        }
+
+        $units = $wholeCut
+            ? self::antipatternUnitsWholeCut($records)
+            : self::antipatternUnitsTiles($records, $tileSec);
+
+        $acc = self::emptyAntiAcc();
+        $saved = 0;
+        $flush = static function () use (&$acc, &$saved, $adminId, $scriptId, $scripts, $minWords): void {
+            if ($acc['words'] >= $minWords && $acc['parts'] !== []) {
+                $flushed = self::flushOpen($adminId, $scriptId, [
+                    'save' => 1,
+                    'finish' => 1,
+                    'timeout' => 0,
+                    'last' => $acc['last_dense'],
+                    'kpi_last' => 0,
+                    'parts' => $acc['parts'],
+                    'offers' => 0,
+                ], $scripts);
+                $saved += (int)$flushed['saved'];
+            }
+            $acc = self::emptyAntiAcc();
+        };
+
+        foreach ($units as $unit) {
+            $rid = (int)$unit['id_record'];
+            $kind = (string)$unit['kind'];
+            $uStart = (int)$unit['dt_start'];
+            $uEnd = (int)$unit['dt_end'];
+            if ($kind === 'ping' || $kind === 'sparse') {
+                continue;
+            }
+
+            $workKeys = [];
+            $exHits = [];
+            foreach ($hitsByRecord[$rid] ?? [] as $hit) {
+                $hitDt = (int)$hit['dt_start'];
+                // Tiles are half-open [start, end). Whole-cut keeps every hit on the record.
+                if (!$wholeCut && ($hitDt < $uStart || $hitDt >= $uEnd)) {
+                    continue;
+                }
+                $kid = (int)$hit['id_key'];
+                if ($kid < 1) {
+                    continue;
+                }
+                $did = (int)($keyToDict[$kid] ?? 0);
+                if ($did > 0 && isset($exDicts[$did])) {
+                    $exHits[] = $hit;
+                    continue;
+                }
+                $workKeys[$kid] = true;
+            }
+
+            if ($kind !== 'dense') {
+                continue;
+            }
+
+            if ($acc['last_dense'] > 0 && $gapSec > 0 && ($uStart - $acc['last_dense']) > $gapSec) {
+                $flush();
+            }
+
+            $mergedWork = $acc['work_keys'];
+            foreach ($workKeys as $kid => $_) {
+                $mergedWork[(int)$kid] = true;
+            }
+            if (count($mergedWork) > $maxWorkKeys) {
+                $flush();
+                continue;
+            }
+
+            $acc['work_keys'] = $mergedWork;
+            $acc['words'] += (int)$unit['words'];
+            $acc['last_dense'] = $uEnd > 0 ? $uEnd : $uStart;
+            $acc['parts'][$partId][] = [
+                'id' => 0,
+                'dt_start' => $uStart,
+                'dt_end' => $uEnd > 0 ? $uEnd : $uStart,
+                'id_key' => 0,
+                'id_record' => $rid,
+                'score' => $score,
+                'score_rate' => $scoreRate,
+            ];
+            foreach ($exHits as $hit) {
+                $acc['parts'][$partId][] = [
+                    'id' => (int)$hit['id'],
+                    'dt_start' => (int)$hit['dt_start'],
+                    'dt_end' => (int)$hit['dt_start'],
+                    'id_key' => (int)$hit['id_key'],
+                    'id_record' => $rid,
+                    'score' => 0,
+                    'score_rate' => 0,
+                ];
+            }
+        }
+        $flush();
+        return $saved;
+    }
+
+    /** @return array{words:int,last_dense:int,work_keys:array<int,true>,parts:array<int,list<array<string,mixed>>>} */
+    private static function emptyAntiAcc(): array
+    {
+        return ['words' => 0, 'last_dense' => 0, 'work_keys' => [], 'parts' => []];
+    }
+
+    /**
+     * Legacy v1: one unit per dense record.
+     *
+     * @param list<array{id:int,dt_start:int,dt_end:int,strings:int,words:int,kind:string,transcription?:string}> $records
+     * @return list<array{id_record:int,dt_start:int,dt_end:int,words:int,kind:string}>
+     */
+    private static function antipatternUnitsWholeCut(array $records): array
+    {
+        $out = [];
+        foreach ($records as $rec) {
+            $out[] = [
+                'id_record' => (int)$rec['id'],
+                'dt_start' => (int)$rec['dt_start'],
+                'dt_end' => (int)$rec['dt_end'],
+                'words' => (int)$rec['words'],
+                'kind' => (string)$rec['kind'],
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Cue-time tiles inside each record (variant A).
+     *
+     * @param list<array{id:int,dt_start:int,dt_end:int,strings:int,words:int,kind:string,transcription?:string}> $records
+     * @return list<array{id_record:int,dt_start:int,dt_end:int,words:int,kind:string}>
+     */
+    private static function antipatternUnitsTiles(array $records, int $tileSec): array
+    {
+        $tileSec = max(1, $tileSec);
+        $out = [];
+        foreach ($records as $rec) {
+            $rid = (int)$rec['id'];
+            $rStart = (int)$rec['dt_start'];
+            $rEnd = (int)$rec['dt_end'];
+            if ($rStart < 1) {
+                continue;
+            }
+            if ($rEnd <= $rStart) {
+                $rEnd = $rStart + 1;
+            }
+            // Ping whole files stay skipped (no tiles).
+            if ((string)$rec['kind'] === 'ping') {
+                continue;
+            }
+            $tx = (string)($rec['transcription'] ?? '');
+            $cues = self::parseTranscriptCues($tx, $rStart);
+            if ($cues === []) {
+                // No cue timeline — fall back to whole-cut unit for this record.
+                $out[] = [
+                    'id_record' => $rid,
+                    'dt_start' => $rStart,
+                    'dt_end' => $rEnd,
+                    'words' => (int)$rec['words'],
+                    'kind' => (string)$rec['kind'],
+                ];
+                continue;
+            }
+
+            /** @var array<int,array{words:int,cues:int}> $buckets */
+            $buckets = [];
+            foreach ($cues as $cue) {
+                $rel = max(0, (int)$cue['abs_start'] - $rStart);
+                $idx = intdiv($rel, $tileSec);
+                if (!isset($buckets[$idx])) {
+                    $buckets[$idx] = ['words' => 0, 'cues' => 0];
+                }
+                $buckets[$idx]['words'] += (int)$cue['words'];
+                $buckets[$idx]['cues']++;
+            }
+            ksort($buckets, SORT_NUMERIC);
+            foreach ($buckets as $idx => $b) {
+                $tStart = $rStart + ((int)$idx * $tileSec);
+                $tEnd = min($rStart + (((int)$idx + 1) * $tileSec), $rEnd);
+                if ($tEnd <= $tStart) {
+                    $tEnd = $tStart + 1;
+                }
+                $words = (int)$b['words'];
+                $cuesN = (int)$b['cues'];
+                $kind = 'sparse';
+                if ($cuesN <= self::ANTI_PING_STRINGS_MAX || $words <= self::ANTI_PING_WORDS_MAX) {
+                    $kind = 'ping';
+                } elseif ($words >= self::ANTI_DENSE_WORDS_MIN || $cuesN >= self::ANTI_DENSE_STRINGS_MIN) {
+                    $kind = 'dense';
+                }
+                $out[] = [
+                    'id_record' => $rid,
+                    'dt_start' => $tStart,
+                    'dt_end' => $tEnd,
+                    'words' => $words,
+                    'kind' => $kind,
+                ];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * @return list<array{abs_start:int,words:int}>
+     */
+    private static function parseTranscriptCues(string $transcription, int $dtRecorded): array
+    {
+        if ($transcription === '' || strpos($transcription, '[') === false || $dtRecorded < 1) {
+            return [];
+        }
+        $out = [];
+        if (!preg_match_all('/\[([^\]]+)\]([^\[]*)/', $transcription, $m, PREG_SET_ORDER)) {
+            return [];
+        }
+        foreach ($m as $row) {
+            $timeRaw = (string)($row[1] ?? '');
+            $text = (string)($row[2] ?? '');
+            $off = 0;
+            if (strpos($timeRaw, '->') !== false) {
+                $a = trim(explode('->', $timeRaw, 2)[0]);
+                $off = self::mmssToSeconds($a);
+            } else {
+                $off = self::mmssToSeconds(trim($timeRaw));
+            }
+            $words = self::countWordsInCue($text);
+            if ($words < 1 && trim($text) === '') {
+                continue;
+            }
+            $out[] = [
+                'abs_start' => $dtRecorded + max(0, $off),
+                'words' => $words,
+            ];
+        }
+        return $out;
+    }
+
+    private static function mmssToSeconds(string $mmss): int
+    {
+        if (strpos($mmss, ':') === false) {
+            return max(0, (int)$mmss);
+        }
+        $p = explode(':', $mmss);
+        return max(0, ((int)($p[0] ?? 0)) * 60 + (int)($p[1] ?? 0));
+    }
+
+    /**
+     * @return list<array{id:int,dt_start:int,dt_end:int,strings:int,words:int,kind:string,transcription:string}>
+     */
+    private static function loadAdminRecordsForAntipattern(int $adminId, int $winStart, int $winEnd): array
+    {
+        $pdo = Database::pdo();
+        $hasWindow = ($winStart > 0 && $winEnd >= $winStart);
+        if ($hasWindow) {
+            $st = $pdo->prepare(
+                'SELECT ID, DT_RECORDED, PLAYTIME, STRINGS, STRINGS_NOK
+                 FROM base_records
+                 WHERE ID_ADMIN = ?
+                   AND DT_RECORDED >= ?
+                   AND DT_RECORDED <= ?
+                   AND (DISABLED IS NULL OR DISABLED < 1)
+                 ORDER BY DT_RECORDED ASC, ID ASC'
+            );
+            $st->execute([$adminId, $winStart, $winEnd]);
+        } else {
+            $st = $pdo->prepare(
+                'SELECT ID, DT_RECORDED, PLAYTIME, STRINGS, STRINGS_NOK
+                 FROM base_records
+                 WHERE ID_ADMIN = ?
+                   AND (DISABLED IS NULL OR DISABLED < 1)
+                 ORDER BY DT_RECORDED ASC, ID ASC'
+            );
+            $st->execute([$adminId]);
+        }
+        $meta = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        if ($meta === []) {
+            return [];
+        }
+        $needTx = [];
+        foreach ($meta as $row) {
+            $strings = (int)($row['STRINGS'] ?? 0);
+            if ($strings < 1) {
+                $strings = (int)($row['STRINGS_NOK'] ?? 0);
+            }
+            if ($strings > self::ANTI_PING_STRINGS_MAX) {
+                $needTx[(int)$row['ID']] = true;
+            }
+        }
+        $txById = [];
+        if ($needTx !== [] && Database::columnExists('base_records', 'TRANSCRIPTION')) {
+            foreach (array_chunk(array_keys($needTx), 80) as $chunk) {
+                $in = implode(',', array_map('intval', $chunk));
+                $q = $pdo->query("SELECT ID, TRANSCRIPTION FROM base_records WHERE ID IN ($in)");
+                if (!$q) {
+                    continue;
+                }
+                foreach ($q->fetchAll(PDO::FETCH_ASSOC) ?: [] as $txRow) {
+                    $txById[(int)$txRow['ID']] = (string)($txRow['TRANSCRIPTION'] ?? '');
+                }
+            }
+        }
+
+        $out = [];
+        foreach ($meta as $row) {
+            $id = (int)$row['ID'];
+            $start = (int)($row['DT_RECORDED'] ?? 0);
+            if ($start < 1) {
+                continue;
+            }
+            $end = $start + max(0, (int)($row['PLAYTIME'] ?? 0));
+            $strings = (int)($row['STRINGS'] ?? 0);
+            if ($strings < 1) {
+                $strings = (int)($row['STRINGS_NOK'] ?? 0);
+            }
+            $tx = $txById[$id] ?? '';
+            $words = $tx !== '' ? self::countTranscriptWords($tx) : 0;
+            $kind = 'sparse';
+            if ($strings <= self::ANTI_PING_STRINGS_MAX || $words <= self::ANTI_PING_WORDS_MAX) {
+                $kind = 'ping';
+            } elseif ($words >= self::ANTI_DENSE_WORDS_MIN || $strings >= self::ANTI_DENSE_STRINGS_MIN) {
+                $kind = 'dense';
+            }
+            $out[] = [
+                'id' => $id,
+                'dt_start' => $start,
+                'dt_end' => $end,
+                'strings' => $strings,
+                'words' => $words,
+                'kind' => $kind,
+                'transcription' => $tx,
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * @return array<int,list<array{id:int,id_key:int,dt_start:int}>>
+     */
+    private static function loadRecordKeyHits(int $adminId, int $winStart, int $winEnd): array
+    {
+        if (!Database::tableExists('base_records_instances')) {
+            return [];
+        }
+        $pdo = Database::pdo();
+        $hasWindow = ($winStart > 0 && $winEnd >= $winStart);
+        if ($hasWindow) {
+            $st = $pdo->prepare(
+                'SELECT ID, ID_RECORD, ID_KEY, DT_START
+                 FROM base_records_instances
+                 WHERE ID_ADMIN = ? AND DT_START >= ? AND DT_START <= ? AND ID_KEY > 0'
+            );
+            $st->execute([$adminId, $winStart, $winEnd]);
+        } else {
+            $st = $pdo->prepare(
+                'SELECT ID, ID_RECORD, ID_KEY, DT_START
+                 FROM base_records_instances
+                 WHERE ID_ADMIN = ? AND ID_KEY > 0'
+            );
+            $st->execute([$adminId]);
+        }
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $rid = (int)$row['ID_RECORD'];
+            if ($rid < 1) {
+                continue;
+            }
+            $out[$rid][] = [
+                'id' => (int)$row['ID'],
+                'id_key' => (int)$row['ID_KEY'],
+                'dt_start' => (int)$row['DT_START'],
+            ];
+        }
+        return $out;
+    }
+
+    /** @return array<int,int> keyId => dictId */
+    private static function loadKeyDictMap(): array
+    {
+        if (!Database::tableExists('base_records_keys')) {
+            return [];
+        }
+        $out = [];
+        $st = Database::pdo()->query('SELECT ID, ID_DICTONARY FROM base_records_keys WHERE DISABLED < 1');
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $kid = (int)$row['ID'];
+            $did = (int)$row['ID_DICTONARY'];
+            if ($kid > 0 && $did > 0) {
+                $out[$kid] = $did;
+            }
+        }
+        return $out;
+    }
+
+    private static function countTranscriptWords(string $transcription): int
+    {
+        if ($transcription === '' || strpos($transcription, '[') === false) {
+            return 0;
+        }
+        $n = 0;
+        if (preg_match_all('/\[[^\]]+\]([^\[]*)/', $transcription, $m)) {
+            foreach ($m[1] as $text) {
+                $n += self::countWordsInCue((string)$text);
+            }
+        }
+        return $n;
+    }
+
+    private static function countWordsInCue(string $text): int
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+        if ($text === '') {
+            return 0;
+        }
+        $parts = preg_split('/\s+/u', $text) ?: [];
+        $n = 0;
+        foreach ($parts as $tok) {
+            $tok = trim((string)$tok, ".,!?;:\"'«»()[]{}…");
+            if ($tok !== '' && mb_strlen($tok) >= 2) {
+                $n++;
+            }
+        }
+        return $n;
     }
 
     /**

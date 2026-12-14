@@ -24,3 +24,14 @@ $fields = [
   </div>
   <?php endforeach; ?>
 </fieldset>
+<fieldset class="form-fieldset">
+  <legend><?= te('audio_reports.settings.collections_tx') ?></legend>
+  <p class="muted"><?= te('audio_reports.settings.collections_tx_hint') ?></p>
+  <div class="form-row-inline">
+    <label><?= te('audio_reports.settings.transcript_pad_speech') ?>
+      <input type="number" min="0" max="120" name="transcriptPadSpeech"
+             value="<?= (int)($bounds['transcriptPadSpeech'] ?? 0) ?>">
+    </label>
+    <span class="muted"><?= te('audio_reports.settings.transcript_pad_speech_unit') ?></span>
+  </div>
+</fieldset>

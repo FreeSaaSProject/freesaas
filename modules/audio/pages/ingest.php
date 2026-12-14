@@ -63,15 +63,39 @@ if (in_array($action, ['job_start', 'job_tick', 'job_cancel'], true)) {
 $retRaw = (string)($_GET['ret'] ?? '/audio');
 $ret = NavContext::sanitize($retRaw) ?: '/audio';
 $importBroken = !empty($_GET['importBrokenDate']);
+$appearancePack = '';
+if (class_exists('AppearancePacks', false) && Auth::check()) {
+    $appearancePack = (string)(AppearancePacks::resolve()['pack'] ?? '');
+}
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="<?= e(I18n::locale()) ?>">
+<html lang="<?= e(I18n::locale()) ?>"<?= $appearancePack !== '' ? ' data-theme-pack="' . e($appearancePack) . '"' : '' ?>>
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= te('audio.inbox.ingest_title') ?></title>
-  <link rel="stylesheet" href="/assets/css/core.css">
+  <script>
+  (function () {
+    try {
+      var k = 'freesaas.theme';
+      var m = localStorage.getItem(k) || 'system';
+      var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var t = m === 'system' ? (dark ? 'dark' : 'light') : m;
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.setAttribute('data-theme-mode', m);
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.setAttribute('data-theme-mode', 'system');
+    }
+  })();
+  </script>
+  <link rel="stylesheet" href="/assets/css/core.css?v=<?= (int)@filemtime(base_path('assets/css/core.css')) ?>">
+  <?= class_exists('AppearancePacks', false) ? AppearancePacks::assetTags() : '' ?>
   <script src="/assets/js/longjob.js?v=<?= (int)@filemtime(base_path('assets/js/longjob.js')) ?>" defer></script>
+  <style>
+    html, body { min-height: 100%; margin: 0; background: var(--bg0); color: var(--text); }
+  </style>
 </head>
 <body>
 <?= View::capture('_longjob_panel', [

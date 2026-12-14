@@ -150,6 +150,7 @@ EventBus::on('audio.settings.save', static function ($payload) {
         'minStartOffRecord' => (int)($post['minStartOffRecord'] ?? 0),
         'hourEndOffRecord' => (int)($post['hourEndOffRecord'] ?? 22),
         'minEndOffRecord' => (int)($post['minEndOffRecord'] ?? 0),
+        'transcriptPadSpeech' => (int)($post['transcriptPadSpeech'] ?? 0),
     ]);
     return $payload;
 });

@@ -251,6 +251,9 @@ final class RatingAggregates
             foreach ($byScript as $rate) {
                 $sum += (int)$rate;
             }
+            // base_records.SCORE is UNSIGNED — penalties stay on collections /
+            // day-report SCORE_RATE; chip on the record cannot go below 0.
+            $sum = max(0, $sum);
             if ($sum !== (int)($rec['SCORE'] ?? 0)) {
                 $upd->execute([(string)$sum, $rid]);
                 $updated++;

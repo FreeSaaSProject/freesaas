@@ -840,6 +840,7 @@ final class ScriptVersionsRepository
      *   roots:array<int,array<string,mixed>>,
      *   key_to_parts:array<int,list<array{script:int,part:int}>>,
      *   metric_parts:array<int,list<array<string,mixed>>>,
+     *   antipattern_parts:array<int,list<array<string,mixed>>>,
      *   version_by_script:array<int,int>
      * }
      */
@@ -849,6 +850,7 @@ final class ScriptVersionsRepository
         $roots = [];
         $keyToParts = [];
         $metricParts = [];
+        $antipatternParts = [];
         $versionByScript = [];
 
         $scriptIds = $onlyScriptIds;
@@ -890,6 +892,7 @@ final class ScriptVersionsRepository
             $byId[$sid] = $rootMeta;
             $roots[$sid] = $rootMeta;
             $metricParts[$sid] = [];
+            $antipatternParts[$sid] = [];
             if ($versionId > 0) {
                 $versionByScript[$sid] = $versionId;
             }
@@ -906,6 +909,10 @@ final class ScriptVersionsRepository
                 $byId[$pid] = $meta;
                 $cond = (string)($meta['cond_type'] ?? '');
                 $dicts = self::parseIds((string)($meta['ids_dictonarys'] ?? ''));
+                if ($cond === 'antipattern') {
+                    $antipatternParts[$sid][] = $meta;
+                    continue;
+                }
                 if ($cond !== '' && self::isCollectMetricCond($cond) && $dicts === []) {
                     $metricParts[$sid][] = $meta;
                 }
@@ -947,6 +954,7 @@ final class ScriptVersionsRepository
             'roots' => $roots,
             'key_to_parts' => $keyToParts,
             'metric_parts' => $metricParts,
+            'antipattern_parts' => $antipatternParts,
             'version_by_script' => $versionByScript,
         ];
     }

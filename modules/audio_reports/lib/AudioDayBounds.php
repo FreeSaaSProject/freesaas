@@ -2,10 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Day-bound windows for rating / recording, stored in cfg/modules/audio_reports.ini [audio_reports].
+ * Day-bound windows + collections transcript pads for audio_reports.
+ * Stored in cfg/modules/audio_reports.ini [audio_reports]. UI: /audio/settings.
  */
 final class AudioDayBounds
 {
+    /** Default ±s around key-based collections in the list transcript. */
+    public const TRANSCRIPT_PAD_KEYS_DEFAULT = 15;
+
     /** Public field → ini key. */
     public const KEYS = [
         'hourStartOffRate' => 'hour_start_off_rate',
@@ -16,6 +20,7 @@ final class AudioDayBounds
         'minStartOffRecord' => 'min_start_off_record',
         'hourEndOffRecord' => 'hour_end_off_record',
         'minEndOffRecord' => 'min_end_off_record',
+        'transcriptPadSpeech' => 'transcript_pad_speech',
     ];
 
     /** @return array<string,int> */
@@ -30,6 +35,8 @@ final class AudioDayBounds
             'minStartOffRecord' => 0,
             'hourEndOffRecord' => 22,
             'minEndOffRecord' => 0,
+            // Antipattern / «speech without keys»: exact window so adjacent pitch is not shown.
+            'transcriptPadSpeech' => 0,
         ];
     }
 
@@ -46,6 +53,12 @@ final class AudioDayBounds
         return $out;
     }
 
+    /** ± seconds for antipattern / speech-without-keys collection transcripts. */
+    public static function transcriptPadSpeech(): int
+    {
+        return self::read()['transcriptPadSpeech'];
+    }
+
     /** @param array<string,int> $data */
     public static function save(array $data): void
     {
@@ -56,6 +69,9 @@ final class AudioDayBounds
 
     private static function clamp(string $key, int $v): int
     {
+        if ($key === 'transcriptPadSpeech') {
+            return max(0, min(120, $v));
+        }
         return strpos($key, 'hour') === 0 ? max(0, min(23, $v)) : max(0, min(59, $v));
     }
 }

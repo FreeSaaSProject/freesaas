@@ -2,7 +2,7 @@
     "id": "saby",
     "name": "saby.module.name",
     "description": "saby.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "admin",
     "requires": {

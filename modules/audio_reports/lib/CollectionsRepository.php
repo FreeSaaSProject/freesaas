@@ -163,7 +163,9 @@ final class CollectionsRepository
 
     /**
      * Highlighted transcript slices for collection rows (oper list parity).
-     * Window = collection DT_START−15 … DT_END+15 against record DT_RECORDED + line offset.
+     * Window = collection DT_START−pad … DT_END+pad against record DT_RECORDED + line offset.
+     * Key-based collections: ±15s. Antipattern / speech-without-keys: pad from
+     * AudioDayBounds::transcriptPadSpeech() (default 0 — exact window, no adjacent pitch).
      * CRM-only / metric collections (no key instances) fall back to overlapping cabin records
      * for the same admin (±90s) so the list still shows floor speech around the opener.
      *
@@ -179,6 +181,9 @@ final class CollectionsRepository
         ) {
             return $out;
         }
+
+        $padKeys = AudioDayBounds::TRANSCRIPT_PAD_KEYS_DEFAULT;
+        $padSpeech = AudioDayBounds::transcriptPadSpeech();
 
         /** @var array<int, list<int>> $idsByCollection */
         $idsByCollection = [];
@@ -196,6 +201,7 @@ final class CollectionsRepository
             if ($cid < 1) {
                 continue;
             }
+            $speechOnly = self::itemIsSpeechNoKeys($item);
             $linked = [];
             foreach ($item['record_ids'] ?? [] as $rid) {
                 $rid = (int)$rid;
@@ -206,7 +212,7 @@ final class CollectionsRepository
             $linkedIds = array_keys($linked);
             if ($linkedIds !== []) {
                 $idsByCollection[$cid] = $linkedIds;
-                $padByCollection[$cid] = 15;
+                $padByCollection[$cid] = $speechOnly ? $padSpeech : $padKeys;
                 foreach ($linkedIds as $rid) {
                     $allRecordIds[$rid] = true;
                 }
@@ -223,13 +229,15 @@ final class CollectionsRepository
                 continue;
             }
             // Wider pad: CRM create is often a point in time; ±15s is too thin to read.
-            $pad = 90;
+            // Speech-only without linked records still uses the configured speech pad for display.
+            $pad = $speechOnly ? $padSpeech : 90;
             $padByCollection[$cid] = $pad;
             $cabinFallback[$cid] = true;
+            $findPad = $speechOnly ? max($padSpeech, 30) : 90;
             $cabinWindows[$cid] = [
                 'admin' => $adminId,
-                'from' => max(0, $dtStart - $pad),
-                'to' => max(0, $dtEnd + $pad),
+                'from' => max(0, $dtStart - $findPad),
+                'to' => max(0, $dtEnd + $findPad),
             ];
         }
 
@@ -260,7 +268,7 @@ final class CollectionsRepository
             if ($cid < 1) {
                 continue;
             }
-            $pad = (int)($padByCollection[$cid] ?? 15);
+            $pad = (int)($padByCollection[$cid] ?? $padKeys);
             $windowFrom = max(0, (int)($item['dt_start'] ?? 0) - $pad);
             $windowTo = max(0, (int)($item['dt_end'] ?? 0) + $pad);
             $blocks = [];
@@ -702,6 +710,9 @@ final class CollectionsRepository
             $keyHits = [];
             $recIds = [];
             $hasIntersect = false;
+            // Antipattern speech tiles have ID_INSTANCE=0 — need cabin overlap even when
+            // an exception-dict key already linked one record (otherwise later files are dropped).
+            $hasSpeechTiles = false;
             $dtStart = (int)$row['dt_start'];
             $dtEnd = (int)$row['dt_end'] > 0 ? (int)$row['dt_end'] : $dtStart;
             // Soft-attached hits (CRM opener + phrase) may sit outside the
@@ -735,6 +746,18 @@ final class CollectionsRepository
                 if ($kid < 1 && isset($instances[$d['id_instance']])) {
                     $kid = (int)$instances[$d['id_instance']]['id_key'];
                 }
+                if ($kid < 1 && $d['id_instance'] < 1) {
+                    $hasSpeechTiles = true;
+                    if (!isset($keyHits[0])) {
+                        $keyHits[0] = [
+                            'id' => 0,
+                            'name' => t('audio_reports.collections.speech_no_keys'),
+                            'dict_name' => '',
+                            'color' => '',
+                            'bg' => '',
+                        ];
+                    }
+                }
                 if ($kid > 0 && !isset($keyHits[$kid])) {
                     $kmeta = $keys[$kid] ?? ['name' => '#' . $kid, 'id_dict' => 0];
                     $did = (int)$kmeta['id_dict'];
@@ -757,6 +780,33 @@ final class CollectionsRepository
                     }
                 }
             }
+            if (($recIds === [] || $hasSpeechTiles) && $dtStart > 0 && $aid > 0 && Database::tableExists('base_records')) {
+                $hasIxCol = Database::columnExists('base_records', 'INTERSECTIONS');
+                $ov = $pdo->prepare(
+                    'SELECT ID, DT_RECORDED, PLAYTIME'
+                    . ($hasIxCol ? ', INTERSECTIONS' : '')
+                    . ' FROM base_records
+                     WHERE ID_ADMIN = ?
+                       AND DT_RECORDED >= ?
+                       AND DT_RECORDED <= ?
+                       AND (DISABLED IS NULL OR DISABLED < 1)'
+                );
+                $ov->execute([$aid, max(0, $dtStart - 3600), $dtEnd + 60]);
+                foreach ($ov->fetchAll(PDO::FETCH_ASSOC) ?: [] as $rr) {
+                    $rs = (int)($rr['DT_RECORDED'] ?? 0);
+                    $re = $rs + max(0, (int)($rr['PLAYTIME'] ?? 0));
+                    if ($re < $dtStart || $rs >= $dtEnd) {
+                        continue;
+                    }
+                    $rid = (int)$rr['ID'];
+                    if ($rid > 0) {
+                        $recIds[$rid] = true;
+                        if ($hasIxCol && (string)($rr['INTERSECTIONS'] ?? '') !== '') {
+                            $hasIntersect = true;
+                        }
+                    }
+                }
+            }
             if ($spanMin > 0) {
                 $dtStart = $spanMin;
                 $dtEnd = max($spanMax, $spanMin);
@@ -766,6 +816,9 @@ final class CollectionsRepository
             if ($scriptName === '') {
                 $scriptName = '#' . $sid;
             }
+
+            // True when antipattern speech tiles are present (exception-dict keys may sit alongside).
+            $speechNoKeys = $hasSpeechTiles || isset($keyHits[0]);
 
             $out[] = [
                 'id' => $cid,
@@ -782,6 +835,7 @@ final class CollectionsRepository
                 'finished' => $finished,
                 'parts' => array_values($parts),
                 'keys' => array_values($keyHits),
+                'speech_no_keys' => $speechNoKeys,
                 'record_ids' => array_keys($recIds),
                 'has_intersect' => $hasIntersect,
                 'duration' => max(0, $dtEnd - $dtStart),
@@ -789,5 +843,28 @@ final class CollectionsRepository
         }
 
         return $out;
+    }
+
+    /**
+     * Antipattern / idle-speech collections (may also show exception-dict key chips).
+     *
+     * @param array<string,mixed> $item
+     */
+    private static function itemIsSpeechNoKeys(array $item): bool
+    {
+        if (!empty($item['speech_no_keys'])) {
+            return true;
+        }
+        $keys = $item['keys'] ?? null;
+        if (!is_array($keys) || $keys === []) {
+            return false;
+        }
+        foreach ($keys as $k) {
+            $kid = (int)(is_array($k) ? ($k['id'] ?? 0) : $k);
+            if ($kid === 0) {
+                return true;
+            }
+        }
+        return false;
     }
 }

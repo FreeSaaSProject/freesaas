@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /**
  * Oper gens/debts.php: scan staff NFC bracelets via 1C debt_detail, post hits to a news ticket.
+ * Optional soft bots: DM debtor a configurable warning (once per day per user).
  */
 final class StaffDebtsRunner
 {
@@ -13,6 +14,7 @@ final class StaffDebtsRunner
      *   scanned:int,
      *   with_debt:int,
      *   posted:int,
+     *   bot_queued:int,
      *   errors:int,
      *   excluded:int,
      *   message:string,
@@ -28,6 +30,7 @@ final class StaffDebtsRunner
                 'scanned' => 0,
                 'with_debt' => 0,
                 'posted' => 0,
+                'bot_queued' => 0,
                 'errors' => 0,
                 'excluded' => 0,
                 'message' => $message,
@@ -71,9 +74,11 @@ final class StaffDebtsRunner
 
         $rows = StaffBraceletsRepository::listAll();
         $exclude = array_fill_keys(LikespaConfig::staffDebtsExcludeUserIds(), true);
+        $botWarn = LikespaConfig::staffDebtsBotWarnEnabled();
         $scanned = 0;
         $withDebt = 0;
         $posted = 0;
+        $botQueued = 0;
         $errors = 0;
         $excluded = 0;
         $lines = [];
@@ -170,12 +175,17 @@ final class StaffDebtsRunner
                     'err' => $e->getMessage(),
                 ]);
             }
+
+            if ($botWarn) {
+                $botQueued += self::enqueueBotWarn($userId, $name, $sumDisp, $lines, $errors);
+            }
         }
 
         $message = t('likespa.staff_debts.summary', [
             'scanned' => (string)$scanned,
             'with_debt' => (string)$withDebt,
             'posted' => (string)$posted,
+            'bot_queued' => (string)$botQueued,
             'errors' => (string)$errors,
             'excluded' => (string)$excluded,
         ]);
@@ -186,10 +196,73 @@ final class StaffDebtsRunner
             'scanned' => $scanned,
             'with_debt' => $withDebt,
             'posted' => $posted,
+            'bot_queued' => $botQueued,
             'errors' => $errors,
             'excluded' => $excluded,
             'message' => $message,
             'lines' => $lines,
         ];
+    }
+
+    /**
+     * Soft bots DM. Returns 1 if queued (or already pending same dedupe), else 0.
+     *
+     * @param list<string> $lines
+     */
+    private static function enqueueBotWarn(int $userId, string $name, string $sumDisp, array &$lines, int &$errors): int
+    {
+        if ($userId < 1) {
+            $lines[] = t('likespa.staff_debts.line.bot_skip_no_user', ['name' => $name]);
+            return 0;
+        }
+        if (!ModuleManager::isEnabled('bots') || !class_exists(BotSend::class, false)) {
+            $lines[] = t('likespa.staff_debts.line.bot_skip_no_bots', ['name' => $name]);
+            return 0;
+        }
+
+        $custom = LikespaConfig::staffDebtsBotWarnText();
+        if ($custom !== '') {
+            $text = str_replace('{sum}', $sumDisp, $custom);
+        } else {
+            $text = t('likespa.staff_debts.bot.warn', ['sum' => $sumDisp]);
+        }
+        $text = trim($text);
+        if ($text === '') {
+            $lines[] = t('likespa.staff_debts.line.bot_fail', [
+                'name' => $name,
+                'err' => 'empty text',
+            ]);
+            $errors++;
+            return 0;
+        }
+
+        try {
+            $qid = BotSend::enqueue([
+                'audience' => 'staff',
+                'user_id' => $userId,
+                'text' => $text,
+                'name' => 'likespa_staff_debt',
+                'dedupe_key' => 'likespa.staff_debt.' . $userId . '.' . date('Ymd'),
+                'id_event' => $userId,
+                'id_operator' => 0,
+            ]);
+            if ($qid > 0) {
+                $lines[] = t('likespa.staff_debts.line.bot_queued', ['name' => $name]);
+                return 1;
+            }
+            $lines[] = t('likespa.staff_debts.line.bot_fail', [
+                'name' => $name,
+                'err' => 'not queued',
+            ]);
+            $errors++;
+            return 0;
+        } catch (Throwable $e) {
+            $errors++;
+            $lines[] = t('likespa.staff_debts.line.bot_fail', [
+                'name' => $name,
+                'err' => $e->getMessage(),
+            ]);
+            return 0;
+        }
     }
 }

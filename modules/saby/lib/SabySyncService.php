@@ -404,8 +404,8 @@ final class SabySyncService
 
     private static function resolveAuthorId(): int
     {
-        if (class_exists('Auth') && Auth::id() > 0) {
-            return Auth::id();
+        if (class_exists('Auth') && Auth::userId() > 0) {
+            return Auth::userId();
         }
         $sa = self::superadminUserIds();
         return $sa[0] ?? 1;

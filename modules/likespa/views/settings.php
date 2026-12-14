@@ -248,6 +248,12 @@ $discountTypes = is_array($flyerPromo['discount_types'] ?? null) ? $flyerPromo['
       <input type="text" name="staff_debts_daily_at" pattern="\d{1,2}:\d{2}" placeholder="08:00" value="<?= e($c('staff_debts_daily_at', '08:00')) ?>">
       <span class="muted"><?= te('likespa.settings.staff_debts_daily_at_hint') ?></span>
     </label>
+    <label class="check"><input type="checkbox" name="staff_debts_bot_warn_enabled" value="1"<?= $on('staff_debts_bot_warn_enabled') ? ' checked' : '' ?>> <?= te('likespa.settings.staff_debts_bot_warn_enabled') ?></label>
+    <p class="muted"><?= te('likespa.settings.staff_debts_bot_warn_hint') ?></p>
+    <label><?= te('likespa.settings.staff_debts_bot_warn_text') ?>
+      <textarea name="staff_debts_bot_warn_text" rows="4" cols="60"><?= e($c('staff_debts_bot_warn_text', '')) ?></textarea>
+      <span class="muted"><?= te('likespa.settings.staff_debts_bot_warn_text_hint') ?></span>
+    </label>
     <p class="muted"><?= te('likespa.settings.staff_debts_exclude_hint') ?></p>
     <?php
     /** @var list<array{user_id:int,uid:string,updated_at:int,name:string}> $staffDebtsBraceletUsers */

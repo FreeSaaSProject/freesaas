@@ -177,13 +177,18 @@
       strings_lt: i18n.condStringsLt,
       term_scan_unique: i18n.condTermScanUnique,
       term_scan_conversion: i18n.condTermScanUnique,
-      proc_created: i18n.condProcCreated
+      proc_created: i18n.condProcCreated,
+      antipattern: i18n.condAntipattern
     };
     return map[type] || type || '';
   }
 
   function isProcCreated(part) {
     return !!(part && part.cond_type === 'proc_created');
+  }
+
+  function isAntipattern(part) {
+    return !!(part && part.cond_type === 'antipattern');
   }
 
   function dictNames(part, dicts) {
@@ -201,7 +206,7 @@
   function sharedDictSet(parts) {
     var counts = {};
     (parts || []).forEach(function (p) {
-      if (p.cond_type) return; // metric / proc_created — not real dictionaries
+      if (p.cond_type && p.cond_type !== 'antipattern') return;
       (p.dict_ids || []).forEach(function (id) {
         var n = parseInt(id, 10);
         if (n > 0) counts[n] = (counts[n] || 0) + 1;
@@ -218,7 +223,7 @@
   function usedDictSet(parts) {
     var used = {};
     (parts || []).forEach(function (p) {
-      if (p.cond_type) return;
+      if (p.cond_type && p.cond_type !== 'antipattern') return;
       (p.dict_ids || []).forEach(function (id) {
         var n = parseInt(id, 10);
         if (n > 0) used[n] = true;
@@ -381,6 +386,19 @@
         pc.textContent = condLabel(part.cond_type, i18n)
           + (typeIds.length ? ': ' + typeIds.join(',') : '');
         node.appendChild(pc);
+      } else if (isAntipattern(part)) {
+        var ap = document.createElement('div');
+        ap.className = 'scripts-flow-dicts muted';
+        ap.textContent = condLabel(part.cond_type, i18n)
+          + (part.cond_value ? ' ≥' + part.cond_value : '');
+        node.appendChild(ap);
+        var dnAnti = dictNamesHtml(part, dicts, shared);
+        if (dnAnti) {
+          var dAnti = document.createElement('div');
+          dAnti.className = 'scripts-flow-dicts';
+          dAnti.innerHTML = dnAnti;
+          node.appendChild(dAnti);
+        }
       } else {
         var dnHtml = dictNamesHtml(part, dicts, shared);
         if (dnHtml) {
@@ -611,6 +629,8 @@
               alert(i18n.needProcTypes || i18n.needDict);
               return false;
             }
+          } else if (pct === 'antipattern') {
+            // Exception dictionaries are optional.
           } else if (!(parts[i].dict_ids || []).length && !pct) {
             alert(i18n.needDict);
             return false;
@@ -820,16 +840,19 @@
         ['strings_gt', i18n.condStringsGt || 'strings_gt'],
         ['strings_lt', i18n.condStringsLt || 'strings_lt'],
         ['term_scan_unique', i18n.condTermScanUnique || 'term_scan_unique'],
-        ['proc_created', i18n.condProcCreated || 'proc_created']
+        ['proc_created', i18n.condProcCreated || 'proc_created'],
+        ['antipattern', i18n.condAntipattern || 'antipattern']
       ];
       var isMetric = !!(part.cond_type && part.cond_type !== '');
       var isProc = isProcCreated(part);
+      var isAnti = isAntipattern(part);
       var isScanMetric = part.cond_type === 'term_scan_unique'
         || part.cond_type === 'term_scan_conversion';
       var isDayQualityMetric = isScanMetric || isProc;
       var needsCondValue = part.cond_type === 'volume_gt' || part.cond_type === 'volume_lt'
-        || part.cond_type === 'strings_gt' || part.cond_type === 'strings_lt';
-      var hideDicts = isMetric && !isProc;
+        || part.cond_type === 'strings_gt' || part.cond_type === 'strings_lt'
+        || isAnti;
+      var hideDicts = isMetric && !isProc && !isAnti;
       var typeIdsStr = isProc
         ? (part.dict_ids || []).filter(function (id) { return parseInt(id, 10) > 0; }).join(',')
         : '';
@@ -839,14 +862,41 @@
         condSelect += '<option value="' + esc(o[0]) + '"' + (part.cond_type === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
       });
       condSelect += '</select>';
-      var timeoutLabel = isProc
-        ? (i18n.procWindow || i18n.timeout || 'Window, s')
-        : (isDayQualityMetric ? (i18n.scanWindow || i18n.timeout || 'Window, s') : (i18n.timeout || 'TIMEOUT'));
-      var timeoutHint = isProc
-        ? (i18n.procWindowHint || i18n.condProcCreatedHint || '')
-        : (isDayQualityMetric
-          ? (i18n.scanWindowHint || i18n.condTermScanConversionHint || i18n.timeoutHint || '')
-          : (i18n.timeoutHint || ''));
+      var timeoutLabel = isAnti
+        ? (i18n.antiGap || i18n.timeout || 'Gap, s')
+        : (isProc
+          ? (i18n.procWindow || i18n.timeout || 'Window, s')
+          : (isDayQualityMetric ? (i18n.scanWindow || i18n.timeout || 'Window, s') : (i18n.timeout || 'TIMEOUT')));
+      var timeoutHint = isAnti
+        ? (i18n.antiGapHint || i18n.timeoutHint || '')
+        : (isProc
+          ? (i18n.procWindowHint || i18n.condProcCreatedHint || '')
+          : (isDayQualityMetric
+            ? (i18n.scanWindowHint || i18n.condTermScanConversionHint || i18n.timeoutHint || '')
+            : (i18n.timeoutHint || '')));
+      var kpiLabel = isAnti
+        ? (i18n.antiTile || i18n.kpi || 'Tile, s')
+        : (i18n.kpi || 'KPI');
+      var kpiHint = isAnti
+        ? (i18n.antiTileHint || '')
+        : (i18n.kpiHint || '');
+      var activatorHint = isAnti
+        ? (i18n.condAntipatternHint || i18n.activatorHint || '')
+        : (isProc
+          ? (i18n.condProcCreatedHint || i18n.activatorHint || '')
+          : (i18n.activatorHint || i18n.condTypeHint || ''));
+      var dictsHeading = isAnti
+        ? (i18n.exceptionDicts || i18n.dicts || 'Exceptions')
+        : '';
+      var condValueLabel = isAnti
+        ? (i18n.antiMinWords || i18n.condValue || 'Min words')
+        : (i18n.condValue || 'value');
+      var diversityLabel = isAnti
+        ? (i18n.antiDiversity || i18n.diversity)
+        : i18n.diversity;
+      var diversityHint = isAnti
+        ? (i18n.antiDiversityHint || i18n.diversityHint || '')
+        : (i18n.diversityHint || '');
 
       panelBody.innerHTML =
         '<div class="scripts-panel-section scripts-panel-name">' +
@@ -855,23 +905,24 @@
         roleTableHtml(part, roles, hints, i18n, canEdit) + '</div>' +
         '<div class="scripts-panel-section"><h3>' + esc(i18n.activator || i18n.dicts || 'Activator') + '</h3>' +
         '<label>' + esc(i18n.activatorField || i18n.condType || 'Type') + condSelect + '</label>' +
-        '<p class="scripts-field-hint">' + esc(isProc
-          ? (i18n.condProcCreatedHint || i18n.activatorHint || '')
-          : (i18n.activatorHint || i18n.condTypeHint || '')) + '</p>' +
+        '<p class="scripts-field-hint">' + esc(activatorHint) + '</p>' +
         '<div data-dicts-wrap' + (hideDicts ? ' hidden' : (isProc ? ' hidden' : '')) + '>' +
+        (dictsHeading ? '<p class="scripts-field-hint">' + esc(dictsHeading) + '</p>' : '') +
         '<div class="scripts-dict-grid">' + dictChecks + '</div>' +
         '<div data-dict-thresholds-wrap>' +
-        '<label>' + esc(i18n.diversity) + '<input type="number" min="0" data-field="diversity" value="' + esc(part.diversity || 0) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
-        '<p class="scripts-field-hint">' + esc(i18n.diversityHint || '') + '</p>' +
+        '<label>' + esc(diversityLabel) + '<input type="number" min="0" data-field="diversity" value="' + esc(part.diversity || 0) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
+        '<p class="scripts-field-hint">' + esc(diversityHint) + '</p>' +
+        '<div data-inst-min-wrap' + (isAnti ? ' hidden' : '') + '>' +
         '<label>' + esc(i18n.instMin) + '<input type="number" min="0" data-field="instances_min" value="' + esc(part.instances_min || 0) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
-        '<p class="scripts-field-hint">' + esc(i18n.instMinHint || '') + '</p></div></div>' +
+        '<p class="scripts-field-hint">' + esc(i18n.instMinHint || '') + '</p></div></div></div>' +
         '<div data-proc-types-wrap' + (isProc ? '' : ' hidden') + '>' +
         '<label>' + esc(i18n.procTypes || 'Procedure types') +
         '<input type="text" data-field="proc_type_ids" value="' + esc(typeIdsStr) + '"' +
         ' placeholder="1,40"' + (canEdit ? '' : ' readonly') + '></label>' +
         '<p class="scripts-field-hint">' + esc(i18n.procTypesHint || '') + '</p></div>' +
         '<div data-cond-value-wrap' + (needsCondValue ? '' : ' hidden') + '>' +
-        '<label>' + esc(i18n.condValue || 'value') + '<input type="number" data-field="cond_value" value="' + esc(part.cond_value || 0) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
+        '<label>' + esc(condValueLabel) + '<input type="number" data-field="cond_value" value="' + esc(part.cond_value || 0) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
+        (isAnti ? '<p class="scripts-field-hint">' + esc(i18n.antiMinWordsHint || '') + '</p>' : '') +
         '</div>' +
         (isTrigger
           ? '<div data-start-gate-wrap>' +
@@ -894,8 +945,8 @@
             '<input type="number" min="0" data-field="break_gap" value="' + esc(part.break_gap != null ? part.break_gap : 120) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
             '<p class="scripts-field-hint">' + esc(i18n.breakGapHint || '') + '</p></div>'
           : '') +
-        '<label>' + esc(i18n.kpi || 'KPI') + '<input type="number" min="0" data-field="kpi" value="' + esc(part.kpi || 0) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
-        '<p class="scripts-field-hint">' + esc(i18n.kpiHint || '') + '</p>' +
+        '<label>' + esc(kpiLabel) + '<input type="number" min="0" data-field="kpi" value="' + esc(part.kpi || 0) + '"' + (canEdit ? '' : ' readonly') + '></label>' +
+        '<p class="scripts-field-hint">' + esc(kpiHint) + '</p>' +
         '<label class="checkbox"><input type="checkbox" data-field="extend_timeout" value="1"' + ((part.extend_timeout === 0) ? '' : ' checked') + (canEdit ? '' : ' disabled') + '> ' + esc(i18n.extendTimeout || 'EXTEND_TIMEOUT') + '</label>' +
         '<p class="scripts-field-hint">' + esc(i18n.extendTimeoutHint || '') + '</p></div>' +
         '<div class="scripts-panel-section"><h3>' + esc(i18n.resultsSec || 'Results') + '</h3>' +
@@ -946,16 +997,17 @@
             var ct = parts[selected].cond_type || '';
             var metricOn = !!ct;
             var procOn = ct === 'proc_created';
-            var showValue = ct === 'volume_gt' || ct === 'volume_lt' || ct === 'strings_gt' || ct === 'strings_lt';
+            var antiOn = ct === 'antipattern';
+            var showValue = ct === 'volume_gt' || ct === 'volume_lt' || ct === 'strings_gt' || ct === 'strings_lt' || antiOn;
             var dictsWrap = panelBody.querySelector('[data-dicts-wrap]');
             var valueWrap = panelBody.querySelector('[data-cond-value-wrap]');
             var dictThrWrap = panelBody.querySelector('[data-dict-thresholds-wrap]');
             var procWrap = panelBody.querySelector('[data-proc-types-wrap]');
-            if (dictsWrap) dictsWrap.hidden = metricOn;
+            if (dictsWrap) dictsWrap.hidden = metricOn && !procOn && !antiOn;
             if (valueWrap) valueWrap.hidden = !showValue;
-            if (dictThrWrap) dictThrWrap.hidden = metricOn;
+            if (dictThrWrap) dictThrWrap.hidden = metricOn && !antiOn;
             if (procWrap) procWrap.hidden = !procOn;
-            if (metricOn && !procOn) {
+            if (metricOn && !procOn && !antiOn) {
               // Recording-metric activator excludes dictionaries.
               parts[selected].dict_ids = [];
               parts[selected].diversity = 0;
@@ -985,6 +1037,9 @@
               parts[selected].cond_value = 0;
               var cv = panelBody.querySelector('[data-field="cond_value"]');
               if (cv) cv.value = '0';
+            }
+            if (antiOn) {
+              parts[selected].instances_min = 0;
             }
             // Rebuild panel so timeout labels / hints match the activator.
             renderPanel();

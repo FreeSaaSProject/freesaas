@@ -19,6 +19,7 @@ final class RecordsScriptsRepository
             'strings_gt', 'strings_lt',
             'term_scan_unique',
             'proc_created',
+            'antipattern',
         ];
     }
 
@@ -1085,10 +1086,13 @@ final class RecordsScriptsRepository
             $cleanDicts = array_values(array_filter(array_map('intval', $dictIds), static fn ($i) => $i > 0));
             // Activator is exclusive: metric COND_* OR dictionaries (CollectRunner).
             // Exception: proc_created stores procedure TYPE ids in IDS_DICTONARYS.
+            // Antipattern keeps dicts as exceptions and DIVERSITY as max work keys.
             $condValue = (int)($row['cond_value'] ?? 0);
             $diversity = max(0, (int)($row['diversity'] ?? 0));
             $instancesMin = max(0, (int)($row['instances_min'] ?? 0));
-            if ($condType !== '') {
+            if ($condType === 'antipattern') {
+                $instancesMin = 0;
+            } elseif ($condType !== '') {
                 $diversity = 0;
                 $instancesMin = 0;
                 if ($condType === 'proc_created') {

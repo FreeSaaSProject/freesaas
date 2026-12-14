@@ -468,7 +468,9 @@ final class AudioPipelineAgentOps
                     'part_name' => (string)($dr['part_name'] ?? ''),
                     'id_instance' => (int)$dr['id_instance'],
                     'id_key' => (int)$dr['id_key'],
-                    'key_name' => (string)($dr['key_name'] ?? ''),
+                    'key_name' => ((int)$dr['id_key'] < 1 && (int)$dr['id_instance'] < 1)
+                        ? t('audio_reports.collections.speech_no_keys')
+                        : (string)($dr['key_name'] ?? ''),
                 ];
             }
         }
