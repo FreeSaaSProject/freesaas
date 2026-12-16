@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/DocsConfig.php';
+require_once __DIR__ . '/lib/DocsOrgAssets.php';
+require_once __DIR__ . '/lib/DocsInnLookup.php';
 require_once __DIR__ . '/lib/DocsSchema.php';
 require_once __DIR__ . '/lib/DocsSeed.php';
 require_once __DIR__ . '/lib/DocsDefsRepository.php';

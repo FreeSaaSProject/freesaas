@@ -44,7 +44,8 @@
         "stocks": ">=1.0.0",
         "suppliers": ">=1.0.0",
         "units": ">=1.0.0",
-        "workweeks": ">=1.0.0"
+        "workweeks": ">=1.0.0",
+        "stickers": ">=0.1.0"
     },
     "provides": [
         "demo.seed"

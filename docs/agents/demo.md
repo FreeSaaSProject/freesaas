@@ -19,7 +19,7 @@ Requires `app.demo_readonly=1`. Default `full` (public marketing stands).
 
 | Value | Behaviour |
 |-------|-----------|
-| `full` | Deny `POST\|PUT\|PATCH\|DELETE` except `/login`, `/logout`, `/locale`, `/cron/*`, `/agent/*` |
+| `full` | Deny `POST\|PUT\|PATCH\|DELETE` except `/login`, `/logout`, `/locale`, `/appearance/preview`, `/cron/*`, `/agent/*` |
 | `auth` | Same deny for guests; signed-in staff mutate under normal `Auth::can`. Use for closed AI demos (`agent_token` + optional `llm`) |
 | `off` | No demo-specific HTTP mutation block (still noindex + fail-closed modules) |
 
@@ -79,7 +79,7 @@ Each seed also: checks installed module versions against `modules/demo/module.js
 
 ## What http_lock blocks
 
-- **HTTP (`full`):** `POST|PUT|PATCH|DELETE` except `/login`, `/logout`, `/locale`, `/cron/*`, `/agent/*` (`DemoMode::denyUnsafeIfReadonly`).
+- **HTTP (`full`):** `POST|PUT|PATCH|DELETE` except `/login`, `/logout`, `/locale`, `/appearance/preview`, `/cron/*`, `/agent/*` (`DemoMode::denyUnsafeIfReadonly`).
 - **HTTP (`auth`):** same for anonymous; authenticated sessions may mutate (permissions still apply).
 - **HTTP (`off`):** no demo mutation deny.
 - **GET side effects:** `DemoMode::blocksHttpSideEffects()` — under `full` always on HTTP; under `auth` only for guests; under `off` never. Call sites no-op (e.g. `NewsRepository::markViewed`).

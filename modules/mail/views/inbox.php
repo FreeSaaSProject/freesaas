@@ -28,14 +28,71 @@ $path = (string)($path ?? '/mail/inbox');
 $listId = (string)($listId ?? 'mail_inbox');
 $actionUrl = (string)($actionUrl ?? $path);
 $mailTab = 'inbox';
+$canManageAccounts = !empty($canManageAccounts);
+$showConnect = !empty($showConnect);
+$providers = is_array($providers ?? null) ? $providers : [];
+$storage = is_array($storage ?? null) ? $storage : ['label' => '—', 'free_bytes' => null];
+$flashOk = (string)($flashOk ?? '');
+$flashErr = (string)($flashErr ?? '');
 require __DIR__ . '/_nav.php';
 ?>
 <section class="page-head">
-  <p class="lede"><?= te('mail.inbox.lede') ?></p>
+  <div class="page-head-row">
+    <div>
+      <p class="lede"><?= te('mail.inbox.lede') ?></p>
+      <p class="muted"><?= te('mail.storage.summary', [
+          'mail' => e((string)($storage['label'] ?? '—')),
+          'free' => isset($storage['free_bytes']) && $storage['free_bytes'] !== null
+              ? e(MailStorage::formatBytes((int)$storage['free_bytes']))
+              : '—',
+      ]) ?></p>
+    </div>
+    <div class="page-actions">
+      <?php if ($accounts !== [] || (int)($total ?? 0) > 0): ?>
+      <form method="post">
+        <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
+        <input type="hidden" name="action" value="imap_poll">
+        <button class="btn" type="submit"><?= te('mail.inbox.refresh') ?></button>
+      </form>
+      <?php endif; ?>
+      <?php if ($canManageAccounts): ?>
+        <a class="btn-primary" href="/mail/settings?tab=accounts&amp;add=1"><?= te('mail.settings.account.add') ?></a>
+      <?php endif; ?>
+    </div>
+  </div>
 </section>
 
+<?php if ($flashOk !== ''): ?><div class="flash flash-ok"><?= e($flashOk) ?></div><?php endif; ?>
+<?php if ($flashErr !== ''): ?><div class="flash flash-warn"><?= e($flashErr) ?></div><?php endif; ?>
 <?php if (!empty($bulkFlash)): ?>
   <?= BulkActions::flashHtml($bulkFlash) ?>
+<?php endif; ?>
+
+<?php if ($showConnect): ?>
+<section class="mail-connect">
+  <h2><?= te('mail.connect.title') ?></h2>
+  <p class="muted"><?= te('mail.connect.lede') ?></p>
+  <div class="mail-provider-grid" role="list">
+    <?php foreach ($providers as $p): ?>
+      <?php if ($canManageAccounts): ?>
+        <a class="mail-provider-card mail-provider-<?= e((string)$p['id']) ?>" role="listitem" href="/mail/settings?tab=accounts&amp;add=1&amp;provider=<?= e(urlencode((string)$p['id'])) ?>">
+          <span class="mail-provider-icon" aria-hidden="true"><?= e((string)$p['icon']) ?></span>
+          <span class="mail-provider-label"><?= e((string)$p['label']) ?></span>
+          <span class="mail-provider-hint muted"><?= e((string)$p['hint']) ?></span>
+        </a>
+      <?php else: ?>
+        <div class="mail-provider-card mail-provider-<?= e((string)$p['id']) ?> is-static" role="listitem">
+          <span class="mail-provider-icon" aria-hidden="true"><?= e((string)$p['icon']) ?></span>
+          <span class="mail-provider-label"><?= e((string)$p['label']) ?></span>
+          <span class="mail-provider-hint muted"><?= e((string)$p['hint']) ?></span>
+        </div>
+      <?php endif; ?>
+    <?php endforeach; ?>
+  </div>
+  <?php if (!$canManageAccounts): ?>
+    <p class="muted"><?= te('mail.connect.ask_admin') ?></p>
+  <?php endif; ?>
+</section>
 <?php endif; ?>
 
 <form class="filters" method="get" action="<?= e($path) ?>" data-auto-filter>
@@ -60,6 +117,9 @@ require __DIR__ . '/_nav.php';
     <option value="0"<?= $seen === '0' ? ' selected' : '' ?>><?= te('mail.inbox.seen_unread') ?></option>
     <option value="1"<?= $seen === '1' ? ' selected' : '' ?>><?= te('mail.inbox.seen_read') ?></option>
   </select>
+  <input type="number" name="company_id" value="<?= (int)($companyId ?? 0) > 0 ? (int)$companyId : '' ?>" min="1" placeholder="<?= te('mail.filter.company_id') ?>" data-auto-submit aria-label="<?= te('mail.filter.company_id') ?>">
+  <input type="number" name="deal_id" value="<?= (int)($dealId ?? 0) > 0 ? (int)$dealId : '' ?>" min="1" placeholder="<?= te('mail.filter.deal_id') ?>" data-auto-submit aria-label="<?= te('mail.filter.deal_id') ?>">
+  <input type="number" name="client_id" value="<?= (int)($clientId ?? 0) > 0 ? (int)$clientId : '' ?>" min="1" placeholder="<?= te('mail.filter.client_id') ?>" data-auto-submit aria-label="<?= te('mail.filter.client_id') ?>">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('mail.inbox.filter_q_ph') ?>" data-filter-debounce>
 </form>
 

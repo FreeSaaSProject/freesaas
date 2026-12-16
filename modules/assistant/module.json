@@ -142,7 +142,8 @@
             "bots.send",
             "assistant.write.preview",
             "assistant.write.preflight",
-            "assistant.system.hints"
+            "assistant.system.hints",
+            "agent.tool.executed"
         ]
     },
     "catalog": {

@@ -228,7 +228,7 @@ final class CalendarRail
         if (Database::columnExists('base_events', 'IS_BLOCK')) {
             $sql .= ' AND IFNULL(IS_BLOCK, 0) = 0';
         }
-        $sql .= ' LIMIT 1';
+        $sql .= CalendarMeetings::visitOnlySql() . ' LIMIT 1';
         $st = Database::pdo()->prepare($sql);
         $st->execute([$from]);
         $cached = (bool)$st->fetchColumn();

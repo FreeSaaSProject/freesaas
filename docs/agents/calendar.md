@@ -29,6 +29,7 @@ Legacy `manual_create=0|1` is still read as fallback when `event_mode` is unset 
 |-------|------|
 | `base_events` | Visit / block shell (owned) |
 | `base_event_items` | Planned basket lines (`ID_GOOD`, `PRICE`, `QTY`, `POS`) |
+| `base_event_attendees` | Meeting attendees (`event_id`, `user_id`, `status` pending, accepted or declined) |
 
 Exclusive ownership in `module.json` → `tables` (uninstall DROP).
 
@@ -45,6 +46,17 @@ Exclusive ownership in `module.json` → `tables` (uninstall DROP).
 - Phone on `base_events.PHONE` is normalized `7XXXXXXXXXX` (VARCHAR 16); save binds existing client by `id_user` or phone digits.
 - `/calendar/settings` — `event_mode` + hours (superadmin).
 - Booking advance slots are `/booking/new` (separate module).
+
+## Meetings (`KIND=meeting`, opt-in)
+
+Staff meetings extend the calendar instead of a separate module. `base_events.KIND` (`visit` default, `meeting`, `block` reserved; spa blocks still use `IS_BLOCK=1`) is added by migration `007_event_kind_attendees` (additive, existence-checked).
+
+- Flag: `cfg/modules/calendar.ini` → `[calendar] meetings_enabled=1` (default `0`). Off → menu item hidden, `/calendar/meetings` answers 404.
+- UI: `/calendar/meetings` (list for the caller as organizer or attendee + create form: optional title, start/end, staff multi-select). Attendees accept/decline; the organizer can cancel.
+- Storage: meeting rows use `ENABLED=0`, `IS_BLOCK=0` (visit load / budget / stock reports ignore them). Spa day/week, `findOverlaps`, `countsByDay`, rail marks and `EventsRepository::find` exclude `KIND='meeting'`, so visit screens are unchanged. Meetings are created only from the new UI/ops, never from `/calendar/events/new`.
+- Ops: `calendar.meetings.list|create|respond|cancel`. Events: `calendar.meeting.created|responded|cancelled`.
+- Google Calendar: **no** service account. `gcal` remains per-user OAuth; meetings are not mirrored yet (subscribe to `calendar.meeting.*` to add it).
+- Menu gating uses the generic `module.json` menu key `when_config: "section.key"` (truthy ini value) handled in `ModuleManager`.
 
 ## Agent JSON
 

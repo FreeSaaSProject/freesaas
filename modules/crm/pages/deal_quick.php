@@ -26,6 +26,23 @@ $form = [
 ];
 $error = '';
 
+// GET ?prefill[contact_mail]=…&prefill[title]=… (e.g. mail «Create CRM lead»). Prefilled leads default to the lead pipeline.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && is_array($_GET['prefill'] ?? null)) {
+    $prefillKeys = [
+        'company_name', 'company_inn', 'company_phone', 'contact_name', 'contact_tel', 'contact_mail',
+        'contact_telegram', 'contact_max', 'contact_whatsapp', 'title', 'pipeline_id', 'amount', 'source', 'notes',
+    ];
+    foreach ($prefillKeys as $pk) {
+        $pv = $_GET['prefill'][$pk] ?? null;
+        if (is_scalar($pv) && trim((string)$pv) !== '') {
+            $form[$pk] = mb_substr(trim((string)$pv), 0, 2000);
+        }
+    }
+    if (!isset($_GET['prefill']['pipeline_id']) && ($leadPipe = CrmPipelinesRepository::leadsPipelineId()) > 0) {
+        $form['pipeline_id'] = (string)$leadPipe;
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $form = array_merge($form, array_intersect_key(array_map(static function ($v) {
         return is_scalar($v) ? trim((string)$v) : '';

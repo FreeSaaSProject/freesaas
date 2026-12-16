@@ -72,6 +72,8 @@ return [
     'media.panel.choose_file' => 'Выбрать файл',
     'media.panel.no_file' => 'файл не выбран',
     'media.panel.empty' => 'Пока нет фото',
+    'media.panel.title_news' => 'Изображения статьи',
+    'media.panel.empty_news' => 'Изображений пока нет',
     'media.panel.unmet' => 'Не хватает: {list}',
     'media.panel.unmet_item' => '{kind}: {label} ({have}/{min})',
     'media.req.title' => 'Требования к фото',

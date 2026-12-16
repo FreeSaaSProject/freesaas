@@ -5,6 +5,10 @@ $view = 'kanban';
 $sort = '';
 $dir = '';
 $perPage = 0;
+$activityBadges = is_array($activityBadges ?? null) ? $activityBadges : [];
+$contactsByDeal = is_array($contactsByDeal ?? null) ? $contactsByDeal : [];
+$deskInline = !empty($deskInline);
+$deskActivities = !empty($deskActivities);
 require __DIR__ . '/_deals_toolbar.php';
 ?>
 <?php if (!$columns): ?>
@@ -22,14 +26,38 @@ require __DIR__ . '/_deals_toolbar.php';
       </div>
     </header>
     <div class="crm-kanban-cards" data-drop-zone>
-      <?php foreach ($col['items'] as $d): ?>
+      <?php foreach ($col['items'] as $d):
+          $did = (int)$d['id'];
+          $badge = $activityBadges[$did] ?? ['open' => 0, 'overdue' => 0];
+          $contact = $contactsByDeal[$did] ?? null;
+      ?>
       <article class="crm-kanban-card" draggable="<?= $canEdit ? 'true' : 'false' ?>"
-               data-deal-id="<?= (int)$d['id'] ?>"
+               data-deal-id="<?= $did ?>"
                data-amount="<?= e((string)(float)$d['amount']) ?>"
                data-currency="<?= e((string)($d['currency'] ?: 'RUB')) ?>">
-        <a class="crm-kanban-card-title" href="/crm/deals/<?= (int)$d['id'] ?>"><?= e((string)$d['title']) ?></a>
+        <a class="crm-kanban-card-title" href="/crm/deals/<?= $did ?>"><?= e((string)$d['title']) ?></a>
         <?php if (!empty($d['company_name'])): ?>
           <div class="muted"><?= e((string)$d['company_name']) ?></div>
+        <?php endif; ?>
+        <?php if ($contact): ?>
+          <div class="crm-kanban-contact muted">
+            <?= e((string)($contact['name'] ?? '')) ?>
+            <?php if (!empty($contact['tel'])): ?> · <?= e((string)$contact['tel']) ?><?php endif; ?>
+          </div>
+        <?php endif; ?>
+        <?php if (!empty($d['source'])): ?>
+          <span class="crm-source-pill"><?= e((string)$d['source']) ?></span>
+        <?php endif; ?>
+        <?php if ($deskActivities && ((int)$badge['open'] > 0 || (int)$badge['overdue'] > 0)): ?>
+          <div class="crm-act-badge<?= (int)$badge['overdue'] > 0 ? ' is-overdue' : '' ?>">
+            <?php if ((int)$badge['overdue'] > 0): ?>
+              <?= te('crm.desk.badge_overdue', ['n' => (string)(int)$badge['overdue']]) ?>
+            <?php else: ?>
+              <?= te('crm.desk.badge_open', ['n' => (string)(int)$badge['open']]) ?>
+            <?php endif; ?>
+          </div>
+        <?php elseif ($deskActivities && (int)$badge['open'] < 1): ?>
+          <div class="crm-act-badge is-empty"><?= te('crm.desk.badge_none') ?></div>
         <?php endif; ?>
         <div class="crm-kanban-card-foot">
           <span class="crm-num"><?= e(CrmUi::money((float)$d['amount'], (string)$d['currency'])) ?></span>
@@ -40,6 +68,18 @@ require __DIR__ . '/_deals_toolbar.php';
       </article>
       <?php endforeach; ?>
     </div>
+    <?php if ($deskInline && $canEdit): ?>
+    <form method="post" class="crm-inline-create" action="/crm/deals?view=kanban&amp;pipeline_id=<?= (int)$pipelineId ?>">
+      <input type="hidden" name="action" value="inline_create">
+      <input type="hidden" name="pipeline_id" value="<?= (int)$pipelineId ?>">
+      <input type="hidden" name="stage_id" value="<?= (int)$s['id'] ?>">
+      <input type="text" name="title" placeholder="<?= te('crm.desk.inline_title') ?>" required>
+      <input type="text" name="contact_name" placeholder="<?= te('crm.desk.inline_name') ?>">
+      <input type="tel" name="phone" placeholder="<?= te('crm.desk.inline_phone') ?>">
+      <input type="number" step="0.01" name="amount" placeholder="<?= te('crm.col.amount') ?>">
+      <button type="submit" class="btn-sm btn-primary"><?= te('crm.desk.inline_submit') ?></button>
+    </form>
+    <?php endif; ?>
   </section>
   <?php endforeach; ?>
 </div>

@@ -241,4 +241,73 @@ $chk = static function (string $key) use ($row): string {
   </div>
 </section>
 <?php endif; ?>
+<?php
+/** @var list<array{id:int,scope_type:string,scope_id:int,label:string}> $scopes */
+/** @var array<int,string> $companyScopeOptions */
+/** @var array<int,string> $projectScopeOptions */
+/** @var bool $scopesReady */
+$scopes = is_array($scopes ?? null) ? $scopes : [];
+$companyScopeOptions = is_array($companyScopeOptions ?? null) ? $companyScopeOptions : [];
+$projectScopeOptions = is_array($projectScopeOptions ?? null) ? $projectScopeOptions : [];
+$showScopes = !$isNew && $elType === PollsRepository::EL_POLL && !empty($scopesReady);
+$canEditScopes = !empty($canEdit);
+?>
+<?php if ($showScopes): ?>
+<section class="crm-panel" style="margin-top:1rem">
+  <h2><?= te('polls.scopes.title') ?></h2>
+  <p class="muted"><?= te('polls.scopes.hint') ?></p>
+  <?php if ($scopes === []): ?>
+    <p class="muted"><?= te('polls.scopes.general') ?></p>
+  <?php else: ?>
+    <ul class="crm-tickets">
+      <?php foreach ($scopes as $sc): ?>
+        <li>
+          <div class="crm-ticket-head">
+            <strong><?= te('polls.scopes.type.' . (string)$sc['scope_type']) ?></strong>
+            <span><?= e((string)$sc['label']) ?></span>
+          </div>
+          <?php if ($canEditScopes): ?>
+          <form method="post" class="crm-inline-actions">
+            <input type="hidden" name="scope_action" value="detach">
+            <input type="hidden" name="scope_link_id" value="<?= (int)$sc['id'] ?>">
+            <button class="btn-sm" type="submit"><?= te('polls.scopes.detach') ?></button>
+          </form>
+          <?php endif; ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  <?php endif; ?>
+  <?php if ($canEditScopes && $companyScopeOptions !== []): ?>
+  <form method="post" class="crm-inline-form" style="margin-top:0.75rem">
+    <input type="hidden" name="scope_action" value="attach">
+    <input type="hidden" name="scope_type" value="company">
+    <select name="scope_id" required aria-label="<?= te('polls.scopes.type.company') ?>">
+      <option value=""><?= te('polls.scopes.choose_company') ?></option>
+      <?php foreach ($companyScopeOptions as $sid => $sname): ?>
+        <option value="<?= (int)$sid ?>"><?= e((string)$sname) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <button class="btn-sm" type="submit"><?= te('polls.scopes.attach_company') ?></button>
+  </form>
+  <?php endif; ?>
+  <?php if ($canEditScopes && $projectScopeOptions !== []): ?>
+  <form method="post" class="crm-inline-form" style="margin-top:0.5rem">
+    <input type="hidden" name="scope_action" value="attach">
+    <input type="hidden" name="scope_type" value="project">
+    <select name="scope_id" required aria-label="<?= te('polls.scopes.type.project') ?>">
+      <option value=""><?= te('polls.scopes.choose_project') ?></option>
+      <?php foreach ($projectScopeOptions as $sid => $sname): ?>
+        <option value="<?= (int)$sid ?>"><?= e((string)$sname) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <button class="btn-sm" type="submit"><?= te('polls.scopes.attach_project') ?></button>
+  </form>
+  <?php endif; ?>
+  <?php if ($canEditScopes): ?>
+  <p class="muted"><?= te('polls.scopes.attach_hint') ?></p>
+  <?php endif; ?>
+</section>
+<?php elseif (!$isNew && $elType === PollsRepository::EL_POLL && empty($scopesReady) && $canEditScopes): ?>
+<p class="muted"><?= te('polls.scopes.err.schema') ?></p>
+<?php endif; ?>
 <?= (string)($extraHtml ?? '') ?>

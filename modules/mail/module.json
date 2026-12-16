@@ -2,13 +2,13 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.11",
+    "version": "0.2.18",
     "type": "product",
     "runtime": "both",
     "requires": {
         "core": ">=1.0.0"
     },
-    "optionalRequires": {},
+    "optionalRequires": [],
     "provides": [
         "mail.transport"
     ],
@@ -37,6 +37,7 @@
             "/mail/sends",
             "/mail/sends/{id}",
             "/mail/drafts",
+            "/mail/drafts/new",
             "/mail/drafts/{id}",
             "/mail/api/drafts",
             "/mail/inbox",
@@ -59,7 +60,7 @@
                 "path": "/mail/settings",
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
-                "description": "SMTP settings (password masked) + pending queue count + IMAP accounts[] (passwords masked). Use before/after mail.settings.save and mail.accounts.save. SUPERADMIN + mail.manage."
+                "description": "Mailbox list (IMAP/SMTP masked) + pending queue. Outbound is per-mailbox SMTP only. SUPERADMIN + mail.manage."
             },
             {
                 "id": "mail.settings.save",
@@ -68,44 +69,28 @@
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Save SMTP settings (cfg/modules/mail.ini). Body action=save + smtp_host, smtp_port, smtp_encryption (tls|ssl|none), smtp_user, smtp_pass, from_email, from_name, reply_to. Masked smtp_pass keeps the stored password. SUPERADMIN + mail.manage. Visible over staff MCP /assistant.",
+                "description": "Legacy mail.ini helpers: action=migrate_legacy_smtp (copy SMTP onto mailboxes then clear ini) or clear_legacy_smtp. Prefer mail.accounts.save for edits. SUPERADMIN + mail.manage.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "action": {
                             "type": "string",
                             "enum": [
-                                "save"
+                                "migrate_legacy_smtp",
+                                "clear_legacy_smtp"
                             ]
                         },
-                        "smtp_host": {
-                            "type": "string"
+                        "account_ids": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            }
                         },
-                        "smtp_port": {
-                            "type": "integer"
+                        "clear_ini": {
+                            "type": "boolean"
                         },
-                        "smtp_encryption": {
-                            "type": "string",
-                            "enum": [
-                                "tls",
-                                "ssl",
-                                "none"
-                            ]
-                        },
-                        "smtp_user": {
-                            "type": "string"
-                        },
-                        "smtp_pass": {
-                            "type": "string"
-                        },
-                        "from_email": {
-                            "type": "string"
-                        },
-                        "from_name": {
-                            "type": "string"
-                        },
-                        "reply_to": {
-                            "type": "string"
+                        "force": {
+                            "type": "boolean"
                         }
                     }
                 }
@@ -117,7 +102,7 @@
                 "permission": "mail.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Send a test email synchronously (action=test); body: to, subject?, text?. SUPERADMIN + mail.manage. Use after mail.settings.save to verify SMTP.",
+                "description": "Send a test email via mailbox SMTP (action=test; body: account_id, to, subject?, text?). SUPERADMIN + mail.manage.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -126,6 +111,9 @@
                             "enum": [
                                 "test"
                             ]
+                        },
+                        "account_id": {
+                            "type": "integer"
                         },
                         "to": {
                             "type": "string"
@@ -139,6 +127,7 @@
                     },
                     "required": [
                         "action",
+                        "account_id",
                         "to"
                     ]
                 }
@@ -274,6 +263,14 @@
                 }
             },
             {
+                "id": "mail.drafts.compose",
+                "method": "GET",
+                "path": "/mail/drafts/new",
+                "permission": "mail.draft",
+                "side_effect": "write",
+                "description": "Create a draft from query (to, to_name, subject, deal_id, company_id, client_id, project_id, ret) and redirect to /mail/drafts/{id}. Used by deal/company/client/project «Email» actions. Empty to allowed when a context id is set."
+            },
+            {
                 "id": "mail.drafts.create",
                 "method": "POST",
                 "path": "/mail/api/drafts",
@@ -321,7 +318,10 @@
                         },
                         "touch_kind": {
                             "type": "string",
-                            "enum": ["initiative", "reply"]
+                            "enum": [
+                                "initiative",
+                                "reply"
+                            ]
                         },
                         "account_id": {
                             "type": "integer"
@@ -848,8 +848,12 @@
             "mail.bounce",
             "mail.inbound.route",
             "mail.owner.for_user",
-            "mail.account.owner_options"
-        ]
+            "mail.account.owner_options",
+            "mail.inbox.message_actions"
+        ],
+        "contracts": {
+            "mail.inbox.message_actions": "{message (public row: from, from_name, subject, text, …), actions[]} — append {label, href, kind} toolbar links on /mail/inbox/{id}; listeners return payload"
+        }
     },
     "catalog": {
         "categories": [

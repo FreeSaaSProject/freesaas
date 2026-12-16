@@ -1,0 +1,126 @@
+{
+    "id": "yandex_direct",
+    "name": "yandex_direct.module.name",
+    "description": "yandex_direct.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "finance",
+            "integrations"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {},
+    "provides": [
+        "yandex_direct.spend"
+    ],
+    "migrations": "migrations/",
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "yandex_direct.view",
+            "label": "yandex_direct.perm.view"
+        },
+        {
+            "id": "yandex_direct.admin",
+            "label": "yandex_direct.perm.admin"
+        }
+    ],
+    "menu": [
+        {
+            "title": "yandex_direct.menu.index",
+            "path": "/yandex-direct",
+            "group": "ads.menu.group",
+            "permission": "yandex_direct.view",
+            "kind": "work",
+            "num": 10,
+            "icon": "📢"
+        }
+    ],
+    "tables": [
+        "base_yandex_direct_account",
+        "base_yandex_direct_month"
+    ],
+    "hooks": {
+        "publish": [],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": [
+            "/yandex-direct"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/yandex-direct.md",
+        "ops": [
+            {
+                "id": "yandex_direct.list",
+                "method": "GET",
+                "path": "/yandex-direct",
+                "permission": "yandex_direct.view",
+                "side_effect": "read",
+                "description": "List connected Yandex Direct accounts (token never returned) with monthly spend/clicks/impressions."
+            },
+            {
+                "id": "yandex_direct.sync",
+                "method": "POST",
+                "path": "/yandex-direct",
+                "permission": "yandex_direct.admin",
+                "side_effect": "write",
+                "description": "Pull recent months from the Yandex Direct Reports API. Body: action=sync, optional account_id (all enabled accounts when omitted)."
+            },
+            {
+                "id": "yandex_direct.save_account",
+                "method": "POST",
+                "path": "/yandex-direct",
+                "permission": "yandex_direct.admin",
+                "side_effect": "write",
+                "description": "Create or update an account. Body: action=save_account, id (optional), login, name, currency, token (empty keeps the stored one), enabled."
+            },
+            {
+                "id": "yandex_direct.delete_account",
+                "method": "POST",
+                "path": "/yandex-direct",
+                "permission": "yandex_direct.admin",
+                "side_effect": "write",
+                "description": "Disconnect an account and delete its monthly rows. Body: action=delete_account, account_id."
+            },
+            {
+                "id": "yandex_direct.save_month",
+                "method": "POST",
+                "path": "/yandex-direct",
+                "permission": "yandex_direct.admin",
+                "side_effect": "write",
+                "description": "Upsert one month manually. Body: action=save_month, account_id, year_month (YYYY-MM), spend, clicks, impressions."
+            },
+            {
+                "id": "yandex_direct.import_csv",
+                "method": "POST",
+                "path": "/yandex-direct",
+                "permission": "yandex_direct.admin",
+                "side_effect": "write",
+                "description": "Import months from CSV text. Body: action=import_csv, account_id, csv (rows: YYYY-MM;spend;clicks;impressions)."
+            },
+            {
+                "id": "yandex_direct.delete_month",
+                "method": "POST",
+                "path": "/yandex-direct",
+                "permission": "yandex_direct.admin",
+                "side_effect": "write",
+                "description": "Delete one month row. Body: action=delete_month, account_id, year_month."
+            }
+        ]
+    }
+}

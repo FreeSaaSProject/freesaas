@@ -32,6 +32,9 @@ $fromLabel = $from !== '' ? ($from . ' <' . $fromAddr . '>') : $fromAddr;
       ?>
         <a class="btn" href="<?= e(MailDialogs::dialogUrl($dialogPeer)) ?>"><?= te('mail.dialogs.open') ?></a>
       <?php endif; ?>
+      <?php foreach ((is_array($messageActions ?? null) ? $messageActions : []) as $act): ?>
+        <a class="btn" href="<?= e((string)$act['href']) ?>"><?= e((string)$act['label']) ?></a>
+      <?php endforeach; ?>
       <form method="post" class="inline-form" onsubmit="return confirm(<?= json_encode(t('mail.inbox.confirm_delete'), JSON_UNESCAPED_UNICODE) ?>)">
         <?= class_exists('Csrf', false) ? Csrf::field() : '' ?>
         <input type="hidden" name="action" value="delete">

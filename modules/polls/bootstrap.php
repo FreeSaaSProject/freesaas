@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/PollsRepository.php';
+require_once __DIR__ . '/lib/PollScopesRepository.php';
 
 if (class_exists('AppRuntime', false) && AppRuntime::isStorefront()) {
     return;

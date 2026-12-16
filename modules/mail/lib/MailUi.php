@@ -35,14 +35,19 @@ final class MailUi
     }
 
     /**
+     * @param list<int>|null $employeeIds null = all accounts; otherwise EMPLOYEE_ID IN ids (incl. 0 = shared)
      * @return list<array{id:int,label:string}>
      */
-    public static function accountOptions(?int $employeeScope = null): array
+    public static function accountOptionsForViewer(?array $employeeIds = null): array
     {
+        $allow = null;
+        if ($employeeIds !== null) {
+            $allow = array_values(array_unique(array_map('intval', $employeeIds)));
+        }
         $out = [];
         foreach (MailAccountsRepository::list() as $row) {
             $eid = (int)($row['EMPLOYEE_ID'] ?? 0);
-            if ($employeeScope !== null && $employeeScope > 0 && $eid !== $employeeScope && $eid !== 0) {
+            if ($allow !== null && !in_array($eid, $allow, true)) {
                 continue;
             }
             $name = trim((string)($row['NAME'] ?? ''));
@@ -51,9 +56,32 @@ final class MailUi
             if ($name !== '' && $email !== '' && stripos($name, $email) === false) {
                 $label .= ' · ' . $email;
             }
+            if ($eid === 0) {
+                $shared = t('mail.filter.shared');
+                if ($label === '' || $label === ('#' . (int)$row['ID'])) {
+                    $label = $shared;
+                } elseif (stripos($label, $shared) === false) {
+                    $label .= ' · ' . $shared;
+                }
+            }
             $out[] = ['id' => (int)$row['ID'], 'label' => $label !== '' ? $label : ('#' . (int)$row['ID'])];
         }
         return $out;
+    }
+
+    /**
+     * @return list<array{id:int,label:string}>
+     */
+    public static function accountOptions(?int $employeeScope = null): array
+    {
+        if ($employeeScope === null) {
+            return self::accountOptionsForViewer(null);
+        }
+        if ($employeeScope > 0) {
+            return self::accountOptionsForViewer([0, $employeeScope]);
+        }
+
+        return self::accountOptionsForViewer([0]);
     }
 
     /**

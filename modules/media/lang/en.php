@@ -72,6 +72,8 @@ return [
     'media.panel.choose_file' => 'Choose file',
     'media.panel.no_file' => 'no file chosen',
     'media.panel.empty' => 'No photos yet',
+    'media.panel.title_news' => 'Article images',
+    'media.panel.empty_news' => 'No images attached yet',
     'media.panel.unmet' => 'Missing: {list}',
     'media.panel.unmet_item' => '{kind}: {label} ({have}/{min})',
     'media.req.title' => 'Photo requirements',

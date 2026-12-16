@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/CalendarConfig.php';
+require_once __DIR__ . '/lib/CalendarMeetings.php';
 require_once __DIR__ . '/lib/EventItemsRepository.php';
 require_once __DIR__ . '/lib/EventsRepository.php';
 require_once __DIR__ . '/lib/CalendarViewScope.php';
@@ -106,6 +107,7 @@ $pages = [
     '/calendar/nazop' => ['permission' => 'calendar.view', 'methods' => ['GET', 'POST'], 'file' => 'nazop.php'],
     '/calendar/settings' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],
     '/calendar/minical' => ['permission' => 'calendar.view', 'methods' => ['GET'], 'file' => 'minical.php'],
+    '/calendar/meetings' => ['permission' => 'calendar.view', 'methods' => ['GET', 'POST'], 'file' => 'meetings.php'],
 ];
 
 foreach ($pages as $path => $def) {

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Drain pending base_mail_sends through SmtpClient. */
+/** Drain pending base_mail_sends through per-mailbox SmtpClient. */
 final class MailDrain
 {
     /**
@@ -14,10 +14,10 @@ final class MailDrain
             'sent' => 0,
             'skipped' => 0,
             'errors' => 0,
-            'configured' => MailConfig::isConfigured(),
+            'configured' => MailAccountsRepository::hasAnySmtp(),
             'items' => [],
         ];
-        // Not configured: leave rows pending so they go out once SMTP is set up.
+        // Nothing usable yet: leave rows pending so they go out once a mailbox SMTP is set up.
         if (!$out['configured']) {
             return $out;
         }
@@ -34,14 +34,19 @@ final class MailDrain
      */
     public static function runOne(int $id): array
     {
-        if (!MailConfig::isConfigured()) {
-            return ['id' => $id, 'status' => 'error', 'reason' => t('mail.err.not_configured')];
-        }
-        $row = MailSendsRepository::claimById($id);
+        $row = MailSendsRepository::find($id);
         if ($row === null) {
             return ['id' => $id, 'status' => 'error', 'reason' => t('mail.err.not_pending')];
         }
-        return self::processRow($row);
+        $transport = self::transportForRow($row);
+        if (empty($transport['configured'])) {
+            return ['id' => $id, 'status' => 'error', 'reason' => t('mail.err.not_configured')];
+        }
+        $claimed = MailSendsRepository::claimById($id);
+        if ($claimed === null) {
+            return ['id' => $id, 'status' => 'error', 'reason' => t('mail.err.not_pending')];
+        }
+        return self::processRow($claimed);
     }
 
     /**
@@ -66,6 +71,30 @@ final class MailDrain
      * @param array<string,mixed> $row
      * @return array<string,mixed>
      */
+    private static function transportForRow(array $row): array
+    {
+        $accountId = (int)($row['ACCOUNT_ID'] ?? 0);
+        if ($accountId < 1) {
+            $metaRaw = (string)($row['META_JSON'] ?? '');
+            if ($metaRaw !== '') {
+                $meta = json_decode($metaRaw, true);
+                if (is_array($meta)) {
+                    $accountId = max(0, (int)($meta['account_id'] ?? 0));
+                }
+            }
+        }
+        $acc = $accountId > 0 ? MailAccountsRepository::find($accountId) : null;
+        if ($acc === null) {
+            $acc = MailAccountsRepository::findDefaultOutbound();
+        }
+
+        return MailAccountsRepository::resolveSmtp($acc);
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
     private static function processRow(array $row): array
     {
         $id = (int)($row['ID'] ?? 0);
@@ -76,25 +105,31 @@ final class MailDrain
             return ['id' => $id, 'to' => $to, 'status' => 'skipped', 'reason' => 'invalid_recipient'];
         }
 
-        $cfg = MailConfig::all();
+        $transport = self::transportForRow($row);
+        if (empty($transport['configured'])) {
+            MailSendsRepository::mark($id, MailSendsRepository::STATUS_ERROR, t('mail.err.not_configured'), t('mail.err.not_configured'));
+            return ['id' => $id, 'to' => $to, 'status' => 'error', 'reason' => t('mail.err.not_configured')];
+        }
+
         $from = trim((string)($row['FROM_ADDR'] ?? ''));
         if ($from === '') {
-            $from = $cfg['from_email'];
+            $from = (string)$transport['from_default'];
         }
         $replyTo = trim((string)($row['REPLY_TO'] ?? ''));
         if ($replyTo === '') {
-            $replyTo = $cfg['reply_to'];
+            $replyTo = (string)$transport['reply_to_default'];
         }
+        $fromName = (string)$transport['from_name'];
 
         try {
             $res = SmtpClient::send([
-                'host' => $cfg['smtp_host'],
-                'port' => (int)$cfg['smtp_port'],
-                'encryption' => $cfg['smtp_encryption'],
-                'user' => $cfg['smtp_user'],
-                'pass' => $cfg['smtp_pass'],
+                'host' => (string)$transport['host'],
+                'port' => (int)$transport['port'],
+                'encryption' => (string)$transport['encryption'],
+                'user' => (string)$transport['user'],
+                'pass' => (string)$transport['pass'],
                 'from' => $from,
-                'from_name' => $cfg['from_name'],
+                'from_name' => $fromName,
                 'reply_to' => $replyTo,
                 'to' => $to,
                 'to_name' => (string)($row['TO_NAME'] ?? ''),

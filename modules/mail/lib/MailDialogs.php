@@ -227,40 +227,58 @@ final class MailDialogs
     }
 
     /**
-     * @param array{employee_id?:int} $opts
-     * @return array{manager:bool,employee_id:int,user_id:int,from_emails:list<string>}
+     * @param array{employee_id?:int,client_id?:int,company_id?:int,deal_id?:int} $opts
+     * @return array{manager:bool,employee_ids:list<int>,user_id:int,from_emails:list<string>,client_id:int,company_id:int,deal_id:int}
      */
     private static function scope(array $opts = []): array
     {
         $manager = MailAccess::isManager();
-        $eid = 0;
+        $filterEid = max(0, (int)($opts['employee_id'] ?? 0));
+        $employeeIds = [];
         if ($manager) {
-            $eid = max(0, (int)($opts['employee_id'] ?? 0));
+            if ($filterEid > 0) {
+                $employeeIds = [$filterEid];
+            }
         } else {
-            $eid = MailAccess::currentEmployeeId();
+            $employeeIds = MailAccess::visibleEmployeeIds();
+            if ($filterEid > 0 && in_array($filterEid, $employeeIds, true)) {
+                $employeeIds = [$filterEid];
+            }
         }
+        $emailScope = $employeeIds === [] ? null : $employeeIds;
+
         return [
             'manager' => $manager,
-            'employee_id' => $eid,
+            'employee_ids' => $employeeIds,
             'user_id' => (int)Auth::userId(),
-            'from_emails' => self::accountEmails($manager && $eid < 1 ? null : $eid),
+            'from_emails' => self::accountEmails($emailScope),
+            'client_id' => max(0, (int)($opts['client_id'] ?? 0)),
+            'company_id' => max(0, (int)($opts['company_id'] ?? 0)),
+            'deal_id' => max(0, (int)($opts['deal_id'] ?? 0)),
         ];
     }
 
-    /** @return list<string> */
-    private static function accountEmails(?int $employeeId): array
+    /**
+     * @param list<int>|null $employeeIds null = all accounts (manager unfiltered)
+     * @return list<string>
+     */
+    private static function accountEmails(?array $employeeIds): array
     {
         $out = [];
         if (!class_exists('MailAccountsRepository', false)) {
             return $out;
         }
+        $allow = $employeeIds;
+        if ($allow !== null) {
+            $allow = array_values(array_unique(array_map('intval', $allow)));
+        }
         foreach (MailAccountsRepository::list() as $row) {
             if (!is_array($row)) {
                 continue;
             }
-            if ($employeeId !== null && $employeeId > 0) {
+            if ($allow !== null) {
                 $rowEid = (int)($row['EMPLOYEE_ID'] ?? 0);
-                if ($rowEid !== $employeeId && $rowEid !== 0) {
+                if (!in_array($rowEid, $allow, true)) {
                     continue;
                 }
             }
@@ -272,6 +290,53 @@ final class MailDialogs
             }
         }
         return array_keys($out);
+    }
+
+    /**
+     * @param array{employee_ids:list<int>,manager:bool,client_id?:int,company_id?:int,deal_id?:int} $scope
+     * @param list<string> $where
+     * @param list<mixed> $params
+     */
+    private static function applyEmployeeFilter(array $scope, array &$where, array &$params): void
+    {
+        $ids = is_array($scope['employee_ids'] ?? null) ? $scope['employee_ids'] : [];
+        if ($ids === []) {
+            return;
+        }
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $where[] = 'EMPLOYEE_ID IN (' . $ph . ')';
+        foreach ($ids as $eid) {
+            $params[] = max(0, $eid);
+        }
+    }
+
+    /**
+     * @param array{client_id?:int,company_id?:int,deal_id?:int} $scope
+     * @param list<string> $where
+     * @param list<mixed> $params
+     */
+    private static function applyCrmFilter(array $scope, array &$where, array &$params, bool $hasClientCol = true): void
+    {
+        $clientId = (int)($scope['client_id'] ?? 0);
+        if ($clientId > 0 && $hasClientCol) {
+            $where[] = '(CLIENT_ID = ? OR CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.client_id\')) AS UNSIGNED) = ?)';
+            $params[] = $clientId;
+            $params[] = $clientId;
+        } elseif ($clientId > 0) {
+            $where[] = 'CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.client_id\')) AS UNSIGNED) = ?';
+            $params[] = $clientId;
+        }
+        $companyId = (int)($scope['company_id'] ?? 0);
+        if ($companyId > 0) {
+            $where[] = 'CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.company_id\')) AS UNSIGNED) = ?';
+            $params[] = $companyId;
+        }
+        $dealId = (int)($scope['deal_id'] ?? 0);
+        if ($dealId > 0) {
+            $where[] = 'CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.deal_id\')) AS UNSIGNED) = ?';
+            $params[] = $dealId;
+        }
     }
 
     /** @return array<string,mixed> */
@@ -300,17 +365,15 @@ final class MailDialogs
     }
 
     /**
-     * @param array{manager:bool,employee_id:int} $scope
+     * @param array{manager:bool,employee_ids:list<int>} $scope
      * @return list<array<string,mixed>>
      */
     private static function inboundPeerRows(array $scope): array
     {
         $where = ["FROM_ADDR <> ''"];
         $params = [];
-        if (!$scope['manager'] || (int)$scope['employee_id'] > 0) {
-            $where[] = 'EMPLOYEE_ID = ?';
-            $params[] = (int)$scope['employee_id'];
-        }
+        self::applyEmployeeFilter($scope, $where, $params);
+        self::applyCrmFilter($scope, $where, $params, Database::columnExists('base_mail_messages', 'CLIENT_ID'));
         // Recent rows → aggregate in PHP (keeps last subject without N+1).
         $st = Database::pdo()->prepare(
             'SELECT LOWER(FROM_ADDR) AS peer, FROM_NAME AS name, SUBJECT, RECEIVED_AT AS at_ts, SEEN
@@ -348,7 +411,7 @@ final class MailDialogs
     }
 
     /**
-     * @param array{manager:bool,employee_id:int,user_id:int,from_emails:list<string>} $scope
+     * @param array{manager:bool,employee_ids:list<int>,user_id:int,from_emails:list<string>} $scope
      * @return list<array<string,mixed>>
      */
     private static function outboundPeerRows(array $scope): array
@@ -366,7 +429,7 @@ final class MailDialogs
                 }
             }
             $where[] = '(' . implode(' OR ', $parts) . ')';
-        } elseif ((int)$scope['employee_id'] > 0 && $scope['from_emails'] !== []) {
+        } elseif (($scope['employee_ids'] ?? []) !== [] && $scope['from_emails'] !== []) {
             $ph = implode(',', array_fill(0, count($scope['from_emails']), '?'));
             $where[] = 'LOWER(FROM_ADDR) IN (' . $ph . ')';
             foreach ($scope['from_emails'] as $e) {
@@ -410,17 +473,15 @@ final class MailDialogs
     }
 
     /**
-     * @param array{manager:bool,employee_id:int} $scope
+     * @param array{manager:bool,employee_ids:list<int>} $scope
      * @return list<array<string,mixed>>
      */
     private static function inboundTimeline(string $peer, array $scope, int $limit): array
     {
         $where = ['LOWER(FROM_ADDR) = ?'];
         $params = [$peer];
-        if (!$scope['manager'] || (int)$scope['employee_id'] > 0) {
-            $where[] = 'EMPLOYEE_ID = ?';
-            $params[] = (int)$scope['employee_id'];
-        }
+        self::applyEmployeeFilter($scope, $where, $params);
+        self::applyCrmFilter($scope, $where, $params, Database::columnExists('base_mail_messages', 'CLIENT_ID'));
         $st = Database::pdo()->prepare(
             'SELECT ID, FROM_ADDR, FROM_NAME, TO_ADDRS, SUBJECT, BODY_TEXT, BODY_HTML, RECEIVED_AT, SEEN'
             . (Database::columnExists('base_mail_messages', 'CLIENT_ID') ? ', CLIENT_ID' : '')
@@ -434,7 +495,7 @@ final class MailDialogs
     }
 
     /**
-     * @param array{manager:bool,employee_id:int,user_id:int,from_emails:list<string>} $scope
+     * @param array{manager:bool,employee_ids:list<int>,user_id:int,from_emails:list<string>} $scope
      * @return list<array<string,mixed>>
      */
     private static function outboundTimeline(string $peer, array $scope, int $limit): array
@@ -452,7 +513,7 @@ final class MailDialogs
                 }
             }
             $where[] = '(' . implode(' OR ', $parts) . ')';
-        } elseif ((int)$scope['employee_id'] > 0 && $scope['from_emails'] !== []) {
+        } elseif (($scope['employee_ids'] ?? []) !== [] && $scope['from_emails'] !== []) {
             $ph = implode(',', array_fill(0, count($scope['from_emails']), '?'));
             $where[] = 'LOWER(FROM_ADDR) IN (' . $ph . ')';
             foreach ($scope['from_emails'] as $e) {

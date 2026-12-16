@@ -1,0 +1,149 @@
+{
+    "id": "google_ads",
+    "name": "google_ads.module.name",
+    "description": "google_ads.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "finance",
+            "integrations"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {},
+    "provides": [
+        "google_ads.spend",
+        "google_ads.ingest"
+    ],
+    "migrations": "migrations/",
+    "setup": {
+        "steps": []
+    },
+    "permissions": [
+        {
+            "id": "google_ads.view",
+            "label": "google_ads.perm.view"
+        },
+        {
+            "id": "google_ads.admin",
+            "label": "google_ads.perm.admin"
+        }
+    ],
+    "menu": [
+        {
+            "title": "google_ads.menu.index",
+            "path": "/google-ads",
+            "group": "ads.menu.group",
+            "permission": "google_ads.view",
+            "kind": "work",
+            "num": 20,
+            "icon": "📣"
+        },
+        {
+            "title": "google_ads.menu.settings",
+            "path": "/google-ads/settings",
+            "group": "ads.menu.group",
+            "permission": "google_ads.admin",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 95,
+            "icon": "⚙️"
+        }
+    ],
+    "tables": [
+        "base_google_ads_account",
+        "base_google_ads_month"
+    ],
+    "hooks": {
+        "publish": [],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": [
+            "/google-ads",
+            "/google-ads/settings",
+            "/google-ads/ingest"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/google-ads.md",
+        "ops": [
+            {
+                "id": "google_ads.list",
+                "method": "GET",
+                "path": "/google-ads",
+                "permission": "google_ads.view",
+                "side_effect": "read",
+                "description": "List Google Ads accounts with monthly spend/clicks/impressions and the ingest endpoint (secret never returned)."
+            },
+            {
+                "id": "google_ads.save_account",
+                "method": "POST",
+                "path": "/google-ads",
+                "permission": "google_ads.admin",
+                "side_effect": "write",
+                "description": "Create or update an account. Body: action=save_account, id (optional), customer_id, name, currency, enabled."
+            },
+            {
+                "id": "google_ads.delete_account",
+                "method": "POST",
+                "path": "/google-ads",
+                "permission": "google_ads.admin",
+                "side_effect": "write",
+                "description": "Remove an account and its monthly rows. Body: action=delete_account, account_id."
+            },
+            {
+                "id": "google_ads.save_month",
+                "method": "POST",
+                "path": "/google-ads",
+                "permission": "google_ads.admin",
+                "side_effect": "write",
+                "description": "Upsert one month manually. Body: action=save_month, account_id (internal id), year_month (YYYY-MM), spend, clicks, impressions."
+            },
+            {
+                "id": "google_ads.delete_month",
+                "method": "POST",
+                "path": "/google-ads",
+                "permission": "google_ads.admin",
+                "side_effect": "write",
+                "description": "Delete one month row. Body: action=delete_month, account_id, year_month."
+            },
+            {
+                "id": "google_ads.settings.get",
+                "method": "GET",
+                "path": "/google-ads/settings",
+                "permission": "google_ads.admin",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Read ingest settings (ingest URL, secret-set flag, default currency). Secret is masked."
+            },
+            {
+                "id": "google_ads.settings.save",
+                "method": "POST",
+                "path": "/google-ads/settings",
+                "permission": "google_ads.admin",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save ingest settings. Body: public_url, default_currency, ingest_secret (empty keeps) or generate_secret=1."
+            },
+            {
+                "id": "google_ads.ingest",
+                "method": "POST",
+                "path": "/google-ads/ingest",
+                "public": true,
+                "side_effect": "write",
+                "description": "Ads Script push (not session-authenticated: X-Google-Ads-Secret header or agent token). Body: {account_id (customer id or internal id), year_month, spend, clicks, impressions} or a list of such objects."
+            }
+        ]
+    }
+}

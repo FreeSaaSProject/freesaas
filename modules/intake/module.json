@@ -1,0 +1,250 @@
+{
+    "id": "intake",
+    "name": "intake.module.name",
+    "description": "intake.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "both",
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0",
+        "crm": ">=0.8.0"
+    },
+    "optionalRequires": {},
+    "provides": [
+        "intake.webhook"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "permissions": [
+        {
+            "id": "intake.view",
+            "label": "intake.perm.view"
+        },
+        {
+            "id": "intake.admin",
+            "label": "intake.perm.admin"
+        }
+    ],
+    "menu": [
+        {
+            "group": "crm.menu.group",
+            "num": 30,
+            "path": "/intake",
+            "icon": "📥",
+            "title": "intake.menu.journal",
+            "permission": "intake.view",
+            "kind": "work"
+        },
+        {
+            "group": "crm.menu.group",
+            "num": 86,
+            "path": "/intake/sources",
+            "icon": "🔌",
+            "title": "intake.menu.sources",
+            "permission": "intake.admin",
+            "kind": "settings"
+        }
+    ],
+    "setup": {
+        "steps": []
+    },
+    "tables": [
+        "base_intake_sources",
+        "base_intake_requests"
+    ],
+    "hooks": {
+        "publish": [
+            "intake.request.accepted"
+        ],
+        "subscribe": [],
+        "contracts": {
+            "intake.request.accepted": "{request_id, source_id, source_code, deal_id, client_id, company_id, utm{source,medium,campaign,term,content}, payload} — emitted after a webhook created the client + lead deal; listeners return payload"
+        }
+    },
+    "routes": {
+        "pages": [
+            "/intake",
+            "/intake/sources",
+            "/intake/hook/{code}"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "crm",
+            "integrations"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "crm",
+            "integration",
+            "journal"
+        ],
+        "screenshots": []
+    },
+    "agent": {
+        "docs": "docs/agents/intake.md",
+        "ops": [
+            {
+                "id": "intake.journal.list",
+                "method": "GET",
+                "path": "/intake",
+                "permission": "intake.view",
+                "side_effect": "read",
+                "description": "Webhook intake journal (newest first). Filters: source_id, status (accepted|error|new). Items: source, status, contact, utm, deal_id, client_id, error.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "source_id": {
+                            "type": "integer"
+                        },
+                        "status": {
+                            "type": "string",
+                            "enum": [
+                                "accepted",
+                                "error",
+                                "new"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "intake.sources.list",
+                "method": "GET",
+                "path": "/intake/sources",
+                "permission": "intake.admin",
+                "side_effect": "read",
+                "description": "Intake sources with webhook URL and request counters. The secret is never listed (only returned once on create / rotate)."
+            },
+            {
+                "id": "intake.sources.create",
+                "method": "POST",
+                "path": "/intake/sources",
+                "permission": "intake.admin",
+                "side_effect": "write",
+                "description": "Create a source (action=create). Returns hook_url and the secret once.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "code"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "create"
+                            ]
+                        },
+                        "code": {
+                            "type": "string",
+                            "description": "a-z 0-9 _ - (max 64), used in /intake/hook/{code}"
+                        },
+                        "name": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "intake.sources.update",
+                "method": "POST",
+                "path": "/intake/sources",
+                "permission": "intake.admin",
+                "side_effect": "write",
+                "description": "Rename / enable / disable a source (action=update).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "update"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        },
+                        "name": {
+                            "type": "string"
+                        },
+                        "enabled": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "intake.sources.rotate_secret",
+                "method": "POST",
+                "path": "/intake/sources",
+                "permission": "intake.admin",
+                "side_effect": "write",
+                "description": "Rotate the source secret (action=rotate); the new secret is returned once and the old one stops working.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "rotate"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "intake.sources.delete",
+                "method": "POST",
+                "path": "/intake/sources",
+                "permission": "intake.admin",
+                "side_effect": "write",
+                "description": "Delete a source (action=delete); journal rows are kept.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "delete"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "intake.hook",
+                "method": "POST",
+                "path": "/intake/hook/{code}",
+                "public": true,
+                "side_effect": "write",
+                "description": "Public webhook (not session-authenticated: header X-Intake-Secret or ?secret=). Body JSON or form: name, phone|tel, email|mail, title, comment|message, amount, company, source, page, utm_source|utm_medium|utm_campaign (also nested utm{} or query). Needs phone or email. Creates/finds the client and a deal in the lead pipeline."
+            }
+        ]
+    }
+}

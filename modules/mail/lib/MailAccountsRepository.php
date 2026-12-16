@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** IMAP / From identity accounts (base_mail_accounts). */
+/** IMAP + per-mailbox SMTP / From identity (base_mail_accounts). */
 final class MailAccountsRepository
 {
     public static function tableReady(): bool
@@ -56,6 +56,94 @@ final class MailAccountsRepository
         return $st ? ($st->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
     }
 
+    public static function hasAnySmtp(): bool
+    {
+        return self::findDefaultOutbound() !== null;
+    }
+
+    /**
+     * Prefer shared (EMPLOYEE_ID=0) enabled mailbox with SMTP; else any enabled with SMTP.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findDefaultOutbound(): ?array
+    {
+        if (!self::tableReady() || !Database::columnExists('base_mail_accounts', 'SMTP_HOST')) {
+            return null;
+        }
+        $st = Database::pdo()->query(
+            "SELECT * FROM base_mail_accounts
+             WHERE ENABLED = 1 AND SMTP_HOST <> ''
+             ORDER BY (EMPLOYEE_ID = 0) DESC, ID ASC
+             LIMIT 1"
+        );
+        $row = $st ? $st->fetch(PDO::FETCH_ASSOC) : false;
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Resolve SMTP transport for a mailbox. No global mail.ini fallback.
+     *
+     * @param array<string,mixed>|null $acc
+     * @return array{
+     *   host:string,port:int,encryption:string,user:string,pass:string,
+     *   from_default:string,from_name:string,reply_to_default:string,source:string,
+     *   configured:bool,account_id:int
+     * }
+     */
+    public static function resolveSmtp(?array $acc): array
+    {
+        if ($acc === null || trim((string)($acc['SMTP_HOST'] ?? '')) === '') {
+            return [
+                'host' => '',
+                'port' => 587,
+                'encryption' => 'tls',
+                'user' => '',
+                'pass' => '',
+                'from_default' => '',
+                'from_name' => '',
+                'reply_to_default' => '',
+                'source' => 'none',
+                'configured' => false,
+                'account_id' => $acc !== null ? (int)($acc['ID'] ?? 0) : 0,
+            ];
+        }
+        $enc = strtolower(trim((string)($acc['SMTP_ENCRYPTION'] ?? 'tls')));
+        if (!in_array($enc, MailConfig::ENCRYPTIONS, true)) {
+            $enc = 'tls';
+        }
+        $user = trim((string)($acc['SMTP_USER'] ?? ''));
+        if ($user === '') {
+            $user = trim((string)($acc['IMAP_USER'] ?? ''));
+        }
+        $pass = (string)($acc['SMTP_PASS'] ?? '');
+        if ($pass === '') {
+            $pass = (string)($acc['IMAP_PASS'] ?? '');
+        }
+        $from = trim((string)($acc['FROM_EMAIL'] ?? ''));
+        if ($from === '') {
+            $from = $user;
+        }
+        $port = (int)($acc['SMTP_PORT'] ?? 587);
+        if ($port < 1 || $port > 65535) {
+            $port = 587;
+        }
+
+        return [
+            'host' => trim((string)$acc['SMTP_HOST']),
+            'port' => $port,
+            'encryption' => $enc,
+            'user' => $user,
+            'pass' => $pass,
+            'from_default' => $from,
+            'from_name' => trim((string)($acc['FROM_NAME'] ?? '')),
+            'reply_to_default' => $from,
+            'source' => 'account',
+            'configured' => MailConfig::validEmail($from),
+            'account_id' => (int)($acc['ID'] ?? 0),
+        ];
+    }
+
     /**
      * @param array<string,mixed> $data
      */
@@ -83,6 +171,16 @@ final class MailAccountsRepository
         $enabled = !empty($data['enabled']) ? 1 : 0;
         $passIn = array_key_exists('imap_pass', $data) ? (string)$data['imap_pass'] : null;
 
+        $smtpHost = trim((string)($data['smtp_host'] ?? ''));
+        $smtpPort = max(1, min(65535, (int)($data['smtp_port'] ?? 587)));
+        $smtpEnc = strtolower(trim((string)($data['smtp_encryption'] ?? 'tls')));
+        if (!in_array($smtpEnc, MailConfig::ENCRYPTIONS, true)) {
+            $smtpEnc = 'tls';
+        }
+        $smtpUser = trim((string)($data['smtp_user'] ?? ''));
+        $smtpPassIn = array_key_exists('smtp_pass', $data) ? (string)$data['smtp_pass'] : null;
+        $hasSmtpCols = Database::columnExists('base_mail_accounts', 'SMTP_HOST');
+
         if ($id > 0) {
             $row = self::find($id);
             if ($row === null) {
@@ -91,7 +189,6 @@ final class MailAccountsRepository
             $pass = (string)$row['IMAP_PASS'];
             if ($passIn !== null) {
                 if ($passIn === '' || self::isMasked($passIn)) {
-                    // empty clears; masked keeps
                     if ($passIn === '') {
                         $pass = '';
                     }
@@ -99,28 +196,68 @@ final class MailAccountsRepository
                     $pass = $passIn;
                 }
             }
-            Database::pdo()->prepare(
-                'UPDATE base_mail_accounts SET EMPLOYEE_ID=?, NAME=?, FROM_EMAIL=?, FROM_NAME=?,
-                 IMAP_HOST=?, IMAP_PORT=?, IMAP_ENCRYPTION=?, IMAP_USER=?, IMAP_PASS=?, IMAP_FOLDER=?,
-                 ENABLED=?, UPDATED_AT=? WHERE ID=?'
-            )->execute([
-                $employeeId, $name, $fromEmail, $fromName,
-                $imapHost, $imapPort, $enc, $imapUser, $pass, mb_substr($imapFolder, 0, 191),
-                $enabled, $now, $id,
-            ]);
+            $smtpPass = $hasSmtpCols ? (string)($row['SMTP_PASS'] ?? '') : '';
+            if ($smtpPassIn !== null) {
+                if ($smtpPassIn === '' || self::isMasked($smtpPassIn)) {
+                    if ($smtpPassIn === '') {
+                        $smtpPass = '';
+                    }
+                } else {
+                    $smtpPass = $smtpPassIn;
+                }
+            }
+
+            if ($hasSmtpCols) {
+                Database::pdo()->prepare(
+                    'UPDATE base_mail_accounts SET EMPLOYEE_ID=?, NAME=?, FROM_EMAIL=?, FROM_NAME=?,
+                     IMAP_HOST=?, IMAP_PORT=?, IMAP_ENCRYPTION=?, IMAP_USER=?, IMAP_PASS=?, IMAP_FOLDER=?,
+                     SMTP_HOST=?, SMTP_PORT=?, SMTP_ENCRYPTION=?, SMTP_USER=?, SMTP_PASS=?,
+                     ENABLED=?, UPDATED_AT=? WHERE ID=?'
+                )->execute([
+                    $employeeId, $name, $fromEmail, $fromName,
+                    $imapHost, $imapPort, $enc, $imapUser, $pass, mb_substr($imapFolder, 0, 191),
+                    $smtpHost, $smtpPort, $smtpEnc, $smtpUser, $smtpPass,
+                    $enabled, $now, $id,
+                ]);
+            } else {
+                Database::pdo()->prepare(
+                    'UPDATE base_mail_accounts SET EMPLOYEE_ID=?, NAME=?, FROM_EMAIL=?, FROM_NAME=?,
+                     IMAP_HOST=?, IMAP_PORT=?, IMAP_ENCRYPTION=?, IMAP_USER=?, IMAP_PASS=?, IMAP_FOLDER=?,
+                     ENABLED=?, UPDATED_AT=? WHERE ID=?'
+                )->execute([
+                    $employeeId, $name, $fromEmail, $fromName,
+                    $imapHost, $imapPort, $enc, $imapUser, $pass, mb_substr($imapFolder, 0, 191),
+                    $enabled, $now, $id,
+                ]);
+            }
             return $id;
         }
 
         $pass = ($passIn !== null && !self::isMasked($passIn)) ? $passIn : '';
-        Database::pdo()->prepare(
-            'INSERT INTO base_mail_accounts
-             (EMPLOYEE_ID, NAME, FROM_EMAIL, FROM_NAME, IMAP_HOST, IMAP_PORT, IMAP_ENCRYPTION, IMAP_USER, IMAP_PASS,
-              IMAP_FOLDER, ENABLED, CREATED_AT, UPDATED_AT)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
-        )->execute([
-            $employeeId, $name, $fromEmail, $fromName, $imapHost, $imapPort, $enc, $imapUser, $pass,
-            mb_substr($imapFolder, 0, 191), $enabled, $now, $now,
-        ]);
+        $smtpPass = ($smtpPassIn !== null && !self::isMasked($smtpPassIn)) ? $smtpPassIn : '';
+        if ($hasSmtpCols) {
+            Database::pdo()->prepare(
+                'INSERT INTO base_mail_accounts
+                 (EMPLOYEE_ID, NAME, FROM_EMAIL, FROM_NAME, IMAP_HOST, IMAP_PORT, IMAP_ENCRYPTION, IMAP_USER, IMAP_PASS,
+                  IMAP_FOLDER, SMTP_HOST, SMTP_PORT, SMTP_ENCRYPTION, SMTP_USER, SMTP_PASS,
+                  ENABLED, CREATED_AT, UPDATED_AT)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([
+                $employeeId, $name, $fromEmail, $fromName, $imapHost, $imapPort, $enc, $imapUser, $pass,
+                mb_substr($imapFolder, 0, 191), $smtpHost, $smtpPort, $smtpEnc, $smtpUser, $smtpPass,
+                $enabled, $now, $now,
+            ]);
+        } else {
+            Database::pdo()->prepare(
+                'INSERT INTO base_mail_accounts
+                 (EMPLOYEE_ID, NAME, FROM_EMAIL, FROM_NAME, IMAP_HOST, IMAP_PORT, IMAP_ENCRYPTION, IMAP_USER, IMAP_PASS,
+                  IMAP_FOLDER, ENABLED, CREATED_AT, UPDATED_AT)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([
+                $employeeId, $name, $fromEmail, $fromName, $imapHost, $imapPort, $enc, $imapUser, $pass,
+                mb_substr($imapFolder, 0, 191), $enabled, $now, $now,
+            ]);
+        }
         return (int)Database::pdo()->lastInsertId();
     }
 
@@ -144,9 +281,10 @@ final class MailAccountsRepository
         )->execute([max(0, $lastUid), time(), mb_substr($error, 0, 512), time(), $id]);
     }
 
-    /** Public card without password. @param array<string,mixed> $row @return array<string,mixed> */
+    /** Public card without passwords. @param array<string,mixed> $row @return array<string,mixed> */
     public static function publicRow(array $row): array
     {
+        $hasSmtp = array_key_exists('SMTP_HOST', $row);
         return [
             'id' => (int)$row['ID'],
             'employee_id' => (int)$row['EMPLOYEE_ID'],
@@ -160,6 +298,13 @@ final class MailAccountsRepository
             'imap_pass_masked' => self::mask((string)$row['IMAP_PASS']),
             'has_imap_pass' => (string)$row['IMAP_PASS'] !== '',
             'imap_folder' => (string)$row['IMAP_FOLDER'],
+            'smtp_host' => $hasSmtp ? (string)$row['SMTP_HOST'] : '',
+            'smtp_port' => $hasSmtp ? (int)$row['SMTP_PORT'] : 587,
+            'smtp_encryption' => $hasSmtp ? (string)$row['SMTP_ENCRYPTION'] : 'tls',
+            'smtp_user' => $hasSmtp ? (string)$row['SMTP_USER'] : '',
+            'smtp_pass_masked' => $hasSmtp ? self::mask((string)($row['SMTP_PASS'] ?? '')) : '',
+            'has_smtp_pass' => $hasSmtp && (string)($row['SMTP_PASS'] ?? '') !== '',
+            'has_smtp' => $hasSmtp && trim((string)$row['SMTP_HOST']) !== '',
             'enabled' => (int)$row['ENABLED'] === 1,
             'last_uid' => (int)$row['LAST_UID'],
             'last_poll_at' => (int)$row['LAST_POLL_AT'],

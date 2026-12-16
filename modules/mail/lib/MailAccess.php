@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 
-/** ACL helpers: employee-scoped drafts/inbox vs manager/mail.manage. */
+/**
+ * ACL helpers: shared mailbox (EMPLOYEE_ID=0) + own AI card vs manager/mail.manage.
+ * Soft AI link via EventBus mail.owner.for_user — no hard dep on ai_employees.
+ */
 final class MailAccess
 {
     public static function isManager(): bool
@@ -41,39 +44,80 @@ final class MailAccess
     }
 
     /**
-     * Scope for list queries: managers see all (employee_id unset); employees see own.
+     * Non-manager IMAP/list visibility: always shared (0) + own AI card when linked.
+     * Managers do not use this — they see all rows.
      *
-     * @return array{employee_id?:int,manager:bool}
+     * @return list<int>
+     */
+    public static function visibleEmployeeIds(): array
+    {
+        $ids = [0];
+        $own = self::currentEmployeeId();
+        if ($own > 0) {
+            $ids[] = $own;
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Scope for list queries: managers see all; staff see shared + own AI.
+     *
+     * @return array{manager:bool,employee_ids:list<int>,user_id:int}
      */
     public static function listScope(): array
     {
         if (self::isManager()) {
-            return ['manager' => true];
+            return ['manager' => true, 'employee_ids' => [], 'user_id' => (int)Auth::userId()];
         }
-        $eid = self::currentEmployeeId();
-        if ($eid < 1) {
-            // Staff with mail.draft but no AI card: scope by user_id in pages.
-            return ['manager' => false, 'employee_id' => 0];
-        }
-        return ['manager' => false, 'employee_id' => $eid];
+
+        return [
+            'manager' => false,
+            'employee_ids' => self::visibleEmployeeIds(),
+            'user_id' => (int)Auth::userId(),
+        ];
     }
 
-    /** Employee-scoped row (inbox/drafts): managers always; others only own EMPLOYEE_ID. */
+    /** Employee-scoped row (inbox/drafts): managers always; staff: shared(0) or own AI. */
     public static function canAccessEmployeeRow(int $employeeIdOnRow): bool
     {
         if (self::isManager()) {
             return true;
         }
-        $scope = self::listScope();
-        return $employeeIdOnRow === (int)($scope['employee_id'] ?? 0);
+
+        return in_array(max(0, $employeeIdOnRow), self::visibleEmployeeIds(), true);
     }
 
-    /** Scope filter for bulk DELETE/UPDATE: null = no extra filter (manager). */
-    public static function bulkEmployeeScope(): ?int
+    /**
+     * Scope filter for bulk DELETE/UPDATE on messages.
+     * null = no extra filter (manager); otherwise EMPLOYEE_ID IN (...).
+     *
+     * @return list<int>|null
+     */
+    public static function bulkEmployeeIds(): ?array
     {
         if (self::isManager()) {
             return null;
         }
-        return (int)(self::listScope()['employee_id'] ?? 0);
+
+        return self::visibleEmployeeIds();
+    }
+
+    /**
+     * Draft row ACL: manager; or author (USER_ID); or AI-owned draft for own card.
+     *
+     * @param array<string,mixed> $row
+     */
+    public static function canAccessDraftRow(array $row): bool
+    {
+        if (self::isManager()) {
+            return true;
+        }
+        if ((int)($row['USER_ID'] ?? 0) === (int)Auth::userId()) {
+            return true;
+        }
+        $eid = (int)($row['EMPLOYEE_ID'] ?? 0);
+
+        return $eid > 0 && self::canAccessEmployeeRow($eid);
     }
 }

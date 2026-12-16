@@ -16,6 +16,11 @@ require_once __DIR__ . '/lib/CrmTickets.php';
 require_once __DIR__ . '/lib/CrmPolls.php';
 require_once __DIR__ . '/lib/CrmCommunicationsRepository.php';
 require_once __DIR__ . '/lib/CrmQa.php';
+require_once __DIR__ . '/lib/CrmDesk.php';
+require_once __DIR__ . '/lib/CrmActivitiesRepository.php';
+require_once __DIR__ . '/lib/CrmContactCenter.php';
+require_once __DIR__ . '/lib/CrmDealProductsRepository.php';
+require_once __DIR__ . '/lib/CrmRobotsRepository.php';
 
 Assets::register('crm', [
     'css' => ['crm.css'],
@@ -46,6 +51,11 @@ $pages = [
     '/crm/fields' => ['permission' => 'crm.fields', 'methods' => ['GET'], 'file' => 'fields_list.php'],
     '/crm/fields/new' => ['permission' => 'crm.fields', 'methods' => ['GET', 'POST'], 'file' => 'field_edit.php'],
     '/crm/fields/{id}/edit' => ['permission' => 'crm.fields', 'methods' => ['GET', 'POST'], 'file' => 'field_edit.php'],
+    // Robots: route always registered; the page shows an enable hint while robots=0.
+    '/crm/robots' => ['permission' => 'crm.pipelines', 'methods' => ['GET', 'POST'], 'file' => 'robots.php'],
+    '/crm/contact-center' => ['permission' => 'crm.view', 'methods' => ['GET'], 'file' => 'contact_center.php'],
+    // Catalog product search for deal line items (same UX as calendar event basket).
+    '/crm/products' => ['permission' => 'crm.edit', 'methods' => ['GET'], 'file' => 'products.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -59,6 +69,16 @@ foreach ($pages as $path => $def) {
         },
     ]);
 }
+
+// Desk / robots / contact-center flags — director-only settings UI (writes cfg/modules/crm.ini).
+ModuleManager::registerRoute('/crm/settings', [
+    'module' => 'crm',
+    'methods' => ['GET', 'POST'],
+    'capability' => 'SUPERADMIN_ACCESS',
+    'handler' => static function (): void {
+        require base_path('modules/crm/pages/settings.php');
+    },
+]);
 
 // Communication log (agents and staff): list, log (stop-list + frequency guard), contact check.
 ModuleManager::registerRoute('/crm/communications', [
@@ -154,6 +174,62 @@ BulkActions::register('crm_deals', 'delete', [
         return ['done' => CrmDealsRepository::deleteByIds($ids), 'skipped' => []];
     },
 ]);
+if (CrmDesk::bulkAssign()) {
+    BulkActions::register('crm_deals', 'assign_responsible', [
+        'label' => 'crm.bulk.assign_responsible',
+        'permission' => 'crm.edit',
+        'fields' => [
+            [
+                'name' => 'responsible_user_id',
+                'type' => 'select',
+                'label' => 'crm.col.responsible',
+                'required' => true,
+                'options' => static function (): array {
+                    return CrmUi::staffOptions();
+                },
+            ],
+        ],
+        'run' => static function (array $ids, array $params): array {
+            $uid = (int)($params['responsible_user_id'] ?? 0);
+            if ($uid < 1) {
+                return ['done' => 0, 'skipped' => $ids];
+            }
+
+            return ['done' => CrmDealsRepository::setResponsibleByIds($ids, $uid), 'skipped' => []];
+        },
+    ]);
+    BulkActions::register('crm_deals', 'move_stage', [
+        'label' => 'crm.bulk.move_stage',
+        'permission' => 'crm.edit',
+        'fields' => [
+            [
+                'name' => 'stage_id',
+                'type' => 'select',
+                'label' => 'crm.col.stage',
+                'required' => true,
+                'options' => static function (): array {
+                    $out = [];
+                    foreach (CrmPipelinesRepository::listPipelines(true) as $p) {
+                        $pid = (int)$p['id'];
+                        foreach (CrmPipelinesRepository::listStages($pid, true) as $s) {
+                            $out[(int)$s['id']] = (string)$p['name'] . ' · ' . (string)$s['name'];
+                        }
+                    }
+
+                    return $out;
+                },
+            ],
+        ],
+        'run' => static function (array $ids, array $params): array {
+            $sid = (int)($params['stage_id'] ?? 0);
+            if ($sid < 1) {
+                return ['done' => 0, 'skipped' => $ids];
+            }
+
+            return ['done' => CrmDealsRepository::moveStageByIds($ids, $sid), 'skipped' => []];
+        },
+    ]);
+}
 
 EventBus::on('core.news_item.section', static function ($payload) {
     if (!is_array($payload) || !empty($payload['is_folder']) || !Auth::can('crm.view')) {
@@ -214,6 +290,41 @@ EventBus::on('crm.deal.timeline', static function ($payload) {
             'kind_label' => t('crm.comm.kind'),
         ];
     }
+    return $payload;
+});
+
+// Robots (crm.ini robots=1): run «stage entered → action» rules. Bridge-origin changes are skipped.
+EventBus::on('crm.deal.stage_changed', static function ($payload) {
+    if (!is_array($payload) || !CrmDesk::robots() || CrmSyncContext::isExternal()) {
+        return $payload;
+    }
+    CrmRobotsRepository::runForStage((int)($payload['id'] ?? 0), (int)($payload['to_stage_id'] ?? 0));
+    return $payload;
+});
+
+// Mail inbox message actions: «Create CRM lead» (mail emits mail.inbox.message_actions; no hard coupling).
+EventBus::on('mail.inbox.message_actions', static function ($payload) {
+    if (!is_array($payload) || !Auth::can('crm.edit')) {
+        return $payload;
+    }
+    $m = is_array($payload['message'] ?? null) ? $payload['message'] : [];
+    $addr = trim((string)($m['from'] ?? ''));
+    if ($addr === '') {
+        return $payload;
+    }
+    $text = trim((string)($m['text'] ?? ''));
+    $prefill = array_filter([
+        'contact_mail' => $addr,
+        'contact_name' => trim((string)($m['from_name'] ?? '')),
+        'title' => trim((string)($m['subject'] ?? '')),
+        'source' => 'mail',
+        'notes' => mb_substr($text, 0, 1000),
+    ], static fn (string $v): bool => $v !== '');
+    $payload['actions'][] = [
+        'label' => t('crm.mail.create_lead'),
+        'href' => '/crm/deals/quick?' . http_build_query(['prefill' => $prefill]),
+        'kind' => 'crm_lead',
+    ];
     return $payload;
 });
 

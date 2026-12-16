@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-14T10:35:29+00:00",
+    "generated_at": "2026-12-16T06:42:33+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -210,6 +210,44 @@
             }
         },
         {
+            "id": "agentlog",
+            "version": "0.1.1",
+            "type": "product",
+            "name": {
+                "en": "Agent call log",
+                "ru": "Журнал вызовов агентов"
+            },
+            "description": {
+                "en": "Journal of external AI agent, MCP and assistant tool calls",
+                "ru": "Журнал вызовов инструментов внешними ИИ-агентами, MCP и ассистентом"
+            },
+            "summary": {
+                "en": "Enable to audit what AI agents did in the system: who called which tool, when, whether it only read or changed data, and whether it succeeded. Fed by the assistant and MCP tool dispatch (soft dependency on llm and assistant); stores argument names only, never values.",
+                "ru": "Включайте, чтобы видеть, что ИИ-агенты делали в системе: кто вызвал какой инструмент, когда, только читал или менял данные и чем закончилось. Данные поступают из диспетчера инструментов ассистента и MCP (мягкая зависимость от llm и assistant); хранятся только имена аргументов, без значений."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "llm": ">=1.0.0",
+                "assistant": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "journal",
+                    "llm",
+                    "integration"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/agentlog.md"
+            }
+        },
+        {
             "id": "ai_employees",
             "version": "0.4.33",
             "type": "product",
@@ -325,7 +363,7 @@
         },
         {
             "id": "appearance",
-            "version": "0.2.0",
+            "version": "0.2.1",
             "type": "product",
             "name": {
                 "en": "Appearance",
@@ -1350,7 +1388,8 @@
                 "orders": ">=1.0.0",
                 "procedures": ">=1.0.0",
                 "rates": ">=1.0.0",
-                "resources": ">=0.1.0"
+                "resources": ">=0.1.0",
+                "bots": ">=1.0.0"
             },
             "catalog": {
                 "categories": [
@@ -1368,7 +1407,7 @@
         },
         {
             "id": "bots",
-            "version": "1.1.18",
+            "version": "1.1.19",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -1535,7 +1574,7 @@
         },
         {
             "id": "calendar",
-            "version": "1.0.26",
+            "version": "1.1.0",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -1919,7 +1958,7 @@
         },
         {
             "id": "crm",
-            "version": "0.6.4",
+            "version": "0.9.4",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -1939,7 +1978,12 @@
             },
             "optionalRequires": {
                 "poll_invites": ">=0.1.0",
-                "comments": ">=1.0.0"
+                "comments": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "docs": ">=0.1.0",
+                "mail": ">=0.1.0",
+                "intake": ">=0.1.0",
+                "projects": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2001,7 +2045,8 @@
                 "stocks": ">=1.0.0",
                 "suppliers": ">=1.0.0",
                 "units": ">=1.0.0",
-                "workweeks": ">=1.0.0"
+                "workweeks": ">=1.0.0",
+                "stickers": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2018,7 +2063,7 @@
         },
         {
             "id": "docs",
-            "version": "0.2.14",
+            "version": "0.2.18",
             "type": "product",
             "name": {
                 "en": "Documents & medical cards",
@@ -2053,6 +2098,46 @@
             },
             "agent": {
                 "docs": "docs/agents/docs.md"
+            }
+        },
+        {
+            "id": "docs_tochka",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Docs → Tochka (invoices)",
+                "ru": "Документы → Точка (счета)"
+            },
+            "description": {
+                "en": "Push FreeSaaS docs invoices to Tochka Bank via Invoice API (ManageInvoiceData). Not EDO roaming.",
+                "ru": "Выставление счетов FreeSaaS docs в Точка Банк через Invoice API (ManageInvoiceData). Не ЭДО-роуминг."
+            },
+            "summary": {
+                "en": "Requires docs and banks_tochka. “Push to Tochka” on invoice cards. JWT from Tochka OAuth or a dedicated invoice_jwt. EDO/Diadoc only in the bank UI.",
+                "ru": "Нужны docs и banks_tochka. Кнопка «Выставить в Точке» на карточке счёта. JWT из OAuth Точки или отдельный invoice_jwt. ЭДО/Диадок только в UI банка."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "docs": ">=0.2.16",
+                "banks_tochka": ">=0.1.0"
+            },
+            "optionalRequires": {
+                "crm": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "crm"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "banks",
+                    "journal"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/docs-tochka.md"
             }
         },
         {
@@ -2214,6 +2299,41 @@
             }
         },
         {
+            "id": "google_ads",
+            "version": "0.1.1",
+            "type": "product",
+            "name": {
+                "en": "Google Ads",
+                "ru": "Google Ads"
+            },
+            "description": {
+                "en": "Monthly Google Ads spend, clicks and impressions pushed by a Google Ads Script into a secret-protected ingest endpoint.",
+                "ru": "Расход, клики и показы Google Ads по месяцам: данные присылает Google Ads Script в защищённый секретом ingest-эндпоинт."
+            },
+            "summary": {
+                "en": "Enable to collect Google Ads monthly spend for finance and marketing analysis without OAuth: paste the generated Ads Script into Google Ads and it pushes totals to POST /google-ads/ingest. Requires only core. Alpha.",
+                "ru": "Включите, чтобы собирать помесячный расход Google Ads для финансов и маркетинга без OAuth: вставьте сгенерированный Ads Script в Google Ads, и он отправит итоги в POST /google-ads/ingest. Нужен только core. Alpha."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "finance",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/google-ads.md"
+            }
+        },
+        {
             "id": "import",
             "version": "0.1.0",
             "type": "product",
@@ -2252,6 +2372,44 @@
             },
             "agent": {
                 "docs": "docs/agents/import.md"
+            }
+        },
+        {
+            "id": "intake",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Webhook intake",
+                "ru": "Приём заявок (webhook)"
+            },
+            "description": {
+                "en": "Public webhooks that turn web forms and ad leads into a client and a CRM lead deal with UTM attribution.",
+                "ru": "Публичные вебхуки: заявки с сайтов, форм и рекламы превращаются в клиента и сделку-лид в CRM с UTM."
+            },
+            "summary": {
+                "en": "Alpha — expect instability. Enable to receive leads from landing pages, forms and ad platforms: each source has its own URL and secret, every request is journaled, and a client plus a deal in the lead pipeline is created with source and UTM. Requires clients and crm.",
+                "ru": "Alpha — возможна нестабильность. Включайте, чтобы принимать лиды с лендингов, форм и рекламных систем: у каждого источника свой URL и секрет, каждый запрос пишется в журнал, создаются клиент и сделка в воронке лидов с источником и UTM. Требуются clients и crm."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "clients": ">=1.0.0",
+                "crm": ">=0.8.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "crm",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "crm",
+                    "integration",
+                    "journal"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/intake.md"
             }
         },
         {
@@ -2446,7 +2604,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.11",
+            "version": "0.2.18",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -2518,7 +2676,7 @@
         },
         {
             "id": "media",
-            "version": "0.1.5",
+            "version": "0.1.6",
             "type": "product",
             "name": {
                 "en": "Media",
@@ -2742,7 +2900,8 @@
                 "assistant": ">=1.0.0",
                 "poll_invites": ">=1.0.0",
                 "staff_reports": ">=1.0.0",
-                "audio_llm": ">=0.1.0"
+                "audio_llm": ">=0.1.0",
+                "banks": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2838,7 +2997,7 @@
         },
         {
             "id": "polls",
-            "version": "0.1.10",
+            "version": "0.1.11",
             "type": "product",
             "name": {
                 "en": "Polls",
@@ -2859,7 +3018,9 @@
                 "procedures": ">=1.0.0",
                 "catalog": ">=1.0.0",
                 "poll_invites": ">=0.2.0",
-                "crm": ">=0.6.0"
+                "crm": ">=0.6.0",
+                "projects": ">=0.1.0",
+                "poll_speech": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2907,7 +3068,10 @@
                 "norms": ">=1.0.0",
                 "stickers": ">=1.0.0",
                 "finance": ">=1.0.0",
-                "abcd": ">=0.1.0"
+                "abcd": ">=0.1.0",
+                "calendar": ">=1.0.0",
+                "likespa": ">=0.1.0",
+                "terminals": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -3001,7 +3165,7 @@
         },
         {
             "id": "projects",
-            "version": "0.1.0",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Projects",
@@ -3219,6 +3383,44 @@
             }
         },
         {
+            "id": "sales_sla",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Sales control (SLA)",
+                "ru": "Контроль продаж (SLA)"
+            },
+            "description": {
+                "en": "Dashboard for first-touch speed on new CRM deals, overdue activities and funnel conversion",
+                "ru": "Дашборд скорости реакции на новые сделки CRM, просроченных дел и конверсии воронок"
+            },
+            "summary": {
+                "en": "Alpha — expect instability. Enable when CRM has deals and you need control: how many hours until the first touch on a new deal (note, outbound communication, completed activity), how many activities are overdue and the win/loss conversion by stage semantic. Requires crm; soft acquisition and activity. SLA threshold: cfg/modules/sales_sla.ini.",
+                "ru": "Alpha — возможны сбои. Включайте, если в CRM есть сделки и нужен контроль: за сколько часов менеджер впервые отреагировал на новую сделку (заметка, исходящая коммуникация, выполненное дело), сколько дел просрочено и какова конверсия по стадиям выигрыш/проигрыш. Требует crm; мягко использует acquisition и activity. Порог SLA: cfg/modules/sales_sla.ini."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "crm": ">=0.7.0"
+            },
+            "optionalRequires": {
+                "acquisition": ">=0.1.0",
+                "activity": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "crm"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "crm",
+                    "report"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/sales_sla.md"
+            }
+        },
+        {
             "id": "sberzdorovye",
             "version": "0.1.0",
             "type": "product",
@@ -3411,7 +3613,8 @@
                 "units": ">=1.0.0",
                 "bots": ">=1.0.0",
                 "procedures": ">=1.0.0",
-                "ledger": ">=1.0.0"
+                "ledger": ">=1.0.0",
+                "norms": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -3566,7 +3769,7 @@
         },
         {
             "id": "timetrack",
-            "version": "0.1.0",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Time tracking",
@@ -3697,7 +3900,9 @@
             "requires": {
                 "core": ">=1.0.0"
             },
-            "optionalRequires": [],
+            "optionalRequires": {
+                "backups": ">=0.1.0"
+            },
             "catalog": {
                 "categories": [
                     "platform"
@@ -3895,6 +4100,41 @@
             },
             "agent": {
                 "docs": "docs/agents/workweeks.md"
+            }
+        },
+        {
+            "id": "yandex_direct",
+            "version": "0.1.1",
+            "type": "product",
+            "name": {
+                "en": "Yandex Direct",
+                "ru": "Яндекс Директ"
+            },
+            "description": {
+                "en": "Monthly Yandex Direct ad spend, clicks and impressions: API token sync, manual entry and CSV import.",
+                "ru": "Расход, клики и показы Яндекс Директа по месяцам: синхронизация по API-токену, ручной ввод и импорт CSV."
+            },
+            "summary": {
+                "en": "Enable to track Yandex Direct advertising spend per month for finance and marketing analysis. Requires only core; paste an API token for the daily sync or enter months manually / via CSV. Alpha: the live API pull is unverified.",
+                "ru": "Включите, чтобы вести помесячный учёт рекламных расходов Яндекс Директа для финансов и маркетинга. Нужен только core; вставьте API-токен для ежедневной синхронизации или вводите месяцы вручную / через CSV. Alpha: загрузка через живой API не проверена."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "finance",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/yandex-direct.md"
             }
         },
         {

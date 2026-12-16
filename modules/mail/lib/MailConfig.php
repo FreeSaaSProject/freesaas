@@ -1,13 +1,16 @@
 <?php
 declare(strict_types=1);
 
-/** SMTP settings in cfg/modules/mail.ini ([mail] section). */
+/**
+ * Shared helpers + legacy mail.ini keys (no longer used for outbound).
+ * Outbound SMTP lives on base_mail_accounts.
+ */
 final class MailConfig
 {
     public const SECTION = 'mail';
     public const ENCRYPTIONS = ['tls', 'ssl', 'none'];
 
-    /** @var array<string,string> */
+    /** @var array<string,string> Legacy keys kept so old ini does not break Config reads. */
     public const DEFAULTS = [
         'smtp_host' => '',
         'smtp_port' => '587',
@@ -72,8 +75,14 @@ final class MailConfig
         return $out;
     }
 
-    /** Host set and a valid sender address. */
+    /** At least one enabled mailbox with SMTP. */
     public static function isConfigured(): bool
+    {
+        return MailAccountsRepository::hasAnySmtp();
+    }
+
+    /** True when old cfg/modules/mail.ini still has SMTP (should be moved into a mailbox). */
+    public static function hasLegacyIniSmtp(): bool
     {
         return self::get('smtp_host') !== '' && self::validEmail(self::get('from_email'));
     }

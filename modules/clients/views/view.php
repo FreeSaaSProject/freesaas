@@ -20,9 +20,14 @@ $genderLabel = $gender === null || $gender === ''
       <h1><?= e((string)($client['name'] ?: ('#' . $cid))) ?></h1>
       <p class="lede"><code><?= e((string)($client['tel'] ?: '—')) ?></code> · <?= e($statusName) ?></p>
     </div>
-    <?php if ($canEdit): ?>
+    <?php if ($canEdit || !empty($mailComposeHref)): ?>
     <div class="page-actions">
+      <?php if (!empty($mailComposeHref)): ?>
+        <a class="btn-sm" href="<?= e((string)$mailComposeHref) ?>"><?= te('mail.compose.action') ?></a>
+      <?php endif; ?>
+      <?php if ($canEdit): ?>
       <a class="btn-primary" href="/clients/<?= $cid ?>/edit"><?= te('core.common.edit') ?></a>
+      <?php endif; ?>
     </div>
     <?php endif; ?>
   </div>

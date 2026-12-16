@@ -264,3 +264,154 @@ table.data tr.mail-is-error td:nth-child(2) {
 .mail-bubble-foot {
   font-size: 0.82rem;
 }
+
+.mail-section-title {
+  margin: 1.25rem 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+.mail-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.25rem;
+}
+.mail-provider-card {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  text-align: left;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, var(--bg-panel)) 0%, var(--bg-panel) 55%);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+a.mail-provider-card:hover,
+button.mail-provider-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  transform: translateY(-1px);
+}
+.mail-provider-card.is-static {
+  cursor: default;
+  opacity: 0.92;
+}
+.mail-provider-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.55rem;
+  font-weight: 700;
+  font-size: 1rem;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+.mail-provider-label {
+  font-weight: 650;
+  font-size: 0.98rem;
+}
+.mail-provider-hint {
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.mail-provider-yandex {
+  background:
+    linear-gradient(155deg, color-mix(in srgb, #fc3f1d 14%, var(--bg-panel)) 0%, var(--bg-panel) 60%);
+}
+.mail-provider-yandex .mail-provider-icon {
+  background: #fc3f1d;
+  border-color: #e03718;
+  color: #fff;
+}
+.mail-provider-mailru {
+  background:
+    linear-gradient(155deg, color-mix(in srgb, #005ff9 12%, var(--bg-panel)) 0%, var(--bg-panel) 60%);
+}
+.mail-provider-mailru .mail-provider-icon {
+  background: #005ff9;
+  border-color: #0047c2;
+  color: #fff;
+}
+.mail-provider-gmail {
+  background:
+    linear-gradient(155deg, color-mix(in srgb, #ea4335 12%, var(--bg-panel)) 0%, var(--bg-panel) 60%);
+}
+.mail-provider-gmail .mail-provider-icon {
+  background: linear-gradient(135deg, #ea4335 0%, #fbbc05 40%, #34a853 70%, #4285f4 100%);
+  border-color: color-mix(in srgb, #ea4335 40%, var(--line));
+  color: #fff;
+}
+.mail-provider-other .mail-provider-icon {
+  letter-spacing: 0.05em;
+}
+.mail-connect {
+  margin: 0.5rem 0 1.5rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+.mail-connect h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+}
+.mail-accounts-toolbar {
+  margin-bottom: 0.75rem;
+}
+.mail-account-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+.mail-account-disabled td {
+  opacity: 0.72;
+}
+.mail-account-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0;
+  max-width: min(36rem, 94vw);
+  width: 100%;
+  background: var(--bg-panel);
+  color: var(--text);
+  box-shadow: 0 12px 40px color-mix(in srgb, #000 22%, transparent);
+}
+.mail-account-dialog::backdrop {
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+.mail-account-dialog-form {
+  padding: 1rem 1.1rem 1.15rem;
+  margin: 0;
+}
+.mail-account-dialog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.mail-account-dialog-bar h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.mail-account-smtp-fields {
+  grid-column: 1 / -1;
+  margin: 0.35rem 0 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 0.55rem;
+}
+.mail-account-smtp-fields legend {
+  padding: 0 0.25rem;
+  font-weight: 650;
+}

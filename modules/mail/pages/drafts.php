@@ -12,6 +12,9 @@ $listId = 'mail_drafts';
 $status = trim((string)($_GET['status'] ?? ''));
 $q = trim((string)($_GET['q'] ?? ''));
 $employeeId = max(0, (int)($_GET['employee_id'] ?? 0));
+$clientId = max(0, (int)($_GET['client_id'] ?? 0));
+$companyId = max(0, (int)($_GET['company_id'] ?? 0));
+$dealId = max(0, (int)($_GET['deal_id'] ?? 0));
 $scope = MailAccess::listScope();
 $isManager = !empty($scope['manager']);
 
@@ -19,6 +22,9 @@ $filters = array_filter([
     'status' => $status !== '' ? $status : null,
     'q' => $q !== '' ? $q : null,
     'employee_id' => $isManager && $employeeId > 0 ? $employeeId : null,
+    'client_id' => $clientId > 0 ? $clientId : null,
+    'company_id' => $companyId > 0 ? $companyId : null,
+    'deal_id' => $dealId > 0 ? $dealId : null,
 ], static fn ($v) => $v !== null && $v !== '');
 
 BulkActions::tryHandle($listId, $path, $filters);
@@ -29,16 +35,23 @@ $opts = [
     'limit' => 50,
     'offset' => 0,
 ];
+if ($clientId > 0) {
+    $opts['client_id'] = $clientId;
+}
+if ($companyId > 0) {
+    $opts['company_id'] = $companyId;
+}
+if ($dealId > 0) {
+    $opts['deal_id'] = $dealId;
+}
 if ($isManager) {
     if ($employeeId > 0) {
         $opts['employee_id'] = $employeeId;
     }
 } else {
-    $opts['employee_id'] = (int)($scope['employee_id'] ?? 0);
-    if ($opts['employee_id'] < 1) {
-        $opts['user_id'] = (int)Auth::userId();
-        unset($opts['employee_id']);
-    }
+    $opts['staff_or'] = true;
+    $opts['user_id'] = (int)$scope['user_id'];
+    $opts['employee_ids'] = $scope['employee_ids'];
 }
 
 $result = MailDraftsRepository::list($opts);
@@ -59,6 +72,9 @@ if (AgentHttp::wantsJson()) {
             'status' => $status,
             'q' => $q,
             'employee_id' => $employeeId,
+            'client_id' => $clientId,
+            'company_id' => $companyId,
+            'deal_id' => $dealId,
         ],
     ]);
 }
@@ -75,6 +91,9 @@ View::render('drafts', [
     'status' => $status,
     'q' => $q,
     'employeeId' => $employeeId,
+    'clientId' => $clientId,
+    'companyId' => $companyId,
+    'dealId' => $dealId,
     'employees' => $employees,
     'employeeNames' => $employeeNames,
     'isManager' => $isManager,

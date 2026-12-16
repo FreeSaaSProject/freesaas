@@ -16,12 +16,7 @@ if ($row === null) {
 }
 $manager = MailAccess::isManager();
 $eid = MailAccess::currentEmployeeId();
-if (!$manager && $eid > 0 && (int)$row['EMPLOYEE_ID'] !== $eid) {
-    http_response_code(403);
-    echo t('mail.err.draft_forbidden');
-    return;
-}
-if (!$manager && $eid < 1 && (int)$row['USER_ID'] !== (int)Auth::userId()) {
+if (!MailAccess::canAccessDraftRow($row)) {
     http_response_code(403);
     echo t('mail.err.draft_forbidden');
     return;

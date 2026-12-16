@@ -8,14 +8,23 @@ $pollResult = null;
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 
 if ($isPost) {
-    $action = (string)($_POST['action'] ?? 'save');
+    $action = (string)($_POST['action'] ?? '');
     try {
         if ($action === 'test') {
             $to = trim((string)($_POST['to'] ?? ''));
+            $aid = max(0, (int)($_POST['account_id'] ?? 0));
             if ($to === '') {
                 throw new InvalidArgumentException(t('mail.err.recipient'));
             }
-            $testResult = MailSend::sendTest($to, (string)($_POST['subject'] ?? ''), (string)($_POST['text'] ?? ''));
+            if ($aid < 1) {
+                throw new InvalidArgumentException(t('mail.err.account_not_found'));
+            }
+            $testResult = MailSend::sendTest(
+                $to,
+                (string)($_POST['subject'] ?? ''),
+                (string)($_POST['text'] ?? ''),
+                $aid
+            );
             if (!empty($testResult['ok'])) {
                 $message = t('mail.settings.test_ok', ['to' => $to]);
             } else {
@@ -34,6 +43,11 @@ if ($isPost) {
                 'imap_user' => (string)($_POST['imap_user'] ?? ''),
                 'imap_pass' => (string)($_POST['imap_pass'] ?? ''),
                 'imap_folder' => (string)($_POST['imap_folder'] ?? 'INBOX'),
+                'smtp_host' => (string)($_POST['smtp_host'] ?? ''),
+                'smtp_port' => (int)($_POST['smtp_port'] ?? 587),
+                'smtp_encryption' => (string)($_POST['smtp_encryption'] ?? 'tls'),
+                'smtp_user' => (string)($_POST['smtp_user'] ?? ''),
+                'smtp_pass' => (string)($_POST['smtp_pass'] ?? ''),
                 'enabled' => !empty($_POST['enabled']),
             ]);
             $message = t('mail.settings.account.saved');
@@ -76,33 +90,20 @@ if ($isPost) {
                 $error = t('mail.settings.imap_poll_fail') . ': ' . (string)($pollResult['error'] ?? $pollResult['message'] ?? '');
             }
         } else {
-            MailConfig::saveFromPost($_POST);
-            $message = t('core.common.saved');
+            throw new InvalidArgumentException(t('mail.err.unknown_action'));
         }
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
 }
 
-$values = MailConfig::formValues();
 $pending = MailSendsRepository::countPending();
 $accounts = [];
 foreach (MailAccountsRepository::list() as $row) {
     $accounts[] = MailAccountsRepository::publicRow($row);
 }
-$settingsTab = trim((string)($_POST['tab'] ?? $_GET['tab'] ?? 'smtp'));
-if (!in_array($settingsTab, ['smtp', 'accounts', 'test'], true)) {
-    if ($isPost) {
-        $action = (string)($_POST['action'] ?? 'save');
-        $settingsTab = match ($action) {
-            'test' => 'test',
-            'account_save', 'account_delete', 'imap_poll', 'imap_resync' => 'accounts',
-            default => 'smtp',
-        };
-    } else {
-        $settingsTab = 'smtp';
-    }
-}
+$configured = MailAccountsRepository::hasAnySmtp();
+$legacyIni = MailConfig::hasLegacyIniSmtp();
 
 if (AgentHttp::wantsJson()) {
     if ($isPost && $error !== '') {
@@ -114,7 +115,8 @@ if (AgentHttp::wantsJson()) {
     AgentHttp::emit([
         'ok' => true,
         'message' => $message,
-        'settings' => $values,
+        'configured' => $configured,
+        'legacy_ini_smtp' => $legacyIni,
         'pending' => $pending,
         'accounts' => $accounts,
         'test' => $testResult,
@@ -126,11 +128,14 @@ View::render('settings', [
     'title' => t('mail.settings.title'),
     'message' => $message,
     'error' => $error,
-    'values' => $values,
     'pending' => $pending,
     'accounts' => $accounts,
-    'settingsTab' => $settingsTab,
+    'configured' => $configured,
+    'legacyIni' => $legacyIni,
     'employees' => MailUi::employeeOptions(),
+    'employeeNames' => MailUi::employeeNamesById(),
+    'storage' => MailStorage::report(),
+    'openAdd' => (string)($_GET['add'] ?? '') === '1' || (string)($_POST['open_add'] ?? '') === '1',
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.settings'), 'current' => true],
     ]),

@@ -2,7 +2,7 @@
     "id": "appearance",
     "name": "appearance.module.name",
     "description": "appearance.module.description",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -68,9 +68,9 @@
                 "id": "appearance.preview",
                 "method": "POST",
                 "path": "/appearance/preview",
-                "permission": "appearance.view",
+                "permission": "public",
                 "side_effect": "write",
-                "description": "Personal pack pick: action=set_pack, pack_id (stock|none or pack id)."
+                "description": "Personal pack pick for the logged-in staff user (auth session; no appearance.view). action=set_pack, pack_id (stock|none or pack id)."
             },
             {
                 "id": "appearance.pack_asset",

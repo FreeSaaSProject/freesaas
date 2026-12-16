@@ -1,0 +1,97 @@
+{
+    "id": "sales_sla",
+    "name": "sales_sla.module.name",
+    "description": "sales_sla.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "crm"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "crm",
+            "report"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "crm": ">=0.7.0"
+    },
+    "optionalRequires": {
+        "acquisition": ">=0.1.0",
+        "activity": ">=0.1.0"
+    },
+    "provides": [
+        "sales_sla.dashboard"
+    ],
+    "permissions": [
+        {
+            "id": "sales_sla.view",
+            "label": "sales_sla.perm.view"
+        },
+        {
+            "id": "sales_sla.team",
+            "label": "sales_sla.perm.team"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/sales-sla"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/sales_sla.md",
+        "ops": [
+            {
+                "id": "sales_sla.dashboard",
+                "method": "GET",
+                "path": "/sales-sla",
+                "permission": "sales_sla.view",
+                "side_effect": "read",
+                "description": "Sales-control KPIs over CRM deals created in a period: new_deals, first_touch (share within sla_hours, avg/median hours, untouched, breached_open), overdue open activities (null without base_crm_activities), conversion by stage semantic S won / F lost / P open (win_rate_closed, by_pipeline), by_source. sales_sla.team = whole team + optional user_id; sales_sla.view = own deals only",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "date_from": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD (default 30 days ago)"
+                        },
+                        "date_to": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD inclusive (default today)"
+                        },
+                        "user_id": {
+                            "type": "integer",
+                            "description": "Responsible staff id (sales_sla.team only)"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "sales_sla.menu.group",
+            "num": 6,
+            "path": "/sales-sla",
+            "icon": "⏱️",
+            "title": "sales_sla.menu.dashboard",
+            "kind": "work"
+        }
+    ],
+    "configSchema": [],
+    "tables": [],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": []
+    }
+}

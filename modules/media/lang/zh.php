@@ -72,6 +72,8 @@ return [
     'media.panel.choose_file' => '选择文件',
     'media.panel.no_file' => '未选择文件',
     'media.panel.empty' => '暂无照片',
+    'media.panel.title_news' => '文章图片',
+    'media.panel.empty_news' => '暂无图片',
     'media.panel.unmet' => '缺少：{list}',
     'media.panel.unmet_item' => '{kind}：{label}（{have}/{min}）',
     'media.req.title' => '照片要求',

@@ -22,6 +22,15 @@ MediaOwners::register('base_procedures', [
     'upload_permission' => 'procedures.edit',
 ]);
 
+// Articles (TYPE=1) as KB: images attached to news items (private, ACL = news view / edit).
+MediaOwners::register('base_news', [
+    'kinds' => ['image', 'other'],
+    'visibility' => 'private',
+    'allow_public' => false,
+    'replace_kinds' => [],
+    'upload_permission' => 'core.news',
+]);
+
 MediaOwners::register(MediaOwners::LIBRARY, [
     'kinds' => ['image', 'other'],
     'visibility' => 'public',
@@ -182,6 +191,13 @@ EventBus::on('media.owner.acl', static function (array $payload): array {
         }
         return $payload;
     }
+    if ($table === 'base_news' && $id > 0) {
+        $row = NewsRepository::find($id);
+        $payload['allowed'] = $row !== null
+            && NewsRepository::canView($row, Auth::userId())
+            && (Auth::capability('SUPERADMIN_ACCESS') || !NewsRepository::isInArchiveSubtree($row));
+        return $payload;
+    }
     if ($table === 'base_users' && $id > 0) {
         $payload['allowed'] = Auth::can('core.users');
         return $payload;
@@ -194,6 +210,37 @@ EventBus::on('media.owner.acl', static function (array $payload): array {
         $payload['allowed'] = Auth::can('sites.edit') || Auth::can('sites.view');
         return $payload;
     }
+    return $payload;
+});
+
+EventBus::on('core.news_item.section', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $row = $payload['row'] ?? null;
+    if (!is_array($row) || !empty($payload['is_folder'])) {
+        return $payload;
+    }
+    // Articles are the KB type; tickets/contracts keep their own flows.
+    if ((int)($row['TYPE'] ?? -1) !== 1) {
+        return $payload;
+    }
+    $id = (int)($row['ID'] ?? 0);
+    if ($id < 1 || !MediaAcl::canAccessOwner('base_news', $id)) {
+        return $payload;
+    }
+    Assets::need('media');
+    $attachments = MediaAttachmentsRepository::listForOwner('base_news', $id);
+    $unmet = [];
+    $ownerTable = 'base_news';
+    $ownerId = $id;
+    $retPath = '/news/' . $id;
+    $panelTitleKey = 'media.panel.title_news';
+    $panelEmptyKey = 'media.panel.empty_news';
+    ob_start();
+    require base_path('modules/media/views/_panel.php');
+    $html = (string)ob_get_clean();
+    $payload['html'] = (string)($payload['html'] ?? '') . $html;
     return $payload;
 });
 

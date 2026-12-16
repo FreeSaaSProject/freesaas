@@ -12,6 +12,7 @@ declare(strict_types=1);
  *     'permission' => 'clients.view', // optional permission gate
  *     'resolve' => fn(array $ids): array => [id => ['title'=>..., 'subtitle'=>..., 'url'=>..., 'badge'=>...]],
  *     'search'  => fn(string $q, int $limit): array => [['id'=>..., 'title'=>..., 'subtitle'=>...], ...],
+ *     'validate' => fn(int $id): ?string => null|translated error (optional, checked before attach),
  *   ]
  */
 final class ProjectLinksRegistry
@@ -45,6 +46,7 @@ final class ProjectLinksRegistry
                 'permission' => $perm,
                 'resolve' => is_callable($def['resolve'] ?? null) ? $def['resolve'] : null,
                 'search' => is_callable($def['search'] ?? null) ? $def['search'] : null,
+                'validate' => is_callable($def['validate'] ?? null) ? $def['validate'] : null,
             ];
         }
         return $out;
@@ -112,6 +114,29 @@ final class ProjectLinksRegistry
             ];
         }
         return $groups;
+    }
+
+    /**
+     * Optional per-type attach check. Null = allowed, string = translated error.
+     *
+     * @param array<string,array<string,mixed>>|null $types
+     */
+    public static function validateAttach(string $entityType, int $entityId, ?array $types = null): ?string
+    {
+        $type = ProjectLinksRepository::normalizeType($entityType);
+        $types = $types ?? self::types(true);
+        if ($type !== '' && !isset($types[$type])) {
+            // Hidden by permission: types with a validator must not be attachable around the gate.
+            $all = self::types(false);
+            if (isset($all[$type]) && is_callable($all[$type]['validate'] ?? null)) {
+                return t('projects.err.forbidden');
+            }
+        }
+        if ($type === '' || !isset($types[$type]) || !is_callable($types[$type]['validate'] ?? null)) {
+            return null;
+        }
+        $err = ($types[$type]['validate'])($entityId);
+        return is_string($err) && $err !== '' ? $err : null;
     }
 
     /**
@@ -187,8 +212,16 @@ final class ProjectLinksRegistry
         }
 
         Assets::need('projects');
-        $out = '<section class="' . e($wrapClass) . '" style="margin-top:12px">';
-        $out .= '<h3>' . te('projects.menu.list') . '</h3>';
+        $filled = !empty($linked);
+        $fold = ($wrapClass === 'crm-panel' && !$filled);
+        $tag = $fold ? 'details' : 'section';
+        $out = '<' . $tag . ' class="' . e($wrapClass) . ($fold ? ' crm-panel-fold' : '') . '" style="margin-top:12px">';
+        if ($fold) {
+            $out .= '<summary class="crm-panel-fold-sum"><span class="crm-panel-fold-title">'
+                . te('projects.menu.list') . '</span><span class="muted">' . te('projects.empty') . '</span></summary>';
+        } else {
+            $out .= '<h3>' . te('projects.menu.list') . '</h3>';
+        }
 
         if (!empty($linked)) {
             $out .= '<div class="projects-aliases" style="margin-bottom:10px">';
@@ -231,7 +264,7 @@ final class ProjectLinksRegistry
                 . '</form>';
         }
 
-        $out .= '</section>';
+        $out .= '</' . $tag . '>';
         return $out;
     }
 }

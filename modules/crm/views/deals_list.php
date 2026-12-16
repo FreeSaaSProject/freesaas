@@ -24,14 +24,23 @@ require __DIR__ . '/_deals_toolbar.php';
         <th><?= te('crm.col.stage') ?></th>
         <?= ListQuery::sortTh(t('crm.col.amount'), 'amount', $sort, $dir, $path, $filters) ?>
         <th><?= te('crm.col.responsible') ?></th>
+        <?php if (!empty($deskActivities)): ?><th><?= te('crm.desk.col_acts') ?></th><?php endif; ?>
+        <?php if (!empty($deskUtm)): ?><th><?= te('crm.col.source') ?></th><?php endif; ?>
       </tr>
     </thead>
     <tbody>
-    <?php foreach ($items as $d): ?>
+    <?php
+      $activityBadges = is_array($activityBadges ?? null) ? $activityBadges : [];
+      $extraCols = (!empty($deskActivities) ? 1 : 0) + (!empty($deskUtm) ? 1 : 0);
+      $colSpan = 7 + $extraCols + BulkActions::colSpanExtra($listId);
+    foreach ($items as $d):
+      $did = (int)$d['id'];
+      $badge = $activityBadges[$did] ?? ['open' => 0, 'overdue' => 0];
+    ?>
       <tr>
-        <?= BulkActions::td($listId, (int)$d['id']) ?>
-        <td class="muted"><a href="/crm/deals/<?= (int)$d['id'] ?>"><?= (int)$d['id'] ?></a></td>
-        <td><a href="/crm/deals/<?= (int)$d['id'] ?>"><?= e((string)$d['title']) ?></a></td>
+        <?= BulkActions::td($listId, $did) ?>
+        <td class="muted"><a href="/crm/deals/<?= $did ?>"><?= $did ?></a></td>
+        <td><a href="/crm/deals/<?= $did ?>"><?= e((string)$d['title']) ?></a></td>
         <td><?php if ((int)$d['company_id'] > 0): ?>
           <a href="/crm/companies/<?= (int)$d['company_id'] ?>"><?= e((string)($d['company_name'] ?? '')) ?></a>
         <?php endif; ?></td>
@@ -39,6 +48,18 @@ require __DIR__ . '/_deals_toolbar.php';
           <span class="muted"><?= e((string)($d['pipeline_name'] ?? '')) ?></span></td>
         <td class="crm-num"><?= e(CrmUi::money((float)$d['amount'], (string)$d['currency'])) ?></td>
         <td><?= e((string)($d['responsible_name'] ?? '')) ?></td>
+        <?php if (!empty($deskActivities)): ?>
+        <td><?php if ((int)$badge['overdue'] > 0): ?>
+          <span class="crm-act-badge is-overdue"><?= te('crm.desk.badge_overdue', ['n' => (string)(int)$badge['overdue']]) ?></span>
+        <?php elseif ((int)$badge['open'] > 0): ?>
+          <span class="crm-act-badge"><?= te('crm.desk.badge_open', ['n' => (string)(int)$badge['open']]) ?></span>
+        <?php else: ?>
+          <span class="muted"><?= te('crm.desk.badge_none') ?></span>
+        <?php endif; ?></td>
+        <?php endif; ?>
+        <?php if (!empty($deskUtm)): ?>
+        <td class="muted"><?= e((string)($d['source'] ?? '')) ?></td>
+        <?php endif; ?>
       </tr>
     <?php endforeach; ?>
     <?php if (!$items): ?>

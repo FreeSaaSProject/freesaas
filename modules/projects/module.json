@@ -2,7 +2,7 @@
   "id": "projects",
   "name": "projects.module.name",
   "description": "projects.module.description",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "type": "product",
   "requires": {
     "core": ">=1.0.0"

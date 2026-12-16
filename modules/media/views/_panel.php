@@ -5,11 +5,18 @@ declare(strict_types=1);
 /** @var list<array<string,mixed>> $unmet */
 $attachments = is_array($attachments ?? null) ? $attachments : [];
 $unmet = is_array($unmet ?? null) ? $unmet : [];
-$procId = (int)($row['id'] ?? 0);
-$canUpload = $procId > 0 && MediaAcl::canUploadOwner('base_procedures', $procId);
+/** @var string|null $ownerTable default base_procedures */
+/** @var int|null $ownerId default $row['id'] */
+/** @var string|null $retPath redirect after upload */
+$ownerTable = isset($ownerTable) && is_string($ownerTable) && $ownerTable !== '' ? $ownerTable : 'base_procedures';
+$procId = isset($ownerId) && (int)$ownerId > 0 ? (int)$ownerId : (int)($row['id'] ?? 0);
+$retPath = isset($retPath) && is_string($retPath) && $retPath !== '' ? $retPath : '/procedures/' . $procId . '/edit';
+$panelTitleKey = isset($panelTitleKey) && is_string($panelTitleKey) && $panelTitleKey !== '' ? $panelTitleKey : 'media.panel.title';
+$panelEmptyKey = isset($panelEmptyKey) && is_string($panelEmptyKey) && $panelEmptyKey !== '' ? $panelEmptyKey : 'media.panel.empty';
+$canUpload = $procId > 0 && MediaAcl::canUploadOwner($ownerTable, $procId);
 ?>
 <section class="media-panel" data-media-panel>
-  <h2><?= te('media.panel.title') ?></h2>
+  <h2><?= te($panelTitleKey) ?></h2>
   <?php if ($unmet !== []): ?>
     <?php
     $parts = [];
@@ -27,7 +34,7 @@ $canUpload = $procId > 0 && MediaAcl::canUploadOwner('base_procedures', $procId)
   <?php endif; ?>
 
   <?php if ($attachments === []): ?>
-    <p class="muted"><?= te('media.panel.empty') ?></p>
+    <p class="muted"><?= te($panelEmptyKey) ?></p>
   <?php else: ?>
     <ul class="media-panel-grid">
       <?php foreach ($attachments as $a): ?>
@@ -42,14 +49,14 @@ $canUpload = $procId > 0 && MediaAcl::canUploadOwner('base_procedures', $procId)
   <?php endif; ?>
 
   <?php if ($canUpload): ?>
-  <form method="post" action="/media/upload" enctype="multipart/form-data" class="media-upload-form" id="media-upload-form-<?= $procId ?>">
-    <input type="hidden" name="owner_table" value="base_procedures">
+  <form method="post" action="/media/upload" enctype="multipart/form-data" class="media-upload-form" id="media-upload-form-<?= e($ownerTable) ?>-<?= $procId ?>">
+    <input type="hidden" name="owner_table" value="<?= e($ownerTable) ?>">
     <input type="hidden" name="owner_id" value="<?= $procId ?>">
-    <input type="hidden" name="ret" value="/procedures/<?= $procId ?>/edit">
+    <input type="hidden" name="ret" value="<?= e($retPath) ?>">
     <div class="media-upload-row">
       <label class="media-upload-kind"><?= te('media.list.kind') ?>
         <select name="kind">
-          <?php foreach (MediaOwners::kindsFor('base_procedures') as $k): ?>
+          <?php foreach (MediaOwners::kindsFor($ownerTable) as $k): ?>
             <option value="<?= e($k) ?>"><?= te('media.kind.' . $k) ?></option>
           <?php endforeach; ?>
         </select>
@@ -65,7 +72,7 @@ $canUpload = $procId > 0 && MediaAcl::canUploadOwner('base_procedures', $procId)
   </form>
   <script>
   (function () {
-    var form = document.getElementById('media-upload-form-<?= $procId ?>');
+    var form = document.getElementById('media-upload-form-<?= e($ownerTable) ?>-<?= $procId ?>');
     if (!form || form.getAttribute('data-bound') === '1') return;
     form.setAttribute('data-bound', '1');
     var input = form.querySelector('.media-upload-file');

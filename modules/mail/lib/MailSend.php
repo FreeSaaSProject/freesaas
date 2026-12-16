@@ -87,17 +87,40 @@ final class MailSend
      *
      * @return array{ok:bool,id:int,error:string,message_id:string}
      */
-    public static function sendTest(string $to, string $subject = '', string $text = ''): array
+    /**
+     * Synchronous test via a mailbox SMTP.
+     *
+     * @return array{ok:bool,id:int,error:string,message_id:string}
+     */
+    public static function sendTest(string $to, string $subject = '', string $text = '', int $accountId = 0): array
     {
         $subject = trim($subject) !== '' ? $subject : t('mail.test.default_subject');
         $text = trim($text) !== '' ? $text : t('mail.test.default_text') . ' ' . date('Y-m-d H:i:s');
+        $acc = null;
+        if ($accountId > 0) {
+            $acc = MailAccountsRepository::find($accountId);
+        }
+        if ($acc === null) {
+            $acc = MailAccountsRepository::findDefaultOutbound();
+            $accountId = $acc !== null ? (int)$acc['ID'] : 0;
+        }
+        if ($acc === null) {
+            return ['ok' => false, 'id' => 0, 'error' => t('mail.err.not_configured'), 'message_id' => ''];
+        }
+        $transport = MailAccountsRepository::resolveSmtp($acc);
+        if (empty($transport['configured'])) {
+            return ['ok' => false, 'id' => 0, 'error' => t('mail.err.not_configured'), 'message_id' => ''];
+        }
         try {
             $id = MailSendsRepository::enqueue([
                 'to' => $to,
                 'subject' => $subject,
                 'text' => $text,
+                'from' => (string)$transport['from_default'],
+                'reply_to' => (string)$transport['reply_to_default'],
+                'account_id' => $accountId,
                 'id_operator' => self::operatorId(),
-                'meta' => ['source' => 'test'],
+                'meta' => ['source' => 'test', 'account_id' => $accountId],
             ]);
         } catch (Throwable $e) {
             return ['ok' => false, 'id' => 0, 'error' => $e->getMessage(), 'message_id' => ''];
@@ -132,6 +155,7 @@ final class MailSend
             'reply_to' => (string)($p['reply_to'] ?? ''),
             'dedupe_key' => (string)($p['dedupe_key'] ?? ''),
             'client_id' => (int)($p['client_id'] ?? 0),
+            'account_id' => max(0, (int)($p['account_id'] ?? 0)),
             'dtsend' => (int)($p['dtsend'] ?? 0),
             'id_operator' => (int)($p['id_operator'] ?? self::operatorId()),
             'meta' => is_array($p['meta'] ?? null) ? $p['meta'] : null,

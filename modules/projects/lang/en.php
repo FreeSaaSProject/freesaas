@@ -109,4 +109,12 @@ return [
     'projects.flash.link_attached' => 'Object linked to project.',
     'projects.flash.link_detached' => 'Link removed.',
     'projects.err.link_invalid' => 'Choose a valid object type and item to link.',
+    'projects.links.type.ticket' => 'Tickets (feed tasks)',
+    'projects.links.id_placeholder' => 'Object ID (e.g. ticket № from /news/…)',
+    'projects.tickets.deadline' => 'deadline {date}',
+    'projects.tickets.overdue' => 'Overdue',
+    'projects.tickets.overdue_count' => 'Overdue: {n}',
+    'projects.tickets.summary' => 'Open linked tickets: {open}',
+    'projects.tickets.err.unavailable' => 'Tickets are unavailable.',
+    'projects.tickets.err.not_ticket' => '#{id} is not an accessible ticket.',
 ];

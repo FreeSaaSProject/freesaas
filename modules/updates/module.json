@@ -20,7 +20,9 @@
     "requires": {
         "core": ">=1.0.0"
     },
-    "optionalRequires": [],
+    "optionalRequires": {
+        "backups": ">=0.1.0"
+    },
     "provides": [
         "updates.self"
     ],

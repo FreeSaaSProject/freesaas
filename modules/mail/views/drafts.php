@@ -47,6 +47,9 @@ require __DIR__ . '/_nav.php';
       <option value="<?= e($st) ?>"<?= $status === $st ? ' selected' : '' ?>><?= te('mail.draft.status.' . $st) ?></option>
     <?php endforeach; ?>
   </select>
+  <input type="number" name="company_id" value="<?= (int)($companyId ?? 0) > 0 ? (int)$companyId : '' ?>" min="1" placeholder="<?= te('mail.filter.company_id') ?>" data-auto-submit aria-label="<?= te('mail.filter.company_id') ?>">
+  <input type="number" name="deal_id" value="<?= (int)($dealId ?? 0) > 0 ? (int)$dealId : '' ?>" min="1" placeholder="<?= te('mail.filter.deal_id') ?>" data-auto-submit aria-label="<?= te('mail.filter.deal_id') ?>">
+  <input type="number" name="client_id" value="<?= (int)($clientId ?? 0) > 0 ? (int)$clientId : '' ?>" min="1" placeholder="<?= te('mail.filter.client_id') ?>" data-auto-submit aria-label="<?= te('mail.filter.client_id') ?>">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('mail.sends.filter_q_ph') ?>" data-filter-debounce>
 </form>
 

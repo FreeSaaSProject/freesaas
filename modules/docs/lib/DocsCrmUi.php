@@ -39,9 +39,15 @@ final class DocsCrmUi
         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = (string)($_SERVER['HTTP_HOST'] ?? '');
         $base = $host !== '' ? $scheme . '://' . $host : '';
+        $filled = $docs !== [];
+        $tag = $filled ? 'section' : 'details';
         ?>
-<section class="crm-panel docs-crm-panel">
+<<?= $tag ?> class="crm-panel docs-crm-panel<?= $filled ? '' : ' crm-panel-fold' ?>">
+  <?php if ($filled): ?>
   <h2><?= te('docs.crm.section_title') ?></h2>
+  <?php else: ?>
+  <summary class="crm-panel-fold-sum"><span class="crm-panel-fold-title"><?= te('docs.crm.section_title') ?></span><span class="muted"><?= te('docs.crm.empty') ?></span></summary>
+  <?php endif; ?>
   <ul class="crm-list">
     <?php foreach ($docs as $doc):
         $docId = (int)$doc['id'];
@@ -95,7 +101,7 @@ final class DocsCrmUi
   <?php elseif ($canEdit): ?>
     <p class="muted"><?= te('docs.crm.no_templates') ?> <a href="/documents/defs"><?= te('docs.menu.defs') ?></a></p>
   <?php endif; ?>
-</section>
+</<?= $tag ?>>
         <?php
         return (string)ob_get_clean();
     }

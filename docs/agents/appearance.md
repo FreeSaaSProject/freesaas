@@ -38,7 +38,7 @@ Any pack except the instance **default** can be deleted. Uploaded packs are remo
 ## UI / agent
 
 - `/appearance` — settings (SUPERADMIN for instance default / upload / delete)
-- `/appearance/preview` — personal pack pick (`action=set_pack`)
+- `/appearance/preview` — personal pack pick (`action=set_pack`; any logged-in staff, no `appearance.view`)
 - `/appearance/pack-asset/{id}/{file}` — serve pack files (auth session)
 - `/appearance/export/{id}` — zip download
 - Session `agent.ops`: `appearance.get` / `.save` / `.preview` / `.export`

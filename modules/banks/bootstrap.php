@@ -29,6 +29,15 @@ Assets::register('banks', [
 
 BanksAgentOps::register();
 
+ModuleManager::registerRoute('/banks/tx-review', [
+    'module' => 'banks',
+    'methods' => ['GET'],
+    'permission' => 'ledger.view',
+    'handler' => static function (): void {
+        redirect('/ledger/moves?bank_review=1');
+    },
+]);
+
 LongJob::register(BanksLongJob::TYPE_SYNC, [
     'module' => 'banks',
     'permission' => 'banks.sync',

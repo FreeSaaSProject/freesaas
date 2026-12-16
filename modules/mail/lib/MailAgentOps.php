@@ -9,24 +9,15 @@ final class MailAgentOps
     public static function register(): void
     {
         AgentOps::registerModuleOp('GET', '/agent/mail/settings', 'mail.settings.get', [self::class, 'settingsGet'], [
-            'description' => 'SMTP settings from cfg/modules/mail.ini (password masked) + pending queue count',
+            'description' => 'Mailbox list (IMAP/SMTP, passwords masked) + pending queue; outbound is per-account SMTP only',
         ]);
         AgentOps::registerModuleOp('POST', '/agent/mail/settings', 'mail.settings.save', [self::class, 'settingsSave'], [
-            'description' => 'Save mail.ini; only keys present in the body are changed; masked smtp_pass keeps the password',
-            'body' => [
-                'smtp_host',
-                'smtp_port',
-                'smtp_encryption',
-                'smtp_user',
-                'smtp_pass',
-                'from_email',
-                'from_name',
-                'reply_to',
-            ],
+            'description' => 'Migrate/clear legacy mail.ini SMTP into mailboxes. Body action=migrate_legacy_smtp|clear_legacy_smtp; optional account_ids[]. Per-mailbox save: mail.accounts.save',
+            'body' => ['action', 'account_ids'],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/mail/test', 'mail.test', [self::class, 'test'], [
-            'description' => 'Send a test email synchronously through the configured SMTP',
-            'body' => ['to', 'subject', 'text'],
+            'description' => 'Send a test email via mailbox SMTP (body: account_id, to, subject?, text?)',
+            'body' => ['account_id', 'to', 'subject', 'text'],
         ]);
         AgentOps::registerModuleOp('GET', '/agent/mail/sends', 'mail.sends.list', [self::class, 'sendsList'], [
             'description' => 'List base_mail_sends (no bodies); filters: status (1|2|3|4|100), q, limit (<=200), page',
@@ -74,9 +65,16 @@ final class MailAgentOps
     /** @return array<string,mixed> */
     public static function settingsGet(): array
     {
+        $accounts = [];
+        foreach (MailAccountsRepository::list() as $row) {
+            $accounts[] = MailAccountsRepository::publicRow($row);
+        }
+
         return [
             'ok' => true,
-            'settings' => MailConfig::formValues(),
+            'configured' => MailAccountsRepository::hasAnySmtp(),
+            'legacy_ini_smtp' => MailConfig::hasLegacyIniSmtp(),
+            'accounts' => $accounts,
             'queue_ready' => MailSendsRepository::tableReady(),
             'pending' => MailSendsRepository::countPending(),
             'http' => 200,
@@ -87,13 +85,103 @@ final class MailAgentOps
     public static function settingsSave(): array
     {
         $in = AgentOps::requestInput();
-        try {
-            MailConfig::saveFromPost($in);
-        } catch (Throwable $e) {
-            return ['ok' => false, 'error' => $e->getMessage(), 'http' => 400];
+        $action = strtolower(trim((string)($in['action'] ?? '')));
+        if ($action === 'migrate_legacy_smtp') {
+            return self::migrateLegacySmtp($in);
+        }
+        if ($action === 'clear_legacy_smtp') {
+            self::clearLegacyIni();
+            return array_merge(self::settingsGet(), ['message' => 'legacy_smtp_cleared']);
         }
 
-        return array_merge(self::settingsGet(), ['message' => 'saved']);
+        return [
+            'ok' => false,
+            'error' => 'Use action=migrate_legacy_smtp|clear_legacy_smtp, or mail.accounts.save for per-mailbox SMTP',
+            'http' => 400,
+        ];
+    }
+
+    /**
+     * Copy legacy cfg/modules/mail.ini SMTP onto mailboxes (keep per-account From/IMAP).
+     *
+     * @param array<string,mixed> $in
+     * @return array<string,mixed>
+     */
+    private static function migrateLegacySmtp(array $in): array
+    {
+        if (!MailConfig::hasLegacyIniSmtp()) {
+            return ['ok' => false, 'error' => 'no legacy smtp in mail.ini', 'http' => 400];
+        }
+        $cfg = MailConfig::all();
+        $only = [];
+        if (isset($in['account_ids']) && is_array($in['account_ids'])) {
+            foreach ($in['account_ids'] as $id) {
+                $id = (int)$id;
+                if ($id > 0) {
+                    $only[$id] = true;
+                }
+            }
+        }
+        $updated = [];
+        $skipped = [];
+        foreach (MailAccountsRepository::list() as $row) {
+            $id = (int)$row['ID'];
+            if ($only !== [] && !isset($only[$id])) {
+                continue;
+            }
+            $pub = MailAccountsRepository::publicRow($row);
+            if (!empty($pub['has_smtp']) && empty($in['force'])) {
+                $skipped[] = ['id' => $id, 'reason' => 'already_has_smtp'];
+                continue;
+            }
+            $smtpUser = trim((string)$cfg['smtp_user']);
+            $smtpPass = (string)$cfg['smtp_pass'];
+            // Prefer mailbox IMAP login when it differs from the shared ini user (own mailbox auth).
+            $imapUser = trim((string)($row['IMAP_USER'] ?? ''));
+            if ($imapUser !== '' && $smtpUser !== '' && strcasecmp($imapUser, $smtpUser) !== 0) {
+                $smtpUser = $imapUser;
+                // Keep existing IMAP pass as SMTP pass when credentials are mailbox-specific.
+                $smtpPass = (string)($row['IMAP_PASS'] ?? '');
+            }
+            MailAccountsRepository::save($id, [
+                'name' => (string)$row['NAME'],
+                'employee_id' => (int)$row['EMPLOYEE_ID'],
+                'from_email' => (string)$row['FROM_EMAIL'] !== '' ? (string)$row['FROM_EMAIL'] : (string)$cfg['from_email'],
+                'from_name' => (string)$row['FROM_NAME'] !== '' ? (string)$row['FROM_NAME'] : (string)$cfg['from_name'],
+                'imap_host' => (string)$row['IMAP_HOST'],
+                'imap_port' => (int)$row['IMAP_PORT'],
+                'imap_encryption' => (string)$row['IMAP_ENCRYPTION'],
+                'imap_user' => (string)$row['IMAP_USER'],
+                'imap_pass' => MailAccountsRepository::mask((string)$row['IMAP_PASS']),
+                'imap_folder' => (string)$row['IMAP_FOLDER'],
+                'smtp_host' => (string)$cfg['smtp_host'],
+                'smtp_port' => (int)$cfg['smtp_port'],
+                'smtp_encryption' => (string)$cfg['smtp_encryption'],
+                'smtp_user' => $smtpUser,
+                'smtp_pass' => $smtpPass !== '' ? $smtpPass : MailAccountsRepository::mask((string)($row['SMTP_PASS'] ?? '')),
+                'enabled' => (int)$row['ENABLED'] === 1,
+            ]);
+            $updated[] = $id;
+        }
+        $clear = !isset($in['clear_ini']) || !empty($in['clear_ini']);
+        if ($clear && $updated !== []) {
+            self::clearLegacyIni();
+        }
+
+        return array_merge(self::settingsGet(), [
+            'message' => 'legacy_smtp_migrated',
+            'updated_account_ids' => $updated,
+            'skipped' => $skipped,
+            'legacy_cleared' => $clear && $updated !== [],
+        ]);
+    }
+
+    private static function clearLegacyIni(): void
+    {
+        foreach (['smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_user', 'smtp_pass', 'from_email', 'from_name', 'reply_to'] as $key) {
+            $val = $key === 'smtp_port' ? '587' : ($key === 'smtp_encryption' ? 'tls' : '');
+            Config::set(MailConfig::SECTION, $key, $val);
+        }
     }
 
     /** @return array<string,mixed> */
@@ -101,10 +189,14 @@ final class MailAgentOps
     {
         $in = AgentOps::requestInput();
         $to = trim((string)($in['to'] ?? ''));
+        $accountId = max(0, (int)($in['account_id'] ?? 0));
         if ($to === '') {
             return ['ok' => false, 'error' => 'to required', 'http' => 400];
         }
-        $res = MailSend::sendTest($to, (string)($in['subject'] ?? ''), (string)($in['text'] ?? ''));
+        if ($accountId < 1) {
+            return ['ok' => false, 'error' => 'account_id required', 'http' => 400];
+        }
+        $res = MailSend::sendTest($to, (string)($in['subject'] ?? ''), (string)($in['text'] ?? ''), $accountId);
         $res['http'] = $res['ok'] ? 200 : 502;
 
         return $res;

@@ -5,6 +5,7 @@ require_once __DIR__ . '/lib/ProjectsRepository.php';
 require_once __DIR__ . '/lib/ProjectMembersRepository.php';
 require_once __DIR__ . '/lib/ProjectLinksRepository.php';
 require_once __DIR__ . '/lib/ProjectLinksRegistry.php';
+require_once __DIR__ . '/lib/ProjectTickets.php';
 
 Assets::register('projects', [
     'css' => ['projects.css'],
@@ -145,5 +146,22 @@ EventBus::on('calendar.event.sections', static function ($payload) {
     if ($html !== '') {
         $payload['html'] = (string)($payload['html'] ?? '') . $html;
     }
+    return $payload;
+});
+
+// Core tickets (base_news TYPE=2) as a project link type.
+EventBus::on('projects.link_types.collect', static function ($payload) {
+    if (!is_array($payload) || !ProjectTickets::available()) {
+        return $payload;
+    }
+    $payload['types'][] = [
+        'type' => ProjectTickets::TYPE,
+        'label' => t('projects.links.type.ticket'),
+        'module' => 'core',
+        'permission' => 'core.news',
+        'resolve' => static fn (array $ids): array => ProjectTickets::resolve($ids),
+        'search' => static fn (string $q, int $limit): array => ProjectTickets::search($q, $limit),
+        'validate' => static fn (int $id): ?string => ProjectTickets::validate($id),
+    ];
     return $payload;
 });

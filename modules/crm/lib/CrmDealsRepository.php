@@ -22,7 +22,7 @@ final class CrmDealsRepository
     }
 
     /**
-     * @param array{q?:string,pipeline_id?:int,stage_id?:int,company_id?:int,client_id?:int,responsible_user_id?:int,order?:string,limit?:int,offset?:int} $opts
+     * @param array{q?:string,pipeline_id?:int,stage_id?:int,company_id?:int,client_id?:int,responsible_user_id?:int,source?:string,utm_source?:string,utm_medium?:string,utm_campaign?:string,amount_min?:float|string,amount_max?:float|string,created_from?:int|string,created_to?:int|string,desk_preset?:string,order?:string,limit?:int,offset?:int} $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -60,6 +60,53 @@ final class CrmDealsRepository
             $where[] = 'd.responsible_user_id = ?';
             $params[] = $respId;
         }
+        $source = trim((string)($opts['source'] ?? ''));
+        if ($source !== '') {
+            $where[] = 'd.source = ?';
+            $params[] = $source;
+        }
+        if (Database::columnExists('base_crm_deals', 'utm_source')) {
+            foreach (['utm_source', 'utm_medium', 'utm_campaign'] as $utmCol) {
+                $utmVal = trim((string)($opts[$utmCol] ?? ''));
+                if ($utmVal !== '') {
+                    $where[] = "d.{$utmCol} = ?";
+                    $params[] = $utmVal;
+                }
+            }
+        }
+        if (isset($opts['amount_min']) && (string)$opts['amount_min'] !== '') {
+            $where[] = 'd.amount >= ?';
+            $params[] = (float)$opts['amount_min'];
+        }
+        if (isset($opts['amount_max']) && (string)$opts['amount_max'] !== '') {
+            $where[] = 'd.amount <= ?';
+            $params[] = (float)$opts['amount_max'];
+        }
+        $createdFrom = self::parseDayBound($opts['created_from'] ?? null, false);
+        if ($createdFrom > 0) {
+            $where[] = 'd.created_at >= ?';
+            $params[] = $createdFrom;
+        }
+        $createdTo = self::parseDayBound($opts['created_to'] ?? null, true);
+        if ($createdTo > 0) {
+            $where[] = 'd.created_at <= ?';
+            $params[] = $createdTo;
+        }
+        $preset = trim((string)($opts['desk_preset'] ?? ''));
+        if ($preset !== '' && Database::tableExists('base_crm_activities')) {
+            $start = (int)mktime(0, 0, 0);
+            $end = $start + 86400;
+            if ($preset === 'overdue') {
+                $where[] = 'EXISTS (SELECT 1 FROM base_crm_activities a WHERE a.deal_id = d.id AND a.done_at = 0 AND a.due_at > 0 AND a.due_at < ?)';
+                $params[] = $start;
+            } elseif ($preset === 'today') {
+                $where[] = 'EXISTS (SELECT 1 FROM base_crm_activities a WHERE a.deal_id = d.id AND a.done_at = 0 AND a.due_at >= ? AND a.due_at < ?)';
+                $params[] = $start;
+                $params[] = $end;
+            } elseif ($preset === 'no_act') {
+                $where[] = 'NOT EXISTS (SELECT 1 FROM base_crm_activities a WHERE a.deal_id = d.id AND a.done_at = 0)';
+            }
+        }
         // Branch scope (ID_BRANCH, 0 = shared). No-op until the branches module is enabled.
         if (class_exists('BranchContext', false) && class_exists('BranchesSchema', false)
             && BranchesSchema::hasBranchColumn('base_crm_deals')) {
@@ -92,8 +139,11 @@ final class CrmDealsRepository
         }
         $limit = max(0, (int)($opts['limit'] ?? 50));
         $offset = max(0, (int)($opts['offset'] ?? 0));
+        $utmSelect = Database::columnExists('base_crm_deals', 'utm_source')
+            ? ', d.utm_source, d.utm_medium, d.utm_campaign'
+            : ', \'\' AS utm_source, \'\' AS utm_medium, \'\' AS utm_campaign';
         $sql = "SELECT DISTINCT d.id, d.title, d.pipeline_id, d.stage_id, d.company_id, d.amount, d.currency,
-                       d.responsible_user_id, d.source, d.closed_at, d.created_at, d.updated_at,
+                       d.responsible_user_id, d.source{$utmSelect}, d.closed_at, d.created_at, d.updated_at,
                        p.name AS pipeline_name, p.kind AS pipeline_kind,
                        s.name AS stage_name, s.semantic AS stage_semantic,
                        co.name AS company_name
@@ -115,9 +165,12 @@ final class CrmDealsRepository
         if ($id < 1 || !self::tableReady()) {
             return null;
         }
+        $utmSelect = Database::columnExists('base_crm_deals', 'utm_source')
+            ? ', d.utm_source, d.utm_medium, d.utm_campaign'
+            : ', \'\' AS utm_source, \'\' AS utm_medium, \'\' AS utm_campaign';
         $st = Database::pdo()->prepare(
-            'SELECT d.id, d.title, d.pipeline_id, d.stage_id, d.company_id, d.amount, d.currency,
-                    d.responsible_user_id, d.source, d.notes, d.closed_at, d.created_at, d.updated_at,
+            "SELECT d.id, d.title, d.pipeline_id, d.stage_id, d.company_id, d.amount, d.currency,
+                    d.responsible_user_id, d.source{$utmSelect}, d.notes, d.closed_at, d.created_at, d.updated_at,
                     p.name AS pipeline_name, p.kind AS pipeline_kind,
                     s.name AS stage_name, s.code AS stage_code, s.semantic AS stage_semantic,
                     co.name AS company_name
@@ -125,7 +178,7 @@ final class CrmDealsRepository
              LEFT JOIN base_crm_pipelines p ON p.id = d.pipeline_id
              LEFT JOIN base_crm_stages s ON s.id = d.stage_id
              LEFT JOIN base_crm_companies co ON co.id = d.company_id
-             WHERE d.id = ? LIMIT 1'
+             WHERE d.id = ? LIMIT 1"
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -183,24 +236,50 @@ final class CrmDealsRepository
         self::assertStageInPipeline($pipelineId, $stageId);
         $now = time();
         $pdo = Database::pdo();
-        $pdo->prepare(
-            'INSERT INTO base_crm_deals
-             (title, pipeline_id, stage_id, company_id, amount, currency, responsible_user_id, source, notes, closed_at, created_at, updated_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
-        )->execute([
-            $title,
-            $pipelineId,
-            $stageId,
-            (int)($data['company_id'] ?? 0),
-            (float)($data['amount'] ?? 0),
-            trim((string)($data['currency'] ?? 'RUB')) ?: 'RUB',
-            (int)($data['responsible_user_id'] ?? 0),
-            trim((string)($data['source'] ?? '')),
-            (string)($data['notes'] ?? ''),
-            (int)($data['closed_at'] ?? 0),
-            $now,
-            $now,
-        ]);
+        $hasUtm = Database::columnExists('base_crm_deals', 'utm_source');
+        if ($hasUtm) {
+            $pdo->prepare(
+                'INSERT INTO base_crm_deals
+                 (title, pipeline_id, stage_id, company_id, amount, currency, responsible_user_id, source,
+                  utm_source, utm_medium, utm_campaign, notes, closed_at, created_at, updated_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([
+                $title,
+                $pipelineId,
+                $stageId,
+                (int)($data['company_id'] ?? 0),
+                (float)($data['amount'] ?? 0),
+                trim((string)($data['currency'] ?? 'RUB')) ?: 'RUB',
+                (int)($data['responsible_user_id'] ?? 0),
+                trim((string)($data['source'] ?? '')),
+                trim((string)($data['utm_source'] ?? '')),
+                trim((string)($data['utm_medium'] ?? '')),
+                trim((string)($data['utm_campaign'] ?? '')),
+                (string)($data['notes'] ?? ''),
+                (int)($data['closed_at'] ?? 0),
+                $now,
+                $now,
+            ]);
+        } else {
+            $pdo->prepare(
+                'INSERT INTO base_crm_deals
+                 (title, pipeline_id, stage_id, company_id, amount, currency, responsible_user_id, source, notes, closed_at, created_at, updated_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
+            )->execute([
+                $title,
+                $pipelineId,
+                $stageId,
+                (int)($data['company_id'] ?? 0),
+                (float)($data['amount'] ?? 0),
+                trim((string)($data['currency'] ?? 'RUB')) ?: 'RUB',
+                (int)($data['responsible_user_id'] ?? 0),
+                trim((string)($data['source'] ?? '')),
+                (string)($data['notes'] ?? ''),
+                (int)($data['closed_at'] ?? 0),
+                $now,
+                $now,
+            ]);
+        }
         $id = (int)$pdo->lastInsertId();
         self::setContacts($id, $clientIds, $primaryClientId);
         self::recordStageHistory($id, 0, $stageId);
@@ -248,25 +327,51 @@ final class CrmDealsRepository
         if ($stage !== null && (string)$stage['semantic'] === 'P') {
             $closedAt = 0;
         }
-        Database::pdo()->prepare(
-            'UPDATE base_crm_deals SET
-             title = ?, pipeline_id = ?, stage_id = ?, company_id = ?, amount = ?, currency = ?,
-             responsible_user_id = ?, source = ?, notes = ?, closed_at = ?, updated_at = ?
-             WHERE id = ?'
-        )->execute([
-            $title,
-            $pipelineId,
-            $stageId,
-            (int)($data['company_id'] ?? 0),
-            (float)($data['amount'] ?? 0),
-            trim((string)($data['currency'] ?? 'RUB')) ?: 'RUB',
-            (int)($data['responsible_user_id'] ?? 0),
-            trim((string)($data['source'] ?? '')),
-            (string)($data['notes'] ?? ''),
-            $closedAt,
-            time(),
-            $id,
-        ]);
+        if (Database::columnExists('base_crm_deals', 'utm_source')) {
+            Database::pdo()->prepare(
+                'UPDATE base_crm_deals SET
+                 title = ?, pipeline_id = ?, stage_id = ?, company_id = ?, amount = ?, currency = ?,
+                 responsible_user_id = ?, source = ?, utm_source = ?, utm_medium = ?, utm_campaign = ?,
+                 notes = ?, closed_at = ?, updated_at = ?
+                 WHERE id = ?'
+            )->execute([
+                $title,
+                $pipelineId,
+                $stageId,
+                (int)($data['company_id'] ?? 0),
+                (float)($data['amount'] ?? 0),
+                trim((string)($data['currency'] ?? 'RUB')) ?: 'RUB',
+                (int)($data['responsible_user_id'] ?? 0),
+                trim((string)($data['source'] ?? $prev['source'] ?? '')),
+                trim((string)($data['utm_source'] ?? $prev['utm_source'] ?? '')),
+                trim((string)($data['utm_medium'] ?? $prev['utm_medium'] ?? '')),
+                trim((string)($data['utm_campaign'] ?? $prev['utm_campaign'] ?? '')),
+                (string)($data['notes'] ?? ''),
+                $closedAt,
+                time(),
+                $id,
+            ]);
+        } else {
+            Database::pdo()->prepare(
+                'UPDATE base_crm_deals SET
+                 title = ?, pipeline_id = ?, stage_id = ?, company_id = ?, amount = ?, currency = ?,
+                 responsible_user_id = ?, source = ?, notes = ?, closed_at = ?, updated_at = ?
+                 WHERE id = ?'
+            )->execute([
+                $title,
+                $pipelineId,
+                $stageId,
+                (int)($data['company_id'] ?? 0),
+                (float)($data['amount'] ?? 0),
+                trim((string)($data['currency'] ?? 'RUB')) ?: 'RUB',
+                (int)($data['responsible_user_id'] ?? 0),
+                trim((string)($data['source'] ?? '')),
+                (string)($data['notes'] ?? ''),
+                $closedAt,
+                time(),
+                $id,
+            ]);
+        }
         if ($clientIds !== null) {
             self::setContacts($id, $clientIds, $primaryClientId);
         }
@@ -293,6 +398,50 @@ final class CrmDealsRepository
             throw new InvalidArgumentException('Invalid deal id');
         }
         self::update($id, array_merge($row, ['stage_id' => $stageId]));
+    }
+
+    /** Set the deal amount only (deal line items recalc) and notify subscribers. */
+    public static function setAmount(int $id, float $amount): void
+    {
+        if ($id < 1 || !self::tableReady()) {
+            return;
+        }
+        Database::pdo()->prepare('UPDATE base_crm_deals SET amount = ?, updated_at = ? WHERE id = ?')
+            ->execute([$amount, time(), $id]);
+        EventBus::emit('crm.deal.updated', CrmSyncContext::withOrigin([
+            'id' => $id,
+            'row' => self::find($id),
+        ]));
+    }
+
+    /**
+     * Lead → sale: move the deal into another pipeline/stage (history + stage_changed via update()).
+     *
+     * @throws InvalidArgumentException when the deal is not a lead or the target is not a sale stage
+     */
+    public static function convertLead(int $id, int $stageId): void
+    {
+        $row = self::find($id);
+        if ($row === null) {
+            throw new InvalidArgumentException('Invalid deal id');
+        }
+        if ((string)($row['pipeline_kind'] ?? '') !== 'lead') {
+            throw new InvalidArgumentException(t('crm.err.convert_not_lead'));
+        }
+        $stage = CrmPipelinesRepository::findStage($stageId);
+        $pipeline = $stage !== null ? CrmPipelinesRepository::findPipeline((int)$stage['pipeline_id']) : null;
+        if ($stage === null || $pipeline === null || (string)$pipeline['kind'] !== 'sale' || empty($pipeline['enabled']) || empty($stage['enabled'])) {
+            throw new InvalidArgumentException(t('crm.err.convert_target'));
+        }
+        self::update($id, array_merge($row, [
+            'pipeline_id' => (int)$pipeline['id'],
+            'stage_id' => $stageId,
+        ]));
+        CrmNotesRepository::create(
+            'deal',
+            $id,
+            t('crm.convert.note', ['from' => (string)($row['pipeline_name'] ?? ''), 'to' => (string)$pipeline['name'] . ' · ' . (string)$stage['name']])
+        );
     }
 
     /**
@@ -331,7 +480,7 @@ final class CrmDealsRepository
     /**
      * Deals of one pipeline grouped by enabled stage, with count and amount per currency.
      *
-     * @param array{q?:string,company_id?:int,responsible_user_id?:int,limit?:int} $opts
+     * @param array<string,mixed> $opts passed through to list() plus limit
      * @return list<array{stage:array<string,mixed>,count:int,sums:array<string,float>,items:list<array<string,mixed>>}>
      */
     public static function kanban(int $pipelineId, array $opts = []): array
@@ -340,15 +489,12 @@ final class CrmDealsRepository
         if ($stages === []) {
             return [];
         }
-        $res = self::list([
-            'q' => (string)($opts['q'] ?? ''),
-            'pipeline_id' => $pipelineId,
-            'company_id' => (int)($opts['company_id'] ?? 0),
-            'responsible_user_id' => (int)($opts['responsible_user_id'] ?? 0),
-            'limit' => max(1, min(2000, (int)($opts['limit'] ?? 500))),
-            'offset' => 0,
-            'order' => 'd.updated_at DESC',
-        ]);
+        $listOpts = $opts;
+        $listOpts['pipeline_id'] = $pipelineId;
+        $listOpts['limit'] = max(1, min(2000, (int)($opts['limit'] ?? 500)));
+        $listOpts['offset'] = 0;
+        $listOpts['order'] = 'd.updated_at DESC';
+        $res = self::list($listOpts);
         $cols = [];
         foreach ($stages as $s) {
             $cols[(int)$s['id']] = ['stage' => $s, 'count' => 0, 'sums' => [], 'items' => []];
@@ -452,6 +598,86 @@ final class CrmDealsRepository
         }
     }
 
+    /** @param list<int> $ids */
+    public static function setResponsibleByIds(array $ids, int $userId): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if ($ids === [] || !self::tableReady()) {
+            return 0;
+        }
+        $in = implode(',', $ids);
+        $st = Database::pdo()->prepare(
+            "UPDATE base_crm_deals SET responsible_user_id = ?, updated_at = ? WHERE id IN ({$in})"
+        );
+        $st->execute([$userId, time()]);
+
+        return $st->rowCount();
+    }
+
+    /** @param list<int> $ids */
+    public static function moveStageByIds(array $ids, int $stageId): int
+    {
+        $done = 0;
+        foreach ($ids as $id) {
+            $id = (int)$id;
+            if ($id < 1) {
+                continue;
+            }
+            try {
+                self::moveStage($id, $stageId);
+                $done++;
+            } catch (Throwable) {
+                // skip invalid
+            }
+        }
+
+        return $done;
+    }
+
+    /** @return list<string> */
+    public static function distinctSources(int $pipelineId = 0): array
+    {
+        if (!self::tableReady()) {
+            return [];
+        }
+        $sql = "SELECT DISTINCT source FROM base_crm_deals WHERE source <> ''";
+        $params = [];
+        if ($pipelineId > 0) {
+            $sql .= ' AND pipeline_id = ?';
+            $params[] = $pipelineId;
+        }
+        $sql .= ' ORDER BY source ASC LIMIT 200';
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $s) {
+            $s = trim((string)$s);
+            if ($s !== '') {
+                $out[] = $s;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param mixed $raw */
+    private static function parseDayBound($raw, bool $endOfDay): int
+    {
+        if ($raw === null || $raw === '') {
+            return 0;
+        }
+        if (is_numeric($raw)) {
+            return (int)$raw;
+        }
+        $s = trim((string)$raw);
+        if ($s === '') {
+            return 0;
+        }
+        $ts = strtotime($s . ($endOfDay ? ' 23:59:59' : ' 00:00:00'));
+
+        return $ts !== false ? $ts : 0;
+    }
+
     private static function recordStageHistory(int $dealId, int $from, int $to): void
     {
         if ($dealId < 1 || $to < 1 || !Database::tableExists('base_crm_stage_history')) {
@@ -482,6 +708,12 @@ final class CrmDealsRepository
         }
         if (class_exists('CrmLinksRepository')) {
             CrmLinksRepository::removeEntity('deal', $id);
+        }
+        if (Database::tableExists('base_crm_deal_products')) {
+            $pdo->prepare('DELETE FROM base_crm_deal_products WHERE deal_id = ?')->execute([$id]);
+        }
+        if (Database::tableExists('base_crm_activities')) {
+            $pdo->prepare('DELETE FROM base_crm_activities WHERE deal_id = ?')->execute([$id]);
         }
         $pdo->prepare('DELETE FROM base_crm_deals WHERE id = ?')->execute([$id]);
         EventBus::emit('crm.deal.deleted', CrmSyncContext::withOrigin([

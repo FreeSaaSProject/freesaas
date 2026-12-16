@@ -2,7 +2,7 @@
     "id": "media",
     "name": "media.module.name",
     "description": "media.module.description",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -68,6 +68,7 @@
             "media.attachment.created"
         ],
         "subscribe": [
+            "core.news_item.section",
             "procedures.edit.sections",
             "procedures.type_edit.sections",
             "catalog.product_edit.sections"

@@ -50,6 +50,7 @@ $sections = is_array($sectionsPayload['sections'] ?? null) ? $sectionsPayload['s
 $linkTypes = ProjectLinksRegistry::types(true);
 $rawLinks = ProjectLinksRepository::listForProject($id);
 $linkedGroups = ProjectLinksRegistry::resolveGrouped($rawLinks, $linkTypes);
+$ticketSummary = ProjectTickets::summary($rawLinks);
 
 if (AgentHttp::wantsJson()) {
     $mOut = [];
@@ -73,9 +74,19 @@ if (AgentHttp::wantsJson()) {
         'description' => (string)($project['DESCRIPTION'] ?? ''),
         'members' => $mOut,
         'links' => $linkedGroups,
+        'tickets_summary' => $ticketSummary,
         'extensions' => is_array($sectionsPayload['json_sections'] ?? null) ? $sectionsPayload['json_sections'] : [],
     ]);
     return;
+}
+
+$mailComposeHref = '';
+if (class_exists('MailCrmBridge', false) && MailCrmBridge::canCompose()) {
+    $mailComposeHref = MailCrmBridge::composeUrl([
+        'subject' => (string)($project['NAME'] ?? ''),
+        'project_id' => $id,
+        'ret' => '/projects/' . $id,
+    ]);
 }
 
 View::render('view', [
@@ -90,7 +101,9 @@ View::render('view', [
     'aiNames' => $aiNames,
     'linkTypes' => $linkTypes,
     'linkedGroups' => $linkedGroups,
+    'ticketSummary' => $ticketSummary,
     'sections' => $sections,
+    'mailComposeHref' => $mailComposeHref,
     'canEdit' => Auth::can('projects.edit'),
     'canManageMembers' => Auth::can('projects.manage_members'),
 ], 'layout', 'projects');

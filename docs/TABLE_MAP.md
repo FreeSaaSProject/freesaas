@@ -16,7 +16,12 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_promo_sources`, `base_calls` | acquisition | First-touch channels + inquiry/call journal |
 | `base_account_moves.ID_SOURCE` | acquisition (ALTER + UI) | Soft ROMI tag on DPS; not owned by acquisition |
 | `base_crm_companies`, `base_crm_company_contacts`, `base_crm_company_tags`, `base_crm_company_tag_links`, `base_crm_pipelines`, `base_crm_stages`, `base_crm_deals`, `base_crm_deal_contacts`, `base_crm_custom_fields`, `base_crm_custom_values`, `base_crm_notes`, `base_crm_stage_history`, `base_crm_links` | crm | Sales CRM (companies/deals/leads via pipeline kind); contacts stay in `base_clients`; company tags are CRM-owned (not client labels); `base_crm_links` = deal/company → foreign records (tickets in `base_news`). Not `base_suppliers` / `base_orders`. |
+| `base_intake_sources`, `base_intake_requests` | intake | Webhook intake sources (code + secret) and request journal (payload, status, linked `base_crm_deals` / `base_clients` ids) |
+| `base_crm_deal_products`, `base_crm_robots` | crm | Deal line items (opt-in `deal_products=1`, soft catalog `product_id`) and «stage entered → action» robots (opt-in `robots=1`) |
 | `base_crm_communications` | crm | Outbound/inbound contact log per client/deal; `touch_kind` initiative\|reply; opt-out + initiative frequency limit via `checkContact` (`CrmCommunicationsRepository`) |
+| `base_crm_activities` | crm | Opt-in sales-desk activities on deals (call/meeting/reminder/task); due/done; counters overdue/today/no-act |
+| `base_crm_deal_products` | crm | Opt-in deal line items; amount recalc when `deal_products=1` |
+| `base_crm_robots`, `base_crm_robot_runs` | crm | Opt-in stage-entry robots (create_activity/add_note/notify) when present |
 | `base_ai_employees`, `base_ai_emp_tokens`, `base_ai_emp_revisions`, `base_ai_emp_memories`, `base_ai_emp_memory_links`, `base_ai_emp_skills`, `base_ai_emp_kb_items`, `base_ai_emp_kb_bindings`, `base_ai_emp_task_leases`, `base_ai_emp_goals`, `base_ai_emp_approvals`, `base_ai_emp_journal`, `base_ai_emp_qa_sessions`, `base_ai_emp_qa_messages`, `base_ai_emp_qa_series`, `base_ai_emp_task_usage`, `base_ai_emp_managers`, `base_ai_emp_recommendations`, `base_ai_emp_trigger_dedupe` | ai_employees | Digital employee cards (incl. `INFERENCE_JSON` defaults), runtime tokens (hashed; optional `QA_SESSION_ID`/`QA_TASK_ID`/`QA_ATTEMPT_ID`/`QA_SERIES_ID` for scoped QA oneshots), versioned revisions, memory/skills/KB (FULLTEXT), task leases (tasks are `base_news` TYPE=2), goals, approvals, work journal, QA sandbox sessions/messages/series (USD budget; `META_JSON.isolation` dry_runs/tool_calls/deferred), per-attempt runtime token usage (incl. failed/429 + cost_usd), multi-manager hierarchy (`base_ai_emp_managers`), Dry Run recommendations (`base_ai_emp_recommendations`), trigger dedupe/cooldown (`base_ai_emp_trigger_dedupe`) |
 | `base_bitrix_sync_state`, `base_bitrix_outbox`, `base_bitrix_webhook_events` | bitrix | Bitrix24 dual-run bridge (id map → `import` `base_import_id_map`) |
 | `base_amocrm_sync_state`, `base_amocrm_outbox`, `base_amocrm_webhook_events` | amocrm | AmoCRM/Kommo dual-run bridge (id map → `import` `base_import_id_map`) |
@@ -26,6 +31,8 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_twogis_branches`, `base_twogis_services`, `base_twogis_appointments`, `base_twogis_sync_log` | twogis | 2GIS / 2GIS Pro branch & service export bindings, inbound booking map, sync log |
 | `base_napopravku_doctors`, `base_napopravku_services`, `base_napopravku_appointments`, `base_napopravku_sync_log` | napopravku | NaPopravku RTA API doctor & service bindings, inbound appointment map, sync log |
 | `base_sberzdorovye_doctors`, `base_sberzdorovye_services`, `base_sberzdorovye_appointments`, `base_sberzdorovye_sync_log` | sberzdorovye | SberZdorovye Partner API doctor & service bindings, ticket map, exchange log |
+| `base_yandex_direct_account`, `base_yandex_direct_month` | yandex_direct | Yandex Direct accounts (token stored encrypted) + monthly spend/clicks/impressions (`PERIOD` = YYYY-MM) |
+| `base_google_ads_account`, `base_google_ads_month` | google_ads | Google Ads accounts (customer id) + monthly spend/clicks/impressions pushed by Ads Script (`PERIOD` = YYYY-MM) |
 | `base_import_id_map`, `base_import_batches`, `base_import_batch_items`, `base_import_mapping_cache` | import | Canonical ext↔local id map + POS/tabular batch journal |
 | `base_categories`, `base_products`, `base_product_relations` | catalog | Categories / products / relations. Column `base_products.onec_id` is written via `terminals` (product edit section); catalog create/update leave it untouched so values survive module disable. Optional `COVER_URL` (storefront/cover image URL string). |
 | `base_units` | units | UoM dictionary |
@@ -63,7 +70,9 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_records_llm_studies`, `base_records_llm_study_results` | audio_llm | LLM studies over transcripts + cyclic templates |
 | `base_script_coach_runs`, `base_script_coach_artifacts`, `base_script_coach_proposals` | audio_script_coach | Day investigation jobs + LLM dict enrichment proposals |
 | `base_records_phrases`, `base_records_phrase_days` | audio_phrases | Top N-gram harvest (coach is soft successor for script enrichment) |
-| `base_events` / `base_event_items` | calendar | Visit/block shell + planned basket |
+| `base_events` / `base_event_items` | calendar | Visit/block shell + planned basket; `KIND` visit\|meeting\|block (`meeting` = staff meetings, opt-in `meetings_enabled`) |
+| `base_event_attendees` | calendar | Meeting attendees (`event_id`, `user_id`, `status` pending\|accepted\|declined); only for `base_events.KIND='meeting'` |
+| *(none)* | sales_sla | Read-only KPIs over `base_crm_deals` / `_stages` / `_notes` / `_communications` / `_activities`; SLA hours in `cfg/modules/sales_sla.ini` |
 | `base_event_bonus` | bonuses | Bonus intent per calendar visit |
 | `base_cabinets` | cabinets | Rooms; staff `skin`; stocks `ID_CABINET` |
 | `base_resources` / `base_product_resources` / `base_resource_allocations` | resources | Shared bookable capacity; product requirements; order/event/procedure occupancy |
@@ -80,8 +89,8 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_telegram_sends` | bots | Outbound TG/Max queue (`BOT_SOURCE` 1=client, 2=staff; `BOT_CODE` pins a registry bot) |
 | `base_bot_links` | bots | Messenger chat ids for staff/clients (no ALTER `base_users` / `base_clients`) |
 | `base_bot_chat_state` | bots | Per-chat FSM pending mode for bot plugins |
-| `base_mail_sends` | mail | Outbound email queue (`STATUS` 1 pending, 2 sent, 3 error, 4 bounced, 100 skipped); `MESSAGE_ID` for DSN match; META_JSON holds CRM company/deal |
-| `base_mail_accounts` | mail | IMAP/From accounts (`EMPLOYEE_ID` 0 = shared; password masked in API) |
+| `base_mail_sends` | mail | Outbound email queue (`STATUS` 1 pending, 2 sent, 3 error, 4 bounced, 100 skipped); `ACCOUNT_ID` optional mailbox SMTP; `MESSAGE_ID` for DSN match; META_JSON holds CRM company/deal |
+| `base_mail_accounts` | mail | IMAP + per-mailbox SMTP/From (`EMPLOYEE_ID` 0 = shared; passwords masked in API) |
 | `base_mail_drafts` | mail | Outbound drafts (`STATUS` draft|pending_approval|approved|sent|rejected|discarded); send after outreach approval; META_JSON CRM bind |
 | `base_mail_messages` | mail | Inbound IMAP messages; unique `(ACCOUNT_ID, IMAP_UID)`; optional `CLIENT_ID` |
 | `base_mail_invalid` | mail | Permanent bounce / invalid address blocklist (`ADDR` unique; `CLEARED_AT=0` active) |
@@ -113,6 +122,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_client_mcp_hosts` | client_mcp | Per-storefront-host MCP settings (`SITE_HOST_ID` → on/off, name, consent link, disabled tools) |
 | `base_orders` | orders | Website/cart orders (admin UI + storefront `sites` checkout via `OrdersRepository::create`) |
 | `base_polls` | polls | Poll definition tree (EL_TYPE poll/question/answer) |
+| `base_poll_scopes` | polls | Root poll template scopes (`company` CRM / `project`); no rows = general (visible everywhere) |
 | `base_poll_invites` | poll_invites | Poll invite instances + answers in DATA_OPTS |
 | `base_doc_defs` / `base_doc_def_versions` | docs | Document definitions (kind, trigger, scope) + immutable schema/template versions |
 | `base_doc_instances` / `base_doc_field_index` | docs | Filled documents incl. medcards (`PAYLOAD` JSON, frozen print, QR hashes) + narrow search index |
@@ -134,6 +144,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_course_programs`, `base_course_modules`, `base_course_lessons`, `base_course_assets`, `base_course_enrollments`, `base_course_progress`, `base_course_media_hits` | courses | LMS programs → modules → lessons, protected media, enrollments and progress |
 | `base_doc_fill_templates` | docs | Clinic and per-doctor default phrases for visit-sheet fields |
 | `base_egisz_outbox`, `base_egisz_client_ids`, `base_egisz_staff`, `base_egisz_icd10`, `base_egisz_worker_jobs` | egisz | SEMD outbox journal, patient / staff identity (SNILS, OID), ICD-10 dictionary, edge worker job queue |
+| `base_docs_tochka_invoices` | docs_tochka | Link `base_doc_instances` → Tochka Invoice `documentId` + payment status |
 | `base_procedure_types` | procedures | Procedure type dictionary; `COGS_MODE` (1=norms / 0=actual writeoffs) for finance directions + abcd materials |
 | `base_laundry_shipment_lines`, `base_laundry_return_lines` | laundry | Lines of linen shipments / returns |
 | `base_qr_token_claims` | stickers | Atomic one-shot QR operation tokens (rolls back with the writeoff txn) |
@@ -142,6 +153,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_demo_stand` | demo | Demo stand marker (single row); seed/wipe refuse to run without it |
 | `base_branches`, `base_staff_branches`, `base_branch_products` | branches | Multi-branch locations (`ID_BRANCH` = 0 shared/network, `>0` branch), staff ↔ branch ACL, per-branch product state/price overrides |
 | `ID_BRANCH` on `base_workweeks`, `base_events`, `base_orders`, `base_procedures`, `base_tables`, `base_resources`, `base_cabinets`, `base_stocks`, `base_accounts`, `base_site_hosts`, `base_calls` + `base_admin_statuses.BRANCHES_ALL` | branches (ALTER + UI) | Additive branch scoping columns (`DEFAULT 0`) and role flag; not in `branches` `tables[]` |
+| `base_agentlog` | agentlog | Journal of external agent / MCP / assistant tool calls (user, agent label, op, read/write, result, duration; argument names only) |
 | `base_activity_targets`, `base_activity_log`, `base_activity_days`, `base_activity_daily` | activity | Compact staff action target dictionary, TTL raw event stream, and eternal workday / entity-op daily rollups for BI and agents |
 | `base_advisor_state` | advisor | Per-user snoozes and instance-wide hidden recommendations (`ITEM_ID`, `STATE`, `ID_USER`, `UNTIL_TS`, `NOTE`) |
 | `base_social_materials`, `base_social_posts`, `base_social_channels`, `base_social_outbox`, `base_social_assets`, `base_social_hashtags`, `base_social_post_hashtags`, `base_social_post_media`, `base_social_policy`, `base_social_journal`, `base_social_metrics`, `base_social_series`, `base_social_series_materials`, `base_social_material_tags`, `base_social_material_tag_links`, `base_social_material_relations` | social | Editorial materials/posts (+ summary, editorial_status/score, fact/experience stamps, provenance), internal tag dictionary M2N (not post hashtags), typed material relations, thematic series M2M, publish channels+outbox, video assets, hashtag dict, policy, actor journal; metrics stub for later analytics |

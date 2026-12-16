@@ -24,7 +24,10 @@
         "norms": ">=1.0.0",
         "stickers": ">=1.0.0",
         "finance": ">=1.0.0",
-        "abcd": ">=0.1.0"
+        "abcd": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "likespa": ">=0.1.0",
+        "terminals": ">=0.1.0"
     },
     "provides": [
         "procedures.list",

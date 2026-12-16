@@ -7,6 +7,7 @@ declare(strict_types=1);
  * @var bool $showHours
  * @var string $eventMode blocks|visits
  * @var int $compactChipMinutes
+ * @var bool $meetingsEnabled
  */
 $row = is_array($row ?? null) ? $row : [];
 $showHours = !empty($showHours);
@@ -15,6 +16,7 @@ if ($eventMode !== CalendarConfig::MODE_VISITS) {
     $eventMode = CalendarConfig::MODE_BLOCKS;
 }
 $compactChipMinutes = (int)($compactChipMinutes ?? CalendarConfig::compactChipMinutes());
+$meetingsEnabled = !empty($meetingsEnabled ?? CalendarConfig::meetingsEnabled());
 $start = (int)($row['work_hour_start'] ?? 9);
 $end = (int)($row['work_hour_end'] ?? 22);
 ?>
@@ -32,6 +34,19 @@ $end = (int)($row['work_hour_end'] ?? 22);
   </div>
 </fieldset>
 <?php endif; ?>
+
+<fieldset class="form-fieldset">
+  <legend><?= te('calendar.settings.meetings') ?></legend>
+  <p class="muted"><?= te('calendar.settings.meetings_hint') ?></p>
+  <input type="hidden" name="calendar_meetings_form" value="1">
+  <label class="check">
+    <input type="checkbox" name="calendar_meetings_enabled" value="1"<?= $meetingsEnabled ? ' checked' : '' ?>>
+    <?= te('calendar.settings.meetings_enable') ?>
+  </label>
+  <?php if ($meetingsEnabled): ?>
+    <p class="muted"><a href="/calendar/meetings"><?= te('calendar.menu.meetings') ?></a></p>
+  <?php endif; ?>
+</fieldset>
 
 <fieldset class="form-fieldset">
   <legend><?= te('calendar.settings.event_mode') ?></legend>

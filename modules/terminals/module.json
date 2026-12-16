@@ -67,7 +67,9 @@
             "/terminals/floor",
             "/t",
             "/terminals/jobs/load",
-            "/terminals/jobs/tickets"
+            "/terminals/jobs/tickets",
+            "/agent/terminals/onec-map-diag",
+            "/agent/terminals/tickets-reimport"
         ]
     },
     "agent": {

@@ -339,11 +339,53 @@
     });
   }
 
+  function bindInnLookup(root) {
+    var form = root.querySelector('[data-docs-settings]');
+    if (!form) return;
+    var btn = form.querySelector('[data-docs-inn-lookup]');
+    var status = form.querySelector('[data-docs-inn-status]');
+    var innInp = form.querySelector('[data-docs-inn]');
+    if (!btn || !innInp) return;
+    btn.addEventListener('click', function () {
+      var inn = (innInp.value || '').replace(/\D+/g, '');
+      if (status) status.textContent = '…';
+      var body = new FormData();
+      body.append('action', 'inn_lookup');
+      body.append('inn', inn);
+      fetch('/documents/settings', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        body: body,
+        credentials: 'same-origin'
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.ok || !res.org) {
+          if (status) status.textContent = (res && res.error) ? res.error : 'error';
+          return;
+        }
+        Object.keys(res.org).forEach(function (k) {
+          var el = form.querySelector('[name="org[' + k + ']"]');
+          if (!el) return;
+          if (el.type === 'checkbox') {
+            el.checked = res.org[k] === '1' || res.org[k] === 1;
+          } else if (el.tagName === 'SELECT') {
+            el.value = res.org[k];
+          } else {
+            el.value = res.org[k];
+          }
+        });
+        if (status) status.textContent = res.source || 'ok';
+      }).catch(function () {
+        if (status) status.textContent = 'error';
+      });
+    });
+  }
+
   function boot() {
     bindConfirm(document);
     bindCheckAll(document);
     bindSegments(document);
     bindItems(document);
+    bindInnLookup(document);
     document.querySelectorAll('.docs-def-form').forEach(function (form) {
       bindBuilder(form);
       bindPlaceholders(form);

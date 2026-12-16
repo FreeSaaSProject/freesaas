@@ -16,10 +16,51 @@ final class CrmPolls
         return ModuleManager::isEnabled('poll_invites') && class_exists('PollPublic') && class_exists('PollsRepository');
     }
 
-    /** @return array<int,string> root poll id => name */
+    /** @return array<int,string> root poll id => name (all enabled; admin / fallback) */
     public static function pollOptions(): array
     {
         return self::available() ? PollsRepository::rootNames(true) : [];
+    }
+
+    /**
+     * Picker for a deal: general (unscoped) polls + company/project-scoped matches.
+     *
+     * @param array<string,mixed> $deal
+     * @return array<int,string>
+     */
+    public static function pollOptionsForDeal(array $deal): array
+    {
+        if (!self::available()) {
+            return [];
+        }
+        if (!class_exists('PollScopesRepository', false) || !PollScopesRepository::tableReady()) {
+            return self::pollOptions();
+        }
+        $dealId = (int)($deal['id'] ?? 0);
+        $companyIds = [];
+        $cid = (int)($deal['company_id'] ?? 0);
+        if ($cid > 0) {
+            $companyIds[] = $cid;
+        }
+        $projectIds = [];
+        if ($dealId > 0
+            && ModuleManager::isEnabled('projects')
+            && class_exists('ProjectLinksRepository', false)
+        ) {
+            $viewer = (int)Auth::userId();
+            $hasAll = Auth::can('projects.view_all') || Auth::capability('SUPERADMIN_ACCESS');
+            foreach (ProjectLinksRepository::listProjectsForEntity('crm_deal', $dealId, $viewer, $hasAll) as $p) {
+                $pid = (int)($p['ID'] ?? 0);
+                if ($pid > 0) {
+                    $projectIds[] = $pid;
+                }
+            }
+        }
+
+        return PollScopesRepository::rootNamesForContext([
+            'company_ids' => $companyIds,
+            'project_ids' => $projectIds,
+        ], true);
     }
 
     /**
@@ -32,7 +73,7 @@ final class CrmPolls
         self::assertReady();
         $dealId = (int)$deal['id'];
         $pollId = (int)($in['poll_id'] ?? 0);
-        if (!isset(self::pollOptions()[$pollId])) {
+        if (!isset(self::pollOptionsForDeal($deal)[$pollId])) {
             throw new InvalidArgumentException(t('crm.err.poll_required'));
         }
         $clientId = (int)($in['client_id'] ?? 0);

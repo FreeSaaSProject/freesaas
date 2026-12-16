@@ -6,6 +6,7 @@ declare(strict_types=1);
 /** @var array<int,string> $aiNames */
 /** @var array<string,array<string,mixed>> $linkTypes */
 /** @var list<array{type:string,label:string,items:list<array<string,mixed>>}> $linkedGroups */
+/** @var array{open:int,overdue:int} $ticketSummary */
 /** @var list<array<string,mixed>> $sections */
 /** @var bool $canEdit */
 /** @var bool $canManageMembers */
@@ -16,6 +17,9 @@ $mgrId = (int)($project['MANAGER_USER_ID'] ?? 0);
 <section class="page-head">
     <h1><?= e((string)$project['NAME']) ?></h1>
     <div class="page-actions">
+        <?php if (!empty($mailComposeHref)): ?>
+            <a class="btn-sm" href="<?= e((string)$mailComposeHref) ?>"><?= te('mail.compose.action') ?></a>
+        <?php endif; ?>
         <a class="btn-secondary" href="/projects/<?= $pid ?>/members"><?= te('projects.action.members') ?></a>
         <?php if ($canEdit): ?>
             <a class="btn-primary" href="/projects/<?= $pid ?>/edit"><?= te('projects.action.edit') ?></a>
@@ -104,8 +108,17 @@ $mgrId = (int)($project['MANAGER_USER_ID'] ?? 0);
     <?php endif; ?>
 <?php endforeach; ?>
 
+<?php $ticketSummary = is_array($ticketSummary ?? null) ? $ticketSummary : ['open' => 0, 'overdue' => 0]; ?>
 <div class="card" style="margin-bottom:16px">
     <h3><?= te('projects.links.heading') ?></h3>
+    <?php if ((int)$ticketSummary['open'] > 0): ?>
+        <p class="muted">
+            <?= e(t('projects.tickets.summary', ['open' => (string)(int)$ticketSummary['open']])) ?>
+            <?php if ((int)$ticketSummary['overdue'] > 0): ?>
+                <span class="projects-badge"><?= e(t('projects.tickets.overdue_count', ['n' => (string)(int)$ticketSummary['overdue']])) ?></span>
+            <?php endif; ?>
+        </p>
+    <?php endif; ?>
     <?php if (empty($linkedGroups)): ?>
         <p class="muted"><?= te('projects.links.empty') ?></p>
     <?php else: ?>
@@ -152,5 +165,20 @@ $mgrId = (int)($project['MANAGER_USER_ID'] ?? 0);
                 </div>
             </div>
         <?php endforeach; ?>
+    <?php endif; ?>
+    <?php if ($canEdit && !empty($linkTypes)): ?>
+        <form method="post" action="/projects/<?= $pid ?>/links" class="projects-links-attach" style="margin-top:12px">
+            <?= Csrf::field() ?>
+            <input type="hidden" name="action" value="attach">
+            <h4 class="projects-links-group-title"><?= te('projects.links.attach_heading') ?></h4>
+            <select name="entity_type" aria-label="<?= te('projects.links.type') ?>">
+                <?php foreach ($linkTypes as $lt): ?>
+                    <option value="<?= e((string)$lt['type']) ?>"<?= (string)$lt['type'] === 'ticket' ? ' selected' : '' ?>><?= e((string)$lt['label']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <input type="number" name="entity_id" min="1" required placeholder="<?= te('projects.links.id_placeholder') ?>" aria-label="<?= te('projects.links.id_placeholder') ?>">
+            <input type="text" name="note" maxlength="255" placeholder="<?= te('projects.links.note_placeholder') ?>">
+            <button class="btn-primary btn-sm" type="submit"><?= te('projects.links.attach') ?></button>
+        </form>
     <?php endif; ?>
 </div>

@@ -261,6 +261,89 @@ ModuleManager::registerRoute('/timetrack/inbox', [
     },
 ]);
 
+BulkActions::register('timetrack_inbox', 'bind', [
+    'label' => 'timetrack.bulk.bind',
+    'permission' => 'timetrack.edit_own',
+    'fields' => [
+        [
+            'name' => 'project_id',
+            'type' => 'select',
+            'label' => 'timetrack.field.project',
+            'options' => static function (): array {
+                $viewerId = Auth::userId();
+                $res = ProjectsRepository::listProjects(
+                    ['status' => 'active', 'limit' => 300],
+                    $viewerId,
+                    Auth::can('projects.view_all')
+                );
+                $out = [];
+                foreach ($res['rows'] as $pr) {
+                    $out[(int)$pr['ID']] = (string)$pr['NAME'];
+                }
+                return $out;
+            },
+        ],
+    ],
+    'run' => static function (array $ids, array $params): array {
+        $projectId = max(0, (int)($params['project_id'] ?? 0));
+        $viewerId = Auth::userId();
+        $canOthers = Auth::can('timetrack.edit_others');
+        $done = 0;
+        $skipped = [];
+        if ($projectId < 1) {
+            foreach ($ids as $id) {
+                $skipped[] = ['id' => (int)$id, 'reason' => t('timetrack.err.project_required')];
+            }
+            return ['done' => 0, 'skipped' => $skipped];
+        }
+        foreach ($ids as $id) {
+            $id = (int)$id;
+            $chat = TimetrackRepository::findChat($id);
+            if ($chat === null) {
+                $skipped[] = ['id' => $id, 'reason' => t('timetrack.err.not_found')];
+                continue;
+            }
+            if ((int)$chat['USER_ID'] !== $viewerId && !$canOthers) {
+                $skipped[] = ['id' => $id, 'reason' => t('timetrack.err.forbidden')];
+                continue;
+            }
+            try {
+                TimetrackClassifier::bindChat($id, $projectId, '', 'manual');
+                $done++;
+            } catch (Throwable $e) {
+                $skipped[] = ['id' => $id, 'reason' => $e->getMessage()];
+            }
+        }
+        return ['done' => $done, 'skipped' => $skipped];
+    },
+]);
+
+BulkActions::register('timetrack_inbox', 'exclude', [
+    'label' => 'timetrack.bulk.exclude',
+    'permission' => 'timetrack.edit_own',
+    'run' => static function (array $ids, array $params): array {
+        $viewerId = Auth::userId();
+        $canOthers = Auth::can('timetrack.edit_others');
+        $done = 0;
+        $skipped = [];
+        foreach ($ids as $id) {
+            $id = (int)$id;
+            $chat = TimetrackRepository::findChat($id);
+            if ($chat === null) {
+                $skipped[] = ['id' => $id, 'reason' => t('timetrack.err.not_found')];
+                continue;
+            }
+            if ((int)$chat['USER_ID'] !== $viewerId && !$canOthers) {
+                $skipped[] = ['id' => $id, 'reason' => t('timetrack.err.forbidden')];
+                continue;
+            }
+            TimetrackRepository::setChatExcluded($id, true);
+            $done++;
+        }
+        return ['done' => $done, 'skipped' => $skipped];
+    },
+]);
+
 ModuleManager::registerRoute('/timetrack/settings', [
     'module' => 'timetrack',
     'methods' => ['GET', 'POST'],

@@ -69,9 +69,19 @@ final class DocsSample
         $vars['event.items'] = $itemsHtml;
 
         foreach (DocsConfig::org() as $k => $v) {
+            if ($k === 'vat_nds_kind') {
+                $vars['org.' . $k] = $v !== '' ? $v : DocsConfig::VAT_NDS_KIND_DEFAULT;
+                continue;
+            }
+            if ($k === 'vat_price_includes') {
+                $vars['org.' . $k] = $v !== '' ? $v : '1';
+                continue;
+            }
             $vars['org.' . $k] = $v !== '' ? $v : t('docs.sample.org.' . $k);
         }
+        $vars['org.vat_label'] = DocsConfig::vatLabel($vars['org.vat_nds_kind'] ?? '');
         $vars['org.signature'] = DocsRender::signatureHtml();
+        $vars['org.stamp'] = DocsRender::stampHtml();
 
         $bts = (int)strtotime('1990-05-15');
         $vars += [

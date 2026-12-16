@@ -58,6 +58,13 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "agentlog": {
+            "ops": [
+                "agentlog.list"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "ai_employees": {
             "ops": [
                 "ai_employees.approvals.list",
@@ -757,6 +764,10 @@
                 "calendar.events.get",
                 "calendar.events.list",
                 "calendar.events.update",
+                "calendar.meetings.cancel",
+                "calendar.meetings.create",
+                "calendar.meetings.list",
+                "calendar.meetings.respond",
                 "calendar.minical",
                 "calendar.products.search",
                 "calendar.settings.get",
@@ -957,6 +968,7 @@
                 "/",
                 "/agent",
                 "/agent/bootstrap",
+                "/agent/bootstrap-from-backup",
                 "/agent/db",
                 "/agent/db/check",
                 "/agent/db/data-migrate",
@@ -989,6 +1001,9 @@
                 "/agent/update",
                 "/agent/update/apply",
                 "/agent/update/check",
+                "/agent/update/conflicts",
+                "/agent/update/resolve",
+                "/agent/update/sources",
                 "/agent/validate",
                 "/dashboard",
                 "/db/schema/longjob",
@@ -1086,13 +1101,20 @@
                 "crm.company_tags.get",
                 "crm.company_tags.list",
                 "crm.company_tags.update",
+                "crm.contact_center",
+                "crm.deals.add_activity",
                 "crm.deals.add_contact",
                 "crm.deals.add_note",
+                "crm.deals.add_product",
                 "crm.deals.add_ticket",
+                "crm.deals.complete_activity",
+                "crm.deals.convert_lead",
                 "crm.deals.create",
                 "crm.deals.delete",
+                "crm.deals.delete_activity",
                 "crm.deals.get",
                 "crm.deals.get_edit",
+                "crm.deals.inline_create",
                 "crm.deals.link_ticket",
                 "crm.deals.list",
                 "crm.deals.move_stage",
@@ -1101,11 +1123,13 @@
                 "crm.deals.quick_form",
                 "crm.deals.refill_poll",
                 "crm.deals.remove_contact",
+                "crm.deals.remove_product",
                 "crm.deals.send_poll",
                 "crm.deals.set_primary_contact",
                 "crm.deals.unlink_poll",
                 "crm.deals.unlink_ticket",
                 "crm.deals.update",
+                "crm.deals.update_product",
                 "crm.fields.create",
                 "crm.fields.delete",
                 "crm.fields.list",
@@ -1113,6 +1137,14 @@
                 "crm.pipelines.create",
                 "crm.pipelines.list",
                 "crm.pipelines.update",
+                "crm.products.search",
+                "crm.robots.create",
+                "crm.robots.delete",
+                "crm.robots.list",
+                "crm.robots.toggle",
+                "crm.robots.update",
+                "crm.settings.get",
+                "crm.settings.save",
                 "crm.stages.create",
                 "crm.stages.update"
             ],
@@ -1148,6 +1180,8 @@
                 "docs.print.event_all.freeze",
                 "docs.print.freeze",
                 "docs.settings",
+                "docs.settings.get",
+                "docs.settings.inn_lookup",
                 "docs.update"
             ],
             "uncovered_routes": [
@@ -1159,6 +1193,17 @@
             "uncovered_actions": [
                 "upload"
             ]
+        },
+        "docs_tochka": {
+            "ops": [
+                "docs_tochka.push",
+                "docs_tochka.refresh",
+                "docs_tochka.settings.get",
+                "docs_tochka.settings.save",
+                "docs_tochka.status"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
         },
         "egisz": {
             "ops": [
@@ -1257,6 +1302,20 @@
             ],
             "uncovered_actions": []
         },
+        "google_ads": {
+            "ops": [
+                "google_ads.delete_account",
+                "google_ads.delete_month",
+                "google_ads.ingest",
+                "google_ads.list",
+                "google_ads.save_account",
+                "google_ads.save_month",
+                "google_ads.settings.get",
+                "google_ads.settings.save"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "import": {
             "ops": [
                 "import.batch.get",
@@ -1268,6 +1327,19 @@
                 "import.pos.ingest",
                 "import.pos.rollback",
                 "import.tabular.preview"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "intake": {
+            "ops": [
+                "intake.hook",
+                "intake.journal.list",
+                "intake.sources.create",
+                "intake.sources.delete",
+                "intake.sources.list",
+                "intake.sources.rotate_secret",
+                "intake.sources.update"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []
@@ -1402,6 +1474,7 @@
                 "mail.accounts.save",
                 "mail.dialogs.get",
                 "mail.dialogs.list",
+                "mail.drafts.compose",
                 "mail.drafts.create",
                 "mail.drafts.discard",
                 "mail.drafts.get",
@@ -1429,7 +1502,9 @@
                 "mail.token.test"
             ],
             "uncovered_routes": [],
-            "uncovered_actions": []
+            "uncovered_actions": [
+                "save"
+            ]
         },
         "medcard_audio": {
             "ops": [
@@ -1596,6 +1671,8 @@
                 "polls.delete",
                 "polls.get",
                 "polls.list",
+                "polls.scope_attach",
+                "polls.scope_detach",
                 "polls.settings",
                 "polls.settings.save",
                 "polls.update"
@@ -1715,6 +1792,13 @@
                 "saby.settings.get",
                 "saby.settings.save",
                 "saby.sync.run"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "sales_sla": {
+            "ops": [
+                "sales_sla.dashboard"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []
@@ -2007,6 +2091,8 @@
                 "terminals.update"
             ],
             "uncovered_routes": [
+                "/agent/terminals/onec-map-diag",
+                "/agent/terminals/tickets-reimport",
                 "/t",
                 "/terminals/1c/{mode}",
                 "/terminals/fullstats/oasis-backfill"
@@ -2039,7 +2125,9 @@
                 "timetrack.user.get"
             ],
             "uncovered_routes": [],
-            "uncovered_actions": []
+            "uncovered_actions": [
+                "bulk_exclude"
+            ]
         },
         "twogis": {
             "ops": [
@@ -2256,6 +2344,19 @@
                 "workweeks.settings.get",
                 "workweeks.settings.update",
                 "workweeks.update"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "yandex_direct": {
+            "ops": [
+                "yandex_direct.delete_account",
+                "yandex_direct.delete_month",
+                "yandex_direct.import_csv",
+                "yandex_direct.list",
+                "yandex_direct.save_account",
+                "yandex_direct.save_month",
+                "yandex_direct.sync"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []

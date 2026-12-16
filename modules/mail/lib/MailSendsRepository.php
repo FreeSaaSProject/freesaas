@@ -22,7 +22,7 @@ final class MailSendsRepository
     /**
      * @param array{
      *   to:string,to_name?:string,subject:string,text?:string,html?:string,
-     *   from?:string,reply_to?:string,dedupe_key?:string,client_id?:int,
+     *   from?:string,reply_to?:string,dedupe_key?:string,client_id?:int,account_id?:int,
      *   id_operator?:int,dtsend?:int,meta?:array<string,mixed>|null
      * } $opts
      */
@@ -67,8 +67,31 @@ final class MailSendsRepository
         }
 
         $meta = $opts['meta'] ?? null;
+        if (!is_array($meta)) {
+            $meta = [];
+        }
+        $accountId = max(0, (int)($opts['account_id'] ?? ($meta['account_id'] ?? 0)));
+        if ($accountId < 1) {
+            $def = MailAccountsRepository::findDefaultOutbound();
+            if ($def !== null) {
+                $accountId = (int)$def['ID'];
+            }
+        }
+        if ($accountId > 0) {
+            $meta['account_id'] = $accountId;
+        }
+        if ($from === '' && $accountId > 0) {
+            $accRow = MailAccountsRepository::find($accountId);
+            if ($accRow !== null) {
+                $transport = MailAccountsRepository::resolveSmtp($accRow);
+                $from = (string)$transport['from_default'];
+                if ($replyTo === '') {
+                    $replyTo = (string)$transport['reply_to_default'];
+                }
+            }
+        }
         $metaJson = null;
-        if (is_array($meta) && $meta !== []) {
+        if ($meta !== []) {
             $enc = json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
             $metaJson = $enc === false ? null : $enc;
         }
@@ -80,28 +103,55 @@ final class MailSendsRepository
         }
         $toName = trim(preg_replace('/\s*[\r\n]+\s*/', ' ', (string)($opts['to_name'] ?? '')) ?? '');
 
-        $st = Database::pdo()->prepare(
-            'INSERT INTO base_mail_sends
-                (DTCREATE, DTSEND, STATUS, TO_ADDR, TO_NAME, SUBJECT, BODY_TEXT, BODY_HTML, FROM_ADDR, REPLY_TO,
-                 DEDUPE_KEY, ID_OPERATOR, CLIENT_ID, META_JSON)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $st->execute([
-            $now,
-            $dtsend,
-            self::STATUS_PENDING,
-            $to,
-            $toName !== '' ? substr($toName, 0, 255) : null,
-            substr($subject, 0, 500),
-            $text !== '' ? $text : null,
-            $html !== '' ? $html : null,
-            $from !== '' ? $from : null,
-            $replyTo !== '' ? $replyTo : null,
-            $dedupe !== '' ? $dedupe : null,
-            (int)($opts['id_operator'] ?? 0),
-            (int)($opts['client_id'] ?? 0),
-            $metaJson,
-        ]);
+        $hasAccountCol = Database::columnExists('base_mail_sends', 'ACCOUNT_ID');
+        if ($hasAccountCol) {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_mail_sends
+                    (DTCREATE, DTSEND, STATUS, TO_ADDR, TO_NAME, SUBJECT, BODY_TEXT, BODY_HTML, FROM_ADDR, REPLY_TO,
+                     DEDUPE_KEY, ID_OPERATOR, CLIENT_ID, ACCOUNT_ID, META_JSON)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $now,
+                $dtsend,
+                self::STATUS_PENDING,
+                $to,
+                $toName !== '' ? substr($toName, 0, 255) : null,
+                substr($subject, 0, 500),
+                $text !== '' ? $text : null,
+                $html !== '' ? $html : null,
+                $from !== '' ? $from : null,
+                $replyTo !== '' ? $replyTo : null,
+                $dedupe !== '' ? $dedupe : null,
+                (int)($opts['id_operator'] ?? 0),
+                (int)($opts['client_id'] ?? 0),
+                $accountId,
+                $metaJson,
+            ]);
+        } else {
+            $st = Database::pdo()->prepare(
+                'INSERT INTO base_mail_sends
+                    (DTCREATE, DTSEND, STATUS, TO_ADDR, TO_NAME, SUBJECT, BODY_TEXT, BODY_HTML, FROM_ADDR, REPLY_TO,
+                     DEDUPE_KEY, ID_OPERATOR, CLIENT_ID, META_JSON)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute([
+                $now,
+                $dtsend,
+                self::STATUS_PENDING,
+                $to,
+                $toName !== '' ? substr($toName, 0, 255) : null,
+                substr($subject, 0, 500),
+                $text !== '' ? $text : null,
+                $html !== '' ? $html : null,
+                $from !== '' ? $from : null,
+                $replyTo !== '' ? $replyTo : null,
+                $dedupe !== '' ? $dedupe : null,
+                (int)($opts['id_operator'] ?? 0),
+                (int)($opts['client_id'] ?? 0),
+                $metaJson,
+            ]);
+        }
         return (int)Database::pdo()->lastInsertId();
     }
 

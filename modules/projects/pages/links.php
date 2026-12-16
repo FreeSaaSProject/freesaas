@@ -56,6 +56,17 @@ if ($entityType === '' || !isset($types[$entityType]) || $entityId <= 0) {
     return;
 }
 
+$attachErr = ProjectLinksRegistry::validateAttach($entityType, $entityId, $types);
+if ($attachErr !== null) {
+    if (AgentHttp::wantsJson()) {
+        AgentHttp::error(400, 'link_invalid', $attachErr);
+        return;
+    }
+    flash_set('error', $attachErr);
+    redirect('/projects/' . $projectId);
+    return;
+}
+
 try {
     $linkId = ProjectLinksRepository::attach($projectId, $entityType, $entityId, $viewerId, $note);
     if (AgentHttp::wantsJson()) {

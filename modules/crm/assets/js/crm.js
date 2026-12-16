@@ -116,9 +116,81 @@
     });
   }
 
+  /* Deal card product search (catalog), same UX as calendar event basket. */
+  function initDealProducts(root) {
+    var box = root.querySelector('[data-crm-deal-products]');
+    if (!box) return;
+    var input = box.querySelector('[data-crm-product-search]');
+    var suggest = box.querySelector('#crm-product-suggest');
+    var form = box.querySelector('#crm-product-add-catalog');
+    var idField = box.querySelector('#crm-product-add-id');
+    if (!input || !suggest || !form || !idField) return;
+    var timer = null;
+    var lastQ = null;
+
+    function hide() {
+      suggest.hidden = true;
+      suggest.innerHTML = '';
+    }
+    function pick(id) {
+      idField.value = String(id);
+      hide();
+      form.submit();
+    }
+    function render(items) {
+      suggest.innerHTML = '';
+      if (!items || !items.length) {
+        hide();
+        return;
+      }
+      var ul = document.createElement('ul');
+      items.forEach(function (it) {
+        var li = document.createElement('li');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-sm';
+        var price = typeof it.price === 'number' ? it.price : parseFloat(it.price) || 0;
+        btn.textContent = (it.name || ('#' + it.id))
+          + (price ? (' · ' + formatMoney(price)) : '');
+        btn.addEventListener('click', function () { pick(it.id); });
+        li.appendChild(btn);
+        ul.appendChild(li);
+      });
+      suggest.appendChild(ul);
+      suggest.hidden = false;
+    }
+    function search(q) {
+      if (q === lastQ) return;
+      lastQ = q;
+      if (!q) {
+        hide();
+        return;
+      }
+      fetch('/crm/products?q=' + encodeURIComponent(q) + '&limit=15', {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin'
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (input.value.trim() !== q) return;
+        render((data && data.items) || []);
+      }).catch(hide);
+    }
+    input.addEventListener('input', function () {
+      var q = input.value.trim();
+      clearTimeout(timer);
+      timer = setTimeout(function () { search(q); }, 180);
+    });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') hide();
+    });
+    document.addEventListener('click', function (ev) {
+      if (!box.contains(ev.target)) hide();
+    });
+  }
+
   function init() {
     initStageSelects(document);
     document.querySelectorAll('[data-crm-kanban]').forEach(initKanban);
+    initDealProducts(document);
   }
 
   if (document.readyState === 'loading') {

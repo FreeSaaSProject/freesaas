@@ -2,7 +2,7 @@
     "id": "polls",
     "name": "polls.module.name",
     "description": "polls.module.description",
-    "version": "0.1.10",
+    "version": "0.1.11",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -12,7 +12,9 @@
         "procedures": ">=1.0.0",
         "catalog": ">=1.0.0",
         "poll_invites": ">=0.2.0",
-        "crm": ">=0.6.0"
+        "crm": ">=0.6.0",
+        "projects": ">=0.1.0",
+        "poll_speech": ">=0.1.0"
     },
     "provides": [
         "polls.definitions"
@@ -56,7 +58,67 @@
                 "method": "GET",
                 "path": "/polls/{id}/edit",
                 "permission": "polls.view",
-                "description": "Get one poll tree node + children (root → questions, question → answer options). Walk: root children are questions in num order; question children are options."
+                "description": "Get one poll tree node + children (root → questions, question → answer options). Walk: root children are questions in num order; question children are options. Root polls also return scopes[] (company/project bindings; empty = general) and scopes_ready."
+            },
+            {
+                "id": "polls.scope_attach",
+                "method": "POST",
+                "path": "/polls/{id}/edit",
+                "permission": "polls.edit",
+                "side_effect": "write",
+                "description": "Bind a root poll template to a CRM company or project (scope_action=attach, scope_type=company|project, scope_id). Empty scopes = general (visible on all deals).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "scope_action",
+                        "scope_type",
+                        "scope_id"
+                    ],
+                    "properties": {
+                        "scope_action": {
+                            "type": "string",
+                            "enum": [
+                                "attach"
+                            ]
+                        },
+                        "scope_type": {
+                            "type": "string",
+                            "enum": [
+                                "company",
+                                "project"
+                            ]
+                        },
+                        "scope_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "polls.scope_detach",
+                "method": "POST",
+                "path": "/polls/{id}/edit",
+                "permission": "polls.edit",
+                "side_effect": "write",
+                "description": "Remove a scope binding from a root poll (scope_action=detach, scope_link_id).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "scope_action",
+                        "scope_link_id"
+                    ],
+                    "properties": {
+                        "scope_action": {
+                            "type": "string",
+                            "enum": [
+                                "detach"
+                            ]
+                        },
+                        "scope_link_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
             },
             {
                 "id": "polls.create",
@@ -333,7 +395,8 @@
     ],
     "configSchema": [],
     "tables": [
-        "base_polls"
+        "base_polls",
+        "base_poll_scopes"
     ],
     "migrators": [],
     "hooks": {

@@ -31,7 +31,7 @@ final class DocsRender
 
     /** Context values that are engine-built HTML (not escaped). */
     private const HTML_KEYS = [
-        'fields', 'event.items', 'qr', 'dossier', 'org.signature', 'org.ogrn_boxes',
+        'fields', 'event.items', 'qr', 'dossier', 'org.signature', 'org.stamp', 'org.ogrn_boxes',
         'dossier.diagnoses', 'dossier.visits', 'dossier.procedures', 'dossier.stage_epicrisis',
     ];
 
@@ -42,11 +42,22 @@ final class DocsRender
     /** Facsimile image from organization settings (http(s) or site-relative URL). */
     public static function signatureHtml(): string
     {
-        $url = DocsConfig::org()['signature'];
+        return self::orgImageHtml('signature', 'docs-print-signature', '1cm');
+    }
+
+    /** Company stamp image from organization settings. */
+    public static function stampHtml(): string
+    {
+        return self::orgImageHtml('stamp', 'docs-print-stamp', '2.5cm');
+    }
+
+    private static function orgImageHtml(string $key, string $cssClass, string $height): string
+    {
+        $url = DocsConfig::org()[$key] ?? '';
         if ($url === '' || !html_safe_url($url) || preg_match('#^\s*data:#i', $url)) {
             return '';
         }
-        return '<img class="docs-print-signature" src="' . e($url) . '" alt="" style="height:1cm">';
+        return '<img class="' . e($cssClass) . '" src="' . e($url) . '" alt="" style="height:' . e($height) . '">';
     }
 
     /**
@@ -164,6 +175,7 @@ final class DocsRender
         foreach (DocsConfig::ORG_KEYS as $k) {
             $keys[] = 'org.' . $k;
         }
+        $keys[] = 'org.vat_label';
         if ($kind === 'medcard_dossier') {
             $keys[] = 'dossier';
         }
@@ -409,7 +421,9 @@ final class DocsRender
         foreach (DocsConfig::org() as $k => $v) {
             $vars['org.' . $k] = $v;
         }
+        $vars['org.vat_label'] = DocsConfig::vatLabel($vars['org.vat_nds_kind'] ?? '');
         $vars['org.signature'] = self::signatureHtml();
+        $vars['org.stamp'] = self::stampHtml();
         $vars['org.ogrn_boxes'] = self::boxes($vars['org.ogrn'], 13);
         $vars['qr'] = $nested ? '' : self::qrHtml((string)$instance['hash_ext'], (int)$instance['id']);
         if ($kind === 'medcard_dossier' && strpos($template, '{dossier}') !== false) {

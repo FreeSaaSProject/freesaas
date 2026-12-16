@@ -15,7 +15,8 @@
         "units": ">=1.0.0",
         "bots": ">=1.0.0",
         "procedures": ">=1.0.0",
-        "ledger": ">=1.0.0"
+        "ledger": ">=1.0.0",
+        "norms": ">=0.1.0"
     },
     "provides": [
         "stickers.receipts",

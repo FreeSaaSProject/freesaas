@@ -109,4 +109,12 @@ return [
     'projects.flash.link_attached' => 'Объект привязан к проекту.',
     'projects.flash.link_detached' => 'Связь удалена.',
     'projects.err.link_invalid' => 'Выберите корректный тип и объект для привязки.',
+    'projects.links.type.ticket' => 'Тикеты (задачи ленты)',
+    'projects.links.id_placeholder' => 'ID объекта (например № тикета из /news/…)',
+    'projects.tickets.deadline' => 'срок {date}',
+    'projects.tickets.overdue' => 'Просрочен',
+    'projects.tickets.overdue_count' => 'Просрочено: {n}',
+    'projects.tickets.summary' => 'Открытых связанных тикетов: {open}',
+    'projects.tickets.err.unavailable' => 'Тикеты недоступны.',
+    'projects.tickets.err.not_ticket' => '№{id} — не тикет или нет доступа.',
 ];

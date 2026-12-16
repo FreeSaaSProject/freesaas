@@ -2,7 +2,7 @@
   "id": "timetrack",
   "name": "timetrack.module.name",
   "description": "timetrack.module.description",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "type": "product",
   "requires": {
     "core": ">=1.0.0",
@@ -239,7 +239,7 @@
         "path": "/timetrack/inbox",
         "permission": "timetrack.edit_own",
         "side_effect": "write",
-        "description": "Resolve inbox item: action=bind_chat (chat_id, project_id, optional save_folder_rule=1) or action=exclude_chat (chat_id)"
+        "description": "Resolve inbox: action=bind_chat|exclude_chat (chat_id) or bulk_bind|bulk_exclude (chat_ids[], project_id for bind). UI also has BulkActions select-all."
       },
       {
         "id": "timetrack.settings.get",

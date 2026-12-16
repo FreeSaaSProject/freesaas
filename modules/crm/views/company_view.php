@@ -11,10 +11,15 @@ $dash = '<span class="muted">—</span>';
 <section class="page-head">
   <div class="page-head-row">
     <h1><?= e((string)$row['name']) ?></h1>
-    <?php if ($canEdit): ?>
+    <?php if ($canEdit || !empty($mailComposeHref)): ?>
     <div class="page-actions">
+      <?php if (!empty($mailComposeHref)): ?>
+        <a class="btn-sm" href="<?= e((string)$mailComposeHref) ?>"><?= te('crm.channel.email') ?></a>
+      <?php endif; ?>
+      <?php if ($canEdit): ?>
       <a class="btn-primary" href="/crm/deals/new?company_id=<?= $companyId ?>"><?= te('crm.deals.new') ?></a>
       <a class="btn-secondary" href="/crm/companies/<?= $companyId ?>/edit"><?= te('core.common.edit') ?></a>
+      <?php endif; ?>
     </div>
     <?php endif; ?>
   </div>

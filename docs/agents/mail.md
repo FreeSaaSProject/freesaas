@@ -18,13 +18,27 @@ Config keys (`[mail]`): `smtp_host`, `smtp_port` (587), `smtp_encryption` (`tls`
 
 IMAP accounts are rows in `base_mail_accounts` (UI `/mail/settings`, SUPERADMIN): optional owner id (`EMPLOYEE_ID`, often a digital employee when AI is on) or shared (`0`). Instance SMTP is used for all outbound; From/Reply-To may come from the account.
 
+## ACL (shared + AI)
+
+`EMPLOYEE_ID` on accounts/messages/drafts means mailbox owner, not a second CRM:
+
+| Box | Who reads/writes | Who configures IMAP |
+|-----|------------------|---------------------|
+| Shared (`EMPLOYEE_ID=0`) | Any staff with `mail.inbox` / `mail.draft` | `mail.manage` + SUPERADMIN |
+| AI card (`EMPLOYEE_ID=ai_id`) | `mail.manage` / SUPERADMIN, or the human linked via `mail.owner.for_user` | same |
+| Staff drafts without AI | Author (`USER_ID`) + managers | — |
+
+Staff with an AI card see **shared ∪ own AI** (not AI-only). Directors with `mail.manage` / SUPERADMIN see all boxes — intentional bypass. Soft AI link stays EventBus-only (`mail.owner.for_user`, `mail.account.owner_options`).
+
+Inbox / dialogs / drafts accept optional CRM filters: `?company_id=` / `?deal_id=` / `?client_id=` (from `CLIENT_ID` / `META_JSON`). Compose: `/mail/drafts/new` from deal, company, client, or project cards (`MailCrmBridge::composeUrl`; optional `project_id` in meta). No separate address book — use clients/companies emails.
+
 ## Permissions
 
 | Permission | Who |
 |------------|-----|
 | `mail.manage` | Director: SMTP/IMAP settings (also `SUPERADMIN_ACCESS` on `/mail/settings`) |
 | `mail.view` | Outbound queue `/mail/sends` |
-| `mail.draft` | Drafts list/API; digital employees create many drafts without sending |
+| `mail.draft` | Drafts list/API; staff and digital employees create drafts |
 | `mail.inbox` | IMAP inbox list/read |
 
 Employees should get `mail.view` + `mail.draft` + `mail.inbox` — not `mail.manage`.
@@ -37,7 +51,7 @@ Employees should get `mail.view` + `mail.draft` + `mail.inbox` — not `mail.man
    - **Without** AI (or no card) → enqueue SMTP immediately (`sent`).
 3. Cron `mail.sends_drain` drains `base_mail_sends`. After SMTP accept, **`MailCrmBridge`** system-logs a CRM communication with `external_id` / `dedupe_key` = `mail_send:{id}` (LLM need not call CRM). Emits `mail.send.completed`.
 
-ACL: owner-scoped rows when an owner id is set; `mail.manage` / SUPERADMIN see all. Staff can own drafts by `USER_ID` when `EMPLOYEE_ID=0`.
+ACL: see **ACL (shared + AI)** above.
 
 ## Bounce / DSN
 

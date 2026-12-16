@@ -107,6 +107,27 @@ $extraPayload = EventBus::emit('crm.company.sections', [
 ]);
 $extraHtml = (string)($extraPayload['html'] ?? '');
 
+$mailComposeHref = '';
+if (class_exists('MailCrmBridge', false) && MailCrmBridge::canCompose()) {
+    $to = trim((string)($row['email'] ?? ''));
+    if ($to === '') {
+        foreach ($contacts as $c) {
+            $mailAddr = trim((string)($c['mail'] ?? ''));
+            if ($mailAddr !== '') {
+                $to = $mailAddr;
+                break;
+            }
+        }
+    }
+    $mailComposeHref = MailCrmBridge::composeUrl([
+        'to' => $to,
+        'to_name' => (string)($row['name'] ?? ''),
+        'subject' => (string)($row['name'] ?? ''),
+        'company_id' => $id,
+        'ret' => '/crm/companies/' . $id,
+    ]);
+}
+
 View::render('company_view', [
     'title' => (string)$row['name'],
     'breadcrumbs' => Breadcrumbs::withHome([
@@ -121,6 +142,7 @@ View::render('company_view', [
     'cfValues' => $cfValues,
     'deals' => $deals,
     'extraHtml' => $extraHtml,
+    'mailComposeHref' => $mailComposeHref,
     'canEdit' => Auth::can('crm.edit'),
     'canCreateClient' => Auth::can('clients.edit'),
     'message' => $message,

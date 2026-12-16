@@ -16,7 +16,8 @@
         "orders": ">=1.0.0",
         "procedures": ">=1.0.0",
         "rates": ">=1.0.0",
-        "resources": ">=0.1.0"
+        "resources": ">=0.1.0",
+        "bots": ">=1.0.0"
     },
     "provides": [
         "booking.slots",

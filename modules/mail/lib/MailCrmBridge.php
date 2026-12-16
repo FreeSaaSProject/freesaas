@@ -7,6 +7,48 @@ declare(strict_types=1);
  */
 final class MailCrmBridge
 {
+    /**
+     * Staff compose URL that creates a draft bound to CRM/project and opens the editor.
+     *
+     * @param array{to?:string,to_name?:string,subject?:string,deal_id?:int,company_id?:int,client_id?:int,project_id?:int,ret?:string} $opts
+     */
+    public static function composeUrl(array $opts): string
+    {
+        $q = [];
+        $to = trim((string)($opts['to'] ?? ''));
+        if ($to !== '') {
+            $q['to'] = $to;
+        }
+        $toName = trim((string)($opts['to_name'] ?? ''));
+        if ($toName !== '') {
+            $q['to_name'] = $toName;
+        }
+        $subject = trim((string)($opts['subject'] ?? ''));
+        if ($subject !== '') {
+            $q['subject'] = $subject;
+        }
+        foreach (['deal_id', 'company_id', 'client_id', 'project_id'] as $k) {
+            $v = (int)($opts[$k] ?? 0);
+            if ($v > 0) {
+                $q[$k] = $v;
+            }
+        }
+        $ret = trim((string)($opts['ret'] ?? ''));
+        if ($ret !== '' && str_starts_with($ret, '/')) {
+            $q['ret'] = $ret;
+        }
+
+        return '/mail/drafts/new' . ($q !== [] ? ('?' . http_build_query($q)) : '');
+    }
+
+    /** True when mail draft compose is available for the current staff user. */
+    public static function canCompose(): bool
+    {
+        return ModuleManager::isEnabled('mail')
+            && class_exists('MailAccess', false)
+            && MailAccess::canDraft();
+    }
+
     public static function externalId(int $sendId): string
     {
         return $sendId > 0 ? ('mail_send:' . $sendId) : '';

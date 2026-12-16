@@ -39,7 +39,7 @@ final class MailDraftsRepository
     }
 
     /**
-     * @param array{employee_id?:int,user_id?:int,status?:string,q?:string,limit?:int,offset?:int} $opts
+     * @param array{employee_id?:int,employee_ids?:list<int>,user_id?:int,staff_or?:bool,status?:string,q?:string,client_id?:int,company_id?:int,deal_id?:int,limit?:int,offset?:int} $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -49,18 +49,73 @@ final class MailDraftsRepository
         }
         $where = ['1=1'];
         $params = [];
-        if (isset($opts['employee_id']) && (int)$opts['employee_id'] > 0) {
-            $where[] = 'EMPLOYEE_ID = ?';
-            $params[] = (int)$opts['employee_id'];
-        }
-        if (isset($opts['user_id']) && (int)$opts['user_id'] > 0) {
-            $where[] = 'USER_ID = ?';
-            $params[] = (int)$opts['user_id'];
+        // staff_or: (USER_ID = me) OR (EMPLOYEE_ID IN own AI ids > 0) — personal + AI drafts, not other staff eid=0.
+        if (!empty($opts['staff_or']) && (int)($opts['user_id'] ?? 0) > 0) {
+            $uid = (int)$opts['user_id'];
+            $aiIds = [];
+            if (isset($opts['employee_ids']) && is_array($opts['employee_ids'])) {
+                foreach ($opts['employee_ids'] as $v) {
+                    $eid = (int)$v;
+                    if ($eid > 0) {
+                        $aiIds[] = $eid;
+                    }
+                }
+            }
+            $aiIds = array_values(array_unique($aiIds));
+            if ($aiIds !== []) {
+                $ph = implode(',', array_fill(0, count($aiIds), '?'));
+                $where[] = '(USER_ID = ? OR EMPLOYEE_ID IN (' . $ph . '))';
+                $params[] = $uid;
+                foreach ($aiIds as $eid) {
+                    $params[] = $eid;
+                }
+            } else {
+                $where[] = 'USER_ID = ?';
+                $params[] = $uid;
+            }
+        } else {
+            if (isset($opts['employee_ids']) && is_array($opts['employee_ids'])) {
+                $eids = [];
+                foreach ($opts['employee_ids'] as $v) {
+                    $eids[] = max(0, (int)$v);
+                }
+                $eids = array_values(array_unique($eids));
+                if ($eids !== []) {
+                    $ph = implode(',', array_fill(0, count($eids), '?'));
+                    $where[] = 'EMPLOYEE_ID IN (' . $ph . ')';
+                    foreach ($eids as $eid) {
+                        $params[] = $eid;
+                    }
+                }
+            } elseif (isset($opts['employee_id']) && (int)$opts['employee_id'] > 0) {
+                $where[] = 'EMPLOYEE_ID = ?';
+                $params[] = (int)$opts['employee_id'];
+            }
+            if (isset($opts['user_id']) && (int)$opts['user_id'] > 0) {
+                $where[] = 'USER_ID = ?';
+                $params[] = (int)$opts['user_id'];
+            }
         }
         $status = trim((string)($opts['status'] ?? ''));
         if ($status !== '' && in_array($status, self::STATUSES, true)) {
             $where[] = 'STATUS = ?';
             $params[] = $status;
+        }
+        $clientId = (int)($opts['client_id'] ?? 0);
+        if ($clientId > 0) {
+            $where[] = '(CLIENT_ID = ? OR CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.client_id\')) AS UNSIGNED) = ?)';
+            $params[] = $clientId;
+            $params[] = $clientId;
+        }
+        $companyId = (int)($opts['company_id'] ?? 0);
+        if ($companyId > 0) {
+            $where[] = 'CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.company_id\')) AS UNSIGNED) = ?';
+            $params[] = $companyId;
+        }
+        $dealId = (int)($opts['deal_id'] ?? 0);
+        if ($dealId > 0) {
+            $where[] = 'CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.deal_id\')) AS UNSIGNED) = ?';
+            $params[] = $dealId;
         }
         $q = trim((string)($opts['q'] ?? ''));
         if ($q !== '') {
@@ -92,8 +147,18 @@ final class MailDraftsRepository
         if (!self::tableReady()) {
             throw new RuntimeException(t('mail.err.table_drafts'));
         }
-        $to = SmtpClient::cleanAddr((string)($data['to'] ?? $data['to_addr'] ?? ''));
-        if ($to === '') {
+        $toRaw = trim((string)($data['to'] ?? $data['to_addr'] ?? ''));
+        $to = $toRaw !== '' ? SmtpClient::cleanAddr($toRaw) : '';
+        $crmPreview = class_exists(MailCrmBridge::class, false)
+            ? MailCrmBridge::crmContextFromInput($data)
+            : [];
+        $projectId = max(0, (int)($data['project_id'] ?? ((is_array($data['meta'] ?? null) ? ($data['meta']['project_id'] ?? 0) : 0))));
+        $allowEmptyTo = $projectId > 0
+            || (int)($crmPreview['company_id'] ?? 0) > 0
+            || (int)($crmPreview['deal_id'] ?? 0) > 0
+            || (int)($crmPreview['client_id'] ?? 0) > 0
+            || !empty($data['allow_empty_to']);
+        if ($to === '' && !$allowEmptyTo) {
             throw new InvalidArgumentException(t('mail.err.recipient'));
         }
         $subject = self::oneLine((string)($data['subject'] ?? ''), 500);

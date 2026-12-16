@@ -61,6 +61,10 @@ final class MediaAcl
         if ($ownerTable === 'base_procedures') {
             return Auth::can('procedures.edit');
         }
+        if ($ownerTable === 'base_news') {
+            $news = NewsRepository::find($ownerId);
+            return $news !== null && NewsRepository::canEdit($news, Auth::userId());
+        }
         if (MediaOwners::isLibrary($ownerTable)) {
             return Auth::can('media.upload') || Auth::can('media.manage');
         }

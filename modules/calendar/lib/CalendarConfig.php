@@ -43,6 +43,19 @@ final class CalendarConfig
         Config::set('calendar', 'compact_chip_minutes', (string)$minutes);
     }
 
+    /** Meetings UI flag (/calendar/meetings): ini meetings_enabled=1; default off. */
+    public static function meetingsEnabled(): bool
+    {
+        $raw = strtolower(trim((string)Config::get('calendar', 'meetings_enabled', '0')));
+
+        return in_array($raw, ['1', 'true', 'yes', 'on'], true);
+    }
+
+    public static function setMeetingsEnabled(bool $on): void
+    {
+        Config::set('calendar', 'meetings_enabled', $on ? '1' : '0');
+    }
+
     /** @return self::MODE_BLOCKS|self::MODE_VISITS */
     public static function eventMode(): string
     {

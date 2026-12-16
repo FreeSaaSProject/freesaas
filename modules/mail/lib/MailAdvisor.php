@@ -28,7 +28,7 @@ final class MailAdvisor
     /** @return list<array<string,mixed>> */
     private static function items(): array
     {
-        if (!MailConfig::isConfigured()) {
+        if (!MailAccountsRepository::hasAnySmtp()) {
             return [[
                 'id' => 'mail.not_configured',
                 'owner' => 'mail',

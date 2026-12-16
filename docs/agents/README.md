@@ -133,6 +133,7 @@ Staff/MCP how-to uses these via `core.help.search` / `core.help.get`. Keep **Hum
 | [acquiring.md](acquiring.md) | `acquiring` |
 | [activity.md](activity.md) | `activity` |
 | [advisor.md](advisor.md) | `advisor` |
+| [sales_sla.md](sales_sla.md) | `sales_sla` |
 | [ai-employees.md](ai-employees.md) | `ai_employees` |
 | [ai-employees-bot.md](ai-employees-bot.md) | `ai_employees_bot` |
 | [amocrm.md](amocrm.md) | `amocrm` |

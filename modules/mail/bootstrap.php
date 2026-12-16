@@ -13,6 +13,8 @@ require_once __DIR__ . '/lib/MailSend.php';
 require_once __DIR__ . '/lib/MailAgentOps.php';
 require_once __DIR__ . '/lib/MailAdvisor.php';
 require_once __DIR__ . '/lib/MailAccess.php';
+require_once __DIR__ . '/lib/MailProviders.php';
+require_once __DIR__ . '/lib/MailStorage.php';
 require_once __DIR__ . '/lib/MailAccountsRepository.php';
 require_once __DIR__ . '/lib/MailDraftsRepository.php';
 require_once __DIR__ . '/lib/MailMessagesRepository.php';
@@ -26,6 +28,7 @@ MailAgentOps::register();
 
 Assets::register('mail', [
     'css' => ['mail.css'],
+    'js' => ['mail_accounts.js'],
 ]);
 
 ModuleManager::registerMenuGroup('mail.menu.group', 1110, '/mail/dialogs', '✉️');
@@ -59,6 +62,12 @@ $pages = [
         'permission' => 'mail.draft',
         'methods' => ['GET', 'POST'],
         'file' => 'drafts.php',
+    ],
+    // Static path before /mail/drafts/{id} so "new" is not captured as id.
+    '/mail/drafts/new' => [
+        'permission' => 'mail.draft',
+        'methods' => ['GET'],
+        'file' => 'draft_new.php',
     ],
     '/mail/drafts/{id}' => [
         'permission' => 'mail.draft',
@@ -226,7 +235,7 @@ BulkActions::register('mail_inbox', 'delete', [
     'permission' => 'mail.inbox',
     'confirm' => 'core.bulk.confirm_delete',
     'run' => static function (array $ids, array $params): array {
-        $scope = MailAccess::bulkEmployeeScope();
+        $scope = MailAccess::bulkEmployeeIds();
         return ['done' => MailMessagesRepository::deleteByIds($ids, $scope), 'skipped' => []];
     },
 ]);
@@ -234,7 +243,7 @@ BulkActions::register('mail_inbox', 'mark_seen', [
     'label' => 'mail.bulk.mark_seen',
     'permission' => 'mail.inbox',
     'run' => static function (array $ids, array $params): array {
-        $scope = MailAccess::bulkEmployeeScope();
+        $scope = MailAccess::bulkEmployeeIds();
         return ['done' => MailMessagesRepository::markSeenByIds($ids, true, $scope), 'skipped' => []];
     },
 ]);
@@ -242,7 +251,7 @@ BulkActions::register('mail_inbox', 'mark_unseen', [
     'label' => 'mail.bulk.mark_unseen',
     'permission' => 'mail.inbox',
     'run' => static function (array $ids, array $params): array {
-        $scope = MailAccess::bulkEmployeeScope();
+        $scope = MailAccess::bulkEmployeeIds();
         return ['done' => MailMessagesRepository::markSeenByIds($ids, false, $scope), 'skipped' => []];
     },
 ]);
@@ -313,22 +322,9 @@ BulkActions::register('mail_drafts', 'delete', [
                     MailDrafts::discard($id, $eid, $manager);
                     $done++;
                 } elseif ($st === MailDraftsRepository::STATUS_DISCARDED) {
-                    if (!$manager && !MailAccess::canAccessEmployeeRow((int)($row['EMPLOYEE_ID'] ?? 0))) {
+                    if (!$manager && !MailAccess::canAccessDraftRow($row)) {
                         $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_forbidden')];
                         continue;
-                    }
-                    if (!$manager) {
-                        $uid = (int)Auth::userId();
-                        $rowUid = (int)($row['USER_ID'] ?? 0);
-                        $rowEid = (int)($row['EMPLOYEE_ID'] ?? 0);
-                        if ($eid > 0 && $rowEid !== $eid && !($rowEid === 0 && $rowUid === $uid)) {
-                            $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_forbidden')];
-                            continue;
-                        }
-                        if ($eid < 1 && $rowUid !== $uid) {
-                            $skipped[] = ['id' => $id, 'reason' => t('mail.err.draft_forbidden')];
-                            continue;
-                        }
                     }
                     $done += MailDraftsRepository::deleteByIds([$id]);
                 } else {
@@ -365,12 +361,7 @@ EventBus::on('core.bulk.check_item', static function (array $payload): array {
             $payload['reason'] = t('mail.err.draft_not_found');
             return $payload;
         }
-        $eid = MailAccess::currentEmployeeId();
-        $uid = (int)Auth::userId();
-        $rowEid = (int)($row['EMPLOYEE_ID'] ?? 0);
-        $rowUid = (int)($row['USER_ID'] ?? 0);
-        $ok = ($eid > 0 && $rowEid === $eid) || ($eid < 1 && $rowUid === $uid);
-        if (!$ok) {
+        if (!MailAccess::canAccessDraftRow($row)) {
             $payload['blocked'] = true;
             $payload['reason'] = t('mail.err.draft_forbidden');
         }

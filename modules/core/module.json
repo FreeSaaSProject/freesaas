@@ -2,7 +2,7 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.35",
+    "version": "1.1.36",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
@@ -10,7 +10,8 @@
         "contracts": ">=1.0.0",
         "gcal": ">=0.1.0",
         "stocks": ">=1.0.0",
-        "assistant": ">=1.0.0"
+        "assistant": ">=1.0.0",
+        "notify": ">=0.1.0"
     },
     "provides": [
         "core.auth",
@@ -154,7 +155,11 @@
             "/cron/status",
             "/ops/access-extend",
             "/edge-hosts",
-            "/agent/edge-hosts"
+            "/agent/edge-hosts",
+            "/agent/bootstrap-from-backup",
+            "/agent/update/sources",
+            "/agent/update/conflicts",
+            "/agent/update/resolve"
         ]
     },
     "agent": {
@@ -653,7 +658,11 @@
                     "properties": {
                         "action": {
                             "type": "string",
-                            "enum": ["job_start", "job_tick", "job_cancel"]
+                            "enum": [
+                                "job_start",
+                                "job_tick",
+                                "job_cancel"
+                            ]
                         },
                         "root": {
                             "type": "string",

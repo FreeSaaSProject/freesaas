@@ -55,6 +55,7 @@ final class EventsRepository
         $pdo = Database::pdo();
         $where = 'e.DTSTART >= ? AND e.DTSTART < ?';
         $params = [$scanStart, $scanEnd];
+        $where .= CalendarMeetings::visitOnlySql('e.');
         if ($staffId !== null && $staffId > 0) {
             $where .= ' AND e.ID_OPERATOR = ?';
             $params[] = $staffId;
@@ -111,7 +112,7 @@ final class EventsRepository
                     DTCREATE AS dtcreate, DTSTART AS dtstart, DTEND AS dtend, DTUPDATE AS dtupdate,
                     DESCR AS descr, PHONE AS phone, NAME AS name,
                     IS_BLOCK AS is_block, ENABLED AS enabled$branchCol
-             FROM base_events WHERE ID = ? LIMIT 1"
+             FROM base_events WHERE ID = ?" . CalendarMeetings::visitOnlySql() . " LIMIT 1"
         );
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -174,6 +175,7 @@ final class EventsRepository
         if (Database::columnExists('base_events', 'IS_BLOCK')) {
             $sql .= ' AND IFNULL(IS_BLOCK, 0) = 0';
         }
+        $sql .= CalendarMeetings::visitOnlySql();
         if ($staffId > 0) {
             $sql .= ' AND ID_OPERATOR = ?';
             $params[] = $staffId;
@@ -233,7 +235,7 @@ final class EventsRepository
                     OR (DTSTART < ? AND DTEND >= ?)
                     OR (DTSTART > ? AND DTEND < ?)
                     OR (DTSTART = ?)
-                  )';
+                  )' . CalendarMeetings::visitOnlySql();
         $params = [$operatorId, $dtStart, $dtStart, $dtEnd, $dtEnd, $dtStart, $dtEnd, $dtStart];
         if ($excludeId > 0) {
             $sql .= ' AND ID <> ?';

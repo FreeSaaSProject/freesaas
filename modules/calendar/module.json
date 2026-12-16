@@ -2,7 +2,7 @@
     "id": "calendar",
     "name": "calendar.module.name",
     "description": "calendar.module.description",
-    "version": "1.0.26",
+    "version": "1.1.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -53,7 +53,8 @@
             "/calendar/products",
             "/calendar/nazop",
             "/calendar/settings",
-            "/calendar/minical"
+            "/calendar/minical",
+            "/calendar/meetings"
         ]
     },
     "agent": {
@@ -177,6 +178,129 @@
                 "path": "/calendar/products",
                 "permission": "calendar.edit",
                 "description": "Product/service autocomplete for event basket; query q= (empty = frequent goods)"
+            },
+            {
+                "id": "calendar.meetings.list",
+                "method": "GET",
+                "path": "/calendar/meetings",
+                "permission": "calendar.view",
+                "description": "Staff meetings (KIND=meeting) where the caller organizes or attends; date_from (default today), date_to inclusive (default +30 days, max 186). Items: id, title, dtstart_iso, dtend_iso, organizer_id, my_status, attendees[{user_id,status}]. 404 unless calendar.ini meetings_enabled=1",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "date_from": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        },
+                        "date_to": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD inclusive"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "calendar.meetings.create",
+                "method": "POST",
+                "path": "/calendar/meetings",
+                "permission": "calendar.edit",
+                "side_effect": "write",
+                "description": "Create a meeting; action=create. dtstart/dtend as YYYY-MM-DDTHH:MM, attendees[] = staff user ids (at least one besides the caller); title optional. Organizer is auto-accepted, others pending. Not shown on the visit day/week board.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "dtstart",
+                        "dtend",
+                        "attendees"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "create"
+                            ]
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "descr": {
+                            "type": "string"
+                        },
+                        "dtstart": {
+                            "type": "string"
+                        },
+                        "dtend": {
+                            "type": "string"
+                        },
+                        "attendees": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "id": "calendar.meetings.respond",
+                "method": "POST",
+                "path": "/calendar/meetings",
+                "permission": "calendar.view",
+                "side_effect": "write",
+                "description": "Answer a meeting as the caller; action=respond&event_id=&status=accepted|declined",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "event_id",
+                        "status"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "respond"
+                            ]
+                        },
+                        "event_id": {
+                            "type": "integer"
+                        },
+                        "status": {
+                            "type": "string",
+                            "enum": [
+                                "accepted",
+                                "declined"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "calendar.meetings.cancel",
+                "method": "POST",
+                "path": "/calendar/meetings",
+                "permission": "calendar.edit",
+                "side_effect": "write",
+                "description": "Cancel (delete) a meeting you organize; action=cancel&event_id=",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "event_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "cancel"
+                            ]
+                        },
+                        "event_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
             }
         ],
         "relations": [
@@ -309,6 +433,15 @@
         },
         {
             "group": "calendar.menu.group",
+            "num": 5,
+            "path": "/calendar/meetings",
+            "icon": "👥",
+            "title": "calendar.menu.meetings",
+            "permission": "calendar.view",
+            "when_config": "calendar.meetings_enabled"
+        },
+        {
+            "group": "calendar.menu.group",
             "kind": "settings",
             "num": 90,
             "path": "/calendar/settings",
@@ -331,12 +464,17 @@
             "hour_end": {
                 "type": "integer",
                 "default": 21
+            },
+            "meetings_enabled": {
+                "type": "boolean",
+                "default": false
             }
         }
     },
     "tables": [
         "base_events",
-        "base_event_items"
+        "base_event_items",
+        "base_event_attendees"
     ],
     "migrators": [],
     "hooks": {
@@ -361,7 +499,10 @@
             "calendar.event.deleted",
             "calendar.event.actions",
             "calendar.settings.sections",
-            "calendar.settings.save"
+            "calendar.settings.save",
+            "calendar.meeting.created",
+            "calendar.meeting.responded",
+            "calendar.meeting.cancelled"
         ]
     },
     "catalog": {

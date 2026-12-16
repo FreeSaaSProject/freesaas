@@ -69,6 +69,26 @@ if ($wantsJson) {
     return;
 }
 
+$mailComposeHref = '';
+if (class_exists('MailCrmBridge', false) && MailCrmBridge::canCompose()) {
+    $to = trim((string)($client['mail'] ?? ''));
+    if ($to === '' && class_exists('ClientChannelsRepository', false)) {
+        foreach (ClientChannelsRepository::listFor($id) as $ch) {
+            if ((string)($ch['type'] ?? '') === 'email' && trim((string)($ch['value'] ?? '')) !== '') {
+                $to = trim((string)$ch['value']);
+                break;
+            }
+        }
+    }
+    $mailComposeHref = MailCrmBridge::composeUrl([
+        'to' => $to,
+        'to_name' => (string)($client['name'] ?? ''),
+        'subject' => (string)($client['name'] ?? ''),
+        'client_id' => $id,
+        'ret' => '/clients/' . $id,
+    ]);
+}
+
 View::render('view', [
     'title' => $client['name'] ?: t('clients.view.title_fallback', ['id' => $id]),
     'client' => $client,
@@ -76,6 +96,7 @@ View::render('view', [
     'staffName' => $staffName,
     'tagNames' => $tagNames,
     'canEdit' => Auth::can('clients.edit'),
+    'mailComposeHref' => $mailComposeHref,
     'extraHtml' => $extraHtml,
     'context' => $context,
 ], 'layout', 'clients');

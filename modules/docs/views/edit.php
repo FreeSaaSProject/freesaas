@@ -17,8 +17,12 @@ declare(strict_types=1);
 /** @var string $error */
 /** @var array<string,mixed> $review */
 /** @var bool $canConfirm */
+/** @var list<string> $instanceActions */
+/** @var list<string> $instanceSections */
 $review = $review ?? ['auto' => false, 'confirmed_at' => 0, 'event_docs' => []];
 $canConfirm = !empty($canConfirm);
+$instanceActions = $instanceActions ?? [];
+$instanceSections = $instanceSections ?? [];
 $payload = is_array($row['payload'] ?? null) ? $row['payload'] : [];
 $prov = is_array($payload['_prov'] ?? null) ? $payload['_prov'] : [];
 $readonly = $locked || !$canEdit;
@@ -300,6 +304,9 @@ $fieldMap = DocsSchema::fieldMap($schema);
     <?php if ((int)$row['id_client'] > 0 && Auth::can('docs.medical') && Auth::can('docs.print')): ?>
       <a class="btn-secondary" href="/documents/clients/<?= (int)$row['id_client'] ?>/medcard"><?= te('docs.client.dossier') ?></a>
     <?php endif; ?>
+    <?php foreach ($instanceActions as $actionHtml): ?>
+      <?= $actionHtml ?>
+    <?php endforeach; ?>
   </div>
   <?php if ($isNew && (int)($row['id_company'] ?? 0) > 0): ?>
     <input type="hidden" name="company_id" value="<?= (int)$row['id_company'] ?>">
@@ -308,6 +315,10 @@ $fieldMap = DocsSchema::fieldMap($schema);
     <input type="hidden" name="deal_id" value="<?= (int)$row['id_deal'] ?>">
   <?php endif; ?>
 </form>
+
+<?php foreach ($instanceSections as $sectionHtml): ?>
+  <?= $sectionHtml ?>
+<?php endforeach; ?>
 
 <?php if (!$isNew && $row['status'] !== 'void' && !DocsDefsRepository::isMedicalKind((string)$row['kind']) && DocsInstancesRepository::b2bShareReady()):
     $shareTok = (string)($row['share_token'] ?? '');

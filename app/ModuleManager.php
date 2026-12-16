@@ -895,6 +895,15 @@ final class ModuleManager
                 if ($when !== '' && !self::isEnabled($when)) {
                     continue;
                 }
+                // Optional ini feature flag: "when_config": "section.key" (truthy 1|true|yes|on).
+                $whenConfig = trim((string)($row['when_config'] ?? ''));
+                if ($whenConfig !== '' && str_contains($whenConfig, '.')) {
+                    [$cfgSection, $cfgKey] = explode('.', $whenConfig, 2);
+                    $cfgVal = strtolower(trim((string)Config::get($cfgSection, $cfgKey, '0')));
+                    if (!in_array($cfgVal, ['1', 'true', 'yes', 'on'], true)) {
+                        continue;
+                    }
+                }
                 $path = (string)$row['path'];
                 $capability = isset($row['capability']) ? (string)$row['capability'] : '';
                 if ($capability === '') {

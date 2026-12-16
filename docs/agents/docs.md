@@ -36,7 +36,7 @@ Use when the business needs ambulatory cards (form 025/u) or visit sheets. Skip 
 
 1. **Dependencies on:** `core`, `clients`, `calendar` (+ `workweeks`), `procedures` (medical types). Soft: `audio` / `audio_llm` for cabin autofill proposals; optional `medcard_audio` for messenger voice fill without cabin analytics ([`medcard-audio.md`](medcard-audio.md)).
 2. **Enable + migrate** as above. Confirm `php bin/freesaas.php module inspect docs --format=json` → enabled, no migration errors.
-3. **Org requisites** — print header `{org.*}`: UI `/documents/settings` or agent `docs.settings` with `org[name]`, `org[address]`, `org[inn]`, `org[ogrn]`, licence fields, optional `org[signature]` URL. Empty org → blank underlines on the title page.
+3. **Org requisites** — print header `{org.*}`: UI `/documents/settings` or agent `docs.settings` with `org[name]`, `org[address]`, `org[inn]`, `org[ogrn]`, signatory/authority, optional `org[signature]`/`org[stamp]` (PNG upload or URL), RF VAT `org[vat_nds_kind]` (section «VAT (Russia)»), optional DaData key for INN autofill. Empty org → blank underlines on the title page. One org blob per instance (not per branch).
 4. **Roles:** grant staff `docs.view` / `docs.edit` / `docs.print` / `docs.medical`; directors also `docs.manage`. On doctor/admin statuses set `EVT_DOC_LINKS` so calendar event edit shows the Documents block.
 5. **Medical procedure types:** at least one `base_procedure_types.IS_MEDICAL=1` and products linked to it. Seeded `medcard_visit` trigger is `medical` — shells spawn only when the visit basket has a medical product.
 6. **Open once** `/documents` (or call any docs page) so seed defs exist. Codes that matter:
@@ -137,7 +137,7 @@ Template HTML is sanitized (tables, inline `style`, no scripts/forms/iframes) be
 | `{doctor.name}` `{doctor.position}` | Visit sheet doctor (or event operator), "Surname I.O." short form + role name |
 | `{visit.recommends}` | Recommendations from the visit medcard sheet |
 | `{contract.id}` `{contract.date}` | Client's latest `contract` document (acts reference it) |
-| `{org.*}` | Organization requisites from `/documents/settings` (`DocsConfig::ORG_KEYS`; `{org.signature}` renders the facsimile image) |
+| `{org.*}` | Organization requisites from `/documents/settings` (`DocsConfig::ORG_KEYS`; `{org.signature}` / `{org.stamp}` render images; `{org.vat_label}` is the RF VAT label; `vat_nds_kind` is Russia-only) |
 | `{g:female|male|unknown}` | Gender form by client (`gender` 1 = male); legacy Cyrillic adjective endings in templates are converted to this |
 | `{doc.id}` `{doc.code}` `{doc.name}` `{doc.date}` `{doc.expire}` | Instance meta |
 | `{staff.name}` | Current user at first print |
@@ -284,14 +284,17 @@ Start with pack A; odontogram/Visus after fill templates are in use.
 - `/documents/defs` — definitions; `/documents/defs/{id}/edit` — meta + constructor + clinic fill template (visit sheets)
 - `/documents/fill-templates` — doctor's personal fill templates per visit-sheet definition
 - `/documents/clients/{id}/profile` — open current medcard profile; `/documents/clients/{id}/medcard` — dossier print
-- `/documents/settings` — `qr_archive` + org requisites (superadmin)
+- `/documents/settings` — `qr_archive` + org requisites + RF VAT + optional DaData (superadmin)
+- EventBus publish: `docs.instance.actions` / `docs.instance.sections` — foreign modules append HTML on the instance card (buttons / side panels)
 - Calendar event edit — "Documents" section (`EVT_DOC_LINKS`); client profile — medcard links; procedure edit — visit sheet link
 
 ## Agent JSON
 
 Session auth; `?format=json` or `Accept: application/json`. See `module.json` → `agent.ops` (also exposed to the in-system assistant; write ops go through Confirm/Cancel).
 
-Editing templates on request: `docs.defs.get` (current `schema_json` + `print_html`; visit sheets also return `fillable` + `clinic_fill`) → `docs.defs.update` with only the changed keys (JSON requests merge with the current values; `schema_json` may be an object). Changed schema/HTML creates a new version; existing documents keep theirs. Check the result with `docs.defs.sample` (`sample_fields` / `fillable` for fill-template drafting). `docs.settings` is partial too (`qr_archive`, `org[key]`).
+Editing templates on request: `docs.defs.get` (current `schema_json` + `print_html`; visit sheets also return `fillable` + `clinic_fill`) → `docs.defs.update` with only the changed keys (JSON requests merge with the current values; `schema_json` may be an object). Changed schema/HTML creates a new version; existing documents keep theirs. Check the result with `docs.defs.sample` (`sample_fields` / `fillable` for fill-template drafting).
+
+**Org card (superadmin):** `docs.settings.get` → read current `{org.*}` / flags → optional `docs.settings.inn_lookup` (`action=inn_lookup`, `inn`) → merge returned fields → `docs.settings` POST with `org[…]` (partial). RF VAT: `org[vat_nds_kind]` ∈ `without_nds|nds_0|nds_5|nds_7|nds_10|nds_20|nds_22`, `org[vat_price_includes]=0|1`. Stamp/signature: agents cannot multipart-upload here; use staff MCP `media.upload` (`content_base64` + `filename`, `visibility=public`, owner e.g. `media_library`) then `org[stamp]` / `org[signature]` = returned `public_url`. Clear with `stamp_remove=1` / `signature_remove=1`.
 
 ## B2B documents: CRM links and client share
 

@@ -114,6 +114,9 @@ final class MailDrafts
             $acc = MailAccountsRepository::find($accountId);
             if ($acc !== null) {
                 $from = trim((string)$acc['FROM_EMAIL']);
+                if ($from === '') {
+                    $from = trim((string)($acc['SMTP_USER'] ?? $acc['IMAP_USER'] ?? ''));
+                }
             }
         }
         $crm = MailCrmBridge::crmContextFromDraftRow($row);
@@ -125,6 +128,7 @@ final class MailDrafts
             'html' => (string)($row['BODY_HTML'] ?? ''),
             'from' => $from,
             'reply_to' => $from,
+            'account_id' => $accountId,
             'client_id' => $crm['client_id'] > 0 ? $crm['client_id'] : (int)$row['CLIENT_ID'],
             'id_operator' => (int)$row['USER_ID'],
             'dedupe_key' => 'draft-' . $draftId,
@@ -132,6 +136,7 @@ final class MailDrafts
                 'source' => 'mail_draft',
                 'draft_id' => $draftId,
                 'direct' => true,
+                'account_id' => $accountId,
             ]),
         ]);
         MailDraftsRepository::setStatus($draftId, MailDraftsRepository::STATUS_SENT, [
@@ -185,6 +190,9 @@ final class MailDrafts
                 $acc = MailAccountsRepository::find($accountId);
                 if ($acc !== null) {
                     $from = trim((string)$acc['FROM_EMAIL']);
+                    if ($from === '') {
+                        $from = trim((string)($acc['SMTP_USER'] ?? $acc['IMAP_USER'] ?? ''));
+                    }
                     $replyTo = $from;
                 }
             }
@@ -203,10 +211,12 @@ final class MailDrafts
                 'html' => (string)($draft['BODY_HTML'] ?? ''),
                 'from' => $from,
                 'reply_to' => $replyTo,
+                'account_id' => $accountId,
                 'client_id' => $crm['client_id'] > 0 ? $crm['client_id'] : (int)$draft['CLIENT_ID'],
                 'id_operator' => (int)$draft['USER_ID'],
                 'dedupe_key' => 'draft-' . $draftId,
                 'meta' => MailCrmBridge::sendMetaFromDraft($draft, [
+                    'account_id' => $accountId,
                     'source' => 'mail_draft',
                     'draft_id' => $draftId,
                     'approval_id' => $approvalId,
@@ -234,15 +244,11 @@ final class MailDrafts
         if ($row === null) {
             throw new InvalidArgumentException(t('mail.err.draft_not_found'));
         }
-        if ($manager) {
+        if ($manager || MailAccess::canAccessDraftRow($row)) {
             return $row;
         }
+        // Backward-compatible: actorEmployeeId match when session owner helper unavailable.
         if ($actorEmployeeId > 0 && (int)$row['EMPLOYEE_ID'] === $actorEmployeeId) {
-            return $row;
-        }
-        // Staff drafts without AI owner: allow author by USER_ID.
-        if ($actorEmployeeId < 1 && (int)$row['EMPLOYEE_ID'] === 0
-            && (int)$row['USER_ID'] === (int)Auth::userId() && (int)Auth::userId() > 0) {
             return $row;
         }
         throw new RuntimeException(t('mail.err.draft_forbidden'));

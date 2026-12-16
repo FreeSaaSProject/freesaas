@@ -14,9 +14,7 @@ if ($row === null) {
     echo t('mail.err.message_not_found');
     return;
 }
-$manager = MailAccess::isManager();
-$eid = MailAccess::currentEmployeeId();
-if (!$manager && $eid > 0 && (int)$row['EMPLOYEE_ID'] !== $eid) {
+if (!MailAccess::canAccessEmployeeRow((int)($row['EMPLOYEE_ID'] ?? 0))) {
     http_response_code(403);
     echo t('mail.err.draft_forbidden');
     return;
@@ -33,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('/mail/inbox/' . $id);
     }
     if ($action === 'delete') {
-        $scope = MailAccess::bulkEmployeeScope();
+        $scope = MailAccess::bulkEmployeeIds();
         MailMessagesRepository::deleteByIds([$id], $scope);
         if (AgentHttp::wantsJson()) {
             AgentHttp::emit(['ok' => true, 'id' => $id, 'deleted' => true]);
@@ -55,6 +53,15 @@ $thread = MailMessagesRepository::threadBySubject($accountId, (string)$row['SUBJ
 $accountNames = MailUi::accountNamesById();
 $accountLabel = (string)($accountNames[$accountId] ?? '');
 
+// Other modules (e.g. crm «Create CRM lead») append toolbar links: {label, href, kind}.
+$actionsPayload = EventBus::emit('mail.inbox.message_actions', ['message' => $pub, 'actions' => []]);
+$messageActions = [];
+foreach (is_array($actionsPayload['actions'] ?? null) ? $actionsPayload['actions'] : [] as $act) {
+    if (is_array($act) && (string)($act['label'] ?? '') !== '' && (string)($act['href'] ?? '') !== '') {
+        $messageActions[] = $act;
+    }
+}
+
 if (AgentHttp::wantsJson()) {
     AgentHttp::emit([
         'ok' => true,
@@ -73,6 +80,7 @@ View::render('inbox_message', [
     'neighbors' => $neighbors,
     'thread' => $thread,
     'accountLabel' => $accountLabel,
+    'messageActions' => $messageActions,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('mail.menu.inbox'), 'href' => '/mail/inbox'],
         ['label' => '#' . $id, 'current' => true],

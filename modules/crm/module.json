@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.6.4",
+    "version": "0.9.4",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -11,7 +11,12 @@
     },
     "optionalRequires": {
         "poll_invites": ">=0.1.0",
-        "comments": ">=1.0.0"
+        "comments": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "docs": ">=0.1.0",
+        "mail": ">=0.1.0",
+        "intake": ">=0.1.0",
+        "projects": ">=0.1.0"
     },
     "provides": [
         "crm.companies",
@@ -66,7 +71,14 @@
             "/crm/stages/{id}/edit",
             "/crm/fields",
             "/crm/fields/new",
-            "/crm/fields/{id}/edit"
+            "/crm/fields/{id}/edit",
+            "/crm/contact-center",
+            "/crm/robots",
+            "/crm/settings",
+            "/crm/products",
+            "/crm/communications",
+            "/crm/communications/check",
+            "/crm/communications/log"
         ]
     },
     "agent": {
@@ -420,12 +432,54 @@
                 "description": "Delete company tag (EntityDelete); removes links"
             },
             {
+                "id": "crm.deals.inline_create",
+                "method": "POST",
+                "path": "/crm/deals",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Kanban inline quick deal; action=inline_create. Requires cfg crm.desk_enabled+inline_create. Fields: pipeline_id, stage_id, title, contact_name, phone, amount.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "pipeline_id",
+                        "stage_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "inline_create"
+                            ]
+                        },
+                        "pipeline_id": {
+                            "type": "integer"
+                        },
+                        "stage_id": {
+                            "type": "integer"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "contact_name": {
+                            "type": "string"
+                        },
+                        "phone": {
+                            "type": "string"
+                        },
+                        "amount": {
+                            "type": "number"
+                        }
+                    }
+                }
+            },
+            {
                 "id": "crm.deals.list",
                 "method": "GET",
                 "path": "/crm/deals",
                 "permission": "crm.view",
                 "side_effect": "read",
-                "description": "List deals (items carry company_name, responsible_name); filters: q, pipeline_id, stage_id, company_id, client_id, responsible (me | user id). view=kanban → columns[] per stage of pipeline_id (default first pipeline) with count, sums{currency:amount}, items",
+                "description": "List deals (items carry company_name, responsible_name); filters: q, pipeline_id, stage_id, company_id, client_id, responsible (me | user id), desk overdue|today|no_act, source/utm/amount/dates when desk flags on. Omit view → crm.ini default_view (list|kanban). view=kanban → columns[] per stage of pipeline_id (default first pipeline) with count, sums{currency:amount}, items",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -465,6 +519,99 @@
                 "permission": "crm.view",
                 "side_effect": "read",
                 "description": "Deal card: item (company_name, responsible_name), contacts (with company role), company_contacts, polls[] (questionnaires: state open|started|completed|expired, url, answers[{question, answer, text}]), tickets[] (linked core tickets: status, deadline, overdue, users_resp_names, comment_count, url), stages, custom fields, timeline[] (notes + stage changes + tickets + module entries, newest first), notes, stage_history"
+            },
+            {
+                "id": "crm.deals.add_activity",
+                "method": "POST",
+                "path": "/crm/deals/{id}",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Create a deal activity (call|meeting|reminder|task); action=add_activity. Requires cfg crm.desk_enabled+activities. due_at = datetime-local or parseable datetime.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "due_at"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "add_activity"
+                            ]
+                        },
+                        "kind": {
+                            "type": "string",
+                            "enum": [
+                                "call",
+                                "meeting",
+                                "reminder",
+                                "task"
+                            ]
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "due_at": {
+                            "type": "string"
+                        },
+                        "responsible_user_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.deals.complete_activity",
+                "method": "POST",
+                "path": "/crm/deals/{id}",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Mark deal activity done; action=complete_activity&activity_id=",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "activity_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "complete_activity"
+                            ]
+                        },
+                        "activity_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.deals.delete_activity",
+                "method": "POST",
+                "path": "/crm/deals/{id}",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Delete deal activity; action=delete_activity&activity_id=",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "activity_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "delete_activity"
+                            ]
+                        },
+                        "activity_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
             },
             {
                 "id": "crm.deals.add_ticket",
@@ -984,6 +1131,297 @@
                 }
             },
             {
+                "id": "crm.deals.convert_lead",
+                "method": "POST",
+                "path": "/crm/deals/{id}",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Convert a lead deal to a sale: action=convert_lead&stage_id= (an enabled open stage of an enabled sale pipeline). Moves pipeline+stage, keeps contacts/history, adds a note.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "stage_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "convert_lead"
+                            ]
+                        },
+                        "stage_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.deals.add_product",
+                "method": "POST",
+                "path": "/crm/deals/{id}",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Add a deal line (crm.ini deal_products=1): action=add_product with product_id (catalog, optional when catalog is enabled) or title, plus sku, qty, price. Deal amount becomes the sum of lines.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "add_product"
+                            ]
+                        },
+                        "product_id": {
+                            "type": "integer"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "sku": {
+                            "type": "string"
+                        },
+                        "qty": {
+                            "type": "number"
+                        },
+                        "price": {
+                            "type": "number"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.deals.update_product",
+                "method": "POST",
+                "path": "/crm/deals/{id}",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Change qty/price/title/sku of a deal line (crm.ini deal_products=1): action=update_product&line_id=; deal amount is recalculated.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "line_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "update_product"
+                            ]
+                        },
+                        "line_id": {
+                            "type": "integer"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "sku": {
+                            "type": "string"
+                        },
+                        "qty": {
+                            "type": "number"
+                        },
+                        "price": {
+                            "type": "number"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.deals.remove_product",
+                "method": "POST",
+                "path": "/crm/deals/{id}",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Remove a deal line (crm.ini deal_products=1): action=remove_product&line_id=; deal amount is recalculated while lines remain.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "line_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "remove_product"
+                            ]
+                        },
+                        "line_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.robots.list",
+                "method": "GET",
+                "path": "/crm/robots",
+                "permission": "crm.pipelines",
+                "side_effect": "read",
+                "description": "CRM robots (stage entered → action): items with decoded config, available stages, action kinds, and enabled = crm.ini robots flag."
+            },
+            {
+                "id": "crm.robots.create",
+                "method": "POST",
+                "path": "/crm/robots",
+                "permission": "crm.pipelines",
+                "side_effect": "write",
+                "description": "Create a robot: action=create, stage_id, action_kind (create_activity|add_note|notify), enabled=1, plus activity_kind/title/due_hours | body | message. Runs only while crm.ini robots=1.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "stage_id",
+                        "action_kind"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "create"
+                            ]
+                        },
+                        "stage_id": {
+                            "type": "integer"
+                        },
+                        "action_kind": {
+                            "type": "string",
+                            "enum": [
+                                "create_activity",
+                                "add_note",
+                                "notify"
+                            ]
+                        },
+                        "enabled": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "activity_kind": {
+                            "type": "string",
+                            "enum": [
+                                "call",
+                                "meeting",
+                                "reminder",
+                                "task"
+                            ]
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "due_hours": {
+                            "type": "integer"
+                        },
+                        "body": {
+                            "type": "string"
+                        },
+                        "message": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.robots.update",
+                "method": "POST",
+                "path": "/crm/robots",
+                "permission": "crm.pipelines",
+                "side_effect": "write",
+                "description": "Replace a robot's stage/action/config: action=update&id= (same fields as create).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id",
+                        "stage_id",
+                        "action_kind"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "update"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        },
+                        "stage_id": {
+                            "type": "integer"
+                        },
+                        "action_kind": {
+                            "type": "string"
+                        },
+                        "enabled": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.robots.toggle",
+                "method": "POST",
+                "path": "/crm/robots",
+                "permission": "crm.pipelines",
+                "side_effect": "write",
+                "description": "Enable/disable a robot: action=toggle&id=.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "toggle"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.robots.delete",
+                "method": "POST",
+                "path": "/crm/robots",
+                "permission": "crm.pipelines",
+                "side_effect": "write",
+                "description": "Delete a robot: action=delete&id=.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "delete"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
                 "id": "crm.deals.delete",
                 "method": "POST",
                 "path": "/crm/deals/{id}/edit",
@@ -1228,32 +1666,213 @@
                 "description": "Log a communication (channel mail|tel|max|telegram|whatsapp|meeting|web|other, direction in|out, touch_kind initiative|reply, subject, summary, body, agreements, objections, refusal_reason, next_action_at, deal_id, company_id, client_id, external_id). Use touch_kind=reply (or is_reply=1) for answers to inbound mail/calls. Journal never refuses contact_limit (frequency gate is check_contact only). Initiative outbound may refuse opt_out. dedupe_key makes retries idempotent.",
                 "parameters": {
                     "type": "object",
-                    "required": ["channel", "direction"],
+                    "required": [
+                        "channel",
+                        "direction"
+                    ],
                     "properties": {
-                        "channel": {"type": "string", "enum": ["mail", "tel", "max", "telegram", "whatsapp", "meeting", "web", "other"]},
-                        "direction": {"type": "string", "enum": ["in", "out"]},
-                        "touch_kind": {"type": "string", "enum": ["initiative", "reply"]},
-                        "is_reply": {"type": "string", "enum": ["0", "1"]},
-                        "client_id": {"type": "integer"},
-                        "company_id": {"type": "integer"},
-                        "deal_id": {"type": "integer"},
-                        "subject": {"type": "string"},
-                        "summary": {"type": "string"},
-                        "body": {"type": "string"},
-                        "agreements": {"type": "string"},
-                        "objections": {"type": "string"},
-                        "refusal_reason": {"type": "string"},
-                        "next_action_at": {"type": "integer"},
-                        "opt_out": {"type": "string", "enum": ["0", "1"]},
-                        "external_id": {"type": "string"},
-                        "dedupe_key": {"type": "string"}
+                        "channel": {
+                            "type": "string",
+                            "enum": [
+                                "mail",
+                                "tel",
+                                "max",
+                                "telegram",
+                                "whatsapp",
+                                "meeting",
+                                "web",
+                                "other"
+                            ]
+                        },
+                        "direction": {
+                            "type": "string",
+                            "enum": [
+                                "in",
+                                "out"
+                            ]
+                        },
+                        "touch_kind": {
+                            "type": "string",
+                            "enum": [
+                                "initiative",
+                                "reply"
+                            ]
+                        },
+                        "is_reply": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "client_id": {
+                            "type": "integer"
+                        },
+                        "company_id": {
+                            "type": "integer"
+                        },
+                        "deal_id": {
+                            "type": "integer"
+                        },
+                        "subject": {
+                            "type": "string"
+                        },
+                        "summary": {
+                            "type": "string"
+                        },
+                        "body": {
+                            "type": "string"
+                        },
+                        "agreements": {
+                            "type": "string"
+                        },
+                        "objections": {
+                            "type": "string"
+                        },
+                        "refusal_reason": {
+                            "type": "string"
+                        },
+                        "next_action_at": {
+                            "type": "integer"
+                        },
+                        "opt_out": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "external_id": {
+                            "type": "string"
+                        },
+                        "dedupe_key": {
+                            "type": "string"
+                        }
                     }
                 }
+            },
+            {
+                "id": "crm.contact_center",
+                "method": "GET",
+                "path": "/crm/contact-center",
+                "permission": "crm.view",
+                "side_effect": "read",
+                "description": "Contact-center hub tiles [{title,url,module}] (Clients, Deals, Mail, Intake + EventBus crm.contact_center.tiles). 404 unless crm.ini contact_center=1"
+            },
+            {
+                "id": "crm.settings.get",
+                "method": "GET",
+                "path": "/crm/settings",
+                "permission": "crm.view",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "CRM settings: flags{} + default_view (list|kanban). Flags: desk_enabled, activities, utm_filters, channel_strip, inline_create, bulk_assign, deal_products, robots, contact_center. Documents come from the docs module. Superadmin only."
+            },
+            {
+                "id": "crm.settings.save",
+                "method": "POST",
+                "path": "/crm/settings",
+                "permission": "crm.view",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save CRM settings. Body: crm_flags_form=1, default_view=list|kanban, plus optional checkboxes desk_enabled, activities, utm_filters, channel_strip, inline_create, bulk_assign, deal_products, robots, contact_center (absent = off). Superadmin only.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "crm_flags_form"
+                    ],
+                    "properties": {
+                        "crm_flags_form": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "default_view": {
+                            "type": "string",
+                            "enum": [
+                                "list",
+                                "kanban"
+                            ]
+                        },
+                        "desk_enabled": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "activities": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "utm_filters": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "channel_strip": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "inline_create": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "bulk_assign": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "deal_products": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "robots": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        },
+                        "contact_center": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "crm.products.search",
+                "method": "GET",
+                "path": "/crm/products",
+                "permission": "crm.edit",
+                "side_effect": "read",
+                "description": "Search catalog products for deal line items (q, limit≤40). Soft catalog dep; empty items when catalog is off. Same picker UX as calendar event basket."
             }
         ]
     },
     "jobs": [],
     "menu": [
+        {
+            "group": "crm.menu.group",
+            "num": 5,
+            "path": "/crm/contact-center",
+            "icon": "☎️",
+            "title": "crm.menu.contact_center",
+            "kind": "work",
+            "when_config": "crm.contact_center"
+        },
         {
             "group": "crm.menu.group",
             "num": 10,
@@ -1293,6 +1912,25 @@
             "icon": "🧾",
             "title": "crm.menu.fields",
             "kind": "settings"
+        },
+        {
+            "group": "crm.menu.group",
+            "num": 88,
+            "path": "/crm/robots",
+            "icon": "🤖",
+            "title": "crm.menu.robots",
+            "kind": "settings",
+            "permission": "crm.pipelines",
+            "when_config": "crm.robots"
+        },
+        {
+            "group": "crm.menu.group",
+            "num": 99,
+            "path": "/crm/settings",
+            "icon": "⚙️",
+            "title": "crm.menu.settings",
+            "kind": "settings",
+            "capability": "SUPERADMIN_ACCESS"
         }
     ],
     "configSchema": [],
@@ -1336,7 +1974,10 @@
         "base_crm_notes",
         "base_crm_stage_history",
         "base_crm_links",
-        "base_crm_communications"
+        "base_crm_communications",
+        "base_crm_activities",
+        "base_crm_deal_products",
+        "base_crm_robots"
     ],
     "migrators": [],
     "hooks": {
@@ -1347,7 +1988,10 @@
             "poll_invites.completed",
             "poll_invites.refilled",
             "poll_invites.public.context",
-            "crm.deal.timeline"
+            "crm.deal.timeline",
+            "crm.deal.sections",
+            "crm.deal.stage_changed",
+            "mail.inbox.message_actions"
         ],
         "publish": [
             "crm.company.created",
@@ -1358,10 +2002,17 @@
             "crm.deal.deleted",
             "crm.deal.stage_changed",
             "crm.deal.timeline",
+            "crm.deal.sections",
+            "crm.deal.channel_actions",
+            "crm.contact_center.tiles",
+            "crm.robot.notify",
             "crm.note.created"
         ],
         "contracts": {
-            "crm.deal.timeline": "{deal_id, deal, items[]} — append {type, id, at, author_id, text | html, kind_label}; listeners return payload"
+            "crm.robot.notify": "{robot_id, deal_id, deal, user_id, message} — «notify» robot stub (crm.ini robots=1); transports (bots/mail/notify) subscribe; listeners return payload",
+            "crm.contact_center.tiles": "{tiles[]} — crm emits an empty list, listeners append {title, url, module}; built-in tiles (Clients, Deals, Mail, Intake) are merged after; listeners return payload",
+            "crm.deal.timeline": "{deal_id, deal, items[]} — append {type, id, at, author_id, text | html, kind_label}; listeners return payload",
+            "crm.deal.channel_actions": "{deal, deal_id, contacts, actions[]} — append {label, href, kind, external?}; listeners return payload"
         }
     },
     "bulkActions": [

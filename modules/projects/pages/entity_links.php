@@ -48,6 +48,17 @@ if ($entityType === '' || $entityId <= 0) {
     return;
 }
 
+$attachErr = ProjectLinksRegistry::validateAttach($entityType, $entityId);
+if ($attachErr !== null) {
+    if (AgentHttp::wantsJson()) {
+        AgentHttp::error(400, 'link_invalid', $attachErr);
+        return;
+    }
+    flash_set('error', $attachErr);
+    redirect($returnTo);
+    return;
+}
+
 try {
     $linkId = ProjectLinksRepository::attach($projectId, $entityType, $entityId, $viewerId, trim((string)($in['note'] ?? '')));
     if (AgentHttp::wantsJson()) {

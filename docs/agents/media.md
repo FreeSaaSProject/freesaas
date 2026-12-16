@@ -12,6 +12,10 @@ Alpha module: store resized images (local `var/media` or FTP) keyed by **owner t
 | Photo kinds for procedures (`before` / `after` / `zone` / `other`) | Fixed in `MediaOwners` for `base_procedures` |
 | Library kinds (`image` / `other`) | Public by default; owner_table=`media_library` |
 
+### Articles as KB (`base_news`)
+
+Owner `base_news` (kinds `image`/`other`, private). On `/news/{id}` for **TYPE=1** articles (not folders) media renders an image panel via `core.news_item.section`. View ACL = `NewsRepository::canView` (+ archive subtree for non-directors); upload = `NewsRepository::canEdit` on the row. Upload API unchanged: `POST /media/upload` with `owner_table=base_news&owner_id=<news id>`. Images only (JPEG/PNG/WebP) — media does not store PDFs/docs yet.
+
 Private files are **never** under the web root. Serve ACL paths `/media/file/{id}` and `/media/thumb/{id}`, or public `/media/o/{id}/{token}`.
 
 ## Agent recipe (no FTP)

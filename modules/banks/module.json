@@ -77,7 +77,8 @@
             "/agent/banks/setup",
             "/agent/banks/integrations",
             "/agent/banks/integrations/connect",
-            "/agent/banks/integrations/probe-scopes"
+            "/agent/banks/integrations/probe-scopes",
+            "/banks/tx-review"
         ]
     },
     "agent": {
@@ -412,7 +413,7 @@
                 "path": "/banks/relink-orphans",
                 "permission": "banks.sync",
                 "side_effect": "write",
-                "description": "Relink default-type bank orphans to matching manual ledger moves (\u00b1day_slack days) and drop duplicates. Body: account_id, provider (file providers), day_slack (0\u201331, default 3).",
+                "description": "Relink default-type bank orphans to matching manual ledger moves (±day_slack days) and drop duplicates. Body: account_id, provider (file providers), day_slack (0–31, default 3).",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -435,7 +436,7 @@
             {
                 "id": "banks.tx_map.review",
                 "method": "GET",
-                "path": "/ledger/moves",
+                "path": "/banks/tx-review",
                 "permission": "ledger.view",
                 "side_effect": "read",
                 "description": "Open bank review queue (unclassified / needs-review moves). Query bank_review=1; optional account_id. Count via banks status / core notices.",
@@ -455,7 +456,7 @@
         ]
     },
     "jobs": [
-        "platform Cron::register banks.sync \u2192 /cron/tick",
+        "platform Cron::register banks.sync → /cron/tick",
         "POST /banks/jobs/sync"
     ],
     "hooks": {
@@ -482,7 +483,7 @@
             "num": 25,
             "title": "banks.menu.list",
             "path": "/banks",
-            "icon": "\ud83c\udfdb\ufe0f",
+            "icon": "🏛️",
             "permission": "banks.view",
             "kind": "work"
         }

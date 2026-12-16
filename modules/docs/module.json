@@ -2,7 +2,7 @@
     "id": "docs",
     "name": "docs.module.name",
     "description": "docs.module.description",
-    "version": "0.2.14",
+    "version": "0.2.18",
     "type": "product",
     "runtime": "admin",
     "requires": {
@@ -483,12 +483,81 @@
                 }
             },
             {
+                "id": "docs.settings.get",
+                "method": "GET",
+                "path": "/documents/settings",
+                "permission": "docs.view",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Read org requisites {org.*}, qr_archive, fill_templates, dadata_configured, vat_nds_kinds[]; superadmin. Stamp/signature are URL strings."
+            },
+            {
                 "id": "docs.settings",
                 "method": "POST",
                 "path": "/documents/settings",
                 "permission": "docs.view",
+                "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Partial update: qr_archive=0|1 and/or org[key]=value (organization requisites {org.*}); superadmin capability on route"
+                "description": "Partial update org card (superadmin). Fields: qr_archive, fill_templates, dadata_api_key|dadata_api_key_clear, org[name|short_name|brand|inn|kpp|ogrn|ogrn_date|okpo|registrar|license*|address|city|region*|phone|email|site|domain|director*|authority|bank|bank_invoice|account|corr_account|bik|signature|stamp|vat_nds_kind|vat_price_includes]. For stamp/signature PNG: media.upload (content_base64, visibility=public) then org[stamp|signature]=public_url. signature_remove=1 / stamp_remove=1 clears.",
+                "params": {
+                    "type": "object",
+                    "properties": {
+                        "qr_archive": {
+                            "type": "integer",
+                            "enum": [0, 1]
+                        },
+                        "fill_templates": {
+                            "type": "integer",
+                            "enum": [0, 1]
+                        },
+                        "dadata_api_key": {
+                            "type": "string",
+                            "description": "Optional DaData token for INN lookup"
+                        },
+                        "dadata_api_key_clear": {
+                            "type": "integer",
+                            "enum": [1]
+                        },
+                        "org": {
+                            "type": "object",
+                            "description": "Partial map of DocsConfig::ORG_KEYS (RF vat_nds_kind: without_nds|nds_0|nds_5|nds_7|nds_10|nds_20|nds_22)",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        },
+                        "signature_remove": {
+                            "type": "integer",
+                            "enum": [1]
+                        },
+                        "stamp_remove": {
+                            "type": "integer",
+                            "enum": [1]
+                        }
+                    },
+                    "additionalProperties": true
+                }
+            },
+            {
+                "id": "docs.settings.inn_lookup",
+                "method": "POST",
+                "path": "/documents/settings",
+                "permission": "docs.view",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "action=inn_lookup&inn=… — preview org fields from DaData (if key) or FNS egrul; does not auto-save unless HTML form. Agent: merge returned org{} into docs.settings POST. Superadmin.",
+                "params": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["inn_lookup"]
+                        },
+                        "inn": {
+                            "type": "string",
+                            "description": "10 or 12 digit INN"
+                        }
+                    },
+                    "required": ["action", "inn"]
+                }
             }
         ]
     },
@@ -565,7 +634,9 @@
             "docs.merge.context",
             "docs.instance.saved",
             "docs.instance.propose",
-            "docs.instance.client_ack"
+            "docs.instance.client_ack",
+            "docs.instance.actions",
+            "docs.instance.sections"
         ]
     },
     "bulkActions": [

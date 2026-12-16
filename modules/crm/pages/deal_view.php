@@ -70,6 +70,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !Auth::can('crm.edit')) {
         } elseif ($action === 'unlink_ticket') {
             CrmLinksRepository::remove('deal', $id, CrmTickets::TARGET, (int)($_POST['ticket_id'] ?? 0));
             $message = t('crm.flash.ticket_unlinked');
+        } elseif ($action === 'convert_lead') {
+            CrmDealsRepository::convertLead($id, (int)($_POST['stage_id'] ?? 0));
+            $message = t('crm.flash.converted');
+        } elseif ($action === 'add_product' && CrmDesk::dealProducts()) {
+            $out['product_line_id'] = CrmDealProductsRepository::add($id, $_POST);
+            $message = t('crm.flash.product_added');
+        } elseif ($action === 'update_product' && CrmDesk::dealProducts()) {
+            $line = CrmDealProductsRepository::find((int)($_POST['line_id'] ?? 0));
+            if ($line === null || (int)$line['deal_id'] !== $id) {
+                throw new InvalidArgumentException(t('crm.err.product_line_not_found'));
+            }
+            CrmDealProductsRepository::update((int)$line['id'], $_POST);
+            $message = t('crm.flash.saved');
+        } elseif ($action === 'remove_product' && CrmDesk::dealProducts()) {
+            $line = CrmDealProductsRepository::find((int)($_POST['line_id'] ?? 0));
+            if ($line === null || (int)$line['deal_id'] !== $id) {
+                throw new InvalidArgumentException(t('crm.err.product_line_not_found'));
+            }
+            CrmDealProductsRepository::delete((int)$line['id']);
+            $message = t('crm.flash.product_removed');
+        } elseif ($action === 'add_activity' && CrmDesk::activities()) {
+            $dueRaw = trim((string)($_POST['due_at'] ?? ''));
+            $due = $dueRaw !== '' ? (int)strtotime($dueRaw . (str_contains($dueRaw, 'T') ? '' : ' 12:00:00')) : 0;
+            $out['activity_id'] = CrmActivitiesRepository::create($id, [
+                'kind' => (string)($_POST['kind'] ?? 'reminder'),
+                'title' => (string)($_POST['title'] ?? ''),
+                'due_at' => $due,
+                'responsible_user_id' => (int)($_POST['responsible_user_id'] ?? $row['responsible_user_id'] ?? 0),
+            ]);
+            $message = t('crm.flash.activity_added');
+        } elseif ($action === 'complete_activity' && CrmDesk::activities()) {
+            CrmActivitiesRepository::complete((int)($_POST['activity_id'] ?? 0));
+            $message = t('crm.flash.activity_done');
+        } elseif ($action === 'delete_activity' && CrmDesk::activities()) {
+            CrmActivitiesRepository::delete((int)($_POST['activity_id'] ?? 0));
+            $message = t('crm.flash.activity_deleted');
         } else {
             throw new InvalidArgumentException(t('crm.err.unknown_action'));
         }
@@ -144,6 +180,9 @@ if ($wantsJson) {
         'notes' => CrmNotesRepository::listFor('deal', $id),
         'stage_history' => CrmDealsRepository::stageHistory($id),
     ];
+    if (CrmDesk::dealProducts()) {
+        $emit['products'] = CrmDealProductsRepository::forDeal($id);
+    }
     if (class_exists('EntityLinks', false)) {
         $emit += EntityLinks::openFields('crm', 'deal', $id);
     }
@@ -157,6 +196,89 @@ $extraPayload = EventBus::emit('crm.deal.sections', [
     'html' => '',
 ]);
 $extraHtml = (string)($extraPayload['html'] ?? '');
+
+$channelActions = [];
+if (CrmDesk::channelStrip()) {
+    $ch = EventBus::emit('crm.deal.channel_actions', [
+        'deal' => $row,
+        'deal_id' => $id,
+        'contacts' => $contacts,
+        'actions' => [],
+    ]);
+    $channelActions = is_array($ch['actions'] ?? null) ? $ch['actions'] : [];
+    $kinds = [];
+    foreach ($channelActions as $act) {
+        $k = (string)($act['kind'] ?? '');
+        if ($k !== '') {
+            $kinds[$k] = true;
+        }
+    }
+    // Prefer primary contact for built-in call / email.
+    $contactOrdered = $contacts;
+    usort($contactOrdered, static function (array $a, array $b): int {
+        return ((int)!empty($b['is_primary'])) <=> ((int)!empty($a['is_primary']));
+    });
+    foreach ($contactOrdered as $c) {
+        $tel = trim((string)($c['tel'] ?? ''));
+        $mailAddr = trim((string)($c['mail'] ?? ''));
+        if (!isset($kinds['call']) && $tel !== '') {
+            $channelActions[] = [
+                'label' => t('crm.channel.call'),
+                'href' => 'tel:' . preg_replace('/[^\d+]/', '', $tel),
+                'kind' => 'call',
+            ];
+            $kinds['call'] = true;
+        }
+        if (!isset($kinds['email']) && $mailAddr !== '') {
+            $useMailMod = ModuleManager::isEnabled('mail')
+                && class_exists('MailAccess', false)
+                && class_exists('MailCrmBridge', false)
+                && MailAccess::canDraft();
+            if ($useMailMod) {
+                $href = MailCrmBridge::composeUrl([
+                    'to' => $mailAddr,
+                    'to_name' => (string)($c['name'] ?? ''),
+                    'subject' => (string)($row['title'] ?? ''),
+                    'deal_id' => $id,
+                    'company_id' => (int)($row['company_id'] ?? 0),
+                    'client_id' => (int)($c['client_id'] ?? 0),
+                ]);
+            } else {
+                $href = 'mailto:' . $mailAddr;
+            }
+            $channelActions[] = [
+                'label' => t('crm.channel.email'),
+                'href' => $href,
+                'kind' => 'email',
+            ];
+            $kinds['email'] = true;
+        }
+        if (isset($kinds['call'], $kinds['email'])) {
+            break;
+        }
+    }
+}
+
+$dealProducts = CrmDesk::dealProducts() ? CrmDealProductsRepository::forDeal($id) : [];
+$productsCatalogOn = CrmDesk::dealProducts() && CrmDealProductsRepository::catalogAvailable();
+
+// Lead → sale: every enabled stage of enabled sale pipelines (grouped «Pipeline · Stage»).
+$convertOptions = [];
+if ((string)($row['pipeline_kind'] ?? '') === 'lead' && Auth::can('crm.edit')) {
+    foreach (CrmPipelinesRepository::listPipelines(true) as $p) {
+        if ((string)$p['kind'] !== 'sale') {
+            continue;
+        }
+        foreach (CrmPipelinesRepository::listStages((int)$p['id'], true) as $s) {
+            if ((string)$s['semantic'] === 'P') {
+                $convertOptions[(int)$s['id']] = (string)$p['name'] . ' · ' . (string)$s['name'];
+            }
+        }
+    }
+}
+
+$activities = CrmDesk::activities() ? CrmActivitiesRepository::forDeal($id) : [];
+$activitiesOpen = array_values(array_filter($activities, static fn(array $a): bool => (int)$a['done_at'] === 0));
 
 View::render('deal_view', [
     'title' => (string)$row['title'],
@@ -174,7 +296,7 @@ View::render('deal_view', [
     'tickets' => $tickets,
     'polls' => $polls,
     'pollsAvailable' => CrmPolls::available() && Auth::can('poll_invites.edit'),
-    'pollOptions' => CrmPolls::pollOptions(),
+    'pollOptions' => CrmPolls::pollOptionsForDeal($row),
     'ticketsAvailable' => CrmTickets::available() && Auth::can('core.news'),
     'staff' => CrmUi::staffOptions([(int)$row['responsible_user_id']]),
     'extraHtml' => $extraHtml,
@@ -182,4 +304,13 @@ View::render('deal_view', [
     'canCreateClient' => Auth::can('clients.edit'),
     'message' => $message,
     'error' => $error,
+    'dealProductsOn' => CrmDesk::dealProducts(),
+    'dealProducts' => $dealProducts,
+    'productsCatalogOn' => $productsCatalogOn,
+    'convertOptions' => $convertOptions,
+    'deskActivities' => CrmDesk::activities(),
+    'activities' => $activities,
+    'activitiesOpen' => $activitiesOpen,
+    'channelActions' => $channelActions,
+    'deskChannelStrip' => CrmDesk::channelStrip(),
 ], 'layout', 'crm');

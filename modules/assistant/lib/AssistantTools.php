@@ -202,10 +202,44 @@ final class AssistantTools
         if ($opId === '') {
             return ['ok' => false, 'data' => null, 'error' => 'Tool meta missing id'];
         }
+        $t0 = microtime(true);
         try {
-            return self::dispatchOp($opMeta, self::normalizeArgs($opId, $args));
+            $res = self::dispatchOp($opMeta, self::normalizeArgs($opId, $args));
         } catch (Throwable $e) {
-            return ['ok' => false, 'data' => null, 'error' => t('assistant.err.invoke') . ': ' . $e->getMessage()];
+            $res = ['ok' => false, 'data' => null, 'error' => t('assistant.err.invoke') . ': ' . $e->getMessage()];
+        }
+        self::emitToolExecuted($opMeta, $args, $res, (int)round((microtime(true) - $t0) * 1000));
+        return $res;
+    }
+
+    /**
+     * Soft hook `agent.tool.executed` after every in-process tool call (assistant chat + MCP).
+     * Payload carries argument keys only (never values). Listener failures never break the call.
+     *
+     * @param array<string,mixed> $opMeta
+     * @param array<string,mixed> $args
+     * @param array{ok:bool,data:?array,error:string} $res
+     */
+    private static function emitToolExecuted(array $opMeta, array $args, array $res, int $durationMs): void
+    {
+        try {
+            $oauth = class_exists('BearerAuth', false) ? BearerAuth::current() : null;
+            EventBus::emit('agent.tool.executed', [
+                'op_id' => (string)($opMeta['id'] ?? ''),
+                'method' => strtoupper((string)($opMeta['method'] ?? '')),
+                'path' => (string)($opMeta['path'] ?? ''),
+                'side_effect' => (string)($opMeta['side_effect'] ?? 'read'),
+                'ok' => !empty($res['ok']),
+                'error' => (string)($res['error'] ?? ''),
+                'user_id' => Auth::userId(),
+                'channel' => is_array($oauth) ? 'mcp' : (!empty($opMeta['group_draft']) ? 'assistant_group' : 'assistant'),
+                'client_id' => is_array($oauth) ? (string)($oauth['client_id'] ?? '') : '',
+                'scope' => is_array($oauth) ? (string)($oauth['scope'] ?? '') : '',
+                'arg_keys' => array_map('strval', array_keys($args)),
+                'duration_ms' => max(0, $durationMs),
+            ]);
+        } catch (Throwable $e) {
+            // Journaling must never break a tool call.
         }
     }
 

@@ -34,18 +34,16 @@ final class BotIdentity
         return $s;
     }
 
-    /** @return array<string,mixed>|null */
+    /**
+     * Stored staff/client phones are often 10 digits (927…) while Max/Telegram
+     * verify as 11-digit 7… — match both exact and normalized forms.
+     *
+     * @return array<string,mixed>|null
+     */
     public static function findStaffByPhone(string $tel): ?array
     {
-        if (!Database::tableExists('base_users') || $tel === '') {
-            return null;
-        }
-        $st = Database::pdo()->prepare(
-            "SELECT id, name, tel, enabled FROM base_users WHERE tel = ? AND enabled = '1' LIMIT 1"
-        );
-        $st->execute([$tel]);
-        $row = $st->fetch(PDO::FETCH_ASSOC);
-        if (!is_array($row)) {
+        $row = self::findEnabledByPhone('base_users', $tel);
+        if ($row === null) {
             return null;
         }
         return BotLinksRepository::mergeOnto($row, BotLinksRepository::SOURCE_STAFF);
@@ -84,18 +82,76 @@ final class BotIdentity
     /** @return array<string,mixed>|null */
     public static function findClientByPhone(string $tel): ?array
     {
-        if (!Database::tableExists('base_clients') || $tel === '') {
-            return null;
-        }
-        $st = Database::pdo()->prepare(
-            "SELECT id, name, tel, enabled FROM base_clients WHERE tel = ? AND enabled = '1' LIMIT 1"
-        );
-        $st->execute([$tel]);
-        $row = $st->fetch(PDO::FETCH_ASSOC);
-        if (!is_array($row)) {
+        $row = self::findEnabledByPhone('base_clients', $tel);
+        if ($row === null) {
             return null;
         }
         return BotLinksRepository::mergeOnto($row, BotLinksRepository::SOURCE_CLIENT);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function phoneLookupVariants(string $tel): array
+    {
+        $norm = self::normalizePhone($tel);
+        if ($norm === null || $norm === '') {
+            $raw = preg_replace('/\D+/', '', $tel);
+            return $raw !== null && $raw !== '' ? [$raw] : [];
+        }
+        $out = [$norm];
+        if (strlen($norm) === 11 && $norm[0] === '7') {
+            $local10 = substr($norm, 1);
+            $out[] = $local10;
+            $out[] = '8' . $local10;
+        }
+        return array_values(array_unique($out));
+    }
+
+    /** @return array<string,mixed>|null */
+    private static function findEnabledByPhone(string $table, string $tel): ?array
+    {
+        if ($tel === '' || !Database::tableExists($table)) {
+            return null;
+        }
+        $want = self::normalizePhone($tel) ?? $tel;
+        $variants = self::phoneLookupVariants($want);
+        if ($variants === []) {
+            return null;
+        }
+        $pdo = Database::pdo();
+        $placeholders = implode(',', array_fill(0, count($variants), '?'));
+        $st = $pdo->prepare(
+            "SELECT id, name, tel, enabled FROM `{$table}`
+             WHERE tel IN ({$placeholders}) AND enabled = '1'
+             ORDER BY id ASC LIMIT 1"
+        );
+        $st->execute($variants);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (is_array($row)) {
+            return $row;
+        }
+        // Soft: same last 10 digits but stored with spaces/punctuation / odd prefix.
+        $last10 = strlen($want) >= 10 ? substr($want, -10) : $want;
+        if ($last10 === '') {
+            return null;
+        }
+        $st = $pdo->prepare(
+            "SELECT id, name, tel, enabled FROM `{$table}`
+             WHERE enabled = '1' AND tel LIKE ?
+             ORDER BY id ASC LIMIT 20"
+        );
+        $st->execute(['%' . $last10 . '%']);
+        while ($cand = $st->fetch(PDO::FETCH_ASSOC)) {
+            if (!is_array($cand)) {
+                continue;
+            }
+            $norm = self::normalizePhone((string)($cand['tel'] ?? ''));
+            if ($norm !== null && $norm === $want) {
+                return $cand;
+            }
+        }
+        return null;
     }
 
     /** @return array<string,mixed>|null */

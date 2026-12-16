@@ -334,6 +334,22 @@ if ($eventUrl !== '') {
     $crumbs[] = ['label' => t('docs.menu.list'), 'href' => '/documents'];
 }
 $crumbs[] = ['label' => $isNew ? (string)$row['def_name'] : ('#' . $id), 'current' => true];
+
+$actionBus = EventBus::emit('docs.instance.actions', [
+    'instance' => $row,
+    'def' => $def,
+    'is_new' => $isNew,
+    'html' => [],
+]);
+$sectionBus = EventBus::emit('docs.instance.sections', [
+    'instance' => $row,
+    'def' => $def,
+    'is_new' => $isNew,
+    'html' => [],
+]);
+$instanceActions = is_array($actionBus['html'] ?? null) ? $actionBus['html'] : [];
+$instanceSections = is_array($sectionBus['html'] ?? null) ? $sectionBus['html'] : [];
+
 View::render('edit', [
     'title' => $title,
     'isNew' => $isNew,
@@ -355,5 +371,7 @@ View::render('edit', [
     'error' => $error,
     'eventUrl' => $eventUrl,
     'eventId' => $eventId,
+    'instanceActions' => $instanceActions,
+    'instanceSections' => $instanceSections,
     'breadcrumbs' => Breadcrumbs::withHome($crumbs),
 ], 'layout', 'docs');

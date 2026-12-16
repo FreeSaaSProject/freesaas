@@ -21,6 +21,8 @@ final class DemoMode
         '/login',
         '/logout',
         '/locale',
+        // Personal chrome pack pick (UserPrefs only; same class as /locale).
+        '/appearance/preview',
         // Token-auth ops (agent_token / cron_token) — shared-hosting bootstrap + /cron/tick.
         '/cron/tick',
         '/cron/status',

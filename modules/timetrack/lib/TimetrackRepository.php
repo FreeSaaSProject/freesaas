@@ -528,7 +528,8 @@ final class TimetrackRepository
             $params[] = $like;
         }
 
-        $limit = max(1, min(200, (int)($filters['limit'] ?? 50)));
+        $maxLimit = !empty($filters['inbox_only']) ? 1000 : 200;
+        $limit = max(1, min($maxLimit, (int)($filters['limit'] ?? 50)));
         $offset = max(0, (int)($filters['offset'] ?? 0));
         $sql = 'SELECT c.* FROM base_timetrack_chats c WHERE ' . implode(' AND ', $where) .
             ' ORDER BY c.LAST_EVENT_AT DESC, c.ID DESC LIMIT ' . $limit . ' OFFSET ' . $offset;

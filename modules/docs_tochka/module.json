@@ -1,0 +1,137 @@
+{
+    "id": "docs_tochka",
+    "name": "docs_tochka.module.name",
+    "description": "docs_tochka.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "banks",
+            "journal"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "docs": ">=0.2.16",
+        "banks_tochka": ">=0.1.0"
+    },
+    "optionalRequires": {
+        "crm": ">=0.1.0"
+    },
+    "provides": [
+        "docs_tochka.invoice"
+    ],
+    "migrations": "migrations/",
+    "tables": [
+        "base_docs_tochka_invoices"
+    ],
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "permissions": [
+        {
+            "id": "docs_tochka.view",
+            "label": "docs_tochka.perm.view"
+        },
+        {
+            "id": "docs_tochka.push",
+            "label": "docs_tochka.perm.push"
+        },
+        {
+            "id": "docs_tochka.manage",
+            "label": "docs_tochka.perm.manage"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/docs-tochka/settings",
+            "/docs-tochka/status",
+            "/docs-tochka/push/{id}",
+            "/docs-tochka/refresh/{id}"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/docs-tochka.md",
+        "ops": [
+            {
+                "id": "docs_tochka.status",
+                "method": "GET",
+                "path": "/docs-tochka/status",
+                "permission": "docs_tochka.view",
+                "description": "Diagnose Tochka invoice bridge: connection, customer/account, ManageInvoiceData readiness"
+            },
+            {
+                "id": "docs_tochka.settings.get",
+                "method": "GET",
+                "path": "/docs-tochka/settings",
+                "permission": "docs_tochka.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Bridge settings (secrets masked)"
+            },
+            {
+                "id": "docs_tochka.settings.save",
+                "method": "POST",
+                "path": "/docs-tochka/settings",
+                "permission": "docs_tochka.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save customerCode, accountId, optional invoice JWT"
+            },
+            {
+                "id": "docs_tochka.push",
+                "method": "POST",
+                "path": "/docs-tochka/push/{id}",
+                "permission": "docs_tochka.push",
+                "side_effect": "write",
+                "description": "Create Tochka invoice from docs instance id"
+            },
+            {
+                "id": "docs_tochka.refresh",
+                "method": "POST",
+                "path": "/docs-tochka/refresh/{id}",
+                "permission": "docs_tochka.view",
+                "side_effect": "write",
+                "description": "Refresh payment status for docs instance id"
+            }
+        ]
+    },
+    "hooks": {
+        "subscribe": [
+            "docs.instance.actions",
+            "docs.instance.sections"
+        ],
+        "publish": []
+    },
+    "menu": [
+        {
+            "group": "docs_tochka.menu.group",
+            "num": 1,
+            "path": "/docs-tochka/status",
+            "title": "docs_tochka.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "docs_tochka.menu.group",
+            "num": 90,
+            "path": "/docs-tochka/settings",
+            "title": "docs_tochka.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "label": "docs_tochka.setup.config"
+            }
+        ]
+    }
+}

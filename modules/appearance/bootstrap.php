@@ -18,10 +18,10 @@ ModuleManager::registerRoute('/appearance', [
     },
 ]);
 
+// Auth-only: chrome picker is shown to every staff user; pack is a personal UserPref.
 ModuleManager::registerRoute('/appearance/preview', [
     'module' => 'appearance',
     'methods' => ['POST'],
-    'permission' => 'appearance.view',
     'handler' => static function (): void {
         require base_path('modules/appearance/pages/preview.php');
     },

@@ -28,6 +28,7 @@ Exclusive ownership in `module.json` → `tables` (uninstall DROP).
 ## Human UI
 
 - `/polls` — poll definition tree. A root poll card has **Create invite** (`/poll-invites/new?id_poll={id}`) when `poll_invites` is enabled, the poll is enabled and the user has `poll_invites.edit`.
+- Root templates can bind to CRM **company** and/or **project** via `base_poll_scopes` (edit UI / `polls.scope_attach` / `polls.scope_detach`). Unscoped = general (every deal). Deal poll picker shows general + company match + projects linked to the deal.
 
 | Path | Permission |
 |------|------------|

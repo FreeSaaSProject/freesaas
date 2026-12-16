@@ -383,6 +383,8 @@ $allowed = [
     '/yandex-maps/webhook' => ['methods' => ['POST'], 'why' => 'Yandex Business Partner API inbound booking webhook (secret-gated)'],
     '/twogis/feed.xml' => ['methods' => ['GET'], 'why' => '2GIS Pro public YML price-list feed (optional token)'],
     '/twogis/webhook' => ['methods' => ['POST'], 'why' => '2GIS Partner API inbound booking webhook (secret-gated)'],
+    '/intake/hook/{code}' => ['methods' => ['POST'], 'why' => 'Webhook intake lead (per-source secret: X-Intake-Secret or ?secret=)'],
+    '/google-ads/ingest' => ['methods' => ['POST'], 'why' => 'Google Ads Script push (ingest secret or agent token)'],
     '/sberzdorovye/api/{action}' => ['methods' => ['GET', 'POST'], 'why' => 'SberZdorovye Partner pull JSON API (token-gated)'],
     '/bitrix/jobs/import' => ['methods' => ['POST', 'GET'], 'why' => 'bitrix import'],
     '/bitrix/jobs/outbox' => ['methods' => ['POST', 'GET'], 'why' => 'bitrix outbox'],

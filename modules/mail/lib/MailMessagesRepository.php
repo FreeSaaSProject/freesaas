@@ -22,7 +22,7 @@ final class MailMessagesRepository
     }
 
     /**
-     * @param array{account_id?:int,employee_id?:int,seen?:int,q?:string,limit?:int,offset?:int} $opts
+     * @param array{account_id?:int,employee_id?:int,employee_ids?:list<int>,seen?:int|null,q?:string,client_id?:int,company_id?:int,deal_id?:int,limit?:int,offset?:int} $opts
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -36,13 +36,42 @@ final class MailMessagesRepository
             $where[] = 'ACCOUNT_ID = ?';
             $params[] = (int)$opts['account_id'];
         }
-        if (isset($opts['employee_id']) && (int)$opts['employee_id'] >= 0) {
+        if (isset($opts['employee_ids']) && is_array($opts['employee_ids'])) {
+            $eids = [];
+            foreach ($opts['employee_ids'] as $v) {
+                $eids[] = max(0, (int)$v);
+            }
+            $eids = array_values(array_unique($eids));
+            if ($eids !== []) {
+                $ph = implode(',', array_fill(0, count($eids), '?'));
+                $where[] = 'EMPLOYEE_ID IN (' . $ph . ')';
+                foreach ($eids as $eid) {
+                    $params[] = $eid;
+                }
+            }
+        } elseif (isset($opts['employee_id']) && (int)$opts['employee_id'] >= 0) {
             $where[] = 'EMPLOYEE_ID = ?';
             $params[] = (int)$opts['employee_id'];
         }
         if (array_key_exists('seen', $opts) && $opts['seen'] !== null && $opts['seen'] !== '') {
             $where[] = 'SEEN = ?';
             $params[] = (int)$opts['seen'] ? 1 : 0;
+        }
+        $clientId = (int)($opts['client_id'] ?? 0);
+        if ($clientId > 0) {
+            $where[] = '(CLIENT_ID = ? OR CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.client_id\')) AS UNSIGNED) = ?)';
+            $params[] = $clientId;
+            $params[] = $clientId;
+        }
+        $companyId = (int)($opts['company_id'] ?? 0);
+        if ($companyId > 0) {
+            $where[] = 'CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.company_id\')) AS UNSIGNED) = ?';
+            $params[] = $companyId;
+        }
+        $dealId = (int)($opts['deal_id'] ?? 0);
+        if ($dealId > 0) {
+            $where[] = 'CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(META_JSON, \'{}\'), \'$.deal_id\')) AS UNSIGNED) = ?';
+            $params[] = $dealId;
         }
         $q = trim((string)($opts['q'] ?? ''));
         if ($q !== '') {
@@ -242,9 +271,10 @@ final class MailMessagesRepository
 
     /**
      * @param list<int> $ids
+     * @param list<int>|null $employeeIds null = no owner filter (manager)
      * @return int rows updated
      */
-    public static function markSeenByIds(array $ids, bool $seen = true, ?int $employeeId = null): int
+    public static function markSeenByIds(array $ids, bool $seen = true, ?array $employeeIds = null): int
     {
         $ids = self::normalizeIds($ids);
         if ($ids === [] || !self::tableReady()) {
@@ -253,9 +283,15 @@ final class MailMessagesRepository
         $ph = implode(',', array_fill(0, count($ids), '?'));
         $params = array_merge([$seen ? 1 : 0], $ids);
         $sql = 'UPDATE base_mail_messages SET SEEN = ? WHERE ID IN (' . $ph . ')';
-        if ($employeeId !== null) {
-            $sql .= ' AND EMPLOYEE_ID = ?';
-            $params[] = $employeeId;
+        if ($employeeIds !== null) {
+            $eids = array_values(array_unique(array_map('intval', $employeeIds)));
+            if ($eids === []) {
+                return 0;
+            }
+            $sql .= ' AND EMPLOYEE_ID IN (' . implode(',', array_fill(0, count($eids), '?')) . ')';
+            foreach ($eids as $eid) {
+                $params[] = max(0, $eid);
+            }
         }
         $st = Database::pdo()->prepare($sql);
         $st->execute($params);
@@ -266,9 +302,10 @@ final class MailMessagesRepository
      * Hard-delete local IMAP copies (does not touch the remote mailbox).
      *
      * @param list<int> $ids
+     * @param list<int>|null $employeeIds null = no owner filter (manager)
      * @return int rows deleted
      */
-    public static function deleteByIds(array $ids, ?int $employeeId = null): int
+    public static function deleteByIds(array $ids, ?array $employeeIds = null): int
     {
         $ids = self::normalizeIds($ids);
         if ($ids === [] || !self::tableReady()) {
@@ -277,9 +314,15 @@ final class MailMessagesRepository
         $ph = implode(',', array_fill(0, count($ids), '?'));
         $params = $ids;
         $sql = 'DELETE FROM base_mail_messages WHERE ID IN (' . $ph . ')';
-        if ($employeeId !== null) {
-            $sql .= ' AND EMPLOYEE_ID = ?';
-            $params[] = $employeeId;
+        if ($employeeIds !== null) {
+            $eids = array_values(array_unique(array_map('intval', $employeeIds)));
+            if ($eids === []) {
+                return 0;
+            }
+            $sql .= ' AND EMPLOYEE_ID IN (' . implode(',', array_fill(0, count($eids), '?')) . ')';
+            foreach ($eids as $eid) {
+                $params[] = max(0, $eid);
+            }
         }
         $st = Database::pdo()->prepare($sql);
         $st->execute($params);

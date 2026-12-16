@@ -33,6 +33,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if (array_key_exists('calendar_compact_chip_minutes', $post)) {
             CalendarConfig::setCompactChipMinutes((int)$post['calendar_compact_chip_minutes']);
         }
+        // Checkbox: absent on POST means off.
+        if (array_key_exists('calendar_meetings_enabled', $post) || array_key_exists('calendar_meetings_form', $post)) {
+            CalendarConfig::setMeetingsEnabled(!empty($post['calendar_meetings_enabled']));
+        }
         EventBus::emit('calendar.settings.save', [
             'post' => $post,
         ]);
@@ -45,6 +49,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'event_mode' => CalendarConfig::eventMode(),
                 'manual_create' => CalendarConfig::isVisitsMode(),
                 'compact_chip_minutes' => CalendarConfig::compactChipMinutes(),
+                'meetings_enabled' => CalendarConfig::meetingsEnabled(),
                 'work_hour_start' => $row['work_hour_start'],
                 'work_hour_end' => $row['work_hour_end'],
             ]);
@@ -66,6 +71,7 @@ $sections = EventBus::emit('calendar.settings.sections', [
 $extraHtml = is_array($sections) ? (string)($sections['html'] ?? '') : '';
 $eventMode = CalendarConfig::eventMode();
 $compactChipMinutes = CalendarConfig::compactChipMinutes();
+$meetingsEnabled = CalendarConfig::meetingsEnabled();
 
 if ($wantsJson) {
     AgentHttp::emit([
@@ -73,6 +79,7 @@ if ($wantsJson) {
         'event_mode' => $eventMode,
         'manual_create' => $eventMode === CalendarConfig::MODE_VISITS,
         'compact_chip_minutes' => $compactChipMinutes,
+        'meetings_enabled' => $meetingsEnabled,
         'work_hour_start' => $row['work_hour_start'],
         'work_hour_end' => $row['work_hour_end'],
         'show_hours' => true,
@@ -88,6 +95,7 @@ View::render('settings', [
     'showHours' => true,
     'eventMode' => $eventMode,
     'compactChipMinutes' => $compactChipMinutes,
+    'meetingsEnabled' => $meetingsEnabled,
     'extraHtml' => $extraHtml,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('calendar.menu.week'), 'href' => '/calendar'],

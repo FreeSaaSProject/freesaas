@@ -35,11 +35,9 @@ try {
             'offset' => (int)($in['offset'] ?? 0),
         ];
         if (!$manager) {
-            if ($eid > 0) {
-                $opts['employee_id'] = $eid;
-            } else {
-                $opts['user_id'] = (int)Auth::userId();
-            }
+            $opts['staff_or'] = true;
+            $opts['user_id'] = (int)Auth::userId();
+            $opts['employee_ids'] = MailAccess::visibleEmployeeIds();
         } elseif (isset($in['employee_id'])) {
             $opts['employee_id'] = (int)$in['employee_id'];
         }
@@ -58,12 +56,11 @@ try {
     if ($action === 'create') {
         $data = $in;
         $data['user_id'] = (int)Auth::userId();
-        $data['employee_id'] = $eid > 0 ? $eid : (int)($in['employee_id'] ?? 0);
-        if (!$manager && $eid < 1) {
-            AgentHttp::error(t('mail.err.draft_no_ai'), 403);
-        }
+        // Staff drafts: own AI card id when linked, else 0 (personal / shared compose).
         if (!$manager) {
             $data['employee_id'] = $eid;
+        } else {
+            $data['employee_id'] = $eid > 0 ? $eid : (int)($in['employee_id'] ?? 0);
         }
         $draft = MailDrafts::create($data);
         AgentHttp::emit(['ok' => true, 'action' => 'create', 'draft' => $draft]);

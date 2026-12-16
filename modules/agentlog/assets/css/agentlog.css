@@ -1,0 +1,5 @@
+.agentlog-h2 { font-size: 1.05rem; margin: 1.2rem 0 .5rem; }
+.agentlog-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .8rem; background: rgba(128,128,128,.15); }
+.agentlog-write { background: rgba(224,138,0,.18); }
+.agentlog-ok { color: #2e8b57; }
+.agentlog-err { color: #c0392b; font-weight: 600; }
