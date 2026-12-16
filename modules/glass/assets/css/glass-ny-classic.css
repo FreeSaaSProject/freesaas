@@ -1,0 +1,137 @@
+/**
+ * Copyright (C) 2026 Ilya Kleshnin
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+
+/* ---------- Общее для светлой и тёмной ---------- */
+:root,
+html[data-theme] {
+  --lg-ny: classic;
+  --lg-ny-snow-on: 1;
+  --lg-ny-lights-on: 1; /* огоньки на гирлянде (glass-ny.js) */
+
+  /* Рамка: гирлянда 48 px, как в «Морозном стекле»: ветки целиком, стыки в углах закрывают букеты с бантом. */
+  --lg-ny-band: 48px;
+  --lg-ny-corner: 56px;
+  --lg-ny-gap: 34px;
+  --lg-ny-gap-main: 44px;
+  --lg-ny-frame:
+    url("/modules/glass/assets/img/ny/classic/corner-tl.svg?v=1"),
+    url("/modules/glass/assets/img/ny/classic/corner-tr.svg?v=1"),
+    url("/modules/glass/assets/img/ny/classic/corner-br.svg?v=1"),
+    url("/modules/glass/assets/img/ny/classic/corner-bl.svg?v=1"),
+    url("/modules/glass/assets/img/ny/classic/edge-top.svg?v=2"),
+    url("/modules/glass/assets/img/ny/classic/edge-bottom.svg?v=2"),
+    url("/modules/glass/assets/img/ny/classic/edge-left.svg?v=2"),
+    url("/modules/glass/assets/img/ny/classic/edge-right.svg?v=2");
+  --lg-ny-frame-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat-y, repeat-y;
+  --lg-ny-frame-size:
+    var(--lg-ny-corner) var(--lg-ny-corner), var(--lg-ny-corner) var(--lg-ny-corner),
+    var(--lg-ny-corner) var(--lg-ny-corner), var(--lg-ny-corner) var(--lg-ny-corner),
+    auto var(--lg-ny-band), auto var(--lg-ny-band), var(--lg-ny-band) auto, var(--lg-ny-band) auto;
+  --lg-ny-frame-pos:
+    left top, right top, right bottom, left bottom,
+    left top, left bottom, left top, right top;
+
+  /* У меню: подвес из-под верхней гирлянды над правым краем — ветки с ягодами свисают влево и вправо,
+     на нитях красный шар, пряник и золотой шар. */
+  --lg-ny-rail-swag: url("/modules/glass/assets/img/ny/classic/rail-swag.svg?v=1");
+  --lg-ny-rail-swag-size: 125px;
+  --lg-ny-rail-swag-top: -22px;
+  --lg-ny-rail-swag-right: -43px;
+  --lg-ny-hat: url("/modules/glass/assets/img/ny/classic/avatar-hat.svg?v=2");
+  --lg-ny-hat-room: 10px;
+}
+@media (max-width: 900px) {
+  :root,
+  html[data-theme] { --lg-ny-band: 18px; --lg-ny-corner: 22px; --lg-ny-gap-m: 16px; }
+}
+
+/* ---------- Светлая: тёплый кремовый, кирпичный акцент ---------- */
+html[data-theme="light"] {
+  --bg0: #fbf6ec;
+  /* Ссылки — тёплый кирпичный, заливки (кнопки, свои сообщения и звонки в чате) — спокойная хвоя:
+     алый и терракотовый отвлекали и спорили с фоном чата (05.12.2026, просьбы пользователя). */
+  --accent: #93402f;          /* на белом 7:1 */
+  --accent-2: #93402f;
+  --accent-soft: rgba(147, 64, 47, 0.1);
+  --accent-ring: rgba(147, 64, 47, 0.3);
+  --lg-fill: #2e6a4f;         /* белый текст 6.4:1 */
+  --lg-fill-hover: #275c44;
+  --lg-glass: rgba(255, 252, 245, 0.58);
+  --lg-card: rgba(255, 253, 248, 0.76);
+  --lg-edge: rgba(255, 255, 255, 0.85);
+  --lg-shadow: 0 12px 40px rgba(90, 50, 20, 0.13), 0 0 0 0.5px rgba(80, 40, 20, 0.08);
+  --lg-shadow-sm: 0 4px 18px rgba(90, 50, 20, 0.09), 0 0 0 0.5px rgba(80, 40, 20, 0.08);
+  --lg-ny-snow: rgba(170, 150, 130, 0.6);
+  --lg-wall:
+    radial-gradient(60vw 55vh at 4% -8%, rgba(214, 60, 60, 0.18), transparent 62%),
+    radial-gradient(50vw 45vh at 102% 4%, rgba(240, 196, 110, 0.32), transparent 60%),
+    radial-gradient(60vw 55vh at 75% 108%, rgba(60, 140, 90, 0.2), transparent 62%),
+    radial-gradient(40vw 40vh at 18% 95%, rgba(240, 210, 160, 0.4), transparent 60%),
+    linear-gradient(180deg, #fbf3e4 0%, #fdf9f1 100%);
+}
+/* Ветки на кремовом — с лёгкой тёплой тенью, чтобы гирлянда не была плоской. */
+html[data-theme="light"]::after,
+html[data-theme="light"] .rail::after,
+html[data-theme="light"] body::after { filter: drop-shadow(0 1px 3px rgba(80, 50, 20, 0.28)); }
+/* Лента чата: вместо голубого фона стекла — тёплый кремовый с коричневатым узором, свои сообщения — хвоя (--lg-fill). */
+html[data-theme="light"] .chat-app {
+  --chat-wall: linear-gradient(180deg, #efe4d1 0%, #e6d5bb 100%);
+  --chat-pattern: rgba(120, 80, 40, 0.13);
+}
+
+/* ---------- Тёмная: ночная хвоя, золотой акцент ---------- */
+html[data-theme="dark"] {
+  --bg0: #06120c;
+  --bg-panel: rgba(14, 34, 24, 0.86);
+  --accent: #f0c46a;          /* на тёмной карточке 10:1 */
+  --accent-2: #f5d189;
+  --accent-soft: rgba(240, 196, 106, 0.14);
+  --accent-ring: rgba(240, 196, 106, 0.38);
+  --lg-fill: #2e6a4f;         /* белый текст 6.4:1 */
+  --lg-fill-hover: #275c44;
+  --lg-glass: rgba(22, 48, 34, 0.5);
+  --lg-card: rgba(16, 38, 27, 0.7);
+  --lg-pop: rgba(16, 38, 27, 0.92);
+  --lg-control: rgba(170, 210, 180, 0.16);
+  --lg-control-hover: rgba(170, 210, 180, 0.28);
+  --lg-edge: rgba(240, 214, 160, 0.15);
+  --lg-hi: rgba(255, 238, 205, 0.14);
+  --lg-ny-snow: rgba(255, 250, 240, 0.88);
+  --lg-wall:
+    radial-gradient(60vw 55vh at 6% -5%, rgba(190, 30, 40, 0.3), transparent 62%),
+    radial-gradient(55vw 50vh at 100% 6%, rgba(240, 190, 90, 0.16), transparent 60%),
+    radial-gradient(70vw 40vh at 50% 42%, rgba(40, 140, 80, 0.1), transparent 70%),
+    radial-gradient(65vw 60vh at 72% 105%, rgba(30, 110, 60, 0.34), transparent 62%),
+    linear-gradient(180deg, #0a1d13 0%, #06100a 100%);
+}
+/* В тёмной хвоя чуть приглушена, чтобы рамка не была ярче страницы. */
+html[data-theme="dark"]::after,
+html[data-theme="dark"] .rail::after,
+html[data-theme="dark"] body::after { filter: brightness(0.9); }
+
+/* ---------- Страница входа: олень слева внизу, ёлка и Дед Мороз с мешком справа внизу ---------- */
+html[data-theme] body:has(.auth-brand) {
+  --lg-ny-deco:
+    url("/modules/glass/assets/img/ny/classic/santa-bag.svg?v=1"),
+    url("/modules/glass/assets/img/ny/classic/tree.svg?v=1"),
+    url("/modules/glass/assets/img/ny/classic/deer.svg?v=1");
+  --lg-ny-deco-size: auto 190px, auto 132px, auto 200px;
+  --lg-ny-deco-pos: right 62px bottom 58px, right 236px bottom 60px, left 66px bottom 56px;
+}
+@media (max-width: 900px) {
+  html[data-theme] body:has(.auth-brand) {
+    --lg-ny-deco: url("/modules/glass/assets/img/ny/classic/santa-bag.svg?v=1"), url("/modules/glass/assets/img/ny/classic/deer.svg?v=1");
+    --lg-ny-deco-size: auto 130px, auto 130px;
+    --lg-ny-deco-pos: right 28px bottom 26px, left 28px bottom 26px;
+  }
+}
+@media (max-width: 600px) {
+  html[data-theme] body:has(.auth-brand) {
+    --lg-ny-deco: url("/modules/glass/assets/img/ny/classic/santa-bag.svg?v=1");
+    --lg-ny-deco-size: auto 104px;
+    --lg-ny-deco-pos: right 24px bottom 24px;
+  }
+}

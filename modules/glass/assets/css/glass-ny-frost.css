@@ -1,0 +1,138 @@
+/**
+ * Copyright (C) 2026 Ilya Kleshnin
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+
+/* ---------- Общее для светлой и тёмной ---------- */
+:root,
+html[data-theme] {
+  --lg-ny: frost;
+  --lg-ny-snow-on: 1;
+  --lg-ny-lights-on: 1; /* ледяные огоньки на гирлянде (glass-ny.js, LIGHTS.frost) */
+  --lg-ny-ded: url("/modules/glass/assets/img/ny/frost/ded-moroz.svg");
+
+  /* Рамка: гирлянда 48 px — ветки целиком (не обрезаны краем окна), на них украшения из пака;
+     у каждого края свой рисунок. Полосы повторяются без растяжения (не round: Chrome при round
+     сплющивает плитку); конец полосы и стыки в углах закрывают угловые букеты 56 px.
+     Поля меню 34 px и страницы 44 px: густая часть гирлянды ложится в поля, кончики игл
+     и украшений заходят на края панелей только в пределах их внутренних отступов. */
+  --lg-ny-band: 48px;
+  --lg-ny-corner: 56px;
+  --lg-ny-gap: 34px;
+  --lg-ny-gap-main: 44px;
+  --lg-ny-frame:
+    url("/modules/glass/assets/img/ny/frost/frame-tl.svg?v=6"),
+    url("/modules/glass/assets/img/ny/frost/corner-tr.svg?v=6"),
+    url("/modules/glass/assets/img/ny/frost/corner-br.svg?v=6"),
+    url("/modules/glass/assets/img/ny/frost/corner-bl.svg?v=6"),
+    url("/modules/glass/assets/img/ny/frost/frame-top.svg?v=6"),
+    url("/modules/glass/assets/img/ny/frost/edge-bottom.svg?v=6"),
+    url("/modules/glass/assets/img/ny/frost/edge-left.svg?v=6"),
+    url("/modules/glass/assets/img/ny/frost/edge-right.svg?v=6");
+  --lg-ny-frame-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat-y, repeat-y;
+  --lg-ny-frame-size:
+    var(--lg-ny-corner) var(--lg-ny-corner), var(--lg-ny-corner) var(--lg-ny-corner),
+    var(--lg-ny-corner) var(--lg-ny-corner), var(--lg-ny-corner) var(--lg-ny-corner),
+    auto var(--lg-ny-band), auto var(--lg-ny-band), var(--lg-ny-band) auto, var(--lg-ny-band) auto;
+  --lg-ny-frame-pos:
+    left top, right top, right bottom, left bottom,
+    left top, left bottom, left top, right top;
+
+  /* У меню: подвес из-под верхней гирлянды над правым краем — ветки свисают влево и вправо,
+     на нитях красный Дед Мороз, конь и стеклянный шар (tools/ny/ny-swag.ps1, 4x, webp без потерь).
+     Правая часть — в поле между меню и страницей (до карточек не доходит). */
+  --lg-ny-rail-swag: url("/modules/glass/assets/img/ny/frost/rail-swag.svg?v=3");
+  --lg-ny-rail-swag-size: 125px;
+  --lg-ny-rail-swag-top: -22px;
+  --lg-ny-rail-swag-right: -43px;
+
+  --lg-ny-hat: url("/modules/glass/assets/img/ny/frost/avatar-hat.svg?v=2");
+  --lg-ny-hat-room: 10px;
+}
+@media (max-width: 900px) {
+  :root,
+  html[data-theme] { --lg-ny-band: 18px; --lg-ny-corner: 22px; --lg-ny-gap-m: 16px; }
+}
+
+/* ---------- Светлая: бледный лёд ---------- */
+html[data-theme="light"] {
+  --bg0: #edf5ff;
+  --accent: #0a66b8;          /* на белом 5.8:1 */
+  --accent-2: #0a66b8;
+  --accent-soft: rgba(10, 102, 184, 0.12);
+  --accent-ring: rgba(10, 102, 184, 0.32);
+  --lg-fill: #0a6fc4;         /* белый текст 5.1:1 */
+  --lg-fill-hover: #0b78d4;
+  --lg-glass: rgba(250, 253, 255, 0.55);
+  --lg-card: rgba(255, 255, 255, 0.72);
+  --lg-edge: rgba(255, 255, 255, 0.85);
+  --lg-shadow: 0 12px 40px rgba(40, 90, 160, 0.14), 0 0 0 0.5px rgba(20, 60, 120, 0.08);
+  --lg-shadow-sm: 0 4px 18px rgba(40, 90, 160, 0.1), 0 0 0 0.5px rgba(20, 60, 120, 0.08);
+  --lg-ny-snow: rgba(110, 160, 220, 0.75);
+  --lg-wall:
+    radial-gradient(60vw 55vh at 4% -8%, rgba(120, 185, 255, 0.55), transparent 62%),
+    radial-gradient(50vw 45vh at 102% 4%, rgba(175, 225, 255, 0.65), transparent 60%),
+    radial-gradient(60vw 55vh at 75% 108%, rgba(150, 200, 255, 0.5), transparent 62%),
+    radial-gradient(40vw 40vh at 18% 95%, rgba(205, 220, 255, 0.5), transparent 60%),
+    linear-gradient(180deg, #e8f2ff 0%, #f3f8ff 100%);
+}
+/* Заиндевелые ветки на светлом — с лёгкой голубой тенью, чтобы иней не терялся. */
+html[data-theme="light"]::after,
+html[data-theme="light"] .rail::after,
+html[data-theme="light"] body::after { filter: drop-shadow(0 1px 3px rgba(40, 90, 160, 0.3)); }
+
+/* ---------- Тёмная: ночное небо с бирюзовым сиянием ---------- */
+html[data-theme="dark"] {
+  --bg0: #050b16;
+  --bg-panel: rgba(14, 28, 48, 0.84);
+  --accent: #5cc4ff;          /* на тёмной карточке 8:1 */
+  --accent-2: #7fd2ff;
+  --accent-soft: rgba(92, 196, 255, 0.16);
+  --accent-ring: rgba(92, 196, 255, 0.4);
+  --lg-fill: #0a6fc4;
+  --lg-fill-hover: #0b78d4;
+  --lg-glass: rgba(22, 40, 68, 0.5);
+  --lg-card: rgba(16, 30, 52, 0.68);
+  --lg-pop: rgba(16, 30, 54, 0.9);
+  --lg-control: rgba(120, 160, 210, 0.2);
+  --lg-control-hover: rgba(120, 160, 210, 0.32);
+  --lg-edge: rgba(170, 220, 255, 0.16);
+  --lg-hi: rgba(200, 235, 255, 0.16);
+  --lg-ny-snow: rgba(235, 245, 255, 0.9);
+  --lg-wall:
+    radial-gradient(60vw 55vh at 6% -5%, rgba(40, 110, 255, 0.42), transparent 62%),
+    radial-gradient(55vw 50vh at 100% 6%, rgba(0, 200, 255, 0.28), transparent 60%),
+    radial-gradient(70vw 40vh at 50% 42%, rgba(60, 230, 210, 0.08), transparent 70%),
+    radial-gradient(65vw 60vh at 72% 105%, rgba(90, 120, 255, 0.3), transparent 62%),
+    linear-gradient(180deg, #071226 0%, #050a15 100%);
+}
+/* В тёмной иней чуть приглушён, чтобы рамка не «светилась» ярче страницы. */
+html[data-theme="dark"]::after,
+html[data-theme="dark"] .rail::after,
+html[data-theme="dark"] body::after { filter: brightness(0.88); }
+
+/* ---------- Страница входа: олень слева внизу, снежный шар и Дед Мороз справа внизу ----------
+   Углы там свободны: язык и тема — справа вверху, форма — по центру. */
+html[data-theme] body:has(.auth-brand) {
+  --lg-ny-deco:
+    var(--lg-ny-ded),
+    url("/modules/glass/assets/img/ny/frost/globe.svg"),
+    url("/modules/glass/assets/img/ny/frost/deer.svg");
+  --lg-ny-deco-size: auto 190px, auto 118px, auto 200px;
+  --lg-ny-deco-pos: right 62px bottom 58px, right 240px bottom 60px, left 66px bottom 56px;
+}
+@media (max-width: 900px) {
+  html[data-theme] body:has(.auth-brand) {
+    --lg-ny-deco: var(--lg-ny-ded), url("/modules/glass/assets/img/ny/frost/deer.svg");
+    --lg-ny-deco-size: auto 130px, auto 130px;
+    --lg-ny-deco-pos: right 28px bottom 26px, left 28px bottom 26px;
+  }
+}
+@media (max-width: 600px) {
+  html[data-theme] body:has(.auth-brand) {
+    --lg-ny-deco: var(--lg-ny-ded);
+    --lg-ny-deco-size: auto 104px;
+    --lg-ny-deco-pos: right 24px bottom 24px;
+  }
+}

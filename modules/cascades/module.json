@@ -1,0 +1,87 @@
+{
+    "id": "cascades",
+    "name": "cascades.cas.title",
+    "description": "cascades.cas.lead",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "wahelp": ">=0.2.8",
+        "smsgateway24": ">=0.1.0"
+    },
+    "migrations": "migrations/",
+    "tables": [
+        "base_cascades_definitions",
+        "base_cascades_runs",
+        "base_cascades_log"
+    ],
+    "permissions": [
+        {
+            "id": "cascades.use",
+            "label": "cascades.permission"
+        }
+    ],
+    "menu": [
+        {
+            "group": "core.menu.group.system",
+            "num": 96,
+            "path": "/cascades",
+            "icon": "🔀",
+            "title": "cascades.cas.title",
+            "permission": "cascades.use"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/cascades"
+        ]
+    },
+    "agent": {
+        "ops": [
+            {
+                "id": "cascades.list",
+                "method": "GET",
+                "path": "/cascades",
+                "permission": "cascades.use",
+                "side_effect": "read",
+                "description": "List cascade definitions. Requires Wahelp send permission. The UI alone handles action=save|delete|start|wahelp_config. No message is sent by this operation.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
+                "id": "cascades.cancel",
+                "method": "POST",
+                "path": "/cascades",
+                "permission": "cascades.use",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cancel a running cascade. Also requires Wahelp send permission.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "cancel"
+                            ]
+                        },
+                        "run": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "run"
+                    ]
+                }
+            }
+        ]
+    }
+}

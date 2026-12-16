@@ -1,0 +1,340 @@
+/**
+ * Copyright (C) 2026 Ilya Kleshnin
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/* ============================================================
+   Новогоднее оформление — общее для всех тем (модуль glass, с 05.12.2026).
+   Подключается вместе с glass-ny-<тема>.css, только когда тема включена
+   (lib/GlassNewYear.php). Украшения не мешают работе:
+   - картинки лежат под содержимым (z-index -1, как фон-«обои»);
+   - снег (canvas от glass-ny.js) поверх, но pointer-events: none;
+   - при «Уменьшить движение» снега и мерцания нет.
+   Тема задаёт переменные:
+     --lg-ny                   ключ темы (читает glass-ny.js);
+     --lg-ny-snow              цвет снежинок, --lg-ny-snow-on: 1 | 0;
+     --lg-ny-lights-on         1 — мерцающие огоньки на гирлянде (цвета — LIGHTS в glass-ny.js);
+     --lg-ny-deco              картинки углов окна (только страница входа), --lg-ny-deco-size, --lg-ny-deco-pos;
+     --lg-ny-rail-deco         картинка в углу бокового меню, --lg-ny-rail-deco-size, --lg-ny-rail-deco-pos;
+     --lg-ny-rail-swag         подвес над правым краем меню (выходит за край), -size, -top, -right;
+     --lg-ny-hat               шапка на своей аватарке (меню, верхняя полоса на телефоне);
+     --lg-ny-frame             рамка по краям окна (гирлянда + украшения углов), -repeat, -size, -pos;
+     --lg-ny-band              толщина рамки, --lg-ny-gap / --lg-ny-gap-main — поля меню и страницы.
+   ============================================================ */
+
+/* Украшения по углам окна — под содержимым, над фоном-«обоями» (body::before).
+   Тема задаёт их только для страницы входа (там углы свободны). */
+html[data-theme] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--lg-ny-deco, none);
+  background-repeat: no-repeat;
+  background-size: var(--lg-ny-deco-size, auto);
+  background-position: var(--lg-ny-deco-pos, 0 0);
+}
+
+/* Картинка в углу самого меню (под пунктами, в стекле): --lg-ny-rail-deco, -size, -pos.
+   Украшения не кладём под содержимое страниц: сквозь полупрозрачные кнопки они мешают читать. */
+html[data-theme] .rail {
+  background-image: var(--lg-ny-rail-deco, none);
+  background-repeat: no-repeat;
+  background-size: var(--lg-ny-rail-deco-size, auto);
+  background-position: var(--lg-ny-rail-deco-pos, 0 0);
+  background-attachment: local; /* прокрутили меню — картинка уехала вместе с логотипом, пункты не закрывает */
+}
+/* Узкое и свёрнутое меню — без картинки: там она закрыла бы логотип и кнопки. */
+html[data-theme] :is(body.lg-rail-compact, body.rail-collapsed) .rail { background-image: none; }
+/* Подвес над правым краем меню (--lg-ny-rail-swag, -size, -top, -right): свисает из-под верхней
+   гирлянды, ветки расходятся влево (за кнопку «свернуть») и вправо (в поле между меню и страницей).
+   Внутри слоёв меню на z-index -1: над стеклом меню, но под логотипом, кнопками и пунктами. */
+html[data-theme] .rail::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: var(--lg-ny-rail-swag-size, 0px);
+  height: var(--lg-ny-rail-swag-size, 0px);
+  top: var(--lg-ny-rail-swag-top, 0px);
+  right: var(--lg-ny-rail-swag-right, 0px);
+  background: var(--lg-ny-rail-swag, none) center / contain no-repeat;
+}
+html[data-theme] :is(body.lg-rail-compact, body.rail-collapsed, body.rail-mega) .rail::after { display: none; }
+@media (max-width: 900px) { html[data-theme] .rail::after { display: none; } }
+/* ---------- Шапка Деда Мороза (--lg-ny-hat) ----------
+   На своей аватарке и у всех ИИ-агентов (общая разметка .agent-* модуля agents_hub, docs/agents/agents-ui.md)
+   везде, кроме аватарок у их сообщений в чатах. Под отдельных агентов правил нет: новый агент получает шапку сам.
+   Шапка надета сверху: опушка лежит на верхнем крае круга (лицо открыто), кончик с помпоном
+   свисает вправо. Есть только в теме, где задана --lg-ny-hat: тему выключили — шапки нет.
+   1) Аватарка — сам элемент: круг обрезает только картинку внутри, шапка выходит за него.
+   В чате — аватар с data-agent (chat 0.11.2) в списке диалогов и шапке; у сообщений агентов (.chat-msg > .chat-ava) шапки нет.
+   Значок агента в углу — [id="assistant-fab-btn"] (атрибутом, чтобы не поднимать вес всего списка до id) или .agents-hub-fab. */
+html[data-theme] :is(.chat-me-ava, .rail-icon.lg-logo, .chat-ava.has-photo) img { border-radius: inherit; }
+/* Меню прокручивается внутри .rail-nav и обрезает всё выше неё — над первым пунктом место под шапку (--lg-ny-hat-room). */
+html[data-theme] .rail-nav > :first-child { margin-top: var(--lg-ny-hat-room, 0px); }
+html[data-theme] :is(
+  .chat-me-ava,
+  .rail-icon.lg-logo,
+  [id="assistant-fab-btn"],
+  .agents-hub-fab,
+  .agents-hub-switch,
+  .agent-head__ava,
+  .agent-mini__ava,
+  .chat-ava-lg[data-agent],
+  .chat-item:not(.has-unread) > .chat-ava[data-agent]
+)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 110%;
+  aspect-ratio: 168 / 149;
+  left: 6%;
+  top: -60%;                 /* опушка чуть заходит на верхний край круга, лицо открыто */
+  transform: rotate(-8deg);
+  transform-origin: 40% 88%; /* поворот вокруг середины опушки */
+  background: var(--lg-ny-hat, none) center / contain no-repeat;
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.35));
+}
+html[data-theme] :is(
+  .chat-me-ava,
+  .rail-icon.lg-logo,
+  [id="assistant-fab-btn"],
+  .agents-hub-switch,
+  .agent-head__ava,
+  .agent-mini__ava,
+  .chat-ava-lg[data-agent],
+  .chat-item:not(.has-unread) > .chat-ava[data-agent]
+) { position: relative; }
+html[data-theme] :is(
+  .chat-me-ava,
+  .rail-icon.lg-logo,
+  [id="assistant-fab-btn"],
+  .agent-head__ava,
+  .agent-mini__ava,
+  .chat-ava-lg[data-agent],
+  .chat-item:not(.has-unread) > .chat-ava[data-agent]
+) { overflow: visible; }
+/* 2) Вкладки агентов в «Настройках агентов»: аватар нарисован ::before вкладки, шапка — ::after над этим кружком
+   (--ny-ava — размер кружка, --ny-ava-x — отступ слева). */
+html[data-theme] .agents-hub-tab[data-agent] { --ny-ava: 1.6rem; --ny-ava-x: 0.35rem; position: relative; }
+html[data-theme] .agents-hub-tab[data-agent]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: calc(var(--ny-ava) * 1.1);
+  aspect-ratio: 168 / 149;
+  left: calc(var(--ny-ava-x) + var(--ny-ava) * 0.06);
+  top: 50%;
+  margin-top: calc(var(--ny-ava) * -1.10);
+  transform: rotate(-8deg);
+  transform-origin: 40% 88%;
+  background: var(--lg-ny-hat, none) center / contain no-repeat;
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.35));
+}
+/* Кнопки в углу меню (свернуть, закрыть) — плотная подложка, чтобы значок не терялся на картинке. */
+html[data-theme] .rail :is(.rail-toggle, .rail-close, .rail-expand) { background-color: var(--lg-pop); }
+html[data-theme] .rail :is(.rail-toggle, .rail-close, .rail-expand):hover {
+  background-image: linear-gradient(var(--lg-control-hover), var(--lg-control-hover));
+}
+
+/* ---------- Рамка по краям окна (еловая гирлянда) ----------
+   Один слой поверх страницы (html::after), щелчки проходят насквозь. Над меню и страницей,
+   но под всплывающими окнами (их z-index выше) и под снегом.
+   Тема задаёт: --lg-ny-frame (список картинок), -repeat, -size, -pos;
+   --lg-ny-band — толщина рамки; --lg-ny-gap / --lg-ny-gap-main — поля меню и страницы,
+   чтобы ветки ложились в поля и не закрывали кнопки. Без темы значения — как в glass.css. */
+html[data-theme]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background-image: var(--lg-ny-frame, none);
+  background-repeat: var(--lg-ny-frame-repeat, no-repeat);
+  background-size: var(--lg-ny-frame-size, auto);
+  background-position: var(--lg-ny-frame-pos, 0 0);
+}
+/* Полноэкранное меню и печать — без рамки. */
+html[data-theme]:has(body.rail-mega)::after { display: none; }
+
+@media (min-width: 901px) {
+  html[data-theme] .rail {
+    margin: var(--lg-ny-gap, 0.75rem) 0 var(--lg-ny-gap, 0.75rem) var(--lg-ny-gap, 0.75rem);
+    top: var(--lg-ny-gap, 0.75rem);
+    min-height: calc(100vh - 2 * var(--lg-ny-gap, 0.75rem));
+    max-height: calc(100vh - 2 * var(--lg-ny-gap, 0.75rem));
+  }
+  html[data-theme] .main {
+    padding: var(--lg-ny-gap-main, 0.75rem) var(--lg-ny-gap-main, 0.75rem) max(1.5rem, var(--lg-ny-gap-main, 0px));
+  }
+  html[data-theme] .main.main-flush { padding: var(--lg-ny-gap-main, 0.75rem); }
+  /* Верхняя рамка учитывается один раз: в уведомлениях либо в самой странице.
+     Не складываем 50 px полосы уведомлений и 44 px поля страницы. */
+  html[data-theme] .workspace > .main,
+  html[data-theme] .workspace > .main.main-flush {
+    padding-top: calc(var(--lg-ny-band, 0px) + 12px);
+  }
+  html[data-theme] .workspace:has(> .notices-bar > .notice-chip:not([hidden]):not([href="/mail"]):not([href="/chat"]):not([href="/updates"])) > .main {
+    padding-top: 12px;
+  }
+  /* Чат помещается между уведомлениями и нижней гирляндой, без фиксированной
+     высоты chat.css. Верхнее поле уже обеспечивает полоса уведомлений. */
+  html[data-theme] body:has(.chat-app) .workspace {
+    height: 100dvh;
+    min-height: 0;
+  }
+  html[data-theme] body:has(.chat-app) .main.main-flush {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    padding-bottom: calc(var(--lg-ny-band, 0px) + 12px);
+  }
+  html[data-theme] .main.main-flush > .chat-app {
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+  }
+  /* Колонка меню (--rail-w уже включает обычное поле 12 px) — шире на прибавку к полю,
+     чтобы само меню не сужалось. */
+  html[data-theme] body.app-shell:not(.rail-collapsed):not(.is-layout-gate) {
+    grid-template-columns: calc(var(--rail-w) + var(--lg-ny-gap, 0.75rem) - 0.75rem) 1fr;
+  }
+  html[data-theme] .rail-expand { left: max(0.85rem, var(--lg-ny-gap, 0px)); top: max(0.75rem, var(--lg-ny-gap, 0px)); }
+}
+/* Телефон: верхняя полоса и поля страницы — внутрь рамки (--lg-ny-gap-m, без темы — как в glass.css). */
+@media (max-width: 900px) {
+  html[data-theme] .topbar {
+    margin: var(--lg-ny-gap-m, 0.5rem) var(--lg-ny-gap-m, 0.5rem) 0;
+    top: var(--lg-ny-gap-m, 0.5rem);
+  }
+  html[data-theme] .main,
+  html[data-theme] body.rail-collapsed .workspace .main {
+    padding-left: max(0.75rem, var(--lg-ny-gap-m, 0px));
+    padding-right: max(0.75rem, var(--lg-ny-gap-m, 0px));
+    padding-bottom: max(2rem, calc(var(--lg-ny-band, 0px) + 1rem));
+  }
+}
+/* Плашки уведомлений над страницей и кнопка ассистента в углу — внутрь рамки. */
+@media (min-width: 901px) {
+  html[data-theme] .notices-bar {
+    padding-top: max(0.7rem, calc(var(--lg-ny-band, 0px) + 2px));
+    padding-right: max(1.5rem, var(--lg-ny-gap-main, 0px));
+  }
+}
+@media (max-width: 900px) {
+  html[data-theme] .notices-bar {
+    padding-top: max(0.55rem, calc(var(--lg-ny-band, 0px) + 2px));
+    padding-left: max(0.75rem, var(--lg-ny-gap-m, 0px));
+    padding-right: max(0.75rem, var(--lg-ny-gap-m, 0px));
+  }
+}
+
+html[data-theme] :is([id="assistant-fab"], .agents-hub-fab) {
+  right: max(16px, calc(var(--lg-ny-band, 0px) + 6px));
+  bottom: max(16px, calc(var(--lg-ny-band, 0px) + 6px));
+}
+/* На странице агента оставляем под полем сообщения место для нижней гирлянды. */
+html[data-theme] body:has(.agent-page) .main,
+html[data-theme] body:has(.agent-page) .main.main-flush {
+  padding-bottom: max(1.5rem, var(--lg-ny-band, 0px));
+}
+/* Липкая полоса кнопок внизу формы — над рамкой, а не под ней. */
+html[data-theme] :is(.page-actions-sticky, form.form-grid + .page-actions, form.form + .page-actions) {
+  bottom: var(--lg-ny-band, 0px);
+}
+
+/* Снег */
+.lg-ny-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 70;
+  pointer-events: none;
+}
+/* Огоньки на гирлянде (glass-ny.js, тема с --lg-ny-lights-on: 1) — сразу над рамкой, под всплывающими окнами. */
+.lg-ny-lights {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 46;
+  pointer-events: none;
+}
+html:has(body.rail-mega) .lg-ny-lights { display: none; }
+
+/* ---------- Кнопка-снежинка в переключателе темы ---------- */
+html[data-theme] .theme-switch button.lg-ny-btn.is-on { color: var(--accent); }
+html[data-theme] .theme-switch button.lg-ny-btn[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--lg-knob);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18), inset 0 1px 0 var(--lg-hi);
+}
+
+/* Меню выбора: стекло, как у остальных всплывающих окон glass. */
+.lg-ny-pop {
+  position: fixed;
+  z-index: 90;
+  width: min(17.5rem, calc(100vw - 1rem));
+  padding: 0.6rem;
+  border-radius: var(--lg-r-lg, 12px);
+  border: 1px solid var(--lg-edge, var(--line));
+  background: var(--lg-pop, var(--bg1));
+  -webkit-backdrop-filter: var(--lg-blur, none);
+  backdrop-filter: var(--lg-blur, none);
+  box-shadow: var(--lg-shadow, var(--shadow));
+  color: var(--text);
+  font-size: 0.875rem;
+}
+.lg-ny-pop[hidden] { display: none; }
+/* Герой темы (Дед Мороз) — справа в шапке меню, текст пунктов его не задевает. */
+.lg-ny-pop:has(.lg-ny-pop-hero) { padding-top: 0.6rem; }
+.lg-ny-pop-hero {
+  position: absolute;
+  top: -2.6rem;
+  right: 0.4rem;
+  height: 4.6rem;
+  width: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+}
+.lg-ny-pop h3 {
+  margin: 0.15rem 0.4rem 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.lg-ny-pop label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.45rem 0.5rem;
+  border-radius: var(--lg-r-sm, 8px);
+  cursor: pointer;
+  line-height: 1.3;
+}
+.lg-ny-pop label:hover { background: var(--lg-hover, var(--bg-elev)); }
+.lg-ny-pop input { margin: 0; flex: none; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.lg-ny-pop small { display: block; color: var(--muted); font-size: 0.75rem; }
+.lg-ny-pop hr { border: 0; border-top: 1px solid var(--line); margin: 0.4rem 0.3rem; }
+
+@media (max-width: 900px) {
+  .lg-ny-pop label { min-height: 2.75rem; }
+  .lg-ny-pop input { width: 1.25rem; height: 1.25rem; }
+}
+
+/* Без движения — по настройке системы. */
+@media (prefers-reduced-motion: reduce) {
+  .lg-ny-snow { display: none; }
+}
+/* Печать — без украшений. */
+@media print {
+  html[data-theme] body::after,
+  html[data-theme]::after,
+  .lg-ny-snow,
+  .lg-ny-lights { display: none !important; }
+}
