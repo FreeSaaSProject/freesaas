@@ -173,7 +173,7 @@ freesaas/
 modules/<id>/
 ├── module.json       # манифест (обязателен)
 ├── bootstrap.php     # маршруты, EventBus::on, require lib/
-├── lang/             # ru.php + en.php — UI chrome (обязательно)
+├── lang/             # ru.php + en.php + zh.php — UI chrome (обязательно)
 ├── pages/            # обработчики HTTP (по одному файлу на экран/action)
 ├── views/            # шаблоны для View::render(..., module: <id>)
 ├── lib/              # *Repository.php и прочая логика
@@ -181,7 +181,7 @@ modules/<id>/
 └── migrators/        # data: return function(PDO $pdo, array $spec)
 ```
 
-Не у всех модулей есть `pages/` (например `comments` только расширяет чужие экраны через хуки). Каталоги `lang/ru.php` и `lang/en.php` обязательны, если у модуля есть UI-строки (включая меню, permissions, виджеты, flash).
+Не у всех модулей есть `pages/` (например `comments` только расширяет чужие экраны через хуки). Каталоги `lang/ru.php`, `lang/en.php` и `lang/zh.php` обязательны, если у модуля есть UI-строки (включая меню, permissions, виджеты, flash). Платформенные локали — `ru` / `en` / `zh`; без `zh.php` для этого модуля UI откатывается на русский (`check-i18n` покажет fallback) — у новых модулей `zh.php` всё равно кладём с первого дня.
 
 ### `module.json` — поля
 
@@ -189,7 +189,7 @@ modules/<id>/
 |------|--------|
 | `id`, `name`, `version` | Идентификация; version для deps (`>=0.3.0`, `^1.0`, `~1.2`) |
 | `type` | `platform` (core) или `product` |
-| `description` | i18n-ключ `{id}.module.description` (короткий blurb ru+en); не English prose в JSON |
+| `description` | i18n-ключ `{id}.module.description` (короткий blurb ru+en+zh); не English prose в JSON |
 | `catalog` | Каталог UI/агентов: `{ categories[], maturity, tags[], screenshots[] }` — many-to-many categories (allowlist `ModuleCatalog`); `maturity`: `alpha`\|`beta`\|`release` (сейчас чаще `beta`); скрины под `assets/catalog/` |
 | `requires` / `optionalRequires` | Зависимости от других модулей |
 | `provides` | Декларация возможностей (каталог / агенты; runtime пока не потребляет) |
@@ -426,10 +426,10 @@ return static function (PDO $pdo): void {
 
 1. Создать каталог `modules/myfeature/`.
 2. Написать `module.json` (`id`, `version`, `requires: { "core": ">=0.3.0" }`, permissions, menu, tables, hooks). Поля `name`, `menu[].title|group`, `permissions[].label` — **ключи перевода**, не строки на одном языке.
-3. Добавить `lang/ru.php` и `lang/en.php` со всеми UI-строками модуля; во views/pages — только `t()` / `te()` / `tj()`.
+3. Добавить `lang/ru.php`, `lang/en.php` и `lang/zh.php` со всеми UI-строками модуля; во views/pages — только `t()` / `te()` / `tj()`.
 4. Добавить `bootstrap.php`: `require` репозиториев, при необходимости `Assets::register` / `registerMenuGroup` / `StatusesRepository::registerFieldGroup` / `core.user_edit.*`, `ModuleManager::registerRoute(...)`, `EventBus::on(...)`.
 5. При необходимости: `pages/`, `views/`, `lib/`, `migrations/`, `assets/{css,js}/`, `config.example.ini`.
-6. Активировать через UI `/modules/{id}/activate` или `module activate` (миграции при enable). Скопировать config.example → `cfg/modules/` при наличии. Заполнить `description` + `catalog` + `{id}.module.summary` + `setup.steps` (ru/en).
+6. Активировать через UI `/modules/{id}/activate` или `module activate` (миграции при enable). Скопировать config.example → `cfg/modules/` при наличии. Заполнить `description` + `catalog` + `{id}.module.summary` + `setup.steps` (ru/en/zh).
 7. Runtime и новые таблицы — только `base_*`; владение таблицами — в `module.json` → `tables`.
 8. Если нужно встроиться в существующий экран — подписаться на hook, а не править чужой page без необходимости.
 

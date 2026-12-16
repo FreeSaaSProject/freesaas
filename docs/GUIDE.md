@@ -173,7 +173,7 @@ Helpers (`helpers.php`): escaping (`e`, `e_nl`, `safe_html`, `comment_html`), UI
 modules/<id>/
 ├── module.json       # manifest (required)
 ├── bootstrap.php     # routes, EventBus::on, require lib/
-├── lang/             # ru.php + en.php — UI chrome (required)
+├── lang/             # ru.php + en.php + zh.php — UI chrome (required)
 ├── pages/            # HTTP handlers (one file per screen/action)
 ├── views/            # templates for View::render(..., module: <id>)
 ├── lib/              # *Repository.php and other logic
@@ -181,7 +181,7 @@ modules/<id>/
 └── migrators/        # data: return function(PDO $pdo, array $spec)
 ```
 
-Not every module has `pages/` (e.g. `comments` only extends other screens via hooks). `lang/ru.php` and `lang/en.php` are required whenever the module has UI strings (menu, permissions, widgets, flash).
+Not every module has `pages/` (e.g. `comments` only extends other screens via hooks). `lang/ru.php`, `lang/en.php`, and `lang/zh.php` are required whenever the module has UI strings (menu, permissions, widgets, flash). Platform locales are `ru` / `en` / `zh`; if a module omits `zh.php`, UI falls back to Russian for that module (`check-i18n` lists it under fallback) — still ship `zh.php` from day one for new modules.
 
 ### `module.json` fields
 
@@ -189,7 +189,7 @@ Not every module has `pages/` (e.g. `comments` only extends other screens via ho
 |-------|---------|
 | `id`, `name`, `version` | Identity; version for deps (`>=0.3.0`, `^1.0`, `~1.2`) |
 | `type` | `platform` (core) or `product` |
-| `description` | i18n key `{id}.module.description` (short blurb ru+en); not English prose in JSON |
+| `description` | i18n key `{id}.module.description` (short blurb ru+en+zh); not English prose in JSON |
 | `catalog` | Catalog UI/agents: `{ categories[], maturity, tags[], screenshots[] }` — many-to-many categories (allowlist `ModuleCatalog`); `maturity`: `alpha`\|`beta`\|`release` (often `beta` today); screenshots under `assets/catalog/` |
 | `requires` / `optionalRequires` | Dependencies on other modules |
 | `provides` | Capability declaration (catalog / agents; runtime does not consume yet) |
@@ -426,10 +426,10 @@ Short checklist:
 
 1. Create `modules/myfeature/`.
 2. Write `module.json` (`id`, `version`, `requires: { "core": ">=0.3.0" }`, permissions, menu, tables, hooks). Fields `name`, `menu[].title|group`, `permissions[].label` are **translation keys**, not single-language strings.
-3. Add `lang/ru.php` and `lang/en.php` with all module UI strings; in views/pages use only `t()` / `te()` / `tj()`.
+3. Add `lang/ru.php`, `lang/en.php`, and `lang/zh.php` with all module UI strings; in views/pages use only `t()` / `te()` / `tj()`.
 4. Add `bootstrap.php`: `require` repositories, optionally `Assets::register` / `registerMenuGroup` / `StatusesRepository::registerFieldGroup` / `core.user_edit.*`, `ModuleManager::registerRoute(...)`, `EventBus::on(...)`.
 5. As needed: `pages/`, `views/`, `lib/`, `migrations/`, `assets/{css,js}/`, `config.example.ini`.
-6. Activate via UI `/modules/{id}/activate` or `module activate` (migrations on enable). Copy config.example → `cfg/modules/` when present. Fill `description` + `catalog` + `{id}.module.summary` + `setup.steps` (ru/en).
+6. Activate via UI `/modules/{id}/activate` or `module activate` (migrations on enable). Copy config.example → `cfg/modules/` when present. Fill `description` + `catalog` + `{id}.module.summary` + `setup.steps` (ru/en/zh).
 7. Runtime and new tables — only `base_*`; table ownership in `module.json` → `tables`.
 8. To plug into an existing screen — subscribe to a hook; do not edit another module’s page unless necessary.
 

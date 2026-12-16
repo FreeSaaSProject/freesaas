@@ -173,7 +173,7 @@ Browser → .htaccess → index.php
 modules/<id>/
 ├── module.json       # manifest (required)
 ├── bootstrap.php     # routes, EventBus::on, require lib/
-├── lang/             # ru.php + en.php — UI chrome (required)
+├── lang/             # ru.php + en.php + zh.php — UI chrome（必需）
 ├── pages/            # HTTP handlers (one file per screen/action)
 ├── views/            # templates for View::render(..., module: <id>)
 ├── lib/              # *Repository.php and other logic
@@ -181,7 +181,7 @@ modules/<id>/
 └── migrators/        # data: return function(PDO $pdo, array $spec)
 ```
 
-并非每个模块都有 `pages/`（例如 `comments` 仅通过钩子扩展其他界面）。只要模块有界面字符串（菜单、权限、小部件、提示消息），就必须提供 `lang/ru.php` 和 `lang/en.php`。
+并非每个模块都有 `pages/`（例如 `comments` 仅通过钩子扩展其他界面）。只要模块有界面字符串（菜单、权限、小部件、提示消息），就必须提供 `lang/ru.php`、`lang/en.php` 和 `lang/zh.php`。平台语言为 `ru` / `en` / `zh`；若缺少 `zh.php`，该模块界面会回退到俄语（`check-i18n` 会列出 fallback）——新模块仍应从第一天起提供 `zh.php`。
 
 ### `module.json` 字段
 
@@ -189,7 +189,7 @@ modules/<id>/
 |-------|---------|
 | `id`, `name`, `version` | 标识；版本用于依赖判断（`>=0.3.0`、`^1.0`、`~1.2`） |
 | `type` | `platform`（core）或 `product` |
-| `description` | i18n 键 `{id}.module.description`（ru+en 简短介绍）；JSON 中不写英文正文 |
+| `description` | i18n 键 `{id}.module.description`（ru+en+zh 简短介绍）；JSON 中不写英文正文 |
 | `catalog` | 目录界面/智能体：`{ categories[], maturity, tags[], screenshots[] }` — 多对多分类（白名单 `ModuleCatalog`）；`maturity`：`alpha`\|`beta`\|`release`（目前多为 `beta`）；截图位于 `assets/catalog/` 下 |
 | `requires` / `optionalRequires` | 对其他模块的依赖 |
 | `provides` | 能力声明（用于目录/智能体；运行时暂不使用） |
@@ -426,10 +426,10 @@ return static function (PDO $pdo): void {
 
 1. 创建 `modules/myfeature/`。
 2. 编写 `module.json`（`id`、`version`、`requires: { "core": ">=0.3.0" }`、权限、菜单、表、钩子）。字段 `name`、`menu[].title|group`、`permissions[].label` 是**翻译键**，而不是单一语言的字符串。
-3. 添加 `lang/ru.php` 和 `lang/en.php`，包含模块的全部界面字符串；在 views/pages 中只使用 `t()` / `te()` / `tj()`。
+3. 添加 `lang/ru.php`、`lang/en.php` 和 `lang/zh.php`，包含模块的全部界面字符串；在 views/pages 中只使用 `t()` / `te()` / `tj()`。
 4. 添加 `bootstrap.php`：`require` 仓库类，按需使用 `Assets::register` / `registerMenuGroup` / `StatusesRepository::registerFieldGroup` / `core.user_edit.*`，`ModuleManager::registerRoute(...)`，`EventBus::on(...)`。
 5. 按需添加：`pages/`、`views/`、`lib/`、`migrations/`、`assets/{css,js}/`、`config.example.ini`。
-6. 通过界面 `/modules/{id}/activate` 或 `module activate` 激活（启用时执行迁移）。如存在 config.example，则将其复制到 `cfg/modules/`。填写 `description` + `catalog` + `{id}.module.summary` + `setup.steps`（ru/en）。
+6. 通过界面 `/modules/{id}/activate` 或 `module activate` 激活（启用时执行迁移）。如存在 config.example，则将其复制到 `cfg/modules/`。填写 `description` + `catalog` + `{id}.module.summary` + `setup.steps`（ru/en/zh）。
 7. 运行时和新表 — 只使用 `base_*`；表的归属写在 `module.json` → `tables` 中。
 8. 要接入现有界面 — 订阅钩子；除非必要，不要修改其他模块的页面。
 

@@ -1,6 +1,6 @@
 # FreeSaaS — Agent-Native Architecture Audit
 
-**Snapshot:** 2026-11-21, platform **v1.1.8** (previous full recount 2026-10-11 at v0.3.34; original diagnosis 2026-10-05).  
+**Snapshot:** 2026-12-16, platform **v1.1.36** (previous full recount 2026-11-21 at v1.1.8; Wave A 2026-10-11 at v0.3.34; original diagnosis 2026-10-05).  
 **Scope:** Public platform [`FreeSaaSProject/freesaas`](https://github.com/FreeSaaSProject/freesaas) (AGPL dual-license). Instance branding themes live in private repos (see [`agents/themes.md`](agents/themes.md)).  
 **Audience:** Product owners and coding agents.
 
@@ -20,53 +20,53 @@ Related docs:
 
 ---
 
-## Snapshot (2026-11-21, v1.1.8)
+## Snapshot (2026-12-16, v1.1.36)
 
 | Fact | Value | How to re-count |
 |------|------:|-----------------|
-| Platform version | 1.1.8 | `cat VERSION` (derived from `modules/core/module.json`) |
-| Modules in the tree | 72 | `php bin/freesaas.php module list --format=json` |
-| Maturity | 46 release / 10 beta / 16 alpha | `module list --maturity=alpha\|beta\|release` |
-| Product `agent.ops` | 739 across 70 modules (`comments`, `demo` have none) | sum of `agent.ops` in `modules/*/module.json` |
-| Locale keys | 12 062 ru = 12 062 en | `php bin/freesaas.php locale validate --format=json` |
-| `module validate` (all) | 0 errors, 22 warnings | `php bin/freesaas.php module validate --format=json` |
-| Scheduled jobs | 43 `Cron::register` | `rg "Cron::register\(" modules/*/bootstrap.php` |
-| Long jobs | 28 `LongJob::register` | `rg "LongJob::register\(" modules/*/bootstrap.php` |
+| Platform version | 1.1.36 | `cat VERSION` (derived from `modules/core/module.json`) |
+| Modules in the tree | 111 | `ls modules/*/module.json \| wc -l` / `module list` |
+| Maturity | 46 release / 20 beta / 45 alpha | `catalog.maturity` in each `module.json` |
+| Product `agent.ops` | 1 329 across 99 modules (12 empty: bank thin plugins + `comments` + `demo`) | sum of `agent.ops` in `modules/*/module.json` |
+| Locale keys | 17 194 ru = en = zh | `php bin/freesaas.php locale validate --format=json` |
+| `module validate` (all) | 0 errors, 46 warnings | `php bin/freesaas.php module validate --format=json` |
+| Scheduled jobs | 66 `Cron::register` | `rg "Cron::register\(" modules/*/bootstrap.php` |
+| Long jobs | 35 `LongJob::register` | `rg "LongJob::register\(" modules/*/bootstrap.php` |
 | Module health checks | 29 `Health::register` | `rg "Health::register\(" modules/*/bootstrap.php` |
-| Static guards | 26 `bin/check-*.php`, CI in `.github/workflows/ci.yml` | `ls bin/check-*.php` |
+| Static guards | 43 `bin/check-*.php`, CI in `.github/workflows/ci.yml` | `ls bin/check-*.php` |
 
-Of the 22 validate warnings on the audited instance, 11 are «module disabled — route registration not checked» (12 of 72 modules are off there); the rest are 5 route/manifest mismatches, 3 undeclared `isEnabled` soft deps and 3 declared foreign `pages/`/`views/` requires.
+Of the 46 validate warnings on this recount: **41** are «module disabled — route registration not checked» (47 of 111 modules off on the audited instance; 64 enabled); **3** declared foreign `pages/`/`views/` requires; **1** intentional `sites` catalog path `/page/…` (CMS hierarchy resolved outside `registerRoute`); **0** undeclared `isEnabled` soft deps. Private/denylisted packs may add an extra `agent.docs` warning on a full-tree validate — ignore for the public scoreboard.
 
 ## Executive Summary
 
-> **Current readiness (~89/100).** Since the October recount the platform went from v0.3.34 to v1.1.8 and from ~48 to 72 modules, and the agent surface grew with it: self-update with private module/theme sources, backups with restore and warm standby, a hard cron registry, long jobs, module maturity with risk acknowledgement, a public client MCP per storefront domain, an in-system assistant, and a CI gate that keeps every route covered by an `agent.ops` entry.
+> **Current readiness (~90/100).** Since the November recount the tree grew from 72 → **111** modules and 739 → **1 329** `agent.ops`, with full **zh** locale parity beside ru/en, a larger cron/LongJob surface, and more static CI guards. Platform agent capabilities that already scored high (bootstrap, doctor, update, backups, MCP, maturity) held; the bump is mostly scale + localization + verification density, not a new architecture layer.
 >
 > **Remaining drag:** boot order is still alphabetical (not by `requires`), no plural / locale-aware number formatting, no structured application log, no PHPUnit, Core still partly instance-shaped, dual auth surfaces (intentional), no cross-repo marketplace.
 
-**Agent Readiness:** **56** (2026-10-05) → **~87** (2026-10-11, Wave A) → **~89** (2026-11-21). History: [Appendix: Score history](#appendix-score-history).
+**Agent Readiness:** **56** (2026-10-05) → **~87** (2026-10-11, Wave A) → **~89** (2026-11-21) → **~90** (2026-12-16). History: [Appendix: Score history](#appendix-score-history).
 
-| Dimension | 2026-10-05 | 2026-10-11 | Now | Why it moved (or did not) |
-|-----------|-----------:|-----------:|----:|---------------------------|
-| Discoverability (docs + manifests) | 60 | 88 | 90 | Every module ships `description` + `module.summary` keys and `catalog` (categories, maturity); `modules-catalog.json`; portable skills in `.agents/skills/`. The `AGENTS.md` module table had drifted (8 modules missing) — now guarded by `bin/check-docs-modules.php` |
-| New CRUD module authoring | 70 | 85 | 86 | Unchanged contract: `module create` + `units` template + authoring-contract; acceptance now includes agent coverage |
-| Cross-module extension | 55 | 72 | 75 | 0 validate errors on 72 modules; 3 undeclared soft deps and 3 declared foreign requires remain as warnings |
-| Machine-readable contracts | 40 | 84 | 90 | 739 `agent.ops`; `bin/check-agent-coverage.php` in CI fails on a new uncovered route or a removed op |
-| CLI / admin ops without UI | 25 | 90 | 92 | `update`, `backups`, `cron`, `user`, `demo`, `bot` commands; module-owned `/agent/<module>/*` repair routes (bots, gcal, llm, sites, audio) |
-| Self-verification | 15 | 90 | 91 | 26 static guards + smoke + doctor in CI; still no unit tests |
-| Localization automation | 55 | 78 | 78 | Keys doubled with ru/en parity kept; plurals and number/currency formatting still missing |
-| Lifecycle (install → update → uninstall) | 35 | 82 | 88 | Self-update (core, private modules, themes) with conflict resolve; backups + restore wizard + standby; maturity risk ack; uninstall dump→DROP |
-| Platform purity (vs instance branding) | 50 | 70 | 72 | Themes private; spa pack disableable; ticket TYPE quirks and menu homes still Core-shaped |
-| Licensing / OSS packaging | — | 95 | 95 | AGPL + commercial + CLA; public repo, releases, demo stands |
+| Dimension | 2026-10-05 | 2026-10-11 | 2026-11-21 | Now | Why it moved (or did not) |
+|-----------|-----------:|-----------:|-----------:|----:|---------------------------|
+| Discoverability (docs + manifests) | 60 | 88 | 90 | 90 | Same contract; more runbooks; `check-docs-modules` still guards AGENTS drift |
+| New CRUD module authoring | 70 | 85 | 86 | 86 | Unchanged: `module create` + `units` + authoring-contract + agent coverage |
+| Cross-module extension | 55 | 72 | 75 | 76 | Still 0 validate errors on 111 modules; undeclared soft deps cleared; 3 declared foreign requires remain |
+| Machine-readable contracts | 40 | 84 | 90 | 91 | 1 329 `agent.ops`; CI coverage gate unchanged in spirit |
+| CLI / admin ops without UI | 25 | 90 | 92 | 92 | Same ops family; more module-owned `/agent/<module>/*` repair surfaces |
+| Self-verification | 15 | 90 | 91 | 92 | 43 static guards + smoke + doctor; still no PHPUnit |
+| Localization automation | 55 | 78 | 78 | 82 | ru/en/**zh** parity at 17k keys; plurals / number formatting still missing |
+| Lifecycle (install → update → uninstall) | 35 | 82 | 88 | 88 | Unchanged: self-update, backups/standby, maturity ack, dump→DROP uninstall |
+| Platform purity (vs instance branding) | 50 | 70 | 72 | 72 | Themes private; ticket TYPE quirks and menu homes still Core-shaped |
+| Licensing / OSS packaging | — | 95 | 95 | 95 | AGPL + commercial + CLA; public repo, releases, demo stands |
 
 Scores are a weighted judgment, not a formula.
 
 **Architecture verdict:** Do **not** rewrite Core. Evolve: honest contracts, CLI-first ops, keep product out of Core. Product MCP adapts `agent.ops`; platform lifecycle stays `agent_token`/CLI until an explicit admin threat model.
 
-**Control answers (2026-11-21):**
+**Control answers (2026-12-16):**
 
 1. Can an unfamiliar agent turn FreeSaaS into an IS for an arbitrary business **today**? **Yes** for composing existing modules (CLI/HTTP + cases + module catalog with maturity); new domains via scaffold; experiments can be uninstalled with dump→DROP (`confirm_uninstall`; `leave_tables` modules stay disable-only).
 2. Can an unfamiliar agent create a full new module from the repo alone? **Yes** for CRUD (`module create` → enable → validate → health → agent coverage); acceptance bar includes uninstall for `drop_owned`.
-3. Can an agent add a new language without changing business logic? **Yes** for catalogs via discovery + `locale validate`; plurals/number/currency formatting remain quality gaps.
+3. Can an agent add a new language without changing business logic? **Yes** for catalogs via discovery + `locale validate` (ru/en/zh already ship in tree); plurals/number/currency formatting remain quality gaps.
 4. Can an agent keep an install alive without a human? **Mostly** — `doctor` → [`agents/repair.md`](agents/repair.md), `update apply`, backups and restore are all on the token surface; alpha/beta modules carry an explicit «diagnose and repair» policy.
 
 ---
@@ -75,13 +75,13 @@ Scores are a weighted judgment, not a formula.
 
 Do not redesign these — extend them.
 
-1. **Module filesystem contract** — `modules/<id>/module.json` discovered by [`app/ModuleManager.php`](../app/ModuleManager.php) `discover()`; enabled modules boot `bootstrap.php` (72 modules).
+1. **Module filesystem contract** — `modules/<id>/module.json` discovered by [`app/ModuleManager.php`](../app/ModuleManager.php) `discover()`; enabled modules boot `bootstrap.php` (111 modules in tree).
 2. **Hard dependencies** — `requires` with semver; unmet deps block boot; disable refused if dependents enabled; `core` always on.
 3. **Enable-time schema migrate** — `ModuleManager::setEnabled(true)` runs [`SchemaMigrator::runModule`](../app/SchemaMigrator.php) before writing config.
 4. **EventBus spine** — hubs such as `core.dashboard.*`, `core.user_edit.*`, `core.layout.gate`, `core.bulk.check_item`, `core.settings.*`, `comments.*`, `sites.*`, `client_mcp.tools`, product settings events.
 5. **Shared primitives** — `ListQuery`, `BulkActions`, `NavContext`, `Assets`, `View`, `Auth` (`can` / `canSeeInMenu` / `capability`), `Cron`, `LongJob`, `SafeHttp`.
 6. **Operational agent surface** — CLI `bin/freesaas.php`, HTTP `/agent/*`, `doctor`, smoke; runbooks under [`docs/agents/`](agents/).
-7. **i18n chrome culture** — `t` / `te` / `tj`; every module ships `lang/ru.php` + `lang/en.php`; ru/en parity enforced by `locale validate` and `doctor`.
+7. **i18n chrome culture** — `t` / `te` / `tj`; every module ships `lang/{ru,en,zh}.php`; ru/en/zh parity enforced by `locale validate` and `doctor`.
 8. **CRUD authoring** — `module create` scaffold + [`modules/units/`](../modules/units/) template; [`authoring-contract.md`](agents/authoring-contract.md).
 9. **Hard rules** — runtime `base_*` only; no second router/DI; product config in `cfg/modules/*.ini`.
 10. **Additive migrations ledger** — `base_schema_migrations`; CLI `migrate status|run`.
@@ -116,7 +116,7 @@ flowchart LR
 
 ## Resolved vs still open
 
-Re-checked against the code on 2026-11-21.
+Re-checked against the code on 2026-12-16.
 
 | Item | Status now | Evidence |
 |------|------------|----------|
@@ -128,14 +128,14 @@ Re-checked against the code on 2026-11-21.
 | OSS packaging / LICENSE | **Resolved** | public `freesaas`, AGPL + CLA |
 | Instance theme in public tree | **Resolved** | private theme repos |
 | No uninstall / drop_owned | **Resolved** | dump→DROP + agent/CLI/UI; `leave_tables` opt-out |
-| Notifications module (was P2.2) | **Resolved** | `bots` module: `bots.send`, `BotPlugins`, queue `base_telegram_sends` (Telegram, Max). No email channel |
+| Notifications module (was P2.2) | **Resolved** | `bots` (Telegram/Max) + `mail` (SMTP/IMAP queue) + `notify` rules |
 | Inspect exports capabilities / BulkActions (was P2.5) | **Resolved** | `module inspect` → `bulk_actions`, `soft_deps`, `capability_groups`, `agent_ops`, `hooks` |
-| One-line module description (was «Important») | **Resolved** | `description` + `{id}.module.summary` keys in all 72 manifests |
-| Manifest hooks prose/phantoms | **Mostly resolved** | validate enforces dotted events; 5 route/manifest mismatch warnings left |
-| Soft / cross-module coupling | **Mostly resolved** | 0 errors; 3 undeclared `isEnabled`, 3 declared foreign requires (warnings) |
+| One-line module description (was «Important») | **Resolved** | `description` + `{id}.module.summary` keys in all 111 manifests |
+| Manifest hooks prose/phantoms | **Mostly resolved** | validate enforces dotted events; residual noise is disabled-module skips + 1 `sites` `/page/…` catalog ellipsis |
+| Soft / cross-module coupling | **Mostly resolved** | 0 errors; 0 undeclared `isEnabled`; 3 declared foreign requires (warnings) |
 | Core instance residue | **Partially open** | ticket TYPE=2 flows, some flags and menu homes still in Core |
 | Topological boot order (P2.3) | **Open** | `ModuleManager::discover()` still `ksort`s by id |
-| Plurals / number / currency helpers (P2.4) | **Open** | no `I18n::choice`; ~146 ad-hoc `number_format` calls |
+| Plurals / number / currency helpers (P2.4) | **Open** | no `I18n::choice`; ~229 ad-hoc `number_format` calls |
 | Structured application log (P2.6) | **Open** | `error_log` + `StageTiming` only |
 | Broader automated tests (P2.7) | **Open** | static guards + smoke; no PHPUnit |
 | Menu group homes when the target module is off | **Open** | `core.menu.group.*` homes point at `/payments`, `/ledger/moves`, `/catalog` |
@@ -149,7 +149,7 @@ Prefer small evolutionary fixes.
 ### 1. Soft / cross-module coupling
 
 - **Status:** `ModuleValidator::scanSoftDeps` warns on undeclared `isEnabled`, errors on undeclared foreign `pages/`/`views/` requires; inspect exposes `soft_deps`.
-- **Residual:** a few declared foreign page/view requires (calendar → workweeks, audio_reports embeds) and three undeclared `isEnabled` guards — prefer EventBus for new code.
+- **Residual:** a few declared foreign page/view requires (e.g. audio_reports embeds) — prefer EventBus for new code. Undeclared `isEnabled` soft deps are cleared on this recount.
 
 ### 2. Boot order
 
@@ -187,7 +187,7 @@ Prefer small evolutionary fixes.
 | P2.7 | Broader automated tests | Open |
 | — | Menu group homes resilient when product modules are off | Open |
 | — | Extract ticket TYPE=2 / contract-lock UX toward contracts/tickets module | Open |
-| — | Email channel next to `bots` | Open |
+| — | Email channel next to `bots` | **Resolved** — `mail` module (SMTP/IMAP + `mail.send`); see [`agents/mail.md`](agents/mail.md) |
 | P3.3 | Public capability registry / marketplace | Prospective |
 | P3.4 | Utterance installer (Docker Compose already shipped) | Prospective |
 
@@ -214,7 +214,7 @@ Do not treat product MCP as a second source of truth — tools mirror `agent.ops
 
 ### What works
 
-- Dual catalogs for all modules + `app/lang` (12 062 / 12 062 ru/en; `locale validate` → ok)
+- Triple catalogs for all modules + `app/lang` (17 194 ru = en = zh; `locale validate` → ok)
 - Locale list from discovery / `app.locales` config (not a hardcoded two-locale PHP array)
 - Fallback: non-`ru` loads `ru` then overlays primary locale
 - JS dict via `I18n::jsDict()` / `core.layout.gate` → `js_i18n`
@@ -601,5 +601,6 @@ Weighted judgment, not a formula.
 | Public release 2026-10-11 (v0.3.33) | ~84 | doctor, scaffold, Docker, QUICKSTART/connect/skills/cases, public repo, theme split |
 | Wave A (v0.3.34) | ~87 | validate soft-dep honesty, inspect exports, optional tokens skipped, doctor `warning_codes` |
 | **2026-11-21 (v1.1.8)** | **~89** | 72 modules / 739 ops with a CI coverage gate, self-update with private sources, backups + standby, cron + long jobs, maturity policy, client MCP, assistant |
+| **2026-12-16 (v1.1.36)** | **~90** | 111 modules / 1 329 ops; zh locale parity; denser cron/LongJob/guards; `mail`+`notify` beside bots; soft-dep warnings cleared |
 
 **Still capping the score:** alphabetical boot order, plurals and number formatting, no structured log, no unit tests, Core purity leftovers, intentional separate auth surfaces.
