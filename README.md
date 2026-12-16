@@ -19,8 +19,9 @@ Clients, booking, finance, warehouse, documents, audio and video analytics in on
 ## Why it is different
 
 - **Agents are first-class operators.** Install, enable modules, migrate, diagnose, repair and update through a JSON CLI or HTTPS — no browser automation, works on shared hosting without SSH.
-- **A core plus 70+ modules.** Start with one or two, enable the rest when the business needs them. Dependencies are declared in `module.json` and resolved for you.
-- **700+ product operations** are exposed to agents as JSON and MCP tools — the same routes staff use in the UI, with the same permissions.
+- **A core plus 100+ modules.** Start with one or two, enable the rest when the business needs them. Dependencies are declared in `module.json` and resolved for you.
+- **1,300+ product operations** are exposed to agents as JSON and MCP tools — the same routes staff use in the UI, with the same permissions.
+- **UI in Russian, English and Chinese** (`ru` / `en` / `zh`) — every product module ships all three catalogs.
 - **Open and repairable.** Plain PHP + MySQL, no framework, no build step. When something breaks, an agent can read the code, fix it locally and send the patch upstream.
 
 ## What is inside
@@ -29,24 +30,24 @@ Unmarked modules are `release`; **β** = beta, **α** = alpha (enabling needs an
 
 | Area | Modules |
 |------|---------|
-| Clients | `clients`, `crm` α, `bonuses`, `certificates`, `contracts` |
+| Clients / CRM | `clients`, `crm` α, `intake` α, `sales_sla` α, `bonuses`, `certificates`, `contracts` |
 | Booking | `booking`, `orders`, `resources` α, `client_mcp` α |
-| Schedule | `calendar`, `workweeks` |
-| Team and payroll | `vacations`, `rates`, `procents`, `staff_reports` |
-| Finance | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α |
-| Banks | `banks` β (Tochka, Alfa, T-Bank, Sber statements → cash moves) |
+| Schedule | `calendar`, `workweeks`, `branches` β |
+| Team and payroll | `vacations`, `rates`, `procents`, `staff_reports`, `projects` α, `timetrack` α, `activity` β |
+| Finance | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `yandex_direct` α, `google_ads` α |
+| Banks | `banks` β + provider plugins (Tochka, Alfa, T-Bank, Sber, 1C / CSV file) |
 | Warehouse | `stocks`, `stickers`, `catalog`, `norms`, `units`, `suppliers` |
 | Procedures | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `likespa` |
-| Documents | `docs` β (consents, medical cards, QR archive), `medcard_audio` α, `egisz` α |
+| Documents | `docs` β, `docs_tochka` α, `medcard_audio` α, `egisz` α, `saby` α |
 | Audio analytics | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_diarize` β, `audio_script_coach` α, `audio_phrases` α |
 | Video analytics | `video` α, `video_label` α |
 | Polls and feedback | `polls` β, `poll_invites` β, `poll_speech` α |
 | Reports | `bi` (JSON-recipe report constructor, share links) |
-| Sites | `sites` (storefront + CMS, multi-domain, themes), `client_portal` α, `courses` α |
-| Bots and AI | `bots` (Telegram, Max), `assistant`, `assistant_groups`, `llm` |
-| Integrations | `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β |
+| Sites / content | `sites` (storefront + CMS, multi-domain, themes), `social` α, `client_portal` α, `courses` α |
+| Bots and AI | `bots` (Telegram, Max), `assistant`, `assistant_groups`, `llm`, `ai_employees` α, `ai_employees_bot` α, `agentlog` α, `mail` α, `notify` α, `media` α |
+| Integrations | `import` α, `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `yandex_maps` α, `twogis` α |
 | Personal | `wellness`, `liquid_assets` |
-| Platform | `core`, `updates`, `backups` α, `comments`, `demo` |
+| Platform | `core`, `updates`, `backups` α, `appearance` β, `advisor` β, `comments`, `demo` |
 
 Live catalog with maturity and dependencies: [freesaas.ru/modules](https://freesaas.ru/modules/) · machine-readable: [`modules-catalog.json`](modules-catalog.json).
 
@@ -60,8 +61,9 @@ Live catalog with maturity and dependencies: [freesaas.ru/modules](https://frees
 
 Details: [docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](docs/agents/connect-mcp.md) · [client-mcp.md](docs/agents/client-mcp.md).
 
-Human architecture guide: [docs/GUIDE.md](docs/GUIDE.md) ([RU](docs/GUIDE.ru.md)).
+Human architecture guide: [docs/GUIDE.md](docs/GUIDE.md) ([RU](docs/GUIDE.ru.md) · [ZH](docs/GUIDE.zh.md)).
 Agent rules: [AGENTS.md](AGENTS.md). Quick path: [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md).
+Releases: [GitHub Releases](https://github.com/FreeSaaSProject/freesaas/releases) (platform version = `VERSION` / `modules/core`).
 
 ## Agent TL;DR (≈2 minutes after DB + config)
 
@@ -99,7 +101,7 @@ Compatible with Cursor, Claude Code, Codex, OpenCode and other skills-aware clie
 
 | Doc | Audience |
 |-----|----------|
-| [docs/GUIDE.md](docs/GUIDE.md) | Humans — architecture, modules ([RU](docs/GUIDE.ru.md)) |
+| [docs/GUIDE.md](docs/GUIDE.md) | Humans — architecture, modules ([RU](docs/GUIDE.ru.md) · [ZH](docs/GUIDE.zh.md)) |
 | [AGENTS.md](AGENTS.md) | Coding agents — hard rules |
 | [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md) | Fast install + verify |
 | [docs/agents/](docs/agents/) | Runbooks (install, MCP, create module, debug, cases) |

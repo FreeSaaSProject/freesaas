@@ -19,8 +19,9 @@
 ## 与众不同之处
 
 - **智能体是一等运维者。** 通过 JSON CLI 或 HTTPS 完成安装、启用模块、迁移、诊断、修复和更新 — 无需浏览器自动化，在没有 SSH 的共享主机上也能运行。
-- **一个核心加 70 多个模块。** 先从一两个开始，业务需要时再启用其余模块。依赖关系在 `module.json` 中声明，并会自动解析。
-- **700 多个产品操作**以 JSON 和 MCP 工具的形式向智能体开放 — 与员工在界面中使用的路由相同，权限也相同。
+- **一个核心加 100 多个模块。** 先从一两个开始，业务需要时再启用其余模块。依赖关系在 `module.json` 中声明，并会自动解析。
+- **1,300 多个产品操作**以 JSON 和 MCP 工具的形式向智能体开放 — 与员工在界面中使用的路由相同，权限也相同。
+- **界面支持俄文、英文和中文**（`ru` / `en` / `zh`）— 每个产品模块都自带三份语言目录。
 - **开放且可自行修复。** 纯 PHP + MySQL，没有框架，没有构建步骤。出现问题时，智能体可以阅读代码、在本地修复，并把补丁提交到上游。
 
 ## 内部包含什么
@@ -29,24 +30,24 @@
 
 | 领域 | 模块 |
 |------|---------|
-| 客户 | `clients`, `crm` α, `bonuses`, `certificates`, `contracts` |
+| 客户 / CRM | `clients`, `crm` α, `intake` α, `sales_sla` α, `bonuses`, `certificates`, `contracts` |
 | 预约 | `booking`, `orders`, `resources` α, `client_mcp` α |
-| 排班 | `calendar`, `workweeks` |
-| 团队与薪酬 | `vacations`, `rates`, `procents`, `staff_reports` |
-| 财务 | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α |
-| 银行 | `banks` β（Tochka、Alfa、T-Bank、Sber 对账单 → 资金流水） |
+| 排班 | `calendar`, `workweeks`, `branches` β |
+| 团队与薪酬 | `vacations`, `rates`, `procents`, `staff_reports`, `projects` α, `timetrack` α, `activity` β |
+| 财务 | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `yandex_direct` α, `google_ads` α |
+| 银行 | `banks` β + 提供商插件（Tochka、Alfa、T-Bank、Sber、1C / CSV 文件） |
 | 仓库 | `stocks`, `stickers`, `catalog`, `norms`, `units`, `suppliers` |
 | 服务流程 | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `likespa` |
-| 文档 | `docs` β（同意书、病历卡、二维码归档），`medcard_audio` α, `egisz` α |
+| 文档 | `docs` β, `docs_tochka` α, `medcard_audio` α, `egisz` α, `saby` α |
 | 音频分析 | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_diarize` β, `audio_script_coach` α, `audio_phrases` α |
 | 视频分析 | `video` α, `video_label` α |
 | 问卷与反馈 | `polls` β, `poll_invites` β, `poll_speech` α |
 | 报表 | `bi`（JSON 配方报表构造器，分享链接） |
-| 站点 | `sites`（店面 + CMS，多域名，主题），`client_portal` α, `courses` α |
-| 机器人与 AI | `bots`（Telegram、Max），`assistant`, `assistant_groups`, `llm` |
-| 集成 | `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β |
+| 站点 / 内容 | `sites`（店面 + CMS，多域名，主题），`social` α, `client_portal` α, `courses` α |
+| 机器人与 AI | `bots`（Telegram、Max），`assistant`, `assistant_groups`, `llm`, `ai_employees` α, `ai_employees_bot` α, `agentlog` α, `mail` α, `notify` α, `media` α |
+| 集成 | `import` α, `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `yandex_maps` α, `twogis` α |
 | 个人 | `wellness`, `liquid_assets` |
-| 平台 | `core`, `updates`, `backups` α, `comments`, `demo` |
+| 平台 | `core`, `updates`, `backups` α, `appearance` β, `advisor` β, `comments`, `demo` |
 
 含成熟度与依赖关系的在线目录：[freesaas.ru/modules](https://freesaas.ru/modules/) · 机器可读版本：[`modules-catalog.json`](modules-catalog.json)。
 
@@ -60,8 +61,9 @@
 
 详情：[docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](docs/agents/connect-mcp.md) · [client-mcp.md](docs/agents/client-mcp.md)。
 
-面向人类的架构指南：[docs/GUIDE.zh.md](docs/GUIDE.zh.md)（[EN](docs/GUIDE.md)）。
+面向人类的架构指南：[docs/GUIDE.zh.md](docs/GUIDE.zh.md)（[EN](docs/GUIDE.md) · [RU](docs/GUIDE.ru.md)）。
 智能体规则：[AGENTS.md](AGENTS.md)。快速路径：[docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md)。
+发布版本：[GitHub Releases](https://github.com/FreeSaaSProject/freesaas/releases)（平台版本 = `VERSION` / `modules/core`）。
 
 ## Agent TL;DR（配置好数据库和配置文件后约 2 分钟）
 
@@ -99,7 +101,7 @@ npx skills add FreeSaaSProject/freesaas --skill freesaas-discovery
 
 | 文档 | 读者 |
 |-----|----------|
-| [docs/GUIDE.zh.md](docs/GUIDE.zh.md) | 人类读者 — 架构、模块（[EN](docs/GUIDE.md)） |
+| [docs/GUIDE.zh.md](docs/GUIDE.zh.md) | 人类读者 — 架构、模块（[EN](docs/GUIDE.md) · [RU](docs/GUIDE.ru.md)） |
 | [AGENTS.md](AGENTS.md) | 编码智能体 — 硬性规则 |
 | [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md) | 快速安装与验证 |
 | [docs/agents/](docs/agents/) | 运维手册（安装、MCP、创建模块、调试、案例） |

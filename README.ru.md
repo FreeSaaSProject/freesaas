@@ -19,8 +19,9 @@
 ## Чем это отличается
 
 - **Агенты — полноценные операторы.** Установка, включение модулей, миграции, диагностика, ремонт и обновление через JSON CLI или HTTPS — без автоматизации браузера, работает на shared-хостинге без SSH.
-- **Ядро плюс более 70 модулей.** Начните с одного-двух, остальные включайте, когда они понадобятся бизнесу. Зависимости объявлены в `module.json` и разрешаются автоматически.
-- **Более 700 продуктовых операций** доступны агентам как JSON и MCP-инструменты — те же маршруты, что использует персонал в интерфейсе, с теми же правами.
+- **Ядро плюс более 100 модулей.** Начните с одного-двух, остальные включайте, когда они понадобятся бизнесу. Зависимости объявлены в `module.json` и разрешаются автоматически.
+- **Более 1300 продуктовых операций** доступны агентам как JSON и MCP-инструменты — те же маршруты, что использует персонал в интерфейсе, с теми же правами.
+- **Интерфейс на русском, английском и китайском** (`ru` / `en` / `zh`) — у каждого продуктового модуля все три каталога.
 - **Открыто и ремонтопригодно.** Чистый PHP + MySQL, без фреймворка и без этапа сборки. Когда что-то ломается, агент может прочитать код, исправить его локально и отправить патч в upstream.
 
 ## Что внутри
@@ -29,24 +30,24 @@
 
 | Область | Модули |
 |------|---------|
-| Клиенты | `clients`, `crm` α, `bonuses`, `certificates`, `contracts` |
+| Клиенты / CRM | `clients`, `crm` α, `intake` α, `sales_sla` α, `bonuses`, `certificates`, `contracts` |
 | Запись | `booking`, `orders`, `resources` α, `client_mcp` α |
-| Расписание | `calendar`, `workweeks` |
-| Команда и зарплата | `vacations`, `rates`, `procents`, `staff_reports` |
-| Финансы | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α |
-| Банки | `banks` β (выписки Точки, Альфы, Т-Банка, Сбера → движения денег) |
+| Расписание | `calendar`, `workweeks`, `branches` β |
+| Команда и зарплата | `vacations`, `rates`, `procents`, `staff_reports`, `projects` α, `timetrack` α, `activity` β |
+| Финансы | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `yandex_direct` α, `google_ads` α |
+| Банки | `banks` β + плагины провайдеров (Точка, Альфа, Т-Банк, Сбер, файл 1С / CSV) |
 | Склад | `stocks`, `stickers`, `catalog`, `norms`, `units`, `suppliers` |
 | Процедуры | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `likespa` |
-| Документы | `docs` β (согласия, медкарты, QR-архив), `medcard_audio` α, `egisz` α |
+| Документы | `docs` β, `docs_tochka` α, `medcard_audio` α, `egisz` α, `saby` α |
 | Аналитика аудио | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_diarize` β, `audio_script_coach` α, `audio_phrases` α |
 | Аналитика видео | `video` α, `video_label` α |
 | Опросы и обратная связь | `polls` β, `poll_invites` β, `poll_speech` α |
 | Отчёты | `bi` (конструктор отчётов на JSON-рецептах, ссылки для доступа) |
-| Сайты | `sites` (витрина + CMS, несколько доменов, темы), `client_portal` α, `courses` α |
-| Боты и ИИ | `bots` (Telegram, Max), `assistant`, `assistant_groups`, `llm` |
-| Интеграции | `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β |
+| Сайты / контент | `sites` (витрина + CMS, несколько доменов, темы), `social` α, `client_portal` α, `courses` α |
+| Боты и ИИ | `bots` (Telegram, Max), `assistant`, `assistant_groups`, `llm`, `ai_employees` α, `ai_employees_bot` α, `agentlog` α, `mail` α, `notify` α, `media` α |
+| Интеграции | `import` α, `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `yandex_maps` α, `twogis` α |
 | Личное | `wellness`, `liquid_assets` |
-| Платформа | `core`, `updates`, `backups` α, `comments`, `demo` |
+| Платформа | `core`, `updates`, `backups` α, `appearance` β, `advisor` β, `comments`, `demo` |
 
 Актуальный каталог со зрелостью и зависимостями: [freesaas.ru/modules](https://freesaas.ru/modules/) · в машиночитаемом виде: [`modules-catalog.json`](modules-catalog.json).
 
@@ -60,8 +61,9 @@
 
 Подробности: [docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](docs/agents/connect-mcp.md) · [client-mcp.md](docs/agents/client-mcp.md).
 
-Руководство по архитектуре для людей: [docs/GUIDE.ru.md](docs/GUIDE.ru.md) ([EN](docs/GUIDE.md)).
+Руководство по архитектуре для людей: [docs/GUIDE.ru.md](docs/GUIDE.ru.md) ([EN](docs/GUIDE.md) · [ZH](docs/GUIDE.zh.md)).
 Правила для агентов: [AGENTS.md](AGENTS.md). Быстрый путь: [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md).
+Релизы: [GitHub Releases](https://github.com/FreeSaaSProject/freesaas/releases) (версия платформы = `VERSION` / `modules/core`).
 
 ## Agent TL;DR (≈2 минуты после настройки БД и конфигурации)
 
@@ -99,7 +101,7 @@ npx skills add FreeSaaSProject/freesaas --skill freesaas-discovery
 
 | Документ | Аудитория |
 |-----|----------|
-| [docs/GUIDE.ru.md](docs/GUIDE.ru.md) | Люди — архитектура, модули ([EN](docs/GUIDE.md)) |
+| [docs/GUIDE.ru.md](docs/GUIDE.ru.md) | Люди — архитектура, модули ([EN](docs/GUIDE.md) · [ZH](docs/GUIDE.zh.md)) |
 | [AGENTS.md](AGENTS.md) | Кодящие агенты — жёсткие правила |
 | [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md) | Быстрая установка и проверка |
 | [docs/agents/](docs/agents/) | Runbooks (установка, MCP, создание модуля, отладка, кейсы) |
