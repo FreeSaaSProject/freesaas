@@ -58,5 +58,5 @@
     ],
     "comment": "Inbound push from FreeSaaS (needs a public/static IP + port forward). Runs inside the dashboard process (autostart on). Scopes: owner = everything; <service>.jobs (e.g. asr.jobs) = jobs API of one service only. allowed_ips = FreeSaaS outbound IP(s)."
   },
-  "comment": "Copy to host.local.json. Plugins: video, whisper (cabin ASR when shift profiles incomplete), diarize (CAM++ voice vectorizer / sample embed only — keep lightweight), asr_dia (speakers+text when every on-shift audio staff has a profile), audioloader, freesaas. Do not enable unused heavy plugins — they hold RAM. Set locale (ru|en)."
+  "comment": "Copy to host.local.json. Plugins: video, whisper, diarize, asr_dia, audioloader, freesaas, agent_host, timetrack_cursor, egisz, llm (stub — leave off). Enable only what this host needs — unused heavy plugins hold RAM. Set locale (ru|en). See docs/agents/workers.md and workers/README.md."
 }

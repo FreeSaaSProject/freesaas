@@ -1,10 +1,10 @@
 # FreeSaaS edge workers (modular host)
 
-Canonical runbook for agents deploying **video** (YOLO), **whisper** (cabin ASR), **audioloader** (badge USB → FTP → ingest), and/or **freesaas** (local PC stack / warm standby orchestrator) on **Mac or Windows**. Code: [`workers/`](../../workers/) — shared **core** + **plugins**.
+Canonical runbook for agents deploying edge plugins on **Mac or Windows**: cabin **whisper** / **diarize** / **asr_dia**, **video** (YOLO), **audioloader**, local **freesaas** stack, **agent_host** (Hermes), **timetrack_cursor**, **egisz** (N3 over OpenVPN). Code: [`workers/`](../../workers/) — shared **core** + **plugins**. Short index: [`workers/README.md`](../../workers/README.md).
 
-Most plugins dial **out** to FreeSaaS (no inbound ports to the edge host). Exception: `whisper` in optional **push mode** opens one inbound HTTPS port (§ 6.1). Plugin `freesaas` instead drives a **local** FreeSaaS tree via PHP CLI. Local UI/API is **localhost only**.
+Most plugins dial **out** to FreeSaaS (no inbound ports to the edge host). Exceptions: `whisper` (and related ASR push) in optional **push mode** opens one inbound HTTPS port (§ 6.1); host **gateway** (§ 12) for FreeSaaS→edge push (`agent_host`, asr jobs, …). Plugin `freesaas` instead drives a **local** FreeSaaS tree via PHP CLI. Local UI/API is **localhost only**.
 
-Related product docs: [video.md](video.md), [video-label.md](video-label.md), [audio_pipeline.md](audio_pipeline.md), [asr.md](asr.md), [audioloader.md](audioloader.md), [standby.md](standby.md), [backups.md](backups.md).
+Related product docs: [video.md](video.md), [video-label.md](video-label.md), [audio_pipeline.md](audio_pipeline.md), [asr.md](asr.md), [asr_dia.md](asr_dia.md), [audioloader.md](audioloader.md), [standby.md](standby.md), [backups.md](backups.md), [ai-employees.md](ai-employees.md), [timetrack.md](timetrack.md), [egisz.md](egisz.md).
 
 | Plugin | Role | Typical OS (MVP) |
 |--------|------|------------------|
@@ -14,8 +14,12 @@ Related product docs: [video.md](video.md), [video-label.md](video-label.md), [a
 | `asr_dia` | Dia-first ASR-DIA (speech-swift Nemotron3 → ASR → CAM++ ID) when shift profiles ready; enrollment via record UI — [asr_dia.md](asr_dia.md) | Mac |
 | `audioloader` | Badge USB → MP3 → FTP inbox → ingest GET | Windows |
 | `freesaas` | Local FreeSaaS supervise + standby-sync + doctor/update (opt-in) | Mac / Windows PC |
-| `agent_host` | Status of an external Hermes Agent + push receiver: FreeSaaS sends it tasks via the gateway (§ 12b, opt-in) | Mac |
+| `agent_host` | Hermes bridge: status probe + push tasks / employee provision via gateway (§ 12b, opt-in) — [ai-employees.md](ai-employees.md) | Mac |
+| `timetrack_cursor` | Cursor hooks + title poller → `POST /agent/timetrack/ingest` (opt-in) — [timetrack.md](timetrack.md) | Mac |
+| `egisz` | EGISZ / N3 IEMK SOAP via PHP after OpenVPN split-tunnel (opt-in; omit or `worker_enabled=0` to disable) — [egisz.md](egisz.md) | Mac / VPS |
 | `llm` | stub — leave disabled | — |
+
+Enable only plugins the host needs (`host.local.json` → `enabled_plugins`); unused heavy ones still hold RAM.
 
 **Roadmap (not MVP):** Mac `/Volumes` adapter for `audioloader`; `whisper` / `video` on Windows (CUDA/CPU notes + win autostart already shared).
 
@@ -26,7 +30,7 @@ Related product docs: [video.md](video.md), [video-label.md](video-label.md), [a
 ```
 workers/
   host.example.json          → copy to host.local.json
-  core/                      # supervisor, dashboard, install, CLI, autostart
+  core/                      # supervisor, dashboard, install, CLI, autostart, gateway
   plugins/
     video/                   # YOLO + ffmpeg + optional camera VPN
     whisper/                 # claim → whisper.cpp → result → stem
@@ -34,6 +38,9 @@ workers/
     asr_dia/                 # ASR-DIA: Nemotron3 → ASR → CAM++ (when profiles ready)
     audioloader/             # badge USB → FTP → GET /audio/jobs/ingest
     freesaas/                # PC local stack + standby orchestrator (opt-in)
+    agent_host/              # Hermes status + push tasks / provision (opt-in)
+    timetrack_cursor/        # Cursor hooks + titles → timetrack ingest (opt-in, Mac)
+    egisz/                   # N3 SOAP after OpenVPN (opt-in)
     llm/                     # stub only — do not enable yet
   bin/freesaas-workers       # Unix
   bin/freesaas-workers.cmd   # Windows

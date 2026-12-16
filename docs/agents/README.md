@@ -56,7 +56,7 @@ Operation-first guides (not project history). Platform standard: [`../agent-nati
 | [cron.md](cron.md) | Platform hard cron: `/cron/tick`, `Cron::register`, journal |
 | [long-jobs.md](long-jobs.md) | Heavy ops: `LongJob` start/tick/cancel, module budgets, agent surfaces, UI overlay |
 | [debugging.md](debugging.md) | Health, blocked modules, workers |
-| [workers.md](workers.md) | Edge workers host Mac/Windows (video + whisper + audioloader; dashboard / logs) |
+| [workers.md](workers.md) | Edge workers host Mac/Windows: whisper/diarize/asr_dia, video, audioloader, freesaas, agent_host, timetrack_cursor, egisz (+ llm stub); dashboard / gateway / logs — index [`workers/README.md`](../../workers/README.md) |
 | [audioloader.md](audioloader.md) / [audioloader-worker.md](audioloader-worker.md) | Pointer → workers.md (badge USB → FTP → ingest plugin) |
 | [video-worker.md](video-worker.md) | Pointer → workers.md (video plugin) |
 | [whisper-worker.md](whisper-worker.md) | Pointer → workers.md (whisper plugin) |
