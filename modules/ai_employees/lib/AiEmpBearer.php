@@ -79,6 +79,13 @@ final class AiEmpBearer
         if ((string)($emp['user_enabled'] ?? '0') !== '1') {
             return $deny($payload, 'user_disabled');
         }
+        // Runtime identity must never gain SUPERADMIN_ACCESS after the card was created.
+        if (AiEmpEmployees::hasSuperadminStatus([
+            'ID_STATUS' => $emp['user_status_id'] ?? 0,
+            'ID_STATUS2' => $emp['user_status2_id'] ?? 0,
+        ])) {
+            return $deny($payload, 'superadmin_role_forbidden');
+        }
         AiEmpTokens::touch((int)$ctx['token_id'], (string)($_SERVER['REMOTE_ADDR'] ?? ''));
         AiEmpEmployees::touchRuntime((int)$emp['ID'], [], true);
         if (class_exists(AiEmpQaContext::class, false) && (int)($ctx['qa_session_id'] ?? 0) > 0) {

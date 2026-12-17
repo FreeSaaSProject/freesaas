@@ -16,7 +16,8 @@ final class AiEmpEmployees
             return null;
         }
         $st = Database::pdo()->prepare(
-            'SELECT e.*, u.name AS user_name, u.login AS user_login, u.enabled AS user_enabled, u.ID_STATUS AS user_status_id
+            'SELECT e.*, u.name AS user_name, u.login AS user_login, u.enabled AS user_enabled, u.ID_STATUS AS user_status_id,
+                    u.ID_STATUS2 AS user_status2_id
              FROM base_ai_employees e LEFT JOIN base_users u ON u.id = e.USER_ID WHERE e.ID = ? LIMIT 1'
         );
         $st->execute([$id]);
