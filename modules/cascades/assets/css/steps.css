@@ -1,0 +1,11 @@
+/**
+ * Copyright (C) 2026 Ilya Kleshnin
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+.cascades-wide { grid-column: 1 / -1; }
+.cascades-inline { display: inline-block; margin: 4px 8px 4px 0; }
+.cascades-steps { display: grid; gap: 8px; margin-bottom: 8px; }
+.cascades-step { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 10px; }
+.cascades-step-n { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--accent, #2563eb) 16%, transparent); }
+.cascades-step-wait { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cascades-step-wait input { width: 80px; }

@@ -1,0 +1,150 @@
+{
+    "id": "glass",
+    "name": "glass.module.name",
+    "description": "glass.module.description",
+    "version": "0.4.1",
+    "type": "product",
+    "runtime": "admin",
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {},
+    "setup": {
+        "steps": []
+    },
+    "catalog": {
+        "categories": [
+            "platform"
+        ],
+        "maturity": "beta",
+        "tags": [
+            "settings"
+        ],
+        "screenshots": []
+    },
+    "menu": [
+        {
+            "group": "core.menu.group.system",
+            "num": 95,
+            "path": "/glass",
+            "icon": "🎨",
+            "title": "glass.menu.title",
+            "kind": "settings",
+            "capability": "SUPERADMIN_ACCESS"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/glass",
+            "/glass/preview"
+        ]
+    },
+    "agent": {
+        "ops": [
+            {
+                "id": "glass.settings.get",
+                "method": "GET",
+                "path": "/glass",
+                "permission": "SUPERADMIN_ACCESS",
+                "description": "Liquid Glass theme state: company-wide mode (off|preview|on), New Year decoration (ny, ny_until, ny_active, ny_themes) and, for the caller's own browser, preview, active, night and ny_current.",
+                "side_effect": "read",
+                "parameters": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
+                "id": "glass.settings.set_mode",
+                "method": "POST",
+                "path": "/glass",
+                "permission": "SUPERADMIN_ACCESS",
+                "description": "Change the Liquid Glass theme for the whole company: action=set_mode with mode=off (nobody), preview (only those who turned the sample on) or on (everyone). Reversible; confirm with the director first.",
+                "side_effect": "write",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "set_mode"
+                            ]
+                        },
+                        "mode": {
+                            "type": "string",
+                            "enum": [
+                                "off",
+                                "preview",
+                                "on"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "mode"
+                    ]
+                }
+            },
+            {
+                "id": "glass.settings.set_ny",
+                "method": "POST",
+                "path": "/glass",
+                "permission": "SUPERADMIN_ACCESS",
+                "description": "Company-wide New Year decoration on top of Liquid Glass: action=set_ny with ny=off or a theme key (see ny_themes in glass.settings.get) and ny_until=YYYY-MM-DD, after which the theme turns off by itself. Visible to everyone at once; confirm with the director first. Reversible with ny=off.",
+                "side_effect": "write",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "set_ny"
+                            ]
+                        },
+                        "ny": {
+                            "type": "string",
+                            "description": "off or a theme key, e.g. frost"
+                        },
+                        "ny_until": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "ny",
+                        "ny_until"
+                    ]
+                }
+            },
+            {
+                "id": "glass.preview.toggle",
+                "method": "GET",
+                "path": "/glass/preview",
+                "description": "Turn the theme sample on (on=1) or off (off=1) for the caller's own browser via a cookie; only matters in preview mode. Browser-only, useless for an agent session.",
+                "side_effect": "write",
+                "assistant": false,
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "on": {
+                            "type": "integer",
+                            "enum": [
+                                1
+                            ]
+                        },
+                        "off": {
+                            "type": "integer",
+                            "enum": [
+                                1
+                            ]
+                        },
+                        "back": {
+                            "type": "string",
+                            "description": "Local path to return to (HTML only)"
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

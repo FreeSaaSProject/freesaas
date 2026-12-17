@@ -1,0 +1,149 @@
+/**
+ * Copyright (C) 2026 Ilya Kleshnin
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+
+/* ---------- Общее для светлой и тёмной ---------- */
+:root,
+html[data-theme] {
+  --lg-ny: gold;
+  --lg-ny-snow-on: 1;   /* в этой теме — золотые искры (SPARKS в glass-ny.js), отключаются той же галочкой */
+  --lg-ny-lights-on: 1; /* огоньки-самоцветы на гирлянде (LIGHTS.gold) */
+
+  /* Рамка: гирлянда 48 px, как в других темах: ветки целиком, стыки в углах закрывают ветки с месяцем и звездой. */
+  --lg-ny-band: 48px;
+  --lg-ny-corner: 56px;
+  --lg-ny-gap: 34px;
+  --lg-ny-gap-main: 44px;
+  --lg-ny-frame:
+    url("/modules/glass/assets/img/ny/gold/corner-tl.svg?v=4"),
+    url("/modules/glass/assets/img/ny/gold/corner-tr.svg?v=4"),
+    url("/modules/glass/assets/img/ny/gold/corner-br.svg?v=4"),
+    url("/modules/glass/assets/img/ny/gold/corner-bl.svg?v=4"),
+    url("/modules/glass/assets/img/ny/gold/edge-top.svg?v=4"),
+    url("/modules/glass/assets/img/ny/gold/edge-bottom.svg?v=4"),
+    url("/modules/glass/assets/img/ny/gold/edge-left.svg?v=4"),
+    url("/modules/glass/assets/img/ny/gold/edge-right.svg?v=4"),
+    /* Ночная кайма под гирляндой: полоса полночной синевы по краям окна, к странице растворяется.
+       Главное отличие от «Классического Рождества»: золото и серебро на тёмно-синем, а не зелень на креме. */
+    linear-gradient(180deg, var(--lg-ny-night) calc(100% - 10px), transparent),
+    linear-gradient(0deg, var(--lg-ny-night) calc(100% - 10px), transparent),
+    linear-gradient(90deg, var(--lg-ny-night) calc(100% - 10px), transparent),
+    linear-gradient(270deg, var(--lg-ny-night) calc(100% - 10px), transparent);
+  --lg-ny-night: #0c1536;
+  --lg-ny-frame-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat-y, repeat-y,
+    no-repeat, no-repeat, no-repeat, no-repeat;
+  --lg-ny-frame-size:
+    var(--lg-ny-corner) var(--lg-ny-corner), var(--lg-ny-corner) var(--lg-ny-corner),
+    var(--lg-ny-corner) var(--lg-ny-corner), var(--lg-ny-corner) var(--lg-ny-corner),
+    auto var(--lg-ny-band), auto var(--lg-ny-band), var(--lg-ny-band) auto, var(--lg-ny-band) auto,
+    100% calc(var(--lg-ny-band) + 4px), 100% calc(var(--lg-ny-band) + 4px),
+    calc(var(--lg-ny-band) + 4px) 100%, calc(var(--lg-ny-band) + 4px) 100%;
+  --lg-ny-frame-pos:
+    left top, right top, right bottom, left bottom,
+    left top, left bottom, left top, right top,
+    left top, left bottom, left top, right top;
+
+  /* У меню: подвес из-под верхней гирлянды над правым краем — серебристые ветки свисают влево и вправо,
+     на нитях золотой месяц, сапфировый и рубиновый шары. */
+  --lg-ny-rail-swag: url("/modules/glass/assets/img/ny/gold/rail-swag.svg?v=4");
+  --lg-ny-rail-swag-size: 125px;
+  --lg-ny-rail-swag-top: -22px;
+  --lg-ny-rail-swag-right: -43px;
+  --lg-ny-hat: url("/modules/glass/assets/img/ny/gold/avatar-hat.svg?v=2");
+  --lg-ny-hat-room: 10px;
+}
+@media (max-width: 900px) {
+  :root,
+  html[data-theme] { --lg-ny-band: 18px; --lg-ny-corner: 22px; --lg-ny-gap-m: 16px; }
+}
+
+/* ---------- Светлая: холодное лунное серебро, золотой акцент, полночная синева на кнопках ----------
+   Не тёплый крем, как у «Классического Рождества»: фон серебристо-синий, по углам — отсветы ночного неба и золота. */
+html[data-theme="light"] {
+  --bg0: #eff2f9;
+  /* Ссылки — тёмное золото, заливки (кнопки, свои сообщения и звонки в чате) — спокойная полночная синева:
+     яркие цвета отвлекают (пожелание пользователя к новогодним темам). */
+  --accent: #84621a;          /* на белом 5.6:1, на фоне 5.1:1 */
+  --accent-2: #84621a;
+  --accent-soft: rgba(132, 98, 26, 0.1);
+  --accent-ring: rgba(132, 98, 26, 0.32);
+  --lg-fill: #253a68;         /* белый текст 11:1 */
+  --lg-fill-hover: #1f3159;
+  --lg-glass: rgba(250, 251, 255, 0.6);
+  --lg-card: rgba(252, 253, 255, 0.8);
+  --lg-edge: rgba(255, 255, 255, 0.85);
+  --lg-shadow: 0 12px 40px rgba(16, 26, 70, 0.14), 0 0 0 0.5px rgba(16, 26, 70, 0.08);
+  --lg-shadow-sm: 0 4px 18px rgba(16, 26, 70, 0.1), 0 0 0 0.5px rgba(16, 26, 70, 0.08);
+  --lg-ny-snow: rgba(176, 128, 30, 0.92); /* искры на светлом — тёмное золото, иначе не видно */
+  --lg-wall:
+    radial-gradient(55vw 50vh at 0% 0%, rgba(28, 46, 112, 0.2), transparent 64%),
+    radial-gradient(45vw 40vh at 100% 0%, rgba(226, 182, 88, 0.24), transparent 60%),
+    radial-gradient(60vw 55vh at 100% 100%, rgba(28, 46, 112, 0.16), transparent 62%),
+    radial-gradient(40vw 40vh at 10% 100%, rgba(226, 182, 88, 0.16), transparent 60%),
+    linear-gradient(180deg, #e9edf7 0%, #f6f7fb 100%);
+}
+/* Гирлянда на светлом — с тенью, чтобы ночная кайма не выглядела наклейкой. */
+html[data-theme="light"]::after,
+html[data-theme="light"] .rail::after,
+html[data-theme="light"] body::after { filter: drop-shadow(0 1px 4px rgba(10, 18, 50, 0.32)); }
+/* Лента чата: серебристо-синяя с золотистым узором, свои сообщения — полночная синева (--lg-fill). */
+html[data-theme="light"] .chat-app {
+  --chat-wall: linear-gradient(180deg, #e3e8f3 0%, #d5dcec 100%);
+  --chat-pattern: rgba(150, 112, 36, 0.16);
+}
+
+/* ---------- Тёмная: полночь, золотой акцент ---------- */
+html[data-theme="dark"] {
+  --bg0: #060a18;
+  --bg-panel: rgba(14, 20, 42, 0.86);
+  --accent: #e9c46a;          /* на тёмной карточке 11:1 */
+  --accent-2: #f2d48a;
+  --accent-soft: rgba(233, 196, 106, 0.14);
+  --accent-ring: rgba(233, 196, 106, 0.38);
+  --lg-fill: #2a3f73;         /* белый текст 10:1 */
+  --lg-fill-hover: #253866;
+  --lg-glass: rgba(24, 32, 62, 0.5);
+  --lg-card: rgba(18, 25, 50, 0.7);
+  --lg-pop: rgba(18, 25, 50, 0.92);
+  --lg-control: rgba(180, 190, 225, 0.16);
+  --lg-control-hover: rgba(180, 190, 225, 0.28);
+  --lg-edge: rgba(240, 214, 150, 0.15);
+  --lg-hi: rgba(255, 236, 196, 0.14);
+  --lg-ny-snow: rgba(255, 214, 130, 0.95);
+  --lg-wall:
+    radial-gradient(60vw 55vh at 6% -5%, rgba(60, 80, 160, 0.3), transparent 62%),
+    radial-gradient(55vw 50vh at 100% 6%, rgba(233, 180, 80, 0.16), transparent 60%),
+    radial-gradient(70vw 40vh at 50% 42%, rgba(40, 60, 130, 0.12), transparent 70%),
+    radial-gradient(65vw 60vh at 72% 105%, rgba(200, 150, 60, 0.14), transparent 62%),
+    linear-gradient(180deg, #0b1230 0%, #050816 100%);
+}
+/* В тёмной ветки чуть приглушены, чтобы рамка не была ярче страницы. */
+html[data-theme="dark"]::after,
+html[data-theme="dark"] .rail::after,
+html[data-theme="dark"] body::after { filter: brightness(0.88); }
+
+/* ---------- Страница входа: свечи слева внизу, подарки справа внизу ---------- */
+html[data-theme] body:has(.auth-brand) {
+  --lg-ny-deco:
+    url("/modules/glass/assets/img/ny/gold/gifts.svg?v=1"),
+    url("/modules/glass/assets/img/ny/gold/candle-tree.svg?v=1"),
+    url("/modules/glass/assets/img/ny/gold/candle.svg?v=1");
+  --lg-ny-deco-size: auto 150px, auto 150px, auto 118px;
+  --lg-ny-deco-pos: right 66px bottom 58px, left 70px bottom 58px, left 136px bottom 58px;
+}
+@media (max-width: 900px) {
+  html[data-theme] body:has(.auth-brand) {
+    --lg-ny-deco: url("/modules/glass/assets/img/ny/gold/gifts.svg?v=1"), url("/modules/glass/assets/img/ny/gold/candle-tree.svg?v=1");
+    --lg-ny-deco-size: auto 110px, auto 110px;
+    --lg-ny-deco-pos: right 28px bottom 26px, left 28px bottom 26px;
+  }
+}
+@media (max-width: 600px) {
+  html[data-theme] body:has(.auth-brand) {
+    --lg-ny-deco: url("/modules/glass/assets/img/ny/gold/gifts.svg?v=1");
+    --lg-ny-deco-size: auto 90px;
+    --lg-ny-deco-pos: right 24px bottom 24px;
+  }
+}

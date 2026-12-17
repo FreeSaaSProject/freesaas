@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-16T07:03:13+00:00",
+    "generated_at": "2026-12-16T09:30:50+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -1617,6 +1617,36 @@
             }
         },
         {
+            "id": "cascades",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Wahelp — cascades",
+                "ru": "Wahelp — каскады"
+            },
+            "description": {
+                "en": "A cascade picks the messenger: it writes to the first channel, waits for delivery or read and moves to the next one if it does not get it.",
+                "ru": "Каскад сам выбирает мессенджер: пишет в первый канал, ждёт доставки или прочтения и, если не дождался, переходит к следующему."
+            },
+            "summary": {
+                "en": "Delivery steps, reply timeout and log. Sending requires Wahelp.",
+                "ru": "Шаги доставки, ожидание ответа и журнал. Для отправки требуется Wahelp."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "clients": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "wahelp": ">=0.2.8",
+                "smsgateway24": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [],
+                "maturity": "beta",
+                "tags": []
+            }
+        },
+        {
             "id": "catalog",
             "version": "1.0.16",
             "type": "product",
@@ -2296,6 +2326,36 @@
             },
             "agent": {
                 "docs": "docs/agents/gcal.md"
+            }
+        },
+        {
+            "id": "glass",
+            "version": "0.4.1",
+            "type": "product",
+            "name": {
+                "en": "Liquid Glass appearance",
+                "ru": "Оформление Liquid Glass"
+            },
+            "description": {
+                "en": "Apple Liquid Glass style for the admin UI: translucent panels, one icon set, light and dark themes. Core files stay untouched.",
+                "ru": "Новое оформление интерфейса в стиле Apple Liquid Glass: полупрозрачные панели, единый набор иконок, светлая и тёмная темы. Ядро не меняется."
+            },
+            "summary": {
+                "en": "Enable to restyle the system. You can preview it for yourself first.",
+                "ru": "Включайте, чтобы сменить внешний вид системы. Можно сначала посмотреть образец только у себя."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "platform"
+                ],
+                "maturity": "beta",
+                "tags": [
+                    "settings"
+                ]
             }
         },
         {

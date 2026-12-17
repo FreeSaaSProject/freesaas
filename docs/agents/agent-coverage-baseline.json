@@ -780,6 +780,14 @@
             ],
             "uncovered_actions": []
         },
+        "cascades": {
+            "ops": [
+                "cascades.cancel",
+                "cascades.list"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "catalog": {
             "ops": [
                 "catalog.browse",
@@ -1300,6 +1308,16 @@
                 "/agent/gcal/status",
                 "/gcal/oauth"
             ],
+            "uncovered_actions": []
+        },
+        "glass": {
+            "ops": [
+                "glass.preview.toggle",
+                "glass.settings.get",
+                "glass.settings.set_mode",
+                "glass.settings.set_ny"
+            ],
+            "uncovered_routes": [],
             "uncovered_actions": []
         },
         "google_ads": {

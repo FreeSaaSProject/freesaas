@@ -1,0 +1,219 @@
+/**
+ * Copyright (C) 2026 Ilya Kleshnin
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/* Liquid Glass для окна звонка чата (/chat/call/{id}). Окно всегда тёмное. */
+:root {
+  --cw-bg: #07080c;
+  --cw-panel: rgba(120, 120, 135, 0.2);
+  --cw-tile: rgba(38, 39, 48, 0.72);
+  --cw-line: rgba(255, 255, 255, 0.12);
+  --cw-text: #f5f5f7;
+  --cw-muted: #a9a9b2;
+  --cw-accent: #3d9bff;
+  --cw-danger: #d70015;
+  --lg-fill: #0071e3;
+  --lg-edge: rgba(255, 255, 255, 0.14);
+  --lg-hi: rgba(255, 255, 255, 0.18);
+  --lg-blur: blur(28px) saturate(185%);
+  --lg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cw-body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+}
+.cw-body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60vw 55vh at 5% -5%, rgba(70, 95, 255, 0.3), transparent 62%),
+    radial-gradient(60vw 60vh at 80% 105%, rgba(160, 80, 255, 0.22), transparent 62%),
+    linear-gradient(180deg, #0c0d14, #07080c);
+}
+.cw-app { z-index: 0; }
+
+/* Шапка и панель кнопок — плавающее стекло */
+.cw-head,
+.cw-controls {
+  background: rgba(40, 41, 52, 0.5);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-edge);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 12px 40px rgba(0, 0, 0, 0.42);
+}
+.cw-head { margin: 0.6rem 0.6rem 0; border-radius: 14px; }
+.cw-title { letter-spacing: -0.015em; }
+.cw-controls {
+  justify-self: center;
+  max-width: calc(100% - 1rem);
+  margin: 0 0.5rem calc(0.6rem + env(safe-area-inset-bottom));
+  padding: 0.5rem;
+  border-radius: 18px;
+  gap: 0.4rem;
+}
+.cw-btn {
+  min-width: 4.4rem;
+  padding: 0.5rem 0.6rem 0.4rem;
+  border-radius: 12px;
+  background: var(--cw-panel);
+  font-weight: 500;
+  transition: background-color 0.18s var(--lg-ease), color 0.18s var(--lg-ease), transform 0.12s var(--lg-ease);
+}
+.cw-btn:hover { filter: none; background: rgba(120, 120, 135, 0.34); }
+.cw-btn:active { transform: scale(0.94); }
+.cw-btn:focus-visible { outline: 2px solid var(--cw-accent); outline-offset: 2px; }
+.cw-btn-icon { display: inline-flex; align-items: center; justify-content: center; height: 1.6rem; }
+.cw-btn-icon .lg-icon { width: 1.45rem; height: 1.45rem; }
+/* Включённое — светлая «кнопка-таблетка», как в FaceTime */
+.cw-btn.is-on { background: rgba(255, 255, 255, 0.92); color: #111114; }
+.cw-btn.is-on:hover { background: #fff; }
+.cw-btn.is-rec.is-on { background: #d92d20; color: #fff; }
+.cw-controls:empty { display: none; }
+.cw-btn.is-leave { background: var(--cw-danger); color: #fff; }
+.cw-btn.is-leave:hover { background: #e5001a; }
+.cw-btn.is-end { background: #7a0a12; color: #fff; }
+
+/* Плитки участников */
+.cw-grid { gap: 0.7rem; padding: 0.8rem; }
+.cw-tile {
+  border-radius: 14px;
+  background: var(--cw-tile);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.cw-tile.is-speaking { outline-color: #32d74b; }
+.cw-name {
+  border-radius: 8px;
+  padding: 0.2rem 0.6rem;
+  background: rgba(20, 20, 26, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  font-weight: 500;
+}
+.cw-rec-badge { background: rgba(255, 69, 58, 0.2); color: #ffb4ae; }
+
+/* Экран входа / выхода из звонка */
+.cw-overlay {
+  background: rgba(7, 8, 12, 0.55);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+.cw-card {
+  border-radius: 16px;
+  background: rgba(40, 41, 52, 0.62);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-edge);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+.cw-card h1 { letter-spacing: -0.02em; }
+.cw-card-icon { display: flex; justify-content: center; color: var(--cw-accent); }
+.cw-card-icon .lg-icon { width: 2.6rem; height: 2.6rem; }
+.cw-join, .cw-sound {
+  background: var(--lg-fill);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 113, 227, 0.35);
+  transition: background-color 0.18s var(--lg-ease), transform 0.12s var(--lg-ease);
+}
+.cw-join:hover, .cw-sound:hover { background: #0a7cf0; }
+.cw-join:active, .cw-sound:active, .cw-secondary:active { transform: scale(0.97); }
+.cw-secondary {
+  background: rgba(120, 120, 135, 0.22);
+  border: 1px solid var(--lg-edge);
+  font-weight: 600;
+}
+.cw-secondary:hover { background: rgba(120, 120, 135, 0.34); }
+.cw-toast {
+  background: rgba(245, 245, 247, 0.9);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  color: #111114;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* Выбор микрофона, динамика и камеры (chat 0.8.0) */
+.cw-dev {
+  background: rgba(58, 59, 70, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--lg-edge);
+  color: var(--cw-text);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.15s var(--lg-ease), transform 0.12s var(--lg-ease);
+}
+.cw-dev:hover { background: rgba(84, 85, 98, 0.9); }
+.cw-dev:active { transform: scale(0.9); }
+.cw-dev[aria-expanded="true"] { background: rgba(255, 255, 255, 0.92); color: #111114; }
+.cw-menu {
+  padding: 0.3rem;
+  border-radius: 14px;
+  border: 1px solid var(--lg-edge);
+  background: rgba(36, 37, 46, 0.78);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: inset 0 1px 0 var(--lg-hi), 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+.cw-menu-title { color: var(--cw-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.03em; }
+.cw-menu-item { border-radius: 9px; font-size: 0.875rem; transition: background-color 0.12s var(--lg-ease); }
+.cw-menu-item:hover, .cw-menu-item:focus-visible { background: rgba(120, 120, 135, 0.3); }
+.cw-menu-item:active { background: rgba(120, 120, 135, 0.42); }
+.cw-menu-check { color: var(--cw-accent); }
+.cw-menu-title:not(:first-child) { margin-top: 0.25rem; border-top: 1px solid var(--cw-line); padding-top: 0.55rem; }
+
+/* Показ экрана: рамка и подпись в цвете «говорит» (зелёный Apple), кнопка «во весь экран» — стекло */
+.cw-tile.is-screen::after { border-color: #32d74b; border-width: 2px; }
+.cw-share-badge {
+  border-radius: 8px;
+  padding: 0.2rem 0.6rem;
+  background: rgba(31, 138, 62, 0.88);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  font-weight: 600;
+}
+.cw-full {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 20, 26, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  transition: background-color 0.15s var(--lg-ease), transform 0.12s var(--lg-ease);
+}
+.cw-full:hover { background: rgba(20, 20, 26, 0.78); }
+.cw-full:active { transform: scale(0.92); }
+.cw-full:focus-visible { outline: 2px solid var(--cw-accent); outline-offset: 2px; }
+.cw-strip > .cw-tile { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.3); }
+
+/* Фон камеры (chat 0.9.0): плитки-образцы, выбранная — синим кольцом, как галочка в меню */
+.cw-fx-grid { gap: 0.45rem; }
+.cw-fx {
+  border: 1px solid var(--lg-edge);
+  border-radius: 10px;
+  background: rgba(120, 120, 135, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 0.15s var(--lg-ease), box-shadow 0.15s var(--lg-ease), transform 0.12s var(--lg-ease);
+}
+.cw-fx:hover { border-color: rgba(255, 255, 255, 0.32); }
+.cw-fx:active { transform: scale(0.95); }
+.cw-fx.is-on { border-color: var(--cw-accent); box-shadow: 0 0 0 2px var(--cw-accent); }
+.cw-fx-text { font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.005em; }
+.cw-fx-add { border-style: dashed; border-color: rgba(255, 255, 255, 0.28); background: rgba(120, 120, 135, 0.12); }
+.cw-fx-add:hover { background: rgba(120, 120, 135, 0.22); }
+.cw-fx-plus { font-weight: 300; font-size: 1.3rem; }
+
+@media (max-width: 600px) {
+  .cw-btn { min-width: 3.2rem; padding: 0.55rem; border-radius: 12px; }
+  .cw-controls { border-radius: 18px; }
+  .cw-head { margin: 0.4rem 0.4rem 0; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cw-head, .cw-controls, .cw-card { background: #1c1c21; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cw-btn, .cw-join, .cw-secondary, .cw-sound { transition: none; }
+  .cw-btn:active, .cw-join:active, .cw-secondary:active, .cw-sound:active { transform: none; }
+}
