@@ -172,7 +172,8 @@ final class ClientPortalPasswordReset
         }
 
         $phone = trim((string)$phone);
-        if ($phone !== '' && class_exists('ClientsRepository', false)) {
+        // Phone lookup is an oracle for "is this person our client": director-level only.
+        if ($phone !== '' && class_exists('ClientsRepository', false) && Auth::capability('SUPERADMIN_ACCESS')) {
             $digits = preg_replace('/\D+/', '', $phone) ?? '';
             $client = $digits !== '' ? ClientsRepository::findByPhoneDigits($digits) : null;
             if ($client === null) {
@@ -245,6 +246,11 @@ final class ClientPortalPasswordReset
         if ($digits === '' || !class_exists('ClientsRepository', false)) {
             return ['ok' => false, 'error' => t('client_portal.reset.err_phone')];
         }
+        // Same throttle as login: forgot-password is the other way into the portal.
+        if (ClientPortalAuth::isThrottled()) {
+            return ['ok' => false, 'error' => t('client_portal.login.error')];
+        }
+        ClientPortalAuth::noteFailure();
         $client = ClientsRepository::findByPhoneDigits($digits);
         // Always return ok-ish to avoid account enumeration; still create only if found+enabled.
         if ($client === null || (int)($client['enabled'] ?? 0) !== 1) {
@@ -346,8 +352,12 @@ final class ClientPortalPasswordReset
             return ['ok' => false, 'error' => t('client_portal.reset.err_unavailable')];
         }
         $token = trim($token);
-        if (strlen($token) < 16 || strlen($newPassword) < 6) {
+        if (strlen($token) < 16) {
             return ['ok' => false, 'error' => t('client_portal.reset.err_token')];
+        }
+        // Same floor as staff accounts (Auth::PASSWORD_MIN) — portal passwords protect client data too.
+        if (strlen($newPassword) < Auth::PASSWORD_MIN) {
+            return ['ok' => false, 'error' => t('client_portal.reset.err_password_short')];
         }
         $hash = hash('sha256', $token);
         $st = Database::pdo()->prepare(
@@ -363,10 +373,15 @@ final class ClientPortalPasswordReset
             return ['ok' => false, 'error' => t('client_portal.reset.err_token')];
         }
         $clientId = (int)$row['client_id'];
+        // Claim the token first: a conditional UPDATE makes single-use atomic under parallel submits.
+        $claim = Database::pdo()->prepare(
+            'UPDATE base_client_portal_resets SET DT_USED = ? WHERE ID = ? AND DT_USED = 0'
+        );
+        $claim->execute([time(), (int)$row['id']]);
+        if ($claim->rowCount() !== 1) {
+            return ['ok' => false, 'error' => t('client_portal.reset.err_token')];
+        }
         ClientPortalAuth::storePassword($clientId, $newPassword);
-        Database::pdo()->prepare(
-            'UPDATE base_client_portal_resets SET DT_USED = ? WHERE ID = ?'
-        )->execute([time(), (int)$row['id']]);
         return ['ok' => true, 'client_id' => $clientId];
     }
 

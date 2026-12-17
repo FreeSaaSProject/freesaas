@@ -3,6 +3,18 @@ declare(strict_types=1);
 
 final class ClientsRepository
 {
+    /** Portal password write path: password_hash (argon2id/bcrypt), never plaintext. */
+    public static function hashClientPassword(string $plain): string
+    {
+        $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+        $hash = password_hash($plain, $algo);
+        if (!is_string($hash) || $hash === '') {
+            throw new RuntimeException('password_hash failed');
+        }
+
+        return $hash;
+    }
+
     /** Tel/mail in list/view: director-only (not SHOW_ADMINISTRATOR_DATA). */
     /**
      * Business contacts (phone, mail). CLIENTS_CRM_ACCESS lets sales roles (human or digital
@@ -490,9 +502,10 @@ final class ClientsRepository
         }
         $data['name'] = self::preferFioDisplayName($data);
 
+        // Never persist a plaintext portal password: base_clients.password stores hashes only.
         $pass = (string)($post['password'] ?? '');
         if ($pass !== '') {
-            $data['password'] = $pass;
+            $data['password'] = self::hashClientPassword($pass);
         }
 
         return $data;
