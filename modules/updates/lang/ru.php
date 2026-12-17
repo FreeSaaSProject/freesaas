@@ -120,7 +120,7 @@ return [
     'updates.sources.err_kind' => 'Тип источника: module или theme',
     'updates.sources.err_id' => 'Некорректный ID модуля или темы',
     'updates.sources.err_prefix' => 'Некорректный путь в репозитории',
-    'updates.sources.err_manifest' => 'Для provider=http нужен manifest_url (https://…)',
+    'updates.sources.err_manifest' => 'Для provider=http нужен публичный https:// manifest_url (без локальных адресов).',
     'updates.job.title' => 'Обновление…',
     'updates.job.done_title' => 'Обновление завершено',
     'updates.job.cancelled_title' => 'Обновление отменено',

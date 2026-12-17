@@ -100,6 +100,7 @@ return [
     'llm.err.id_invalid' => 'Invalid profile ID.',
     'llm.err.id_exists' => 'Profile ID already exists.',
     'llm.err.not_found' => 'Profile not found.',
+    'llm.err.api_base_invalid' => 'API base must be an https:// URL without credentials (a LAN or localhost host is allowed).',
     'llm.err.key_required' => 'API key is required.',
     'llm.err.config' => 'LLM is not configured (no enabled profile with API key).',
     'llm.err.http' => 'LLM HTTP error',

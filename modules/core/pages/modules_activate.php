@@ -13,6 +13,13 @@ if ($meta === null || $moduleId === 'core') {
     return;
 }
 
+// Activation enables modules and grants their permissions — director only.
+if (!Auth::capability('SUPERADMIN_ACCESS')) {
+    http_response_code(403);
+    echo t('core.modules.err.superadmin');
+    return;
+}
+
 $actorId = (int)Auth::userId();
 $error = '';
 $flash = trim((string)($_GET['msg'] ?? ''));

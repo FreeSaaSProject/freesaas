@@ -365,7 +365,7 @@ final class UpdateConfig
         if ($provider === 'github' && !preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo)) {
             throw new InvalidArgumentException(t('updates.settings.err_repo'));
         }
-        if ($provider === 'http' && !preg_match('#^https://#i', $manifest)) {
+        if ($provider === 'http' && empty(SafeHttp::validateOutboundUrl($manifest, true)['ok'])) {
             throw new InvalidArgumentException(t('updates.sources.err_manifest'));
         }
         $prefix = trim(str_replace('\\', '/', (string)($in['path_prefix'] ?? '')), '/');

@@ -456,12 +456,15 @@ final class ModuleManager
             }
         }
 
+        // Enabling/disabling a module is a director-level operation (mirrors ModulesAdmin).
+        $canManage = !class_exists('Auth', false) || PHP_SAPI === 'cli' || Auth::capability('SUPERADMIN_ACCESS');
+
         return [
             'enabled' => $runtimeEnabled,
             'config_enabled' => $configEnabled,
-            'can_toggle' => !$isCore,
-            'can_enable' => !$isCore && !$configEnabled && $depsOk,
-            'can_disable' => !$isCore && $configEnabled && $requiredBy === [],
+            'can_toggle' => !$isCore && $canManage,
+            'can_enable' => !$isCore && !$configEnabled && $depsOk && $canManage,
+            'can_disable' => !$isCore && $configEnabled && $requiredBy === [] && $canManage,
             // Uninstall (DROP) is the step after disable — never while the module is still on.
             'can_uninstall' => !$isCore && !$configEnabled && $strategy === 'drop_owned'
                 && $requiredBy === [] && $hasOwnedTables,

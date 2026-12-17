@@ -12,9 +12,16 @@ final class SafeHttp
     /**
      * Validate https URL for outbound fetch. Optionally allow http (never for user-controlled).
      *
+     * `$allowPrivate` is the explicit escape hatch for on-premise targets that are
+     * meant to be inside the LAN: a 1C server on 192.168.x.x, a model server on
+     * 127.0.0.1. Scheme, userinfo, port and the metadata-host denylist are still
+     * enforced, so this never turns into an arbitrary proxy — it only lifts the
+     * "public IP required" rule, and only for call sites whose operator typed the
+     * address on purpose. Do not pass it for URLs an untrusted party influences.
+     *
      * @return array{ok:bool,error:string,host:string,ip:string,port:int}
      */
-    public static function validateOutboundUrl(string $url, bool $httpsOnly = true): array
+    public static function validateOutboundUrl(string $url, bool $httpsOnly = true, bool $allowPrivate = false): array
     {
         $url = trim($url);
         $fail = static function (string $error) use ($url): array {
@@ -45,10 +52,10 @@ final class SafeHttp
         if (isset($parts['user']) || isset($parts['pass'])) {
             return $fail('userinfo not allowed');
         }
-        if (self::isBlockedHost($host)) {
+        if (self::isBlockedHost($host) && !($allowPrivate && self::isPrivateLanHost($host))) {
             return $fail('blocked host');
         }
-        $ip = self::resolvePublicIp($host);
+        $ip = self::resolvePublicIp($host, $allowPrivate);
         if ($ip === null) {
             return $fail('dns failed or private target');
         }
@@ -102,12 +109,63 @@ final class SafeHttp
         );
     }
 
+    /**
+     * True for the ranges an on-premise deployment legitimately talks to on its own LAN:
+     * RFC1918, loopback and IPv6 ULA. Link-local, metadata and broadcast addresses stay denied,
+     * so the escape hatch cannot reach a cloud metadata service.
+     */
+    public static function isPrivateLanIp(string $ip): bool
+    {
+        $ip = trim($ip, '[]');
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+        if (filter_var(
+            $ip,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+        )) {
+            return false; // already public
+        }
+        if (strpos($ip, '169.254.') === 0 || strpos($ip, 'fe80:') === 0) {
+            return false; // link-local: metadata endpoints live here
+        }
+        if (in_array($ip, ['0.0.0.0', '::', '255.255.255.255'], true)) {
+            return false;
+        }
+        return true;
+    }
+
+    public static function isAllowedIp(string $ip, bool $allowPrivate = false): bool
+    {
+        return $allowPrivate ? self::isPrivateLanIp($ip) || self::isPublicIp($ip) : self::isPublicIp($ip);
+    }
+
+    /** Host part of the LAN hatch: loopback and literal private IPs, never metadata aliases. */
+    public static function isPrivateLanHost(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+        if ($host === '' || $host === '0.0.0.0') {
+            return false;
+        }
+        if ($host === 'metadata.google.internal' || substr($host, -15) === '.internal') {
+            return false;
+        }
+        if (self::isLoopbackOrLinkLocalHost($host)) {
+            return true;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return self::isPrivateLanIp($host);
+        }
+        return false;
+    }
+
     /** Resolve A/AAAA; every address must be public. Returns one public IP or null. */
-    public static function resolvePublicIp(string $host): ?string
+    public static function resolvePublicIp(string $host, bool $allowPrivate = false): ?string
     {
         $host = strtolower(trim($host, '[]'));
         if (filter_var($host, FILTER_VALIDATE_IP)) {
-            return self::isPublicIp($host) ? $host : null;
+            return self::isAllowedIp($host, $allowPrivate) ? $host : null;
         }
         $records = @dns_get_record($host, DNS_A + DNS_AAAA);
         if (!is_array($records) || $records === []) {
@@ -117,7 +175,7 @@ final class SafeHttp
                 return null;
             }
             foreach ($ips as $ip) {
-                if (!self::isPublicIp((string)$ip)) {
+                if (!self::isAllowedIp((string)$ip, $allowPrivate)) {
                     return null;
                 }
             }
@@ -129,7 +187,7 @@ final class SafeHttp
             if ($ip === '') {
                 continue;
             }
-            if (!self::isPublicIp($ip)) {
+            if (!self::isAllowedIp($ip, $allowPrivate)) {
                 return null;
             }
             if ($first === null) {
@@ -142,6 +200,8 @@ final class SafeHttp
     /**
      * GET body with streaming size cap; no open redirects to private IPs; DNS pin via CURLOPT_RESOLVE.
      *
+     * Pass `$allowPrivate = true` only for operator-supplied on-premise targets (LAN 1C, local LLM).
+     *
      * @return array{ok:bool,body:string,http:int,error:string,final_url:string}
      */
     public static function get(
@@ -149,12 +209,13 @@ final class SafeHttp
         int $maxBytes = self::DEFAULT_MAX_BYTES,
         int $timeout = 10,
         int $maxRedirects = 3,
-        array $headers = []
+        array $headers = [],
+        bool $allowPrivate = false
     ): array {
         $empty = ['ok' => false, 'body' => '', 'http' => 0, 'error' => '', 'final_url' => $url];
         $current = $url;
         for ($hop = 0; $hop <= $maxRedirects; $hop++) {
-            $v = self::validateOutboundUrl($current, true);
+            $v = self::validateOutboundUrl($current, true, $allowPrivate);
             if (!$v['ok']) {
                 $empty['error'] = $v['error'];
                 $empty['final_url'] = $current;

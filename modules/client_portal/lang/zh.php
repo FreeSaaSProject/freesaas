@@ -74,6 +74,7 @@ return [
     'client_portal.reset.err_phone' => '请输入有效的手机号',
     'client_portal.reset.err_token' => '此重置链接无效或已过期',
     'client_portal.reset.err_password_mismatch' => '两次输入的密码不一致',
+    'client_portal.reset.err_password_short' => '密码长度至少为 8 个字符',
     'client_portal.reset.need_bot_link' => '仅当此手机号已绑定机器人时才能自动发送。请打开下方机器人并给它发消息，然后重新请求链接。',
     'client_portal.reset.no_channels' => '尚未配置任何发送渠道（Telegram/Max 用户名或短信）。请联系客服或稍后重试。',
 

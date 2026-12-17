@@ -74,6 +74,7 @@ return [
     'client_portal.reset.err_phone' => 'Enter a valid phone number',
     'client_portal.reset.err_token' => 'This reset link is invalid or expired',
     'client_portal.reset.err_password_mismatch' => 'Passwords do not match',
+    'client_portal.reset.err_password_short' => 'Password must be at least 8 characters long',
     'client_portal.reset.need_bot_link' => 'We can auto-send only if this phone is already linked to the bot. Open the bot below, message it, then request a link again.',
     'client_portal.reset.no_channels' => 'No delivery channels are configured yet (Telegram/Max username or SMS). Contact support or try again later.',
 

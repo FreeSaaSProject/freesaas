@@ -315,6 +315,19 @@ final class UpdateOverlay
         return false;
     }
 
+    /** Reject any path that resolves outside $root (defence in depth for downloaded archives). */
+    public static function assertInside(string $root, string $path): void
+    {
+        $rootReal = realpath($root);
+        $dirReal = realpath(dirname($path));
+        if ($rootReal === false || $dirReal === false) {
+            throw new RuntimeException('Cannot resolve update path: ' . $path);
+        }
+        if ($dirReal !== $rootReal && strpos($dirReal . '/', rtrim($rootReal, '/') . '/') !== 0) {
+            throw new RuntimeException('Update path escapes install root: ' . $path);
+        }
+    }
+
     public static function extractZip(string $zipPath, string $destDir): void
     {
         if (!class_exists('ZipArchive')) {
@@ -336,6 +349,10 @@ final class UpdateOverlay
                 if (strpos($name, '..') !== false) {
                     throw new RuntimeException('Unsafe path in zip: ' . $name);
                 }
+                // Absolute paths and drive letters would escape the staging dir on some platforms.
+                if ($name !== '' && ($name[0] === '/' || preg_match('#^[A-Za-z]:#', $name) === 1)) {
+                    throw new RuntimeException('Unsafe path in zip: ' . $name);
+                }
                 if (substr($name, -1) === '/') {
                     continue;
                 }
@@ -344,6 +361,7 @@ final class UpdateOverlay
                 if (!is_dir($parent) && !@mkdir($parent, 0755, true) && !is_dir($parent)) {
                     throw new RuntimeException('Cannot create staging dir');
                 }
+                UpdateOverlay::assertInside($destDir, $target);
                 $stream = $zip->getStream($name);
                 if ($stream === false) {
                     throw new RuntimeException('Cannot read zip entry: ' . $name);

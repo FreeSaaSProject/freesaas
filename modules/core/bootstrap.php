@@ -138,7 +138,7 @@ $pages = [
     '/agent/packages/import' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
     '/agent/packages/export' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
     '/db' => ['permission' => 'core.db', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'db.php'],
-    '/db/schema/longjob' => ['permission' => 'core.modules', 'methods' => ['POST'], 'file' => 'schema_longjob.php'],
+    '/db/schema/longjob' => ['permission' => 'core.modules', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['POST'], 'file' => 'schema_longjob.php'],
     '/disk' => ['permission' => 'core.db', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET'], 'file' => 'disk.php'],
     '/disk/longjob' => ['permission' => 'core.db', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['POST'], 'file' => 'disk_longjob.php'],
     '/agent/disk' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],

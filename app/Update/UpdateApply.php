@@ -79,12 +79,14 @@ final class UpdateApply
                 $zipPath = UpdateFs::workDir() . '/' . $stamp . '.zip';
                 $stageDir = UpdateFs::workDir() . '/' . $stamp . '-stage';
                 UpdateGithub::downloadFile((string)$remote['url'], $zipPath, (string)$source['token']);
-                $sha = (string)($remote['sha256'] ?? '');
+                $sha = strtolower((string)($remote['sha256'] ?? ''));
                 if ($sha !== '') {
                     $got = hash_file('sha256', $zipPath);
-                    if (!is_string($got) || !hash_equals(strtolower($sha), strtolower($got))) {
+                    if (!is_string($got) || !hash_equals($sha, strtolower($got))) {
                         throw new RuntimeException('SHA-256 mismatch for ' . $id);
                     }
+                } elseif ($sha === '' && (string)($source['provider'] ?? 'github') === 'http') {
+                    throw new RuntimeException('SHA-256 required for http source ' . $id);
                 }
                 UpdateOverlay::extractZip($zipPath, $stageDir);
                 $archiveCache[$cacheKey] = ['zip' => $zipPath, 'stage' => $stageDir];
@@ -471,12 +473,14 @@ final class UpdateApply
                 $job['step'] = 'verify';
             } elseif ($step === 'verify') {
                 $job['message'] = t('updates.job.step_verify', ['id' => $sid]);
-                $sha = (string)($work['remote']['sha256'] ?? '');
+                $sha = strtolower((string)($work['remote']['sha256'] ?? ''));
                 if ($sha !== '' && !empty($work['zip'])) {
                     $got = hash_file('sha256', (string)$work['zip']);
-                    if (!is_string($got) || !hash_equals(strtolower($sha), strtolower($got))) {
+                    if (!is_string($got) || !hash_equals($sha, strtolower($got))) {
                         throw new RuntimeException('SHA-256 mismatch for ' . $sid);
                     }
+                } elseif ($sha === '' && (string)($source['provider'] ?? 'github') === 'http') {
+                    throw new RuntimeException('SHA-256 required for http source ' . $sid);
                 }
                 $job['step'] = 'extract';
             } elseif ($step === 'extract') {

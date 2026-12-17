@@ -132,7 +132,7 @@ return [
     'likespa.settings.legacy_api_key' => 'API key для /api.php и /api_termy.php',
     'likespa.settings.legacy_api_key_hint' => 'Пустое поле при «Сохранить» — не менять текущий ключ.',
     'likespa.settings.legacy_api_key_set' => 'Ключ задан.',
-    'likespa.settings.legacy_api_key_empty' => 'Ключа нет.',
+    'likespa.settings.legacy_api_key_empty' => 'Ключа нет, и IP allowlist пуст: все запросы отклоняются (401).',
     'likespa.settings.legacy_api_key.status_ok' => 'Ключ задан:',
     'likespa.settings.legacy_api_key.manual' => 'Вставить / заменить ключ вручную',
     'likespa.settings.legacy_api_key.save_note' => 'Генерация — отдельной кнопкой ниже формы (не через «Сохранить»). После выпуска скопируйте ключ сразу: повторно он не показывается.',

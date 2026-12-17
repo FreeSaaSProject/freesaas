@@ -153,6 +153,9 @@ final class ModulesAdmin
                 throw new RuntimeException(t('core.modules.err.no_module'));
             }
             if ($action === 'enable') {
+                if (!Auth::capability('SUPERADMIN_ACCESS')) {
+                    throw new RuntimeException(t('core.modules.err.superadmin'));
+                }
                 $maturity = ModuleCatalog::maturityOf($moduleId);
                 if (ModuleCatalog::requiresRiskAck($maturity) && empty($_POST['accept_risk'])) {
                     throw new RuntimeException(t('core.modules.err.risk_required', [
@@ -163,10 +166,16 @@ final class ModulesAdmin
                 return ['redirect' => self::withQuery($ret, 'msg', t('core.modules.msg.enabled', ['module' => $moduleId]))];
             }
             if ($action === 'disable') {
+                if (!Auth::capability('SUPERADMIN_ACCESS')) {
+                    throw new RuntimeException(t('core.modules.err.superadmin'));
+                }
                 ModuleManager::setEnabled($moduleId, false);
                 return ['redirect' => self::withQuery($ret, 'msg', t('core.modules.msg.disabled', ['module' => $moduleId]))];
             }
             if ($action === 'migrate') {
+                if (!Auth::capability('SUPERADMIN_ACCESS')) {
+                    throw new RuntimeException(t('core.modules.err.superadmin'));
+                }
                 if (!Config::moduleEnabled($moduleId)) {
                     throw new RuntimeException(t('core.modules.err.migrate_disabled'));
                 }

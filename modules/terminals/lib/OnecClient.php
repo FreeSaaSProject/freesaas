@@ -703,13 +703,16 @@ final class OnecClient
             'apikey: ' . $cfg['apikey'],
         ];
         $method = strtoupper($method);
+        // 1C endpoints should expose a valid certificate; auth headers leak on a MITM otherwise.
+        // Self-signed LAN deployments can opt out with terminals.1c_ssl_verify=0 (default on).
+        $verifySsl = !isset($cfg['ssl_verify']) || (bool)$cfg['ssl_verify'];
         $opts = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => min(10, $cfg['timeout']),
             CURLOPT_TIMEOUT => $cfg['timeout'],
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_SSL_VERIFYHOST => 0,
-            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => $verifySsl ? 2 : 0,
+            CURLOPT_SSL_VERIFYPEER => $verifySsl,
             CURLOPT_CUSTOMREQUEST => $method,
         ];
         if ($jsonBody !== null) {

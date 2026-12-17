@@ -837,6 +837,12 @@ final class BanksConfig
                 continue;
             }
             $val = trim((string)($post[$key] ?? ''));
+            // Provider base/token endpoints are fetched with credentials — never allow internal targets.
+            if (preg_match('#(_auth_base|_api_base|_token_url|_base_url)$#', $key) === 1 && $val !== ''
+                && empty(SafeHttp::validateOutboundUrl($val, true)['ok'])
+            ) {
+                throw new InvalidArgumentException(t('banks.settings.err_url'));
+            }
             // If redirect left blank, persist auto URL for this host.
             if (substr($key, -13) === '_redirect_uri' && $val === '') {
                 $provider = substr($key, 0, -13);

@@ -74,6 +74,7 @@ return [
     'client_portal.reset.err_phone' => 'Укажите корректный телефон',
     'client_portal.reset.err_token' => 'Ссылка недействительна или устарела',
     'client_portal.reset.err_password_mismatch' => 'Пароли не совпадают',
+    'client_portal.reset.err_password_short' => 'Пароль должен быть не короче 8 символов',
     'client_portal.reset.need_bot_link' => 'Автосообщение уйдёт только если мессенджер уже привязан к этому телефону. Откройте бота ниже и напишите ему, затем запросите ссылку снова.',
     'client_portal.reset.no_channels' => 'Каналы доставки пока не настроены (Telegram/Max username или SMS). Обратитесь в поддержку или попробуйте позже.',
 

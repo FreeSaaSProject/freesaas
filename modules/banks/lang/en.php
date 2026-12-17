@@ -61,6 +61,7 @@ return array (
   'banks.settings.classify_rules_json' => 'Classification rules (JSON)',
   'banks.settings.classify_rules_ph' => '[{"inn":"7707083893","type_id":12},{"purpose_contains":"rent","type_id":5,"direction":-1}]',
   'banks.settings.classify_rules_hint' => 'Order: own-account → these rules → INN history → LLM → default type. Fields: inn, purpose_contains, counterparty_contains, type_id, direction (±1). Successful LLM hits (confidence≥0.7) with an INN append a rule automatically.',
+  'banks.settings.err_url' => 'Provider endpoint must be a public https:// URL.',
   'banks.settings.classify_rules_err' => 'classify_rules_json must be a JSON array of objects',
   'banks.settings.auto_sync_enabled' => 'Auto sync via cron',
   'banks.settings.auto_sync_hint' => 'Job banks.sync every 30 minutes (platform /cron/tick). Refreshing an expired token needs the provider OAuth keys.',

@@ -57,6 +57,11 @@ if (!isset($staffOptions) || !is_array($staffOptions)) {
     <label><?= te('terminals.settings.1c_timeout_sec') ?>
       <input type="number" name="1c_timeout_sec" min="5" max="120" value="<?= e((string)($cfg['1c_timeout_sec'] ?? '30')) ?>">
     </label>
+    <label>
+      <input type="checkbox" name="1c_ssl_verify" value="1" <?= ($cfg['1c_ssl_verify'] ?? '1') !== '0' ? 'checked' : '' ?>>
+      <?= te('terminals.settings.1c_ssl_verify') ?>
+      <span class="muted"><?= te('terminals.settings.1c_ssl_verify_hint') ?></span>
+    </label>
     <label><?= te('terminals.settings.worker_token') ?>
       <input type="password" name="worker_token" value="" autocomplete="new-password">
       <span class="muted"><?= te('terminals.settings.secret_keep') ?> — <?= te('terminals.settings.current', ['masked' => (string)($cfg['worker_token_masked'] ?? '')]) ?></span>

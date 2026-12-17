@@ -9,7 +9,8 @@
 declare(strict_types=1);
 
 error_reporting(E_ALL);
-ini_set('display_errors', '1');
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 
 define('FREESAAS_ROLE', 'storefront');
 
@@ -24,12 +25,16 @@ try {
 } catch (Throwable $e) {
     http_response_code(500);
     $schema = class_exists('Database', false) && Database::isMissingSchemaError($e);
+    // Stack traces and exception messages leak file paths / SQL — only for a local developer.
+    $debug = (string)($_SERVER['REMOTE_ADDR'] ?? '') === '127.0.0.1'
+        || (string)($_SERVER['REMOTE_ADDR'] ?? '') === '::1';
+    error_log('[fatal] ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
     $data = [
         'title' => $schema ? t('core.error.schema_title') : t('core.error.title'),
-        'message' => $schema ? t('core.error.schema_message') : $e->getMessage(),
-        'hint' => $schema ? '' : ($e->getFile() . ':' . $e->getLine()),
+        'message' => $schema ? t('core.error.schema_message') : ($debug ? $e->getMessage() : t('core.error.generic_message')),
+        'hint' => ($schema || !$debug) ? '' : ($e->getFile() . ':' . $e->getLine()),
         'schema' => $schema,
-        'detail' => $schema ? $e->getMessage() : '',
+        'detail' => $schema ? ($debug ? $e->getMessage() : '') : '',
     ];
     try {
         if (class_exists('SiteTheme', false)) {
@@ -47,7 +52,7 @@ try {
         if ($data['detail'] !== '') {
             echo '<pre>' . htmlspecialchars($data['detail'], ENT_QUOTES, 'UTF-8') . '</pre>';
         }
-        echo '<p class="muted">' . htmlspecialchars($e2->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>';
+        echo '<p class="muted">' . htmlspecialchars($debug ? $e2->getMessage() : '', ENT_QUOTES, 'UTF-8') . '</p>';
         echo '</body></html>';
     }
 }

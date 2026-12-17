@@ -96,26 +96,96 @@ final class ClientPortalAuth
         if ($phoneDigits === '' || $password === '') {
             return ['ok' => false, 'error' => t('client_portal.login.error')];
         }
+        if (self::isThrottled()) {
+            return ['ok' => false, 'error' => t('client_portal.login.error')];
+        }
         if (!class_exists('ClientsRepository', false)) {
             return ['ok' => false, 'error' => t('client_portal.login.error')];
         }
         $row = ClientsRepository::findByPhoneDigits($phoneDigits);
         if ($row === null) {
+            self::noteFailure();
             return ['ok' => false, 'error' => t('client_portal.login.error')];
         }
         if ((int)($row['enabled'] ?? 0) !== 1) {
+            self::noteFailure();
             return ['ok' => false, 'error' => t('client_portal.login.disabled')];
         }
         $stored = (string)($row['password'] ?? '');
         if (!self::verifyPassword($password, $stored)) {
+            self::noteFailure();
             return ['ok' => false, 'error' => t('client_portal.login.error')];
         }
         $clientId = (int)$row['id'];
         if (self::needsRehash($stored)) {
             self::storePassword($clientId, $password);
         }
+        self::clearThrottle();
         self::login($clientId);
         return ['ok' => true, 'client_id' => $clientId];
+    }
+
+    /** Failed portal logins per IP before an opaque refusal (portal has no per-user lock). */
+    private const THROTTLE_MAX = 20;
+
+    private const THROTTLE_MINUTES = 15;
+
+    private static function throttlePath(): string
+    {
+        $dir = function_exists('base_path')
+            ? base_path('var/client_portal_throttle')
+            : (sys_get_temp_dir() . '/freesaas_client_portal_throttle');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0700, true);
+        }
+        return rtrim($dir, '/\\') . '/' . hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'cli')) . '.json';
+    }
+
+    public static function isThrottled(): bool
+    {
+        $path = self::throttlePath();
+        if (!is_file($path)) {
+            return false;
+        }
+        $raw = @file_get_contents($path);
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($data)) {
+            return false;
+        }
+        $until = (int)($data['until'] ?? 0);
+        if ($until > 0 && $until < time()) {
+            @unlink($path);
+            return false;
+        }
+        return (int)($data['count'] ?? 0) >= self::THROTTLE_MAX && $until >= time();
+    }
+
+    public static function noteFailure(): void
+    {
+        $path = self::throttlePath();
+        $count = 0;
+        $until = time() + (self::THROTTLE_MINUTES * 60);
+        if (is_file($path)) {
+            $raw = @file_get_contents($path);
+            $data = is_string($raw) ? json_decode($raw, true) : null;
+            if (is_array($data) && (int)($data['until'] ?? 0) >= time()) {
+                $count = (int)($data['count'] ?? 0);
+                $until = max($until, (int)($data['until'] ?? 0));
+            }
+        }
+        @file_put_contents(
+            $path,
+            json_encode(['count' => $count + 1, 'until' => $until], JSON_UNESCAPED_UNICODE),
+            LOCK_EX
+        );
+    }
+
+    public static function clearThrottle(): void
+    {
+        $path = self::throttlePath();
+        if (is_file($path)) {
+            @unlink($path);
+        }
     }
 
     public static function hashPassword(string $plain): string

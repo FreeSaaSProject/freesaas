@@ -120,7 +120,7 @@ return [
     'updates.sources.err_kind' => '来源类型：模块或主题',
     'updates.sources.err_id' => '模块或主题 ID 无效',
     'updates.sources.err_prefix' => '仓库路径无效',
-    'updates.sources.err_manifest' => 'provider=http 需要 manifest_url（https://…）',
+    'updates.sources.err_manifest' => 'provider=http 需要公网 https:// manifest_url（不可用内网地址）。',
     'updates.job.title' => '正在更新…',
     'updates.job.done_title' => '更新完成',
     'updates.job.cancelled_title' => '更新已取消',
