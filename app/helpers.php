@@ -483,6 +483,25 @@ function html_sanitize_attrs(DOMElement $el, array $allowedAttrs, bool $rich = f
     }
 }
 
+/** Request arrived over TLS (directly or via a trusted reverse proxy). */
+function security_headers_is_https(): bool
+{
+    $https = strtolower((string)($_SERVER['HTTPS'] ?? ''));
+    if ($https !== '' && $https !== 'off' && $https !== '0') {
+        return true;
+    }
+    if ((string)($_SERVER['SERVER_PORT'] ?? '') === '443') {
+        return true;
+    }
+    // Proxy header counts only for a loopback peer (the proxy itself), never for remote clients.
+    $peer = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $local = $peer === '127.0.0.1' || $peer === '::1';
+    if ($local && strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0])) === 'https') {
+        return true;
+    }
+    return false;
+}
+
 /** Send hardening headers (CSP Report-Only first — many views still use inline handlers). */
 function security_headers_send(): void
 {
@@ -495,7 +514,13 @@ function security_headers_send(): void
         . "base-uri 'self'; frame-ancestors 'self'"
     );
     header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+    // Only on TLS: browsers must never pin HSTS for a plain-http install (LAN, docker on :8080).
+    if (security_headers_is_https()) {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
     // Demo stands + admin front controller (index.php). Storefront site.php stays indexable.
     $noIndex = (class_exists('DemoMode', false) && DemoMode::readonly())
         || (class_exists('AppRuntime', false) && AppRuntime::isAdmin());
