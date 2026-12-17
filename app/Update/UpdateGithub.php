@@ -44,10 +44,12 @@ final class UpdateGithub
         if ($version === '' || $url === '') {
             throw new RuntimeException('HTTP manifest missing version/url');
         }
-        $out = ['version' => $version, 'url' => $url, 'artifact' => (string)($data['artifact'] ?? basename($url))];
-        if (!empty($data['sha256'])) {
-            $out['sha256'] = (string)$data['sha256'];
+        // No commit pin to fall back on here: an unsigned artifact cannot be trusted.
+        $sha = strtolower(trim((string)($data['sha256'] ?? '')));
+        if (strlen($sha) !== 64 || !ctype_xdigit($sha)) {
+            throw new RuntimeException('HTTP manifest missing sha256');
         }
+        $out = ['version' => $version, 'url' => $url, 'sha256' => $sha, 'artifact' => (string)($data['artifact'] ?? basename($url))];
         return $out;
     }
 
@@ -305,41 +307,100 @@ final class UpdateGithub
             if (!function_exists('curl_init')) {
                 throw new RuntimeException('curl extension required for updates');
             }
-            $ch = curl_init($url);
-            if ($ch === false) {
-                throw new RuntimeException('curl_init failed');
-            }
             // Release asset API needs octet-stream; zipball/tarball reject it with HTTP 415.
             $accept = UpdateGithub::downloadAcceptForUrl($url);
-            $headers = [
+            UpdateGithub::requestWithRedirects($url, $token, [
                 'Accept: ' . $accept,
-                'User-Agent: ' . UpdateGithub::USER_AGENT,
-            ];
-            if ($token !== '') {
-                $headers[] = 'Authorization: Bearer ' . $token;
-            }
-            curl_setopt_array($ch, [
-                CURLOPT_FILE => $fh,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_MAXREDIRS => 5,
-                CURLOPT_CONNECTTIMEOUT => 30,
-                CURLOPT_TIMEOUT => 600,
-                CURLOPT_HTTPHEADER => $headers,
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2,
-            ]);
-            $ok = curl_exec($ch);
-            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $err = (string)curl_error($ch);
-            if ($ok === false || $code < 200 || $code >= 300) {
-                throw new RuntimeException('Download failed HTTP ' . $code . ($err !== '' ? (': ' . $err) : ''));
-            }
+            ], $fh, 600);
         } finally {
             fclose($fh);
         }
         if (!is_file($dest) || filesize($dest) < 1) {
             throw new RuntimeException('Downloaded file is empty');
         }
+    }
+
+    /**
+     * Follow redirects manually: every hop is validated (public host, https), the bearer token is
+     * dropped when a hop leaves the original host, and DNS is pinned to the vetted IP (no rebinding).
+     *
+     * @param resource $sink stream for the body; null = capture into a string
+     */
+    private static function requestWithRedirects(
+        string $url,
+        string $token,
+        array $baseHeaders,
+        $sink,
+        int $timeout,
+        bool $describeErrors = false
+    ): string {
+        $host0 = strtolower((string)parse_url($url, PHP_URL_HOST));
+        $cur = $url;
+        for ($hop = 0; $hop < 6; $hop++) {
+            $v = SafeHttp::validateOutboundUrl($cur, true);
+            if (empty($v['ok'])) {
+                throw new RuntimeException('Refusing update URL: ' . (string)($v['error'] ?? 'invalid'));
+            }
+            $curHost = strtolower((string)$v['host']);
+            $headers = $baseHeaders;
+            $headers[] = 'User-Agent: ' . UpdateGithub::USER_AGENT;
+            // Never hand the PAT to a host other than the one the source was configured for.
+            if ($token !== '' && $curHost === $host0) {
+                $headers[] = 'Authorization: Bearer ' . $token;
+            }
+            $ch = curl_init($cur);
+            if ($ch === false) {
+                throw new RuntimeException('curl_init failed');
+            }
+            $opts = [
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_CONNECTTIMEOUT => 30,
+                CURLOPT_TIMEOUT => $timeout,
+                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+                // Pin the connection to the IP we just vetted (defeats DNS rebinding).
+                CURLOPT_RESOLVE => [$curHost . ':' . (int)$v['port'] . ':' . (string)$v['ip']],
+            ];
+            if ($sink !== null) {
+                $opts[CURLOPT_FILE] = $sink;
+            } else {
+                $opts[CURLOPT_RETURNTRANSFER] = true;
+            }
+            curl_setopt_array($ch, $opts);
+            $body = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $err = (string)curl_error($ch);
+            $loc = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+            // Free the handle by dropping the reference: the explicit close call is
+            // a no-op since PHP 8.0 and deprecated in 8.5.
+            unset($ch);
+            if ($code >= 300 && $code < 400 && $loc !== '') {
+                $cur = $loc;
+                continue;
+            }
+            if ($body === false || $code < 200 || $code >= 300) {
+                $hint = '';
+                if ($describeErrors && is_string($body) && $body !== '') {
+                    $j = json_decode($body, true);
+                    if (is_array($j) && isset($j['message']) && is_string($j['message']) && $j['message'] !== '') {
+                        $hint = ': ' . $j['message'];
+                        if (!empty($j['documentation_url']) && is_string($j['documentation_url'])) {
+                            $hint .= ' (' . $j['documentation_url'] . ')';
+                        }
+                    }
+                }
+                if ($hint === '' && $err !== '') {
+                    $hint = ': ' . $err;
+                }
+                $what = $describeErrors ? 'HTTP GET failed' : 'Download failed';
+                throw new RuntimeException($what . ' ' . $code . $hint . ($describeErrors ? (' for ' . $cur) : ''));
+            }
+            return $sink === null ? (string)$body : '';
+        }
+        throw new RuntimeException('Too many redirects');
     }
 
     /** Accept header for archive download (GitHub API media types differ by endpoint). */
@@ -419,50 +480,12 @@ final class UpdateGithub
         if (!function_exists('curl_init')) {
             throw new RuntimeException('curl extension required for updates');
         }
-        $ch = curl_init($url);
-        if ($ch === false) {
-            throw new RuntimeException('curl_init failed');
-        }
         if (!$octetStream && strpos($url, 'api.github.com/') !== false && strpos($url, '/releases/assets/') !== false) {
             $octetStream = true;
         }
-        $headers = [
+        return UpdateGithub::requestWithRedirects($url, $token, [
             'Accept: ' . ($octetStream ? 'application/octet-stream' : 'application/vnd.github+json, application/json'),
-            'User-Agent: ' . UpdateGithub::USER_AGENT,
-        ];
-        if ($token !== '') {
-            $headers[] = 'Authorization: Bearer ' . $token;
-        }
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 5,
-            CURLOPT_CONNECTTIMEOUT => 20,
-            CURLOPT_TIMEOUT => 60,
-            CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-        ]);
-        $body = curl_exec($ch);
-        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $err = (string)curl_error($ch);
-        if ($body === false || $code < 200 || $code >= 300) {
-            $hint = '';
-            if (is_string($body) && $body !== '') {
-                $j = json_decode($body, true);
-                if (is_array($j) && isset($j['message']) && is_string($j['message']) && $j['message'] !== '') {
-                    $hint = ': ' . $j['message'];
-                    if (!empty($j['documentation_url']) && is_string($j['documentation_url'])) {
-                        $hint .= ' (' . $j['documentation_url'] . ')';
-                    }
-                }
-            }
-            if ($hint === '' && $err !== '') {
-                $hint = ': ' . $err;
-            }
-            throw new RuntimeException('HTTP GET failed ' . $code . $hint . ' for ' . $url);
-        }
-        return (string)$body;
+        ], null, 60, true);
     }
 
 }

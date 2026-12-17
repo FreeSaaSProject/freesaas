@@ -120,7 +120,7 @@ return [
     'updates.sources.err_kind' => 'Source type: module or theme',
     'updates.sources.err_id' => 'Invalid module or theme ID',
     'updates.sources.err_prefix' => 'Invalid repository path',
-    'updates.sources.err_manifest' => 'provider=http needs manifest_url (https://…)',
+    'updates.sources.err_manifest' => 'provider=http needs a public https:// manifest_url (no private addresses).',
     'updates.job.title' => 'Updating…',
     'updates.job.done_title' => 'Update finished',
     'updates.job.cancelled_title' => 'Update cancelled',
