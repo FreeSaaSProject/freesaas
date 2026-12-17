@@ -133,7 +133,7 @@ return [
     'likespa.settings.legacy_api_key' => 'API key for /api.php and /api_termy.php',
     'likespa.settings.legacy_api_key_hint' => 'Leave blank on Save to keep the current key.',
     'likespa.settings.legacy_api_key_set' => 'A key is currently set.',
-    'likespa.settings.legacy_api_key_empty' => 'No key.',
+    'likespa.settings.legacy_api_key_empty' => 'No key — and no IP allowlist: all requests are rejected (401).',
     'likespa.settings.legacy_api_key.status_ok' => 'Key set:',
     'likespa.settings.legacy_api_key.manual' => 'Paste / replace key manually',
     'likespa.settings.legacy_api_key.save_note' => 'Use the generate button below the form (not Save). Copy the key immediately after issue — it is not shown again.',

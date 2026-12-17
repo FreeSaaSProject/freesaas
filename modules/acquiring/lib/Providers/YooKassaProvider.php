@@ -84,21 +84,23 @@ final class YooKassaProvider implements AcquiringProvider
         $cfg = AcquiringConfig::providerSettings('yookassa');
         $secret = (string)($cfg['secret_key'] ?? '');
         $shopId = (string)($cfg['shop_id'] ?? '');
-        // Prefer HTTP Basic (shopId:secret) when credentials are configured.
-        if ($secret !== '' && $shopId !== '') {
-            $user = (string)($_SERVER['PHP_AUTH_USER'] ?? '');
-            $pass = (string)($_SERVER['PHP_AUTH_PW'] ?? '');
-            if ($user === '' && isset($_SERVER['HTTP_AUTHORIZATION'])
-                && preg_match('/^Basic\s+(\S+)/i', (string)$_SERVER['HTTP_AUTHORIZATION'], $m)
-            ) {
-                $decoded = base64_decode($m[1], true);
-                if (is_string($decoded) && str_contains($decoded, ':')) {
-                    [$user, $pass] = explode(':', $decoded, 2);
-                }
+        // Fail closed: without credentials a notification cannot be authenticated.
+        if ($secret === '' || $shopId === '') {
+            return ['ok' => false, 'error' => 'webhook_not_configured'];
+        }
+        // HTTP Basic (shopId:secret) is the only proof that YooKassa sent the notification.
+        $user = (string)($_SERVER['PHP_AUTH_USER'] ?? '');
+        $pass = (string)($_SERVER['PHP_AUTH_PW'] ?? '');
+        if ($user === '' && isset($_SERVER['HTTP_AUTHORIZATION'])
+            && preg_match('/^Basic\s+(\S+)/i', (string)$_SERVER['HTTP_AUTHORIZATION'], $m)
+        ) {
+            $decoded = base64_decode($m[1], true);
+            if (is_string($decoded) && str_contains($decoded, ':')) {
+                [$user, $pass] = explode(':', $decoded, 2);
             }
-            if (!hash_equals($shopId, $user) || !hash_equals($secret, $pass)) {
-                return ['ok' => false, 'error' => 'bad_auth'];
-            }
+        }
+        if (!hash_equals($shopId, $user) || !hash_equals($secret, $pass)) {
+            return ['ok' => false, 'error' => 'bad_auth'];
         }
         $obj = is_array($payload['object'] ?? null) ? $payload['object'] : $payload;
         $ref = (string)($obj['id'] ?? '');

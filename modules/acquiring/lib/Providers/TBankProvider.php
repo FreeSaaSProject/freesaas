@@ -91,12 +91,14 @@ final class TBankProvider implements AcquiringProvider
         }
         $cfg = AcquiringConfig::providerSettings('tbank');
         $password = (string)($cfg['password'] ?? '');
-        if ($password !== '') {
-            $got = (string)($payload['Token'] ?? '');
-            $expect = $this->token($payload, $password);
-            if ($got === '' || !hash_equals($expect, $got)) {
-                return ['ok' => false, 'error' => 'bad_token'];
-            }
+        // Fail closed: without the password the notification cannot be authenticated.
+        if ($password === '') {
+            return ['ok' => false, 'error' => 'webhook_not_configured'];
+        }
+        $got = (string)($payload['Token'] ?? '');
+        $expect = $this->token($payload, $password);
+        if ($got === '' || !hash_equals($expect, $got)) {
+            return ['ok' => false, 'error' => 'bad_token'];
         }
         return ['ok' => true, 'provider_ref' => $ref, 'status' => $status, 'amount' => $amount];
     }

@@ -15,7 +15,7 @@ final class LikespaLegacyApi
     }
 
     /**
-     * Gate: neither key nor IP list → open (legacy Termy).
+     * Gate: neither key nor IP list → reject (fail closed).
      * Key and/or IP list set → allow if valid key OR REMOTE_ADDR in allowlist (or both).
      */
     public static function assertKey(): void
@@ -24,8 +24,11 @@ final class LikespaLegacyApi
         $allow = LikespaConfig::legacyApiAllowedIps();
         $keyConfigured = $key !== '';
         $ipConfigured = $allow !== [];
+        // Fail closed: an enabled legacy API with neither a key nor an IP allowlist is
+        // reachable by anyone. Refuse and tell the operator which setting is missing.
         if (!$keyConfigured && !$ipConfigured) {
-            return;
+            error_log('[likespa] legacy api requested but neither legacy_api_key nor legacy_api_allowed_ips is configured');
+            self::json(['error' => 'unauthorized'], 401);
         }
 
         $got = (string)($_SERVER['HTTP_X_LIKESPA_API_KEY'] ?? $_GET['api_key'] ?? $_GET['key'] ?? '');

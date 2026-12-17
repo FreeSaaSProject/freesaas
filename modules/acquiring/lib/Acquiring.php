@@ -171,12 +171,36 @@ final class Acquiring
             return ['ok' => false, 'error' => 'payment not found'];
         }
         $status = (string)($parsed['status'] ?? 'pending');
+        // Never settle on a notification whose amount disagrees with the stored payment.
+        if ($status === 'succeeded' && !self::amountMatches($row, $parsed)) {
+            return ['ok' => false, 'error' => 'amount_mismatch', 'payment_id' => $paymentId];
+        }
         if ($status === 'succeeded') {
             self::markSucceeded($paymentId);
         } elseif ($status === 'failed') {
             self::markFailed($paymentId);
         }
         return ['ok' => true, 'payment_id' => $paymentId, 'status' => $status];
+    }
+
+    /**
+     * Compare the amount reported by the provider with the stored payment amount.
+     * A provider that reports no amount keeps the previous behaviour.
+     *
+     * @param array<string,mixed> $row
+     * @param array<string,mixed> $parsed
+     */
+    private static function amountMatches(array $row, array $parsed): bool
+    {
+        if (!array_key_exists('amount', $parsed) || $parsed['amount'] === null || $parsed['amount'] === '') {
+            return true;
+        }
+        $expected = round((float)($row['amount'] ?? 0), 2);
+        $actual = round((float)$parsed['amount'], 2);
+        if ($expected <= 0) {
+            return true;
+        }
+        return abs($expected - $actual) < 0.01;
     }
 
     /** @param array<string,mixed> $order */
