@@ -708,8 +708,9 @@ final class OnecClient
             CURLOPT_CONNECTTIMEOUT => min(10, $cfg['timeout']),
             CURLOPT_TIMEOUT => $cfg['timeout'],
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_SSL_VERIFYHOST => 0,
-            CURLOPT_SSL_VERIFYPEER => false,
+            // 1C endpoints must expose a valid certificate; auth headers would leak otherwise.
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_CUSTOMREQUEST => $method,
         ];
         if ($jsonBody !== null) {

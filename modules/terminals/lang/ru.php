@@ -337,6 +337,7 @@ return [
     'terminals.settings.chill_product_id_hint' => 'Legacy процедура отдыха (обычно 16). 0 — не создавать перерыв.',
     'terminals.settings.ignore_staff_shift_windows' => 'Игнорировать конец смены сотрудника на /t',
     'terminals.settings.ignore_staff_shift_windows_hint' => 'Если включено (по умолчанию), запись с пола идёт по часам салона, а не по PRICE_COL массажиста. Сайт и API по-прежнему клипают по смене. Сотрудник всё равно должен быть в графике дня.',
+    'terminals.settings.err_1c_url' => 'URL 1С должен быть публичным https:// адресом.',
     'terminals.settings.secret_empty' => '(не задано)',
     'terminals.settings.secret_keep' => 'Оставьте пустым, чтобы не менять',
     'terminals.settings.current' => 'Сейчас: {masked}',

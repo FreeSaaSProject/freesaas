@@ -137,6 +137,14 @@ final class LlmConfig
         if ($apiKey === '' && $isNew) {
             return ['ok' => false, 'error' => t('llm.err.key_required'), 'id' => $id];
         }
+        // The key is sent to api_base — never let it point at an internal host.
+        $apiBaseCheck = SafeHttp::validateOutboundUrl(
+            trim((string)($input['api_base'] ?? self::DEFAULT_API_BASE)),
+            true
+        );
+        if (empty($apiBaseCheck['ok'])) {
+            return ['ok' => false, 'error' => t('llm.err.api_base_invalid'), 'id' => $id];
+        }
         $data['profiles'][$id] = self::normalizeProfile([
             'label' => (string)($input['label'] ?? $id),
             'api_key' => $apiKey,

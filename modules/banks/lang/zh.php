@@ -61,6 +61,7 @@ return array (
   'banks.settings.classify_rules_json' => '分类规则（JSON）',
   'banks.settings.classify_rules_ph' => '[{"inn":"7707083893","type_id":12},{"purpose_contains":"租金","type_id":5,"direction":-1}]',
   'banks.settings.classify_rules_hint' => '顺序：自有账户 → 这些规则 → 按税号历史 → LLM → 默认类型。字段：inn、purpose_contains、counterparty_contains、type_id、direction（±1）。LLM 成功（confidence≥0.7）且有税号时会自动追加规则。',
+  'banks.settings.err_url' => '服务商地址必须是公网 https:// URL。',
   'banks.settings.classify_rules_err' => 'classify_rules_json 必须是对象的 JSON 数组',
   'banks.settings.auto_sync_enabled' => '通过 cron 自动同步',
   'banks.settings.auto_sync_hint' => '任务 banks.sync 每 30 分钟运行一次（平台 /cron/tick）。刷新过期令牌需要服务商的 OAuth 密钥。',

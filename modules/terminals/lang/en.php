@@ -337,6 +337,7 @@ return [
     'terminals.settings.chill_product_id_hint' => 'Legacy rest procedure (usually 16). 0 disables chill insert.',
     'terminals.settings.ignore_staff_shift_windows' => 'Ignore staff shift end times on /t',
     'terminals.settings.ignore_staff_shift_windows_hint' => 'When checked (default), floor booking uses salon hours only — not each masseur’s PRICE_COL window. Site and API still clip to the staff shift. Staff must still be on the day roster.',
+    'terminals.settings.err_1c_url' => 'The 1C URL must be a public https:// address.',
     'terminals.settings.secret_empty' => '(not set)',
     'terminals.settings.secret_keep' => 'Leave blank to keep current value',
     'terminals.settings.current' => 'Current: {masked}',

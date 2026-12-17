@@ -248,6 +248,7 @@ return [
     'audio.settings.tabs_aria' => '音频设置分区',
     'audio.settings.tab_extra' => '其他',
     'audio.settings.storage' => '音频存储',
+    'audio.settings.err_playback_url' => '播放地址必须以 http:// 或 https:// 开头。',
     'audio.settings.storage_hint' => '录音笔文件的路径和 FTP。密码仅超级管理员可在此页面查看。',
     'audio.settings.mode' => '模式',
     'audio.settings.mode_local' => '本地',

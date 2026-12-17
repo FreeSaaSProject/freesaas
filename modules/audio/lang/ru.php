@@ -248,6 +248,7 @@ return [
     'audio.settings.tabs_aria' => 'Разделы настроек аудио',
     'audio.settings.tab_extra' => 'Прочее',
     'audio.settings.storage' => 'Хранилище аудио',
+    'audio.settings.err_playback_url' => 'HTTP-адрес воспроизведения должен начинаться с http:// или https://.',
     'audio.settings.storage_hint' => 'Пути и FTP для файлов диктофона. Пароль виден только суперадминистратору на этой странице.',
     'audio.settings.mode' => 'Режим',
     'audio.settings.mode_local' => 'Локально',

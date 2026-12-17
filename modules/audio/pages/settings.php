@@ -12,7 +12,8 @@ $asrAuthLib = base_path('modules/asr/lib/AsrWorkerAuth.php');
 if (is_file($asrAuthLib)) {
     require_once $asrAuthLib;
 }
-$canWorkerToken = class_exists(AsrWorkerAuth::class, false);
+// The worker token grants ASR ingest: only director-level roles may see or rotate it.
+$canWorkerToken = class_exists(AsrWorkerAuth::class, false) && Auth::capability('SUPERADMIN_ACCESS');
 
 $resolveTab = static function () use ($canWorkerToken): string {
     $tab = trim((string)($_POST['audio_settings_tab'] ?? $_GET['tab'] ?? ''));
@@ -62,6 +63,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ];
                 if ($map[AudioSettingsRepository::KEY_MODE] !== 'ftp') {
                     $map[AudioSettingsRepository::KEY_MODE] = 'local';
+                }
+                // Playback URL is rendered into <audio src> for every staff user — no javascript: etc.
+                $playbackBase = $map[AudioSettingsRepository::KEY_FTP_HTTP];
+                if ($playbackBase !== ''
+                    && preg_match('#^https?://#i', $playbackBase) !== 1
+                ) {
+                    throw new InvalidArgumentException(t('audio.settings.err_playback_url'));
                 }
                 foreach ($map as $key => $value) {
                     AudioSettingsRepository::set($key, $value);

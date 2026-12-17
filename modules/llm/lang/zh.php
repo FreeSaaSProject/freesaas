@@ -100,6 +100,7 @@ return [
     'llm.err.id_invalid' => '配置 ID 无效。',
     'llm.err.id_exists' => '配置 ID 已存在。',
     'llm.err.not_found' => '未找到配置。',
+    'llm.err.api_base_invalid' => 'API base 必须是公网 https:// 地址。',
     'llm.err.key_required' => 'API 密钥为必填项。',
     'llm.err.config' => 'LLM 未配置（没有带 API 密钥的已启用配置）。',
     'llm.err.http' => 'LLM HTTP 错误',

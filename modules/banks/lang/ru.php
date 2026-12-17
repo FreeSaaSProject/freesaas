@@ -61,6 +61,7 @@ return array (
   'banks.settings.classify_rules_json' => 'Правила классификации (JSON)',
   'banks.settings.classify_rules_ph' => '[{"inn":"7707083893","type_id":12},{"purpose_contains":"аренда","type_id":5,"direction":-1}]',
   'banks.settings.classify_rules_hint' => 'Цепочка: свой счёт → эти правила → история по ИНН → LLM → тип по умолчанию. Поля: inn, purpose_contains, counterparty_contains, type_id, direction (±1). Удачные LLM-ответы (confidence≥0.7) с ИНН дописывают правило сами.',
+  'banks.settings.err_url' => 'Адрес провайдера должен быть публичным https:// URL.',
   'banks.settings.classify_rules_err' => 'classify_rules_json: нужен JSON-массив объектов',
   'banks.settings.auto_sync_enabled' => 'Автосинхронизация по cron',
   'banks.settings.auto_sync_hint' => 'Задача banks.sync каждые 30 минут (платформенный /cron/tick). Для обновления просроченного токена нужны OAuth-ключи провайдера.',

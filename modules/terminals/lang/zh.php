@@ -295,6 +295,7 @@ return [
     'terminals.fullstats.load.err_span' => '范围过长（最多 400 天）',
     'terminals.fullstats.load.err_sync' => '同步已停用（sync_enabled）',
     'terminals.fullstats.load.err_onec' => '1C 未配置或已停用',
+    'terminals.settings.err_1c_url' => '1C 地址必须是公网可访问的 https:// 地址。',
     'terminals.fullstats.load.denied' => '缺少 terminals.sync 权限',
     'terminals.fullstats.load.start' => '正在加载门票 {from} … {to}',
     'terminals.fullstats.load.day_ok' => '{day}：已导入 {n}',

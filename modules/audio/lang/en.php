@@ -248,6 +248,7 @@ return [
     'audio.settings.tabs_aria' => 'Audio settings sections',
     'audio.settings.tab_extra' => 'Other',
     'audio.settings.storage' => 'Audio storage',
+    'audio.settings.err_playback_url' => 'Playback URL must start with http:// or https://.',
     'audio.settings.storage_hint' => 'Paths and FTP for dictaphone files. Password is visible only to the superadministrator on this page.',
     'audio.settings.mode' => 'Mode',
     'audio.settings.mode_local' => 'Local',

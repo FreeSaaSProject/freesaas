@@ -69,7 +69,11 @@ final class TerminalsConfig
             Config::set('terminals', $key, !empty($post[$key]) ? '1' : '0');
         }
 
-        Config::set('terminals', '1c_url', trim((string)($post['1c_url'] ?? '')));
+        $onecUrl = trim((string)($post['1c_url'] ?? ''));
+        if ($onecUrl !== '' && empty(SafeHttp::validateOutboundUrl($onecUrl, true)['ok'])) {
+            throw new InvalidArgumentException(t('terminals.settings.err_1c_url'));
+        }
+        Config::set('terminals', '1c_url', $onecUrl);
         Config::set('terminals', '1c_terminal', trim((string)($post['1c_terminal'] ?? '')));
         Config::set('terminals', '1c_uid', trim((string)($post['1c_uid'] ?? '')));
         $timeout = max(5, min(120, (int)($post['1c_timeout_sec'] ?? 30)));
