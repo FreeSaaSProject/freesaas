@@ -128,7 +128,7 @@
                 "id": "banks.agent.setup.get",
                 "method": "GET",
                 "path": "/agent/banks/setup",
-                "permission": "public",
+                "permission": "SUPERADMIN_ACCESS",
                 "side_effect": "read",
                 "assistant": false,
                 "description": "Agent-token wizard: ask_user_now / agent_can_now / browser_now + agent_can_ops map. Query provider= optional."
@@ -137,7 +137,7 @@
                 "id": "banks.agent.setup.action",
                 "method": "POST",
                 "path": "/agent/banks/setup",
-                "permission": "public",
+                "permission": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
                 "assistant": false,
                 "description": "Agent-token wizard action mark_done|skip|save|csr_generate"

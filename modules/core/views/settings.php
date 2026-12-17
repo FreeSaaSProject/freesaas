@@ -18,6 +18,7 @@ declare(strict_types=1);
 /** @var bool $agentTokenJustGenerated */
 /** @var bool $canManageAgentToken */
 /** @var bool $canManageSession */
+/** @var bool $canManageInstance */
 /** @var string $sessionCookieDomain */
 /** @var string $sessionCookieDomainSuggested */
 /** @var string $sessionName */
@@ -40,6 +41,8 @@ $agentTokenPlain = (string)($agentTokenPlain ?? '');
 $agentTokenJustGenerated = !empty($agentTokenJustGenerated);
 $canManageAgentToken = !empty($canManageAgentToken);
 $canManageSession = !empty($canManageSession);
+$canManageInstance = !empty($canManageInstance);
+$ro = $canManageInstance ? '' : ' disabled';
 $sessionCookieDomain = (string)($sessionCookieDomain ?? '');
 $sessionCookieDomainSuggested = (string)($sessionCookieDomainSuggested ?? '');
 $sessionName = (string)($sessionName ?? '');
@@ -76,12 +79,12 @@ foreach ($timezoneOptions as $opt) {
 
 <form method="post" class="form-grid" enctype="multipart/form-data">
   <label><?= te('core.settings.field_company') ?>
-    <input name="company" value="<?= e((string)($row['company'] ?? '')) ?>">
+    <input name="company" value="<?= e((string)($row['company'] ?? '')) ?>"<?= $ro ?>>
     <span class="field-hint muted"><?= te('core.settings.field_company_hint') ?></span>
   </label>
 
   <label><?= te('core.settings.field_timezone') ?>
-    <select name="timezone">
+    <select name="timezone"<?= $ro ?>>
       <?php foreach ($timezoneGroups as $groupLabel => $groupOpts): ?>
       <optgroup label="<?= e((string)$groupLabel) ?>">
         <?php foreach ($groupOpts as $opt):
@@ -97,7 +100,7 @@ foreach ($timezoneOptions as $opt) {
   </label>
 
   <label><?= te('core.settings.field_currency') ?>
-    <select name="currency">
+    <select name="currency"<?= $ro ?>>
       <?php foreach ($currencyChoices as $code):
           $code = (string)$code;
           $label = $code . ' (' . I18n::currencySymbol($code) . ')';
@@ -109,7 +112,7 @@ foreach ($timezoneOptions as $opt) {
   </label>
 
   <label><?= te('core.settings.field_base_url') ?>
-    <input name="base_url" type="url" value="<?= e($baseUrl) ?>"
+    <input name="base_url" type="url" value="<?= e($baseUrl) ?>"<?= $ro ?>
            placeholder="https://admin.example.com" autocomplete="off" spellcheck="false">
     <span class="field-hint muted"><?= te('core.settings.field_base_url_hint') ?></span>
   </label>
@@ -120,7 +123,7 @@ foreach ($timezoneOptions as $opt) {
   $robotStaff = is_array($robotStaff ?? null) ? $robotStaff : [];
   ?>
   <label><?= te('core.settings.robot.label') ?>
-    <select name="robot_id">
+    <select name="robot_id"<?= $ro ?>>
       <option value="0"><?= te('core.settings.robot.empty') ?></option>
       <?php foreach ($robotStaff as $sid => $sname): ?>
         <option value="<?= (int)$sid ?>"<?= $robotId === (int)$sid ? ' selected' : '' ?>><?= e((string)$sname) ?> (#<?= (int)$sid ?>)</option>
@@ -140,12 +143,12 @@ foreach ($timezoneOptions as $opt) {
         <img src="<?= e($logoUrl) ?>" alt="<?= te('core.settings.logo.preview_alt') ?>">
       </div>
       <label class="logo-remove">
-        <input type="checkbox" name="logo_remove" value="1">
+        <input type="checkbox" name="logo_remove" value="1"<?= $ro ?>>
         <?= te('core.settings.logo.remove') ?>
       </label>
     <?php endif; ?>
     <label><?= te('core.settings.logo.file') ?>
-      <input type="file" name="logo" accept="image/png,.png">
+      <input type="file" name="logo" accept="image/png,.png"<?= $ro ?>>
     </label>
   </fieldset>
 
@@ -196,7 +199,7 @@ foreach ($timezoneOptions as $opt) {
     <p class="muted"><?= te('core.settings.agent.help') ?></p>
     <?= $agentHtml ?>
     <label class="checkbox-label">
-      <input type="checkbox" name="agent_allow_delete" value="1"<?= $agentAllowDelete ? ' checked' : '' ?>>
+      <input type="checkbox" name="agent_allow_delete" value="1"<?= $agentAllowDelete ? ' checked' : '' ?><?= $ro ?>>
       <?= te('core.settings.agent_allow_delete') ?>
       <span class="field-hint muted"><?= te('core.settings.agent_allow_delete_hint') ?></span>
     </label>
@@ -236,7 +239,11 @@ foreach ($timezoneOptions as $opt) {
   </fieldset>
 
   <div class="page-actions">
-    <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
+    <?php if ($canManageInstance): ?>
+      <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
+    <?php elseif (trim((string)($extraHtml ?? '')) === ''): ?>
+      <p class="muted"><?= te('core.settings.superadmin_only') ?></p>
+    <?php endif; ?>
   </div>
 </form>
 

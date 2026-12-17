@@ -279,6 +279,10 @@ final class BanksAgentOps
     /** @return array<string,mixed> */
     public static function setupGet(): array
     {
+        // Agent wizard mutates bank credentials: director-level capability, same as the UI twin.
+        if (!Auth::capability('SUPERADMIN_ACCESS')) {
+            return ['ok' => false, 'error' => 'superadmin required', 'http' => 403];
+        }
         $in = AgentOps::requestInput();
         $provider = BanksConfig::normalizeProvider((string)($in['provider'] ?? $_GET['provider'] ?? ''));
         if ($provider === '') {
@@ -338,6 +342,10 @@ final class BanksAgentOps
     /** @return array<string,mixed> */
     public static function setupAction(): array
     {
+        // Agent wizard mutates bank credentials: director-level capability, same as the UI twin.
+        if (!Auth::capability('SUPERADMIN_ACCESS')) {
+            return ['ok' => false, 'error' => 'superadmin required', 'http' => 403];
+        }
         $in = AgentOps::requestInput();
         $provider = BanksConfig::normalizeProvider((string)($in['provider'] ?? ''));
         $action = strtolower(trim((string)($in['action'] ?? '')));

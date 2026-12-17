@@ -71,6 +71,11 @@ final class AgentOps
         $path = $path === '/' ? '/' : ('/' . trim($path, '/'));
         foreach (self::$moduleOps as $row) {
             if ($row['method'] === $method && $row['path'] === $path) {
+                // The agent token is instance-wide: module ops must still check the session role
+                // before mutating anything. Never dispatch a write outside a staff session.
+                if (class_exists('Auth', false) && !Auth::check() && strtoupper($method) !== 'GET') {
+                    return ['ok' => false, 'error' => 'staff session required', 'http' => 401];
+                }
                 $out = ($row['handler'])();
                 return is_array($out) ? $out : ['ok' => false, 'error' => 'invalid handler result', 'http' => 500];
             }
@@ -478,6 +483,9 @@ final class AgentOps
      */
     public static function moduleSetEnabled(string $id, bool $enabled, bool $acceptRisk = false): array
     {
+        if (PHP_SAPI !== 'cli' && !Auth::capability('SUPERADMIN_ACCESS')) {
+            return ['ok' => false, 'module' => $id, 'error' => 'superadmin required to enable or disable modules', 'http' => 403];
+        }
         try {
             if ($enabled) {
                 $cur = ModuleManager::get($id);
@@ -561,6 +569,9 @@ final class AgentOps
      */
     public static function moduleActivateSnapshot(string $id): array
     {
+        if (PHP_SAPI !== 'cli' && !Auth::capability('SUPERADMIN_ACCESS')) {
+            return ['ok' => false, 'module' => $id, 'error' => 'superadmin required to activate modules', 'http' => 403];
+        }
         require_once base_path('modules/core/lib/ModulesActivate.php');
         require_once base_path('modules/core/lib/StatusesRepository.php');
         require_once base_path('modules/core/lib/UsersRepository.php');
@@ -575,6 +586,9 @@ final class AgentOps
      */
     public static function moduleActivateApply(string $id, string $action, array $opts = []): array
     {
+        if (PHP_SAPI !== 'cli' && !Auth::capability('SUPERADMIN_ACCESS')) {
+            return ['ok' => false, 'module' => $id, 'error' => 'superadmin required to activate modules', 'http' => 403];
+        }
         require_once base_path('modules/core/lib/ModulesActivate.php');
         require_once base_path('modules/core/lib/StatusesRepository.php');
         require_once base_path('modules/core/lib/UsersRepository.php');

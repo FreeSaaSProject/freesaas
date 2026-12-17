@@ -129,6 +129,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $agentTokenPlain = $token;
             $agentTokenJustGenerated = true;
             $message = t('core.settings.agent_token.generated');
+        } elseif (!Auth::capability('SUPERADMIN_ACCESS')) {
+            // Instance-wide settings (timezone, currency, base_url, agent kill-switch) are director-only.
+            throw new RuntimeException(t('core.settings.err.superadmin'));
         } else {
             // HTML always posts timezone; JSON may omit to keep current.
             if (!$wantsJson || array_key_exists('timezone', $_POST)) {
@@ -222,6 +225,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
             }
 
+            // Only reachable for SUPERADMIN_ACCESS; extension sections (e.g. assistant name) may rely on that.
             EventBus::emit('core.settings.save', [
                 'post' => $_POST,
                 'files' => $_FILES,
@@ -359,6 +363,7 @@ View::render('settings', [
     'agentTokenJustGenerated' => $agentTokenJustGenerated,
     'canManageAgentToken' => $canManageAgentToken,
     'canManageSession' => $canManageSession,
+    'canManageInstance' => $canManageAgentToken,
     'sessionCookieDomain' => $sessionCookieDomain,
     'sessionCookieDomainSuggested' => $sessionCookieDomainSuggested,
     'sessionName' => $sessionName,

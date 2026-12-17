@@ -119,6 +119,7 @@ EventBus::on('core.settings.save', static function ($payload) {
         return $payload;
     }
     $post = is_array($payload['post'] ?? null) ? $payload['post'] : [];
+    // core fires this event only for callers allowed to write instance settings.
     // HTML always posts the field; JSON may omit to keep current.
     if (array_key_exists('assistant_name', $post)) {
         AssistantConfig::saveFromPost($post);
