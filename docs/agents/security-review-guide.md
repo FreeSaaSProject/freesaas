@@ -105,9 +105,18 @@ Anything the instance fetches on a user's behalf is an SSRF and secret-leak surf
 - Validate with `SafeHttp::validateOutboundUrl($url, true)` before use. It performs **live
   DNS**, so call it only on a user-triggered save path — never in a getter, a default, or a
   test.
+- **On-premise targets are opt-in, per field.** `validateOutboundUrl($url, true, true)` (and
+  `SafeHttp::get(..., allowPrivate: true)`) lifts the public-IP rule so an operator can point
+  `terminals.1c_url` / `llm` `api_base` at an RFC1918 or loopback host. It never lifts scheme
+  (`https` only), userinfo, or the link-local / metadata denylist — `169.254.169.254`,
+  `metadata.google.internal` and `*.internal` stay rejected. Pass the flag **only** where a
+  human types the address on a settings form; anything influenced by untrusted input (bank
+  URLs, update manifests, webhook callbacks) keeps the strict two-argument form.
 - Follow redirects manually and re-validate **every hop**; drop `Authorization` as soon as
   the host changes.
-- Never disable TLS verification (`CURLOPT_SSL_VERIFYPEER` / `CURLOPT_SSL_VERIFYHOST => 2`).
+- Keep TLS verification on: `CURLOPT_SSL_VERIFYPEER` true and `CURLOPT_SSL_VERIFYHOST => 2`.
+  A self-signed LAN endpoint (`terminals.1c_ssl_verify`) is the one deliberate opt-out, and it
+  must stay a config flag with a secure default — never a hardcoded `false`.
 - For `provider=http` update sources, `sha256` is **mandatory**. GitHub/monorepo packages
   pin a commit `ref`, so `sha256` stays optional there.
 - Archive extraction must reject `..` and absolute entries and assert containment before

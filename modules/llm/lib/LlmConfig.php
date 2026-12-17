@@ -137,9 +137,11 @@ final class LlmConfig
         if ($apiKey === '' && $isNew) {
             return ['ok' => false, 'error' => t('llm.err.key_required'), 'id' => $id];
         }
-        // The key is sent to api_base — never let it point at an internal host.
+        // The key is sent to api_base — never let it point at an internal host, except for a
+        // model server the operator runs on the LAN / loopback and typed in deliberately.
         $apiBaseCheck = SafeHttp::validateOutboundUrl(
             trim((string)($input['api_base'] ?? self::DEFAULT_API_BASE)),
+            true,
             true
         );
         if (empty($apiBaseCheck['ok'])) {

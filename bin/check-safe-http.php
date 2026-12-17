@@ -30,6 +30,21 @@ $assert(!SafeHttp::validateOutboundUrl('file:///etc/passwd')['ok'], 'reject file
 $assert(SafeHttp::isPublicIp('8.8.8.8'), '8.8.8.8 public');
 $assert(!SafeHttp::isPublicIp('127.0.0.1'), '127 not public');
 
+// Opt-in LAN hatch (on-premise 1C / local model server). Default stays strict.
+$assert(!SafeHttp::validateOutboundUrl('https://192.168.1.10/1c')['ok'], 'LAN denied by default');
+$assert(SafeHttp::validateOutboundUrl('https://192.168.1.10/1c', true, true)['ok'], 'LAN allowed with allowPrivate');
+$assert(SafeHttp::validateOutboundUrl('https://10.0.0.5/1c', true, true)['ok'], '10/8 allowed with allowPrivate');
+$assert(SafeHttp::validateOutboundUrl('https://127.0.0.1:11434/v1', true, true)['ok'], 'loopback allowed with allowPrivate');
+$assert(!SafeHttp::validateOutboundUrl('https://169.254.169.254/latest', true, true)['ok'], 'metadata still denied with allowPrivate');
+$assert(!SafeHttp::validateOutboundUrl('http://192.168.1.10/1c', true, true)['ok'], 'plain http still denied with allowPrivate');
+$assert(!SafeHttp::validateOutboundUrl('https://user:pw@192.168.1.10/1c', true, true)['ok'], 'userinfo still denied with allowPrivate');
+$assert(!SafeHttp::validateOutboundUrl('https://metadata.google.internal/x', true, true)['ok'], 'metadata alias still denied with allowPrivate');
+$assert(!SafeHttp::isPrivateLanIp('169.254.169.254'), 'link-local not a LAN target');
+$assert(!SafeHttp::isPrivateLanIp('8.8.8.8'), 'public ip not a LAN target');
+$assert(SafeHttp::isPrivateLanIp('192.168.1.10'), 'RFC1918 is a LAN target');
+$lp = SafeHttp::validateOutboundUrl('https://127.0.0.1:11434/v1', true, true);
+$assert($lp['ok'] && ($lp['ip'] ?? '') === '127.0.0.1', 'LAN target still resolves ip for CURLOPT_RESOLVE pin');
+
 // validateOutboundUrl exposes port for CURLOPT_RESOLVE pin (anti DNS rebinding).
 $v = SafeHttp::validateOutboundUrl('https://example.com/x');
 if ($v['ok']) {

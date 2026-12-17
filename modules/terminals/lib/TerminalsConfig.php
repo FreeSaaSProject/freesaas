@@ -65,12 +65,14 @@ final class TerminalsConfig
      */
     public static function saveFromPost(array $post): void
     {
-        foreach (['registry_enabled', 'analytics_enabled', 'sync_enabled', '1c_enabled', 'ignore_staff_shift_windows'] as $key) {
+        foreach (['registry_enabled', 'analytics_enabled', 'sync_enabled', '1c_enabled', 'ignore_staff_shift_windows', '1c_ssl_verify'] as $key) {
             Config::set('terminals', $key, !empty($post[$key]) ? '1' : '0');
         }
 
         $onecUrl = trim((string)($post['1c_url'] ?? ''));
-        if ($onecUrl !== '' && empty(SafeHttp::validateOutboundUrl($onecUrl, true)['ok'])) {
+        // 1C usually lives on the office LAN; the operator types this address on purpose,
+        // so the public-IP rule is lifted for RFC1918/loopback targets only (see SafeHttp).
+        if ($onecUrl !== '' && empty(SafeHttp::validateOutboundUrl($onecUrl, true, true)['ok'])) {
             throw new InvalidArgumentException(t('terminals.settings.err_1c_url'));
         }
         Config::set('terminals', '1c_url', $onecUrl);
@@ -175,7 +177,7 @@ final class TerminalsConfig
         return $requestDisable || !self::onecEnabled();
     }
 
-    /** @return array{url:string,auth:string,apikey:string,terminal:string,uid:string,timeout:int} */
+    /** @return array{url:string,auth:string,apikey:string,terminal:string,uid:string,timeout:int,ssl_verify:bool} */
     public static function onec(): array
     {
         return [
@@ -185,6 +187,8 @@ final class TerminalsConfig
             'terminal' => trim(self::string('1c_terminal')),
             'uid' => trim(self::string('1c_uid')),
             'timeout' => max(5, self::int('1c_timeout_sec', 30)),
+            // Default on; only an operator deploying against a self-signed LAN 1C turns it off.
+            'ssl_verify' => self::string('1c_ssl_verify') !== '0',
         ];
     }
 

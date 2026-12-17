@@ -100,7 +100,7 @@ return [
     'llm.err.id_invalid' => 'Некорректный ID профиля.',
     'llm.err.id_exists' => 'Профиль с таким ID уже есть.',
     'llm.err.not_found' => 'Профиль не найден.',
-    'llm.err.api_base_invalid' => 'API base должен быть публичным https:// адресом.',
+    'llm.err.api_base_invalid' => 'API base должен быть https:// адресом без логина и пароля (допускается адрес в локальной сети или localhost).',
     'llm.err.key_required' => 'Нужен API-ключ.',
     'llm.err.config' => 'LLM не настроен (нет включённого профиля с ключом).',
     'llm.err.http' => 'Ошибка HTTP LLM',

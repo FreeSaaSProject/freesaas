@@ -231,8 +231,8 @@ php bin/check-password.php --strict
 | # | Finding | Fix | Reviewer must confirm |
 |---|---------|-----|-----------------------|
 | M1 | Bank/provider URLs configurable to internal hosts | `BanksConfig::saveFromPost()` validates `*_auth_base`, `*_api_base`, `*_token_url`, `*_base_url` via `SafeHttp` | The suffix regex neither misses a real URL key nor catches a non-URL one; `banks.settings.err_url` exists in ru/en/zh |
-| M2 | 1C URL unvalidated, TLS verification off | `TerminalsConfig::saveFromPost()` validates `1c_url`; `OnecClient` sets `SSL_VERIFYPEER => true`, `SSL_VERIFYHOST => 2` | An existing install pointing at a self-signed 1C now fails — this is intentional; `terminals.settings.err_1c_url` exists (ru/en only, module ships no zh) |
-| M3 | LLM `api_base` could target an internal endpoint | `LlmConfig::saveProfile()` validates before `normalizeProfile()` | Validation is on the **save** path only (live DNS), not in getters/defaults |
+| M2 | 1C URL unvalidated, TLS verification off | `TerminalsConfig::saveFromPost()` validates `1c_url` with the LAN escape hatch (`validateOutboundUrl($url, true, true)`) so an on-premise 1C works; `OnecClient` sets `SSL_VERIFYPEER => $verifySsl`, `SSL_VERIFYHOST => $verifySsl ? 2 : 0`, where `$verifySsl` comes from `1c_ssl_verify` and defaults to **on** | Metadata/link-local are still rejected even with the hatch; the `1c_ssl_verify` checkbox is opt-out only, and the ini example documents it; `terminals.settings.err_1c_url` exists in ru/en/zh |
+| M3 | LLM `api_base` could target an internal endpoint | `LlmConfig::saveProfile()` validates before `normalizeProfile()`, with the LAN hatch so a local Ollama/vLLM server is usable | Validation is on the **save** path only (live DNS), not in getters/defaults; the hatch does not admit `169.254.169.254` or `*.internal` |
 | M4 | Audio playback base and worker token exposed to any staff user | `modules/audio/pages/settings.php` — token shown only with `SUPERADMIN_ACCESS`; playback base must match `#^https?://#i` | The error is a translated `InvalidArgumentException`; `audio.settings.err_playback_url` exists in ru/en/zh |
 | M5 | Bank setup wizard (agent ops) reachable with a weaker gate | `BanksAgentOps::setupGet()`/`setupAction()` return 403 without `SUPERADMIN_ACCESS`; `module.json` metadata updated to match | `banks.jobs.sync` stays `"permission": "public"` — it is a legitimate worker webhook; do not change it |
 | M6 | Exception messages and paths rendered to visitors | `index.php` / `site.php`: `display_errors=0`, `log_errors=1`, details only for `127.0.0.1`/`::1`, generic `core.error.generic_message` otherwise | The loopback check reads `REMOTE_ADDR`, which a proxy can fake only if the app is behind one that rewrites it — confirm the deployment assumption |
@@ -275,3 +275,8 @@ the audit is the point of the change.
 For every changed file ask: **"what is the first line that stops an unauthorised caller, and
 what is the shortest path from an HTTP request to this code?"** If those two answers do not
 meet, the finding is not closed.
+
+For the M1–M3 outbound-URL fixes, ask one more: **"does this call site let someone who is *not*
+the operator choose the host?"** If yes, it must use the strict two-argument
+`validateOutboundUrl()` — the LAN hatch is only for addresses an administrator types into a
+settings form.
