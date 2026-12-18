@@ -107,6 +107,10 @@ final class BotClient
      * with the buttons (its result is returned, so the platform message id belongs to the text).
      * Photo failure is reported only when the text could not be sent either.
      *
+     * When $attachCaption is true and $text fits Telegram caption limits, the text is put on the
+     * first photo / media-group item with parse_mode (no separate follow-up message). Max ignores
+     * $attachCaption and always sends images then text.
+     *
      * @param array<string,mixed>|null $replyMarkup
      * @param list<string> $images absolute file paths
      * @return array{ok:bool,data:?array,error:string}
@@ -117,23 +121,39 @@ final class BotClient
         string $chatId,
         string $text,
         ?array $replyMarkup,
-        array $images
+        array $images,
+        string $parseMode = '',
+        bool $attachCaption = false
     ): array {
         if ($images === []) {
-            return self::sendMessage($platform, $token, $chatId, $text, $replyMarkup);
+            return self::sendMessage($platform, $token, $chatId, $text, $replyMarkup, $parseMode);
         }
         $platform = strtolower(trim($platform));
         $images = array_slice(array_values($images), 0, 10);
         $photoErr = '';
+        $caption = '';
+        $captionMode = '';
+        if ($attachCaption && $platform === 'telegram' && $replyMarkup === null && $text !== '' && mb_strlen($text) <= 1024) {
+            $caption = $text;
+            $captionMode = $parseMode;
+        }
         if ($platform === 'max') {
             $res = self::maxSendImages(trim($token), trim($chatId), $images);
         } else {
-            $res = self::tgSendImages(trim($token), trim($chatId), $images);
+            $res = self::tgSendImages(trim($token), trim($chatId), $images, $caption, $captionMode);
         }
         if (!$res['ok']) {
             $photoErr = $res['error'];
         }
-        $out = self::sendMessage($platform, $token, $chatId, $text, $replyMarkup);
+        if ($caption !== '') {
+            // Caption already carries the formatted text on the photo / album.
+            if (!$res['ok'] && $photoErr !== '') {
+                return ['ok' => false, 'data' => $res['data'] ?? null, 'error' => $photoErr];
+            }
+
+            return $res;
+        }
+        $out = self::sendMessage($platform, $token, $chatId, $text, $replyMarkup, $parseMode);
         if (!$out['ok'] && $photoErr !== '') {
             $out['error'] = $out['error'] . ' (photos: ' . $photoErr . ')';
         }
@@ -145,19 +165,39 @@ final class BotClient
      * @param list<string> $images
      * @return array{ok:bool,data:?array,error:string}
      */
-    private static function tgSendImages(string $token, string $chatId, array $images): array
-    {
+    private static function tgSendImages(
+        string $token,
+        string $chatId,
+        array $images,
+        string $caption = '',
+        string $parseMode = ''
+    ): array {
         if (count($images) === 1) {
-            return self::tgRequest($token, 'sendPhoto', [
+            $fields = [
                 'chat_id' => $chatId,
                 'photo' => new CURLFile($images[0], 'image/jpeg', basename($images[0])),
-            ]);
+            ];
+            if ($caption !== '') {
+                $fields['caption'] = mb_substr($caption, 0, 1024);
+                if ($parseMode !== '') {
+                    $fields['parse_mode'] = $parseMode;
+                }
+            }
+
+            return self::tgRequest($token, 'sendPhoto', $fields);
         }
         $media = [];
         $fields = ['chat_id' => $chatId];
         foreach ($images as $i => $path) {
             $key = 'f' . $i;
-            $media[] = ['type' => 'photo', 'media' => 'attach://' . $key];
+            $item = ['type' => 'photo', 'media' => 'attach://' . $key];
+            if ($i === 0 && $caption !== '') {
+                $item['caption'] = mb_substr($caption, 0, 1024);
+                if ($parseMode !== '') {
+                    $item['parse_mode'] = $parseMode;
+                }
+            }
+            $media[] = $item;
             $fields[$key] = new CURLFile($path, 'image/jpeg', basename($path));
         }
         $fields['media'] = json_encode($media, JSON_UNESCAPED_UNICODE);

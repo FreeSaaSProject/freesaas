@@ -93,7 +93,17 @@ final class TelegramPublisher implements SocialPublisher
             if ($videoPath !== null) {
                 $res = $this->sendVideo($token, $chatId, $videoPath, $text, $parseMode);
             } elseif ($imagePaths !== []) {
-                $res = BotClient::sendWithImages('telegram', $token, $chatId, $text, null, $imagePaths);
+                // Caption+parse_mode on first photo when text fits; otherwise photos then text with parse_mode.
+                $res = BotClient::sendWithImages(
+                    'telegram',
+                    $token,
+                    $chatId,
+                    $text,
+                    null,
+                    $imagePaths,
+                    $parseMode,
+                    true
+                );
             } else {
                 $res = BotClient::sendMessage('telegram', $token, $chatId, $text, null, $parseMode);
             }
@@ -159,6 +169,9 @@ final class TelegramPublisher implements SocialPublisher
     }
 
     /**
+     * Build Telegram HTML caption. Plain title is escaped then wrapped in <b>.
+     * Body is Telegram HTML as authored — not re-escaped (so <b>, <a href>, <i> work).
+     *
      * @param array<string,mixed> $post
      * @param list<array<string,mixed>> $hashtags
      */
@@ -168,6 +181,7 @@ final class TelegramPublisher implements SocialPublisher
         $title = trim((string)($post['title'] ?? ''));
         $body = trim((string)($post['body'] ?? ''));
         if ($title !== '') {
+            // Escape plain title only; do not escape body (would break intentional HTML).
             $parts[] = '<b>' . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</b>';
         }
         if ($body !== '') {
@@ -177,7 +191,10 @@ final class TelegramPublisher implements SocialPublisher
         foreach ($hashtags as $h) {
             $name = trim((string)($h['name'] ?? ''));
             if ($name !== '') {
-                $tags[] = '#' . ltrim($name, '#');
+                $safe = htmlspecialchars(ltrim($name, '#'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                if ($safe !== '') {
+                    $tags[] = '#' . $safe;
+                }
             }
         }
         if ($tags !== []) {
