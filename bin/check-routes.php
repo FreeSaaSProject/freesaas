@@ -422,6 +422,7 @@ $allowed = [
     '/agent/media/owners' => ['methods' => ['GET'], 'why' => 'agent_token media owners catalog'],
     '/agent/media/for-owner' => ['methods' => ['GET'], 'why' => 'agent_token media list for owner'],
     '/agent/media/upload' => ['methods' => ['POST'], 'why' => 'agent_token media image upload'],
+    '/agent/media/meta' => ['methods' => ['POST'], 'why' => 'agent_token media attachment meta patch'],
 
     // Module agent HTTP (agent_token gated in app/agent_http.php): ai_employees hierarchy, mail MX/pilot, social editorial hub
 
@@ -433,6 +434,7 @@ $allowed = [
     '/agent/social/assets' => ['methods' => ['GET'], 'why' => 'agent_token social social assets'],
     '/agent/social/channels' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token social social channels'],
     '/agent/social/hashtags' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token social social hashtags'],
+    '/agent/social/hashtags/update' => ['methods' => ['POST'], 'why' => 'agent_token social hashtags update'],
     '/agent/social/journal' => ['methods' => ['GET'], 'why' => 'agent_token social social journal'],
     '/agent/social/materials' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token social social materials'],
     '/agent/social/materials/batch-get' => ['methods' => ['POST'], 'why' => 'agent_token social social materials batch-get'],
