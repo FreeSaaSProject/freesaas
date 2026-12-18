@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class SocialChannelsRepository
 {
-    public const DRIVERS = ['manual', 'telegram', 'sites', 'instagram', 'threads'];
+    public const DRIVERS = ['manual', 'telegram', 'max', 'sites', 'instagram', 'threads'];
     public const APPROVAL_MODES = ['manual_place', 'auto_after_approve', 'full_auto'];
 
     /** @return array<string,mixed>|null */
@@ -82,9 +82,11 @@ final class SocialChannelsRepository
         if (!in_array($driver, self::DRIVERS, true)) {
             $driver = 'manual';
         }
-        $mode = (string)($data['approval_mode'] ?? 'manual_place');
+        // Sites delivery is automatic (mount/cms); default full_auto so outbox does not wait for Mark.
+        $defaultMode = $driver === 'sites' ? 'full_auto' : 'manual_place';
+        $mode = array_key_exists('approval_mode', $data) ? (string)$data['approval_mode'] : $defaultMode;
         if (!in_array($mode, self::APPROVAL_MODES, true)) {
-            $mode = 'manual_place';
+            $mode = $defaultMode;
         }
         $now = time();
         Database::pdo()->prepare(

@@ -18,6 +18,7 @@ require_once __DIR__ . '/lib/Publishers/SocialPublisher.php';
 require_once __DIR__ . '/lib/Publishers/SocialPublisherRegistry.php';
 require_once __DIR__ . '/lib/Publishers/ManualPublisher.php';
 require_once __DIR__ . '/lib/Publishers/TelegramPublisher.php';
+require_once __DIR__ . '/lib/Publishers/MaxPublisher.php';
 require_once __DIR__ . '/lib/Publishers/SitesPublisher.php';
 require_once __DIR__ . '/lib/MetaGraphClient.php';
 require_once __DIR__ . '/lib/Publishers/InstagramPublisher.php';
@@ -30,6 +31,7 @@ require_once __DIR__ . '/lib/SocialBlogViews.php';
 
 SocialPublisherRegistry::register(new ManualPublisher());
 SocialPublisherRegistry::register(new TelegramPublisher());
+SocialPublisherRegistry::register(new MaxPublisher());
 SocialPublisherRegistry::register(new SitesPublisher());
 SocialPublisherRegistry::register(new InstagramPublisher());
 SocialPublisherRegistry::register(new ThreadsPublisher());

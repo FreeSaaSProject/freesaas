@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $settings = $decoded;
     }
     $secrets = [];
-    foreach (['bot_code', 'telegram_token', 'meta_token'] as $sk) {
+    foreach (['bot_code', 'telegram_token', 'max_token', 'meta_token'] as $sk) {
         if (isset($_POST['secret_' . $sk]) && trim((string)$_POST['secret_' . $sk]) !== '') {
             $secrets[$sk] = trim((string)$_POST['secret_' . $sk]);
         }

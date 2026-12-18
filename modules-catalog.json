@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-18T10:34:45+00:00",
+    "generated_at": "2026-12-18T11:30:00+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -3504,7 +3504,7 @@
         },
         {
             "id": "social",
-            "version": "0.1.14",
+            "version": "0.1.16",
             "type": "product",
             "name": {
                 "en": "Social",

@@ -13,12 +13,16 @@ $canMark = static function (array $o): bool {
     }
     $driver = (string)($o['channel_driver'] ?? '');
     $mode = (string)($o['channel_approval_mode'] ?? '');
+    // Sites mount/cms: drain auto-reconciles — Mark only as escape hatch when failed.
+    if ($driver === 'sites') {
+        return in_array($st, ['failed_temp', 'failed_perm'], true);
+    }
     if ($driver === 'manual' || $mode === 'manual_place') {
         return true;
     }
-    // Auto drivers: mark only while stuck pending/failed (ops escape hatch).
+    // Other auto drivers: mark only while stuck (ops escape hatch).
     return in_array($st, ['pending', 'failed_temp', 'failed_perm'], true)
-        && !in_array($driver, ['sites', 'telegram', 'instagram', 'threads'], true);
+        && !in_array($driver, ['telegram', 'instagram', 'threads'], true);
 };
 
 $canRetry = static function (array $o): bool {

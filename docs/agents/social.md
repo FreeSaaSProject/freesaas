@@ -12,7 +12,7 @@ Editorial hub: **materials** (ideas/articles) → multilingual **posts** (locale
 php bin/freesaas.php module enable social --accept-risk --format=json
 # soft deps as needed:
 php bin/freesaas.php module enable media --accept-risk --format=json
-php bin/freesaas.php module enable bots --format=json   # Telegram
+php bin/freesaas.php module enable bots --format=json   # Telegram / Max
 php bin/freesaas.php module enable sites --format=json  # CMS channel
 ```
 
@@ -31,13 +31,20 @@ Copy [`modules/social/config.example.ini`](../../modules/social/config.example.i
 | Outbox | Per post×channel delivery with lease, retries, payload snapshot, external ids |
 | Policy | Module + channel override text for agents (MCP `social.policy.get`) |
 
-Drivers (registry): `manual`, `telegram`, `sites`, `instagram`, `threads`. Meta is **not** the architecture center — add VK/etc. via the same `SocialPublisher` contract later.
+Drivers (registry): `manual`, `telegram`, `max`, `sites`, `instagram`, `threads`. Meta is **not** the architecture center — add VK/etc. via the same `SocialPublisher` contract later.
 
 ## Telegram
 
 1. Enable `bots`; pin a bot to purpose `social` (or set channel secret `bot_code` / `telegram_token`).
 2. Channel settings JSON: `{"chat_id":"-100…","bot_code":"social","parse_mode":"HTML"}`.
 3. Approval mode `full_auto` or `auto_after_approve` + approve the post; schedule or publish-now.
+
+## Max
+
+1. Enable `bots`; register a Max bot in BotRegistry with `code=social`, `platform=max`, `purposes=social` (or channel secret `max_token` / `bot_code`).
+2. Channel settings JSON: `{"chat_id":"-…","bot_code":"social"}`. Negative `chat_id` = Max group/channel; positive = dialog (`user_id`).
+3. Formats in v1: `text` / `image` / `carousel` / `article` (no `video`/`reel` until BotClient Max video upload exists).
+4. Same approval / outbox / cron as Telegram (`social.outbox_tick`).
 
 ## Sites
 
@@ -58,7 +65,7 @@ Example mount: `{"site_host_id":1,"url_prefix":"/blog","mode":"mount","index_led
 
 **Covers / figures:** upload with `POST /agent/media/upload` (or `/media/upload`) `owner_table=base_social_posts` (or `base_social_materials` for locale reuse), `owner_id=…`, `kind=cover|image|gallery`, optional `alt`/`caption` maps. Cards use thumb; article hero/figures use full URL + srcset. Editorial HTML classes (`article-lead`, `article-callout`, `article-takeaway`, `article-steps`, `article-comparison`, `article-figure`, `article-figure-wide`) survive `rich_html` sanitizer (no inline JS/styles).
 
-**Outbox UI:** `/social/outbox` shows post title/slug and channel name; Mark posted is for `manual` / `manual_place` (hidden when `sent`); Retry for failures. Sites `mount` drain auto-reconciles when the post is already storefront-visible (`SitesPublisher::probe`).
+**Outbox UI:** `/social/outbox` shows post title/slug and channel name; Mark posted is for `manual` / non-sites `manual_place` (hidden when `sent`); Retry for failures. Sites channels default to `full_auto`. Sites `mount` is already live by `content_status`+`publish_at` — drain auto-reconciles pending rows via `SitesPublisher::probe` (ignores deferred `NEXT_ATTEMPT_AT` from old `manual_place`), so operators should not need Mark for blog mounts.
 
 ## Meta (Instagram / Threads)
 

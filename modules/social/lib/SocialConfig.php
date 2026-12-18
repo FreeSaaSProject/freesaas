@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class SocialConfig
 {
-    private const SECRET_FIELDS = ['bot_code', 'telegram_token', 'meta_token'];
+    private const SECRET_FIELDS = ['bot_code', 'telegram_token', 'max_token', 'meta_token'];
 
     public static function storageRoot(): string
     {

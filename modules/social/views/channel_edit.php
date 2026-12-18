@@ -62,6 +62,9 @@ if (!empty($row['settings']) && is_array($row['settings'])) {
     <label><?= te('social.channels.field.telegram_token') ?>
       <input type="password" name="secret_telegram_token" autocomplete="new-password" placeholder="********">
     </label>
+    <label><?= te('social.channels.field.max_token') ?>
+      <input type="password" name="secret_max_token" autocomplete="new-password" placeholder="********">
+    </label>
     <label><?= te('social.channels.field.meta_token') ?>
       <input type="password" name="secret_meta_token" autocomplete="new-password" placeholder="********">
     </label>

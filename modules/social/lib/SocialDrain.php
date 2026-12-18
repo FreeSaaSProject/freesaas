@@ -8,9 +8,13 @@ final class SocialDrain
      */
     public static function run(int $limit = 20): array
     {
+        // Sites mount is already live by content_status — close pending rows even if
+        // NEXT_ATTEMPT_AT was deferred by a previous manual_place skip.
+        $reconciled = self::reconcileSitesMountPending($limit);
+
         $workerId = 'cron:' . gethostname() . ':' . getmypid();
         $claimed = SocialOutboxRepository::claimDue($limit, $workerId);
-        $sent = 0;
+        $sent = $reconciled;
         $skipped = 0;
         $errors = 0;
 
@@ -26,12 +30,54 @@ final class SocialDrain
         }
 
         return [
-            'processed' => count($claimed),
+            'processed' => $reconciled + count($claimed),
             'sent' => $sent,
             'skipped' => $skipped,
             'errors' => $errors,
-            'message' => 'sent=' . $sent . ' skipped=' . $skipped . ' errors=' . $errors,
+            'message' => 'sent=' . $sent . ' skipped=' . $skipped . ' errors=' . $errors
+                . ($reconciled > 0 ? (' reconciled_mount=' . $reconciled) : ''),
         ];
+    }
+
+    /**
+     * Mark sites mount outbox rows as sent when the post is already storefront-visible.
+     * Ignores NEXT_ATTEMPT_AT so manual_place deferrals do not leave live posts pending.
+     */
+    private static function reconcileSitesMountPending(int $limit): int
+    {
+        $limit = max(1, min(100, $limit));
+        $publisher = SocialPublisherRegistry::get('sites');
+        if ($publisher === null) {
+            return 0;
+        }
+        $sent = 0;
+        foreach (SocialOutboxRepository::list(['exclude_sent' => true], 100) as $row) {
+            if ($sent >= $limit) {
+                break;
+            }
+            $status = (string)($row['delivery_status'] ?? '');
+            if (!in_array($status, ['pending', 'failed_temp', 'claiming'], true)) {
+                continue;
+            }
+            $channel = SocialChannelsRepository::find((int)($row['channel_id'] ?? 0));
+            if ($channel === null || (string)($channel['driver'] ?? '') !== 'sites') {
+                continue;
+            }
+            $settings = is_array($channel['settings'] ?? null) ? $channel['settings'] : [];
+            $mode = strtolower(trim((string)($settings['mode'] ?? 'mount')));
+            if ($mode === 'cms') {
+                continue;
+            }
+            $probed = $publisher->probe($row);
+            if ($probed === null || !$probed->ok) {
+                continue;
+            }
+            SocialOutboxRepository::markSent((int)$row['id'], $probed->toArray());
+            self::markPostScheduledDone((int)($row['post_id'] ?? 0));
+            $sent++;
+        }
+
+        return $sent;
     }
 
     /**
@@ -100,9 +146,10 @@ final class SocialDrain
             return 'error';
         }
 
-        // Approval gate
+        // Approval gate. Sites (mount/cms) are system-delivered — never park on manual_place
+        // (mount is already live by content_status; cms publish() upserts the page).
         $mode = (string)$channel['approval_mode'];
-        if ($mode === 'manual_place') {
+        if ($mode === 'manual_place' && $driverId !== 'sites') {
             Database::pdo()->prepare(
                 "UPDATE base_social_outbox SET DELIVERY_STATUS='pending', NEXT_ATTEMPT_AT=?, LOCKED_UNTIL=0, LOCKED_BY='', DT_UPDATE=? WHERE ID=?"
             )->execute([time() + 86400, time(), $id]);
