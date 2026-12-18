@@ -88,6 +88,19 @@ if ($needsBooking) {
         flash_set('error', t('sites.cart.err_date_past'));
         redirect('/cart');
     }
+    $ymd = date('Y-m-d', $dtStart);
+    $blockReason = SitesBooking::dateBlockReason($ymd);
+    if ($blockReason !== '') {
+        $msg = match ($blockReason) {
+            'past' => t('sites.cart.err_date_past'),
+            'horizon' => t('sites.cart.err_date_horizon'),
+            'until' => t('sites.cart.err_date_until'),
+            'blocked' => t('sites.cart.err_date_blocked'),
+            default => t('sites.cart.err_date_blocked'),
+        };
+        flash_set('error', $msg);
+        redirect('/cart');
+    }
     $productIdsFlat = SitesBooking::productIdsFlat();
     if ($operatorId < 1) {
         // «Any master»: assign someone free at this slot.

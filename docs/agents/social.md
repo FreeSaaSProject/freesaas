@@ -38,7 +38,7 @@ Drivers (registry): `manual`, `telegram`, `max`, `sites`, `instagram`, `threads`
 1. Enable `bots`; pin a bot to purpose `social` (or set channel secret `bot_code` / `telegram_token`).
 2. Channel settings JSON: `{"chat_id":"-100…","bot_code":"social","parse_mode":"HTML"}`.
 3. Approval mode `full_auto` or `auto_after_approve` + approve the post; schedule or publish-now.
-4. **Formatting:** post `body` is Telegram HTML (not re-escaped). Title is plain text wrapped in `<b>`. With images, caption+`parse_mode` go on the first photo when text ≤1024 chars; longer text is a follow-up `sendMessage` with the same `parse_mode`. Example body: `Hello <b>world</b> — <a href="https://freesaas.ru">site</a>`.
+4. **Formatting:** post `body` is Telegram HTML (not re-escaped). Title is plain text wrapped in `<b>`. Transport is `BotClient` (`bots`): `sendWithImages(..., $parseMode, attachCaption: true)` puts caption+`parse_mode` on the first photo when text ≤1024 chars; longer text is photo(s) then `sendMessage` with `parse_mode`. Example body: `Hello <b>world</b> — <a href="https://freesaas.ru">site</a>`. Update **`bots` and `social` together** — social only orchestrates; it does not call Telegram HTTP directly.
 
 ## Max
 

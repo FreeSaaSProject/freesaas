@@ -59,7 +59,10 @@ final class TelegramPublisher implements SocialPublisher
         }
 
         $text = $this->buildCaption($post, is_array($snapshot['hashtags'] ?? null) ? $snapshot['hashtags'] : []);
-        $parseMode = (string)($settings['parse_mode'] ?? 'HTML');
+        $parseMode = trim((string)($settings['parse_mode'] ?? 'HTML'));
+        if ($parseMode === '') {
+            $parseMode = 'HTML';
+        }
         $media = is_array($post['media'] ?? null) ? $post['media'] : [];
         $imagePaths = [];
         $videoPath = null;
@@ -91,9 +94,8 @@ final class TelegramPublisher implements SocialPublisher
 
         try {
             if ($videoPath !== null) {
-                $res = $this->sendVideo($token, $chatId, $videoPath, $text, $parseMode);
+                $res = BotClient::sendTelegramVideo($token, $chatId, $videoPath, $text, $parseMode);
             } elseif ($imagePaths !== []) {
-                // Caption+parse_mode on first photo when text fits; otherwise photos then text with parse_mode.
                 $res = BotClient::sendWithImages(
                     'telegram',
                     $token,
@@ -202,44 +204,5 @@ final class TelegramPublisher implements SocialPublisher
         }
 
         return implode("\n\n", $parts);
-    }
-
-    /** @return array{ok:bool,data:?array,error:string} */
-    private function sendVideo(string $token, string $chatId, string $path, string $caption, string $parseMode): array
-    {
-        $fields = [
-            'chat_id' => $chatId,
-            'video' => new CURLFile($path, 'video/mp4', basename($path)),
-            'caption' => mb_substr($caption, 0, 1024),
-            'parse_mode' => $parseMode,
-        ];
-        $ref = new ReflectionClass(BotClient::class);
-        if ($ref->hasMethod('tgRequest')) {
-            $m = $ref->getMethod('tgRequest');
-            $m->setAccessible(true);
-
-            return $m->invoke(null, $token, 'sendVideo', $fields);
-        }
-
-        // Direct HTTP fallback
-        $url = 'https://api.telegram.org/bot' . $token . '/sendVideo';
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $fields,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 120,
-        ]);
-        $raw = curl_exec($ch);
-        $err = curl_error($ch);
-        if ($raw === false) {
-            return ['ok' => false, 'data' => null, 'error' => $err !== '' ? $err : 'curl failed'];
-        }
-        $data = json_decode($raw, true);
-        if (!is_array($data) || empty($data['ok'])) {
-            return ['ok' => false, 'data' => is_array($data) ? $data : null, 'error' => (string)($data['description'] ?? 'sendVideo failed')];
-        }
-
-        return ['ok' => true, 'data' => $data, 'error' => ''];
     }
 }

@@ -73,6 +73,18 @@ if ($date === '') {
 }
 $operatorId = isset($_GET['operator_id']) ? (int)$_GET['operator_id'] : 0;
 
+$blockReason = SitesBooking::dateBlockReason($date);
+if ($blockReason !== '') {
+    SitesCart::emitJson([
+        'ok' => true,
+        'mode' => 'day',
+        'date' => $date,
+        'total_time' => 0,
+        'empty_reason' => $blockReason,
+        'operators' => [],
+    ]);
+}
+
 try {
     $data = BookingAvailability::forDay(
         $date,

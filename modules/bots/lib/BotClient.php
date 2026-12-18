@@ -206,6 +206,37 @@ final class BotClient
     }
 
     /**
+     * Telegram sendVideo with optional caption + parse_mode (transport for social / callers).
+     *
+     * @return array{ok:bool,data:?array,error:string}
+     */
+    public static function sendTelegramVideo(
+        string $token,
+        string $chatId,
+        string $path,
+        string $caption = '',
+        string $parseMode = ''
+    ): array {
+        $token = trim($token);
+        $chatId = trim($chatId);
+        if ($token === '' || $chatId === '' || $path === '' || !is_file($path)) {
+            return ['ok' => false, 'data' => null, 'error' => 'missing token, chat id, or video file'];
+        }
+        $fields = [
+            'chat_id' => $chatId,
+            'video' => new CURLFile($path, 'video/mp4', basename($path)),
+        ];
+        if ($caption !== '') {
+            $fields['caption'] = mb_substr($caption, 0, 1024);
+            if ($parseMode !== '') {
+                $fields['parse_mode'] = $parseMode;
+            }
+        }
+
+        return self::tgRequest($token, 'sendVideo', $fields, 120);
+    }
+
+    /**
      * Max: POST /uploads?type=image → upload URL → multipart file → token; then one message with image attachments.
      *
      * @param list<string> $images
@@ -1211,7 +1242,7 @@ final class BotClient
      * @param array<string,mixed> $fields
      * @return array{ok:bool,data:?array,error:string}
      */
-    private static function tgRequest(string $token, string $method, array $fields): array
+    private static function tgRequest(string $token, string $method, array $fields, int $timeout = 20): array
     {
         $url = self::TG_API . '/bot' . $token . '/' . $method;
         $ch = curl_init();
@@ -1220,7 +1251,7 @@ final class BotClient
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $fields,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 20,
+            CURLOPT_TIMEOUT => max(5, $timeout),
         ]);
         $response = curl_exec($ch);
         if ($response === false) {

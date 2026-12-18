@@ -2,7 +2,7 @@
     "id": "social",
     "name": "social.module.name",
     "description": "social.module.description",
-    "version": "0.1.17",
+    "version": "0.1.19",
     "type": "product",
     "runtime": "both",
     "catalog": {

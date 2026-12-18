@@ -229,6 +229,9 @@ EventBus::on('calendar.settings.sections', static function ($payload) {
     }
     $payload['html'] = (string)($payload['html'] ?? '') . View::capture('_calendar_slot_settings', [
         'intervalMin' => SitesBooking::slotIntervalMin(),
+        'lookaheadDays' => SitesBooking::lookaheadDays(),
+        'untilDate' => SitesBooking::untilDate(),
+        'blockedDatesText' => implode("\n", SitesBooking::blockedDates()),
     ], 'sites');
     return $payload;
 });

@@ -8,7 +8,8 @@ declare(strict_types=1);
  */
 final class SitesBooking
 {
-    private const MASTERS_LOOKAHEAD_DAYS = 14;
+    /** Default sliding window (days inclusive from today). */
+    private const DEFAULT_LOOKAHEAD_DAYS = 14;
 
     public static function active(): bool
     {
@@ -129,19 +130,15 @@ final class SitesBooking
     }
 
     /**
-     * Masters with at least one free slot in the next N days (for master-first mode).
+     * Masters with at least one free slot in the configured horizon (master-first mode).
      *
      * @param list<int> $productIds
      * @return list<array{id:int,display_name:string,photo:string,initial:string,first_date:string,slots_hint:int}>
      */
-    public static function listMastersAhead(array $productIds, int $days = self::MASTERS_LOOKAHEAD_DAYS): array
+    public static function listMastersAhead(array $productIds, ?int $days = null): array
     {
-        $days = max(1, min(21, $days));
         $seen = [];
-        $today = (int)mktime(0, 0, 0);
-        for ($i = 0; $i < $days; $i++) {
-            $dayStart = $today + ($i * 86400);
-            $ymd = date('Y-m-d', $dayStart);
+        foreach (self::candidateDates($days) as $ymd) {
             try {
                 $av = BookingAvailability::forDay(
                     $ymd,
@@ -186,14 +183,10 @@ final class SitesBooking
      * @param list<int> $productIds
      * @return list<array{date:string,slots:int}>
      */
-    public static function listDatesForOperator(array $productIds, int $operatorId = 0, int $days = self::MASTERS_LOOKAHEAD_DAYS): array
+    public static function listDatesForOperator(array $productIds, int $operatorId = 0, ?int $days = null): array
     {
-        $days = max(1, min(21, $days));
         $out = [];
-        $today = (int)mktime(0, 0, 0);
-        for ($i = 0; $i < $days; $i++) {
-            $dayStart = $today + ($i * 86400);
-            $ymd = date('Y-m-d', $dayStart);
+        foreach (self::candidateDates($days) as $ymd) {
             try {
                 $av = BookingAvailability::forDay(
                     $ymd,
@@ -233,8 +226,117 @@ final class SitesBooking
         return max(0, min(7200, $n));
     }
 
+    /** Sliding horizon in days (inclusive from today). Default 14, max 365. */
+    public static function lookaheadDays(): int
+    {
+        $raw = Config::get('sites', 'booking_lookahead_days', self::DEFAULT_LOOKAHEAD_DAYS);
+        $n = is_numeric($raw) ? (int)$raw : self::DEFAULT_LOOKAHEAD_DAYS;
+        return max(1, min(365, $n));
+    }
+
     /**
-     * Persist storefront slot interval (calendar settings embed).
+     * Hard cutoff Y-m-d (inclusive). Empty = no absolute end date.
+     * Booking is unavailable for dates after this day.
+     */
+    public static function untilDate(): string
+    {
+        $raw = trim((string)Config::get('sites', 'booking_until_date', ''));
+        if ($raw !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return $raw;
+        }
+        return '';
+    }
+
+    /**
+     * Explicitly blocked calendar days (Y-m-d), sorted unique.
+     *
+     * @return list<string>
+     */
+    public static function blockedDates(): array
+    {
+        $raw = (string)Config::get('sites', 'booking_blocked_dates', '');
+        return self::parseBlockedDates($raw);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function parseBlockedDates(string $raw): array
+    {
+        $out = [];
+        foreach (preg_split('/[\s,;]+/', $raw) ?: [] as $part) {
+            $part = trim((string)$part);
+            if ($part !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $part)) {
+                $out[$part] = $part;
+            }
+        }
+        $list = array_values($out);
+        sort($list, SORT_STRING);
+        return $list;
+    }
+
+    /**
+     * Why a date is not bookable on the storefront, or '' if ok.
+     * Reasons: past | horizon | until | blocked | invalid
+     */
+    public static function dateBlockReason(string $ymd): string
+    {
+        $ymd = trim($ymd);
+        if ($ymd === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $ymd)) {
+            return 'invalid';
+        }
+        $today = date('Y-m-d');
+        if ($ymd < $today) {
+            return 'past';
+        }
+        $until = self::untilDate();
+        if ($until !== '' && $ymd > $until) {
+            return 'until';
+        }
+        $lastSliding = date('Y-m-d', (int)mktime(0, 0, 0) + (self::lookaheadDays() - 1) * 86400);
+        if ($ymd > $lastSliding) {
+            return 'horizon';
+        }
+        if (in_array($ymd, self::blockedDates(), true)) {
+            return 'blocked';
+        }
+        return '';
+    }
+
+    public static function isDateBookable(string $ymd): bool
+    {
+        return self::dateBlockReason($ymd) === '';
+    }
+
+    /**
+     * Y-m-d days inside sliding window ∩ until, minus blocked.
+     *
+     * @return list<string>
+     */
+    public static function candidateDates(?int $daysOverride = null): array
+    {
+        $days = $daysOverride !== null
+            ? max(1, min(365, $daysOverride))
+            : self::lookaheadDays();
+        $until = self::untilDate();
+        $blocked = array_fill_keys(self::blockedDates(), true);
+        $out = [];
+        $today = (int)mktime(0, 0, 0);
+        for ($i = 0; $i < $days; $i++) {
+            $ymd = date('Y-m-d', $today + ($i * 86400));
+            if ($until !== '' && $ymd > $until) {
+                break;
+            }
+            if (isset($blocked[$ymd])) {
+                continue;
+            }
+            $out[] = $ymd;
+        }
+        return $out;
+    }
+
+    /**
+     * Persist storefront slot + horizon settings (calendar settings embed).
      *
      * @param array<string,mixed> $post
      */
@@ -245,6 +347,19 @@ final class SitesBooking
             ? BookingSlots::normalizeIntervalMinutes($raw, 15)
             : (in_array((int)$raw, [5, 10, 15, 20, 30], true) ? (int)$raw : 15);
         Config::set('sites', 'booking_slot_interval_min', (string)$n);
+
+        $look = max(1, min(365, (int)($post['booking_lookahead_days'] ?? self::DEFAULT_LOOKAHEAD_DAYS)));
+        Config::set('sites', 'booking_lookahead_days', (string)$look);
+
+        $until = trim((string)($post['booking_until_date'] ?? ''));
+        if ($until !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $until)) {
+            Config::set('sites', 'booking_until_date', $until);
+        } else {
+            Config::set('sites', 'booking_until_date', '');
+        }
+
+        $blocked = self::parseBlockedDates((string)($post['booking_blocked_dates'] ?? ''));
+        Config::set('sites', 'booking_blocked_dates', $blocked !== [] ? implode("\n", $blocked) : '');
     }
 
     /** Storefront slot grid (minutes). Default 15. */
@@ -330,7 +445,7 @@ final class SitesBooking
      */
     public static function resolveOperatorForSlot(string $ymd, array $productIds, int $dtStart): int
     {
-        if ($dtStart < 1) {
+        if ($dtStart < 1 || !self::isDateBookable($ymd)) {
             return 0;
         }
         try {
