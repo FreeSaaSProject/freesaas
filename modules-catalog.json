@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-16T07:03:13+00:00",
+    "generated_at": "2026-12-18T10:34:45+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -1252,7 +1252,7 @@
         },
         {
             "id": "bi",
-            "version": "1.1.4",
+            "version": "1.1.7",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -2676,7 +2676,7 @@
         },
         {
             "id": "media",
-            "version": "0.1.6",
+            "version": "0.1.7",
             "type": "product",
             "name": {
                 "en": "Media",
@@ -3465,7 +3465,7 @@
         },
         {
             "id": "sites",
-            "version": "1.0.12",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "Sites",
@@ -3504,7 +3504,7 @@
         },
         {
             "id": "social",
-            "version": "0.1.9",
+            "version": "0.1.14",
             "type": "product",
             "name": {
                 "en": "Social",
@@ -4063,7 +4063,7 @@
         },
         {
             "id": "workweeks",
-            "version": "1.0.14",
+            "version": "1.0.15",
             "type": "product",
             "name": {
                 "en": "Shifts",

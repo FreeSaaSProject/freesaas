@@ -181,6 +181,31 @@ function html_ugc_reject_reason(string $html): ?string
     return null;
 }
 
+/**
+ * Validate img srcset candidates (url [descriptor], comma-separated).
+ */
+function html_safe_srcset(string $srcset): bool
+{
+    $srcset = trim(html_entity_decode($srcset, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if ($srcset === '' || strlen($srcset) > 2000) {
+        return false;
+    }
+    foreach (explode(',', $srcset) as $part) {
+        $part = trim($part);
+        if ($part === '') {
+            return false;
+        }
+        if (!preg_match('/^(\S+)(?:\s+(\d+w|\d+(\.\d+)?x))?$/u', $part, $m)) {
+            return false;
+        }
+        if (!html_safe_url((string)$m[1], false, false)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 /** True when href should open in a new tab (absolute http(s) to another host). */
 function html_link_is_external(string $href): bool
 {
@@ -256,21 +281,26 @@ function html_safe_url(string $url, bool $allowMailtoTel = false, bool $allowDat
  */
 function html_sanitize_rich_allowlist(): array
 {
-    $block = ['class', 'id', 'role', 'aria-label', 'aria-hidden', 'aria-live'];
+    $block = [
+        'class', 'id', 'role', 'aria-label', 'aria-hidden', 'aria-live',
+        'aria-expanded', 'aria-controls', 'aria-current',
+    ];
     $out = [];
     foreach ([
         'p', 'span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code',
         'b', 'strong', 'i', 'em', 'small', 'mark', 'sup', 'sub', 'hr', 'br', 'u', 's', 'del',
         'section', 'article', 'header', 'footer', 'aside', 'nav', 'figure', 'figcaption',
         'table', 'thead', 'tbody', 'tfoot', 'tr', 'caption', 'dl', 'dt', 'dd',
+        'details', 'summary',
     ] as $tag) {
         $out[$tag] = $block;
     }
+    $out['details'] = array_merge($block, ['open']);
     $out['th'] = array_merge($block, ['colspan', 'rowspan', 'scope']);
     $out['td'] = array_merge($block, ['colspan', 'rowspan']);
     $out['ol'] = array_merge($block, ['start']);
     $out['a'] = array_merge($block, ['href', 'title', 'target', 'rel']);
-    $out['img'] = array_merge($block, ['src', 'alt', 'width', 'height', 'loading', 'decoding']);
+    $out['img'] = array_merge($block, ['src', 'srcset', 'sizes', 'alt', 'width', 'height', 'loading', 'decoding']);
     // Plain buttons for theme JS hooks by class (no form submit, no data-* / handlers).
     $out['button'] = array_merge($block, ['type']);
     return $out;
@@ -432,6 +462,19 @@ function html_sanitize_attrs(DOMElement $el, array $allowedAttrs, bool $rich = f
                 continue;
             }
         }
+        if ($name === 'srcset') {
+            if (!html_safe_srcset($val)) {
+                $toRemove[] = $attr->name;
+                continue;
+            }
+        }
+        if ($name === 'sizes' && !preg_match('/^[A-Za-z0-9\s.,:%()\-]{1,300}$/', $val)) {
+            $toRemove[] = $attr->name;
+            continue;
+        }
+        if ($name === 'open' && strtolower($el->tagName) === 'details') {
+            // Boolean attribute; any value is fine, normalize later if needed.
+        }
         if ($name === 'target') {
             $t = strtolower(trim($val));
             if ($t !== '_blank' && $t !== '_self') {
@@ -446,6 +489,9 @@ function html_sanitize_attrs(DOMElement $el, array $allowedAttrs, bool $rich = f
         }
         if (($name === 'type' && strtolower($val) !== 'button')
             || ($name === 'aria-hidden' && !in_array(strtolower($val), ['true', 'false'], true))
+            || ($name === 'aria-expanded' && !in_array(strtolower($val), ['true', 'false'], true))
+            || ($name === 'aria-current' && !in_array(strtolower($val), ['true', 'false', 'page', 'step', 'location', 'date', 'time'], true))
+            || ($name === 'aria-controls' && !preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', $val))
             || ($name === 'aria-live' && !in_array(strtolower($val), ['polite', 'assertive', 'off'], true))
             || ($name === 'role' && !preg_match('/^[a-z]{2,20}$/', $val))
             || ($name === 'aria-label' && mb_strlen($val) > 200)

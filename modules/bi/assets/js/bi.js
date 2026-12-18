@@ -918,12 +918,29 @@
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
 
+  function bindImportToggle() {
+    var btn = qs('#bi-import-toggle');
+    var panel = qs('#bi-import-panel');
+    if (!btn || !panel) return;
+    btn.addEventListener('click', function () {
+      var open = panel.hasAttribute('hidden');
+      if (open) {
+        panel.removeAttribute('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        panel.setAttribute('hidden', '');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
   function bind() {
     bindRun();
     bindSharesAudience();
     bindCopy();
     bindPresent();
     bindThemeRerender();
+    bindImportToggle();
   }
 
   if (document.readyState === 'loading') {

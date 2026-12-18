@@ -252,6 +252,10 @@ final class SiteTheme
         if (!is_file($file)) {
             $file = base_path('modules/sites/views/_partial_' . $name . '.php');
         }
+        // Social storefront blog components (fallback when theme does not override).
+        if (!is_file($file) && str_starts_with($name, 'blog_')) {
+            $file = base_path('modules/social/views/storefront/' . substr($name, 5) . '.php');
+        }
         if (!is_file($file)) {
             return '';
         }

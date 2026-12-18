@@ -77,95 +77,170 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $defId = (int)($_POST['def_id'] ?? $defId);
     $shipped = BiShippedRecipes::isShipped($familyId);
 
-    if ($action === 'delete' && $defId > 0) {
-        BiFamilyDefsRepository::delete($defId);
-        if ($wantsJson) {
-            AgentHttp::emit(['ok' => true, 'action' => 'delete', 'id' => $defId]);
-            return;
-        }
-        redirect('/bi?flash=family_deleted');
-    }
-
-    $validateResult = FamilyValidator::validateRecipe($recipeText, $familyId, true);
-    if (!empty($validateResult['recipe']) && is_array($validateResult['recipe'])) {
-        $recipe = $validateResult['recipe'];
-        $recipe['id'] = $familyId;
-        if ($name !== '') {
-            $recipe['title'] = $name;
-        }
-        $recipeText = json_encode($recipe, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?: $recipeText;
-    }
-
-    if ($action === 'validate') {
-        if ($wantsJson) {
-            AgentHttp::emit([
-                'ok' => !empty($validateResult['ok']),
-                'action' => 'validate',
-                'result' => $validateResult,
-            ]);
-            return;
-        }
-    } elseif ($action === 'save') {
-        if (empty($validateResult['ok'])) {
-            $error = t('bi.family.err.validate');
+    if ($action === 'delete') {
+        $canDirector = Auth::capability('SUPERADMIN_ACCESS');
+        if (!$canDirector) {
+            $error = t('bi.family.err.superadmin');
             if ($wantsJson) {
-                AgentHttp::error($error, 400, ['result' => $validateResult]);
+                AgentHttp::error($error, 403);
                 return;
             }
-        } else {
-            $msgParts = [];
-            if (!empty($validateResult['warnings'])) {
-                $msgParts[] = 'warnings: ' . implode('; ', $validateResult['warnings']);
+        } elseif ($shipped) {
+            // File recipes stay on disk — hide via ENABLED=0 stub/override.
+            $toHide = $recipe;
+            if (!is_array($toHide) || $toHide === []) {
+                $toHide = BiShippedRecipes::get($familyId) ?? BiDatasetCatalog::blankRecipe($familyId, $name !== '' ? $name : $familyId);
             }
-            if (!empty($validateResult['dry_run'])) {
-                $msgParts[] = 'dry_run sections=' . (int)($validateResult['dry_run']['sections'] ?? 0);
+            $toHide['id'] = $familyId;
+            if ($name !== '') {
+                $toHide['title'] = $name;
             }
             try {
-                $toSave = $validateResult['recipe'] ?? $recipe;
-                if (!is_array($toSave)) {
-                    throw new InvalidArgumentException('invalid_recipe');
-                }
-                $toSave['id'] = $familyId;
-                if ($name !== '') {
-                    $toSave['title'] = $name;
-                }
                 $savedId = BiFamilyDefsRepository::save([
                     'FAMILY_ID' => $familyId,
                     'NAME' => $name !== '' ? $name : $familyId,
-                    'RECIPE_JSON' => $toSave,
-                    'ENABLED' => $enabled,
+                    'RECIPE_JSON' => $toHide,
+                    'ENABLED' => 0,
                     'BUILTIN_FORK' => $builtinFork,
                     'LAST_VALIDATE_OK' => 1,
-                    'LAST_VALIDATE_MSG' => implode(' | ', $msgParts),
+                    'LAST_VALIDATE_MSG' => 'disabled',
                 ], $defId);
+                ReportRegistry::reloadCustoms();
                 if ($wantsJson) {
                     AgentHttp::emit([
                         'ok' => true,
-                        'action' => 'save',
+                        'action' => 'disable',
                         'id' => $savedId,
                         'family_id' => $familyId,
-                        'result' => $validateResult,
                     ]);
                     return;
                 }
-                redirect('/bi/families/' . rawurlencode($familyId) . '?flash=saved');
-            } catch (InvalidArgumentException $e) {
-                $code = $e->getMessage();
-                if ($code === 'family_id_taken') {
-                    $error = t('bi.family.err.id_taken');
-                } else {
-                    $error = t('bi.family.err.save');
-                }
-                if ($wantsJson) {
-                    AgentHttp::error($error, 400, ['detail' => $code]);
-                    return;
-                }
+                redirect('/bi?flash=family_disabled');
             } catch (Throwable $e) {
                 AgentHttp::rethrowIfCapture($e);
                 $error = t('bi.family.err.save');
                 if ($wantsJson) {
                     AgentHttp::error($error, 500, ['detail' => $e->getMessage()]);
                     return;
+                }
+            }
+        } elseif ($defId > 0) {
+            BiFamilyDefsRepository::delete($defId);
+            ReportRegistry::reloadCustoms();
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true, 'action' => 'delete', 'id' => $defId]);
+                return;
+            }
+            redirect('/bi?flash=family_deleted');
+        } else {
+            $error = t('bi.family.err.delete_none');
+            if ($wantsJson) {
+                AgentHttp::error($error, 400);
+                return;
+            }
+        }
+    }
+
+    if ($action === 'reset_shipped') {
+        if (!Auth::capability('SUPERADMIN_ACCESS') || $defId < 1 || !$shipped) {
+            $error = t('bi.family.err.superadmin');
+            if ($wantsJson) {
+                AgentHttp::error($error, 403);
+                return;
+            }
+        } else {
+            BiFamilyDefsRepository::delete($defId);
+            ReportRegistry::reloadCustoms();
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true, 'action' => 'reset_shipped', 'id' => $defId, 'family_id' => $familyId]);
+                return;
+            }
+            redirect('/bi?flash=family_reset');
+        }
+    }
+
+    if ($action !== 'delete' && $action !== 'reset_shipped') {
+        $validateResult = FamilyValidator::validateRecipe($recipeText, $familyId, true);
+        if (!empty($validateResult['recipe']) && is_array($validateResult['recipe'])) {
+            $recipe = $validateResult['recipe'];
+            $recipe['id'] = $familyId;
+            if ($name !== '') {
+                $recipe['title'] = $name;
+            }
+            $recipeText = json_encode($recipe, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?: $recipeText;
+        }
+
+        if ($action === 'validate') {
+            if ($wantsJson) {
+                AgentHttp::emit([
+                    'ok' => !empty($validateResult['ok']),
+                    'action' => 'validate',
+                    'result' => $validateResult,
+                ]);
+                return;
+            }
+        } elseif ($action === 'save') {
+            if (empty($validateResult['ok'])) {
+                $error = t('bi.family.err.validate');
+                if ($wantsJson) {
+                    AgentHttp::error($error, 400, ['result' => $validateResult]);
+                    return;
+                }
+            } else {
+                $msgParts = [];
+                if (!empty($validateResult['warnings'])) {
+                    $msgParts[] = 'warnings: ' . implode('; ', $validateResult['warnings']);
+                }
+                if (!empty($validateResult['dry_run'])) {
+                    $msgParts[] = 'dry_run sections=' . (int)($validateResult['dry_run']['sections'] ?? 0);
+                }
+                try {
+                    $toSave = $validateResult['recipe'] ?? $recipe;
+                    if (!is_array($toSave)) {
+                        throw new InvalidArgumentException('invalid_recipe');
+                    }
+                    $toSave['id'] = $familyId;
+                    if ($name !== '') {
+                        $toSave['title'] = $name;
+                    }
+                    $savedId = BiFamilyDefsRepository::save([
+                        'FAMILY_ID' => $familyId,
+                        'NAME' => $name !== '' ? $name : $familyId,
+                        'RECIPE_JSON' => $toSave,
+                        'ENABLED' => $enabled,
+                        'BUILTIN_FORK' => $builtinFork,
+                        'LAST_VALIDATE_OK' => 1,
+                        'LAST_VALIDATE_MSG' => implode(' | ', $msgParts),
+                    ], $defId);
+                    if ($wantsJson) {
+                        AgentHttp::emit([
+                            'ok' => true,
+                            'action' => 'save',
+                            'id' => $savedId,
+                            'family_id' => $familyId,
+                            'result' => $validateResult,
+                        ]);
+                        return;
+                    }
+                    redirect('/bi/families/' . rawurlencode($familyId) . '?flash=saved');
+                } catch (InvalidArgumentException $e) {
+                    $code = $e->getMessage();
+                    if ($code === 'family_id_taken') {
+                        $error = t('bi.family.err.id_taken');
+                    } else {
+                        $error = t('bi.family.err.save');
+                    }
+                    if ($wantsJson) {
+                        AgentHttp::error($error, 400, ['detail' => $code]);
+                        return;
+                    }
+                } catch (Throwable $e) {
+                    AgentHttp::rethrowIfCapture($e);
+                    $error = t('bi.family.err.save');
+                    if ($wantsJson) {
+                        AgentHttp::error($error, 500, ['detail' => $e->getMessage()]);
+                        return;
+                    }
                 }
             }
         }
@@ -190,7 +265,8 @@ if ($wantsJson && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         'hint' => [
             'validate' => 'POST same path or /bi/families/new action=validate',
             'save' => 'POST action=save with recipe_json',
-            'delete_override' => 'POST action=delete&def_id= (shipped file restored if shipped)',
+            'delete' => 'POST action=delete — custom: drop DB row; shipped: ENABLED=0 (file stays). SUPERADMIN_ACCESS',
+            'reset_shipped' => 'POST action=reset_shipped&def_id= — drop override/disable stub, restore file. SUPERADMIN_ACCESS',
             'run' => 'POST /bi/work?format=json action=run&family=' . $familyId,
         ],
     ]);
@@ -202,6 +278,7 @@ $title = ($defId > 0 || $shipped)
     : t('bi.family.new_title');
 
 $legend = BiDatasetCatalog::legend();
+$canDirector = Auth::capability('SUPERADMIN_ACCESS');
 
 View::render('family_edit', [
     'title' => $title,
@@ -218,6 +295,7 @@ View::render('family_edit', [
     'builtin_fork' => $builtinFork,
     'readonly_id' => $readonlyId,
     'shipped' => $shipped,
+    'canDirector' => $canDirector,
     'flash' => $flash,
     'error' => $error,
     'validate' => $validateResult,

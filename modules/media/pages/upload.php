@@ -24,6 +24,26 @@ $opts = [];
 if ($visibility !== '') {
     $opts['visibility'] = $visibility;
 }
+$decodeField = static function (mixed $val): mixed {
+    if (!is_string($val)) {
+        return $val;
+    }
+    $trim = trim($val);
+    if ($trim !== '' && ($trim[0] === '{' || $trim[0] === '[')) {
+        $json = json_decode($trim, true);
+        if (is_array($json)) {
+            return $json;
+        }
+    }
+
+    return $val;
+};
+if (isset($_POST['alt'])) {
+    $opts['alt'] = $decodeField($_POST['alt']);
+}
+if (isset($_POST['caption'])) {
+    $opts['caption'] = $decodeField($_POST['caption']);
+}
 
 try {
     if (!function_exists('imagecreatefromjpeg')) {

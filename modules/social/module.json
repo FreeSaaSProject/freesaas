@@ -2,7 +2,7 @@
     "id": "social",
     "name": "social.module.name",
     "description": "social.module.description",
-    "version": "0.1.9",
+    "version": "0.1.14",
     "type": "product",
     "runtime": "both",
     "catalog": {
@@ -99,6 +99,7 @@
             "/agent/social/outbox/mark-posted",
             "/agent/social/journal",
             "/agent/social/hashtags",
+            "/agent/social/hashtags/update",
             "/agent/social/assets",
             "/social/api/status",
             "/social/api/policy",
@@ -118,6 +119,7 @@
             "/social/api/outbox/mark-posted",
             "/social/api/journal",
             "/social/api/hashtags",
+            "/social/api/hashtags/update",
             "/social/api/assets",
             "/social/series",
             "/social/series/new",
@@ -504,7 +506,15 @@
                 "path": "/social/api/hashtags",
                 "permission": "social.edit",
                 "side_effect": "write",
-                "description": "Create hashtag; name, optional slug/notes"
+                "description": "Create hashtag; name, optional slug/notes/name_ru/name_en"
+            },
+            {
+                "id": "social.hashtags.update",
+                "method": "POST",
+                "path": "/social/api/hashtags/update",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Update hashtag by id; name, slug, notes, name_ru, name_en / names"
             },
             {
                 "id": "social.assets.list",
@@ -983,6 +993,15 @@
                 "path": "/agent/social/hashtags",
                 "permission": "public",
                 "description": "Agent-token twin of social.hashtags.create",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.hashtags.update",
+                "method": "POST",
+                "path": "/agent/social/hashtags/update",
+                "permission": "public",
+                "description": "Agent-token twin of social.hashtags.update",
                 "assistant": false,
                 "side_effect": "write"
             },

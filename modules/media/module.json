@@ -2,7 +2,7 @@
     "id": "media",
     "name": "media.module.name",
     "description": "media.module.description",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -82,12 +82,14 @@
             "/media/thumb/{id}",
             "/media/o/{id}/{token}",
             "/media/upload",
+            "/media/{id}/meta",
             "/media/owners",
             "/media/for-owner",
             "/media/requirements",
             "/agent/media/owners",
             "/agent/media/for-owner",
-            "/agent/media/upload"
+            "/agent/media/upload",
+            "/agent/media/meta"
         ]
     },
     "agent": {
@@ -146,7 +148,7 @@
                 "method": "POST",
                 "path": "/media/upload",
                 "side_effect": "write",
-                "description": "Upload image. Multipart file=… or JSON content_base64+filename. Body: owner_table (default media_library), owner_id, kind, visibility?. Returns public_url when public. Twin: POST /agent/media/upload",
+                "description": "Upload image. Multipart file=… or JSON content_base64+filename. Body: owner_table (default media_library), owner_id, kind, visibility?, alt?, caption? (string or {ru,en}). Returns public_url when public. Twin: POST /agent/media/upload",
                 "params": {
                     "type": "object",
                     "properties": {
@@ -231,6 +233,28 @@
                 "side_effect": "write",
                 "assistant": false,
                 "description": "Surface A twin of media.upload: content_base64 + owner_table/kind (X-FreeSaaS-Agent-Token)"
+            },
+            {
+                "id": "media.meta",
+                "method": "POST",
+                "path": "/media/{id}/meta",
+                "side_effect": "write",
+                "description": "Patch attachment META_JSON alt/caption (localized maps). Twin: POST /agent/media/meta",
+                "params": {
+                    "type": "object",
+                    "properties": {
+                        "alt": {},
+                        "caption": {}
+                    }
+                }
+            },
+            {
+                "id": "media.agent.meta",
+                "method": "POST",
+                "path": "/agent/media/meta",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A twin of media.meta: id + alt?/caption?"
             }
         ]
     },

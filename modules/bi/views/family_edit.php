@@ -8,11 +8,14 @@ declare(strict_types=1);
 /** @var string $builtin_fork */
 /** @var bool $readonly_id */
 /** @var bool $shipped */
+/** @var bool $canDirector */
 /** @var string $flash */
 /** @var string $error */
 /** @var array<string,mixed>|null $validate */
 /** @var array<string,mixed> $legend */
 $shipped = !empty($shipped);
+$canDirector = !empty($canDirector);
+$isExisting = $def_id > 0 || $shipped;
 ?>
 <p class="lede"><?= te('bi.family.lede') ?></p>
 <p><a href="/bi/legend"><?= te('bi.family.legend_link') ?></a></p>
@@ -20,6 +23,9 @@ $shipped = !empty($shipped);
 <?php if ($error !== ''): ?><p class="flash-err"><?= e($error) ?></p><?php endif; ?>
 <?php if ($shipped && $def_id < 1): ?>
   <p class="muted"><?= te('bi.family.shipped_hint') ?></p>
+<?php endif; ?>
+<?php if ($shipped && $def_id > 0 && !$enabled): ?>
+  <p class="muted"><?= te('bi.family.disabled_hint') ?></p>
 <?php endif; ?>
 
 <?php if (is_array($validate)): ?>
@@ -82,16 +88,24 @@ $shipped = !empty($shipped);
     <div class="bi-family-actions">
       <button type="submit" class="btn-secondary" name="action" value="validate"><?= te('bi.family.validate') ?></button>
       <button type="submit" class="btn-primary" name="action" value="save"><?= te('bi.family.save') ?></button>
-      <?php if ($def_id > 0 && !$shipped): ?>
-        <button type="submit" class="btn-secondary" name="action" value="delete"
-                onclick="return confirm(<?= json_encode(t('bi.family.delete_confirm'), JSON_UNESCAPED_UNICODE) ?>);">
-          <?= te('bi.family.delete') ?>
-        </button>
-      <?php elseif ($def_id > 0 && $shipped): ?>
-        <button type="submit" class="btn-secondary" name="action" value="delete"
-                onclick="return confirm(<?= json_encode(t('bi.family.reset_confirm'), JSON_UNESCAPED_UNICODE) ?>);">
-          <?= te('bi.family.reset_shipped') ?>
-        </button>
+      <?php if ($canDirector && $isExisting): ?>
+        <?php if ($shipped): ?>
+          <button type="submit" class="btn-secondary" name="action" value="delete"
+                  onclick="return confirm(<?= json_encode(t('bi.family.disable_confirm'), JSON_UNESCAPED_UNICODE) ?>);">
+            <?= te('bi.family.disable') ?>
+          </button>
+          <?php if ($def_id > 0): ?>
+            <button type="submit" class="btn-secondary" name="action" value="reset_shipped"
+                    onclick="return confirm(<?= json_encode(t('bi.family.reset_confirm'), JSON_UNESCAPED_UNICODE) ?>);">
+              <?= te('bi.family.reset_shipped') ?>
+            </button>
+          <?php endif; ?>
+        <?php elseif ($def_id > 0): ?>
+          <button type="submit" class="btn-secondary" name="action" value="delete"
+                  onclick="return confirm(<?= json_encode(t('bi.family.delete_confirm'), JSON_UNESCAPED_UNICODE) ?>);">
+            <?= te('bi.family.delete') ?>
+          </button>
+        <?php endif; ?>
       <?php endif; ?>
     </div>
   </form>

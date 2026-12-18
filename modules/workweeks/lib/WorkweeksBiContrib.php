@@ -70,10 +70,12 @@ final class WorkweeksBiContrib
             return ['recipes' => []];
         }
         $list = is_array($payload['recipes'] ?? null) ? $payload['recipes'] : [];
-        // masseur_shifts kept on disk for spa forks; clinic_load is the shipped pack.
-        $path = base_path('modules/workweeks/recipes/bi/clinic_load.json');
-        if (is_file($path)) {
-            $list[] = ['id' => 'clinic_load', 'module' => 'workweeks', 'path' => $path];
+        // clinic_load = generic clinic pack; masseur_shifts = spa/masseur fork (likespa etc.).
+        foreach (['clinic_load', 'masseur_shifts'] as $rid) {
+            $path = base_path('modules/workweeks/recipes/bi/' . $rid . '.json');
+            if (is_file($path)) {
+                $list[] = ['id' => $rid, 'module' => 'workweeks', 'path' => $path];
+            }
         }
         $payload['recipes'] = $list;
         return $payload;

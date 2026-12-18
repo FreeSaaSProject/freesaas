@@ -19,12 +19,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         flash('ok', t('social.flash.marked'));
     }
-    redirect('/social/outbox');
+    $ret = '/social/outbox';
+    $qs = [];
+    if (!empty($_POST['show_sent'])) {
+        $qs['show_sent'] = '1';
+    }
+    if ((int)($_POST['channel_id'] ?? 0) > 0) {
+        $qs['channel_id'] = (string)(int)$_POST['channel_id'];
+    }
+    if ($qs !== []) {
+        $ret .= '?' . http_build_query($qs);
+    }
+    redirect($ret);
 }
 
-$items = SocialOutboxRepository::list([], 100);
+$showSent = !empty($_GET['show_sent']);
+$channelId = (int)($_GET['channel_id'] ?? 0);
+$statusFilter = trim((string)($_GET['delivery_status'] ?? ''));
+$filters = [];
+if ($channelId > 0) {
+    $filters['channel_id'] = $channelId;
+}
+if ($statusFilter !== '' && in_array($statusFilter, SocialOutboxRepository::STATUSES, true)) {
+    $filters['delivery_status'] = $statusFilter;
+} elseif (!$showSent) {
+    $filters['exclude_sent'] = true;
+}
+
+$items = SocialOutboxRepository::listEnriched($filters, 100);
+$channels = SocialChannelsRepository::listAll();
+
 if ($wantsJson) {
-    AgentHttp::emit(['ok' => true, 'items' => $items]);
+    AgentHttp::emit([
+        'ok' => true,
+        'items' => $items,
+        'filters' => [
+            'show_sent' => $showSent,
+            'channel_id' => $channelId,
+            'delivery_status' => $statusFilter,
+        ],
+    ]);
 }
 
 View::render('outbox', [
@@ -33,4 +67,8 @@ View::render('outbox', [
         ['label' => t('social.menu.outbox'), 'current' => true],
     ]),
     'items' => $items,
+    'channels' => $channels,
+    'show_sent' => $showSent,
+    'channel_id' => $channelId,
+    'delivery_status' => $statusFilter,
 ], 'layout', 'social');

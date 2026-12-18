@@ -98,5 +98,11 @@ $assert(strpos(page_html('<section class="x">t</section>', false), 'class=') ===
 $btn = page_html('<button type="submit" class="b" data-x="1" onclick="1">x</button><button type="button" aria-label="Copy">y</button>', true);
 $assert(strpos($btn, 'type="submit"') === false && strpos($btn, 'data-x') === false, 'rich button: no submit type, no data-*');
 $assert(strpos($btn, 'type="button" aria-label="Copy"') !== false, 'rich keeps type=button + aria-label');
+$srcset = page_html('<img src="/a.jpg" srcset="/a.jpg 800w, /b.jpg 400w" sizes="(max-width:800px) 100vw, 800px" alt="x">', true);
+$assert(strpos($srcset, 'srcset=') !== false && strpos($srcset, 'sizes=') !== false, 'rich keeps safe srcset/sizes');
+$assert(strpos(page_html('<img src="/a.jpg" srcset="javascript:alert(1) 1x" alt="x">', true), 'srcset') === false, 'rich drops unsafe srcset');
+$details = page_html('<details class="blog-toc"><summary>TOC</summary><ol><li>a</li></ol></details>', true);
+$assert(strpos($details, '<details') !== false && strpos($details, '<summary>') !== false, 'rich keeps details/summary');
+$assert(strpos(page_html('<p class="article-lead article-callout">x</p>', true), 'article-lead') !== false, 'rich keeps editorial classes');
 
 exit($failed > 0 ? 1 : 0);

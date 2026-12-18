@@ -5,7 +5,7 @@ final class MediaUpload
 {
     /**
      * @param array<string,mixed> $file $_FILES element
-     * @param array{visibility?:string,skip_acl?:bool,id_author?:int} $opts
+     * @param array{visibility?:string,skip_acl?:bool,id_author?:int,meta?:array<string,mixed>,alt?:mixed,caption?:mixed} $opts
      * @return array<string,mixed> created attachment row (enriched)
      */
     public static function fromUpload(string $ownerTable, int $ownerId, string $kind, array $file, array $opts = []): array
@@ -25,7 +25,7 @@ final class MediaUpload
     }
 
     /**
-     * @param array{visibility?:string,skip_acl?:bool,id_author?:int} $opts
+     * @param array{visibility?:string,skip_acl?:bool,id_author?:int,meta?:array<string,mixed>,alt?:mixed,caption?:mixed} $opts
      * @return array<string,mixed>
      */
     public static function fromBase64(
@@ -46,7 +46,7 @@ final class MediaUpload
 
     /**
      * @param array{path:string,thumb:string,mime:string,bytes:int,width:int,height:int,original_name?:string,work_dir?:string} $processed
-     * @param array{visibility?:string,skip_acl?:bool,id_author?:int} $opts
+     * @param array{visibility?:string,skip_acl?:bool,id_author?:int,meta?:array<string,mixed>,alt?:mixed,caption?:mixed} $opts
      * @return array<string,mixed>
      */
     public static function ingest(
@@ -86,6 +86,17 @@ final class MediaUpload
         $idAuthor = array_key_exists('id_author', $opts)
             ? max(0, (int)$opts['id_author'])
             : max(0, Auth::userId());
+        $metaPatch = [];
+        if (isset($opts['meta']) && is_array($opts['meta'])) {
+            $metaPatch = $opts['meta'];
+        }
+        if (array_key_exists('alt', $opts)) {
+            $metaPatch['alt'] = $opts['alt'];
+        }
+        if (array_key_exists('caption', $opts)) {
+            $metaPatch['caption'] = $opts['caption'];
+        }
+        $meta = $metaPatch !== [] ? MediaPublic::mergeMeta([], $metaPatch) : [];
         $id = MediaAttachmentsRepository::create([
             'id_author' => $idAuthor,
             'owner_table' => $ownerTable,
@@ -100,6 +111,7 @@ final class MediaUpload
             'width' => $processed['width'],
             'height' => $processed['height'],
             'original_name' => $processed['original_name'] ?? '',
+            'meta_json' => $meta !== [] ? (string)json_encode($meta, JSON_UNESCAPED_UNICODE) : null,
         ]);
         $row = MediaAttachmentsRepository::find($id);
         if ($row === null) {

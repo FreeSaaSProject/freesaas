@@ -55,6 +55,7 @@ final class SocialAgentOps
             ['GET', '/agent/social/journal', 'social.journal.list', 'journalList', 'social.view'],
             ['GET', '/agent/social/hashtags', 'social.hashtags.list', 'hashtagsList', 'social.view'],
             ['POST', '/agent/social/hashtags', 'social.hashtags.create', 'hashtagsCreate', 'social.edit'],
+            ['POST', '/agent/social/hashtags/update', 'social.hashtags.update', 'hashtagsUpdate', 'social.edit'],
             ['GET', '/agent/social/assets', 'social.assets.list', 'assetsList', 'social.view'],
         ];
 
@@ -821,6 +822,23 @@ final class SocialAgentOps
     {
         $in = AgentOps::requestInput();
         $id = SocialHashtagsRepository::create($in);
+
+        return ['ok' => true, 'id' => $id, 'hashtag' => SocialHashtagsRepository::find($id), 'http' => 200];
+    }
+
+    /** @return array<string,mixed> */
+    public static function hashtagsUpdate(): array
+    {
+        $in = AgentOps::requestInput();
+        $id = (int)($in['id'] ?? 0);
+        if ($id < 1) {
+            return ['ok' => false, 'error' => 'id required', 'http' => 400];
+        }
+        try {
+            SocialHashtagsRepository::update($id, $in);
+        } catch (InvalidArgumentException $e) {
+            return ['ok' => false, 'error' => $e->getMessage(), 'http' => 404];
+        }
 
         return ['ok' => true, 'id' => $id, 'hashtag' => SocialHashtagsRepository::find($id), 'http' => 200];
     }

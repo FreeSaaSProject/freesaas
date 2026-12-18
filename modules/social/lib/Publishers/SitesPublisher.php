@@ -133,9 +133,47 @@ final class SitesPublisher implements SocialPublisher
         if (($ids['mode'] ?? '') === 'mount' || (string)($outbox['external_url'] ?? '') !== '') {
             $url = (string)($outbox['external_url'] ?? '');
             if ($url !== '') {
-                return new SocialPublishResult(ok: true, externalId: (string)($outbox['external_id'] ?? ''), externalUrl: $url);
+                return new SocialPublishResult(
+                    ok: true,
+                    externalId: (string)($outbox['external_id'] ?? ''),
+                    externalUrl: $url,
+                    externalIds: $ids
+                );
             }
         }
+
+        // Mount reconcile: storefront already serves the post → treat as sent.
+        $channel = SocialChannelsRepository::find((int)($outbox['channel_id'] ?? 0));
+        if ($channel !== null && (string)($channel['driver'] ?? '') === 'sites') {
+            $settings = is_array($channel['settings'] ?? null) ? $channel['settings'] : [];
+            $mode = strtolower(trim((string)($settings['mode'] ?? 'mount')));
+            if ($mode !== 'cms') {
+                $postId = (int)($outbox['post_id'] ?? 0);
+                $post = $postId > 0 ? SocialPostsRepository::find($postId) : null;
+                $slug = $post !== null ? trim((string)($post['slug'] ?? ''), '/') : '';
+                if ($slug !== ''
+                    && SocialPostsRepository::findStorefrontByChannelSlug((int)$channel['id'], $slug) !== null
+                ) {
+                    $url = $this->buildLinkRw($settings, $slug);
+                    if ($url !== '' && $url[0] !== '/') {
+                        $url = '/' . $url;
+                    }
+
+                    return new SocialPublishResult(
+                        ok: true,
+                        externalId: (string)$postId,
+                        externalUrl: $url,
+                        externalIds: [
+                            'mode' => 'mount',
+                            'site_host_id' => (int)($settings['site_host_id'] ?? 0),
+                            'post_id' => $postId,
+                            'reconciled' => true,
+                        ],
+                    );
+                }
+            }
+        }
+
         $pageId = (int)($outbox['external_id'] ?? 0);
         if ($pageId < 1 || !class_exists('PageCategoriesRepository', false)) {
             return null;

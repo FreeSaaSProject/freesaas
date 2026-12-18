@@ -14,14 +14,19 @@ final class MediaAgentOps
             'query' => ['owner_table', 'owner_id', 'kind'],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/media/upload', 'media.agent.upload', [self::class, 'upload'], [
-            'description' => 'Upload image. Body: owner_table (default media_library), owner_id, kind, content_base64, filename?, visibility?',
-            'body' => ['owner_table', 'owner_id', 'kind', 'content_base64', 'filename', 'visibility'],
+            'description' => 'Upload image. Body: owner_table (default media_library), owner_id, kind, content_base64, filename?, visibility?, alt?, caption? (string or {ru,en})',
+            'body' => ['owner_table', 'owner_id', 'kind', 'content_base64', 'filename', 'visibility', 'alt', 'caption'],
+        ]);
+        AgentOps::registerModuleOp('POST', '/agent/media/meta', 'media.agent.meta', [self::class, 'meta'], [
+            'description' => 'Patch attachment META_JSON alt/caption (localized maps). Body: id, alt?, caption?',
+            'body' => ['id', 'alt', 'caption'],
         ]);
 
         foreach ([
             '/agent/media/owners' => ['GET'],
             '/agent/media/for-owner' => ['GET'],
             '/agent/media/upload' => ['POST'],
+            '/agent/media/meta' => ['POST'],
         ] as $path => $methods) {
             ModuleManager::registerRoute($path, [
                 'module' => 'media',
@@ -110,6 +115,12 @@ final class MediaAgentOps
             if ($visibility !== '') {
                 $opts['visibility'] = $visibility;
             }
+            if (array_key_exists('alt', $in)) {
+                $opts['alt'] = $in['alt'];
+            }
+            if (array_key_exists('caption', $in)) {
+                $opts['caption'] = $in['caption'];
+            }
             $row = MediaUpload::fromBase64($ownerTable, $ownerId, $kind, $b64, $filename, $opts);
             return [
                 'ok' => true,
@@ -122,5 +133,29 @@ final class MediaAgentOps
         } catch (Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage(), 'http' => 400];
         }
+    }
+
+    /** @return array<string,mixed> */
+    public static function meta(): array
+    {
+        $in = AgentOps::requestInput();
+        $id = (int)($in['id'] ?? 0);
+        $row = MediaAttachmentsRepository::find($id);
+        if ($row === null) {
+            return ['ok' => false, 'error' => t('media.err.not_found'), 'http' => 404];
+        }
+        $patch = [];
+        if (array_key_exists('alt', $in)) {
+            $patch['alt'] = $in['alt'];
+        }
+        if (array_key_exists('caption', $in)) {
+            $patch['caption'] = $in['caption'];
+        }
+        $updated = MediaAttachmentsRepository::updateMeta($id, $patch);
+        if ($updated === null) {
+            return ['ok' => false, 'error' => t('media.err.not_found'), 'http' => 404];
+        }
+
+        return ['ok' => true, 'item' => $updated, 'http' => 200];
     }
 }

@@ -50,6 +50,8 @@ final class SocialOutboxRepository
         if (!empty($filters['delivery_status'])) {
             $where[] = 'DELIVERY_STATUS = ?';
             $args[] = (string)$filters['delivery_status'];
+        } elseif (!empty($filters['exclude_sent'])) {
+            $where[] = "DELIVERY_STATUS <> 'sent'";
         }
         $limit = max(1, min(200, $limit));
         $st = Database::pdo()->prepare(
@@ -68,6 +70,75 @@ final class SocialOutboxRepository
         }
 
         return $out;
+    }
+
+    /**
+     * Outbox rows with post title/slug and channel name/driver for the operator UI.
+     *
+     * @param array<string,mixed> $filters
+     * @return list<array<string,mixed>>
+     */
+    public static function listEnriched(array $filters = [], int $limit = 50): array
+    {
+        $items = self::list($filters, $limit);
+        if ($items === []) {
+            return [];
+        }
+        $postIds = [];
+        $channelIds = [];
+        foreach ($items as $row) {
+            $pid = (int)($row['post_id'] ?? 0);
+            $cid = (int)($row['channel_id'] ?? 0);
+            if ($pid > 0) {
+                $postIds[$pid] = true;
+            }
+            if ($cid > 0) {
+                $channelIds[$cid] = true;
+            }
+        }
+        $posts = [];
+        foreach (array_keys($postIds) as $pid) {
+            $p = SocialPostsRepository::find((int)$pid);
+            if ($p !== null) {
+                $posts[(int)$pid] = $p;
+            }
+        }
+        $channels = [];
+        foreach (array_keys($channelIds) as $cid) {
+            $ch = SocialChannelsRepository::find((int)$cid);
+            if ($ch !== null) {
+                $channels[(int)$cid] = $ch;
+            }
+        }
+        foreach ($items as &$row) {
+            $pid = (int)$row['post_id'];
+            $cid = (int)$row['channel_id'];
+            $post = $posts[$pid] ?? null;
+            $ch = $channels[$cid] ?? null;
+            $row['post_title'] = $post !== null ? (string)($post['title'] ?? '') : '';
+            $row['post_slug'] = $post !== null ? (string)($post['slug'] ?? '') : '';
+            $row['channel_name'] = $ch !== null ? (string)($ch['name'] ?? '') : '';
+            $row['channel_driver'] = $ch !== null ? (string)($ch['driver'] ?? '') : '';
+            $row['channel_approval_mode'] = $ch !== null ? (string)($ch['approval_mode'] ?? '') : '';
+            $row['mount_hint'] = '';
+            if ($ch !== null && (string)($ch['driver'] ?? '') === 'sites' && $post !== null) {
+                $settings = is_array($ch['settings'] ?? null) ? $ch['settings'] : [];
+                $mode = strtolower(trim((string)($settings['mode'] ?? 'mount')));
+                if ($mode !== 'cms') {
+                    $prefix = trim((string)($settings['url_prefix'] ?? '/blog'), '/');
+                    $slug = trim((string)($post['slug'] ?? ''), '/');
+                    if ($slug !== '') {
+                        $row['mount_hint'] = ($prefix === '' ? '' : '/' . $prefix) . '/' . $slug . '/';
+                        if ($row['mount_hint'] !== '' && ($row['mount_hint'][0] ?? '') !== '/') {
+                            $row['mount_hint'] = '/' . $row['mount_hint'];
+                        }
+                    }
+                }
+            }
+        }
+        unset($row);
+
+        return $items;
     }
 
     public static function enqueueFromPost(int $postId, bool $force = false): int

@@ -144,6 +144,14 @@ ModuleManager::registerRoute('/media/upload', [
     },
 ]);
 
+ModuleManager::registerRoute('/media/{id}/meta', [
+    'module' => 'media',
+    'methods' => ['POST'],
+    'handler' => static function (): void {
+        require base_path('modules/media/pages/meta.php');
+    },
+]);
+
 ModuleManager::registerRoute('/media/owners', [
     'module' => 'media',
     'methods' => ['GET'],

@@ -469,9 +469,20 @@ final class SitesFront
             if ($page !== null) {
                 $peer = $hostId === SitesHostContext::id() ? $page : self::findPeerPage($page, $hostId);
                 if ($peer === null) {
-                    continue;
+                    // Social mount (and other synthetic id=0 pages under a sites mount prefix):
+                    // keep the same path on peer locale hosts instead of dropping the alternate.
+                    if ((int)($page['id'] ?? 0) === 0
+                        && class_exists('SocialFront', false)
+                        && method_exists('SocialFront', 'pathIsUnderMount')
+                        && SocialFront::pathIsUnderMount($path)
+                    ) {
+                        $peerPath = $path;
+                    } else {
+                        continue;
+                    }
+                } else {
+                    $peerPath = self::pageHref($peer);
                 }
-                $peerPath = self::pageHref($peer);
             }
             $href = 'https://' . (string)$h['host'] . $peerPath;
             $out[] = ['hreflang' => $loc, 'href' => $href];

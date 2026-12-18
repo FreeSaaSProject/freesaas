@@ -26,6 +26,7 @@ require_once __DIR__ . '/lib/SocialDrain.php';
 require_once __DIR__ . '/lib/SocialWorkflow.php';
 require_once __DIR__ . '/lib/SocialAgentOps.php';
 require_once __DIR__ . '/lib/SocialFront.php';
+require_once __DIR__ . '/lib/SocialBlogViews.php';
 
 SocialPublisherRegistry::register(new ManualPublisher());
 SocialPublisherRegistry::register(new TelegramPublisher());
@@ -37,33 +38,7 @@ SocialAgentOps::register();
 
 EventBus::on('sites.front.resolve', [SocialFront::class, 'onSitesFrontResolve']);
 EventBus::on('sites.sitemap', [SocialFront::class, 'onSitemap']);
-EventBus::on('sites.page.inject', static function ($payload) {
-    if (!is_array($payload)) {
-        return $payload;
-    }
-    // Lightweight storefront chrome for social-mounted posts (Assets not loaded on site.php).
-    if (strpos((string)($payload['page']['content'] ?? ''), 'social-blog-') === false) {
-        return $payload;
-    }
-    $payload['head'] = (string)($payload['head'] ?? '')
-        . '<style>'
-        . '.social-blog-byline{margin:0 0 1.25rem;font-size:.95rem}'
-        . '.social-blog-tags a{margin-right:.35rem;text-decoration:none}'
-        . '.social-blog-tags a:hover{text-decoration:underline}'
-        . '.social-blog-list{list-style:none;padding:0;margin:0;display:grid;gap:1.25rem}'
-        . '.social-blog-card{display:grid;gap:.85rem;grid-template-columns:minmax(0,1fr)}'
-        . '.social-blog-card:has(.social-blog-card__media){grid-template-columns:minmax(7rem,11rem) minmax(0,1fr);align-items:start}'
-        . '.social-blog-card__media{display:block;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:var(--bg-elev,#eef2f6)}'
-        . '.social-blog-card__media img{display:block;width:100%;height:100%;object-fit:cover}'
-        . '.social-blog-card__title{font-weight:700;text-decoration:none;font-size:1.15rem;line-height:1.35}'
-        . '.social-blog-card__title:hover{text-decoration:underline}'
-        . '.social-blog-card__meta{margin:.35rem 0 0;font-size:.92rem}'
-        . '.social-blog-card__excerpt{margin:.45rem 0 0;opacity:.9}'
-        . '@media (max-width:640px){.social-blog-card:has(.social-blog-card__media){grid-template-columns:1fr}}'
-        . '</style>' . "\n";
-
-    return $payload;
-});
+EventBus::on('sites.page.inject', [SocialFront::class, 'onPageInject']);
 
 Assets::register('social', [
     'css' => ['social.css'],
@@ -79,6 +54,14 @@ if (ModuleManager::isEnabled('media') && class_exists('MediaOwners', false)) {
         'replace_kinds' => ['cover'],
         'upload_permission' => 'social.edit',
     ]);
+    // Shared illustrations for locale twins (reuse one upload across RU/EN posts).
+    MediaOwners::register('base_social_materials', [
+        'kinds' => ['image', 'cover', 'gallery'],
+        'visibility' => 'public',
+        'allow_public' => true,
+        'replace_kinds' => ['cover'],
+        'upload_permission' => 'social.edit',
+    ]);
     MediaOwners::register('base_social_assets', [
         'kinds' => ['poster', 'image'],
         'visibility' => 'public',
@@ -86,6 +69,14 @@ if (ModuleManager::isEnabled('media') && class_exists('MediaOwners', false)) {
         'replace_kinds' => ['poster'],
         'upload_permission' => 'social.edit',
     ]);
+    EventBus::on('media.owner.acl', static function (array $payload): array {
+        $table = (string)($payload['owner_table'] ?? '');
+        if ($table === 'base_social_posts' || $table === 'base_social_materials' || $table === 'base_social_assets') {
+            $payload['allowed'] = Auth::can('social.edit') || Auth::can('social.publish');
+        }
+
+        return $payload;
+    });
 }
 
 EventBus::on('bots.purposes.collect', static function (array $payload): array {

@@ -126,25 +126,158 @@ final class SocialPostsRepository
      *
      * @return list<array<string,mixed>>
      */
-    public static function listStorefrontForChannel(int $channelId, int $limit = 100): array
-    {
+    /**
+     * @param list<int> $excludeIds
+     * @return list<array<string,mixed>>
+     */
+    public static function listStorefrontForChannel(
+        int $channelId,
+        int $limit = 100,
+        int $offset = 0,
+        array $excludeIds = []
+    ): array {
         if ($channelId < 1 || !Database::tableExists('base_social_posts')) {
             return [];
         }
         $now = time();
         $limit = max(1, min(200, $limit));
+        $offset = max(0, $offset);
+        $exclude = [];
+        foreach ($excludeIds as $xid) {
+            $xid = (int)$xid;
+            if ($xid > 0) {
+                $exclude[$xid] = $xid;
+            }
+        }
+        $excludeSql = $exclude !== []
+            ? (' AND p.ID NOT IN (' . implode(',', array_map('intval', array_values($exclude))) . ')')
+            : '';
         $st = Database::pdo()->prepare(
             self::selectSql() . ' WHERE p.CHANNEL_ID = ?
               AND p.CONTENT_STATUS IN (\'approved\',\'scheduled\')
               AND (p.PUBLISH_AT = 0 OR p.PUBLISH_AT <= ?)
-              AND p.SLUG <> \'\'
+              AND p.SLUG <> \'\'' . $excludeSql . '
              ORDER BY CASE WHEN p.PUBLISH_AT > 0 THEN p.PUBLISH_AT ELSE p.DT_CREATE END DESC, p.ID DESC
-             LIMIT ' . $limit
+             LIMIT ' . $limit . ' OFFSET ' . $offset
         );
         $st->execute([$channelId, $now]);
         $items = [];
         while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
-            $items[] = self::normalize($row);
+            $post = self::normalize($row);
+            $post['hashtag_ids'] = self::hashtagIds((int)$post['id']);
+            $items[] = $post;
+        }
+
+        return $items;
+    }
+
+    /** @param list<int> $excludeIds */
+    public static function countStorefrontForChannel(int $channelId, array $excludeIds = []): int
+    {
+        if ($channelId < 1 || !Database::tableExists('base_social_posts')) {
+            return 0;
+        }
+        $now = time();
+        $exclude = [];
+        foreach ($excludeIds as $xid) {
+            $xid = (int)$xid;
+            if ($xid > 0) {
+                $exclude[$xid] = $xid;
+            }
+        }
+        $excludeSql = $exclude !== []
+            ? (' AND p.ID NOT IN (' . implode(',', array_map('intval', array_values($exclude))) . ')')
+            : '';
+        $st = Database::pdo()->prepare(
+            'SELECT COUNT(*) FROM base_social_posts p
+             WHERE p.CHANNEL_ID = ?
+               AND p.CONTENT_STATUS IN (\'approved\',\'scheduled\')
+               AND (p.PUBLISH_AT = 0 OR p.PUBLISH_AT <= ?)
+               AND p.SLUG <> \'\'' . $excludeSql
+        );
+        $st->execute([$channelId, $now]);
+
+        return (int)$st->fetchColumn();
+    }
+
+    /** Live storefront post by id (approved/scheduled, publish window). */
+    public static function findStorefrontById(int $id, int $channelId = 0): ?array
+    {
+        if ($id < 1 || !Database::tableExists('base_social_posts')) {
+            return null;
+        }
+        $now = time();
+        $sql = self::selectSql() . ' WHERE p.ID = ?
+              AND p.CONTENT_STATUS IN (\'approved\',\'scheduled\')
+              AND (p.PUBLISH_AT = 0 OR p.PUBLISH_AT <= ?)
+              AND p.SLUG <> \'\'';
+        $args = [$id, $now];
+        if ($channelId > 0) {
+            $sql .= ' AND p.CHANNEL_ID = ?';
+            $args[] = $channelId;
+        }
+        $sql .= ' LIMIT 1';
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($args);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+        $post = self::normalize($row);
+        $post['hashtag_ids'] = self::hashtagIds((int)$post['id']);
+        $post['media'] = self::mediaFor((int)$post['id']);
+
+        return $post;
+    }
+
+    /**
+     * Related live posts on the same channel by shared hashtags.
+     *
+     * @param list<int> $hashtagIds
+     * @return list<array<string,mixed>>
+     */
+    public static function listRelatedStorefront(
+        int $channelId,
+        int $excludePostId,
+        array $hashtagIds,
+        int $limit = 4
+    ): array {
+        if ($channelId < 1 || $limit < 1 || !Database::tableExists('base_social_posts')) {
+            return [];
+        }
+        $ids = [];
+        foreach ($hashtagIds as $hid) {
+            $hid = (int)$hid;
+            if ($hid > 0) {
+                $ids[$hid] = $hid;
+            }
+        }
+        $limit = max(1, min(12, $limit));
+        $now = time();
+        if ($ids === []) {
+            return self::listStorefrontForChannel($channelId, $limit, 0, $excludePostId > 0 ? [$excludePostId] : []);
+        }
+        $in = implode(',', array_map('intval', array_values($ids)));
+        $st = Database::pdo()->prepare(
+            self::selectSql() . ' INNER JOIN base_social_post_hashtags ph ON ph.POST_ID = p.ID
+             WHERE p.CHANNEL_ID = ?
+               AND ph.HASHTAG_ID IN (' . $in . ')
+               AND p.ID <> ?
+               AND p.CONTENT_STATUS IN (\'approved\',\'scheduled\')
+               AND (p.PUBLISH_AT = 0 OR p.PUBLISH_AT <= ?)
+               AND p.SLUG <> \'\'
+             GROUP BY p.ID
+             ORDER BY COUNT(*) DESC,
+                      CASE WHEN p.PUBLISH_AT > 0 THEN p.PUBLISH_AT ELSE p.DT_CREATE END DESC,
+                      p.ID DESC
+             LIMIT ' . $limit
+        );
+        $st->execute([$channelId, $excludePostId, $now]);
+        $items = [];
+        while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+            $post = self::normalize($row);
+            $post['hashtag_ids'] = self::hashtagIds((int)$post['id']);
+            $items[] = $post;
         }
 
         return $items;
@@ -153,13 +286,14 @@ final class SocialPostsRepository
     /**
      * @return list<array<string,mixed>>
      */
-    public static function listStorefrontForChannelTagged(int $channelId, int $hashtagId, int $limit = 100): array
+    public static function listStorefrontForChannelTagged(int $channelId, int $hashtagId, int $limit = 100, int $offset = 0): array
     {
         if ($channelId < 1 || $hashtagId < 1 || !Database::tableExists('base_social_posts')) {
             return [];
         }
         $now = time();
         $limit = max(1, min(200, $limit));
+        $offset = max(0, $offset);
         $st = Database::pdo()->prepare(
             self::selectSql() . ' INNER JOIN base_social_post_hashtags ph ON ph.POST_ID = p.ID
              WHERE p.CHANNEL_ID = ? AND ph.HASHTAG_ID = ?
@@ -167,15 +301,36 @@ final class SocialPostsRepository
               AND (p.PUBLISH_AT = 0 OR p.PUBLISH_AT <= ?)
               AND p.SLUG <> \'\'
              ORDER BY CASE WHEN p.PUBLISH_AT > 0 THEN p.PUBLISH_AT ELSE p.DT_CREATE END DESC, p.ID DESC
-             LIMIT ' . $limit
+             LIMIT ' . $limit . ' OFFSET ' . $offset
         );
         $st->execute([$channelId, $hashtagId, $now]);
         $items = [];
         while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
-            $items[] = self::normalize($row);
+            $post = self::normalize($row);
+            $post['hashtag_ids'] = self::hashtagIds((int)$post['id']);
+            $items[] = $post;
         }
 
         return $items;
+    }
+
+    public static function countStorefrontForChannelTagged(int $channelId, int $hashtagId): int
+    {
+        if ($channelId < 1 || $hashtagId < 1 || !Database::tableExists('base_social_posts')) {
+            return 0;
+        }
+        $now = time();
+        $st = Database::pdo()->prepare(
+            'SELECT COUNT(*) FROM base_social_posts p
+             INNER JOIN base_social_post_hashtags ph ON ph.POST_ID = p.ID
+             WHERE p.CHANNEL_ID = ? AND ph.HASHTAG_ID = ?
+               AND p.CONTENT_STATUS IN (\'approved\',\'scheduled\')
+               AND (p.PUBLISH_AT = 0 OR p.PUBLISH_AT <= ?)
+               AND p.SLUG <> \'\''
+        );
+        $st->execute([$channelId, $hashtagId, $now]);
+
+        return (int)$st->fetchColumn();
     }
 
     /** @param array<string,mixed> $data */
@@ -469,19 +624,42 @@ final class SocialPostsRepository
              VALUES (?,?,?,?,?,?)'
         );
         $sort = 0;
+        $firstAttachmentId = 0;
         foreach ($items as $item) {
             if (!is_array($item)) {
                 continue;
             }
+            $aid = (int)($item['media_attachment_id'] ?? 0);
             $ins->execute([
                 $postId,
                 (int)($item['asset_id'] ?? 0),
-                (int)($item['media_attachment_id'] ?? 0),
+                $aid,
                 (string)($item['caption'] ?? ''),
                 substr((string)($item['alt'] ?? ''), 0, 512),
                 array_key_exists('sort', $item) ? (int)$item['sort'] : $sort,
             ]);
+            if ($firstAttachmentId < 1 && $aid > 0) {
+                $firstAttachmentId = $aid;
+            }
             $sort++;
+        }
+        // Prefer storefront cover: if an attachment is linked, ensure it is owned by the post as cover.
+        if ($firstAttachmentId > 0
+            && class_exists('MediaAttachmentsRepository', false)
+            && Database::tableExists('base_media_attachments')
+        ) {
+            Database::pdo()->prepare(
+                'UPDATE base_media_attachments
+                 SET OWNER_TABLE = ?, OWNER_ID = ?, KIND = IF(KIND = \'\' OR KIND IS NULL OR KIND = \'image\', \'cover\', KIND)
+                 WHERE ID = ? AND (OWNER_ID = 0 OR (OWNER_TABLE = ? AND OWNER_ID = ?) OR OWNER_TABLE = ?)'
+            )->execute([
+                'base_social_posts',
+                $postId,
+                $firstAttachmentId,
+                'base_social_posts',
+                $postId,
+                '',
+            ]);
         }
     }
 

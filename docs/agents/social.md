@@ -48,7 +48,17 @@ Channel settings:
 | `mount` (default) | **No CMS copy.** Storefront resolves `/blog/{slug}` from the social post via `sites.front.resolve` + `SocialFront`. Index `/blog/` is the social listing by default (`mount_index` defaults on; set `mount_index=0` to leave the CMS page). |
 | `cms` | Legacy upsert into `base_page_categories` (`parent_page_id`, `cms_page_id`, locale `link_rw`). |
 
-Example mount: `{"site_host_id":1,"url_prefix":"/blog","mode":"mount"}`.
+Example mount: `{"site_host_id":1,"url_prefix":"/blog","mode":"mount","index_lede":"…","featured_post_id":0,"index_per_page":12,"tag_nav_limit":8}`.
+
+**Storefront blog UI:** `SocialFront` builds DTOs and renders theme partials `blog_*` (fallback `modules/social/views/storefront/`). Channel settings: `index_title`, `index_lede`, `featured_post_id` (0 = latest), `index_per_page`, `tag_nav_limit`. Covers from media `kind=cover` (else first image / first `<img>` in HTML). End-of-article gallery (`figures`) skips attachments already referenced in `html_body` (`/media/o/{id}/…` or matching `src`/`srcset`). Hashtags: `NAME` + optional `NAMES_JSON` (`{"ru":"…","en":"…"}`) via `SocialHashtagsRepository::displayName($locale)`; non-ru storefronts fall back to `names.en` or a humanized slug when `NAME` is Cyrillic. Optional home teaser: `SocialFront::renderLatestPartial(['limit'=>3])` from a theme home partial. `sites.page.inject` embeds `blog.css` (and article progress JS / OG / JSON-LD) for mount paths and whenever the latest block rendered on the page.
+
+**Blog SoT (mandatory):** article bodies live in Social only — materials → posts → sites channel `mode=mount`. Prefer `mode=mount`; `mode=cms` is legacy and reintroduces a second copy.
+
+**Nav stub (CMS):** themes that build the header from `Sites → Articles` need an **enabled root CMS page** with `link_rw` equal to the channel `url_prefix` (and a locale twin with the same `link_rw`) so the blog item appears in the menu. Keep that stub empty — Social still renders the mount via `SocialFront` + `menuFlatPrefixes`. Do **not** enable per-post CMS copies under `{prefix}/{slug}/` (feed/sitemap drift). Evergreen marketing pages stay in CMS on other paths.
+
+**Covers / figures:** upload with `POST /agent/media/upload` (or `/media/upload`) `owner_table=base_social_posts` (or `base_social_materials` for locale reuse), `owner_id=…`, `kind=cover|image|gallery`, optional `alt`/`caption` maps. Cards use thumb; article hero/figures use full URL + srcset. Editorial HTML classes (`article-lead`, `article-callout`, `article-takeaway`, `article-steps`, `article-comparison`, `article-figure`, `article-figure-wide`) survive `rich_html` sanitizer (no inline JS/styles).
+
+**Outbox UI:** `/social/outbox` shows post title/slug and channel name; Mark posted is for `manual` / `manual_place` (hidden when `sent`); Retry for failures. Sites `mount` drain auto-reconciles when the post is already storefront-visible (`SitesPublisher::probe`).
 
 ## Meta (Instagram / Threads)
 

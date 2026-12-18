@@ -70,7 +70,7 @@ final class ReportRegistry
     }
 
     /**
-     * @return list<array{id:string,title:string,ready:bool,ready_note:string,custom:bool,shipped:bool,def_id:int}>
+     * @return list<array{id:string,title:string,ready:bool,ready_note:string,custom:bool,shipped:bool,def_id:int,enabled:bool}>
      */
     public static function catalog(): array
     {
@@ -96,6 +96,45 @@ final class ReportRegistry
                 'custom' => $hasDb && !$shipped,
                 'shipped' => $shipped,
                 'def_id' => $hasDb ? (int)$customMeta[$id]['ID'] : 0,
+                'enabled' => true,
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * DB rows with ENABLED=0 (hidden from the main catalog; shipped files stay on disk).
+     *
+     * @return list<array{id:string,title:string,ready:bool,ready_note:string,custom:bool,shipped:bool,def_id:int,enabled:bool}>
+     */
+    public static function catalogDisabled(): array
+    {
+        if (!class_exists('BiFamilyDefsRepository', false) || !BiFamilyDefsRepository::tableReady()) {
+            return [];
+        }
+        $out = [];
+        foreach (BiFamilyDefsRepository::listAll() as $def) {
+            if (!empty($def['ENABLED'])) {
+                continue;
+            }
+            $id = (string)$def['FAMILY_ID'];
+            if ($id === '') {
+                continue;
+            }
+            $shipped = self::isShippedId($id);
+            $name = trim((string)$def['NAME']);
+            if ($name === '') {
+                $name = $id;
+            }
+            $out[] = [
+                'id' => $id,
+                'title' => self::displayTitle($name),
+                'ready' => false,
+                'ready_note' => t('bi.family.disabled_note'),
+                'custom' => !$shipped,
+                'shipped' => $shipped,
+                'def_id' => (int)$def['ID'],
+                'enabled' => false,
             ];
         }
         return $out;
@@ -148,10 +187,22 @@ final class ReportRegistry
 
     private static function loadAll(): void
     {
-        // Shipped files first
+        $disabledIds = [];
+        if (class_exists('BiFamilyDefsRepository', false) && BiFamilyDefsRepository::tableReady()) {
+            foreach (BiFamilyDefsRepository::listAll() as $def) {
+                if (empty($def['ENABLED'])) {
+                    $fid = (string)$def['FAMILY_ID'];
+                    if ($fid !== '') {
+                        $disabledIds[$fid] = true;
+                    }
+                }
+            }
+        }
+
+        // Shipped files first (skip ids explicitly disabled in DB)
         foreach (BiShippedRecipes::all() as $recipe) {
             $id = (string)($recipe['id'] ?? '');
-            if ($id === '') {
+            if ($id === '' || isset($disabledIds[$id])) {
                 continue;
             }
             self::register(new RecipeFamily($recipe, (string)($recipe['title'] ?? $id)));

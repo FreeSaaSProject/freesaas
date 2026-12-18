@@ -10,11 +10,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'name' => (string)($_POST['name'] ?? ''),
             'slug' => (string)($_POST['slug'] ?? ''),
             'notes' => (string)($_POST['notes'] ?? ''),
+            'name_ru' => (string)($_POST['name_ru'] ?? ''),
+            'name_en' => (string)($_POST['name_en'] ?? ''),
         ]);
         if ($wantsJson) {
             AgentHttp::emit(['ok' => true, 'id' => $id, 'hashtag' => SocialHashtagsRepository::find($id)]);
         }
         flash('ok', t('social.flash.created'));
+    } elseif ($action === 'update') {
+        $id = (int)($_POST['id'] ?? 0);
+        SocialHashtagsRepository::update($id, [
+            'name' => (string)($_POST['name'] ?? ''),
+            'slug' => (string)($_POST['slug'] ?? ''),
+            'notes' => (string)($_POST['notes'] ?? ''),
+            'name_ru' => (string)($_POST['name_ru'] ?? ''),
+            'name_en' => (string)($_POST['name_en'] ?? ''),
+        ]);
+        if ($wantsJson) {
+            AgentHttp::emit(['ok' => true, 'id' => $id, 'hashtag' => SocialHashtagsRepository::find($id)]);
+        }
+        flash('ok', t('social.flash.saved'));
     } elseif ($action === 'delete') {
         SocialHashtagsRepository::delete((int)($_POST['id'] ?? 0));
         if ($wantsJson) {

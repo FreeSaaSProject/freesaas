@@ -46,6 +46,10 @@ Response includes `public_url` (e.g. `/media/o/12/abcdef…`). Then:
 
 Optional: bind upload to an owner (`owner_table=base_users`, `owner_id=…`, `kind=avatar`) for journal grouping; still set the VARCHAR yourself.
 
+Localized alt/caption in `META_JSON`: `{"alt":{"ru":"…","en":"…"},"caption":{"ru":"…","en":"…"}}` (or a plain string). Pass `alt` / `caption` on upload, or `POST /media/{id}/meta` / `POST /agent/media/meta`. Storefront helpers: `MediaPublic::localizedText`, `MediaPublic::imageAttrs` (full URL + thumb srcset).
+
+For blog locale twins, prefer `owner_table=base_social_materials` so one illustration is reused across RU/EN posts; post-level `base_social_posts` still works for covers.
+
 List owners: `GET /media/owners`. List files: `GET /media/for-owner?owner_table=…&owner_id=…`.
 
 ### Surface A (`X-FreeSaaS-Agent-Token`)

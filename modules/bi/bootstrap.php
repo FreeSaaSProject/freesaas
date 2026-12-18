@@ -59,7 +59,7 @@ ModuleManager::registerMenuGroup('bi.menu.group', 600, null, '📊');
 
 // /bi /bi/run /bi/work: any logged-in staff (shared reports); manage tools stay bi.manage.
 $pages = [
-    '/bi' => ['methods' => ['GET'], 'file' => 'index.php'],
+    '/bi' => ['methods' => ['GET', 'POST'], 'file' => 'index.php'],
     '/bi/run' => ['methods' => ['GET', 'POST'], 'file' => 'run.php'],
     '/bi/work' => ['methods' => ['GET', 'POST'], 'file' => 'work.php'],
     '/bi/shares' => ['permission' => 'bi.manage', 'methods' => ['GET', 'POST'], 'file' => 'shares.php'],

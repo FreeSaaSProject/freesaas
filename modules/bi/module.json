@@ -2,7 +2,7 @@
     "id": "bi",
     "name": "bi.module.name",
     "description": "bi.module.description",
-    "version": "1.1.4",
+    "version": "1.1.7",
     "recommend_reason": "bi.module.recommend_reason",
     "recommend_when": ["ledger"],
     "type": "product",
@@ -54,6 +54,60 @@
                 "permission": "",
                 "side_effect": "read",
                 "description": "List BI families for THIS user. mode=manage (bi.manage): full catalog; mode=shared: only reports shared with them. Each family has open_url (/bi/run?family=…[&share=…]) — use that for links. NEVER link /bi/shares (director share-admin only)."
+            },
+            {
+                "id": "bi.family.import",
+                "method": "POST",
+                "path": "/bi",
+                "permission": "bi.manage",
+                "side_effect": "write",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Director-only: import a recipe JSON as DB family (action=import). Multipart recipe_file or body recipe_json; optional family_id/name. Validates then upserts base_bi_family_defs.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["import"]
+                        },
+                        "recipe_json": {
+                            "type": "string",
+                            "description": "Recipe JSON string (alternative to recipe_file upload)"
+                        },
+                        "family_id": {
+                            "type": "string"
+                        },
+                        "name": {
+                            "type": "string"
+                        }
+                    },
+                    "required": ["action"]
+                }
+            },
+            {
+                "id": "bi.family.delete_list",
+                "method": "POST",
+                "path": "/bi",
+                "permission": "bi.manage",
+                "side_effect": "write",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Director-only: delete DB family row (action=delete&def_id= or family_id). For shipped ids removes override and restores file recipe.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["delete"]
+                        },
+                        "def_id": {
+                            "type": "integer"
+                        },
+                        "family_id": {
+                            "type": "string"
+                        }
+                    },
+                    "required": ["action"]
+                }
             },
             {
                 "id": "bi.legend",
@@ -170,7 +224,8 @@
                 "path": "/bi/families/{id}",
                 "permission": "bi.manage",
                 "side_effect": "write",
-                "description": "Delete DB override (or custom family). action=delete&def_id=. For shipped ids restores file recipe.",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Director-only. action=delete: custom → drop DB row; shipped → ENABLED=0 (file stays, hidden from list). action=reset_shipped: drop override/disable stub and restore shipped file.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -181,17 +236,20 @@
                         "action": {
                             "type": "string",
                             "enum": [
-                                "delete"
+                                "delete",
+                                "reset_shipped"
                             ]
                         },
                         "def_id": {
                             "type": "integer"
+                        },
+                        "family_id": {
+                            "type": "string"
                         }
                     },
                     "required": [
                         "id",
-                        "action",
-                        "def_id"
+                        "action"
                     ]
                 }
             },

@@ -181,6 +181,7 @@ Returns `.xlsx` (one sheet: title, period, then sections — metrics as label/va
 - **`type: text`** bodies are validated (`BiText`): no HTML/PHP/event handlers/template injection; rendered with `e_nl`.
 - **Expr `acronym`** = plain shortName text. **Expr `badge`** = safe token → colored `UsersRepository::badgeHtml` at render (also column `format: user_badge` + `user_field`).
 - Ship overrides: save with a **shipped** `family_id` → DB override; `action=delete` + `def_id` restores the file from owning module.
+- **Director (`SUPERADMIN_ACCESS`) on `/bi`:** `POST action=import` (multipart `recipe_file` or `recipe_json`) upserts a family; `POST action=delete&def_id=` removes a custom row or resets a shipped override. Same via agent ops `bi.family.import` / `bi.family.delete_list`.
 - Never invent SQL tables outside `legend.datasets` allowlist. Joins must match catalog `joins[]`.
 
 ## Recipe shape (minimal)

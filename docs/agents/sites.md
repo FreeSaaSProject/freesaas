@@ -81,7 +81,7 @@ curl -sS -H "X-FreeSaaS-Agent-Token: $TOKEN" "https://www.example.com/agent/heal
 | Path | Purpose |
 |------|---------|
 | `/` | Home = host promo (or generic home) |
-| `/page/{…}/` | CMS page tree (`/page/vacancies/masseur/`); `link_rw` rewrites like `/contacts/` still work. **Not** `/p/` (reserved for polls/SMS) |
+| `/page/{…}/` | CMS page tree (`/page/vacancies/masseur/`); `link_rw` rewrites like `/contacts/` still work. **Not** `/p/` (reserved for polls/SMS). **Not** the public blog: `/blog/` is owned by `social` sites-channel mount — keep CMS `link_rw` off that prefix (see [`social.md`](social.md) «Blog SoT»). |
 | `/shop`, `/shop/c/{id}`, `/shop/{id}` | Catalog under host `catalog_root_ids` (union) |
 | `/cart`, `GET /cart/availability`, `POST /cart/checkout` | Session cart; **phone first** (`SitesGuest`) then, with `booking` on + bookable services → slot wizard → `BookingBook::createOrder`; else → `OrdersRepository::create`. Clients with status `block_online` cannot proceed (message: book at the centre). |
 | `/promo/{code}` | Promo LP by code |

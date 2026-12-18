@@ -201,6 +201,26 @@ final class MediaAttachmentsRepository
         return (int)Database::pdo()->lastInsertId();
     }
 
+    /**
+     * Patch META_JSON (merge alt/caption maps). Returns enriched row or null.
+     *
+     * @param array<string,mixed> $patch
+     * @return array<string,mixed>|null
+     */
+    public static function updateMeta(int $id, array $patch): ?array
+    {
+        $row = self::find($id);
+        if ($row === null) {
+            return null;
+        }
+        $meta = MediaPublic::mergeMeta(MediaPublic::decodeMeta((string)($row['meta_json'] ?? '')), $patch);
+        $json = $meta === [] ? null : (string)json_encode($meta, JSON_UNESCAPED_UNICODE);
+        Database::pdo()->prepare('UPDATE base_media_attachments SET META_JSON = ? WHERE ID = ?')->execute([$json, $id]);
+        $fresh = self::find($id);
+
+        return $fresh !== null ? MediaPublic::enrich($fresh) : null;
+    }
+
     public static function deleteForOwnerKind(string $ownerTable, int $ownerId, string $kind): int
     {
         if (!Database::tableExists('base_media_attachments')) {

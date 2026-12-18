@@ -65,8 +65,11 @@ final class SocialDrain
             return 'skipped';
         }
 
-        // Ambiguous prior attempt: probe first.
-        if (!empty($row['external_ids']['container_id']) || (string)$row['external_id'] !== '') {
+        // Ambiguous prior attempt, or sites mount already live on storefront: probe first.
+        $shouldProbe = !empty($row['external_ids']['container_id'])
+            || (string)$row['external_id'] !== ''
+            || $driverId === 'sites';
+        if ($shouldProbe) {
             $probed = $publisher->probe($row);
             if ($probed !== null && $probed->ok) {
                 SocialOutboxRepository::markSent($id, $probed->toArray());
