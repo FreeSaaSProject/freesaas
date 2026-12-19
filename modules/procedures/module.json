@@ -2,7 +2,7 @@
     "id": "procedures",
     "name": "procedures.module.name",
     "description": "procedures.module.description",
-    "version": "1.0.48",
+    "version": "1.0.49",
     "type": "product",
     "runtime": "both",
     "requires": {

@@ -64,6 +64,9 @@ final class RecipeFamily implements ReportFamily
 
     public function run(array $params): array
     {
+        if (!isset($params['__bi_filter_map']) && class_exists('BiControls', false)) {
+            $params['__bi_filter_map'] = BiControls::filterParamMap($this->recipe);
+        }
         return BiRecipeEngine::run($this->recipe, $params);
     }
 

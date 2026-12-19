@@ -30,3 +30,6 @@ modules/fp_berd/
 .venv/
 **/.venv/
 .tmp/
+
+# Research drafts stay out of the published monorepo
+docs/research/

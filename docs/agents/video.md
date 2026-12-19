@@ -1,6 +1,6 @@
 # Video analytics (`video`)
 
-Camera monitoring by **posts** (N cameras per post), YOLO job queue, schedule gate, interactive train sessions, alerts, retention, Mac worker bridge.
+Domain-agnostic **post / zone presence** monitoring (N cameras per post): job queue, schedule gate, optional reaction modes (group+appeals vs cascade L1→L2), labeling, retention, edge worker. Default ML backend is YOLO; RF-DETR+SigLIP2 is opt-in. Lifeguard/aquapark is one scenario via model classes + duty statuses — not hardcoded product copy.
 
 **Maturity:** alpha — expect instability; diagnose and repair locally, then offer upstream.
 
@@ -30,6 +30,20 @@ Or platform HTTP: `POST /agent/modules/video/enable` with `accept_risk=1`.
 UI: `/video/settings` (superadmin). Cron: `video.purge`.
 
 **Classes:** `CLASSES_JSON` is `[{id,name,label?,color},…]`. `name` = stable key; `label` = display (e.g. Russian) on boxes/legend. Textarea: `staff|employee #e6194b`. Worker draws `label ?: name`.
+
+## Camera source (`RTSP_URL` field)
+
+Same DB column / `rtsp_url` job payload; worker [`media_source.py`](../../workers/plugins/video/media_source.py) chooses ffmpeg input:
+
+| Value | Meaning |
+|-------|---------|
+| `rtsp://…` / `rtsps://…` | IP / NVR stream (Mac must reach the host; optional camera VPN in worker `tunnel`) |
+| `avfoundation:0` | Mac local device index 0 (built-in FaceTime **or** first USB webcam) — audio off (`0:none`) |
+| `avfoundation:1` / `avfoundation:0:1` | Other index / video:audio |
+| `avfoundation:FaceTime HD Camera` | By device name |
+| `dshow:Camera Name` | Windows DirectShow webcam |
+
+List Mac devices: `ffmpeg -f avfoundation -list_devices true -i ""`. Grant Terminal/Camera privacy if grab fails. Worker and camera must be on the **same Mac** for local devices (hosting never sees USB).
 
 ## Posts
 
@@ -80,24 +94,49 @@ count_over guest n=5
 
 Appeals (`base_video_appeals`, status 0 pending / 1 accepted / 2 rejected): filed by that employee from the bot (cabinet «Absences today» → frames → «Appeal», reason as the next message) or in `/video/alerts`; decided by users with permission `video.appeals.decide` in the bot (notification with frames + Accept/Reject buttons, rejection comment) or in `/video/appeals/{id}`; the employee is told the decision. Accept sets `STATE=1` on the alert. Events: `video.appeal.created`, `video.appeal.decided`. Agent ops: `video.appeals.list|get|create|decide`.
 
+**Live ack ≠ appeals.** Cascade mode uses «Acknowledged» / «False alarm» on `/video/alerts` and the post kiosk (`ACK_*` columns, event `video.alert.acked`). Appeals remain the HR challenge path in `group_appeals` (and can coexist). Do not reuse appeal Accept/Reject buttons for live ack.
+
+### Reaction modes (`SETTINGS_JSON.reaction`)
+
+| Field | Meaning |
+|-------|---------|
+| `mode` | `group_appeals` (default) \| `cascade` |
+| `auto_clear` | clear open alert when watched class returns |
+| `clear_seconds` | how long class must be back (≈ samples) |
+| `escalate_after_sec` | cascade: L1 → L2 if no ack |
+| `blind_after_sec` | tech alert `tech:blind` if no frames while schedule active |
+| `required_n` | how many of watched class must be present |
+| `latency_class` / `latency_seconds` | optional A/B/C presets (30/60/120s) or custom |
+| `zone_closed` | no alerts |
+| `presentation` | suppress external notify/bots |
+| `recipients` | cascade-only staff id lists: `l1`, `l2`, `observers`, `tech` |
+
+Zone state machine (`present` → `countdown` → `alert_open` / `alert_l1` / `alert_l2` → `returned` / `zone_closed` / `zone_blind`) lives in `var/video/zone_state/<post>.json` + `base_video_posts.ZONE_STATE`. Cron `video.escalate` bumps due L1 alerts and raises blind alerts.
+
 ### Modularity matrix
 
 | Module | If off |
 |--------|--------|
 | `workweeks` | required — module cannot be enabled |
 | `bots` / `notify` | no group message / bot appeals; web UI appeals and alerts still work |
+| `bi` | soft — `/video/analytics` falls back to presence drill-down; recipes via `BiPanel` when enabled |
 | `audio` | no consequences: records are not disabled |
 | `audio` on | optional, off by default (`cfg/modules/audio.ini` `[audio] video_effects_*`, `/audio/settings`): absence alert disables the person's records from `absent_since − before` to `alert + after` minutes; accepted appeal re-enables exactly those (`base_audio_video_effects`). Registry on `/video/settings` via `video.consequences.collect`. |
 
 Bot images: `BotSend::enqueue(['images' => [abs paths under var/], …])` (marker `[[IMAGES_JSON]]` in the queue text, ≤ 10; Telegram `sendPhoto`/`sendMediaGroup`, Max upload + attachments; the text with buttons follows the photos). `notify` passes `ctx.images` / `ctx.buttons` of the event. Queue text must not contain emoji (utf8mb3 column).
+
+## Analytics (BI / BiPanel)
+
+Do not build a second report engine in `video`. Contrib: `VideoBiContrib` → `bi.datasets` / `bi.recipes` / `bi.link_targets`. Shipped families: `video_absence_hours`, `video_ack_latency` under `modules/video/recipes/bi/`. Embed on `/video/analytics` via `BiPanel::render(..., ['permission' => 'video.view'])`. XLSX/share stay on BI. Drill-down: `/video/presence` (one camera / day).
 
 ## Dataset collect (preferred: Mac local)
 
 Realtime JPEG ticks to hosting are **off** by default (`video.train_session_remote_frames=0`, `dataset_remote_ingest=0` in `cfg/modules/video.ini`).
 
 1. On Studio: Video Worker Status → Dataset → RTSP or video file collect → `~/video-worker/datasets/<slug>/{images,labels}`.
-2. Upload zip once (panel or `python dataset_collect.py upload --slug=… --project-id=…`) → `POST /video/worker/dataset-ingest`.
-3. Refine labels in `/video-label/{id}/workspace`, then enqueue Ultralytics train from Models as before.
+2. **Dual-phase high-rate (recommended for staff vs guest):** `--phase=staff_only` (empty zone, staff walks all camera points, low `--interval`) then `--phase=guests_only` (staff out of frame); person boxes auto-labeled by phase. Mix zips for SigLIP2 / YOLO class train. Spot-check in `video_label` (accept/QA).
+3. Upload zip once (panel or `python dataset_collect.py upload --slug=… --project-id=…`) → `POST /video/worker/dataset-ingest`.
+4. Refine labels in `/video-label/{id}/workspace`, then enqueue train from Models (`backend=yolo` or `rfdetr_siglip`, optional compare-before-promote).
 
 ## Interactive train (legacy remote frames)
 
@@ -120,7 +159,7 @@ Live view: when a host is online, `/video/cameras/{id}/live` polls `/video/camer
 Alpha tone: "module is experimental; we fix it in place".
 
 1. **Status first:** `GET /agent/video/status` — explain `issues[]` (no token / no worker / no cameras). Never paste RTSP passwords or tokens into chat logs.
-2. **Ask only what you cannot invent:** RTSP, `.pt` path on Mac, VPN if off-LAN, approval to regenerate token.
+2. **Ask only what you cannot invent:** RTSP or local `avfoundation:N` / `dshow:…`, `.pt` path on Mac, VPN if off-LAN, approval to regenerate token.
 3. **Setup:** `POST /agent/video/setup` with `post_name` + model + camera (+ optional `schedule_mode`). Or UI wizard `/video/wizard/setup`.
 4. **Worker:** [workers.md](workers.md) (plugin `video`). Confirm `workers_online >= 1`.
 5. **Smoke:** `POST /agent/video/enqueue` → `/video/cameras/{id}/live` or post card.
@@ -142,7 +181,7 @@ curl -sS -X POST -H "X-FreeSaaS-Agent-Token: $TOKEN" -H 'Content-Type: applicati
     "weights_path": "/path/best.pt",
     "classes": ["staff|employee #e6194b", "guest|guest #3cb44b"],
     "camera_name": "Cam A",
-    "rtsp_url": "rtsp://user:pass@host/ch01/0",
+    "rtsp_url": "avfoundation:0",
     "schedule_mode": "simple",
     "schedule_start_hour": 10,
     "schedule_end_hour": 21,
@@ -185,15 +224,18 @@ curl -sS -X POST -H "X-FreeSaaS-Agent-Token: $TOKEN" -H 'Content-Type: applicati
 
 | Path | Role |
 |------|------|
-| `/video` | Dashboard (post cards, workers, jobs) |
+| `/video` | Dashboard (post cards + zone state, workers, jobs) |
 | `/video/posts` | Posts list / CRUD / multi-cam view |
-| `/video/wizard/setup` | Post → cameras → model+RU labels → schedule → smoke |
+| `/video/posts/{id}/kiosk` | Optional post panel (ack + sound refresh) |
+| `/video/wizard/setup` | Post → cameras → model+labels → schedule → smoke |
 | `/video/wizard/train` | Interactive train phases |
 | `/video/train` | Sessions + coverage heatmap |
 | `/video/cameras` | Nested camera CRUD |
 | `/video/cameras/{id}/live` | Annotated frame + legend |
-| `/video/models` | Register `.pt`, classes with labels, train |
-| `/video/alerts` | Alert journal |
+| `/video/models` | Register weights, backend yolo\|rfdetr_siglip, train |
+| `/video/alerts` | Alert journal + cascade ack |
+| `/video/analytics` | BI embeds (absence / ack latency) |
+| `/video/presence` | Per-camera day intervals |
 | `/video/settings` | Token + retention |
 
 ## Cron
@@ -201,18 +243,26 @@ curl -sS -X POST -H "X-FreeSaaS-Agent-Token: $TOKEN" -H 'Content-Type: applicati
 - `video.purge` — retention / size cap.
 - `video.push_dispatch` — every tick: per edge host status → results + ack → dispatch (also right after interactive enqueues).
 - `video.monitor_enqueue` — `monitor_tick` when worker online + schedule active.
+- `video.escalate` — cascade L1→L2 when due; tech blind when no frames.
 - `video.train_session_enqueue` — `train_session_tick` every minute while sessions `running`.
 
 ## Tables
 
-`base_video_workers`, `base_video_models`, `base_video_posts`, `base_video_cameras`, `base_video_jobs`, `base_video_alerts`, `base_video_detections`, `base_video_train_sessions`.
+`base_video_workers`, `base_video_models` (+ `BACKEND`), `base_video_posts` (+ `ZONE_STATE`), `base_video_cameras`, `base_video_jobs`, `base_video_alerts` (+ `LEVEL`/`ACK_*`/`POST_ID`), `base_video_detections`, `base_video_train_sessions`, `base_video_appeals`.
 
-Media: `var/video/`.
+Media: `var/video/` (incl. `zone_state/`).
 
 ## Hooks
 
-Publishes `video.alert.created` (soft `bots.send` consumer).
+Publishes `video.alert.created`, `video.alert.escalated`, `video.alert.acked`, `video.alert.cleared` (soft `notify` / `bots.send`). Subscribes `bi.datasets` / `bi.recipes` / `bi.link_targets`.
+
+## ML backends
+
+| Backend | Detect | Classify | Notes |
+|---------|--------|----------|-------|
+| `yolo` (default) | Ultralytics end-to-end | same | Production path today |
+| `rfdetr_siglip` (opt-in) | RF-DETR person | SigLIP2 crops | Worker `backends.py`; falls back to YOLO if packages missing |
 
 ## Out of v1
 
-Operator lifeguard / zone-closed statuses (separate later). Full WebRTC live.
+Wear OS companion. Full WebRTC live. Hard SMS gateway (use notify/bots transports when available).

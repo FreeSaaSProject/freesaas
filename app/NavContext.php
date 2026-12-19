@@ -126,8 +126,8 @@ final class NavContext
         if ($url === '') {
             return $url;
         }
-        // External absolute URLs (OAuth redirects) — never rewrite.
-        if (preg_match('#^https?://#i', $url)) {
+        // External absolute URLs (OAuth redirects, including native app schemes) — never rewrite.
+        if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $url)) {
             return $url;
         }
         if (preg_match('#^/(?:login|logout|locale)(?:\?|$)#', $url)) {

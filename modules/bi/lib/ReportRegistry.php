@@ -153,12 +153,17 @@ final class ReportRegistry
         if (!$family->isReady()) {
             throw new RuntimeException('family_not_ready');
         }
-        $norm = ReportParams::normalize($params);
+        $norm = ReportParams::normalizeForFamily($familyId, $params);
+        if ($family instanceof RecipeFamily && class_exists('BiControls', false)) {
+            $norm['__bi_filter_map'] = BiControls::filterParamMap($family->recipe());
+        }
         ReportProgress::note('Family: ' . $family->id());
         ReportProgress::note('Period: ' . sprintf('%04d-%02d', $norm['year'], $norm['month']));
         $result = $family->run($norm);
         $result['family'] = $family->id();
-        $result['params'] = $norm;
+        $publicParams = $norm;
+        unset($publicParams['__bi_filter_map']);
+        $result['params'] = $publicParams;
         if (!isset($result['title'])) {
             $result['title'] = self::displayTitle((string)$family->titleKey());
         } elseif (is_string($result['title'])) {

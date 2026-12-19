@@ -37,6 +37,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $settings = array_merge(is_array($existing) ? $existing : [], $settings);
         $settings = VideoSchedule::mergeFromPost($_POST, $settings);
         $settings = VideoRules::mergeFromPost($_POST, $settings);
+        $settings = VideoReaction::mergeFromPost($_POST, $settings);
         $savedId = VideoCamerasRepository::save($id, [
             'name' => $_POST['name'] ?? '',
             'rtsp_url' => $_POST['rtsp_url'] ?? '',

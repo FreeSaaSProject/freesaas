@@ -2203,7 +2203,9 @@
         },
         "video": {
             "ops": [
+                "video.alerts.ack",
                 "video.alerts.list",
+                "video.analytics",
                 "video.appeals.create",
                 "video.appeals.decide",
                 "video.appeals.get",
@@ -2217,6 +2219,8 @@
                 "video.cameras.live",
                 "video.cameras.update",
                 "video.dashboard",
+                "video.kiosk.ack",
+                "video.kiosk.get",
                 "video.models.delete",
                 "video.models.list",
                 "video.models.register",

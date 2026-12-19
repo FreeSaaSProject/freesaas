@@ -7,6 +7,10 @@
     "users_staff",
     "vacations"
   ],
+  "controls": [
+    { "type": "period", "grain": true },
+    { "type": "select", "param": "id_operator", "label": "bi.run.operator", "options": "staff", "filter": "operator", "empty": "all" }
+  ],
   "queries": [
     {
       "as": "shifts_raw",

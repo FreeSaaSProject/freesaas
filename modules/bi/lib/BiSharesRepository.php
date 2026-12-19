@@ -47,7 +47,7 @@ final class BiSharesRepository
         $now = time();
         $expire = $now + ReportParams::ttlSeconds($ttl);
         // Sparse constraints only — empty defaults must not lock recipient filters.
-        $params = self::sparseParams(is_array($data['params'] ?? null) ? $data['params'] : []);
+        $params = self::sparseParams(is_array($data['params'] ?? null) ? $data['params'] : [], $family);
         $coverage = self::filterCoverage($family, $params);
         $acceptPartial = !empty($data['accept_partial_filters']);
         if (!$coverage['ok'] && !$acceptPartial) {
@@ -156,27 +156,34 @@ final class BiSharesRepository
      */
     public static function filterCoverage(string $familyId, array $constraints): array
     {
-        $map = [
-            'id_operator' => 'operator',
-            'id_admin' => 'admin',
-            'id_good' => 'good',
-        ];
-        $locked = [];
-        foreach ($map as $param => $filterKey) {
-            if ((int)($constraints[$param] ?? 0) > 0) {
-                $locked[$param] = $filterKey;
-            }
-        }
-        if ($locked === []) {
-            return ['ok' => true, 'locked' => [], 'uncovered' => []];
-        }
-
-        $family = ReportRegistry::get($familyId);
         $recipe = [];
+        $family = ReportRegistry::get($familyId);
         if ($family instanceof RecipeFamily) {
             $recipe = $family->recipe();
         } elseif (class_exists('BiShippedRecipes', false)) {
             $recipe = BiShippedRecipes::get($familyId) ?? [];
+        }
+        $filterMap = class_exists('BiControls', false)
+            ? BiControls::filterParamMap($recipe)
+            : [
+                'operator' => 'id_operator',
+                'admin' => 'id_admin',
+                'good' => 'id_good',
+            ];
+        $paramToFilter = [];
+        foreach ($filterMap as $filterKey => $param) {
+            $paramToFilter[(string)$param] = (string)$filterKey;
+        }
+        $locked = [];
+        foreach ($constraints as $param => $val) {
+            $param = (string)$param;
+            if ((int)$val < 1 || !isset($paramToFilter[$param])) {
+                continue;
+            }
+            $locked[$param] = $paramToFilter[$param];
+        }
+        if ($locked === []) {
+            return ['ok' => true, 'locked' => [], 'uncovered' => []];
         }
 
         $uncovered = [];
@@ -615,12 +622,29 @@ final class BiSharesRepository
      * @param array<string,mixed> $raw
      * @return array<string,mixed>
      */
-    public static function sparseParams(array $raw): array
+    public static function sparseParams(array $raw, string $familyId = ''): array
     {
         $out = [];
-        foreach (['id_operator', 'id_admin', 'id_good'] as $k) {
+        $allow = ReportParams::KNOWN_ID_PARAMS;
+        if ($familyId !== '' && class_exists('BiControls', false)) {
+            foreach (BiControls::lockableParams($familyId) as $p) {
+                $allow[] = $p;
+            }
+        }
+        $allow = array_values(array_unique($allow));
+        foreach ($allow as $k) {
             if (isset($raw[$k]) && (int)$raw[$k] > 0) {
                 $out[$k] = (int)$raw[$k];
+            }
+        }
+        // Also accept any positive id_* from raw (open convention).
+        foreach ($raw as $k => $v) {
+            $k = (string)$k;
+            if (isset($out[$k])) {
+                continue;
+            }
+            if (preg_match('/^id_[a-z][a-z0-9_]*$/', $k) && (int)$v > 0) {
+                $out[$k] = (int)$v;
             }
         }
         if (isset($raw['variant']) && trim((string)$raw['variant']) !== '') {
@@ -664,7 +688,7 @@ final class BiSharesRepository
             'AUDIENCE' => (string)($row['AUDIENCE'] ?? 'guest'),
             'TTL_KIND' => (string)($row['TTL_KIND'] ?? '1d'),
             'DT_EXPIRE' => (int)($row['DT_EXPIRE'] ?? 0),
-            'params' => self::sparseParams($params),
+            'params' => self::sparseParams($params, (string)($row['FAMILY'] ?? '')),
             'staff_user_ids' => self::normalizeStaffIds($staff),
             'staff_status_ids' => self::normalizeStaffIds($statuses),
             'LABEL' => (string)($row['LABEL'] ?? ''),

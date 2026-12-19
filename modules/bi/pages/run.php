@@ -23,10 +23,11 @@ if (!$canManage) {
     $shareToken = (string)($share['TOKEN'] ?? '');
     $params = ReportParams::mergeWithConstraints(
         array_merge($_GET, $_POST),
-        is_array($share['params'] ?? null) ? $share['params'] : []
+        is_array($share['params'] ?? null) ? $share['params'] : [],
+        $familyId
     );
 } else {
-    $params = ReportParams::normalize(array_merge($_GET, $_POST));
+    $params = ReportParams::normalizeForFamily($familyId, array_merge($_GET, $_POST));
 }
 
 $report = null;
@@ -60,7 +61,5 @@ View::render('run', [
     'canManage' => $canManage,
     'shareToken' => $shareToken,
     'share' => $share,
-    'operators' => BiFilterOptions::staffOperators(),
-    'admins' => BiFilterOptions::staffAdmins(),
-    'products' => BiFilterOptions::products(),
+    'controls' => BiControls::forFamily($familyId),
 ], 'layout', 'bi');

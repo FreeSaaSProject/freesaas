@@ -26,6 +26,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $settings = json_decode((string)(($row['SETTINGS_JSON'] ?? '') ?: ''), true) ?: [];
     $settings = VideoSchedule::mergeFromPost($_POST, is_array($settings) ? $settings : []);
     $settings = VideoRules::mergeFromPost($_POST, $settings);
+    $settings = VideoReaction::mergeFromPost($_POST, $settings);
     $savedId = VideoPostsRepository::save($id, [
         'name' => $_POST['name'] ?? '',
         'enabled' => !empty($_POST['enabled']),

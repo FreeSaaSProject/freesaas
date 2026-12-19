@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.FreeSaaSProject/freesaas",
+  "title": "FreeSaaS",
+  "description": "Staff MCP for a self-hosted FreeSaaS instance: CRM, tasks, finance and operations tools.",
+  "version": "1.1.37",
+  "websiteUrl": "https://github.com/FreeSaaSProject/freesaas/blob/main/docs/agents/connect-mcp.md",
+  "repository": {
+    "url": "https://github.com/FreeSaaSProject/freesaas",
+    "source": "github",
+    "id": "1400589042"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{host}/llm/mcp",
+      "variables": {
+        "host": {
+          "description": "Admin host of your FreeSaaS instance, without scheme. Example: admin.example.com. Enable modules llm and assistant, then sign in with staff OAuth.",
+          "isRequired": true,
+          "placeholder": "admin.example.com"
+        }
+      }
+    }
+  ]
+}

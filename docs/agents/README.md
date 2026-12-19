@@ -9,6 +9,7 @@ Operation-first guides (not project history). Platform standard: [`../agent-nati
 | [security-review-guide.md](security-review-guide.md) | Reviewing a security fix: recurring fail-open classes, where gates belong, verify commands |
 | [security-hardening-checklist.md](security-hardening-checklist.md) | Per-finding review checklist for the `security/fix-audit-findings` branch |
 | [connect-mcp.md](connect-mcp.md) | Connect external agents (MCP hub) |
+| [ai-clients.md](ai-clients.md) | AI client compatibility: live, protocol, experimental |
 | [client-mcp.md](client-mcp.md) | Public client MCP `/mcp` per storefront domain: agents book on behalf of clients (no auth); tool registry for modules |
 | [connect-chatgpt.md](connect-chatgpt.md) / [connect-codex.md](connect-codex.md) / [connect-cursor.md](connect-cursor.md) / [connect-claude-code.md](connect-claude-code.md) / [connect-gemini.md](connect-gemini.md) | Per-environment 5-minute connect |
 | [repair.md](repair.md) | Doctor codes → next command → upstream issue |

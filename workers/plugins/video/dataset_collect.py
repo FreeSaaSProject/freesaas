@@ -157,20 +157,28 @@ def ffmpeg_bin(cfg: Dict[str, Any]) -> str:
 
 
 def grab_frame_ffmpeg(cfg: Dict[str, Any], source: str, out_jpg: Path, *, is_rtsp: bool) -> None:
+    from media_source import build_input_args, parse_media_source
+
     bin_ = ffmpeg_bin(cfg)
     ff = cfg.get("ffmpeg") if isinstance(cfg.get("ffmpeg"), dict) else {}
     transport = str(ff.get("rtsp_transport") or "tcp")
+    framerate = str(ff.get("device_framerate") or "30")
     timeout = int(ff.get("timeout_sec") or 15)
+    ms = parse_media_source(source, framerate=framerate)
     cmd = [bin_, "-y", "-hide_banner", "-loglevel", "error"]
-    if is_rtsp:
+    if is_rtsp and ms.kind == "rtsp":
         # ffmpeg 5+: -timeout is µs for socket I/O (not legacy -stimeout)
         cmd += [
             "-rtsp_transport",
             transport,
             "-timeout",
             str(timeout * 1_000_000),
+            "-i",
+            ms.ffmpeg_input,
         ]
-    cmd += ["-i", source, "-frames:v", "1", "-q:v", "3", str(out_jpg)]
+    else:
+        cmd += build_input_args(source, transport=transport, framerate=framerate)
+    cmd += ["-frames:v", "1", "-q:v", "3", str(out_jpg)]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 10, check=False)
     if p.returncode != 0 or not out_jpg.is_file() or out_jpg.stat().st_size < 100:
         raise RuntimeError((p.stderr or p.stdout or "ffmpeg frame failed").strip()[:300])
@@ -739,6 +747,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_rtsp.add_argument("--iou", type=float, default=0.45)
     p_rtsp.add_argument("--person-class", default="person")
     p_rtsp.add_argument("--target-class-id", type=int, default=0)
+    p_rtsp.add_argument(
+        "--phase",
+        default="",
+        help="staff_only|guests_only — auto target-class-id (0=staff, 1=guest) for dual-phase collect",
+    )
     p_rtsp.add_argument("--classes", default="", help="comma-separated class names")
 
     p_vid = sub.add_parser("video", help="Extract frames from a video file")
@@ -750,6 +763,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_vid.add_argument("--iou", type=float, default=0.45)
     p_vid.add_argument("--person-class", default="person")
     p_vid.add_argument("--target-class-id", type=int, default=0)
+    p_vid.add_argument(
+        "--phase",
+        default="",
+        help="staff_only|guests_only — auto target-class-id for dual-phase collect",
+    )
     p_vid.add_argument("--classes", default="")
 
     p_zip = sub.add_parser("zip", help="Zip a dataset folder")
@@ -801,6 +819,17 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     classes = [x.strip() for x in str(getattr(args, "classes", "") or "").split(",") if x.strip()]
     weights = str(getattr(args, "weights", "") or "").strip() or stock
+    phase = str(getattr(args, "phase", "") or "").strip()
+    target_class_id = int(getattr(args, "target_class_id", 0) or 0)
+    if phase:
+        try:
+            from backends import phase_label_class_id
+
+            target_class_id = phase_label_class_id(phase)
+        except Exception:  # noqa: BLE001
+            target_class_id = 0 if "staff" in phase else 1
+        if not classes:
+            classes = ["staff", "guest"]
 
     if args.cmd == "rtsp":
         r = collect_rtsp(
@@ -813,7 +842,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             conf=args.conf,
             iou=args.iou,
             person_class=args.person_class,
-            target_class_id=args.target_class_id,
+            target_class_id=target_class_id,
             class_names=classes,
         )
         print(json.dumps(r, ensure_ascii=False, indent=2))
@@ -828,7 +857,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             conf=args.conf,
             iou=args.iou,
             person_class=args.person_class,
-            target_class_id=args.target_class_id,
+            target_class_id=target_class_id,
             class_names=classes,
         )
         print(json.dumps(r, ensure_ascii=False, indent=2))

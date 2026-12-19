@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "freesaas",
+  "version": "0.1.0",
+  "description": "Connect Hermes to the staff MCP of the operator's own FreeSaaS instance.",
+  "author": {
+    "name": "FreeSaaSProject",
+    "url": "https://github.com/FreeSaaSProject"
+  },
+  "homepage": "https://github.com/FreeSaaSProject/freesaas",
+  "repository": "https://github.com/FreeSaaSProject/freesaas",
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["freesaas", "mcp", "self-hosted", "crm"]
+}

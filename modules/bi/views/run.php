@@ -8,12 +8,8 @@ declare(strict_types=1);
 /** @var bool $canManage */
 /** @var string $shareToken */
 /** @var array<string,mixed>|null $share */
-/** @var list<array{id:int,label:string}> $operators */
-/** @var list<array{id:int,label:string}> $admins */
-/** @var list<array{id:int,label:string}> $products */
-$operators = $operators ?? [];
-$admins = $admins ?? [];
-$products = $products ?? [];
+/** @var list<array<string,mixed>> $controls */
+$controls = is_array($controls ?? null) ? $controls : BiControls::forFamily($familyId);
 $canManage = !empty($canManage);
 $shareToken = (string)($shareToken ?? '');
 $workUrl = '/bi/work';

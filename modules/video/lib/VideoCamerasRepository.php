@@ -67,10 +67,27 @@ final class VideoCamerasRepository
     {
         $modelId = (int)($cam['MODEL_ID'] ?? 0);
         $classes = [];
+        $weights = '';
+        $backend = VideoModelsRepository::BACKEND_YOLO;
         if ($modelId > 0) {
             $m = VideoModelsRepository::find($modelId);
             if ($m) {
                 $classes = VideoModelsRepository::classesOf($m);
+                $weights = (string)($m['WEIGHTS_PATH'] ?? '');
+                $backend = VideoModelsRepository::backendOf($m);
+            }
+        }
+        if ($modelId <= 0) {
+            $postId = (int)($cam['POST_ID'] ?? 0);
+            $post = $postId > 0 ? VideoPostsRepository::find($postId) : null;
+            if ($post && (int)$post['MODEL_ID'] > 0) {
+                $m = VideoModelsRepository::find((int)$post['MODEL_ID']);
+                if ($m) {
+                    $modelId = (int)$m['ID'];
+                    $classes = VideoModelsRepository::classesOf($m);
+                    $weights = (string)($m['WEIGHTS_PATH'] ?? '');
+                    $backend = VideoModelsRepository::backendOf($m);
+                }
             }
         }
 
@@ -78,6 +95,8 @@ final class VideoCamerasRepository
             'camera_id' => (int)($cam['ID'] ?? 0),
             'rtsp_url' => (string)($cam['RTSP_URL'] ?? ''),
             'model_id' => $modelId,
+            'weights_path' => $weights,
+            'backend' => $backend,
             'classes' => $classes,
             'conf_threshold' => (float)($cam['CONF_THRESHOLD'] ?? 0.25),
             'iou_threshold' => (float)($cam['IOU_THRESHOLD'] ?? 0.45),
@@ -214,12 +233,19 @@ final class VideoCamerasRepository
         return array_map([self::class, 'forPublicView'], self::list($q));
     }
 
-    /** Strip userinfo from RTSP URL for display (rtsp://user:pass@host → rtsp://***@host/…). */
+    /**
+     * Strip userinfo from RTSP for display; leave local device sources as-is
+     * (avfoundation:… / dshow:… — Mac FaceTime, USB, Windows webcam).
+     */
     public static function redactRtsp(string $url): string
     {
         $url = trim($url);
         if ($url === '') {
             return '';
+        }
+        $low = strtolower($url);
+        if (str_starts_with($low, 'avfoundation:') || str_starts_with($low, 'dshow:')) {
+            return $url;
         }
         if (preg_match('#^(rtsp[s]?://)([^/@]+)@(.+)$#i', $url, $m)) {
             return $m[1] . '***@' . $m[3];

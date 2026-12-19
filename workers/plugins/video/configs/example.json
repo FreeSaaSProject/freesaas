@@ -35,7 +35,9 @@
   "ffmpeg": {
     "bin": "ffmpeg",
     "rtsp_transport": "tcp",
-    "timeout_sec": 15
+    "timeout_sec": 15,
+    "device_framerate": "30",
+    "comment": "device_framerate applies to avfoundation:/dshow: local webcams (FaceTime / USB)."
   },
   "tunnel": {
     "enabled": false,

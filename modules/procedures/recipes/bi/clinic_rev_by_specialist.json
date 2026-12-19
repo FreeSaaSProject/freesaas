@@ -6,6 +6,12 @@
     "procedures",
     "users_staff"
   ],
+  "controls": [
+    { "type": "period", "grain": true },
+    { "type": "select", "param": "id_operator", "label": "bi.run.operator", "options": "staff", "filter": "operator", "empty": "all" },
+    { "type": "select", "param": "id_admin", "label": "bi.run.admin", "options": "admins", "filter": "admin", "empty": "all" },
+    { "type": "select", "param": "id_good", "label": "bi.run.product", "options": "products", "filter": "good", "empty": "all" }
+  ],
   "queries": [
     {
       "as": "now",

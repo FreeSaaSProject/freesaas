@@ -1,0 +1,6 @@
+# Bind-mount the working tree for local edits. Do not use this file on an instance
+# whose cfg/config.ini must stay untouched: the tree mount hides the image copy.
+services:
+  app:
+    volumes:
+      - .:/var/www/html

@@ -43,9 +43,11 @@
           <input type="number" name="interval_sec" value="<?= e((string)($camera['INTERVAL_SEC'] ?? '30')) ?>">
         </label>
       </div>
-      <label class="video-field"><?= te('video.col.rtsp') ?>
-        <input name="rtsp_url" class="wide" required value="<?= e((string)($camera['RTSP_URL'] ?? '')) ?>">
+      <label class="video-field"><?= te('video.col.source') ?>
+        <input name="rtsp_url" class="wide" required value="<?= e((string)($camera['RTSP_URL'] ?? '')) ?>"
+               placeholder="rtsp://… or avfoundation:0" autocomplete="off">
       </label>
+      <p class="field-help"><?= te('video.source.help') ?></p>
       <label><input type="checkbox" name="enabled" value="1" checked> <?= te('video.col.enabled') ?></label>
       <label><input type="checkbox" name="add_another" value="1"> <?= te('video.wizard.setup.add_camera') ?></label>
       <div class="video-wizard-actions">

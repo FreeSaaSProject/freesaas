@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /**
  * Allowlisted params for KPI report families (run + share constraints).
+ * Core period keys are always present; entity filters are open id_* (+ optional extras).
  */
 final class ReportParams
 {
@@ -13,16 +14,18 @@ final class ReportParams
 
     public const AUDIENCES = ['guest', 'staff'];
 
+    /** Built-in id_* always accepted (legacy + share merge). */
+    public const KNOWN_ID_PARAMS = [
+        'id_operator', 'id_admin', 'id_good',
+        'id_branch', 'id_account', 'id_source', 'id_result', 'id_poll',
+    ];
+
     /**
      * @param array<string,mixed> $raw
-     * @return array{
-     *   year:int,month:int,grain:string,dayshow:int,
-     *   id_operator:int,id_admin:int,id_good:int,
-     *   id_branch:int,id_account:int,id_source:int,id_result:int,id_poll:int,
-     *   variant:string
-     * }
+     * @param list<string> $extraParams additional param names from recipe controls (non-id ints/strings)
+     * @return array<string,mixed>
      */
-    public static function normalize(array $raw): array
+    public static function normalize(array $raw, array $extraParams = []): array
     {
         $year = (int)($raw['year'] ?? date('Y'));
         if ($year < 2000 || $year > 2100) {
@@ -44,21 +47,65 @@ final class ReportParams
             $variant = 'full';
         }
 
-        return [
+        $out = [
             'year' => $year,
             'month' => $month,
             'grain' => $grain,
             'dayshow' => !empty($raw['dayshow']) ? 1 : 0,
-            'id_operator' => max(0, (int)($raw['id_operator'] ?? 0)),
-            'id_admin' => max(0, (int)($raw['id_admin'] ?? 0)),
-            'id_good' => max(0, (int)($raw['id_good'] ?? 0)),
-            'id_branch' => max(0, (int)($raw['id_branch'] ?? 0)),
-            'id_account' => max(0, (int)($raw['id_account'] ?? 0)),
-            'id_source' => max(0, (int)($raw['id_source'] ?? 0)),
-            'id_result' => max(0, (int)($raw['id_result'] ?? 0)),
-            'id_poll' => max(0, (int)($raw['id_poll'] ?? 0)),
             'variant' => $variant,
         ];
+
+        foreach (self::KNOWN_ID_PARAMS as $k) {
+            $out[$k] = max(0, (int)($raw[$k] ?? 0));
+        }
+
+        // Open convention: any id_[a-z0-9_]+ from the request.
+        foreach ($raw as $k => $v) {
+            $k = (string)$k;
+            if (isset($out[$k])) {
+                continue;
+            }
+            if (preg_match('/^id_[a-z][a-z0-9_]*$/', $k)) {
+                $out[$k] = max(0, (int)$v);
+            }
+        }
+
+        foreach ($extraParams as $name) {
+            $name = strtolower(trim((string)$name));
+            if ($name === '' || isset($out[$name])) {
+                continue;
+            }
+            if (!preg_match('/^[a-z][a-z0-9_]*$/', $name)) {
+                continue;
+            }
+            if (preg_match('/^id_/', $name)) {
+                $out[$name] = max(0, (int)($raw[$name] ?? 0));
+            } else {
+                $out[$name] = self::sanitizeScalar($raw[$name] ?? '');
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Normalize using a family's controls (extra non-id params).
+     *
+     * @param array<string,mixed> $raw
+     * @return array<string,mixed>
+     */
+    public static function normalizeForFamily(string $familyId, array $raw): array
+    {
+        $extra = [];
+        if (class_exists('BiControls', false) && $familyId !== '') {
+            foreach (BiControls::forFamily($familyId) as $c) {
+                $param = (string)($c['param'] ?? '');
+                if ($param !== '' && ($c['type'] ?? '') !== 'period') {
+                    $extra[] = $param;
+                }
+            }
+        }
+        return self::normalize($raw, $extra);
     }
 
     /**
@@ -68,21 +115,24 @@ final class ReportParams
      * @param array<string,mixed> $constraints from share PARAMS_JSON
      * @return array<string,mixed>
      */
-    public static function mergeWithConstraints(array $request, array $constraints): array
+    public static function mergeWithConstraints(array $request, array $constraints, string $familyId = ''): array
     {
-        $base = self::normalize($request);
+        $base = $familyId !== ''
+            ? self::normalizeForFamily($familyId, $request)
+            : self::normalize($request);
         $out = $base;
         // Period always from request (whole-family live access).
-        // Apply only sparse locked filters from the share.
-        foreach (['id_operator', 'id_admin', 'id_good', 'id_branch', 'id_account', 'id_source', 'id_result', 'id_poll'] as $k) {
-            if (isset($constraints[$k]) && (int)$constraints[$k] > 0) {
-                $out[$k] = (int)$constraints[$k];
+        foreach ($constraints as $k => $v) {
+            $k = (string)$k;
+            if ($k === 'variant') {
+                $vv = strtolower(trim((string)$v));
+                if (in_array($vv, ['ppa', 'full'], true)) {
+                    $out['variant'] = $vv;
+                }
+                continue;
             }
-        }
-        if (isset($constraints['variant']) && trim((string)$constraints['variant']) !== '') {
-            $v = strtolower(trim((string)$constraints['variant']));
-            if (in_array($v, ['ppa', 'full'], true)) {
-                $out['variant'] = $v;
+            if (preg_match('/^id_[a-z][a-z0-9_]*$/', $k) && (int)$v > 0) {
+                $out[$k] = (int)$v;
             }
         }
         return $out;
@@ -214,5 +264,23 @@ final class ReportParams
     {
         $audience = strtolower(trim($audience));
         return in_array($audience, self::AUDIENCES, true) ? $audience : 'guest';
+    }
+
+    /**
+     * @param mixed $v
+     */
+    private static function sanitizeScalar($v): string
+    {
+        if (is_bool($v)) {
+            return $v ? '1' : '0';
+        }
+        if (is_int($v) || is_float($v)) {
+            return (string)$v;
+        }
+        $s = trim((string)$v);
+        if (strlen($s) > 128) {
+            $s = substr($s, 0, 128);
+        }
+        return $s;
     }
 }

@@ -26,7 +26,7 @@ final class VideoAgentOps
             ],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/video/setup', 'video.setup', [self::class, 'setup'], [
-            'description' => 'Ensure worker_token + upsert post/model/camera. Body: post_name, post_id, model_name, weights_path, classes[], camera_name, rtsp_url, schedule_*, rules_text (absence DSL: "absent <class> minutes=4 run=6 cooldown=10 fpm=1 max=10"), monitor_samples/monitor_interval_sec (dense batch per tick), duty_status_ids[] (roles whose on-shift staff get the alert; ids from GET /agent/video/status roles[]), rules_scope=camera|post (where rules/monitor/duty are stored, default camera). Omitted keys keep current values.',
+            'description' => 'Ensure worker_token + upsert post/model/camera. Body: post_name, post_id, model_name, weights_path, classes[], camera_name, rtsp_url (rtsp://… or Mac avfoundation:0 / FaceTime or USB, or Windows dshow:Name), schedule_*, rules_text (absence DSL: "absent <class> minutes=4 run=6 cooldown=10 fpm=1 max=10"), monitor_samples/monitor_interval_sec (dense batch per tick), duty_status_ids[] (roles whose on-shift staff get the alert; ids from GET /agent/video/status roles[]), rules_scope=camera|post (where rules/monitor/duty are stored, default camera). Omitted keys keep current values.',
             'body' => [
                 'model_name', 'weights_path', 'classes', 'camera_name', 'rtsp_url',
                 'enabled', 'interval_sec', 'conf_threshold', 'iou_threshold', 'model_id', 'camera_id',

@@ -15,7 +15,7 @@ unset($resource);
 $issuer = OAuthServer::publicBaseUrl();
 
 $errorRedirect = static function (string $error, string $desc = '') use ($redirectUri, $state, $issuer): void {
-    if ($redirectUri === '' || !preg_match('#^https?://#i', $redirectUri)) {
+    if ($redirectUri === '' || (!preg_match('#^https?://#i', $redirectUri) && !OAuthServer::isTrustedRedirectUri($redirectUri))) {
         http_response_code(400);
         echo e($error . ($desc !== '' ? ': ' . $desc : ''));
         exit;

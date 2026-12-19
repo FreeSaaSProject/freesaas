@@ -94,7 +94,7 @@ if [[ -n "$RELEASE_REF" ]] && git -C "$ROOT" rev-parse --verify "${RELEASE_REF}^
   git -C "$ROOT" archive --format=tar "$RELEASE_REF" | (cd "$stage" && tar -xf -)
   # Drop secrets/runtime that may still be tracked on old branches.
   rm -f "$stage/cfg/config.ini" "$stage/cfg/updates.ini" "$stage/cfg/updates.state.json"
-  rm -rf "$stage/cfg/modules" "$stage/var" "$stage/dist"
+  rm -rf "$stage/cfg/modules" "$stage/var" "$stage/dist" "$stage/docs/research"
   find "$stage/log" -name '*.log' -delete 2>/dev/null || true
   find "$stage/assets/uploads/logo" -mindepth 1 -delete 2>/dev/null || true
 else
@@ -126,6 +126,7 @@ else
       --exclude='./workers/.venv' \
       --exclude='./workers/var' \
       --exclude='./cfg/passphrase.txt' \
+      --exclude='./docs/research' \
       --exclude='./workers/plugins/*/configs/local.ini' \
       --exclude='./workers/plugins/*/audioloader.ini' \
       --exclude='./workers/plugins/*/logs' \
@@ -135,6 +136,7 @@ else
 fi
 
 # Always strip Mac worker secrets / runtime (gitignored files can still enter working-tree stage).
+rm -rf "$stage/docs/research"
 rm -f "$stage/workers/host.local.json"
 rm -f "$stage/cfg/passphrase.txt"
 find "$stage/workers" -type f -path '*/configs/local.json' -delete 2>/dev/null || true

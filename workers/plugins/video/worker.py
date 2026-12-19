@@ -103,30 +103,17 @@ _STATUS: Dict[str, Any] = {
 
 
 def rtsp_host(rtsp_url: str) -> str:
-    """Extract hostname from RTSP URL without credentials (for status UI / routes)."""
-    raw = (rtsp_url or "").strip()
-    if not raw:
-        return ""
-    try:
-        if "://" not in raw:
-            raw = "rtsp://" + raw
-        u = urlparse(raw)
-        return (u.hostname or "").strip()
-    except Exception:  # noqa: BLE001
-        return ""
+    """Hostname for status UI; local devices → 'local'."""
+    from media_source import source_host
+
+    return source_host(rtsp_url)
 
 
 def rtsp_safe(rtsp_url: str) -> str:
-    """RTSP URL without user:password — job errors end up in FreeSaaS and agent output."""
-    raw = (rtsp_url or "").strip()
-    try:
-        u = urlparse(raw if "://" in raw else "rtsp://" + raw)
-        host = u.hostname or ""
-        if u.port:
-            host += f":{u.port}"
-        return f"{u.scheme}://{host}{u.path}"
-    except Exception:  # noqa: BLE001
-        return "rtsp://?"
+    """Source label without RTSP credentials — job errors end up in FreeSaaS and agent output."""
+    from media_source import source_safe
+
+    return source_safe(rtsp_url)
 
 
 def cameras_for_status(cams: List[dict]) -> List[dict]:
@@ -225,9 +212,14 @@ TUNNEL_RETRY_SEC = 120.0
 
 
 def camera_reachable(rtsp_url: str, timeout: float = 3.0) -> bool:
-    """TCP connect to the camera's RTSP port (no auth, no stream)."""
+    """TCP connect to RTSP port; local avfoundation/dshow devices are always 'reachable'."""
+    from media_source import parse_media_source
+
+    ms = parse_media_source(rtsp_url)
+    if not ms.needs_tunnel:
+        return True
     try:
-        u = urlparse(rtsp_url if "://" in rtsp_url else "rtsp://" + rtsp_url)
+        u = urlparse(ms.ffmpeg_input if "://" in ms.ffmpeg_input else "rtsp://" + ms.ffmpeg_input)
         host = u.hostname or ""
         port = u.port or 554
         if not host:
@@ -241,6 +233,10 @@ def camera_reachable(rtsp_url: str, timeout: float = 3.0) -> bool:
 def ensure_tunnel(rtsp_url: str) -> bool:
     """Camera VPN watchdog: if the camera does not answer, re-run tunnel up_command (at most once per TUNNEL_RETRY_SEC)."""
     global _TUNNEL_LAST_TRY
+    from media_source import parse_media_source
+
+    if not parse_media_source(rtsp_url).needs_tunnel:
+        return True
     if not TUNNEL.get("enabled") or not str(TUNNEL.get("up_command") or "").strip():
         return True
     if camera_reachable(rtsp_url):
@@ -588,8 +584,11 @@ def jpeg_for_upload(raw: bytes, max_side: int = 960, quality: int = 55) -> bytes
 
 
 def grab_rtsp_jpeg(rtsp: str) -> bytes:
+    from media_source import build_input_args
+
     bin_ = str(FFMPEG.get("bin") or "ffmpeg")
     transport = str(FFMPEG.get("rtsp_transport") or "tcp")
+    framerate = str(FFMPEG.get("device_framerate") or "30")
     timeout = int(FFMPEG.get("timeout_sec") or 15)
     with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
         out = tmp.name
@@ -598,10 +597,7 @@ def grab_rtsp_jpeg(rtsp: str) -> bytes:
         "-hide_banner",
         "-loglevel",
         "error",
-        "-rtsp_transport",
-        transport,
-        "-i",
-        rtsp,
+        *build_input_args(rtsp, transport=transport, framerate=framerate),
         "-frames:v",
         "1",
         "-vf",
@@ -715,11 +711,14 @@ def handle_camera_batch(job: dict) -> None:
     classes_meta = payload.get("classes") if isinstance(payload.get("classes"), list) else None
     evidence_classes = [str(x) for x in (payload.get("evidence_classes") or []) if str(x).strip()]
     budget = EvidenceBudget(int(payload.get("evidence_per_minute") or 2))
+    backend = str(payload.get("backend") or "yolo")
+    classifier_weights = str(payload.get("classifier_weights") or "")
     cmd = build_ffmpeg_cmd(
         str(FFMPEG.get("bin") or "ffmpeg"),
         rtsp,
         str(FFMPEG.get("rtsp_transport") or "tcp"),
         interval,
+        framerate=str(FFMPEG.get("device_framerate") or "30"),
     )
     samples: List[Dict[str, Any]] = []
     last_frame = b""
@@ -733,7 +732,27 @@ def handle_camera_batch(job: dict) -> None:
                     deadline = 0
                     break
                 try:
-                    boxes, ann = run_infer_bytes(weights, jpg, conf, iou, classes_meta)
+                    if backend and backend != "yolo":
+                        import backends as _vb
+
+                        boxes, ann_img = _vb.infer_image(
+                            backend=backend,
+                            weights=weights,
+                            img_bgr_or_path=jpg,
+                            conf=conf,
+                            iou=iou,
+                            classes_meta=classes_meta,
+                            classifier_weights=classifier_weights,
+                        )
+                        if isinstance(ann_img, (bytes, bytearray)):
+                            ann = bytes(ann_img)
+                        else:
+                            import cv2
+
+                            ok, buf = cv2.imencode(".jpg", ann_img)
+                            ann = buf.tobytes() if ok else jpg
+                    else:
+                        boxes, ann = run_infer_bytes(weights, jpg, conf, iou, classes_meta)
                 except Exception as e:  # noqa: BLE001
                     errors += 1
                     last_error = str(e)

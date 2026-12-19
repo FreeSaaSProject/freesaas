@@ -3,6 +3,10 @@
   "id": "branches_comparison",
   "title": "Branches comparison (revenue, shifts, cash flow)",
   "requires": ["branches", "procedures_by_branch"],
+  "controls": [
+    { "type": "period", "grain": true },
+    { "type": "select", "param": "id_branch", "label": "bi.run.branch", "options": "branches", "filter": "branch", "empty": "all" }
+  ],
   "queries": [
     {
       "as": "procs_raw",

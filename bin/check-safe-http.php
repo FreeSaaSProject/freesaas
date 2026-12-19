@@ -63,6 +63,23 @@ $assert(!OAuthServer::isTrustedOAuthHost('localhost'), 'OAuth CIMD host rejects 
 $assert(!OAuthServer::isTrustedOAuthHost('127.0.0.1'), 'OAuth CIMD host rejects 127.0.0.1');
 $assert(OAuthServer::isTrustedRedirectUri('http://127.0.0.1/callback'), 'loopback redirect uri still ok');
 $assert(OAuthServer::isTrustedOAuthHost('chatgpt.com'), 'chatgpt.com trusted for CIMD');
+$assert(OAuthServer::isTrustedOAuthHost('antigravity.google'), 'antigravity.google trusted for CIMD');
+$assert(OAuthServer::isTrustedRedirectUri('https://antigravity.google/oauth-callback'), 'Antigravity local callback allowed');
+$assert(OAuthServer::isTrustedRedirectUri('https://antigravity.google.com/oauth/callback'), 'Antigravity remote callback allowed');
+$assert(!OAuthServer::isTrustedOAuthHost('antigravity.google.com'), 'Antigravity remote host is redirect-only');
+$assert(OAuthServer::isTrustedOAuthHost('cursor.com'), 'cursor.com trusted for CIMD');
+$assert(OAuthServer::isTrustedRedirectUri('https://www.cursor.com/agents/mcp/oauth/callback'), 'Cursor web callback allowed');
+$assert(OAuthServer::isTrustedRedirectUri('cursor://anysphere.cursor-mcp/oauth/callback'), 'Cursor native callback allowed');
+$assert(!OAuthServer::isTrustedRedirectUri('cursor://evil.example/oauth/callback'), 'unknown cursor scheme rejected');
+$assert(OAuthServer::isTrustedOAuthHost('vscode.dev'), 'vscode.dev trusted for CIMD');
+$assert(OAuthServer::isTrustedRedirectUri('https://vscode.dev/redirect'), 'VS Code web callback allowed');
+$assert(OAuthServer::isTrustedOAuthHost('nousresearch.github.io'), 'Hermes CIMD host trusted');
+$assert(!OAuthServer::isTrustedOAuthHost('github.io'), 'bare github.io is not a CIMD host');
+$assert(!OAuthServer::isTrustedOAuthHost('github.com'), 'github.com is not a general CIMD host');
+$assert(OAuthServer::isPinnedCimdUrl('https://github.com/copilot/cli/client-metadata.json'), 'Copilot CLI CIMD is pinned');
+$assert(OAuthServer::isTrustedRedirectUri('github-app://oauth/callback'), 'Copilot desktop callback allowed');
+$assert(OAuthServer::isTrustedRedirectUri('https://alice.yandex.ru/plugins/oauth/callback'), 'Alice callback still allowed');
+$assert(!OAuthServer::isTrustedRedirectUri('https://evil.example/callback'), 'unknown https callback rejected');
 
 if ($failed > 0) {
     echo "FAILED ({$failed})\n";

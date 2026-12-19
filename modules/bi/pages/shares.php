@@ -40,9 +40,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $paramsRaw = $decoded;
             }
         }
-        foreach (['year', 'month', 'dayshow', 'variant', 'id_operator', 'id_admin', 'id_good'] as $k) {
+        foreach (['year', 'month', 'dayshow', 'variant', 'grain'] as $k) {
             if (isset($_POST[$k]) && (string)$_POST[$k] !== '') {
                 $paramsRaw[$k] = $_POST[$k];
+            }
+        }
+        foreach ($_POST as $k => $v) {
+            $k = (string)$k;
+            if (preg_match('/^id_[a-z][a-z0-9_]*$/', $k) && (string)$v !== '') {
+                $paramsRaw[$k] = $v;
             }
         }
         $staffRaw = $_POST['staff_user_ids'] ?? [];

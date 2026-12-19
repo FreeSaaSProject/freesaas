@@ -7,9 +7,7 @@ declare(strict_types=1);
 /** @var string $token */
 $workUrl = '/bi/s/' . rawurlencode($token);
 $exp = (int)($share['DT_EXPIRE'] ?? 0);
-$operators = $operators ?? BiFilterOptions::staffOperators();
-$admins = $admins ?? BiFilterOptions::staffAdmins();
-$products = $products ?? BiFilterOptions::products();
+$controls = is_array($controls ?? null) ? $controls : BiControls::forFamily($familyId);
 ?>
 <div class="bi-share-shell">
   <header class="bi-share-head">

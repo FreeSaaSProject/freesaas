@@ -78,10 +78,11 @@ if ($share !== null) {
     }
     $params = ReportParams::mergeWithConstraints(
         $req,
-        is_array($share['params'] ?? null) ? $share['params'] : []
+        is_array($share['params'] ?? null) ? $share['params'] : [],
+        $familyId
     );
 } else {
-    $params = ReportParams::normalize($req);
+    $params = ReportParams::normalizeForFamily($familyId, $req);
 }
 
 try {

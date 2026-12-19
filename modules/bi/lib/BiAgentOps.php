@@ -33,7 +33,10 @@ final class BiAgentOps
         ]);
         AgentOps::registerModuleOp('POST', '/agent/bi/run', 'bi.agent.run', [self::class, 'run'], [
             'description' => 'Run a BI family. Body: family, year, month (+ optional filters)',
-            'body' => ['family', 'year', 'month', 'dayshow', 'id_operator', 'id_admin', 'id_good', 'variant'],
+            'body' => [
+                'family', 'year', 'month', 'grain', 'dayshow', 'variant',
+                'id_operator', 'id_admin', 'id_good', 'id_branch', 'id_account', 'id_source', 'id_result', 'id_poll',
+            ],
         ]);
 
         $routes = [
@@ -276,7 +279,7 @@ final class BiAgentOps
             return ['ok' => false, 'error' => 'unknown_family', 'http' => 404];
         }
 
-        $params = ReportParams::normalize($in);
+        $params = ReportParams::normalizeForFamily($familyId, $in);
         if (class_exists('BiLinkTargets', false)) {
             BiLinkTargets::setContext('agent');
         }

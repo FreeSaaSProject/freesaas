@@ -64,6 +64,10 @@ final class BiDatasetCatalog
                 'id' => 'snake_case id',
                 'title' => 'plain human title (not i18n key)',
                 'requires' => ['dataset ids that must be available'],
+                'controls' => [
+                    ['type' => 'period', 'grain' => true],
+                    ['type' => 'select', 'param' => 'id_operator', 'label' => 'bi.run.operator', 'options' => 'staff', 'filter' => 'operator', 'empty' => 'all'],
+                ],
                 'queries' => [['as' => 'frame', 'from' => 'dataset', 'join' => [], 'where' => [], 'select' => [], 'group_by' => [], 'order_by' => [], 'limit' => 500]],
                 'derive' => [['as' => 'out', 'from' => 'frame', 'join_frame' => null, 'filter' => null, 'compute' => [], 'group_by' => [], 'aggs' => [], 'compute_after' => [], 'having' => null, 'sort' => []]],
                 'sections' => [
@@ -119,6 +123,19 @@ final class BiDatasetCatalog
                 'id_operator', 'id_admin', 'id_good',
                 'id_branch', 'id_account', 'id_source', 'id_result', 'id_poll',
                 'variant',
+                'id_* (open convention for dataset filters)',
+            ],
+            'controls' => [
+                'optional recipe.controls[] — when absent, legacy UI = period + operator/admin/product',
+                'types' => ['period', 'select', 'checkbox'],
+                'select' => [
+                    'param' => 'id_operator|id_branch|…',
+                    'label' => 'i18n key or plain',
+                    'options' => 'staff|admins|products|branches|accounts|sources|module.source (EventBus bi.filter_options)',
+                    'filter' => 'dataset filters short-key (operator, branch, …)',
+                    'empty' => 'all|none',
+                ],
+                'embed' => 'BiPanel::run|html|render($familyId, $params) — hard-require bi in consumer module.json',
             ],
             'period_grains' => ['month', 'year'],
             'text_rules' => 'sections type=text body = plain UTF-8 (no HTML/PHP/event handlers); escaped on render via e_nl. badge tokens are expanded to user-badge HTML',

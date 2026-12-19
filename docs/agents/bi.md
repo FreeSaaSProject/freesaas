@@ -21,9 +21,48 @@ In owning `bootstrap.php`:
 EventBus::on('bi.datasets', [MyBiContrib::class, 'onDatasets']);
 EventBus::on('bi.derive_steps', ...); // optional expand_* handlers
 EventBus::on('bi.recipes', ...);      // optional shipped JSON path or inline recipe
+EventBus::on('bi.filter_options', ...); // optional custom select sources
 ```
 
 Use `BiDatasetCatalog::define($id, $label, $table, $moduleId, $extra)`. No arbitrary SQL. Duplicate dataset ids from different modules → runtime conflict.
+
+### Embed from another module (`BiPanel`)
+
+Hard-require BI when the screen is meaningless without the report:
+
+```json
+"requires": { "bi": ">=1.2.0", "core": ">=1.0.0" }
+```
+
+```php
+// Host page (already gated by host permission):
+BiPanel::render('masseur_shifts', [
+    'year' => 2026,
+    'month' => 3,
+    'id_operator' => 12,
+], ['skip_acl' => true]); // or default ACL = bi.manage
+
+// Or data-only:
+$report = BiPanel::run('clinic_load', $params, ['permission' => 'sales_sla.view']);
+$html = BiPanel::html('clinic_load', $params, ['skip_acl' => true]);
+```
+
+Recipes stay in the owning module (`modules/<id>/recipes/bi/*.json` via `bi.recipes`). Soft home widgets may use `ModuleManager::isEnabled('bi')` + `class_exists('BiPanel')` instead of a hard require.
+
+### Recipe `controls[]` (selectors)
+
+When absent → legacy UI (period + operator/admin/product). When present → only declared controls:
+
+```json
+"controls": [
+  { "type": "period", "grain": true },
+  { "type": "select", "param": "id_operator", "label": "bi.run.operator", "options": "staff", "filter": "operator", "empty": "all" },
+  { "type": "select", "param": "id_branch", "label": "bi.run.branch", "options": "branches", "filter": "branch" }
+]
+```
+
+- `filter` maps to dataset `filters` short-key → SQL column; param convention `id_{key}` (or explicit `param`).
+- Built-in `options`: `staff`, `admins`, `products`, `branches`, `accounts`, `sources`. Custom: EventBus `bi.filter_options` with `source` / `options[]`.
 
 ## Agent workflow (build → edit → run → share)
 

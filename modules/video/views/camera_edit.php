@@ -20,9 +20,12 @@ $s = $settings ?? [];
         </select>
       </label>
     </div>
-    <label class="video-field"><?= te('video.col.rtsp') ?>
-      <input name="rtsp_url" class="wide" value="<?= e((string)($r['RTSP_URL'] ?? '')) ?>" placeholder="rtsp://…">
+    <label class="video-field"><?= te('video.col.source') ?>
+      <input name="rtsp_url" class="wide" value="<?= e((string)($r['RTSP_URL'] ?? '')) ?>"
+             placeholder="rtsp://… or avfoundation:0"
+             autocomplete="off">
     </label>
+    <p class="field-help"><?= te('video.source.help') ?></p>
     <div class="video-form-row">
       <label class="video-field"><?= te('video.col.mode') ?>
         <select name="mode">
@@ -75,6 +78,7 @@ $s = $settings ?? [];
     $sched = $sched ?? ['mode' => 'always'];
     require __DIR__ . '/_schedule_fields.php';
     require __DIR__ . '/_rules_fields.php';
+    require __DIR__ . '/_reaction_fields.php';
     ?>
     <div class="video-form-actions">
       <button type="submit" class="btn-primary"><?= te('core.common.save') ?></button>

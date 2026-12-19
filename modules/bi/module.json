@@ -2,7 +2,7 @@
     "id": "bi",
     "name": "bi.module.name",
     "description": "bi.module.description",
-    "version": "1.1.7",
+    "version": "1.2.0",
     "recommend_reason": "bi.module.recommend_reason",
     "recommend_when": ["ledger"],
     "type": "product",
@@ -12,7 +12,8 @@
     "optionalRequires": [],
     "provides": [
         "bi.families",
-        "bi.share"
+        "bi.share",
+        "bi.panel"
     ],
     "migrations": "migrations/",
     "permissions": [
@@ -283,6 +284,13 @@
                             "type": "integer",
                             "description": "1-12"
                         },
+                        "grain": {
+                            "type": "string",
+                            "enum": [
+                                "month",
+                                "year"
+                            ]
+                        },
                         "dayshow": {
                             "type": "integer"
                         },
@@ -300,6 +308,21 @@
                             "type": "integer"
                         },
                         "id_good": {
+                            "type": "integer"
+                        },
+                        "id_branch": {
+                            "type": "integer"
+                        },
+                        "id_account": {
+                            "type": "integer"
+                        },
+                        "id_source": {
+                            "type": "integer"
+                        },
+                        "id_result": {
+                            "type": "integer"
+                        },
+                        "id_poll": {
                             "type": "integer"
                         }
                     },
@@ -435,7 +458,8 @@
             "bi.datasets",
             "bi.derive_steps",
             "bi.recipes",
-            "bi.link_targets"
+            "bi.link_targets",
+            "bi.filter_options"
         ]
     },
     "catalog": {

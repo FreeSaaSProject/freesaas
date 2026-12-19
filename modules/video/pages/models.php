@@ -61,6 +61,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'export_rel' => $exportRel,
                 'export_zip_rel' => $exportZipRel,
                 'classes' => $classes,
+                'backend' => (string)($_POST['backend'] ?? VideoModelsRepository::BACKEND_YOLO),
+                'compare_before_promote' => !empty($_POST['compare_before_promote']),
             ]);
             if ($wantsJson) {
                 AgentHttp::emit(['ok' => true, 'job_id' => $jobId]);
@@ -90,7 +92,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $fn = (string)($_FILES['weights_file']['name'] ?? 'model.pt');
                 $weights = VideoStorage::putBytes('models', $fn, $bytes);
             }
-            VideoModelsRepository::save(0, $name, $weights, $classes, trim((string)($_POST['notes'] ?? '')));
+            $backend = (string)($_POST['backend'] ?? VideoModelsRepository::BACKEND_YOLO);
+            VideoModelsRepository::save(
+                0,
+                $name,
+                $weights,
+                $classes,
+                trim((string)($_POST['notes'] ?? '')),
+                true,
+                $backend
+            );
             if ($wantsJson) {
                 AgentHttp::emit(['ok' => true]);
                 return;

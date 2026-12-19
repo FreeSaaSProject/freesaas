@@ -29,11 +29,14 @@ require_once __DIR__ . '/lib/VideoPostsRepository.php';
 require_once __DIR__ . '/lib/VideoRules.php';
 require_once __DIR__ . '/lib/VideoPresence.php';
 require_once __DIR__ . '/lib/VideoDuty.php';
+require_once __DIR__ . '/lib/VideoReaction.php';
+require_once __DIR__ . '/lib/VideoZoneState.php';
 require_once __DIR__ . '/lib/VideoAppealsRepository.php';
 require_once __DIR__ . '/lib/VideoAppealsBotPlugin.php';
 require_once __DIR__ . '/lib/VideoTrainSessionsRepository.php';
 require_once __DIR__ . '/lib/VideoResultIngest.php';
 require_once __DIR__ . '/lib/VideoPushDispatcher.php';
+require_once __DIR__ . '/lib/VideoBiContrib.php';
 require_once __DIR__ . '/lib/VideoAgentOps.php';
 
 VideoAgentOps::register();
@@ -66,7 +69,9 @@ $staffPages = [
     '/video/cameras/{id}/live' => ['permission' => 'video.view', 'methods' => ['GET'], 'file' => 'camera_live.php'],
     '/video/cameras/{id}/live-frame' => ['permission' => 'video.view', 'methods' => ['GET'], 'file' => 'camera_live_frame.php'],
     '/video/models' => ['permission' => 'video.edit', 'methods' => ['GET', 'POST'], 'file' => 'models.php'],
-    '/video/alerts' => ['permission' => 'video.view', 'methods' => ['GET'], 'file' => 'alerts.php'],
+    '/video/alerts' => ['permission' => 'video.view', 'methods' => ['GET', 'POST'], 'file' => 'alerts.php'],
+    '/video/posts/{id}/kiosk' => ['permission' => 'video.view', 'methods' => ['GET', 'POST'], 'file' => 'post_kiosk.php'],
+    '/video/analytics' => ['permission' => 'video.view', 'methods' => ['GET'], 'file' => 'analytics.php'],
     '/video/presence' => ['permission' => 'video.view', 'methods' => ['GET'], 'file' => 'presence.php'],
     // Staff file own appeals (checked in VideoAppealsRepository), deciders need video.appeals.decide.
     '/video/appeals' => ['permission' => 'video.appeals.view', 'methods' => ['GET', 'POST'], 'file' => 'appeals.php'],
@@ -130,6 +135,41 @@ Cron::register('video.purge', [
     },
 ]);
 
+Cron::register('video.escalate', [
+    'module' => 'video',
+    'label' => 'video.cron.escalate',
+    'every' => 1,
+    'handler' => static function (): array {
+        $n = VideoAlertsRepository::escalateDue();
+        $blind = 0;
+        $now = time();
+        foreach (VideoCamerasRepository::listEnabled() as $cam) {
+            $reaction = VideoReaction::effective($cam);
+            if (!empty($reaction['zone_closed']) || VideoReaction::suppressExternal($reaction)) {
+                continue;
+            }
+            $settings = VideoSchedule::effectiveSettings($cam);
+            if (!VideoSchedule::isActive($now, $settings)) {
+                continue;
+            }
+            $last = (int)$cam['LAST_SEEN'];
+            $after = (int)$reaction['blind_after_sec'];
+            if ($last > 0 && ($now - $last) >= $after) {
+                $id = VideoZoneState::markBlind($cam, $reaction);
+                if ($id > 0) {
+                    $blind++;
+                }
+            }
+        }
+
+        return ['ok' => true, 'escalated' => $n, 'blind' => $blind];
+    },
+]);
+
+EventBus::on('bi.datasets', [VideoBiContrib::class, 'onDatasets']);
+EventBus::on('bi.recipes', [VideoBiContrib::class, 'onRecipes']);
+EventBus::on('bi.link_targets', [VideoBiContrib::class, 'onLinkTargets']);
+
 Cron::register('video.monitor_enqueue', [
     'module' => 'video',
     'label' => 'video.cron.monitor_enqueue',
@@ -144,6 +184,17 @@ Cron::register('video.monitor_enqueue', [
             $settings = VideoSchedule::effectiveSettings($cam);
             if (!VideoSchedule::isActive($now, $settings)) {
                 continue;
+            }
+            // Resource saving: if another camera on the same post saw the watched class recently, skip this tick.
+            $postId = (int)($cam['POST_ID'] ?? 0);
+            if ($postId > 0) {
+                $zs = VideoZoneState::read($postId);
+                if (($zs['state'] ?? '') === VideoZoneState::PRESENT
+                    && (int)($zs['last_class_count'] ?? 0) > 0
+                    && (int)($zs['updated_at'] ?? 0) >= $now - 45
+                    && (int)$cam['LAST_SEEN'] < (int)$zs['updated_at']) {
+                    continue;
+                }
             }
             $batch = VideoRules::monitorBatch($cam);
             if ($batch['samples'] <= 1) {
@@ -270,9 +321,12 @@ EventBus::on('notify.catalog', static function ($payload) {
 });
 
 EventBus::on('video.alert.created', static function (array $payload): array {
+    $cameraId = (int)($payload['camera_id'] ?? 0);
+    $cam = $cameraId > 0 && class_exists('VideoCamerasRepository', false) ? VideoCamerasRepository::find($cameraId) : null;
+    if (is_array($cam) && VideoReaction::suppressExternal(VideoReaction::effective($cam))) {
+        return $payload;
+    }
     if (ModuleManager::isEnabled('notify')) {
-        $cameraId = (int)($payload['camera_id'] ?? 0);
-        $cam = $cameraId > 0 && class_exists('VideoCamerasRepository', false) ? VideoCamerasRepository::find($cameraId) : null;
         $staffName = trim((string)($payload['staff_name'] ?? ''));
         EventBus::emit('notify.event', [
             'event' => 'video.alert',
@@ -280,8 +334,11 @@ EventBus::on('video.alert.created', static function (array $payload): array {
                 'kind' => (string)($payload['kind'] ?? ''),
                 'message' => (string)($payload['message'] ?? ''),
                 'camera_id' => $cameraId,
-                'camera_name' => is_array($cam) && trim((string)($cam['name'] ?? '')) !== '' ? (string)$cam['name'] : ('#' . $cameraId),
+                'camera_name' => is_array($cam) && trim((string)($cam['NAME'] ?? $cam['name'] ?? '')) !== ''
+                    ? (string)($cam['NAME'] ?? $cam['name'])
+                    : ('#' . $cameraId),
                 'alert_id' => (int)($payload['alert_id'] ?? 0),
+                'level' => (int)($payload['level'] ?? 0),
                 'time' => date('H:i', (int)($payload['dt'] ?? 0) > 0 ? (int)$payload['dt'] : time()),
                 'staff_id' => (int)($payload['staff_id'] ?? 0),
                 'staff_name' => $staffName,
@@ -324,6 +381,17 @@ EventBus::on('video.appeal.decided', static function ($payload) {
     if (is_array($payload) && ModuleManager::isEnabled('bots')) {
         VideoAppealsBotPlugin::notifyEmployee((int)($payload['appeal_id'] ?? 0));
     }
+
+    return $payload;
+});
+
+EventBus::on('video.alert.escalated', static function (array $payload): array {
+    EventBus::emit('video.alert.created', array_merge($payload, [
+        'message' => t('video.alert.escalated_msg', [
+            'message' => (string)($payload['message'] ?? ''),
+        ]),
+        'level' => 2,
+    ]));
 
     return $payload;
 });

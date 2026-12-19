@@ -1,0 +1,61 @@
+{
+  "v": 1,
+  "id": "video_absence_hours",
+  "title": "video.recipe.absence_hours",
+  "requires": ["video_alerts"],
+  "controls": [
+    { "type": "period", "grain": true }
+  ],
+  "queries": [
+    {
+      "as": "alerts_raw",
+      "from": "video_alerts",
+      "where": [
+        {"field": "kind", "op": "=", "value": "rule:absent"}
+      ],
+      "select": [
+        {"field": "id", "as": "alert_id"},
+        {"field": "dt", "as": "dt"},
+        {"field": "post_id", "as": "post_id"},
+        {"field": "camera_id", "as": "camera_id"},
+        {"field": "level", "as": "level"},
+        {"field": "state", "as": "state"}
+      ],
+      "limit": 50000
+    }
+  ],
+  "derive": [
+    {
+      "as": "by_post",
+      "from": "alerts_raw",
+      "group_by": ["post_id"],
+      "aggs": [
+        {"op": "count", "field": "alert_id", "as": "alerts"}
+      ],
+      "sort": [{"field": "alerts", "dir": "desc"}]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Absence alerts",
+      "width": "full",
+      "items": [
+        {"label": "Alerts", "from": "alerts_raw", "field": "alert_id", "agg": "count"}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "By post",
+      "width": "full",
+      "from": "by_post",
+      "columns": [
+        {"id": "post_id", "label": "Post"},
+        {"id": "alerts", "label": "Alerts", "format": "int", "bar": true}
+      ],
+      "links": [
+        {"target": "video.alerts", "label": "Open alerts"}
+      ]
+    }
+  ]
+}

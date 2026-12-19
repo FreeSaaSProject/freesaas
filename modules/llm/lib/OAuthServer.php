@@ -131,14 +131,13 @@ final class OAuthServer
     /**
      * Public vendor hosts for CIMD *fetch* (never loopback / private — SSRF).
      * Loopback is allowed only as redirect_uri for native apps (RFC 8252).
+     * github.com is intentionally absent: Copilot documents are pinned by exact URL.
+     *
+     * @return list<string>
      */
-    public static function isTrustedOAuthHost(string $host): bool
+    public static function trustedCimdHosts(): array
     {
-        $host = strtolower(trim($host, '[]'));
-        if ($host === '' || SafeHttp::isLoopbackOrLinkLocalHost($host) || SafeHttp::isBlockedHost($host)) {
-            return false;
-        }
-        $allowed = [
+        return [
             'chatgpt.com',
             'openai.com',
             'oaistatic.com',
@@ -147,8 +146,29 @@ final class OAuthServer
             'anthropic.com',
             'grok.com',
             'x.ai',
+            'antigravity.google',
+            'cursor.com',
+            'vscode.dev',
+            'zed.dev',
+            'goose-docs.ai',
+            'opencode.ai',
+            'kiro.dev',
+            'pi.dev',
+            'nousresearch.github.io',
         ];
-        foreach ($allowed as $suf) {
+    }
+
+    /**
+     * Public vendor hosts for CIMD *fetch* (never loopback / private — SSRF).
+     * Loopback is allowed only as redirect_uri for native apps (RFC 8252).
+     */
+    public static function isTrustedOAuthHost(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+        if ($host === '' || SafeHttp::isLoopbackOrLinkLocalHost($host) || SafeHttp::isBlockedHost($host)) {
+            return false;
+        }
+        foreach (self::trustedCimdHosts() as $suf) {
             if ($host === $suf || substr($host, -strlen('.' . $suf)) === '.' . $suf) {
                 return true;
             }
@@ -159,16 +179,39 @@ final class OAuthServer
     /**
      * Hosts accepted only as https redirect_uri (DCR / CIMD metadata), never as CIMD fetch targets.
      * Alice (Yandex) MCP clients register `https://alice.yandex.ru/plugins/oauth/callback`.
+     * Antigravity Remote Agents register `https://antigravity.google.com/oauth/callback`.
      *
      * @return list<string>
      */
     public static function trustedRedirectOnlyHosts(): array
     {
-        return ['alice.yandex.ru'];
+        return ['alice.yandex.ru', 'antigravity.google.com'];
+    }
+
+    /**
+     * Exact native-app callbacks. Custom schemes are never fetched and are not host-wide.
+     *
+     * @return list<string>
+     */
+    public static function trustedNativeRedirectUris(): array
+    {
+        return [
+            'cursor://anysphere.cursor-mcp/oauth/callback',
+            'github-app://oauth/callback',
+        ];
     }
 
     public static function isTrustedRedirectUri(string $uri): bool
     {
+        $uri = trim($uri);
+        if ($uri === '') {
+            return false;
+        }
+        foreach (self::trustedNativeRedirectUris() as $native) {
+            if (hash_equals($native, $uri)) {
+                return true;
+            }
+        }
         if (!preg_match('#^https?://#i', $uri)) {
             return false;
         }
@@ -292,7 +335,135 @@ final class OAuthServer
                 ],
                 'token_endpoint_auth_method' => 'none',
             ],
+            // @see https://antigravity.google/docs/build-mcp-servers/
+            'https://antigravity.google/oauth/client-metadata.json' => [
+                'client_id' => 'https://antigravity.google/oauth/client-metadata.json',
+                'client_name' => 'Google Antigravity',
+                'client_uri' => 'https://antigravity.google',
+                'redirect_uris' => [
+                    'https://antigravity.google/oauth-callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://cursor.com/oauth/mcp-client.json' => [
+                'client_id' => 'https://cursor.com/oauth/mcp-client.json',
+                'client_name' => 'Cursor',
+                'client_uri' => 'https://cursor.com',
+                'redirect_uris' => [
+                    'https://www.cursor.com/agents/mcp/oauth/callback',
+                    'https://www.cursor.com/bot/mcp/oauth/callback',
+                    'https://grok.com/connectors-oauth-exchange-code/',
+                    'http://localhost:8787/callback',
+                    'http://127.0.0.1:8787/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://vscode.dev/oauth/client-metadata.json' => [
+                'client_id' => 'https://vscode.dev/oauth/client-metadata.json',
+                'client_name' => 'Visual Studio Code',
+                'application_type' => 'native',
+                'redirect_uris' => [
+                    'http://127.0.0.1:33418/',
+                    'https://vscode.dev/redirect',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://zed.dev/oauth/client-metadata.json' => [
+                'client_id' => 'https://zed.dev/oauth/client-metadata.json',
+                'client_name' => 'Zed',
+                'application_type' => 'native',
+                'redirect_uris' => [
+                    'http://127.0.0.1/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://goose-docs.ai/oauth/client-metadata.json' => [
+                'client_id' => 'https://goose-docs.ai/oauth/client-metadata.json',
+                'client_name' => 'goose',
+                'redirect_uris' => [
+                    'http://127.0.0.1/oauth_callback',
+                    'http://[::1]/oauth_callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://opencode.ai/oauth/opencode/client.json' => [
+                'client_id' => 'https://opencode.ai/oauth/opencode/client.json',
+                'client_name' => 'opencode',
+                'application_type' => 'native',
+                'redirect_uris' => [
+                    'http://127.0.0.1/callback',
+                    'http://localhost/callback',
+                    'http://127.0.0.1/mcp/oauth/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://kiro.dev/oauth/client-metadata.json' => [
+                'client_id' => 'https://kiro.dev/oauth/client-metadata.json',
+                'client_name' => 'Kiro',
+                'redirect_uris' => [
+                    'http://localhost/oauth/callback',
+                    'http://127.0.0.1/oauth/callback',
+                    'http://localhost/kiro-mcp/oauth/callback',
+                    'http://127.0.0.1/kiro-mcp/oauth/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://pi.dev/oauth/client.json' => [
+                'client_id' => 'https://pi.dev/oauth/client.json',
+                'client_name' => 'pi',
+                'application_type' => 'native',
+                'redirect_uris' => [
+                    'http://127.0.0.1/callback',
+                    'http://localhost/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://nousresearch.github.io/hermes-agent/docs/oauth/client-metadata.json' => [
+                'client_id' => 'https://nousresearch.github.io/hermes-agent/docs/oauth/client-metadata.json',
+                'client_name' => 'Hermes Agent',
+                'application_type' => 'native',
+                'redirect_uris' => [
+                    'http://127.0.0.1:27890/callback',
+                    'http://localhost:27890/callback',
+                    'http://127.0.0.1:27891/callback',
+                    'http://localhost:27891/callback',
+                    'http://127.0.0.1:27892/callback',
+                    'http://localhost:27892/callback',
+                    'http://127.0.0.1:27893/callback',
+                    'http://localhost:27893/callback',
+                    'http://127.0.0.1:27894/callback',
+                    'http://localhost:27894/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            // github.com hosts user content, so these two documents are pinned by exact URL.
+            'https://github.com/copilot/desktop/client-metadata.json' => [
+                'client_id' => 'https://github.com/copilot/desktop/client-metadata.json',
+                'client_name' => 'GitHub Copilot',
+                'application_type' => 'native',
+                'redirect_uris' => [
+                    'github-app://oauth/callback',
+                    'http://127.0.0.1/',
+                    'http://127.0.0.1/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
+            'https://github.com/copilot/cli/client-metadata.json' => [
+                'client_id' => 'https://github.com/copilot/cli/client-metadata.json',
+                'client_name' => 'GitHub Copilot CLI',
+                'application_type' => 'native',
+                'redirect_uris' => [
+                    'http://127.0.0.1/',
+                    'http://127.0.0.1/callback',
+                ],
+                'token_endpoint_auth_method' => 'none',
+            ],
         ];
+    }
+
+    public static function isPinnedCimdUrl(string $url): bool
+    {
+        return isset(self::knownCimdDocuments()[trim($url)]);
     }
 
     /**
@@ -329,7 +500,8 @@ final class OAuthServer
     {
         $clientIdUrl = trim($clientIdUrl);
         $host = parse_url($clientIdUrl, PHP_URL_HOST);
-        if (!is_string($host) || !self::isTrustedOAuthHost($host)) {
+        $pinned = self::isPinnedCimdUrl($clientIdUrl);
+        if (!$pinned && (!is_string($host) || !self::isTrustedOAuthHost($host))) {
             return null;
         }
         // Prefer pinned docs for known vendors (cloud egress often gets 403 from Claude/OpenAI CDN).
@@ -373,8 +545,10 @@ final class OAuthServer
      */
     public static function httpGetJson(string $url): ?array
     {
+        $url = trim($url);
+        $pinned = self::isPinnedCimdUrl($url);
         $host = parse_url($url, PHP_URL_HOST);
-        if (!is_string($host) || !self::isTrustedOAuthHost($host)) {
+        if (!$pinned && (!is_string($host) || !self::isTrustedOAuthHost($host))) {
             return null;
         }
         // SafeHttp: https-only, no private DNS, redirects re-checked per hop.
@@ -388,9 +562,16 @@ final class OAuthServer
         if (!$res['ok']) {
             return null;
         }
-        $finalHost = parse_url($res['final_url'], PHP_URL_HOST);
-        if (!is_string($finalHost) || !self::isTrustedOAuthHost($finalHost)) {
-            return null;
+        $finalUrl = (string)($res['final_url'] ?? '');
+        if ($pinned) {
+            if ($finalUrl !== $url) {
+                return null;
+            }
+        } else {
+            $finalHost = parse_url($finalUrl, PHP_URL_HOST);
+            if (!is_string($finalHost) || !self::isTrustedOAuthHost($finalHost)) {
+                return null;
+            }
         }
         $decoded = json_decode($res['body'], true);
         return is_array($decoded) ? $decoded : null;

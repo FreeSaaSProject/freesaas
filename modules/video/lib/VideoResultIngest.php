@@ -118,8 +118,8 @@ final class VideoResultIngest
         $cam = $cameraId > 0 ? VideoCamerasRepository::find($cameraId) : null;
         $monitorTick = empty($result['on_demand']) && (string)($payload['mode'] ?? 'monitoring') === 'monitoring';
         $hasRules = false;
+        $classes = is_array($payload['classes'] ?? null) ? array_values($payload['classes']) : [];
         if ($monitorTick && is_array($cam)) {
-            $classes = is_array($payload['classes'] ?? null) ? array_values($payload['classes']) : [];
             $ruleAlerts = VideoRules::evaluate($cameraId, $cam, $detections, $classes, $now);
             $hasRules = VideoRules::effective($cam) !== [];
             foreach ($ruleAlerts as $ra) {
@@ -137,20 +137,43 @@ final class VideoResultIngest
                 ];
             }
         }
+        $reaction = is_array($cam) ? VideoReaction::effective($cam) : VideoReaction::normalize([]);
+        $level = VideoReaction::isCascade($reaction) ? 1 : 0;
+        $postId = is_array($cam) ? (int)$cam['POST_ID'] : 0;
         foreach ($alerts as $a) {
-            $id = VideoAlertsRepository::create($cameraId, $a['kind'], $a['message'], $allPaths, $a['meta']);
+            $id = VideoAlertsRepository::create(
+                $cameraId,
+                $a['kind'],
+                $a['message'],
+                $allPaths,
+                $a['meta'],
+                null,
+                0,
+                $level,
+                $postId
+            );
             if ($alertId === 0) {
                 $alertId = $id;
             }
-            if (class_exists(EventBus::class, false)) {
+            if ($postId > 0) {
+                VideoZoneState::attachAlert($postId, $id, $reaction);
+            }
+            if (class_exists(EventBus::class, false) && !VideoReaction::suppressExternal($reaction)) {
                 EventBus::emit('video.alert.created', [
                     'alert_id' => $id,
                     'camera_id' => $cameraId,
+                    'post_id' => $postId,
                     'kind' => $a['kind'],
                     'message' => $a['message'],
                     'paths' => $allPaths,
+                    'level' => $level,
+                    'reaction_mode' => $reaction['mode'],
                 ]);
             }
+        }
+
+        if ($cameraId > 0 && is_array($cam) && $monitorTick) {
+            VideoZoneState::onDetections($cam, $detections, $allPaths, $now, $classes);
         }
 
         if ($cameraId > 0 && ($pathForDetect !== '' || $detections !== [] || $extraPaths !== [])) {
@@ -227,8 +250,11 @@ final class VideoResultIngest
 
         $alertId = 0;
         $cam = $cameraId > 0 ? VideoCamerasRepository::find($cameraId) : null;
+        $reaction = is_array($cam) ? VideoReaction::effective($cam) : VideoReaction::normalize([]);
+        $level = VideoReaction::isCascade($reaction) ? 1 : 0;
+        $postId = is_array($cam) ? (int)$cam['POST_ID'] : 0;
+        $classes = is_array($payload['classes'] ?? null) ? array_values($payload['classes']) : [];
         if (is_array($cam) && (string)($payload['mode'] ?? 'monitoring') === 'monitoring') {
-            $classes = is_array($payload['classes'] ?? null) ? array_values($payload['classes']) : [];
             $fallback = array_values(array_filter([$annotatedRel, $frameRel], static fn (string $p): bool => $p !== ''));
             foreach (VideoRules::evaluateBatch($cameraId, $cam, $samples, $classes) as $a) {
                 $paths = $a['paths'] !== [] ? $a['paths'] : $fallback;
@@ -238,25 +264,44 @@ final class VideoResultIngest
                     $meta['staff_id'] = $staff['id'];
                     $meta['staff_name'] = $staff['name'];
                 }
-                $id = VideoAlertsRepository::create($cameraId, $a['kind'], $a['message'], $paths, $meta, $a['dt'], $staff['id'] ?? 0);
+                $id = VideoAlertsRepository::create(
+                    $cameraId,
+                    $a['kind'],
+                    $a['message'],
+                    $paths,
+                    $meta,
+                    $a['dt'],
+                    $staff['id'] ?? 0,
+                    $level,
+                    $postId
+                );
                 if ($alertId === 0) {
                     $alertId = $id;
                 }
                 VideoDetectionsRepository::linkAlert((int)$a['sample_id'], $id);
-                if (class_exists(EventBus::class, false)) {
+                if ($postId > 0) {
+                    VideoZoneState::attachAlert($postId, $id, $reaction);
+                }
+                if (class_exists(EventBus::class, false) && !VideoReaction::suppressExternal($reaction)) {
                     EventBus::emit('video.alert.created', [
                         'alert_id' => $id,
                         'camera_id' => $cameraId,
+                        'post_id' => $postId,
                         'kind' => $a['kind'],
                         'message' => $a['message'],
                         'paths' => $paths,
                         'meta' => $meta,
                         'dt' => $a['dt'],
+                        'level' => $level,
                         'staff_id' => $staff['id'] ?? 0,
                         'staff_name' => $staff['name'] ?? '',
+                        'reaction_mode' => $reaction['mode'],
                     ]);
                 }
             }
+            $lastDet = $samples[count($samples) - 1]['detections'] ?? [];
+            $lastPaths = $fallback;
+            VideoZoneState::onDetections($cam, is_array($lastDet) ? $lastDet : [], $lastPaths, $now, $classes);
         }
 
         $last = $samples[count($samples) - 1];

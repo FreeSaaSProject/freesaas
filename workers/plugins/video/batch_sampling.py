@@ -152,17 +152,23 @@ def stream_frames(
             pass
 
 
-def build_ffmpeg_cmd(ffmpeg_bin: str, rtsp: str, transport: str, interval: float) -> List[str]:
+def build_ffmpeg_cmd(
+    ffmpeg_bin: str,
+    rtsp: str,
+    transport: str,
+    interval: float,
+    *,
+    framerate: str = "30",
+) -> List[str]:
+    from media_source import build_input_args
+
     fps = "1/%g" % max(1.0, float(interval))
     return [
         ffmpeg_bin,
         "-hide_banner",
         "-loglevel",
         "error",
-        "-rtsp_transport",
-        transport,
-        "-i",
-        rtsp,
+        *build_input_args(rtsp, transport=transport, framerate=framerate),
         "-vf",
         "fps=%s,scale='min(1280,iw)':-2" % fps,
         "-q:v",

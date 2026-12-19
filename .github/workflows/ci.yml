@@ -148,6 +148,7 @@ jobs:
           php bin/check-php-deprecated.php
           php bin/check-htaccess-denies.php
           php bin/check-safe-http.php
+          php bin/check-oauth-clients.php
           php bin/check-license-inventory.php
 
       - name: Public route allow-list
@@ -301,6 +302,7 @@ jobs:
           php bin/check-routes.php
           php bin/check-htaccess-denies.php
           php bin/check-safe-http.php
+          php bin/check-oauth-clients.php
           php bin/check-http-perms.php
           php -r '
           require "app/bootstrap.php";

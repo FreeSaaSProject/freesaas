@@ -246,6 +246,8 @@ Job types: `infer_image`, `infer_batch`, `monitor_tick`, `capture_frame`, `on_de
 
 **Push mode** (`modes.push`, host with a public IP — § 14): FreeSaaS sends jobs to `/v1/video/jobs` (Cron `video.push_dispatch`, plus right after an on-demand / labeling / train enqueue), pulls `/v1/video/results` and acks; trained weights are fetched separately (`/v1/video/results/file`) instead of base64 in JSON. `/v1/video/frame` returns a fresh annotated frame for `/video/cameras/{id}/live` (1 s cache). With `modes.pull=false` the plugin skips `hello`/`claim` entirely; presence comes from the push status. Server switches: `/video/settings` → Job delivery (`dispatch_pull_enabled` / `dispatch_push_enabled`). Store: `plugins/video/var/push/`.
 
+**Local webcam (Mac FaceTime / USB):** camera `rtsp_url` = `avfoundation:0` (or device name). Same worker path as RTSP. List: `ffmpeg -f avfoundation -list_devices true -i ""`. Windows: `dshow:Camera Name`. See [video.md](video.md) § Camera source.
+
 **Camera VPN (optional):** `plugins/video/scripts/camera_vpn_*.sh` + `~/video-tunnel/vpn.env` (`VPN_NAME`, `CAMERA_HOST`, …). Prefer camera-only route — **not** full-tunnel. Dashboard shows **FULL TUNNEL** when default if is `ppp*`.
 
 **Dataset collect:** prefer local collect then one zip upload:

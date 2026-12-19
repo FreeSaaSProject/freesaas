@@ -1,0 +1,42 @@
+# Run a published image. Set FREESAAS_IMAGE, for example:
+#   FREESAAS_IMAGE=ghcr.io/freesaasproject/freesaas:1.1.36 docker compose -f docker-compose.image.yml up -d
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${FREESAAS_DB_NAME:-freesaas}
+      MYSQL_USER: ${FREESAAS_DB_USER:-freesaas}
+      MYSQL_PASSWORD: ${FREESAAS_DB_PASS:-freesaas}
+    volumes:
+      - freesaas_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: ${FREESAAS_IMAGE:-ghcr.io/freesaasproject/freesaas:latest}
+    ports:
+      - "${FREESAAS_HTTP_PORT:-8080}:80"
+    volumes:
+      - freesaas_cfg:/var/www/html/cfg
+      - freesaas_var:/var/www/html/var
+      - freesaas_uploads:/var/www/html/assets/uploads
+    environment:
+      FREESAAS_DOCKER: "1"
+      FREESAAS_DB_HOST: db
+      FREESAAS_DB_USER: ${FREESAAS_DB_USER:-freesaas}
+      FREESAAS_DB_PASS: ${FREESAAS_DB_PASS:-freesaas}
+      FREESAAS_DB_NAME: ${FREESAAS_DB_NAME:-freesaas}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  freesaas_db:
+  freesaas_cfg:
+  freesaas_var:
+  freesaas_uploads:

@@ -62,27 +62,64 @@ final class VideoModelsRepository
         return VideoColors::fromJson(isset($row['CLASSES_JSON']) ? (string)$row['CLASSES_JSON'] : null);
     }
 
+    public const BACKEND_YOLO = 'yolo';
+    public const BACKEND_RFDETR_SIGLIP = 'rfdetr_siglip';
+
     /** @param list<string>|list<array<string, mixed>>|array<string, mixed> $classes */
-    public static function save(int $id, string $name, string $weightsPath, array $classes, string $notes = '', bool $enabled = true): int
-    {
+    public static function save(
+        int $id,
+        string $name,
+        string $weightsPath,
+        array $classes,
+        string $notes = '',
+        bool $enabled = true,
+        string $backend = self::BACKEND_YOLO,
+        string $extraJson = ''
+    ): int {
         $pdo = Database::pdo();
         $norm = VideoColors::normalizeClasses($classes);
         $classesJson = json_encode($norm, JSON_UNESCAPED_UNICODE);
         $en = $enabled ? 1 : 0;
+        $backend = $backend === self::BACKEND_RFDETR_SIGLIP ? self::BACKEND_RFDETR_SIGLIP : self::BACKEND_YOLO;
+        $hasBackend = Database::columnExists('base_video_models', 'BACKEND');
         if ($id > 0) {
-            $st = $pdo->prepare(
-                'UPDATE base_video_models SET NAME=?, WEIGHTS_PATH=?, CLASSES_JSON=?, NOTES=?, ENABLED=? WHERE ID=?'
-            );
-            $st->execute([$name, $weightsPath, $classesJson, $notes, $en, $id]);
+            if ($hasBackend) {
+                $st = $pdo->prepare(
+                    'UPDATE base_video_models SET NAME=?, WEIGHTS_PATH=?, CLASSES_JSON=?, NOTES=?, ENABLED=?, BACKEND=? WHERE ID=?'
+                );
+                $st->execute([$name, $weightsPath, $classesJson, $notes, $en, $backend, $id]);
+            } else {
+                $st = $pdo->prepare(
+                    'UPDATE base_video_models SET NAME=?, WEIGHTS_PATH=?, CLASSES_JSON=?, NOTES=?, ENABLED=? WHERE ID=?'
+                );
+                $st->execute([$name, $weightsPath, $classesJson, $notes, $en, $id]);
+            }
 
             return $id;
         }
-        $st = $pdo->prepare(
-            'INSERT INTO base_video_models (NAME, WEIGHTS_PATH, CLASSES_JSON, NOTES, ENABLED, CREATED_AT) VALUES (?,?,?,?,?,?)'
-        );
-        $st->execute([$name, $weightsPath, $classesJson, $notes, $en, time()]);
+        if ($hasBackend) {
+            $st = $pdo->prepare(
+                'INSERT INTO base_video_models (NAME, WEIGHTS_PATH, CLASSES_JSON, NOTES, ENABLED, CREATED_AT, BACKEND) VALUES (?,?,?,?,?,?,?)'
+            );
+            $st->execute([$name, $weightsPath, $classesJson, $notes, $en, time(), $backend]);
+        } else {
+            $st = $pdo->prepare(
+                'INSERT INTO base_video_models (NAME, WEIGHTS_PATH, CLASSES_JSON, NOTES, ENABLED, CREATED_AT) VALUES (?,?,?,?,?,?)'
+            );
+            $st->execute([$name, $weightsPath, $classesJson, $notes, $en, time()]);
+        }
 
         return (int)$pdo->lastInsertId();
+    }
+
+    public static function backendOf(?array $row): string
+    {
+        if (!is_array($row)) {
+            return self::BACKEND_YOLO;
+        }
+        $b = (string)($row['BACKEND'] ?? self::BACKEND_YOLO);
+
+        return $b === self::BACKEND_RFDETR_SIGLIP ? self::BACKEND_RFDETR_SIGLIP : self::BACKEND_YOLO;
     }
 
     public static function deleteByIds(array $ids): int

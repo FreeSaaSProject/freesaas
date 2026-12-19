@@ -94,25 +94,21 @@ final class BiQueryBuilder
             }
         }
 
-        // Run-param filters
+        // Run-param filters: dataset filters map short-key → column;
+        // param name from recipe controls (__bi_filter_map) or convention id_{key}.
         $filters = is_array($ds['filters'] ?? null) ? $ds['filters'] : [];
-        $map = [
-            'operator' => 'id_operator',
-            'admin' => 'id_admin',
-            'good' => 'id_good',
-            'branch' => 'id_branch',
-            'account' => 'id_account',
-            'source' => 'id_source',
-            'result' => 'id_result',
-            'poll' => 'id_poll',
-        ];
-        foreach ($map as $filterKey => $paramKey) {
-            if (!isset($filters[$filterKey])) {
+        $filterMap = is_array($params['__bi_filter_map'] ?? null) ? $params['__bi_filter_map'] : [];
+        foreach ($filters as $filterKey => $column) {
+            $filterKey = (string)$filterKey;
+            if ($filterKey === '' || (!is_string($column) && !is_int($column))) {
                 continue;
             }
+            $paramKey = isset($filterMap[$filterKey]) && is_string($filterMap[$filterKey]) && $filterMap[$filterKey] !== ''
+                ? (string)$filterMap[$filterKey]
+                : ('id_' . $filterKey);
             $val = (int)($params[$paramKey] ?? 0);
             if ($val > 0) {
-                $whereParts[] = $fromAlias . '.`' . self::ident((string)$filters[$filterKey]) . '` = ?';
+                $whereParts[] = $fromAlias . '.`' . self::ident((string)$column) . '` = ?';
                 $args[] = $val;
             }
         }

@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-18T11:55:14+00:00",
+    "generated_at": "2026-12-19T18:21:28+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -1252,7 +1252,7 @@
         },
         {
             "id": "bi",
-            "version": "1.1.7",
+            "version": "1.2.0",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -1444,7 +1444,7 @@
         },
         {
             "id": "branches",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Branches",
@@ -2571,7 +2571,7 @@
         },
         {
             "id": "llm",
-            "version": "1.0.13",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -3035,7 +3035,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.48",
+            "version": "1.0.49",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -3955,19 +3955,19 @@
         },
         {
             "id": "video",
-            "version": "0.5.6",
+            "version": "0.6.1",
             "type": "product",
             "name": {
                 "en": "Video analytics",
                 "ru": "Видеоаналитика"
             },
             "description": {
-                "en": "Camera monitoring, YOLO jobs, alerts, and Mac worker bridge",
-                "ru": "Мониторинг камер, YOLO-задания, алерты и мост к Mac worker"
+                "en": "Post presence monitoring by cameras: jobs, schedule, optional cascade alerts, labeling, edge worker.",
+                "ru": "Контроль присутствия на постах по камерам: задания, расписание, опциональная эскалация, разметка, edge-worker."
             },
             "summary": {
-                "en": "Enable for RTSP monitoring and YOLO inference via an outbound Mac worker. Soft-depends on bots for alerts and video_label for datasets.",
-                "ru": "Включайте для RTSP-мониторинга и инференса YOLO через исходящий Mac worker. Мягко зависит от bots (алерты) и video_label (датасеты)."
+                "en": "General post/zone presence control (staff class configurable). Soft bots/notify/bi; workweeks required for duty attribution.",
+                "ru": "Общий контроль присутствия на постах/зонах (класс персонала настраивается). Soft bots/notify/bi; workweeks нужен для дежурных."
             },
             "requires": {
                 "core": ">=1.1.0",
@@ -3977,7 +3977,9 @@
                 "bots": ">=1.0.11",
                 "notify": ">=0.1.4",
                 "audio": ">=0.1.0",
-                "video_label": ">=0.1.0"
+                "video_label": ">=0.1.0",
+                "bi": ">=1.2.0",
+                "llm": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -4063,7 +4065,7 @@
         },
         {
             "id": "workweeks",
-            "version": "1.0.15",
+            "version": "1.0.16",
             "type": "product",
             "name": {
                 "en": "Shifts",

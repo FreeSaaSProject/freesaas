@@ -121,6 +121,9 @@ final class VideoPostsRepository
             }
         }
 
+        $zone = VideoZoneState::read($id);
+        $settings = json_decode((string)($post['SETTINGS_JSON'] ?? ''), true) ?: [];
+
         return [
             'ID' => $id,
             'NAME' => (string)$post['NAME'],
@@ -131,7 +134,9 @@ final class VideoPostsRepository
             'cameras' => $cams,
             'class_counts' => $counts,
             'LAST_SEEN' => $lastSeen,
-            'settings' => json_decode((string)($post['SETTINGS_JSON'] ?? ''), true) ?: [],
+            'ZONE_STATE' => (string)($post['ZONE_STATE'] ?? $zone['state']),
+            'zone' => $zone,
+            'settings' => is_array($settings) ? $settings : [],
         ];
     }
 }

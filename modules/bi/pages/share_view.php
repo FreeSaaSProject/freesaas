@@ -70,7 +70,11 @@ if ($action === 'xlsx') {
     try {
         BiXlsxExport::runAndSend(
             $familyId,
-            ReportParams::mergeWithConstraints($req, is_array($share['params'] ?? null) ? $share['params'] : [])
+            ReportParams::mergeWithConstraints(
+                $req,
+                is_array($share['params'] ?? null) ? $share['params'] : [],
+                $familyId
+            )
         );
     } finally {
         BiSharesRepository::endRun($runTicket);
@@ -91,7 +95,11 @@ if ($action === 'run' || ($doRun && ($wantsJson || !empty($req['stream'])))) {
         ReportProgress::done(['ok' => false, 'error' => 'rate_limit']);
         return;
     }
-    $params = ReportParams::mergeWithConstraints($req, is_array($share['params'] ?? null) ? $share['params'] : []);
+    $params = ReportParams::mergeWithConstraints(
+        $req,
+        is_array($share['params'] ?? null) ? $share['params'] : [],
+        $familyId
+    );
 
     try {
         if ($wantsJson) {
@@ -137,7 +145,11 @@ if ($action === 'run' || ($doRun && ($wantsJson || !empty($req['stream'])))) {
     return;
 }
 
-$params = ReportParams::mergeWithConstraints($req, is_array($share['params'] ?? null) ? $share['params'] : []);
+$params = ReportParams::mergeWithConstraints(
+    $req,
+    is_array($share['params'] ?? null) ? $share['params'] : [],
+    $familyId
+);
 
 View::render('share_view', [
     'title' => ReportRegistry::displayTitle((string)$family->titleKey()),
@@ -148,7 +160,5 @@ View::render('share_view', [
     'token' => $token,
     'ready' => true,
     'readyNote' => '',
-    'operators' => BiFilterOptions::staffOperators(),
-    'admins' => BiFilterOptions::staffAdmins(),
-    'products' => BiFilterOptions::products(),
+    'controls' => BiControls::forFamily($familyId),
 ], 'layout_auth', 'bi');

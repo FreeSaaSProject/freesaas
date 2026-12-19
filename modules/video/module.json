@@ -2,7 +2,7 @@
     "id": "video",
     "name": "video.module.name",
     "description": "video.module.description",
-    "version": "0.5.6",
+    "version": "0.6.1",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",
@@ -12,7 +12,9 @@
         "bots": ">=1.0.11",
         "notify": ">=0.1.4",
         "audio": ">=0.1.0",
-        "video_label": ">=0.1.0"
+        "video_label": ">=0.1.0",
+        "bi": ">=1.2.0",
+        "llm": ">=0.1.0"
     },
     "provides": [
         "video.jobs",
@@ -56,9 +58,11 @@
             "/video/cameras/{id}/live-frame",
             "/video/models",
             "/video/alerts",
+            "/video/analytics",
             "/video/appeals",
             "/video/appeals/{id}",
             "/video/presence",
+            "/video/posts/{id}/kiosk",
             "/video/media",
             "/video/train",
             "/video/train/{id}",
@@ -161,7 +165,7 @@
                 "path": "/video/cameras/new",
                 "permission": "video.edit",
                 "side_effect": "write",
-                "description": "Create camera; fields: name, rtsp_url, post_id, mode, model_id, enabled, conf_threshold, iou_threshold, interval_sec, schedule_*, rules_text, crop_height_pct, rotate_deg, dataset_project_id",
+                "description": "Create camera; fields: name, rtsp_url (rtsp://… or avfoundation:0 Mac / dshow:Name Win), post_id, mode, model_id, enabled, conf_threshold, iou_threshold, interval_sec, schedule_*, rules_text, crop_height_pct, rotate_deg, dataset_project_id",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -361,7 +365,39 @@
                 "path": "/video/alerts",
                 "permission": "video.view",
                 "side_effect": "read",
-                "description": "Alert journal (STAFF_ID = attributed on-duty employee, STATE 1 = cancelled by appeal); optional camera_id="
+                "description": "Alert journal (STAFF_ID, LEVEL, ACK_*, STATE 1 = closed); optional camera_id="
+            },
+            {
+                "id": "video.alerts.ack",
+                "method": "POST",
+                "path": "/video/alerts",
+                "permission": "video.view",
+                "side_effect": "write",
+                "description": "Cascade live ack; action=ack alert_id= outcome=accepted|false_alarm (not an appeal)"
+            },
+            {
+                "id": "video.analytics",
+                "method": "GET",
+                "path": "/video/analytics",
+                "permission": "video.view",
+                "side_effect": "read",
+                "description": "Presence analytics hub (BiPanel embeds when bi enabled)"
+            },
+            {
+                "id": "video.kiosk.get",
+                "method": "GET",
+                "path": "/video/posts/{id}/kiosk",
+                "permission": "video.view",
+                "side_effect": "read",
+                "description": "Post kiosk: zone state + open unacked alerts for that post"
+            },
+            {
+                "id": "video.kiosk.ack",
+                "method": "POST",
+                "path": "/video/posts/{id}/kiosk",
+                "permission": "video.view",
+                "side_effect": "write",
+                "description": "Kiosk cascade ack; action=ack alert_id= outcome=accepted|false_alarm (channel kiosk)"
             },
             {
                 "id": "video.presence.report",
@@ -531,14 +567,22 @@
         {
             "group": "video.menu.group",
             "num": 7,
-            "path": "/video/presence",
+            "path": "/video/analytics",
             "icon": "📊",
-            "title": "video.menu.presence",
+            "title": "video.menu.analytics",
             "kind": "work"
         },
         {
             "group": "video.menu.group",
             "num": 8,
+            "path": "/video/presence",
+            "icon": "📈",
+            "title": "video.menu.presence",
+            "kind": "work"
+        },
+        {
+            "group": "video.menu.group",
+            "num": 9,
             "path": "/video/appeals",
             "icon": "⚖️",
             "title": "video.menu.appeals",
@@ -586,7 +630,11 @@
         "subscribe": [
             "backups.sources",
             "notify.catalog",
+            "bi.datasets",
+            "bi.recipes",
+            "bi.link_targets",
             "video.alert.created",
+            "video.alert.escalated",
             "video.appeal.created",
             "video.appeal.decided",
             "core.notices.collect"
@@ -594,6 +642,9 @@
         "publish": [
             "notify.event",
             "video.alert.created",
+            "video.alert.escalated",
+            "video.alert.acked",
+            "video.alert.cleared",
             "video.appeal.created",
             "video.appeal.decided",
             "video.consequences.collect"

@@ -2,10 +2,143 @@
 declare(strict_types=1);
 
 /**
- * Dropdown options for KPI run filters (staff / products).
+ * Dropdown options for KPI run filters (staff / products / EventBus sources).
  */
 final class BiFilterOptions
 {
+    /**
+     * Resolve a named options source (built-in or EventBus bi.filter_options).
+     *
+     * @return list<array{id:int|string,label:string}>
+     */
+    public static function resolve(string $source): array
+    {
+        $source = strtolower(trim($source));
+        if ($source === '') {
+            return [];
+        }
+        switch ($source) {
+            case 'staff':
+            case 'operators':
+                return self::staffOperators();
+            case 'admins':
+                return self::staffAdmins();
+            case 'staff_all':
+                return self::staffAll();
+            case 'products':
+                return self::products();
+            case 'branches':
+                return self::branches();
+            case 'accounts':
+                return self::accounts();
+            case 'sources':
+                return self::sources();
+            default:
+                break;
+        }
+        if (!class_exists('EventBus', false)) {
+            return [];
+        }
+        $payload = EventBus::emit('bi.filter_options', [
+            'source' => $source,
+            'options' => [],
+        ]);
+        $opts = is_array($payload['options'] ?? null) ? $payload['options'] : [];
+        $out = [];
+        foreach ($opts as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $id = $row['id'] ?? null;
+            if ($id === null || $id === '') {
+                continue;
+            }
+            $label = trim((string)($row['label'] ?? $row['name'] ?? ''));
+            if ($label === '') {
+                $label = '#' . $id;
+            }
+            $out[] = ['id' => is_numeric($id) ? (int)$id : (string)$id, 'label' => $label];
+        }
+        return $out;
+    }
+
+    /**
+     * @return list<array{id:int,label:string}>
+     */
+    public static function branches(): array
+    {
+        if (!class_exists('BranchesRepository', false) || !BranchesRepository::tableReady()) {
+            return [];
+        }
+        $out = [];
+        foreach (BranchesRepository::all(true) as $b) {
+            $id = (int)($b['id'] ?? 0);
+            if ($id < 1) {
+                continue;
+            }
+            $name = trim((string)($b['name'] ?? ''));
+            if ($name === '') {
+                $name = '#' . $id;
+            }
+            $out[] = ['id' => $id, 'label' => $name];
+        }
+        return $out;
+    }
+
+    /**
+     * @return list<array{id:int,label:string}>
+     */
+    public static function accounts(): array
+    {
+        if (!Database::tableExists('base_accounts')) {
+            return [];
+        }
+        $sql = 'SELECT ID AS id, NAME AS name FROM base_accounts';
+        if (Database::columnExists('base_accounts', 'ENABLED')) {
+            $sql .= ' WHERE ENABLED = 1';
+        }
+        $sql .= ' ORDER BY NAME ASC, ID ASC LIMIT 2000';
+        $st = Database::pdo()->query($sql);
+        if (!$st) {
+            return [];
+        }
+        $out = [];
+        while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+            $id = (int)($row['id'] ?? 0);
+            if ($id < 1) {
+                continue;
+            }
+            $name = trim((string)($row['name'] ?? ''));
+            $out[] = ['id' => $id, 'label' => $name !== '' ? $name : ('#' . $id)];
+        }
+        return $out;
+    }
+
+    /**
+     * @return list<array{id:int,label:string}>
+     */
+    public static function sources(): array
+    {
+        if (!class_exists('PromoSourcesRepository', false) || !PromoSourcesRepository::tableReady()) {
+            return [];
+        }
+        $out = [];
+        $page = PromoSourcesRepository::list(['enabled' => '1']);
+        $rows = is_array($page['items'] ?? null) ? $page['items'] : [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $id = (int)($row['id'] ?? 0);
+            if ($id < 1) {
+                continue;
+            }
+            $name = trim((string)($row['name'] ?? ''));
+            $out[] = ['id' => $id, 'label' => $name !== '' ? $name : ('#' . $id)];
+        }
+        return $out;
+    }
+
     /**
      * @return list<array{id:int,label:string}>
      */

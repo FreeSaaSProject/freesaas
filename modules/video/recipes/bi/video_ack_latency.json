@@ -1,0 +1,67 @@
+{
+  "v": 1,
+  "id": "video_ack_latency",
+  "title": "video.recipe.ack_latency",
+  "requires": ["video_alerts"],
+  "controls": [
+    { "type": "period", "grain": true }
+  ],
+  "queries": [
+    {
+      "as": "acked",
+      "from": "video_alerts",
+      "where": [
+        {"field": "ack_at", "op": ">", "value": 0}
+      ],
+      "select": [
+        {"field": "id", "as": "alert_id"},
+        {"field": "dt", "as": "dt"},
+        {"field": "ack_at", "as": "ack_at"},
+        {"field": "ack_outcome", "as": "ack_outcome"},
+        {"field": "level", "as": "level"},
+        {"field": "post_id", "as": "post_id"}
+      ],
+      "limit": 50000
+    }
+  ],
+  "derive": [
+    {
+      "as": "latency_rows",
+      "from": "acked",
+      "compute": [
+        {
+          "as": "latency_sec",
+          "expr": {"sub": [{"field": "ack_at"}, {"field": "dt"}]}
+        }
+      ],
+      "sort": [{"field": "latency_sec", "dir": "desc"}]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Ack latency",
+      "width": "full",
+      "items": [
+        {"label": "Acked alerts", "from": "latency_rows", "field": "alert_id", "agg": "count"},
+        {"label": "Avg latency (sec)", "from": "latency_rows", "field": "latency_sec", "agg": "avg"}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Recent acks",
+      "width": "full",
+      "from": "latency_rows",
+      "columns": [
+        {"id": "alert_id", "label": "Alert"},
+        {"id": "post_id", "label": "Post"},
+        {"id": "level", "label": "Level", "format": "int"},
+        {"id": "ack_outcome", "label": "Outcome"},
+        {"id": "latency_sec", "label": "Latency sec", "format": "int", "bar": true}
+      ],
+      "links": [
+        {"target": "video.alerts", "label": "Open alerts"}
+      ]
+    }
+  ]
+}

@@ -254,7 +254,7 @@ final class OAuthClientsRepository
         $out = [];
         foreach ($uris as $u) {
             $u = trim((string)$u);
-            if ($u === '' || !preg_match('#^https?://#i', $u)) {
+            if ($u === '' || (!preg_match('#^https?://#i', $u) && !OAuthServer::isTrustedRedirectUri($u))) {
                 continue;
             }
             $out[] = $u;

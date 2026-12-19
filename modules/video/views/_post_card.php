@@ -41,6 +41,11 @@ $id = (int)$card['ID'];
       <?php if (empty($card['ENABLED'])): ?>
         <span class="video-badge is-stale"><?= te('core.common.no') ?></span>
       <?php endif; ?>
+      <?php
+        $zs = (string)($card['ZONE_STATE'] ?? ($card['zone']['state'] ?? 'present'));
+        $zsKey = 'video.zone.state.' . $zs;
+      ?>
+      <span class="video-badge video-zone-<?= e($zs) ?>"><?= te($zsKey) ?></span>
     </h3>
     <?php if (!empty($card['MODEL_NAME'])): ?>
       <p class="muted video-post-model"><?= e((string)$card['MODEL_NAME']) ?></p>

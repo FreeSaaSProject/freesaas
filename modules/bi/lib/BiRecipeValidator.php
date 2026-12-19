@@ -66,6 +66,8 @@ final class BiRecipeValidator
             $errors[] = 'runner: removed — use queries/derive instead';
         }
 
+        self::validateControls($recipe['controls'] ?? null, $errors, $warnings);
+
         $frameNames = [];
         $queries = is_array($recipe['queries'] ?? null) ? $recipe['queries'] : [];
         if (count($queries) > BiRecipeEngine::MAX_QUERIES) {
@@ -540,6 +542,61 @@ final class BiRecipeValidator
             }
             // having.field may be a select alias (e.g. first_dt from agg min)
             self::validateHavingValue($h['value'] ?? null, $path . '.having[' . $hi . '].value', $errors);
+        }
+    }
+
+    /**
+     * @param mixed $controls
+     * @param list<string> $errors
+     * @param list<string> $warnings
+     */
+    private static function validateControls($controls, array &$errors, array &$warnings): void
+    {
+        if ($controls === null) {
+            return;
+        }
+        if (!is_array($controls)) {
+            $errors[] = 'controls: need array';
+            return;
+        }
+        if (count($controls) > 40) {
+            $errors[] = 'controls: too many (max 40)';
+            return;
+        }
+        $seenParams = [];
+        foreach ($controls as $i => $c) {
+            $path = 'controls[' . $i . ']';
+            if (!is_array($c)) {
+                $errors[] = $path . ': not object';
+                continue;
+            }
+            $type = strtolower(trim((string)($c['type'] ?? '')));
+            if (!in_array($type, ['period', 'select', 'checkbox'], true)) {
+                $errors[] = $path . '.type: period|select|checkbox';
+                continue;
+            }
+            if ($type === 'period') {
+                continue;
+            }
+            $param = strtolower(trim((string)($c['param'] ?? '')));
+            if ($param === '' || !preg_match('/^[a-z][a-z0-9_]*$/', $param)) {
+                $errors[] = $path . '.param: invalid';
+                continue;
+            }
+            if (isset($seenParams[$param])) {
+                $errors[] = $path . '.param: duplicate ' . $param;
+            }
+            $seenParams[$param] = true;
+            if ($type === 'select') {
+                $options = trim((string)($c['options'] ?? ''));
+                if ($options === '' || !preg_match('/^[a-z][a-z0-9_.]*$/', $options)) {
+                    $warnings[] = $path . '.options: missing or odd source';
+                }
+                $filter = trim((string)($c['filter'] ?? ''));
+                if ($filter !== '' && !preg_match('/^[a-z][a-z0-9_]*$/', $filter)) {
+                    $errors[] = $path . '.filter: invalid';
+                }
+            }
         }
     }
 

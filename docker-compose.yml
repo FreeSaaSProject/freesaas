@@ -1,8 +1,10 @@
-# Greenfield FreeSaaS for agents / local demos.
-#   docker compose up -d
+# Local FreeSaaS image with persistent config, files and MySQL.
+#   docker compose up -d --build
 #   docker compose exec app php bin/freesaas.php bootstrap --login=admin --password='changeme123' --agent-token='dev-agent-token' --format=json
 #   open http://localhost:8080/login
 #   doctor: docker compose exec app php bin/freesaas.php doctor --format=json
+#
+# Code edit loop: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 
 services:
   db:
@@ -25,13 +27,21 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - .:/var/www/html
+      - freesaas_cfg:/var/www/html/cfg
+      - freesaas_var:/var/www/html/var
+      - freesaas_uploads:/var/www/html/assets/uploads
     environment:
       FREESAAS_DOCKER: "1"
+      FREESAAS_DB_HOST: db
+      FREESAAS_DB_USER: freesaas
+      FREESAAS_DB_PASS: freesaas
+      FREESAAS_DB_NAME: freesaas
     depends_on:
       db:
         condition: service_healthy
-    entrypoint: ["/bin/bash", "/var/www/html/docker/entrypoint.sh"]
 
 volumes:
   freesaas_db:
+  freesaas_cfg:
+  freesaas_var:
+  freesaas_uploads:

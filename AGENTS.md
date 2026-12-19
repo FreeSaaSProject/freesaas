@@ -254,7 +254,7 @@ Declare `catalog.maturity` in `module.json`. Catalog UI badges + filter; list/in
 | `banks_1c_file` | File plugin `1c_client_bank` + `mail.inbound.route` 1С attachment path; requires `banks` |
 | `banks_card_csv` | File plugin `card_csv` (was `psb_card`); requires `banks` |
 | `banks_csv` | File plugin `bank_csv` (was `tochka_csv`); requires `banks` |
-| `video` | Posts (N cameras), schedule gate, YOLO via edge worker, interactive train (person→class + coverage); soft `bots`/`video_label`; alpha — [`docs/agents/video.md`](docs/agents/video.md); edge host [`docs/agents/workers.md`](docs/agents/workers.md) |
+| `video` | Post/zone presence (N cams), schedule + optional cascade/ack, YOLO or RF-DETR+SigLIP2 via edge worker, BI embeds, dual-phase collect; soft `bots`/`notify`/`bi`/`video_label`; alpha — [`docs/agents/video.md`](docs/agents/video.md); edge host [`docs/agents/workers.md`](docs/agents/workers.md) |
 | `video_label` | YOLO labeling projects + workspace; requires `video`; alpha — [`docs/agents/video-label.md`](docs/agents/video-label.md) |
 | `client_portal` | Storefront client cabinet `/cabinet` + section EventBus + visibility settings; alpha — [`docs/agents/client_portal.md`](docs/agents/client_portal.md) |
 | `acquiring` | Multi-provider online payments (`base_acquiring_*`); soft `orders`/`client_mcp`; alpha — [`docs/agents/acquiring.md`](docs/agents/acquiring.md) |

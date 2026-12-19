@@ -423,17 +423,11 @@ final class McpServer
             return false;
         }
         $host = strtolower($host);
-        $allowedSuffixes = [
-            'chatgpt.com',
-            'openai.com',
-            'oaistatic.com',
-            'localhost',
-            '127.0.0.1',
-        ];
-        foreach ($allowedSuffixes as $suf) {
-            if ($host === $suf || substr($host, -strlen('.' . $suf)) === '.' . $suf) {
-                return true;
-            }
+        if (OAuthServer::isLoopbackHost($host) || OAuthServer::isTrustedOAuthHost($host)) {
+            return true;
+        }
+        if (in_array($host, OAuthServer::trustedRedirectOnlyHosts(), true)) {
+            return true;
         }
         $public = OAuthServer::publicBaseUrl();
         $pubHost = parse_url($public, PHP_URL_HOST);
