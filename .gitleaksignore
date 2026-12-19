@@ -6,3 +6,5 @@ d09cf62ceebdd50652fa59a11712452b5577b9ef:modules/bots/migrators/seed_beautytime_
 b0c93d152bce9b9600c8ffc605f763adb74d0e99:workers/plugins/agent_host/tests/test_provision.py:generic-api-key:34
 b0c93d152bce9b9600c8ffc605f763adb74d0e99:workers/plugins/agent_host/tests/test_provision.py:generic-api-key:76
 b0c93d152bce9b9600c8ffc605f763adb74d0e99:workers/plugins/agent_host/tests/test_provision.py:generic-api-key:91
+# False positive: throwaway docker-verify bootstrap password/token (not live secrets).
+0a99446d4cdfdd8cedfec2e42c2cd9cfcc55490c:bin/docker-verify.sh:generic-api-key:89

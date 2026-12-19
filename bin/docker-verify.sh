@@ -9,6 +9,9 @@ PROJECT="${FREESAAS_DOCKER_PROJECT:-freesaas-verify}"
 PORT="${FREESAAS_HTTP_PORT:-18081}"
 WORKDIR="${FREESAAS_DOCKER_VERIFY_DIR:-/tmp/freesaas-docker-verify}"
 MARKER="persist-$(date +%s)"
+# Ephemeral bootstrap creds for this isolated verify run (not committed literals).
+VERIFY_PASS="${FREESAAS_DOCKER_VERIFY_PASSWORD:-$(openssl rand -hex 16)}"
+VERIFY_TOKEN="${FREESAAS_DOCKER_VERIFY_TOKEN:-$(openssl rand -hex 24)}"
 
 mkdir -p "$WORKDIR"
 
@@ -86,7 +89,7 @@ compose up -d
 wait_login "clean install"
 
 compose exec -T app php bin/freesaas.php bootstrap \
-  --login=admin --password='verify-pass-123' --agent-token='verify-agent-token' --format=json
+  --login=admin --password="$VERIFY_PASS" --agent-token="$VERIFY_TOKEN" --format=json
 
 compose exec -T -e MARKER="$MARKER" app php -r '
 require "/var/www/html/app/bootstrap.php";
