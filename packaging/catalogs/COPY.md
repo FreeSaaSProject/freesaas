@@ -1,6 +1,6 @@
 # Catalog listing copy
 
-The owner submits these forms. Nothing in this file has been submitted.
+The owner submits these forms. Checked 2026-12-19 after the owner submissions.
 
 GitHub: https://github.com/FreeSaaSProject/freesaas
 
@@ -23,9 +23,15 @@ Form: https://selfh.st/submit
 
 ## LibHunt
 
-Form: https://www.libhunt.com/repo/submit
+LibHunt adds a missing project by suggesting it as an alternative to an existing one. FreeSaaS is already listed:
 
-Paste:
+https://www.libhunt.com/r/FreeSaaSProject/freesaas
+
+If a later submit still asks for “Suggest an alternative to”, use Dolibarr:
+
+https://www.libhunt.com/Dolibarr/dolibarr
+
+Then paste:
 
 ```text
 https://github.com/FreeSaaSProject/freesaas

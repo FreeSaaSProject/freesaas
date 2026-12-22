@@ -1,0 +1,21 @@
+{
+    "id": "personal_data",
+    "title": "security.profile.personal_data.title",
+    "description": "security.profile.personal_data.description",
+    "extends": "standard",
+    "settings": [
+        {"section": "app", "key": "secret_file_mode", "module": "core", "value": "0600", "default": ""},
+        {"section": "app", "key": "login_uniform_errors", "module": "core", "value": "1", "default": "0"},
+        {"section": "app", "key": "worker_token_header_only", "module": "core", "value": "1", "default": "0"},
+        {"section": "app", "key": "outbound_guard_integrations", "module": "core", "value": "1", "default": "0"},
+        {"section": "app", "key": "oauth_revoke_on_epoch", "module": "llm", "value": "1", "default": "0"},
+        {"section": "security", "key": "ai_egress_mode", "module": "security", "value": "enforce", "default": "off"},
+        {"section": "llm", "key": "oauth_superadmin_ops", "module": "llm", "value": "deny", "default": "allow"},
+        {"section": "llm", "key": "oauth_refresh_reuse", "module": "llm", "value": "revoke", "default": "log"},
+        {"section": "llm", "key": "profile_fallback", "module": "llm", "value": "0", "default": "1"},
+        {"section": "mail", "key": "sends_scope_strict", "module": "mail", "value": "1", "default": "0"},
+        {"section": "backups", "key": "encrypt", "module": "backups", "value": "1", "default": "0"},
+        {"section": "backups", "key": "ftp_ssl", "module": "backups", "value": "1", "default": "0"}
+    ],
+    "required_checks": ["platform.secret_files", "platform.salts", "platform.agent_token"]
+}

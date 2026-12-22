@@ -10,11 +10,13 @@ require_once __DIR__ . '/lib/CertificatesRepository.php';
 require_once __DIR__ . '/lib/CertificateLedgerRepository.php';
 require_once __DIR__ . '/lib/CertificateProcessor.php';
 require_once __DIR__ . '/lib/CertificatesCart.php';
+require_once __DIR__ . '/lib/CertificatesPurgeTargets.php';
 
 Assets::register('certificates', [
     'css' => ['certificates.css'],
 ]);
 
+EventBus::on('import.pseudo.purge.targets', [CertificatesPurgeTargets::class, 'onTargets']);
 EventBus::on('bi.datasets', static function ($payload) {
     if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
         || !Database::tableExists('base_certificates')

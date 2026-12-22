@@ -2,7 +2,7 @@
     "id": "llm",
     "name": "llm.module.name",
     "description": "llm.module.description",
-    "version": "1.0.14",
+    "version": "1.0.15",
     "recommended": true,
     "recommend_reason": "llm.module.recommend_reason",
     "type": "product",
@@ -86,7 +86,7 @@
                 "path": "/llm/oauth",
                 "permission": "llm.manage",
                 "assistant": false,
-                "description": "List OAuth clients, active staff connections, and MCP/OpenAPI endpoint URLs"
+                "description": "List OAuth clients, active staff connections, allowed agent profiles (agents.profiles[], agents.restricted) and MCP/OpenAPI endpoint URLs"
             },
             {
                 "id": "llm.oauth.revoke_connection",
@@ -95,6 +95,24 @@
                 "permission": "llm.manage",
                 "assistant": false,
                 "description": "Revoke a staff OAuth connection; body: action=revoke_connection, id"
+            },
+            {
+                "id": "llm.oauth.access.save",
+                "method": "POST",
+                "path": "/llm/oauth",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Narrow what OAuth/MCP agents may do; body: action=access_save, deny_superadmin=1, classes[] (personal|health|biometric|financial|secret), modules (comma list), ops (comma list of op ids or prefixes ending in a dot), refresh_reuse=off|log|revoke"
+            },
+            {
+                "id": "llm.oauth.agents.save",
+                "method": "POST",
+                "path": "/llm/oauth",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Choose which AI agents may connect over OAuth/MCP; body: action=agents_save, agents_mode=all|selected, agents[] (profile ids from llm.oauth.clients agents.profiles). Disabled agents lose access at once and their grants are revoked"
             }
         ]
     },
@@ -122,6 +140,17 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_oauth_clients": {
+                "client_secret_hash": "secret"
+            },
+            "base_oauth_tokens": {
+                "access_token_hash": "secret",
+                "refresh_token_hash": "secret"
+            }
+        }
+    },
     "tables": [
         "base_oauth_clients",
         "base_oauth_codes",
@@ -130,9 +159,20 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
-            "advisor.collect"
+            "advisor.collect",
+            "security.access.collect",
+            "core.auth.epoch_bumped",
+            "assistant.tools.catalog",
+            "assistant.tool.guard"
         ],
-        "publish": []
+        "publish": [
+            "llm.request.guard",
+            "llm.oauth.client_registered",
+            "llm.oauth.dcr_denied",
+            "llm.oauth.client_denied",
+            "llm.oauth.refresh_reused",
+            "llm.oauth.tool_denied"
+        ]
     },
     "catalog": {
         "categories": [

@@ -117,8 +117,9 @@ if ($action === 'run' || ($doRun && ($wantsJson || !empty($req['stream'])))) {
                 ]);
             } catch (Throwable $e) {
                 AgentHttp::rethrowIfCapture($e);
+                // Public guest page: never echo SQL/path details from exceptions.
+                error_log('[bi.share] ' . $e->getMessage());
                 AgentHttp::error(t('bi.err.run'), 500, [
-                    'detail' => $e->getMessage(),
                     'family' => $familyId,
                     'stages' => ReportProgress::collectStages(),
                 ]);
@@ -136,8 +137,9 @@ if ($action === 'run' || ($doRun && ($wantsJson || !empty($req['stream'])))) {
                 'report' => $report,
             ]);
         } catch (Throwable $e) {
-            ReportProgress::note('Error: ' . $e->getMessage(), '#f87171');
-            ReportProgress::done(['ok' => false, 'error' => $e->getMessage()]);
+            error_log('[bi.share] ' . $e->getMessage());
+            ReportProgress::note(t('bi.err.run'), '#f87171');
+            ReportProgress::done(['ok' => false, 'error' => t('bi.err.run')]);
         }
     } finally {
         BiSharesRepository::endRun($runTicket);

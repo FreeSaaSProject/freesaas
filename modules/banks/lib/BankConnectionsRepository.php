@@ -26,7 +26,7 @@ final class BankConnectionsRepository
              FROM base_bank_connections
              ORDER BY DT_UPDATE DESC, ID DESC'
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        return array_map([self::class, 'maskRow'], $rows);
+        return array_map(static fn (array $r): array => self::maskRow(self::openRow($r)), $rows);
     }
 
     /** @return array<string,mixed>|null */
@@ -51,6 +51,7 @@ final class BankConnectionsRepository
         if (!$row) {
             return null;
         }
+        $row = self::openRow($row);
         return $withSecrets ? $row : self::maskRow($row);
     }
 
@@ -71,8 +72,8 @@ final class BankConnectionsRepository
                 (string)$data['provider'],
                 (int)($data['integration_id'] ?? 0),
                 (string)($data['status'] ?? 'pending'),
-                $data['access_token'] ?? null,
-                $data['refresh_token'] ?? null,
+                self::seal('ACCESS_TOKEN', $data['access_token'] ?? null),
+                self::seal('REFRESH_TOKEN', $data['refresh_token'] ?? null),
                 (int)($data['expires_at'] ?? 0),
                 (string)($data['external_party'] ?? ''),
                 (string)($data['consent_id'] ?? ''),
@@ -92,8 +93,8 @@ final class BankConnectionsRepository
             $st->execute([
                 (string)$data['provider'],
                 (string)($data['status'] ?? 'pending'),
-                $data['access_token'] ?? null,
-                $data['refresh_token'] ?? null,
+                self::seal('ACCESS_TOKEN', $data['access_token'] ?? null),
+                self::seal('REFRESH_TOKEN', $data['refresh_token'] ?? null),
                 (int)($data['expires_at'] ?? 0),
                 (string)($data['external_party'] ?? ''),
                 (string)($data['consent_id'] ?? ''),
@@ -130,7 +131,7 @@ final class BankConnectionsRepository
                 continue;
             }
             $fields[] = $col . ' = ?';
-            $params[] = $data[$k];
+            $params[] = ($k === 'access_token' || $k === 'refresh_token') ? self::seal($col, $data[$k] === null ? null : (string)$data[$k]) : $data[$k];
         }
         if (array_key_exists('meta', $data)) {
             $fields[] = 'META = ?';
@@ -224,6 +225,17 @@ final class BankConnectionsRepository
             $cached = false;
         }
         return $cached;
+    }
+
+    private static function seal(string $column, ?string $value): ?string
+    {
+        return Secrets::protectDb($value, 'base_bank_connections', $column);
+    }
+
+    /** @param array<string,mixed> $row @return array<string,mixed> */
+    private static function openRow(array $row): array
+    {
+        return Secrets::openRow($row, 'base_bank_connections', ['access_token' => 'ACCESS_TOKEN', 'refresh_token' => 'REFRESH_TOKEN']);
     }
 
     /** @param array<string,mixed> $row @return array<string,mixed> */

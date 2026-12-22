@@ -259,4 +259,13 @@ return [
     'ai_employees.rule.open_url' => 'When linking a FreeSaaS screen to your manager, use only absolute open_url values returned by your tools (markdown [label](open_url)). Never invent admin paths.',
     'ai_employees.migrator.archive_task_tickets' => 'Move AI task tickets into the system archive folder',
     'ai_employees.migrator.refund_zero_inference_reserve' => 'Refund QA budget charged as full reserve on zero-inference crashes',
+
+    'ai_employees.security_access.title' => 'Runtime tokens of digital employees ({n} active)',
+    'ai_employees.security_access.col.employee' => 'Employee',
+    'ai_employees.security_access.col.token' => 'Token',
+    'ai_employees.security_access.col.scope' => 'Scope',
+    'ai_employees.security_access.col.last_used' => 'Last used',
+    'ai_employees.security_access.col.expires' => 'Expires',
+    'ai_employees.security_access.no_expiry' => 'no expiry',
+    'ai_employees.security_access.note' => 'Revoke a token on the employee card. Token values are never shown.',
 ];

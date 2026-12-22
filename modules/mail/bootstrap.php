@@ -78,7 +78,6 @@ $pages = [
         'permission' => 'mail.draft',
         'methods' => ['GET', 'POST'],
         'file' => 'drafts_api.php',
-        'csrf' => false,
     ],
     '/mail/inbox' => [
         'permission' => 'mail.inbox',
@@ -260,7 +259,7 @@ BulkActions::register('mail_sends', 'delete', [
     'label' => 'core.bulk.delete',
     'confirm' => 'core.bulk.confirm_delete',
     'run' => static function (array $ids, array $params): array {
-        if (!MailUi::canViewSends()) {
+        if (!MailUi::canManageSends()) {
             $skipped = [];
             foreach ($ids as $id) {
                 $skipped[] = ['id' => (int)$id, 'reason' => t('core.common.forbidden')];
@@ -274,7 +273,7 @@ BulkActions::register('mail_sends', 'requeue', [
     'label' => 'mail.bulk.requeue',
     'confirm' => 'mail.bulk.confirm_requeue',
     'run' => static function (array $ids, array $params): array {
-        if (!MailUi::canViewSends()) {
+        if (!MailUi::canManageSends()) {
             $skipped = [];
             foreach ($ids as $id) {
                 $skipped[] = ['id' => (int)$id, 'reason' => t('core.common.forbidden')];

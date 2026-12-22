@@ -4,9 +4,17 @@ declare(strict_types=1);
 /** Update engine: UpdateConfig. */
 final class UpdateConfig
 {
+    /** @var string|null test seam: another updates.ini */
+    private static $iniOverride = null;
+
+    public static function useIniPath(?string $path): void
+    {
+        self::$iniOverride = $path;
+    }
+
     public static function updatesIniPath(): string
     {
-        return base_path('cfg/updates.ini');
+        return self::$iniOverride ?? base_path('cfg/updates.ini');
     }
 
     public static function exampleIniPath(): string
@@ -147,6 +155,111 @@ final class UpdateConfig
     }
 
     /**
+     * Signature policy for update archives: off | warn (default) | enforce. See UpdateTrust.
+     */
+    public static function verifyMode(): string
+    {
+        $v = strtolower(trim((string)(self::updatesSection()['verify'] ?? 'warn')));
+        return in_array($v, UpdateTrust::MODES, true) ? $v : 'warn';
+    }
+
+    /** @return list<string> base64 ed25519 public keys trusted on this instance (besides the built-in ones) */
+    public static function trustedKeys(): array
+    {
+        return self::parseList((string)(self::updatesSection()['trusted_keys'] ?? ''));
+    }
+
+    /** @return list<string> key ids this instance refuses even if built in */
+    public static function revokedKeys(): array
+    {
+        return array_map('strtolower', self::parseList((string)(self::updatesSection()['revoked_keys'] ?? '')));
+    }
+
+    /**
+     * Archive limits (zip bombs / runaway downloads): [updates] max_unpacked_mb, max_files, max_file_mb.
+     *
+     * @return array{unpacked:int,files:int,file:int} bytes / count
+     */
+    public static function archiveLimits(): array
+    {
+        $s = self::updatesSection();
+        $pick = static function ($v, int $def, int $min, int $max): int {
+            $n = (int)$v;
+            return $n < $min || $n > $max ? $def : $n;
+        };
+        return [
+            'unpacked' => $pick($s['max_unpacked_mb'] ?? 0, 1536, 50, 20000) * 1048576,
+            'files' => $pick($s['max_files'] ?? 0, 60000, 100, 1000000),
+            'file' => $pick($s['max_file_mb'] ?? 0, 256, 1, 4000) * 1048576,
+        ];
+    }
+
+    /** @return list<string> */
+    private static function parseList(string $raw): array
+    {
+        $out = [];
+        foreach (preg_split('/[\s,;]+/', trim($raw)) ?: [] as $item) {
+            $item = trim($item);
+            if ($item !== '') {
+                $out[$item] = true;
+            }
+        }
+        return array_keys($out);
+    }
+
+    /**
+     * Persist the signature policy: `verify` (off|warn|enforce), `add_key` (base64 public key),
+     * `remove_key` (key id: drops a configured key, otherwise revokes a built-in one on this instance).
+     *
+     * @param array<string,mixed> $in
+     */
+    public static function saveTrust(array $in): void
+    {
+        $parsed = self::readIni();
+        if (!isset($parsed['updates']) || !is_array($parsed['updates'])) {
+            $parsed['updates'] = [];
+        }
+        if (isset($in['verify'])) {
+            $v = strtolower(trim((string)$in['verify']));
+            if (!in_array($v, UpdateTrust::MODES, true)) {
+                throw new InvalidArgumentException('verify must be off, warn or enforce');
+            }
+            $parsed['updates']['verify'] = $v;
+        }
+        $trusted = self::parseList((string)($parsed['updates']['trusted_keys'] ?? ''));
+        $revoked = array_map('strtolower', self::parseList((string)($parsed['updates']['revoked_keys'] ?? '')));
+        if (!empty($in['add_key'])) {
+            $key = trim((string)$in['add_key']);
+            $raw = UpdateTrust::decodeKey($key);
+            if ($raw === null) {
+                throw new InvalidArgumentException('invalid public key');
+            }
+            $trusted[] = $key;
+            $revoked = array_values(array_diff($revoked, [UpdateTrust::keyId($raw)]));
+        }
+        if (!empty($in['remove_key'])) {
+            $id = strtolower(trim((string)$in['remove_key']));
+            $before = count($trusted);
+            $trusted = array_values(array_filter($trusted, static function (string $k) use ($id): bool {
+                $raw = UpdateTrust::decodeKey($k);
+                return $raw === null || UpdateTrust::keyId($raw) !== $id;
+            }));
+            if (count($trusted) === $before && preg_match('/^[0-9a-f]{16}$/', $id)) {
+                $revoked[] = $id;
+            }
+        }
+        $parsed['updates']['trusted_keys'] = implode(',', array_values(array_unique($trusted)));
+        $parsed['updates']['revoked_keys'] = implode(',', array_values(array_unique($revoked)));
+        $ordered = ['updates' => $parsed['updates']];
+        foreach ($parsed as $section => $rows) {
+            if ($section !== 'updates') {
+                $ordered[$section] = $rows;
+            }
+        }
+        self::writeIni($ordered);
+    }
+
+    /**
      * Modules the instance froze: updates never write their files.
      *
      * @return list<string>
@@ -205,6 +318,7 @@ final class UpdateConfig
             'configured' => is_file(UpdateConfig::updatesIniPath()),
             'db_backup_before_migrate' => UpdateConfig::dbBackupBeforeMigrate(),
             'frozen_modules' => UpdateConfig::frozenModules(),
+            'verify' => UpdateConfig::verifyMode(),
         ];
     }
 
@@ -304,6 +418,9 @@ final class UpdateConfig
             $parsed['updates'] = [];
         }
         $parsed['updates']['db_backup_before_migrate'] = $dbBackup ? '1' : '0';
+        if (isset($in['verify']) && in_array(strtolower(trim((string)$in['verify'])), UpdateTrust::MODES, true)) {
+            $parsed['updates']['verify'] = strtolower(trim((string)$in['verify']));
+        }
         if (array_key_exists('frozen_modules', $in)) {
             $frozen = is_array($in['frozen_modules']) ? $in['frozen_modules'] : (string)$in['frozen_modules'];
             $parsed['updates']['frozen_modules'] = implode(',', self::parseModuleList($frozen));
@@ -449,6 +566,8 @@ final class UpdateConfig
             '; Check: modules/<id>/module.json on git ref. Apply: zipball or full release zip.',
             '; db_backup_before_migrate=1 dumps all owned tables before migrate (slow on large DBs).',
             '; frozen_modules=a,b — updates never write files of these modules.',
+            '; verify=off|warn|enforce — ed25519 signature of update archives (default warn); trusted_keys=base64,… extra public keys;',
+            '; revoked_keys=id,… refused key ids; max_unpacked_mb / max_files / max_file_mb cap archive size.',
             '; [module.<id>] / [theme.<id>] — private sources (own repo + token), edited on the same screen.',
             '',
         ];

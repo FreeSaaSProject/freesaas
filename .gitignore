@@ -5,6 +5,7 @@ cfg/modules/banks-certs/
 cfg/updates.ini
 cfg/updates.state.json
 cfg/passphrase.txt
+cfg/secret.key
 log/*.log
 var/
 dist/

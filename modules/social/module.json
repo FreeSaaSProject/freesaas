@@ -2,7 +2,7 @@
     "id": "social",
     "name": "social.module.name",
     "description": "social.module.description",
-    "version": "0.1.19",
+    "version": "0.1.25",
     "type": "product",
     "runtime": "both",
     "catalog": {
@@ -72,6 +72,8 @@
             "/social/posts/new",
             "/social/posts/{id}",
             "/social/posts/{id}/edit",
+            "/social/posts/{id}/preview",
+            "/social/preview/{token}",
             "/social/assets",
             "/social/assets/{id}/file",
             "/social/hashtags",
@@ -92,6 +94,9 @@
             "/agent/social/posts/adapt",
             "/agent/social/posts/approve",
             "/agent/social/posts/schedule",
+            "/agent/social/posts/unschedule",
+            "/agent/social/posts/preview",
+            "/agent/social/posts/preview-link",
             "/agent/social/posts/publish",
             "/agent/social/channels",
             "/agent/social/outbox",
@@ -112,6 +117,9 @@
             "/social/api/posts/adapt",
             "/social/api/posts/approve",
             "/social/api/posts/schedule",
+            "/social/api/posts/unschedule",
+            "/social/api/posts/preview",
+            "/social/api/posts/preview-link",
             "/social/api/posts/publish",
             "/social/api/channels",
             "/social/api/outbox",
@@ -432,7 +440,31 @@
                 "path": "/social/api/posts/schedule",
                 "permission": "social.publish",
                 "side_effect": "write",
-                "description": "Enqueue outbox; id, publish_at?"
+                "description": "Enqueue or move the outbox row; id, publish_at? (409 if delivery started)"
+            },
+            {
+                "id": "social.posts.unschedule",
+                "method": "POST",
+                "path": "/social/api/posts/unschedule",
+                "permission": "social.publish",
+                "side_effect": "write",
+                "description": "Cancel scheduled publication (action=unschedule), post back to draft; id= (409 if delivery started)"
+            },
+            {
+                "id": "social.posts.preview",
+                "method": "POST",
+                "path": "/social/api/posts/preview",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Read-only preview of the post in its channel (blog theme HTML / Telegram message plan); id= (0 = new), channel_id? to preview another channel, fields{}? unsaved candidate values. Never writes post/outbox, never sends"
+            },
+            {
+                "id": "social.posts.preview_link",
+                "method": "POST",
+                "path": "/social/api/posts/preview-link",
+                "permission": "social.edit",
+                "side_effect": "write",
+                "description": "Create a signed share link for the preview: returns an absolute url that opens in a plain browser WITHOUT login and shows the current saved revision of this one post (reload after saving edits); id=, ttl_hours? (default 24, max 72), channel_id? pin another channel. Stateless (nothing stored), expires, cannot be revoked early; read-only for the post/outbox"
             },
             {
                 "id": "social.posts.publish",
@@ -651,6 +683,30 @@
                 "permission": "social.edit",
                 "side_effect": "write",
                 "description": "Save post"
+            },
+            {
+                "id": "social.ui.posts.preview.get",
+                "method": "GET",
+                "path": "/social/posts/{id}/preview",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Read-only preview of the saved post; channel_id? (id 0 = new post)"
+            },
+            {
+                "id": "social.ui.posts.preview.post",
+                "method": "POST",
+                "path": "/social/posts/{id}/preview",
+                "permission": "social.view",
+                "side_effect": "read",
+                "description": "Read-only preview of unsaved editor fields (nothing is saved)"
+            },
+            {
+                "id": "social.ui.preview.public",
+                "method": "GET",
+                "path": "/social/preview/{token}",
+                "permission": "public",
+                "side_effect": "read",
+                "description": "Public no-login preview of one post by share-link token (404 when unknown, expired or revoked)"
             },
             {
                 "id": "social.ui.assets.get",
@@ -912,6 +968,33 @@
                 "path": "/agent/social/posts/schedule",
                 "permission": "public",
                 "description": "Agent-token twin of social.posts.schedule",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.unschedule",
+                "method": "POST",
+                "path": "/agent/social/posts/unschedule",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.unschedule",
+                "assistant": false,
+                "side_effect": "write"
+            },
+            {
+                "id": "social.token.posts.preview",
+                "method": "POST",
+                "path": "/agent/social/posts/preview",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.preview",
+                "assistant": false,
+                "side_effect": "read"
+            },
+            {
+                "id": "social.token.posts.preview_link",
+                "method": "POST",
+                "path": "/agent/social/posts/preview-link",
+                "permission": "public",
+                "description": "Agent-token twin of social.posts.preview_link",
                 "assistant": false,
                 "side_effect": "write"
             },

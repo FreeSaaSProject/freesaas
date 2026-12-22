@@ -1400,6 +1400,33 @@ final class AgentOps
                     'body' => ['path', 'take', 'all'],
                     'description' => 'Resolve a conflict: take=ours (overwrite with upstream) | take=mine (keep instance file). all=1 for every conflict.',
                 ],
+                [
+                    'method' => 'GET',
+                    'path' => '/agent/update/trust',
+                    'op' => 'update.trust',
+                    'description' => 'Update signature policy: mode (off|warn|enforce), sodium availability, trusted public key ids (no key material).',
+                ],
+                [
+                    'method' => 'POST',
+                    'path' => '/agent/update/trust',
+                    'op' => 'update.trust.write',
+                    'body' => ['verify', 'add_key', 'remove_key'],
+                    'description' => 'verify=off|warn|enforce; add_key=<base64 ed25519 public key>; remove_key=<key id>. Add only a key whose fingerprint the owner confirmed out-of-band — never invent one.',
+                ],
+                [
+                    'method' => 'GET',
+                    'path' => '/agent/secrets',
+                    'op' => 'secrets.status',
+                    'description' => 'Stored credentials at rest: key presence, how many ini keys / DB columns are sealed (enc:v1:) vs plain, read failures. Counts only.',
+                ],
+                [
+                    'method' => 'POST',
+                    'path' => '/agent/secrets/seal',
+                    'op' => 'secrets.seal',
+                    'query' => ['apply'],
+                    'body' => ['apply'],
+                    'description' => 'Seal plain credentials (ini + DB columns from module.json data.sealed). Dry run unless apply=1. Back up cfg/ incl. secret.key and the DB first. /agent/secrets/unseal is the reverse.',
+                ],
             ],
             'cli' => 'php bin/freesaas.php … --format=json',
             'http' => 200,
@@ -1427,6 +1454,56 @@ final class AgentOps
     public static function updateApply(?string $target = null, bool $migrate = true, bool $dbBackup = false): array
     {
         return UpdateEngine::apply($target, $migrate, $dbBackup);
+    }
+
+    /**
+     * Update signature policy. No input = status; otherwise verify=off|warn|enforce, add_key=<base64 pub>,
+     * remove_key=<key id>. Public keys only; nothing secret passes through here.
+     *
+     * @param array<string,string> $in
+     */
+    public static function updateTrust(array $in = []): array
+    {
+        try {
+            $change = array_intersect_key($in, ['verify' => 1, 'add_key' => 1, 'remove_key' => 1]);
+            $change = array_filter($change, static fn ($v): bool => trim((string)$v) !== '');
+            $trust = $change === [] ? UpdateEngine::trustStatus() : UpdateEngine::saveTrust($change);
+            return ['ok' => true, 'trust' => $trust, 'http' => 200];
+        } catch (InvalidArgumentException $e) {
+            return ['ok' => false, 'error' => $e->getMessage(), 'http' => 400];
+        }
+    }
+
+    /**
+     * Stored credentials at rest: `status`, or `seal` / `unseal` (dry run unless $apply).
+     * HTTP twin of the CLI `secrets` command for hosting without a shell.
+     */
+    public static function secrets(string $sub, bool $apply = false): array
+    {
+        if ($sub === 'status' || $sub === '') {
+            $k = Secrets::keyStatus();
+            return [
+                'ok' => true,
+                'key' => ['sodium' => $k['sodium'], 'source' => $k['source'], 'present' => $k['present'], 'id' => $k['id'], 'mode' => $k['mode']],
+                'encrypt_new_writes' => Secrets::enabled(),
+                'stored' => SecretsSweep::inventory(),
+                'failures' => Secrets::failures(),
+                'http' => 200,
+            ];
+        }
+        if ($sub !== 'seal' && $sub !== 'unseal') {
+            return ['ok' => false, 'error' => 'sub must be status, seal or unseal', 'http' => 400];
+        }
+        if ($sub === 'seal' && !Secrets::available()) {
+            return ['ok' => false, 'error' => 'libsodium is not available in this PHP build', 'http' => 500];
+        }
+        $r = SecretsSweep::run($sub === 'seal', $apply);
+        $r['ok'] = $r['ini']['failed'] === [];
+        if (!$apply) {
+            $r['hint'] = 'dry run: repeat with apply=1 to change files/rows. Back up cfg/ (incl. secret.key) and the DB first.';
+        }
+        $r['http'] = $r['ok'] ? 200 : 500;
+        return $r;
     }
 
     /** Private [module.<id>] / [theme.<id>] update sources, tokens masked. */

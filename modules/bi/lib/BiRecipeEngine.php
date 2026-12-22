@@ -104,8 +104,14 @@ final class BiRecipeEngine
             self::gcUnusedFrames($frames, $derive, (int)$di, $secList);
         }
 
-        $sections = [];
         $secList = is_array($recipe['sections'] ?? null) ? $recipe['sections'] : [];
+        $privacyMeta = null;
+        if (is_array($recipe['privacy'] ?? null) && $recipe['privacy'] !== []) {
+            // Fail closed: the guard runs once, before any renderer/export/share/agent sees a row.
+            $privacyMeta = self::applyPrivacy($recipe['privacy'], $frames, $secList);
+        }
+
+        $sections = [];
         foreach ($secList as $sec) {
             self::tickBudget();
             if (!self::matchesWhen($sec, $params)) {
@@ -136,16 +142,94 @@ final class BiRecipeEngine
 
         $title = (string)($recipe['title'] ?? $recipe['id'] ?? 'Report');
         $bounds = ReportParams::periodBounds($params);
+        $meta = [
+            'recipe_id' => (string)($recipe['id'] ?? ''),
+            'recipe_v' => (int)($recipe['v'] ?? 1),
+            'period' => $bounds['label'],
+            'grain' => (string)($params['grain'] ?? 'month'),
+        ];
+        if ($privacyMeta !== null) {
+            $meta['privacy'] = $privacyMeta;
+        }
         return [
             'title' => $title,
             'sections' => $sections,
-            'meta' => [
-                'recipe_id' => (string)($recipe['id'] ?? ''),
-                'recipe_v' => (int)($recipe['v'] ?? 1),
-                'period' => $bounds['label'],
-                'grain' => (string)($params['grain'] ?? 'month'),
-            ],
+            'meta' => $meta,
         ];
+    }
+
+    /** Column names that identify a person; never allowed in a frame a section reads when `privacy` is set. */
+    private const PRIVACY_IDENTIFIERS = ['id_user', 'client_id', 'user_id', 'id1c_user', 'phone', 'tel', 'mail', 'email', 'name', 'fio', 'login'];
+
+    /**
+     * Small-group suppression for recipes that declare `privacy: {k_min, subject, k_field}`.
+     *
+     * Every frame a section reads must (1) carry no per-subject column and (2) carry `k_field` = the number of
+     * distinct subjects behind the row (a `count_distinct` of the subject in the group). Rows with fewer than
+     * k subjects are dropped. The effective k is max(recipe k_min, `[bi] k_min_floor`), so an instance can raise
+     * the bar but a recipe cannot lower it. A violation throws: a recipe that could leak is not run.
+     *
+     * @param array<string,mixed> $privacy
+     * @param array<string,list<array<string,mixed>>> $frames
+     * @param list<array<string,mixed>> $secList
+     * @return array{k_min:int,suppressed:array<string,int>}
+     */
+    public static function applyPrivacy(array $privacy, array &$frames, array $secList): array
+    {
+        $subject = (string)($privacy['subject'] ?? '');
+        $kField = (string)($privacy['k_field'] ?? '');
+        $k = max((int)($privacy['k_min'] ?? 0), (int)Config::get('bi', 'k_min_floor', '0'));
+        if ($k < 2 || $subject === '' || $kField === '') {
+            throw new InvalidArgumentException('privacy_invalid');
+        }
+        $used = [];
+        foreach ($secList as $sec) {
+            if (is_array($sec)) {
+                if ((string)($sec['type'] ?? '') === 'pivot') {
+                    throw new InvalidArgumentException('privacy_pivot_unsupported');
+                }
+                self::collectFrameRefs($sec, $used);
+            }
+        }
+        $forbidden = array_flip(array_merge(self::PRIVACY_IDENTIFIERS, [$subject]));
+        $suppressed = [];
+        foreach (array_keys($used) as $name) {
+            $rows = $frames[$name] ?? [];
+            if ($rows === []) {
+                continue;
+            }
+            foreach (array_keys((array)$rows[0]) as $col) {
+                if (isset($forbidden[strtolower((string)$col)])) {
+                    throw new InvalidArgumentException('privacy_subject_exposed:' . $name . '.' . (string)$col);
+                }
+            }
+            if (!array_key_exists($kField, (array)$rows[0])) {
+                throw new InvalidArgumentException('privacy_k_field_missing:' . $name);
+            }
+            $kept = [];
+            foreach ($rows as $row) {
+                if ((int)($row[$kField] ?? 0) >= $k) {
+                    $kept[] = $row;
+                }
+            }
+            if (count($kept) !== count($rows)) {
+                $suppressed[$name] = count($rows) - count($kept);
+            }
+            $frames[$name] = $kept;
+        }
+        return ['k_min' => $k, 'suppressed' => $suppressed];
+    }
+
+    /** @param array<string,mixed> $node @param array<string,bool> $out */
+    private static function collectFrameRefs(array $node, array &$out): void
+    {
+        foreach ($node as $key => $val) {
+            if ($key === 'from' && is_string($val) && $val !== '') {
+                $out[$val] = true;
+            } elseif (is_array($val)) {
+                self::collectFrameRefs($val, $out);
+            }
+        }
     }
 
     /**

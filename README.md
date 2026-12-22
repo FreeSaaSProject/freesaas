@@ -108,6 +108,7 @@ Compatible with Cursor, Claude Code, Codex, OpenCode and other skills-aware clie
 | [docs/agents/showcase/](docs/agents/showcase/) | What staff already ask the built-in assistant in chat |
 | [docs/agent-native-audit.md](docs/agent-native-audit.md) | Agent-readiness standard |
 | [docs/TABLE_MAP.md](docs/TABLE_MAP.md) | `base_*` table ownership |
+| [docs/agents/update.md](docs/agents/update.md#signatures-and-archive-limits-authenticity) | Update signatures — release key ids: primary `4c456214ba010ea5`, backup `8358b45930aac7c4` |
 
 ## Quick start (detail)
 

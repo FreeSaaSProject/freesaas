@@ -21,7 +21,12 @@ final class GcalSyncRepository
         $st = Database::pdo()->prepare('SELECT * FROM base_gcal_tokens WHERE ID_USER = ? LIMIT 1');
         $st->execute([$userId]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
-        return $row ?: null;
+        return $row ? Secrets::openRow($row, 'base_gcal_tokens', ['ACCESS_TOKEN' => 'ACCESS_TOKEN', 'REFRESH_TOKEN' => 'REFRESH_TOKEN']) : null;
+    }
+
+    private static function sealToken(string $column, string $value): string
+    {
+        return (string)Secrets::protectDb($value, 'base_gcal_tokens', $column);
     }
 
     /**
@@ -41,8 +46,8 @@ final class GcalSyncRepository
                  WHERE ID_USER = ?'
             );
             $st->execute([
-                (string)$tok['access_token'],
-                $refresh,
+                self::sealToken('ACCESS_TOKEN', (string)$tok['access_token']),
+                self::sealToken('REFRESH_TOKEN', $refresh),
                 (int)$tok['expires_at'],
                 $now,
                 $userId,
@@ -56,8 +61,8 @@ final class GcalSyncRepository
         );
         $st->execute([
             $userId,
-            (string)$tok['access_token'],
-            (string)($tok['refresh_token'] ?? ''),
+            self::sealToken('ACCESS_TOKEN', (string)$tok['access_token']),
+            self::sealToken('REFRESH_TOKEN', (string)($tok['refresh_token'] ?? '')),
             (int)$tok['expires_at'],
             $now,
             $now,

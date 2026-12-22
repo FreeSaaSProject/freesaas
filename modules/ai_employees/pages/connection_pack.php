@@ -9,6 +9,7 @@ if ($emp === null) {
 }
 
 $pack = AiEmpConnectionPack::build($emp);
+EventBus::emit('security.event', ['type' => 'export.ai_employee', 'severity' => 'warn', 'data' => ['kind' => 'connection_pack', 'employee' => (string)$emp['UID']]]);
 
 if (AgentHttp::wantsJson()) {
     AgentHttp::emit(['ok' => true, 'pack' => $pack]);

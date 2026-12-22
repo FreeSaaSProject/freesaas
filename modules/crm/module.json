@@ -1960,6 +1960,16 @@
             }
         ]
     },
+    "data": {
+        "tables": {
+            "base_crm_company_contacts": {
+                "*": "personal"
+            },
+            "base_crm_communications": {
+                "*": "personal"
+            }
+        }
+    },
     "tables": [
         "base_crm_companies",
         "base_crm_company_contacts",

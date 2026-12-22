@@ -26,7 +26,7 @@ Permissions: `clients.view`, `clients.edit`, `clients.statuses`, `clients.tags`.
 | `/client-statuses` | Status dictionary |
 | `/client-tags` | Tags dictionary |
 
-Extension hooks (other modules): `clients.list`, `clients.edit.sections`, `clients.edit.save`, `clients.view.profile`. Lifecycle: `clients.created` / `clients.updated` (payload `id`, `data`, optional `sync_origin`). 1C visit bindings / staff NFC live in `terminals` (not on `base_clients`). Sales companies/deals: [`crm`](crm.md); bridges [`bitrix`](bitrix.md) / [`amocrm`](amocrm.md).
+Extension hooks (other modules): `clients.list`, `clients.edit.sections`, `clients.edit.save`, `clients.view.profile`. Write guard: `ClientsRepository::create()` / `update()` first emit `clients.write.guard` (`{op, id, data}`); a listener may set `blocked` + `message` and the repository throws `RuntimeException`. The only shipped listener belongs to `import` (pseudonymized data mode, analytics-only instance): it refuses every write whose `tel` is not a `ps:<key id>:<32 hex>` pseudonym — so on such an instance `base_clients.tel LIKE 'ps:%'` marks a pseudonymized client and card/booking/bot writers fail by design ([`import.md`](import.md#data-mode-identified-default-or-pseudonymized-analytics-only)). Client-keyed tables of other modules register purge targets on `import.pseudo.purge.targets` (for `clients` itself: `modules/clients/lib/ClientsPurgeTargets.php`). Lifecycle: `clients.created` / `clients.updated` (payload `id`, `data`, optional `sync_origin`). 1C visit bindings / staff NFC live in `terminals` (not on `base_clients`). Sales companies/deals: [`crm`](crm.md); bridges [`bitrix`](bitrix.md) / [`amocrm`](amocrm.md).
 
 ## Agent JSON (session)
 

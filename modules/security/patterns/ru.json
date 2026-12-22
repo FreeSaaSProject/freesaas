@@ -1,0 +1,54 @@
+{
+    "id": "ru",
+    "name": "Russia / Russian text",
+    "description": "Russian phone numbers, SNILS, passport and INN after a keyword, and Russian medical vocabulary.",
+    "patterns": [
+        {
+            "id": "phone_ru",
+            "class": "personal",
+            "regex": "(?<![\\d])(?:\\+7|8)[\\s(\\-]*\\d{3}[\\s)\\-]*\\d{3}[\\s\\-]*\\d{2}[\\s\\-]*\\d{2}(?![\\d])",
+            "mask": "[phone]"
+        },
+        {
+            "id": "snils",
+            "class": "personal",
+            "regex": "(?<![\\d])\\d{3}-\\d{3}-\\d{3}[\\s\\-]\\d{2}(?![\\d])",
+            "mask": "[id]"
+        },
+        {
+            "id": "passport",
+            "class": "personal",
+            "regex": "паспорт[^\\d]{0,30}\\d{2}\\s?\\d{2}[\\s№\\-]*\\d{6}(?![\\d])",
+            "flags": "i",
+            "mask": "[id]"
+        },
+        {
+            "id": "inn",
+            "class": "personal",
+            "regex": "ИНН[\\s:№]*(?:\\d{12}|\\d{10})(?![\\d])",
+            "flags": "i",
+            "mask": "[id]"
+        },
+        {
+            "id": "health_label",
+            "class": "health",
+            "regex": "(?:диагноз|анамнез|жалобы\\s+пациента|мкб[\\s-]?10)\\s*[:—-]",
+            "flags": "i"
+        },
+        {"id": "diagnosis", "class": "health", "regex": "диагноз", "flags": "i", "weight": "weak"},
+        {"id": "anamnesis", "class": "health", "regex": "анамнез", "flags": "i", "weight": "weak"},
+        {"id": "complaints", "class": "health", "regex": "жалоб", "flags": "i", "weight": "weak"},
+        {"id": "prescription", "class": "health", "regex": "рецепт|назначен[оы]?\\s+(?:лечение|препарат)", "flags": "i", "weight": "weak"},
+        {"id": "symptom", "class": "health", "regex": "симптом", "flags": "i", "weight": "weak"},
+        {"id": "pregnancy", "class": "health", "regex": "беременн", "flags": "i", "weight": "weak"},
+        {"id": "disease", "class": "health", "regex": "заболеван", "flags": "i", "weight": "weak"},
+        {"id": "treatment", "class": "health", "regex": "лечени[ея]", "flags": "i", "weight": "weak"},
+        {"id": "hiv", "class": "health", "regex": "\\bВИЧ\\b|гепатит\\s+[ABC]\\b", "weight": "weak"},
+        {"id": "oncology", "class": "health", "regex": "онколог|рак\\s+(?:груди|лёгких|легких)", "flags": "i", "weight": "weak"},
+        {"id": "allergy", "class": "health", "regex": "аллерги", "flags": "i", "weight": "weak"},
+        {"id": "icd", "class": "health", "regex": "\\bмкб\\b", "flags": "i", "weight": "weak"},
+        {"id": "patient", "class": "health", "regex": "пациент", "flags": "i", "weight": "weak"},
+        {"id": "medcard", "class": "health", "regex": "медкарт|медицинск\\S*\\s+карт", "flags": "i", "weight": "weak"}
+    ],
+    "terms": []
+}

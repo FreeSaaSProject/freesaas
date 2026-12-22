@@ -9,6 +9,7 @@ if ($emp === null) {
 }
 
 $bundle = AiEmpPortability::bundle($emp);
+EventBus::emit('security.event', ['type' => 'export.ai_employee', 'severity' => 'info', 'data' => ['kind' => 'bundle', 'employee' => (string)$emp['UID']]]);
 $json = AiEmpSupport::json($bundle);
 
 if (AgentHttp::wantsJson()) {

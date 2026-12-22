@@ -182,6 +182,10 @@ final class MailSendsRepository
             $where[] = 'STATUS = ?';
             $params[] = (int)$opts['status'];
         }
+        if ((int)($opts['operator_id'] ?? 0) > 0) {
+            $where[] = 'ID_OPERATOR = ?';
+            $params[] = (int)$opts['operator_id'];
+        }
         $q = trim((string)($opts['q'] ?? ''));
         if ($q !== '') {
             $where[] = '(TO_ADDR LIKE ? OR SUBJECT LIKE ? OR CAST(ID AS CHAR) = ? OR CAST(CLIENT_ID AS CHAR) = ?)';

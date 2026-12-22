@@ -15,11 +15,21 @@ final class Config
     /** @var array<string,string> section name (lowercase) => absolute ini path that owns it */
     private static $sectionPaths = [];
 
+    /** @var array<string,true> "section.key" (lowercase) of values stored sealed (enc:v1:) in the ini files */
+    private static $sealed = [];
+
+    /** @var array<string,string> "section.key" (lowercase) => ini file that defines the value (module files override the main one) */
+    private static $origin = [];
+
     public static function load(string $iniPath): void
     {
         if (!is_file($iniPath)) {
             throw new RuntimeException('Missing config: ' . $iniPath . ' (copy cfg/config.example.ini)');
         }
+        require_once __DIR__ . '/Secrets.php';
+        Secrets::useDir(dirname($iniPath));
+        self::$sealed = [];
+        self::$origin = [];
         $parsed = self::parseIniFile($iniPath);
         self::$data = $parsed;
         self::$path = $iniPath;
@@ -221,8 +231,12 @@ final class Config
         if (!isset(self::$data['modules']) || !is_array(self::$data['modules'])) {
             self::$data['modules'] = [];
         }
+        $before = (string)(self::$data['modules'][$moduleId] ?? '');
         self::$data['modules'][$moduleId] = $enabled ? '1' : '0';
         self::persistModulesSection();
+        if ($before !== ($enabled ? '1' : '0')) {
+            EventBus::emit('core.module.toggled', ['module' => $moduleId, 'enabled' => $enabled ? 1 : 0]);
+        }
     }
 
     /**
@@ -246,10 +260,33 @@ final class Config
             self::$data[$section] = [];
         }
         $str = is_bool($value) ? ($value ? '1' : '0') : (string)$value;
+        $before = isset(self::$data[$section][$key]) ? (string)self::$data[$section][$key] : null;
         self::$data[$section][$key] = $str;
         $file = self::resolvePersistPath($section);
-        self::persistSectionKey($file, $section, $key, $str);
-        self::$sectionPaths[strtolower($section)] = $file;
+        $sealKey = strtolower($section) . '.' . strtolower($key);
+        $stored = $str;
+        if ($str === '') {
+            unset(self::$sealed[$sealKey]);
+        } elseif (isset(self::$sealed[$sealKey]) || (Secrets::enabled() && Secrets::looksSecretIniKey($section, $key))) {
+            // Already sealed keys stay sealed; with app.secrets_encrypt=1 new credentials are sealed on write.
+            $stored = Secrets::seal($str, self::secretContext($section, $key));
+            self::$sealed[$sealKey] = true;
+        }
+        // A sealed value must replace the value where it physically lives: a plaintext copy left in the main
+        // ini behind a module-file overlay would defeat the sealing.
+        $target = $file;
+        if ($stored !== $str && isset(self::$origin[$sealKey]) && is_file(self::$origin[$sealKey])) {
+            $target = self::$origin[$sealKey];
+        }
+        self::persistSectionKey($target, $section, $key, $stored);
+        self::$origin[$sealKey] = $target;
+        if ($target === $file) {
+            self::$sectionPaths[strtolower($section)] = $file;
+        }
+        if ($before !== $str) {
+            // Listeners get the raw values: they must filter by section/key and never store secrets.
+            EventBus::emit('core.config.changed', ['section' => $section, 'key' => $key, 'from' => $before, 'to' => $str]);
+        }
     }
 
     private static function isPlatformSection(string $section): bool
@@ -296,7 +333,14 @@ final class Config
                     if (strlen($v) >= 2 && (($v[0] === '"' && substr($v, -1) === '"') || ($v[0] === "'" && substr($v, -1) === "'"))) {
                         $v = substr($v, 1, -1);
                     }
-                    $parsed[$section][$k] = self::decodeValue($v);
+                    $v = self::decodeValue($v);
+                    self::$origin[strtolower((string)$section) . '.' . strtolower((string)$k)] = $iniPath;
+                    if (Secrets::isSealed($v)) {
+                        $ctx = self::secretContext((string)$section, (string)$k);
+                        self::$sealed[substr($ctx, 4)] = true;
+                        $v = Secrets::open($v, $ctx);
+                    }
+                    $parsed[$section][$k] = $v;
                 }
             }
         }
@@ -327,6 +371,83 @@ final class Config
         return is_string($bin) ? $bin : $value;
     }
 
+    /**
+     * Mode for newly created config files (app.secret_file_mode, octal e.g. 0600).
+     * Unset = legacy (process umask). Modes that grant any "other" bit are ignored.
+     * Existing files keep their mode; use Health platform.secret_files to find loose ones.
+     */
+    public static function secretFileMode(): ?int
+    {
+        $raw = trim((string)self::get('app', 'secret_file_mode', ''));
+        if ($raw === '' || !preg_match('/^0?[0-7]{3}$/', $raw)) {
+            return null;
+        }
+        $mode = octdec($raw);
+        if (($mode & 0007) !== 0) {
+            return null;
+        }
+        return $mode;
+    }
+
+    /** Associated data that binds a sealed ini value to its section and key. */
+    private static function secretContext(string $section, string $key): string
+    {
+        return 'ini:' . strtolower($section) . '.' . strtolower($key);
+    }
+
+    /** True when the value is stored sealed (enc:v1:) in the ini file. */
+    public static function isSealed(string $section, string $key): bool
+    {
+        return isset(self::$sealed[strtolower($section) . '.' . strtolower($key)]);
+    }
+
+    /**
+     * Re-write one key sealed (or back to plaintext) without changing its value.
+     * Used by `secrets seal|unseal`; a value that cannot be read (empty) is left alone.
+     */
+    public static function sealKey(string $section, string $key, bool $seal): bool
+    {
+        $value = (string)(self::$data[$section][$key] ?? '');
+        if ($value === '') {
+            return false;
+        }
+        $sealKey = strtolower($section) . '.' . strtolower($key);
+        if ($seal === isset(self::$sealed[$sealKey])) {
+            return false;
+        }
+        $stored = $seal ? Secrets::seal($value, self::secretContext($section, $key)) : $value;
+        $target = self::$origin[$sealKey] ?? '';
+        if ($target === '' || !is_file($target)) {
+            $target = self::resolvePersistPath($section);
+        }
+        self::persistSectionKey($target, $section, $key, $stored);
+        self::$origin[$sealKey] = $target;
+        if ($seal) {
+            self::$sealed[$sealKey] = true;
+        } else {
+            unset(self::$sealed[$sealKey]);
+        }
+        return true;
+    }
+
+    /** @return list<array{section:string,key:string,sealed:bool}> non-empty credential-looking keys */
+    public static function secretKeys(): array
+    {
+        $out = [];
+        foreach (self::$data as $section => $rows) {
+            if (!is_array($rows)) {
+                continue;
+            }
+            foreach ($rows as $k => $v) {
+                if (!is_string($v) || $v === '' || $v === 'CHANGE_ME' || !Secrets::looksSecretIniKey((string)$section, (string)$k)) {
+                    continue;
+                }
+                $out[] = ['section' => (string)$section, 'key' => (string)$k, 'sealed' => self::isSealed((string)$section, (string)$k)];
+            }
+        }
+        return $out;
+    }
+
     /** Write via temp file + rename so a crash never leaves a half-written ini. */
     private static function writeAtomic(string $filePath, string $content): void
     {
@@ -339,6 +460,12 @@ final class Config
             $perms = @fileperms($filePath);
             if (is_int($perms)) {
                 @chmod($tmp, $perms & 0777);
+            }
+        } else {
+            // New ini files hold secrets (tokens, passwords): opt-in tighter mode via app.secret_file_mode.
+            $mode = self::secretFileMode();
+            if ($mode !== null) {
+                @chmod($tmp, $mode);
             }
         }
         if (!@rename($tmp, $filePath)) {

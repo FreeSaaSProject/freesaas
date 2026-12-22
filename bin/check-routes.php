@@ -89,6 +89,10 @@ $allowed = [
     '/agent/update/sources' => ['methods' => ['GET', 'POST'], 'why' => 'agent private update sources (module/theme repos)'],
     '/agent/update/conflicts' => ['methods' => ['GET'], 'why' => 'agent update local-edit conflicts'],
     '/agent/update/resolve' => ['methods' => ['POST'], 'why' => 'agent update resolve conflict'],
+    '/agent/update/trust' => ['methods' => ['GET', 'POST'], 'why' => 'agent update signature policy + trusted public keys'],
+    '/agent/secrets' => ['methods' => ['GET'], 'why' => 'agent stored-credentials status (counts only)'],
+    '/agent/secrets/seal' => ['methods' => ['POST'], 'why' => 'agent seal stored credentials (dry run unless apply=1)'],
+    '/agent/secrets/unseal' => ['methods' => ['POST'], 'why' => 'agent unseal stored credentials (dry run unless apply=1)'],
 
     // Cron / hard ticks (agent_token in handler)
     '/cron/tick' => ['methods' => ['POST', 'GET'], 'why' => 'platform cron tick'],
@@ -271,6 +275,11 @@ $allowed = [
     '/agent/pos/ingest' => ['methods' => ['POST'], 'why' => 'agent_token POS/MIS JSON ingest (import hub)'],
     '/agent/pos/rollback' => ['methods' => ['POST'], 'why' => 'agent_token import batch rollback'],
     '/agent/pos/batch' => ['methods' => ['GET'], 'why' => 'agent_token import batch status'],
+    '/agent/import/mode' => ['methods' => ['GET'], 'why' => 'agent_token import data mode status'],
+    '/agent/import/mode/enter' => ['methods' => ['POST'], 'why' => 'agent_token switch to pseudonymized data mode'],
+    '/agent/import/mode/exit' => ['methods' => ['POST'], 'why' => 'agent_token purge pseudonymized data and leave the mode (confirm=purge)'],
+    '/agent/import/mode/rotate-key' => ['methods' => ['POST'], 'why' => 'agent_token add a pseudonymization key'],
+    '/agent/import/mode/settings' => ['methods' => ['POST'], 'why' => 'agent_token import data mode settings'],
 
     // OAuth / MCP (llm)
     '/oauth/authorize' => ['methods' => ['GET', 'POST'], 'why' => 'OAuth authorize'],
@@ -453,6 +462,10 @@ $allowed = [
     '/agent/social/posts/get' => ['methods' => ['GET'], 'why' => 'agent_token social social posts get'],
     '/agent/social/posts/publish' => ['methods' => ['POST'], 'why' => 'agent_token social social posts publish'],
     '/agent/social/posts/schedule' => ['methods' => ['POST'], 'why' => 'agent_token social social posts schedule'],
+    '/agent/social/posts/unschedule' => ['methods' => ['POST'], 'why' => 'agent_token social social posts unschedule'],
+    '/agent/social/posts/preview' => ['methods' => ['POST'], 'why' => 'agent_token social social posts preview'],
+    '/agent/social/posts/preview-link' => ['methods' => ['POST'], 'why' => 'agent_token social social posts preview-link'],
+    '/social/preview/{token}' => ['methods' => ['GET'], 'why' => 'public publication preview by signed share-link token (one post, expiring, noindex/no-store)'],
     '/agent/social/posts/update' => ['methods' => ['POST'], 'why' => 'agent_token social social posts update'],
     '/agent/social/relations' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token social social relations'],
     '/agent/social/relations/bulk-create' => ['methods' => ['POST'], 'why' => 'agent_token social social relations bulk-create'],

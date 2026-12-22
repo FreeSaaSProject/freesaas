@@ -69,6 +69,14 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_client_mcp_sessions": {
+                "token_hash": "secret",
+                "phone": "personal"
+            }
+        }
+    },
     "tables": [
         "base_client_mcp_sessions",
         "base_client_mcp_hosts"

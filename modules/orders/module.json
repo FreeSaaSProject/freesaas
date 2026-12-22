@@ -2,7 +2,7 @@
     "id": "orders",
     "name": "orders.module.name",
     "description": "orders.module.description",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -243,12 +243,21 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_orders": {
+                "phone": "personal",
+                "mail": "personal"
+            }
+        }
+    },
     "tables": [
         "base_orders"
     ],
     "migrators": [],
     "hooks": {
         "subscribe": [
+            "import.pseudo.purge.targets",
             "core.notices.collect",
             "core.bulk.check_item",
             "core.dashboard.catalog",

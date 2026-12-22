@@ -123,6 +123,57 @@ final class OAuthServer
         return self::publicBaseUrl() . '/llm/openapi.json';
     }
 
+    /** DCR registrations allowed per client IP inside DCR_WINDOW (anonymous endpoint). */
+    public const DCR_MAX_PER_IP = 10;
+    public const DCR_WINDOW = 3600;
+
+    /**
+     * Anonymous /oauth/register budget: per-IP file bucket. Records the attempt when allowed.
+     */
+    public static function dcrRateAllow(string $ip, ?int $now = null): bool
+    {
+        $now = $now ?? time();
+        $dir = base_path('var/auth_throttle');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0700, true);
+        }
+        $path = $dir . '/dcr-' . hash('sha256', $ip) . '.json';
+        $raw = is_file($path) ? @file_get_contents($path) : false;
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+        $first = is_array($data) ? (int)($data['first'] ?? 0) : 0;
+        $count = is_array($data) ? (int)($data['count'] ?? 0) : 0;
+        if ($first < 1 || $now - $first > self::DCR_WINDOW) {
+            $first = $now;
+            $count = 0;
+        }
+        if ($count >= self::DCR_MAX_PER_IP) {
+            return false;
+        }
+        @file_put_contents($path, json_encode(['first' => $first, 'count' => $count + 1]), LOCK_EX);
+
+        return true;
+    }
+
+    public static function dcrClearRate(string $ip): void
+    {
+        $path = base_path('var/auth_throttle') . '/dcr-' . hash('sha256', $ip) . '.json';
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    }
+
+    /** `[llm] oauth_dcr_enabled=0` turns anonymous registration off (CIMD / pre-registered clients stay). */
+    public static function dcrEnabled(): bool
+    {
+        return (string)Config::get('llm', 'oauth_dcr_enabled', '1') !== '0';
+    }
+
+    /** Total cap of dynamically registered clients (`[llm] oauth_dcr_max`, default 500). */
+    public static function dcrMaxClients(): int
+    {
+        return max(1, (int)Config::get('llm', 'oauth_dcr_max', '500'));
+    }
+
     public static function registerUrl(): string
     {
         return self::publicBaseUrl() . '/oauth/register';

@@ -43,7 +43,7 @@ final class BearerAuth
         if ($client === null) {
             $client = OAuthServer::resolveClient((string)$row['client_id']);
         }
-        if ($client === null || empty($client['enabled'])) {
+        if ($client === null || empty($client['enabled']) || !OAuthAgentPolicy::gate($client, 'bearer')) {
             return null;
         }
         return [

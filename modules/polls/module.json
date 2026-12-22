@@ -394,6 +394,16 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_polls": {
+                "notice_email": "personal"
+            }
+        },
+        "ignore": [
+            "base_polls.notice_email_tpl_id"
+        ]
+    },
     "tables": [
         "base_polls",
         "base_poll_scopes"

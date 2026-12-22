@@ -129,6 +129,23 @@ def enforce_model_match(usage: Dict[str, Any], *, exit_code: int = 0) -> Dict[st
     return usage
 
 
+def _split_prompt_buckets(out: Dict[str, Any], total_tokens: int) -> None:
+    """Make input_tokens the uncached prompt bucket (FreeSaaS stores input / cache_* separately).
+
+    Hermes ``--usage-file`` reports ``input_tokens`` as the whole prompt: the per-call line
+    ``in=… out=… total=…`` has total == input + output, and cache_read is a subset of input
+    (state.db ``session_model_usage`` stores the uncached remainder). Without the split the
+    Resources tab double-counts every cached token. Applied only when the identity
+    total == input + output holds, so a source that already reports uncached input is left alone.
+    """
+    inp = int(out.get("input_tokens") or 0)
+    cache = int(out.get("cache_read_tokens") or 0) + int(out.get("cache_write_tokens") or 0)
+    if cache <= 0 or inp < cache or total_tokens <= 0:
+        return
+    if total_tokens == inp + int(out.get("output_tokens") or 0):
+        out["input_tokens"] = inp - cache
+
+
 def parse_usage_file(path: Path) -> Dict[str, Any]:
     """Normalize hermes --usage-file JSON into FreeSaaS usage fields."""
     if not path.is_file():
@@ -174,6 +191,7 @@ def parse_usage_file(path: Path) -> Dict[str, Any]:
     }
     if api_err is not None:
         out["api_calls_error"] = api_err
+    _split_prompt_buckets(out, _i("total_tokens"))
     # Hermes oneshot usage-file cost fields
     for src_key, dst_key in (
         ("estimated_cost_usd", "cost_usd"),
@@ -196,24 +214,33 @@ def parse_usage_file(path: Path) -> Dict[str, Any]:
     return out
 
 
-def usage_from_hermes_home(hermes_home: str) -> Dict[str, Any]:
-    """Best-effort read of the latest session_model_usage row from HERMES_HOME/state.db."""
+def usage_from_hermes_home(hermes_home: str, since: float = 0.0) -> Dict[str, Any]:
+    """Best-effort read of the latest session_model_usage row from HERMES_HOME/state.db.
+
+    ``since`` (epoch seconds, > 0): only a row touched at/after that moment counts. Use it for a
+    long-lived employee HOME, where the newest row may belong to an earlier run. state.db keeps
+    the uncached input bucket, so no cache split is needed here.
+    """
     import sqlite3
 
     db = Path(os.path.expanduser(hermes_home)) / "state.db"
     if not db.is_file():
         return {}
+    where = "WHERE last_seen >= ?" if since and since > 0 else ""
+    params: tuple = (float(since),) if where else ()
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         row = con.execute(
-            """
+            f"""
             SELECT session_id, model, billing_provider, api_call_count,
                    input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
                    reasoning_tokens, estimated_cost_usd, actual_cost_usd, cost_status, cost_source
             FROM session_model_usage
+            {where}
             ORDER BY last_seen DESC, first_seen DESC
             LIMIT 1
-            """
+            """,
+            params,
         ).fetchone()
         con.close()
     except Exception:  # noqa: BLE001

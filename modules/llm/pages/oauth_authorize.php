@@ -37,7 +37,7 @@ if ($responseType !== 'code') {
 }
 
 $client = OAuthServer::resolveClient($clientId);
-if ($client === null || empty($client['enabled'])) {
+if ($client === null || empty($client['enabled']) || !OAuthAgentPolicy::gate($client, 'authorize')) {
     http_response_code(400);
     echo e(t('llm.oauth.err.client'));
     exit;

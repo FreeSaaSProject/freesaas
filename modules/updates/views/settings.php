@@ -176,3 +176,71 @@ $sourceForm = static function (array $s, bool $isNew) use ($canSave): string {
     </details>
   <?php endif; ?>
 </section>
+
+<?php
+/** @var array<string,mixed> $trust */
+$trust = is_array($trust ?? null) ? $trust : [];
+$trustMode = (string)($trust['mode'] ?? 'warn');
+?>
+<section class="upd-trust" id="trust">
+  <h2><?= te('updates.trust.title') ?></h2>
+  <p class="muted form-hint"><?= te('updates.trust.help') ?></p>
+  <?php if (empty($trust['sodium'])): ?>
+    <div class="flash flash-warn"><?= te('updates.trust.no_sodium') ?></div>
+  <?php endif; ?>
+  <form method="post" class="form-grid" style="max-width:36rem">
+    <input type="hidden" name="action" value="trust_save">
+    <label><?= te('updates.trust.mode') ?>
+      <select name="verify" <?= $canSave ? '' : 'disabled' ?>>
+        <option value="off"<?= $trustMode === 'off' ? ' selected' : '' ?>><?= te('updates.trust.mode_off') ?></option>
+        <option value="warn"<?= $trustMode === 'warn' ? ' selected' : '' ?>><?= te('updates.trust.mode_warn') ?></option>
+        <option value="enforce"<?= $trustMode === 'enforce' ? ' selected' : '' ?>><?= te('updates.trust.mode_enforce') ?></option>
+      </select>
+    </label>
+    <p class="muted form-hint"><?= te('updates.trust.mode_help') ?></p>
+    <?php if ($canSave): ?>
+      <div class="page-actions"><button type="submit" class="btn-primary"><?= te('core.common.save') ?></button></div>
+    <?php endif; ?>
+  </form>
+
+  <h3><?= te('updates.trust.keys') ?></h3>
+  <?php $trustKeys = is_array($trust['keys'] ?? null) ? $trust['keys'] : []; ?>
+  <?php if ($trustKeys === []): ?>
+    <p class="muted"><?= te('updates.trust.no_keys') ?></p>
+  <?php else: ?>
+    <table class="data-table">
+      <thead><tr><th><?= te('updates.trust.key_id') ?></th><th><?= te('updates.trust.key_source') ?></th><th></th></tr></thead>
+      <tbody>
+      <?php foreach ($trustKeys as $k): ?>
+        <tr>
+          <td><code><?= e((string)$k['id']) ?></code><?= (string)$k['label'] !== '' ? ' <span class="muted">' . e((string)$k['label']) . '</span>' : '' ?></td>
+          <?php
+          $srcLabel = (string)$k['source'] === 'builtin' ? t('updates.trust.src_builtin')
+              : ((string)$k['source'] === 'introduced' ? t('updates.trust.src_introduced') : t('updates.trust.src_config'));
+          ?>
+          <td><?= e($srcLabel) ?><?= !empty($k['revoked']) ? ' <span class="pill">' . e(t('updates.trust.revoked')) . '</span>' : '' ?></td>
+          <td>
+            <?php if ($canSave && empty($k['revoked'])): ?>
+              <form method="post" onsubmit="return confirm(<?= tj('updates.trust.remove_confirm') ?>);">
+                <input type="hidden" name="action" value="trust_save">
+                <input type="hidden" name="remove_key" value="<?= e((string)$k['id']) ?>">
+                <button type="submit" class="btn-secondary"><?= te('updates.trust.remove') ?></button>
+              </form>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  <?php endif; ?>
+  <?php if ($canSave): ?>
+    <form method="post" class="form-grid" style="max-width:36rem">
+      <input type="hidden" name="action" value="trust_save">
+      <label><?= te('updates.trust.add_key') ?>
+        <input type="text" name="add_key" placeholder="base64 ed25519 public key" autocomplete="off" required>
+      </label>
+      <p class="muted form-hint"><?= te('updates.trust.add_help') ?></p>
+      <div class="page-actions"><button type="submit" class="btn-primary"><?= te('updates.trust.add') ?></button></div>
+    </form>
+  <?php endif; ?>
+</section>

@@ -182,6 +182,14 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_term_scans": {
+                "phone": "personal",
+                "phone_1c": "personal"
+            }
+        }
+    },
     "tables": [
         "base_term_scans"
     ],

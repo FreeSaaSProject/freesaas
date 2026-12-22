@@ -1,0 +1,159 @@
+{
+  "v": 1,
+  "id": "client_ltv_repeat",
+  "title": "LTV, повторные визиты и средний чек по когортам",
+  "requires": [
+    "procedures"
+  ],
+  "privacy": {
+    "k_min": 5,
+    "subject": "id_user",
+    "k_field": "clients"
+  },
+  "queries": [
+    {
+      "as": "first_visits",
+      "from": "procedures",
+      "period": false,
+      "where": [
+        { "field": "enabled", "op": ">", "value": 0 },
+        { "field": "summ", "op": ">", "value": 0 },
+        { "field": "id_user", "op": ">", "value": 0 },
+        { "field": "restored", "op": "<", "value": 1 }
+      ],
+      "group_by": [ "id_user" ],
+      "select": [
+        { "field": "id_user" },
+        { "agg": "min", "field": "dtstart", "as": "first_dt" },
+        { "agg": "count", "as": "visits" },
+        { "agg": "sum", "field": "summ", "as": "revenue" }
+      ],
+      "having": [
+        { "field": "first_dt", "op": ">=", "value": { "period": "start" } },
+        { "field": "first_dt", "op": "<", "value": { "period": "end" } }
+      ],
+      "limit": 50000
+    }
+  ],
+  "derive": [
+    {
+      "as": "cohort_clients",
+      "from": "first_visits",
+      "compute": [
+        { "as": "cohort", "expr": { "month_start": [ { "field": "first_dt" } ] } },
+        { "as": "cohort_label", "expr": { "month_label": [ { "field": "first_dt" } ] } },
+        {
+          "as": "is_repeat",
+          "expr": { "if": [ { "gte": [ { "field": "visits" }, { "lit": 2 } ] }, { "lit": 1 }, { "lit": 0 } ] }
+        }
+      ]
+    },
+    {
+      "as": "by_cohort",
+      "from": "cohort_clients",
+      "group_by": [ "cohort", "cohort_label" ],
+      "aggs": [
+        { "op": "count_distinct", "field": "id_user", "as": "clients" },
+        { "op": "sum", "field": "visits", "as": "visits" },
+        { "op": "sum", "field": "revenue", "as": "revenue" },
+        { "op": "sum", "field": "is_repeat", "as": "repeaters" }
+      ],
+      "compute_after": [
+        {
+          "as": "ltv",
+          "expr": { "round": [ { "div": [ { "field": "revenue" }, { "nullif": [ { "field": "clients" }, { "lit": 0 } ] } ] }, { "lit": 0 } ] }
+        },
+        {
+          "as": "avg_check",
+          "expr": { "round": [ { "div": [ { "field": "revenue" }, { "nullif": [ { "field": "visits" }, { "lit": 0 } ] } ] }, { "lit": 0 } ] }
+        },
+        {
+          "as": "visits_per_client",
+          "expr": { "round": [ { "div": [ { "field": "visits" }, { "nullif": [ { "field": "clients" }, { "lit": 0 } ] } ] }, { "lit": 1 } ] }
+        },
+        {
+          "as": "repeat_rate",
+          "expr": {
+            "round": [
+              { "mul": [ { "div": [ { "field": "repeaters" }, { "nullif": [ { "field": "clients" }, { "lit": 0 } ] } ] }, { "lit": 100 } ] },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ],
+      "sort": [ { "field": "cohort", "dir": "asc" } ],
+      "limit": 60
+    },
+    {
+      "as": "totals",
+      "from": "cohort_clients",
+      "group_by": [],
+      "aggs": [
+        { "op": "count_distinct", "field": "id_user", "as": "clients" },
+        { "op": "sum", "field": "visits", "as": "visits" },
+        { "op": "sum", "field": "revenue", "as": "revenue" },
+        { "op": "sum", "field": "is_repeat", "as": "repeaters" }
+      ],
+      "compute_after": [
+        {
+          "as": "ltv",
+          "expr": { "round": [ { "div": [ { "field": "revenue" }, { "nullif": [ { "field": "clients" }, { "lit": 0 } ] } ] }, { "lit": 0 } ] }
+        },
+        {
+          "as": "avg_check",
+          "expr": { "round": [ { "div": [ { "field": "revenue" }, { "nullif": [ { "field": "visits" }, { "lit": 0 } ] } ] }, { "lit": 0 } ] }
+        },
+        {
+          "as": "repeat_rate",
+          "expr": {
+            "round": [
+              { "mul": [ { "div": [ { "field": "repeaters" }, { "nullif": [ { "field": "clients" }, { "lit": 0 } ] } ] }, { "lit": 100 } ] },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "Клиенты, пришедшие впервые в периоде",
+      "width": "full",
+      "items": [
+        { "label": "Новых клиентов", "from": "totals", "field": "clients", "format": "int", "good": "up" },
+        { "label": "LTV (выручка на клиента)", "from": "totals", "field": "ltv", "format": "money", "good": "up" },
+        { "label": "Средний чек", "from": "totals", "field": "avg_check", "format": "money", "good": "up" },
+        { "label": "Вернулись (≥2 визита), %", "from": "totals", "field": "repeat_rate", "format": "dec1", "good": "up" }
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "LTV по месяцу первого визита",
+      "width": "half",
+      "chart_type": "bar",
+      "from": "by_cohort",
+      "x": "cohort_label",
+      "series": [
+        { "field": "ltv", "label": "LTV" },
+        { "field": "repeat_rate", "label": "Повторные, %", "y_axis": "right", "chart_type": "line" }
+      ],
+      "options": { "height": "m", "palette": "forest" }
+    },
+    {
+      "type": "table",
+      "title": "Когорты первого визита",
+      "width": "full",
+      "from": "by_cohort",
+      "columns": [
+        { "id": "cohort_label", "label": "Когорта" },
+        { "id": "clients", "label": "Клиентов", "format": "int" },
+        { "id": "visits_per_client", "label": "Визитов на клиента", "format": "dec1" },
+        { "id": "avg_check", "label": "Средний чек", "format": "money" },
+        { "id": "ltv", "label": "LTV", "format": "money", "bar": true },
+        { "id": "repeat_rate", "label": "Повторные, %", "format": "dec1" },
+        { "id": "revenue", "label": "Выручка", "format": "money" }
+      ]
+    }
+  ]
+}

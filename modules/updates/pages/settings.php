@@ -55,6 +55,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 AgentHttp::emit(['ok' => true, 'deleted' => $deleted, 'sources' => UpdateEngine::externalSources()]);
             }
             $message = t('updates.sources.deleted');
+        } elseif ($action === 'trust_save') {
+            $in = [];
+            foreach (['verify', 'add_key', 'remove_key'] as $k) {
+                if (isset($_POST[$k]) && trim((string)$_POST[$k]) !== '') {
+                    $in[$k] = trim((string)$_POST[$k]);
+                }
+            }
+            $trust = UpdateEngine::saveTrust($in);
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true, 'saved' => true, 'trust' => $trust]);
+            }
+            $message = t('updates.trust.saved');
         } elseif ($action === 'fill_default') {
             // One-click fix from the advisor: empty core source → canonical repo.
             UpdateEngine::fillDefaultCore();
@@ -121,6 +133,7 @@ if ($wantsJson && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         'ok' => true,
         'settings' => $cfg,
         'sources' => $sources,
+        'trust' => UpdateEngine::trustStatus(),
         'can_save' => $canSave,
     ]);
 }
@@ -138,6 +151,7 @@ View::render('settings', [
     'error' => $error,
     'cfg' => $cfg,
     'sources' => $sources,
+    'trust' => UpdateEngine::trustStatus(),
     'themeIds' => $themeIds,
     'canSave' => $canSave,
     'freezeOptions' => $freezeOptions,

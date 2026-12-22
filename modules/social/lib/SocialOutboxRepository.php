@@ -151,11 +151,10 @@ final class SocialOutboxRepository
         if ($channelId < 1) {
             throw new InvalidArgumentException('post has no channel');
         }
-        $existing = self::list(['post_id' => $postId, 'channel_id' => $channelId], 5);
-        foreach ($existing as $ex) {
-            if (in_array((string)$ex['delivery_status'], ['pending', 'claiming', 'sending', 'sent'], true) && !$force) {
-                return (int)$ex['id'];
-            }
+        // Single schedule mechanism: an unsent row is moved, never duplicated (also for publish now).
+        $synced = self::syncSchedule($postId);
+        if ($synced !== null) {
+            return $synced;
         }
         $snapshot = SocialPostsRepository::snapshot($postId);
         $publishAt = (int)$post['publish_at'];
@@ -163,6 +162,13 @@ final class SocialOutboxRepository
             $publishAt = time();
         }
         $now = time();
+        if (!$force) {
+            foreach (self::list(['post_id' => $postId, 'channel_id' => $channelId], 5) as $ex) {
+                if ((string)$ex['delivery_status'] === 'sent') {
+                    return (int)$ex['id'];
+                }
+            }
+        }
         Database::pdo()->prepare(
             'INSERT INTO base_social_outbox
                 (POST_ID, CHANNEL_ID, PUBLISH_AT, DELIVERY_STATUS, LOCKED_UNTIL, LOCKED_BY, ATTEMPT,
@@ -183,6 +189,159 @@ final class SocialOutboxRepository
         SocialJournal::log('outbox.enqueue', 'outbox', $id, ['post_id' => $postId, 'channel_id' => $channelId]);
 
         return $id;
+    }
+
+    /** Rows a worker already took (delivery started): schedule must not change. */
+    private const IN_FLIGHT = ['claiming', 'sending'];
+
+    /** Rows not yet delivered and not held by a worker: schedule may move or be cancelled. */
+    private const UNSENT = ['pending', 'failed_temp'];
+
+    /**
+     * @throws SocialScheduleException when delivery of this post has already started
+     */
+    public static function assertNotInFlight(int $postId): void
+    {
+        foreach (self::list(['post_id' => $postId], 50) as $row) {
+            if (in_array((string)$row['delivery_status'], self::IN_FLIGHT, true)) {
+                throw SocialScheduleException::inFlight((int)$row['id']);
+            }
+        }
+    }
+
+    /** @return list<array<string,mixed>> unsent (pending / failed_temp) rows of the post, newest first */
+    public static function unsentForPost(int $postId): array
+    {
+        return array_values(array_filter(
+            self::list(['post_id' => $postId], 50),
+            static fn (array $r): bool => in_array((string)$r['delivery_status'], self::UNSENT, true)
+        ));
+    }
+
+    public static function hasSent(int $postId): bool
+    {
+        foreach (self::list(['post_id' => $postId, 'delivery_status' => 'sent'], 1) as $_) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * The one place that moves a schedule: align the post's unsent outbox row with the post's
+     * current publish_at (and refresh its payload snapshot). Extra unsent rows are cancelled so a
+     * post never keeps two competing schedules.
+     *
+     * @return int|null outbox id, or null when the post has no unsent row
+     * @throws SocialScheduleException when delivery already started
+     */
+    public static function syncSchedule(int $postId): ?int
+    {
+        $post = SocialPostsRepository::find($postId);
+        if ($post === null) {
+            throw new InvalidArgumentException('post not found');
+        }
+        self::assertNotInFlight($postId);
+        $unsent = self::unsentForPost($postId);
+        if ($unsent === []) {
+            return null;
+        }
+        $keep = (int)$unsent[0]['id'];
+        $publishAt = (int)$post['publish_at'];
+        if ($publishAt < 1) {
+            $publishAt = time();
+        }
+        $snapshot = SocialPostsRepository::snapshot($postId);
+        $now = time();
+        Database::pdo()->prepare(
+            "UPDATE base_social_outbox
+             SET CHANNEL_ID=?, PUBLISH_AT=?, NEXT_ATTEMPT_AT=0, DELIVERY_STATUS='pending', LAST_ERROR='',
+                 PAYLOAD_REVISION=?, PAYLOAD_SNAPSHOT_JSON=?, DT_UPDATE=?
+             WHERE ID=? AND DELIVERY_STATUS IN ('pending','failed_temp')"
+        )->execute([
+            (int)$post['channel_id'],
+            $publishAt,
+            (int)$snapshot['revision'],
+            json_encode($snapshot, JSON_UNESCAPED_UNICODE),
+            $now,
+            $keep,
+        ]);
+        // rowCount() can be 0 when nothing changed; the status decides whether a worker took the row.
+        $after = self::find($keep);
+        if ($after === null || in_array((string)$after['delivery_status'], self::IN_FLIGHT, true)) {
+            throw SocialScheduleException::inFlight($keep);
+        }
+        foreach (array_slice($unsent, 1) as $dup) {
+            self::cancelRow((int)$dup['id']);
+        }
+        SocialJournal::log('outbox.reschedule', 'outbox', $keep, ['publish_at' => $publishAt]);
+
+        return $keep;
+    }
+
+    /**
+     * Refresh payload snapshot + revision of the post's unsent row, keeping its date, status and
+     * retry gate. `sent` rows are never touched (delivery history is immutable).
+     *
+     * @return int|null outbox id, or null when the post has no unsent row
+     * @throws SocialScheduleException when delivery already started
+     */
+    public static function syncPayload(int $postId): ?int
+    {
+        self::assertNotInFlight($postId);
+        $unsent = self::unsentForPost($postId);
+        if ($unsent === []) {
+            return null;
+        }
+        $id = (int)$unsent[0]['id'];
+        $snapshot = SocialPostsRepository::snapshot($postId);
+        Database::pdo()->prepare(
+            "UPDATE base_social_outbox SET PAYLOAD_REVISION=?, PAYLOAD_SNAPSHOT_JSON=?, DT_UPDATE=?
+             WHERE ID=? AND DELIVERY_STATUS IN ('pending','failed_temp')"
+        )->execute([(int)$snapshot['revision'], json_encode($snapshot, JSON_UNESCAPED_UNICODE), time(), $id]);
+        $after = self::find($id);
+        if ($after === null || in_array((string)$after['delivery_status'], self::IN_FLIGHT, true)) {
+            throw SocialScheduleException::inFlight($id);
+        }
+        SocialJournal::log('outbox.payload_sync', 'outbox', $id, ['revision' => (int)$snapshot['revision']]);
+
+        return $id;
+    }
+
+    /**
+     * Cancel every unsent row of the post.
+     *
+     * @return int number of cancelled rows
+     * @throws SocialScheduleException when delivery already started
+     */
+    public static function cancelUnsent(int $postId): int
+    {
+        self::assertNotInFlight($postId);
+        $n = 0;
+        foreach (self::unsentForPost($postId) as $row) {
+            if (!self::cancelRow((int)$row['id'])) {
+                throw SocialScheduleException::inFlight((int)$row['id']);
+            }
+            $n++;
+        }
+
+        return $n;
+    }
+
+    private static function cancelRow(int $id): bool
+    {
+        $st = Database::pdo()->prepare(
+            "UPDATE base_social_outbox
+             SET DELIVERY_STATUS='cancelled', LOCKED_UNTIL=0, LOCKED_BY='', NEXT_ATTEMPT_AT=0, DT_UPDATE=?
+             WHERE ID=? AND DELIVERY_STATUS IN ('pending','failed_temp')"
+        );
+        $st->execute([time(), $id]);
+        if ($st->rowCount() < 1) {
+            return false;
+        }
+        SocialJournal::log('outbox.cancel', 'outbox', $id, []);
+
+        return true;
     }
 
     /**

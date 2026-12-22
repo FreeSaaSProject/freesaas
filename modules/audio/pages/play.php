@@ -57,6 +57,7 @@ header('Content-Length: ' . (string)strlen($contents));
 header('Cache-Control: private, max-age=3600');
 if ($download) {
     $base = basename($file) !== '' ? basename($file) : 'record.' . ($ext !== '' ? $ext : 'bin');
+    EventBus::emit('security.event', ['type' => 'export.audio', 'severity' => 'info', 'data' => ['bytes' => strlen($contents)]]);
     header('Content-Disposition: attachment; filename="' . str_replace(['"', "\r", "\n"], '', $base) . '"');
 }
 echo $contents;

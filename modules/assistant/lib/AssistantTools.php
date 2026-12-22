@@ -72,6 +72,11 @@ final class AssistantTools
         usort($out, static function (array $a, array $b): int {
             return strcmp($a['id'], $b['id']);
         });
+        // Callers outside the staff UI (OAuth/MCP bearer) may narrow the catalog; listeners return the payload.
+        $filtered = EventBus::emit('assistant.tools.catalog', ['ops' => $out]);
+        if (is_array($filtered) && is_array($filtered['ops'] ?? null)) {
+            $out = array_values($filtered['ops']);
+        }
         return $out;
     }
 
@@ -201,6 +206,10 @@ final class AssistantTools
         $opId = (string)($opMeta['id'] ?? '');
         if ($opId === '') {
             return ['ok' => false, 'data' => null, 'error' => 'Tool meta missing id'];
+        }
+        $guard = EventBus::emit('assistant.tool.guard', ['op' => $opMeta, 'allow' => true, 'error' => '']);
+        if (is_array($guard) && empty($guard['allow'])) {
+            return ['ok' => false, 'data' => null, 'error' => (string)($guard['error'] ?? '') !== '' ? (string)$guard['error'] : 'Tool not permitted: ' . $opId];
         }
         $t0 = microtime(true);
         try {

@@ -32,6 +32,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 AgentHttp::emit(['ok' => true, 'outbox_id' => $outboxId, 'outbox' => SocialOutboxRepository::find($outboxId)]);
             }
             flash('ok', t('social.flash.scheduled'));
+        } elseif ($action === 'unschedule' && Auth::can('social.publish')) {
+            $cancelled = SocialWorkflow::unschedulePost($id);
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true, 'cancelled' => $cancelled, 'post' => SocialPostsRepository::find($id)]);
+            }
+            flash('ok', t('social.flash.unscheduled'));
         } elseif ($action === 'adapt' && Auth::can('social.edit')) {
             $newId = SocialWorkflow::adapt($id, [
                 'locale' => (string)($_POST['locale'] ?? $row['locale']),
@@ -43,6 +49,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('ok', t('social.flash.created'));
             redirect('/social/posts/' . $newId . '/edit');
         }
+    } catch (SocialScheduleException $e) {
+        if ($wantsJson) {
+            AgentHttp::error($e->getMessage(), 409, ['code' => $e->reason(), 'outbox_id' => $e->outboxId()]);
+        }
+        flash('error', $e->getMessage());
     } catch (Throwable $e) {
         if ($wantsJson) {
             AgentHttp::error($e->getMessage(), 400);

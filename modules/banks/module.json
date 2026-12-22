@@ -1,7 +1,7 @@
 {
     "id": "banks",
     "name": "banks.module.name",
-    "version": "0.1.40",
+    "version": "0.1.41",
     "type": "product",
     "description": "banks.module.description",
     "catalog": {
@@ -488,6 +488,23 @@
             "kind": "work"
         }
     ],
+    "data": {
+        "tables": {
+            "base_bank_connections": {
+                "access_token": "secret",
+                "refresh_token": "secret"
+            },
+            "base_bank_integrations": {
+                "client_secret": "secret",
+                "api_key": "secret",
+                "mtls_pass": "secret"
+            }
+        },
+        "sealed": {
+            "base_bank_connections": ["ACCESS_TOKEN", "REFRESH_TOKEN"],
+            "base_bank_integrations": ["CLIENT_SECRET", "API_KEY", "MTLS_PASS"]
+        }
+    },
     "tables": [
         "base_bank_connections",
         "base_bank_account_links",

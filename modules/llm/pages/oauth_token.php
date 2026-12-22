@@ -52,7 +52,7 @@ if ($clientSecret === '' && $basic['client_secret'] !== '') {
 }
 
 $client = OAuthServer::resolveClient($clientId);
-if ($client === null || empty($client['enabled'])) {
+if ($client === null || empty($client['enabled']) || !OAuthAgentPolicy::gate($client, 'token')) {
     OAuthServer::tokenError('invalid_client', 'Unknown client', 401);
 }
 

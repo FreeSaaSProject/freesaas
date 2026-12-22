@@ -39,6 +39,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } else {
             $error = t('llm.oauth.err.not_found');
         }
+    } elseif ($action === 'agents_save') {
+        // Empty list is a valid choice ("nobody"); "all" keeps the legacy behaviour (every trusted agent).
+        $ids = ((string)($_POST['agents_mode'] ?? 'all')) === 'all' ? null : array_values((array)($_POST['agents'] ?? []));
+        try {
+            OAuthAgentPolicy::save($ids);
+            $message = t('llm.agents.saved', ['n' => OAuthAgentPolicy::revokeDisallowed()]);
+        } catch (Throwable $e) {
+            $error = t('llm.agents.err.save');
+        }
+    } elseif ($action === 'access_save') {
+        try {
+            OAuthOpScope::save(
+                !empty($_POST['deny_superadmin']),
+                array_values((array)($_POST['classes'] ?? [])),
+                preg_split('/[\s,]+/', (string)($_POST['modules'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [],
+                preg_split('/[\s,]+/', (string)($_POST['ops'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [],
+                (string)($_POST['refresh_reuse'] ?? 'log')
+            );
+            $message = t('llm.access.saved');
+        } catch (Throwable $e) {
+            $error = t('llm.agents.err.save');
+        }
     } elseif ($action === 'revoke_connection') {
         $id = (int)($_POST['id'] ?? 0);
         if (OAuthTokensRepository::revokeById($id)) {
@@ -61,16 +83,45 @@ if (AgentHttp::wantsJson()) {
         }, $clients),
         'connections' => $connections,
         'endpoints' => $endpoints,
+        'agents' => [
+            'restricted' => OAuthAgentPolicy::restricted(),
+            'profiles' => OAuthAgentPolicy::matrix(),
+        ],
+        'access' => [
+            'superadmin_ops_denied' => OAuthOpScope::superadminDenied(),
+            'deny_classes' => OAuthOpScope::denyClasses(),
+            'deny_modules' => OAuthOpScope::denyModules(),
+            'deny_ops' => OAuthOpScope::denyOps(),
+            'refresh_reuse' => OAuthTokensRepository::reuseMode(),
+            'preview' => OAuthOpScope::preview(),
+        ],
     ]);
     return;
 }
 
+$tabs = [
+    'connect' => t('llm.oauth.tab.connect'),
+    'clients' => t('llm.oauth.tab.clients'),
+    'connections' => t('llm.oauth.tab.connections'),
+    'agents' => t('llm.oauth.tab.agents'),
+    'access' => t('llm.oauth.tab.access'),
+];
+$tab = trim((string)($_GET['tab'] ?? ''));
+if (!isset($tabs[$tab])) {
+    $tab = 'connect';
+}
+
 View::render('oauth_clients', [
     'title' => t('llm.oauth.title'),
+    'tab' => $tab,
+    'tabs' => $tabs,
     'message' => $message,
     'error' => $error,
     'clients' => $clients,
     'connections' => $connections,
+    'access_preview' => $tab === 'access' ? OAuthOpScope::preview() : [],
+    'agents_restricted' => OAuthAgentPolicy::restricted(),
+    'agents_matrix' => OAuthAgentPolicy::matrix(),
     'endpoints' => $endpoints,
     'mcpUrl' => $mcpUrl,
     'oauthBase' => $base,

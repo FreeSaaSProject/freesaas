@@ -608,6 +608,19 @@
             }
         }
     },
+    "data": {
+        "tables": {
+            "base_doc_instances": {
+                "*": "health"
+            },
+            "base_doc_field_index": {
+                "*": "health"
+            },
+            "base_doc_proposals": {
+                "*": "health"
+            }
+        }
+    },
     "tables": [
         "base_doc_defs",
         "base_doc_def_versions",

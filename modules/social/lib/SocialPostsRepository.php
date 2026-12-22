@@ -670,12 +670,24 @@ final class SocialPostsRepository
         if ($post === null) {
             throw new InvalidArgumentException('post not found');
         }
+
+        return self::snapshotFrom($post);
+    }
+
+    /**
+     * What a publisher receives for a post row (saved or an unsaved preview candidate).
+     *
+     * @param array<string,mixed> $post
+     * @return array<string,mixed>
+     */
+    public static function snapshotFrom(array $post): array
+    {
         $channel = null;
-        if ((int)$post['channel_id'] > 0) {
+        if ((int)($post['channel_id'] ?? 0) > 0) {
             $channel = SocialChannelsRepository::publicDto(SocialChannelsRepository::find((int)$post['channel_id']));
         }
         $hashtags = [];
-        foreach ($post['hashtag_ids'] as $hid) {
+        foreach ((array)($post['hashtag_ids'] ?? []) as $hid) {
             $h = SocialHashtagsRepository::find((int)$hid);
             if ($h !== null) {
                 $hashtags[] = $h;
@@ -686,9 +698,71 @@ final class SocialPostsRepository
             'post' => $post,
             'channel' => $channel,
             'hashtags' => $hashtags,
-            'revision' => (int)$post['revision'],
+            'revision' => (int)($post['revision'] ?? 0),
             'snapshotted_at' => time(),
         ];
+    }
+
+    /**
+     * Post row as it would be after `update($postId, $data)` — without writing anything.
+     * `$postId` 0 = a post that does not exist yet. Used by previews (unsaved editor state).
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    public static function previewCandidate(int $postId, array $data = []): array
+    {
+        $base = $postId > 0 ? self::find($postId) : null;
+        if ($base === null) {
+            $now = time();
+            $base = [
+                'id' => 0, 'material_id' => 0, 'channel_id' => 0, 'locale' => '', 'format' => 'text', 'title' => '',
+                'author_name' => '', 'body' => '', 'html_body' => '', 'seo_title' => '', 'seo_description' => '',
+                'slug' => '', 'content_status' => 'draft', 'publish_at' => 0, 'timezone' => 'UTC', 'revision' => 0,
+                'approved_at' => 0, 'approved_by_type' => '', 'approved_by_id' => 0, 'cms_page_id' => 0,
+                'utm_source' => '', 'utm_medium' => '', 'utm_campaign' => '', 'dt_create' => $now, 'dt_update' => $now,
+                'hashtag_ids' => [], 'media' => [],
+            ];
+        }
+        foreach (['locale', 'title', 'author_name', 'body', 'html_body', 'seo_title', 'seo_description', 'slug', 'timezone',
+                     'utm_source', 'utm_medium', 'utm_campaign'] as $k) {
+            if (isset($data[$k])) {
+                $v = (string)$data[$k];
+                $base[$k] = in_array($k, ['body', 'html_body', 'seo_description'], true) ? $v : trim($v);
+            }
+        }
+        if (isset($data['format']) && in_array((string)$data['format'], self::FORMATS, true)) {
+            $base['format'] = (string)$data['format'];
+        }
+        foreach (['channel_id', 'material_id', 'publish_at'] as $k) {
+            if (array_key_exists($k, $data)) {
+                $base[$k] = (int)$data[$k];
+            }
+        }
+        if (array_key_exists('hashtag_ids', $data) && is_array($data['hashtag_ids'])) {
+            $base['hashtag_ids'] = array_values(array_filter(array_map('intval', $data['hashtag_ids']), static fn (int $i): bool => $i > 0));
+        }
+        if (array_key_exists('media', $data) && is_array($data['media'])) {
+            $media = [];
+            $i = 0;
+            foreach ($data['media'] as $m) {
+                if (!is_array($m)) {
+                    continue;
+                }
+                $media[] = [
+                    'id' => 0, 'post_id' => $postId,
+                    'asset_id' => (int)($m['asset_id'] ?? 0),
+                    'media_attachment_id' => (int)($m['media_attachment_id'] ?? 0),
+                    'caption' => (string)($m['caption'] ?? ''),
+                    'alt' => substr((string)($m['alt'] ?? ''), 0, 512),
+                    'sort' => array_key_exists('sort', $m) ? (int)$m['sort'] : $i,
+                ];
+                $i++;
+            }
+            $base['media'] = $media;
+        }
+
+        return $base;
     }
 
     private static function selectSql(): string
@@ -725,6 +799,81 @@ final class SocialPostsRepository
     private static function hasAuthorNameColumn(): bool
     {
         return Database::columnExists('base_social_posts', 'AUTHOR_NAME');
+    }
+
+    /** Fields that reach the channel (text, title, links via body/UTM, hashtags, images, target). */
+    private const DELIVERY_SCALARS = [
+        'locale', 'format', 'title', 'author_name', 'body', 'html_body', 'seo_title', 'seo_description',
+        'slug', 'utm_source', 'utm_medium', 'utm_campaign',
+    ];
+
+    /**
+     * Stable hash of everything a publisher sends (not dates, status, revision or approval).
+     * Used to tell a real content change from a no-op editor re-save.
+     *
+     * @param array<string,mixed> $post post row shape (as returned by find / merged update payload)
+     */
+    public static function deliveryFingerprint(array $post): string
+    {
+        $out = ['channel_id' => (int)($post['channel_id'] ?? 0)];
+        foreach (self::DELIVERY_SCALARS as $k) {
+            $v = (string)($post[$k] ?? '');
+            $out[$k] = in_array($k, ['body', 'html_body', 'seo_description'], true) ? $v : trim($v);
+        }
+        $tags = [];
+        foreach ((array)($post['hashtag_ids'] ?? []) as $hid) {
+            if ((int)$hid > 0) {
+                $tags[(int)$hid] = true;
+            }
+        }
+        $tags = array_keys($tags);
+        sort($tags);
+        $out['hashtag_ids'] = $tags;
+        $media = [];
+        $i = 0;
+        foreach ((array)($post['media'] ?? []) as $m) {
+            if (!is_array($m)) {
+                continue;
+            }
+            $media[] = [
+                (int)($m['asset_id'] ?? 0),
+                (int)($m['media_attachment_id'] ?? 0),
+                (string)($m['caption'] ?? ''),
+                substr((string)($m['alt'] ?? ''), 0, 512),
+                array_key_exists('sort', $m) ? (int)$m['sort'] : $i,
+            ];
+            $i++;
+        }
+        usort($media, static fn (array $a, array $b): int => $a[4] <=> $b[4]);
+        $out['media'] = $media;
+
+        return md5((string)json_encode($out, JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Fingerprint the post would have after `update($row['id'], $data)` — lets callers refuse before writing.
+     *
+     * @param array<string,mixed> $row @param array<string,mixed> $data
+     */
+    public static function deliveryFingerprintAfter(array $row, array $data): string
+    {
+        $merged = $row;
+        foreach (self::DELIVERY_SCALARS as $k) {
+            if (isset($data[$k])) {
+                $merged[$k] = $data[$k];
+            }
+        }
+        if (array_key_exists('channel_id', $data)) {
+            $merged['channel_id'] = (int)$data['channel_id'];
+        }
+        if (array_key_exists('hashtag_ids', $data) && is_array($data['hashtag_ids'])) {
+            $merged['hashtag_ids'] = $data['hashtag_ids'];
+        }
+        if (array_key_exists('media', $data) && is_array($data['media'])) {
+            $merged['media'] = $data['media'];
+        }
+
+        return self::deliveryFingerprint($merged);
     }
 
     /** @param array<string,mixed> $row @param array<string,mixed> $data */

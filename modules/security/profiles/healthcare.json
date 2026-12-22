@@ -1,0 +1,13 @@
+{
+    "id": "healthcare",
+    "title": "security.profile.healthcare.title",
+    "description": "security.profile.healthcare.description",
+    "extends": "personal_data",
+    "settings": [
+        {"section": "security", "key": "ai_egress_block_classes", "module": "security", "value": "personal,health,biometric,financial,secret", "default": "health,biometric,secret", "list": true},
+        {"section": "security", "key": "ai_egress_external", "module": "security", "value": "deny", "default": "allow"},
+        {"section": "app", "key": "secrets_encrypt", "module": "core", "value": "1", "default": "0"},
+        {"section": "llm", "key": "oauth_agents_allowed", "module": "llm", "value": "*", "default": "*", "op": "ne"}
+    ],
+    "required_checks": ["platform.secrets"]
+}

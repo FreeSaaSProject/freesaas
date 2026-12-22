@@ -6,10 +6,12 @@ require_once __DIR__ . '/lib/OrdersConfig.php';
 require_once __DIR__ . '/lib/OrdersMaxNotify.php';
 require_once __DIR__ . '/lib/OrdersNotifyProvider.php';
 require_once __DIR__ . '/lib/OrdersClientBotPlugin.php';
+require_once __DIR__ . '/lib/OrdersPurgeTargets.php';
 
 // notify.catalog / notify.scan / notify.task.resolved (inert unless the notify module is enabled)
 OrdersNotifyProvider::register();
 
+EventBus::on('import.pseudo.purge.targets', [OrdersPurgeTargets::class, 'onTargets']);
 EventBus::on('bi.datasets', static function ($payload) {
     if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
         || !Database::tableExists('base_orders')

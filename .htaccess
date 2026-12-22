@@ -45,7 +45,10 @@ LimitRequestBody 16777216
   # .git/ — clone deploys must not expose the repo over HTTP.
   RewriteRule ^(app|cfg|bin|docs|var|log)/ - [F,L]
   RewriteRule ^\.git(/|$) - [F,L]
-  RewriteRule ^themes/[^/]+/(layouts|views|partials)/ - [F,L]
+  RewriteRule ^themes/[^/]+/(layouts|views|partials|promo_modules)/ - [F,L]
+  # Edge workers (configs may hold device tokens), packaging and docker recipes are not web content.
+  # dist/ is intentionally NOT denied: a release host may publish zip/manifest from it.
+  RewriteRule ^(workers|packaging|docker)/ - [F,L]
 
   # Legacy 1C proxy PATH_INFO (/api1c.php/client_by_card) → front controller.
   # Exact /api1c.php is also covered (no on-disk stub). Keep ahead of !-f catch-all.

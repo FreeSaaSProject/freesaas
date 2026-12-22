@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-19T18:21:28+00:00",
+    "generated_at": "2026-12-22T13:03:25+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -249,7 +249,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.33",
+            "version": "0.4.34",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -322,7 +322,7 @@
         },
         {
             "id": "amocrm",
-            "version": "0.1.7",
+            "version": "0.1.8",
             "type": "product",
             "name": {
                 "en": "AmoCRM",
@@ -396,7 +396,7 @@
         },
         {
             "id": "asr",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "ASR / speech recognition",
@@ -432,7 +432,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.0.22",
+            "version": "1.0.23",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -471,7 +471,7 @@
         },
         {
             "id": "assistant_groups",
-            "version": "1.0.26",
+            "version": "1.0.27",
             "type": "product",
             "name": {
                 "en": "Assistant in groups",
@@ -512,7 +512,7 @@
         },
         {
             "id": "audio",
-            "version": "1.3.3",
+            "version": "1.3.4",
             "type": "product",
             "name": {
                 "en": "Audio analytics",
@@ -820,7 +820,7 @@
         },
         {
             "id": "backups",
-            "version": "0.4.21",
+            "version": "0.4.22",
             "type": "product",
             "name": {
                 "en": "Backups",
@@ -859,7 +859,7 @@
         },
         {
             "id": "banks",
-            "version": "0.1.40",
+            "version": "0.1.41",
             "type": "product",
             "name": {
                 "en": "Banks",
@@ -1252,7 +1252,7 @@
         },
         {
             "id": "bi",
-            "version": "1.2.0",
+            "version": "1.2.1",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -1286,7 +1286,7 @@
         },
         {
             "id": "bitrix",
-            "version": "0.1.6",
+            "version": "0.1.7",
             "type": "product",
             "name": {
                 "en": "Bitrix24 CRM",
@@ -1327,7 +1327,7 @@
         },
         {
             "id": "bonuses",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "Client bonuses",
@@ -1407,7 +1407,7 @@
         },
         {
             "id": "bots",
-            "version": "1.1.21",
+            "version": "1.1.22",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -1574,7 +1574,7 @@
         },
         {
             "id": "calendar",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -1656,7 +1656,7 @@
         },
         {
             "id": "certificates",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "Certificates",
@@ -1774,7 +1774,7 @@
         },
         {
             "id": "clientics",
-            "version": "0.2.5",
+            "version": "0.2.6",
             "type": "product",
             "name": {
                 "en": "Clientics",
@@ -1819,7 +1819,7 @@
         },
         {
             "id": "clients",
-            "version": "1.1.11",
+            "version": "1.1.12",
             "type": "product",
             "name": {
                 "en": "Clients",
@@ -2142,7 +2142,7 @@
         },
         {
             "id": "egisz",
-            "version": "0.3.2",
+            "version": "0.3.3",
             "type": "product",
             "name": {
                 "en": "EGISZ / REMD",
@@ -2258,7 +2258,7 @@
         },
         {
             "id": "gcal",
-            "version": "0.2.1",
+            "version": "0.2.2",
             "type": "product",
             "name": {
                 "en": "Google Calendar",
@@ -2335,7 +2335,7 @@
         },
         {
             "id": "import",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "Import hub",
@@ -2532,7 +2532,7 @@
         },
         {
             "id": "liquid_assets",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "Liquid assets",
@@ -2571,7 +2571,7 @@
         },
         {
             "id": "llm",
-            "version": "1.0.14",
+            "version": "1.0.15",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -2604,7 +2604,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.18",
+            "version": "0.2.19",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -2832,8 +2832,115 @@
             }
         },
         {
+            "id": "onec",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "1C hub",
+                "ru": "Хаб 1С"
+            },
+            "description": {
+                "en": "Read-only connection to 1C databases (OData) with configuration plugins; loads clients, staff, services, visits and payments through the import hub.",
+                "ru": "Подключение к базам 1С только на чтение (OData) с плагинами конфигураций; загружает клиентов, сотрудников, услуги, визиты и оплаты через хаб импорта."
+            },
+            "summary": {
+                "en": "Enable when data lives in 1C (medical information system, accounting). Needs import; install a configuration plugin (onec_bit_umc, onec_buh). Works with the pseudonymized data mode for analytics-only instances. Alpha: field maps of the plugins are drafts until checked against a real base.",
+                "ru": "Включайте, когда данные живут в 1С (медицинская информационная система, бухгалтерия). Нужен import; установите плагин конфигурации (onec_bit_umc, onec_buh). Работает с псевдонимизированным режимом данных для инстансов только под аналитику. Alpha: карты полей плагинов — черновики, пока не сверены с реальной базой."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "import": ">=0.1.0"
+            },
+            "optionalRequires": {
+                "clients": ">=1.0.0",
+                "catalog": ">=1.0.0",
+                "procedures": ">=1.0.0",
+                "ledger": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "finance"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync",
+                    "journal"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/onec.md"
+            }
+        },
+        {
+            "id": "onec_bit_umc",
+            "version": "0.1.0",
+            "type": "onec",
+            "name": {
+                "en": "1C: BIT.UMC (medical information system)",
+                "ru": "1С: БИТ.УМЦ (медицинская информационная система)"
+            },
+            "description": {
+                "en": "Field map of the BIT.UMC 1C configuration for the 1C hub: patients, doctors, services, visits, payments, refunds. DRAFT.",
+                "ru": "Карта полей конфигурации БИТ.УМЦ для хаба 1С: пациенты, врачи, услуги, приёмы, оплаты, возвраты. ЧЕРНОВИК."
+            },
+            "summary": {
+                "en": "Enable together with the 1C hub (onec) for a clinic that keeps its patients and cash in BIT.UMC. Draft: object and field names are not checked against a real base yet; compare with $metadata first and correct them in var/onec/overrides/onec_bit_umc.json. In the pseudonymized mode names, addresses and diagnoses are never requested.",
+                "ru": "Включайте вместе с хабом 1С (onec) для клиники, где пациенты и касса ведутся в БИТ.УМЦ. Черновик: имена объектов и полей ещё не сверены с реальной базой — сначала сравните с $metadata и поправьте в var/onec/overrides/onec_bit_umc.json. В псевдонимизированном режиме ФИО, адреса и диагнозы не запрашиваются никогда."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "onec": ">=0.1.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            }
+        },
+        {
+            "id": "onec_buh",
+            "version": "0.1.0",
+            "type": "onec",
+            "name": {
+                "en": "1C: Accounting",
+                "ru": "1С: Бухгалтерия"
+            },
+            "description": {
+                "en": "Field map of 1C:Accounting for the 1C hub: cash and bank documents into the ledger. DRAFT.",
+                "ru": "Карта полей 1С:Бухгалтерии для хаба 1С: кассовые и банковские документы в учёт денег. ЧЕРНОВИК."
+            },
+            "summary": {
+                "en": "Enable together with the 1C hub (onec) to bring expense documents from accounting into the ledger. Expense cash orders are on by default; bank and income documents are off, because the same money may already arrive from the medical system or the banks module — choose one source per money flow. No clients, staff or payment purposes are requested. Draft: names are not checked against a real base yet.",
+                "ru": "Включайте вместе с хабом 1С (onec), чтобы подтянуть расходные документы из бухгалтерии в учёт денег. Расходные кассовые ордера включены по умолчанию; банковские и приходные документы выключены, потому что те же деньги могут уже приходить из медицинской системы или модуля banks — выберите один источник на каждый денежный поток. Клиенты, сотрудники и назначения платежей не запрашиваются. Черновик: имена ещё не сверены с реальной базой."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "onec": ">=0.1.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "integrations",
+                    "finance"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "sync"
+                ]
+            }
+        },
+        {
             "id": "orders",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "Orders",
@@ -3035,7 +3142,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.49",
+            "version": "1.0.50",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -3464,8 +3571,45 @@
             }
         },
         {
+            "id": "security",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Security",
+                "ru": "Безопасность"
+            },
+            "description": {
+                "en": "Journal of security events and a read-only view of hardening settings",
+                "ru": "Журнал событий безопасности и справка о включённых мерах защиты"
+            },
+            "summary": {
+                "en": "Enable to keep a journal of security facts: sign-ins and failed sign-ins, session revocations, policy and setting changes, agent token failures, OAuth client registration and decisions of the AI egress control. Stores facts and counts only, never message text or personal data. Also shows which optional hardening settings are on. Nothing is enforced until you switch the AI egress control on: [security] ai_egress_mode (observe, then enforce). Requires core only; works best with llm.",
+                "ru": "Включите, чтобы вести журнал фактов безопасности: входы и неудачные входы, сброс сессий, изменения политик и настроек, ошибки токена агента, регистрация OAuth-клиентов и решения контроля вывода данных во внешний ИИ. Хранятся только факты и счётчики, без текста сообщений и персональных данных. Показывает, какие необязательные меры защиты включены. Ничего не блокируется, пока вы не включите контроль вывода в ИИ: [security] ai_egress_mode (сначала observe, затем enforce). Требуется только core; полезнее вместе с llm."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "llm": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "platform"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "journal",
+                    "settings",
+                    "llm"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/security.md"
+            }
+        },
+        {
             "id": "sites",
-            "version": "1.0.15",
+            "version": "1.0.16",
             "type": "product",
             "name": {
                 "en": "Sites",
@@ -3504,7 +3648,7 @@
         },
         {
             "id": "social",
-            "version": "0.1.19",
+            "version": "0.1.25",
             "type": "product",
             "name": {
                 "en": "Social",
@@ -3883,7 +4027,7 @@
         },
         {
             "id": "updates",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Updates",
@@ -3955,7 +4099,7 @@
         },
         {
             "id": "video",
-            "version": "0.6.1",
+            "version": "0.6.2",
             "type": "product",
             "name": {
                 "en": "Video analytics",
@@ -4184,7 +4328,7 @@
         },
         {
             "id": "yclients",
-            "version": "0.1.10",
+            "version": "0.1.11",
             "type": "product",
             "name": {
                 "en": "YClients",

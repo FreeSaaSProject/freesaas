@@ -52,6 +52,8 @@ For tool-calling (product CRM assistant), use module [`assistant`](assistant.md)
 
 **Start here for copy-paste connect:** [connect-mcp.md](connect-mcp.md) (+ [connect-chatgpt.md](connect-chatgpt.md), [connect-codex.md](connect-codex.md), …). Surfaces: [agent-surfaces.md](agent-surfaces.md).
 
+Which agents may connect is controlled by `[llm] oauth_agents_allowed` (`*` all | `none` | profile ids; UI block on `/llm/oauth`, op `llm.oauth.agents.save`); see [`security.md`](security.md).
+
 Requires `assistant` enabled for tools. UI: **LLM → OAuth / MCP** (`/llm/oauth`, SUPERADMIN + `llm.manage`).
 
 1. Create a client; copy **client_secret** once; add exact redirect URI(s).

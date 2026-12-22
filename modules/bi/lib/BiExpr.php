@@ -39,7 +39,7 @@ final class BiExpr
             'and', 'or', 'not',
             'if', 'coalesce', 'nullif',
             'min', 'max', 'floor', 'round', 'concat',
-            'in', 'date_label', 'day_start', 'day_label', 'month_start', 'month_label', 'format_ts', 'acronym', 'badge',
+            'in', 'date_label', 'day_start', 'day_label', 'month_start', 'month_label', 'month_diff', 'format_ts', 'acronym', 'badge',
         ];
         foreach ($ops as $op) {
             if (!array_key_exists($op, $expr)) {
@@ -64,6 +64,14 @@ final class BiExpr
                         return 0;
                     }
                     return (int)mktime(0, 0, 0, (int)date('n', $ts), 1, (int)date('Y', $ts));
+                case 'month_diff':
+                    // Whole calendar months from [1] to [0] (cohort offset): month_diff(visit, first_visit).
+                    $a = is_array($args) ? (int)self::eval($args[0] ?? 0, $row) : 0;
+                    $b = is_array($args) ? (int)self::eval($args[1] ?? 0, $row) : 0;
+                    if ($a <= 0 || $b <= 0) {
+                        return null;
+                    }
+                    return ((int)date('Y', $a) * 12 + (int)date('n', $a)) - ((int)date('Y', $b) * 12 + (int)date('n', $b));
                 case 'month_label':
                     $ts = (int)self::eval(is_array($args) ? ($args[0] ?? 0) : $args, $row);
                     if ($ts <= 0) {

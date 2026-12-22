@@ -67,7 +67,11 @@ final class ImportBatchesRepository
             $now,
             (int)($data['user_id'] ?? 0),
         ]);
-        return (int)Database::pdo()->lastInsertId();
+        $id = (int)Database::pdo()->lastInsertId();
+        if (!empty($data['pseudo']) && Database::columnExists('base_import_batches', 'PSEUDO')) {
+            Database::pdo()->prepare('UPDATE base_import_batches SET PSEUDO = 1 WHERE ID = ?')->execute([$id]);
+        }
+        return $id;
     }
 
     /**

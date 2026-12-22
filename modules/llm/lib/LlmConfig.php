@@ -74,8 +74,9 @@ final class LlmConfig
             $id = $data['default_profile'];
         }
         $p = $data['profiles'][$id] ?? null;
-        if (!is_array($p) || empty($p['enabled'])) {
-            // Fall back to first enabled profile with a key.
+        if ((!is_array($p) || empty($p['enabled'])) && self::fallbackAllowed()) {
+            // Fall back to first enabled profile with a key (legacy). `[llm] profile_fallback=0` turns this
+            // off so a disabled or missing profile never silently re-routes data to another provider.
             foreach ($data['profiles'] as $pid => $row) {
                 if (!empty($row['enabled']) && trim((string)($row['api_key'] ?? '')) !== '') {
                     $id = $pid;
@@ -106,6 +107,12 @@ final class LlmConfig
             'api_base' => $base,
             'model_chat' => $model,
         ];
+    }
+
+    /** `[llm] profile_fallback` — absent or 1 = legacy fallback to another enabled profile; 0 = strict. */
+    public static function fallbackAllowed(): bool
+    {
+        return (string)Config::get('llm', 'profile_fallback', '1') !== '0';
     }
 
     public static function hasReadyProfile(): bool

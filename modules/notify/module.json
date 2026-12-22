@@ -447,6 +447,16 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_notify_deliveries": {
+                "address": "personal"
+            },
+            "base_notify_tasks": {
+                "chat_id": "personal"
+            }
+        }
+    },
     "tables": [
         "base_notify_rules",
         "base_notify_deliveries",

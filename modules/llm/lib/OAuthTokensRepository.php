@@ -190,8 +190,14 @@ final class OAuthTokensRepository
                 return null;
             }
             if ((int)($row['REVOKED_AT'] ?? 0) > 0) {
+                // A refresh token that was already exchanged is being replayed: either a retry
+                // (client crashed before saving the new pair) or a stolen copy. Policy decides.
+                $rotatedAt = (int)($row['ROTATED_AT'] ?? 0);
+                if ($rotatedAt > 0) {
+                    self::onRefreshReuse($row, $rotatedAt);
+                }
                 if ($started) {
-                    $pdo->rollBack();
+                    $pdo->commit();
                 }
                 return null;
             }
@@ -202,10 +208,18 @@ final class OAuthTokensRepository
                 return null;
             }
             // Atomic one-shot claim — concurrent refresh of the same token loses here.
-            $upd = $pdo->prepare(
-                'UPDATE base_oauth_tokens SET REVOKED_AT = ? WHERE ID = ? AND REVOKED_AT = 0'
-            );
-            $upd->execute([time(), (int)$row['ID']]);
+            $now = time();
+            if (self::rotatedColumnReady()) {
+                $upd = $pdo->prepare(
+                    'UPDATE base_oauth_tokens SET REVOKED_AT = ?, ROTATED_AT = ? WHERE ID = ? AND REVOKED_AT = 0'
+                );
+                $upd->execute([$now, $now, (int)$row['ID']]);
+            } else {
+                $upd = $pdo->prepare(
+                    'UPDATE base_oauth_tokens SET REVOKED_AT = ? WHERE ID = ? AND REVOKED_AT = 0'
+                );
+                $upd->execute([$now, (int)$row['ID']]);
+            }
             if ($upd->rowCount() < 1) {
                 if ($started) {
                     $pdo->rollBack();
@@ -237,6 +251,52 @@ final class OAuthTokensRepository
         }
     }
 
+    /** `[llm] oauth_refresh_reuse` = off | log (default) | revoke. */
+    public static function reuseMode(): string
+    {
+        $m = strtolower(trim((string)Config::get('llm', 'oauth_refresh_reuse', 'log')));
+
+        return in_array($m, ['off', 'log', 'revoke'], true) ? $m : 'log';
+    }
+
+    /** Seconds after a rotation during which a replay is treated as a harmless client retry. */
+    public const REUSE_GRACE = 10;
+
+    private static function rotatedColumnReady(): bool
+    {
+        static $ready = null;
+        if ($ready === null) {
+            $ready = Database::columnExists('base_oauth_tokens', 'ROTATED_AT');
+        }
+
+        return $ready;
+    }
+
+    /**
+     * @param array<string,mixed> $row the rotated (already exchanged) token row
+     */
+    private static function onRefreshReuse(array $row, int $rotatedAt): void
+    {
+        $mode = self::reuseMode();
+        if ($mode === 'off') {
+            return;
+        }
+        $late = time() - $rotatedAt > self::REUSE_GRACE;
+        $revoked = 0;
+        if ($mode === 'revoke' && $late) {
+            // Whole grant (client + user): we cannot tell which side holds the real copy.
+            $revoked = self::revokeByClientUser((string)$row['CLIENT_ID'], (int)$row['USER_ID']);
+        }
+        EventBus::emit('llm.oauth.refresh_reused', [
+            'client_id' => (string)$row['CLIENT_ID'],
+            'user_id' => (int)$row['USER_ID'],
+            'mode' => $mode,
+            'late' => $late ? 1 : 0,
+            'revoked' => $revoked,
+            'age_sec' => max(0, time() - $rotatedAt),
+        ]);
+    }
+
     public static function revokeAccess(string $token): bool
     {
         if (!self::tokensReady() || $token === '') {
@@ -261,6 +321,19 @@ final class OAuthTokensRepository
              WHERE CLIENT_ID = ? AND USER_ID = ? AND REVOKED_AT = 0'
         );
         $st->execute([time(), $clientId, $userId]);
+        return $st->rowCount();
+    }
+
+    /** Revoke every live grant of a staff user (access + refresh). */
+    public static function revokeAllForUser(int $userId): int
+    {
+        if (!self::tokensReady() || $userId < 1) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'UPDATE base_oauth_tokens SET REVOKED_AT = ? WHERE USER_ID = ? AND REVOKED_AT = 0'
+        );
+        $st->execute([time(), $userId]);
         return $st->rowCount();
     }
 

@@ -19,10 +19,11 @@ $oauthBase = (string)($oauthBase ?? '');
 $hostMismatch = !empty($hostMismatch);
 $requestHost = (string)($requestHost ?? '');
 $oauthHost = (string)($oauthHost ?? '');
+$tab = (string)($tab ?? 'connect');
+$tabs = is_array($tabs ?? null) ? $tabs : [];
 ?>
 <section class="page-head">
   <p class="lede"><?= te('llm.oauth.lede') ?></p>
-  <p><a class="btn" href="<?= e(NavContext::withReturn('/llm/oauth/new')) ?>"><?= te('llm.oauth.add') ?></a></p>
 </section>
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
@@ -41,6 +42,89 @@ $oauthHost = (string)($oauthHost ?? '');
   </div>
 <?php endif; ?>
 
+<nav class="llm-oauth-tabs" role="tablist" aria-label="<?= e(t('llm.oauth.tabs_aria')) ?>">
+  <?php foreach ($tabs as $tid => $ttitle): ?>
+    <a class="llm-oauth-tab<?= $tid === $tab ? ' is-active' : '' ?>" role="tab" aria-selected="<?= $tid === $tab ? 'true' : 'false' ?>" href="<?= e('/llm/oauth?tab=' . $tid) ?>"><?= e((string)$ttitle) ?></a>
+  <?php endforeach; ?>
+</nav>
+
+<?php if ($tab === 'agents'): ?>
+<section class="llm-oauth-agents">
+  <h2 class="subhead"><?= te('llm.agents.title') ?></h2>
+  <p class="muted"><?= te('llm.agents.hint') ?></p>
+  <form method="post">
+    <input type="hidden" name="action" value="agents_save">
+    <p>
+      <label class="check"><input type="radio" name="agents_mode" value="all"<?= empty($agents_restricted) ? ' checked' : '' ?>> <?= te('llm.agents.mode_all') ?></label><br>
+      <label class="check"><input type="radio" name="agents_mode" value="selected"<?= !empty($agents_restricted) ? ' checked' : '' ?>> <?= te('llm.agents.mode_selected') ?></label>
+    </p>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th><?= te('llm.agents.col.allow') ?></th>
+          <th><?= te('llm.agents.col.agent') ?></th>
+          <th><?= te('llm.agents.col.clients') ?></th>
+          <th><?= te('llm.agents.col.connections') ?></th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach ((array)($agents_matrix ?? []) as $a): ?>
+        <tr>
+          <td><input type="checkbox" name="agents[]" value="<?= e((string)$a['id']) ?>"<?= !empty($a['allowed']) && !empty($agents_restricted) ? ' checked' : '' ?>></td>
+          <td><?= e((string)$a['name']) ?><?= empty($agents_restricted) ? '' : (!empty($a['allowed']) ? '' : ' <span class="muted">— ' . e(t('llm.agents.blocked')) . '</span>') ?></td>
+          <td><?= (int)$a['clients'] ?></td>
+          <td><?= (int)$a['connections'] ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+    <p class="muted"><?= te('llm.agents.manual_note') ?></p>
+    <p><button type="submit" class="btn"><?= te('llm.agents.save') ?></button></p>
+  </form>
+</section>
+<?php endif; ?>
+
+<?php if ($tab === 'access'): ?>
+<section class="llm-oauth-access">
+  <h2 class="subhead"><?= te('llm.access.title') ?></h2>
+  <p class="muted"><?= te('llm.access.hint') ?></p>
+  <?php $pv = is_array($access_preview ?? null) ? $access_preview : []; ?>
+  <?php if ($pv !== []): ?>
+    <p class="muted"><?= te('llm.access.preview', ['hidden' => (int)($pv['hidden'] ?? 0), 'total' => (int)($pv['total'] ?? 0)]) ?></p>
+  <?php endif; ?>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="action" value="access_save">
+    <label class="check"><input type="checkbox" name="deny_superadmin" value="1"<?= OAuthOpScope::superadminDenied() ? ' checked' : '' ?>> <?= te('llm.access.deny_superadmin') ?></label>
+    <p class="muted"><?= te('llm.access.deny_superadmin_hint') ?></p>
+
+    <h3 class="subhead"><?= te('llm.access.classes') ?></h3>
+    <p class="muted"><?= te('llm.access.classes_hint') ?></p>
+    <p>
+    <?php foreach (OAuthOpScope::CLASSES as $cl): ?>
+      <label class="check"><input type="checkbox" name="classes[]" value="<?= e($cl) ?>"<?= in_array($cl, OAuthOpScope::denyClasses(), true) ? ' checked' : '' ?>> <?= e(t('llm.access.class.' . $cl)) ?></label><br>
+    <?php endforeach; ?>
+    </p>
+
+    <label><?= te('llm.access.modules') ?>
+      <input type="text" name="modules" value="<?= e(implode(', ', OAuthOpScope::denyModules())) ?>" placeholder="ledger, banks">
+    </label>
+    <label><?= te('llm.access.ops') ?>
+      <input type="text" name="ops" value="<?= e(implode(', ', OAuthOpScope::denyOps())) ?>" placeholder="core.users., updates.">
+    </label>
+    <p class="muted"><?= te('llm.access.ops_hint') ?></p>
+
+    <h3 class="subhead"><?= te('llm.access.refresh') ?></h3>
+    <p class="muted"><?= te('llm.access.refresh_hint') ?></p>
+    <p>
+    <?php foreach (['off', 'log', 'revoke'] as $m): ?>
+      <label class="check"><input type="radio" name="refresh_reuse" value="<?= e($m) ?>"<?= OAuthTokensRepository::reuseMode() === $m ? ' checked' : '' ?>> <?= e(t('llm.access.refresh.' . $m)) ?></label><br>
+    <?php endforeach; ?>
+    </p>
+    <p><button type="submit" class="btn"><?= te('llm.agents.save') ?></button></p>
+  </form>
+</section>
+<?php endif; ?>
+<?php if ($tab === 'connect'): ?>
 <section class="llm-oauth-howto">
   <h2 class="subhead"><?= te('llm.oauth.chatgpt_title') ?></h2>
   <ol class="lede">
@@ -73,7 +157,10 @@ $oauthHost = (string)($oauthHost ?? '');
     </tbody>
   </table>
 </details>
+<?php endif; ?>
 
+<?php if ($tab === 'clients'): ?>
+<p><a class="btn" href="<?= e(NavContext::withReturn('/llm/oauth/new')) ?>"><?= te('llm.oauth.add') ?></a></p>
 <h2 class="subhead"><?= te('llm.oauth.clients_title') ?></h2>
 <p class="muted"><?= te('llm.oauth.clients_hint') ?></p>
 <?php if ($clients === []): ?>
@@ -108,7 +195,9 @@ $oauthHost = (string)($oauthHost ?? '');
   </tbody>
 </table>
 <?php endif; ?>
+<?php endif; ?>
 
+<?php if ($tab === 'connections'): ?>
 <h2 class="subhead"><?= te('llm.oauth.connections_title') ?></h2>
 <p class="muted"><?= te('llm.oauth.connections_hint') ?></p>
 <p class="muted"><?= te('llm.oauth.connections_issuer', ['base' => $oauthBase]) ?></p>
@@ -154,4 +243,5 @@ $oauthHost = (string)($oauthHost ?? '');
   <?php endforeach; ?>
   </tbody>
 </table>
+<?php endif; ?>
 <?php endif; ?>

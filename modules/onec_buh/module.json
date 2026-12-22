@@ -1,0 +1,39 @@
+{
+    "id": "onec_buh",
+    "name": "onec_buh.module.name",
+    "version": "0.1.0",
+    "type": "onec",
+    "description": "onec_buh.module.description",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "finance"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "onec": ">=0.1.0"
+    },
+    "tables": [],
+    "setup": {
+        "steps": []
+    },
+    "permissions": [],
+    "hooks": {
+        "publish": [],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": []
+    },
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "optionalRequires": []
+}

@@ -17,6 +17,7 @@ if (empty($report['ok'])) {
 
 $path = (string)$report['path'];
 $filename = (string)($report['filename'] ?? ('freesaas-module-' . $id . '.zip'));
+EventBus::emit('security.event', ['type' => 'export.module_package', 'severity' => 'info', 'data' => ['module' => $id]]);
 header('Content-Type: application/zip');
 header('Content-Disposition: attachment; filename="' . str_replace('"', '', $filename) . '"');
 header('Content-Length: ' . (string)filesize($path));

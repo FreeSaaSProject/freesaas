@@ -12,9 +12,11 @@ require_once __DIR__ . '/lib/SocialChannelsRepository.php';
 require_once __DIR__ . '/lib/SocialHashtagsRepository.php';
 require_once __DIR__ . '/lib/SocialAssetStore.php';
 require_once __DIR__ . '/lib/SocialPostsRepository.php';
+require_once __DIR__ . '/lib/SocialScheduleException.php';
 require_once __DIR__ . '/lib/SocialOutboxRepository.php';
 require_once __DIR__ . '/lib/Publishers/SocialPublishResult.php';
 require_once __DIR__ . '/lib/Publishers/SocialPublisher.php';
+require_once __DIR__ . '/lib/Publishers/SocialPreviewable.php';
 require_once __DIR__ . '/lib/Publishers/SocialPublisherRegistry.php';
 require_once __DIR__ . '/lib/Publishers/ManualPublisher.php';
 require_once __DIR__ . '/lib/Publishers/TelegramPublisher.php';
@@ -23,6 +25,10 @@ require_once __DIR__ . '/lib/Publishers/SitesPublisher.php';
 require_once __DIR__ . '/lib/MetaGraphClient.php';
 require_once __DIR__ . '/lib/Publishers/InstagramPublisher.php';
 require_once __DIR__ . '/lib/Publishers/ThreadsPublisher.php';
+require_once __DIR__ . '/lib/SocialPostForm.php';
+require_once __DIR__ . '/lib/SocialTelegramHtml.php';
+require_once __DIR__ . '/lib/SocialPreview.php';
+require_once __DIR__ . '/lib/SocialPreviewTokens.php';
 require_once __DIR__ . '/lib/SocialDrain.php';
 require_once __DIR__ . '/lib/SocialWorkflow.php';
 require_once __DIR__ . '/lib/SocialAgentOps.php';
@@ -205,6 +211,7 @@ $pages = [
     '/social/posts/new' => ['permission' => 'social.edit', 'methods' => ['GET', 'POST'], 'file' => 'post_edit.php'],
     '/social/posts/{id}' => ['permission' => 'social.view', 'methods' => ['GET', 'POST'], 'file' => 'post_view.php'],
     '/social/posts/{id}/edit' => ['permission' => 'social.edit', 'methods' => ['GET', 'POST'], 'file' => 'post_edit.php'],
+    '/social/posts/{id}/preview' => ['permission' => 'social.view', 'methods' => ['GET', 'POST'], 'file' => 'post_preview.php'],
     '/social/assets' => ['permission' => 'social.view', 'methods' => ['GET', 'POST'], 'file' => 'assets.php'],
     '/social/assets/{id}/file' => ['permission' => 'social.view', 'methods' => ['GET'], 'file' => 'asset_file.php'],
     '/social/hashtags' => ['permission' => 'social.edit', 'methods' => ['GET', 'POST'], 'file' => 'hashtags.php'],
@@ -232,6 +239,17 @@ foreach ($pages as $path => $def) {
     }
     ModuleManager::registerRoute($path, $route);
 }
+
+// Public share link of the read-only preview (token = access to exactly one post; see SocialPreviewTokens).
+ModuleManager::registerRoute('/social/preview/{token}', [
+    'module' => 'social',
+    'methods' => ['GET'],
+    'public' => true,
+    'csrf' => false,
+    'handler' => static function (): void {
+        require base_path('modules/social/pages/preview_public.php');
+    },
+]);
 
 Cron::register('social.outbox_tick', [
     'module' => 'social',

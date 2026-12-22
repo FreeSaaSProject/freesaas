@@ -10,6 +10,7 @@ return [
     'core.menu.group.warehouse' => '仓库',
     'core.menu.group.finance' => '财务',
     'core.menu.group.system' => '设置',
+    'core.menu.group.data_security' => '数据与安全',
     'core.menu.home' => '首页',
     'core.menu.news' => '动态',
     'core.menu.news_statuses' => '工单状态',

@@ -19,6 +19,17 @@ final class BackupConfig
         Config::set(self::SECTION, $key, $value);
     }
 
+    /**
+     * Manifest check before a restore touches anything: enforce (default) | warn | off.
+     * Read-side only — never affects how packs are written.
+     */
+    public static function verifyMode(): string
+    {
+        $v = strtolower(trim(self::get('verify_on_restore', 'enforce')));
+
+        return in_array($v, ['enforce', 'warn', 'off'], true) ? $v : 'enforce';
+    }
+
     public static function enabled(): bool
     {
         return self::get('enabled', '0') === '1';

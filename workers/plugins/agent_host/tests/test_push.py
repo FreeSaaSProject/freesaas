@@ -257,5 +257,69 @@ class CliTest(unittest.TestCase):
         self.assertGreaterEqual(seen["kills"], 1)
         self.assertIn("stall_timeout", str(exited.get("out") or ""))
 
+    def test_cli_home_activity_keeps_gateway_run_alive(self) -> None:
+        """Oneshot is a thin client of the gateway: 0% CPU, empty usage-file, but agent.log keeps growing.
+
+        Such a run must not be stall-killed (regression: every run longer than stall_sec died)."""
+        import threading
+        import time as _t
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        home = tmp / "home"
+        (home / "logs").mkdir(parents=True)
+        log = home / "logs" / "agent.log"
+        log.write_text("start\n")
+        seen: Dict[str, Any] = {"kills": 0}
+        started = _t.monotonic()
+
+        class Client:
+            returncode = None
+            pid = 2_000_000_001
+
+            def communicate(self, timeout: Any = None) -> Tuple[str, str]:
+                import subprocess
+
+                if seen.get("killed"):
+                    self.returncode = -9
+                    return "killed", ""
+                if _t.monotonic() - started > 4.0:  # the agent finishes by itself after ~4s
+                    self.returncode = 0
+                    return "done", ""
+                _t.sleep(min(float(timeout or 1), 0.05))
+                raise subprocess.TimeoutExpired(cmd="hermes", timeout=timeout)
+
+            def kill(self) -> None:
+                seen["kills"] += 1
+                seen["killed"] = True
+
+        stop = threading.Event()
+
+        def writer() -> None:
+            while not stop.is_set():
+                with log.open("a") as fh:
+                    fh.write("API call\n")
+                _t.sleep(0.3)
+
+        th = threading.Thread(target=writer, daemon=True)
+        th.start()
+        self.addCleanup(stop.set)
+        tr = ap.CliTransport(str(tmp / "hermes"), ["--oneshot", "{prompt}"], "~/.hermes", 30,
+                             popen=lambda a, **k: Client(), stall_sec=1)
+        exited: Dict[str, Any] = {}
+        key = "ai-abc:8"
+        proc = Client()
+        install = str(home)
+        ok, _ = tr.gate.acquire(install, timeout_sec=1.0)
+        self.assertTrue(ok)
+        with tr._lock:
+            tr._procs[key] = proc
+            tr._meta[key] = {"task_id": 8, "usage_path": "", "launch_at": _t.time(),
+                             "infra_attempt": 0, "hermes_home": install, "home_run": install}
+        tr._watch(key, proc, lambda k, c, o: exited.update(code=c, out=o), install)
+        stop.set()
+        self.assertEqual(seen["kills"], 0)
+        self.assertEqual(exited.get("code"), 0)
+
 if __name__ == "__main__":
     unittest.main()

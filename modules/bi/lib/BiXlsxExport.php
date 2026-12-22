@@ -112,6 +112,7 @@ final class BiXlsxExport
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
+        EventBus::emit('security.event', ['type' => 'export.xlsx', 'severity' => 'info', 'data' => ['file' => $filename, 'bytes' => strlen($bin)]]);
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment; filename="' . str_replace(['"', "\r", "\n"], '', $filename) . '"');
         header('Content-Length: ' . (string)strlen($bin));

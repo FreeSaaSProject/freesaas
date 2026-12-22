@@ -1,0 +1,8 @@
+{
+    "id": "standard",
+    "title": "security.profile.standard.title",
+    "description": "security.profile.standard.description",
+    "extends": "",
+    "settings": [],
+    "required_checks": []
+}

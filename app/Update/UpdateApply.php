@@ -80,8 +80,8 @@ final class UpdateApply
                 $stageDir = UpdateFs::workDir() . '/' . $stamp . '-stage';
                 UpdateGithub::downloadFile((string)$remote['url'], $zipPath, (string)$source['token']);
                 $sha = strtolower((string)($remote['sha256'] ?? ''));
+                $got = hash_file('sha256', $zipPath);
                 if ($sha !== '') {
-                    $got = hash_file('sha256', $zipPath);
                     if (!is_string($got) || !hash_equals($sha, strtolower($got))) {
                         throw new RuntimeException('SHA-256 mismatch for ' . $id);
                     }
@@ -89,9 +89,10 @@ final class UpdateApply
                     throw new RuntimeException('SHA-256 required for http source ' . $id);
                 }
                 UpdateOverlay::extractZip($zipPath, $stageDir);
-                $archiveCache[$cacheKey] = ['zip' => $zipPath, 'stage' => $stageDir];
+                $archiveCache[$cacheKey] = ['zip' => $zipPath, 'stage' => $stageDir, 'sha256' => is_string($got) ? $got : ''];
             }
             $stageDir = $archiveCache[$cacheKey]['stage'];
+            $remote['archive_sha256'] = (string)($archiveCache[$cacheKey]['sha256'] ?? '');
             $payloadRoot = UpdateOverlay::findPayloadRoot(
                 $stageDir,
                 (string)($source['path_prefix'] ?? ''),
@@ -102,6 +103,9 @@ final class UpdateApply
             $bundle = (string)($source['bundle'] ?? '');
             $remote['version'] = self::assertPayloadVersion($payloadRoot, $kind, $id, $source, $remote);
             $plan = UpdateOverlay::plan($payloadRoot, $kind, $id, $bundle, $source);
+            // Authenticity gate: in enforce mode this throws before a single file is touched.
+            $trust = UpdateTrust::guard(UpdateOverlay::unwrapSingleTopDir($stageDir), $payloadRoot, $plan, $id);
+            $remote['trust'] = UpdateTrust::summary($trust);
             $snap = UpdateRollback::snapshotBeforeOverlay(
                 UpdateOverlay::writePaths($plan),
                 $id,
@@ -157,6 +161,7 @@ final class UpdateApply
                 'snapshot_id' => $snapshotId,
                 'db_backup' => $dbBackup,
                 'dump' => $dumpFile !== '' ? $dumpFile : null,
+                'trust' => $remote['trust'] ?? null,
             ] + self::overlayReport($overlay);
         } catch (Throwable $e) {
             return self::failApply($id, (string)($source['kind'] ?? 'module'), $e->getMessage(), $snapshotId, $dumpFile, $failPhase, $dbBackup);
@@ -209,6 +214,8 @@ final class UpdateApply
             'ok' => true,
             'ref' => $remote['ref'] ?? null,
             'commit' => $remote['commit'] ?? null,
+            'archive_sha256' => ($remote['archive_sha256'] ?? '') !== '' ? $remote['archive_sha256'] : null,
+            'signed' => $remote['trust'] ?? null,
         ];
         if ($kind === 'core') {
             $state['core'] = $entry;
@@ -474,8 +481,12 @@ final class UpdateApply
             } elseif ($step === 'verify') {
                 $job['message'] = t('updates.job.step_verify', ['id' => $sid]);
                 $sha = strtolower((string)($work['remote']['sha256'] ?? ''));
+                $got = !empty($work['zip']) ? hash_file('sha256', (string)$work['zip']) : false;
+                if (is_string($got)) {
+                    $work['remote']['archive_sha256'] = $got;
+                    $job['work'] = $work;
+                }
                 if ($sha !== '' && !empty($work['zip'])) {
-                    $got = hash_file('sha256', (string)$work['zip']);
                     if (!is_string($got) || !hash_equals($sha, strtolower($got))) {
                         throw new RuntimeException('SHA-256 mismatch for ' . $sid);
                     }
@@ -518,6 +529,9 @@ final class UpdateApply
                     (string)($source['bundle'] ?? ''),
                     $source
                 );
+                // Authenticity gate: in enforce mode this throws before a single file is touched.
+                $trust = UpdateTrust::guard(UpdateOverlay::unwrapSingleTopDir($stage), $payloadRoot, $plan, $sid);
+                $work['remote']['trust'] = UpdateTrust::summary($trust);
                 $snap = UpdateRollback::snapshotBeforeOverlay(
                     UpdateOverlay::writePaths($plan),
                     $sid,
@@ -595,6 +609,7 @@ final class UpdateApply
                     'health' => $health,
                     'snapshot_id' => $work['snapshot_id'] ?? null,
                     'db_backup' => $dbBackup,
+                    'trust' => $remote['trust'] ?? null,
                 ] + (is_array($work['overlay'] ?? null) ? $work['overlay'] : []);
                 $job['work'] = null;
                 $job['target_index'] = $ti + 1;

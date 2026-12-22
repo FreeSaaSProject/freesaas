@@ -63,7 +63,13 @@ if [[ -n "$ONLY_MODULE" ]]; then
   name="freesaas-module-${mid}-${mver}.zip"
   zip="$DIST/$name"
   rm -f "$zip"
-  ( cd "$mod_dir" && zip -qr "$zip" . -x '*.DS_Store' -x '*/.DS_Store' )
+  mstage="$(mktemp -d "${TMPDIR:-/tmp}/freesaas-mod.XXXXXX")"
+  ( cd "$mod_dir" && tar -cf - --exclude='.DS_Store' . ) | ( cd "$mstage" && tar -xf - )
+  if [[ -n "${FREESAAS_SIGN_KEY:-}" ]]; then
+    php "$ROOT/bin/sign-release.php" sign --key="$FREESAAS_SIGN_KEY" --dir="$mstage"
+  fi
+  ( cd "$mstage" && zip -qr "$zip" . )
+  rm -rf "$mstage"
   sha="$(sha256_file "$zip")"
   php -r '
     $d=["version"=>$argv[1],"channel"=>$argv[2],"kind"=>"module","module"=>$argv[3],
@@ -93,7 +99,7 @@ if [[ -n "$RELEASE_REF" ]] && git -C "$ROOT" rev-parse --verify "${RELEASE_REF}^
   echo "Staging from git archive $RELEASE_REF"
   git -C "$ROOT" archive --format=tar "$RELEASE_REF" | (cd "$stage" && tar -xf -)
   # Drop secrets/runtime that may still be tracked on old branches.
-  rm -f "$stage/cfg/config.ini" "$stage/cfg/updates.ini" "$stage/cfg/updates.state.json"
+  rm -f "$stage/cfg/config.ini" "$stage/cfg/updates.ini" "$stage/cfg/updates.state.json" "$stage/cfg/secret.key"
   rm -rf "$stage/cfg/modules" "$stage/var" "$stage/dist" "$stage/docs/research"
   find "$stage/log" -name '*.log' -delete 2>/dev/null || true
   find "$stage/assets/uploads/logo" -mindepth 1 -delete 2>/dev/null || true
@@ -126,6 +132,7 @@ else
       --exclude='./workers/.venv' \
       --exclude='./workers/var' \
       --exclude='./cfg/passphrase.txt' \
+      --exclude='./cfg/secret.key' \
       --exclude='./docs/research' \
       --exclude='./workers/plugins/*/configs/local.ini' \
       --exclude='./workers/plugins/*/audioloader.ini' \
@@ -138,7 +145,7 @@ fi
 # Always strip Mac worker secrets / runtime (gitignored files can still enter working-tree stage).
 rm -rf "$stage/docs/research"
 rm -f "$stage/workers/host.local.json"
-rm -f "$stage/cfg/passphrase.txt"
+rm -f "$stage/cfg/passphrase.txt" "$stage/cfg/secret.key"
 find "$stage/workers" -type f -path '*/configs/local.json' -delete 2>/dev/null || true
 find "$stage/workers" -type f -path '*/configs/local.ini' -delete 2>/dev/null || true
 find "$stage/workers" -type f -name 'audioloader.ini' -delete 2>/dev/null || true
@@ -168,6 +175,13 @@ if [[ -n "${PRIVATE_THEMES//[[:space:],]/}" ]]; then
   done
 fi
 find "$stage" -name '.DS_Store' -delete 2>/dev/null || true
+# Optional authenticity: FREESAAS_SIGN_KEY=<encrypted key file> (passphrase: prompt or FREESAAS_SIGN_PASSPHRASE).
+# Writes release-manifest.json + .sig into the archive root; instances verify them (docs/agents/update.md).
+if [[ -n "${FREESAAS_SIGN_KEY:-}" ]]; then
+  php "$ROOT/bin/sign-release.php" sign --key="$FREESAAS_SIGN_KEY" --dir="$stage"
+else
+  echo "Not signed (set FREESAAS_SIGN_KEY to sign the archive)"
+fi
 ( cd "$stage" && zip -qr "$zip" . )
 rm -rf "$stage"
 sha="$(sha256_file "$zip")"

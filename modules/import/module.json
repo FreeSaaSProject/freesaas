@@ -2,7 +2,7 @@
     "id": "import",
     "name": "import.module.name",
     "description": "import.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "recommend_reason": "import.module.recommend_reason",
     "recommend_when": ["clients"],
     "type": "product",
@@ -53,8 +53,18 @@
             "title": "import.menu.list",
             "path": "/import",
             "permission": "import.view",
-            "group": "core.menu.group.system",
-            "num": 85,
+            "icon": "📥",
+            "group": "core.menu.group.data_security",
+            "num": 40
+        },
+        {
+            "title": "import.menu.settings",
+            "path": "/import/settings",
+            "permission": "import.manage",
+            "capability": "SUPERADMIN_ACCESS",
+            "icon": "⚙️",
+            "group": "core.menu.group.data_security",
+            "num": 92,
             "kind": "settings"
         }
     ],
@@ -65,9 +75,16 @@
             "/import/tabular",
             "/import/jobs/tabular",
             "/import/jobs/rollback",
+            "/import/settings",
+            "/import/jobs/exit",
             "/agent/pos/ingest",
             "/agent/pos/rollback",
-            "/agent/pos/batch"
+            "/agent/pos/batch",
+            "/agent/import/mode",
+            "/agent/import/mode/enter",
+            "/agent/import/mode/exit",
+            "/agent/import/mode/rotate-key",
+            "/agent/import/mode/settings"
         ]
     },
     "agent": {
@@ -147,6 +164,80 @@
                 "side_effect": "read",
                 "assistant": false,
                 "description": "Surface A agent_token import batch status"
+            },
+            {
+                "id": "import.mode.get",
+                "method": "GET",
+                "path": "/import/settings",
+                "permission": "import.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Data mode status: identified|pseudonymized, key id, client counts, refused client writes, exit plan"
+            },
+            {
+                "id": "import.mode.save",
+                "method": "POST",
+                "path": "/import/settings",
+                "permission": "import.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "action=enter|rotate_key|save_settings (keep_staff_names, purge_extra_tables); director only"
+            },
+            {
+                "id": "import.jobs.exit",
+                "method": "POST",
+                "path": "/import/jobs/exit",
+                "permission": "import.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Purge pseudonymized data and return to identified mode (LongJob); action=job_start (confirm=purge)|job_tick|job_cancel"
+            },
+            {
+                "id": "import.mode.status",
+                "method": "GET",
+                "path": "/agent/import/mode",
+                "permission": "public",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "Surface A agent_token: import data mode status"
+            },
+            {
+                "id": "import.mode.enter",
+                "method": "POST",
+                "path": "/agent/import/mode/enter",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A agent_token: switch to the pseudonymized (analytics-only) mode"
+            },
+            {
+                "id": "import.mode.exit",
+                "method": "POST",
+                "path": "/agent/import/mode/exit",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A agent_token: purge pseudonymized data and return to identified mode (body confirm=purge; blocks until done)"
+            },
+            {
+                "id": "import.mode.rotate_key",
+                "method": "POST",
+                "path": "/agent/import/mode/rotate-key",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A agent_token: add a new pseudonymization key"
+            },
+            {
+                "id": "import.mode.settings",
+                "method": "POST",
+                "path": "/agent/import/mode/settings",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Surface A agent_token: keep_staff_names, purge_extra_tables"
             }
         ]
     },
@@ -158,9 +249,15 @@
     ],
     "migrators": [],
     "hooks": {
-        "subscribe": [],
+        "subscribe": [
+            "clients.write.guard",
+            "advisor.collect",
+            "core.notices.collect"
+        ],
         "publish": [
-            "import.batch.applied"
+            "import.batch.applied",
+            "import.data_mode.changed",
+            "import.pseudo.purge.targets"
         ]
     },
     "bulkActions": [],

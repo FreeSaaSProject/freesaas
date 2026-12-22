@@ -8,7 +8,7 @@
     "url": "https://github.com/FreeSaaSProject"
   },
   "homepage": "https://github.com/FreeSaaSProject/freesaas",
-  "repository": "https://github.com/FreeSaaSProject/freesaas",
+  "repository": "https://github.com/FreeSaaSProject/hermes-plugin-freesaas",
   "license": "AGPL-3.0-or-later",
   "keywords": ["freesaas", "mcp", "self-hosted", "crm"]
 }

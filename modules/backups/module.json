@@ -2,7 +2,7 @@
     "id": "backups",
     "name": "backups.module.name",
     "description": "backups.module.description",
-    "version": "0.4.21",
+    "version": "0.4.22",
     "recommended": true,
     "recommend_reason": "backups.module.recommend_reason",
     "type": "product",
@@ -203,16 +203,15 @@
     "jobs": [],
     "menu": [
         {
-            "group": "core.menu.group.system",
-            "num": 40,
+            "group": "core.menu.group.data_security",
+            "num": 30,
             "path": "/backups",
             "icon": "💾",
-            "title": "backups.menu.list",
-            "kind": "settings"
+            "title": "backups.menu.list"
         },
         {
-            "group": "core.menu.group.system",
-            "num": 41,
+            "group": "core.menu.group.data_security",
+            "num": 91,
             "path": "/backups/settings",
             "icon": "⚙️",
             "title": "backups.menu.settings",

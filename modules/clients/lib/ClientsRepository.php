@@ -419,15 +419,41 @@ final class ClientsRepository
      */
     public static function listForAgent(array $items): array
     {
+        $viewPii = self::canViewPii();
         $out = [];
         foreach ($items as $row) {
             if (!is_array($row)) {
                 continue;
             }
             unset($row['password']);
-            $out[] = $row;
+            $out[] = self::maskPiiRow($row, $viewPii);
         }
         return $out;
+    }
+
+    /** Direct identifiers hidden from list rows for roles without PII access (mirrors views/list.php). */
+    public const LIST_PII_FIELDS = [
+        'tel', 'mail',
+        'passport_serie', 'passport_number', 'passport_issued_by', 'passport_issued_at', 'passport_birthday',
+        'address_passport', 'address_fact',
+    ];
+
+    /**
+     * Same masking as the HTML list: without PII access the JSON/MCP list must not expose
+     * what the list screen hides. Keys are removed (not blanked) so nothing is inferred from shape.
+     *
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
+    public static function maskPiiRow(array $row, bool $canViewPii): array
+    {
+        if ($canViewPii) {
+            return $row;
+        }
+        foreach (self::LIST_PII_FIELDS as $f) {
+            unset($row[$f]);
+        }
+        return $row;
     }
 
     /**
@@ -557,9 +583,24 @@ final class ClientsRepository
         return $name;
     }
 
+    /**
+     * EventBus `clients.write.guard`: a listener may refuse a write (`blocked` + `message`), e.g. the import hub
+     * while the instance runs in the pseudonymized data mode. The clients module knows nothing about why.
+     *
+     * @param array<string,mixed> $data
+     */
+    private static function guardWrite(string $op, int $id, array $data): void
+    {
+        $guard = EventBus::emit('clients.write.guard', ['op' => $op, 'id' => $id, 'data' => $data]);
+        if (is_array($guard) && !empty($guard['blocked'])) {
+            throw new RuntimeException((string)($guard['message'] ?? 'client write blocked'));
+        }
+    }
+
     /** @param array<string,mixed> $data */
     public static function create(array $data): int
     {
+        self::guardWrite('create', 0, $data);
         $pdo = Database::pdo();
         $withTrust = self::hasTrustTierColumn();
         $trust = self::normalizeTrustTier((string)($data['trust_tier'] ?? self::TRUST_VERIFIED));
@@ -659,6 +700,7 @@ final class ClientsRepository
         if ($id < 1) {
             throw new InvalidArgumentException('Invalid client id');
         }
+        self::guardWrite('update', $id, $data);
         $data['name'] = self::preferFioDisplayName($data);
         $sets = [
             'name = ?', 'tel = ?', 'mail = ?', 'birthday = ?', 'gender = ?', 'enabled = ?',

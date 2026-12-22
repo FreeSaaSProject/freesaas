@@ -77,6 +77,11 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "ignore": [
+            "base_suppliers.inn"
+        ]
+    },
     "tables": [
         "base_suppliers"
     ],

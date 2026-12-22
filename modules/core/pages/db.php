@@ -385,6 +385,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
     try {
         $path = DbTools::resolveDumpPath((string)($_GET['file'] ?? ''));
         $name = basename($path);
+        EventBus::emit('security.event', ['type' => 'export.db_dump', 'severity' => 'warn', 'data' => ['file' => $name, 'via' => 'ui']]);
         header('Content-Type: application/octet-stream');
         header('Content-Disposition: attachment; filename="' . str_replace('"', '', $name) . '"');
         header('Content-Length: ' . (string)filesize($path));

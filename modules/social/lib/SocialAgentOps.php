@@ -46,6 +46,9 @@ final class SocialAgentOps
             ['POST', '/agent/social/posts/adapt', 'social.posts.adapt', 'postsAdapt', 'social.edit'],
             ['POST', '/agent/social/posts/approve', 'social.posts.approve', 'postsApprove', 'social.approve'],
             ['POST', '/agent/social/posts/schedule', 'social.posts.schedule', 'postsSchedule', 'social.publish'],
+            ['POST', '/agent/social/posts/unschedule', 'social.posts.unschedule', 'postsUnschedule', 'social.publish'],
+            ['POST', '/agent/social/posts/preview', 'social.posts.preview', 'postsPreview', 'social.view'],
+            ['POST', '/agent/social/posts/preview-link', 'social.posts.preview_link', 'postsPreviewLink', 'social.edit'],
             ['POST', '/agent/social/posts/publish', 'social.posts.publish', 'postsPublish', 'social.publish'],
             ['GET', '/agent/social/channels', 'social.channels.list', 'channelsList', 'social.view'],
             ['POST', '/agent/social/channels', 'social.channels.create', 'channelsCreate', 'social.manage', 'SUPERADMIN_ACCESS'],
@@ -110,7 +113,8 @@ final class SocialAgentOps
                 'module' => 'social',
                 'methods' => array_values(array_unique($def['methods'])),
                 'permission' => $def['permission'],
-                'csrf' => false,
+                // Session cookie callers get the central CSRF check; MCP/assistant call the handler
+                // in-process (AssistantTools::dispatchOp) and never go through the router gate.
                 'handler' => static function () use ($handlers): void {
                     $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
                     $name = $handlers[$method] ?? null;
@@ -689,9 +693,25 @@ final class SocialAgentOps
     {
         $in = AgentOps::requestInput();
         $id = (int)($in['id'] ?? 0);
-        SocialPostsRepository::update($id, $in);
+        try {
+            SocialWorkflow::updatePost($id, $in);
+        } catch (SocialScheduleException $e) {
+            return self::scheduleConflict($e);
+        }
 
         return ['ok' => true, 'post' => SocialPostsRepository::find($id), 'http' => 200];
+    }
+
+    /** @return array<string,mixed> */
+    private static function scheduleConflict(SocialScheduleException $e): array
+    {
+        return [
+            'ok' => false,
+            'error' => $e->getMessage(),
+            'code' => $e->reason(),
+            'outbox_id' => $e->outboxId(),
+            'http' => 409,
+        ];
     }
 
     /** @return array<string,mixed> */
@@ -717,19 +737,86 @@ final class SocialAgentOps
     public static function postsSchedule(): array
     {
         $in = AgentOps::requestInput();
-        $outboxId = SocialWorkflow::schedulePost(
-            (int)($in['id'] ?? 0),
-            isset($in['publish_at']) ? (int)$in['publish_at'] : null
-        );
+        try {
+            $outboxId = SocialWorkflow::schedulePost(
+                (int)($in['id'] ?? 0),
+                isset($in['publish_at']) ? (int)$in['publish_at'] : null
+            );
+        } catch (SocialScheduleException $e) {
+            return self::scheduleConflict($e);
+        }
 
         return ['ok' => true, 'outbox_id' => $outboxId, 'outbox' => SocialOutboxRepository::find($outboxId), 'http' => 200];
+    }
+
+    /** @return array<string,mixed> */
+    public static function postsUnschedule(): array
+    {
+        $in = AgentOps::requestInput();
+        $id = (int)($in['id'] ?? 0);
+        try {
+            $cancelled = SocialWorkflow::unschedulePost($id);
+        } catch (SocialScheduleException $e) {
+            return self::scheduleConflict($e);
+        }
+
+        return ['ok' => true, 'cancelled' => $cancelled, 'post' => SocialPostsRepository::find($id), 'http' => 200];
+    }
+
+    /**
+     * Read-only preview of a post in its channel. Optional `fields` = unsaved candidate values
+     * (same keys as the editor), `channel_id` = preview the same content for another channel.
+     *
+     * @return array<string,mixed>
+     */
+    public static function postsPreview(): array
+    {
+        $in = AgentOps::requestInput();
+        $id = (int)($in['id'] ?? 0);
+        $data = is_array($in['fields'] ?? null) ? $in['fields'] : [];
+        if ((int)($in['channel_id'] ?? 0) > 0) {
+            $data['channel_id'] = (int)$in['channel_id'];
+        }
+        try {
+            $preview = SocialPreview::forPost($id, $data);
+        } catch (InvalidArgumentException $e) {
+            return ['ok' => false, 'error' => $e->getMessage(), 'http' => $e->getMessage() === 'post not found' ? 404 : 400];
+        }
+
+        return ['ok' => true, 'preview' => $preview, 'http' => 200];
+    }
+
+    /**
+     * Share link for the preview: absolute signed URL, opens in a plain browser without login and shows
+     * the CURRENT SAVED revision of this one post (edit, save, reload). Stateless; default TTL 24h, max 72h.
+     *
+     * @return array<string,mixed>
+     */
+    public static function postsPreviewLink(): array
+    {
+        $in = AgentOps::requestInput();
+        try {
+            $link = SocialPreviewTokens::create(
+                (int)($in['id'] ?? 0),
+                (int)($in['ttl_hours'] ?? 0),
+                (int)($in['channel_id'] ?? 0)
+            );
+        } catch (InvalidArgumentException $e) {
+            return ['ok' => false, 'error' => $e->getMessage(), 'http' => $e->getMessage() === 'post not found' ? 404 : 400];
+        }
+
+        return ['ok' => true, 'http' => 200] + $link;
     }
 
     /** @return array<string,mixed> */
     public static function postsPublish(): array
     {
         $in = AgentOps::requestInput();
-        $outboxId = SocialWorkflow::publishNow((int)($in['id'] ?? 0));
+        try {
+            $outboxId = SocialWorkflow::publishNow((int)($in['id'] ?? 0));
+        } catch (SocialScheduleException $e) {
+            return self::scheduleConflict($e);
+        }
 
         return ['ok' => true, 'outbox_id' => $outboxId, 'outbox' => SocialOutboxRepository::find($outboxId), 'http' => 200];
     }

@@ -186,6 +186,10 @@ final class ClienticsApiClient
         if (!function_exists('curl_init')) {
             return ['ok' => false, 'error' => 'curl extension missing'];
         }
+        $guard = SafeHttp::guardIntegration($url);
+        if (!$guard['ok']) {
+            return ['ok' => false, 'error' => $guard['error']];
+        }
         $ch = curl_init($url);
         if ($ch === false) {
             return ['ok' => false, 'error' => 'curl_init failed'];
@@ -201,7 +205,7 @@ final class ClienticsApiClient
         } else {
             $opts[CURLOPT_HTTPGET] = true;
         }
-        curl_setopt_array($ch, $opts);
+        curl_setopt_array($ch, $opts + $guard['opts']);
         $raw = curl_exec($ch);
         if ($raw === false) {
             $err = curl_error($ch);

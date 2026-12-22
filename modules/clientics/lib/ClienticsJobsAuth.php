@@ -13,7 +13,7 @@ final class ClienticsJobsAuth
             echo json_encode(['ok' => false, 'error' => 'worker_token not configured'], JSON_UNESCAPED_UNICODE);
             exit;
         }
-        $got = (string)($_SERVER['HTTP_X_CLIENTICS_TOKEN'] ?? $_GET['token'] ?? $_POST['token'] ?? '');
+        $got = (string)($_SERVER['HTTP_X_CLIENTICS_TOKEN'] ?? AgentAuth::queryToken());
         if (!hash_equals($expected, $got)) {
             http_response_code(401);
             header('Content-Type: application/json; charset=utf-8');

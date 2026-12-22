@@ -30,9 +30,19 @@ final class MaxGroupSpike
             CURLOPT_TIMEOUT => 25,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_CUSTOMREQUEST => strtoupper($method),
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => 0,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ]);
+        // Same opt-out and CA bundle as the bots transport (bots.max_ssl_insecure=1).
+        if (class_exists('BotsConfig') && BotsConfig::maxSslInsecure()) {
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+        } else {
+            $bundle = base_path('modules/bots/certs/max_api_ca_bundle.pem');
+            if (is_readable($bundle)) {
+                curl_setopt($ch, CURLOPT_CAINFO, $bundle);
+            }
+        }
         if ($body !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
         }

@@ -24,7 +24,8 @@ DirectoryIndex site.php index.php
   # var/ = sessions, dumps, setup.key; log/ = logs; .git/ = clone deploy leak.
   RewriteRule ^(app|cfg|bin|docs|var|log)/ - [F,L]
   RewriteRule ^\.git(/|$) - [F,L]
-  RewriteRule ^themes/[^/]+/(layouts|views|partials)/ - [F,L]
+  RewriteRule ^themes/[^/]+/(layouts|views|partials|promo_modules)/ - [F,L]
+  RewriteRule ^(workers|packaging|docker)/ - [F,L]
 
   # Legacy 1C proxy PATH_INFO (/api1c.php/client_by_card) → storefront front controller.
   RewriteRule ^api1c\.php(?:/.*)?$ site.php [L,QSA]

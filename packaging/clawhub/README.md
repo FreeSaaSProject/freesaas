@@ -17,4 +17,4 @@ clawhub skill publish ./packaging/clawhub/freesaas-staff-mcp \
   --topics "freesaas,mcp,self-hosted"
 ```
 
-Publication still needs a ClawHub login by the owner.
+Published 2026-12-19 as `@ilcommm/freesaas-staff-mcp` version `1.0.0`: https://clawhub.ai/ilcommm/skills/freesaas-staff-mcp

@@ -2,7 +2,7 @@
     "id": "egisz",
     "name": "egisz.module.name",
     "description": "egisz.module.description",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -192,6 +192,16 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_egisz_outbox": {
+                "*": "health"
+            },
+            "base_egisz_client_ids": {
+                "*": "personal"
+            }
+        }
+    },
     "tables": [
         "base_egisz_outbox",
         "base_egisz_client_ids",

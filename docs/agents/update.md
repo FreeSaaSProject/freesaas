@@ -132,6 +132,51 @@ Spa instance pack module (`modules/likespa`) ships with the public tree. License
 
 Attach them to the GitHub Release (see `.github/workflows/release-artifacts.yml`). When adding a product module, regenerate and commit `modules-catalog.json` so channel=`main` instances see it via Contents API.
 
+## Signatures and archive limits (authenticity)
+
+Every release archive can carry `release-manifest.json` (sha256 of every shipped file) and `release-manifest.sig` (ed25519). Before the overlay writes a file, the engine checks the signature with a trusted public key and the hash of every file it would write or park as a conflict. A file the manifest does not list counts as `tampered`. Both files are never copied into the install. It works the same for GitHub zipballs, release zips and http artifacts, and for the sync (`apply`) and the progressive (`jobTick`) paths.
+
+**Modes** — `[updates] verify` in `cfg/updates.ini`:
+
+| Mode | Behaviour |
+|------|-----------|
+| `off` | Nothing is checked (legacy behaviour). Fully disables the feature on an instance. |
+| `warn` (default) | The result is stored next to the installed version (`signed`) and journaled (`update.unverified` when the `security` module is on), the update still applies. |
+| `enforce` | Anything except a valid signature from a trusted key refuses the update **before a file is touched**. Refused without PHP `sodium`; Health `platform.update_trust` fails if enforce has no key or no sodium. |
+
+Statuses: `ok`, `unsigned`, `no_sodium`, `bad_signature`, `revoked_key`, `untrusted_key`, `bad_manifest`, `tampered`.
+
+**Trusted keys** (public keys only; an instance never holds a private key):
+
+1. built in: `app/Update/trust/*.pub` (first non-comment line = base64 ed25519 public key; shipped by the author: `primary` + `backup`);
+2. `[updates] trusted_keys = <base64>,<base64>` or `/updates/settings` → «Update signatures»;
+3. introduced by an already verified manifest (`introduce`, kept in `var/updates/trust.json`);
+minus `[updates] revoked_keys = <id>,…` and keys revoked by a verified manifest (`revoke`). A key id is the first 16 hex characters of sha256 of the raw public key. A manifest cannot revoke the key that signed it.
+
+**Without a shell (shared hosting)**: the settings screen, `GET|POST /agent/update/trust` (agent token; body `verify`, `add_key`, `remove_key`) or editing `cfg/updates.ini` by FTP. CLI `php bin/freesaas.php update trust [--verify=…] [--add-key=…] [--remove-key=…]` is only a convenience. Verification itself needs no CLI and no private key. Always compare the key id with the fingerprint the author published through a second channel before adding a key.
+
+**Author side** — [`bin/sign-release.php`](../../bin/sign-release.php) (private keys never reach an instance or an agent):
+
+```bash
+php bin/sign-release.php keygen --install        # primary + backup, each encrypted with its own passphrase; copies the .pub files into app/Update/trust/
+php bin/sign-release.php sign --key=~/.freesaas-signing/primary.key        # repo root, files = git ls-files; commit the two files it writes
+FREESAAS_SIGN_KEY=~/.freesaas-signing/primary.key bin/build-release-artifacts.sh   # signs the zip contents
+php bin/sign-release.php verify --dir=<folder> --pub=<base64>
+```
+
+**Lost or compromised key.** Keep the backup key and its passphrase offline, apart from the primary. Release a normal update signed with the **backup** key and `--introduce=<new public key> --revoke=<lost key id>`; every instance that trusts the backup key (it ships built in) accepts it and switches. If both keys are lost, owners add a new key by hand (UI, `/agent/update/trust`, or `trusted_keys`) after checking its fingerprint out of band; nothing else breaks because `warn`/`off` never block. Publish both key ids (README, site) so owners can verify them.
+
+**Archive limits**: `[updates] max_files` (default 60000), `max_unpacked_mb` (1536), `max_file_mb` (256); the unpacker also counts the bytes it actually writes, not only the declared sizes. The state records `archive_sha256` of every applied archive.
+
+**Published release keys** (also shipped in `app/Update/trust/`; compare the id before trusting a key copied from anywhere else):
+
+| Role | Key id | Public key (base64 ed25519) |
+|------|--------|-----------------------------|
+| primary | `4c456214ba010ea5` | `5PtHZiXLrR+fEUvMMdlxXC83htnvC54VstpV2LB5C/s=` |
+| backup (offline, used only for rotation/recovery) | `8358b45930aac7c4` | `32yaX3FV9tSpd70MXzLzMp6aNYB41ovIj85DnK70WzM=` |
+
+Not covered: local `package import` (operator-chosen file), the modules catalog (advisory only), the GitHub token in `cfg/updates.ini`.
+
 ## Deny-list
 
 Never overwritten: `cfg/` (incl. `updates.ini` / `updates.state.json`), `var/`, `log/`, `.git/`, `assets/uploads/`, `cfg/modules/*.ini`.
@@ -151,6 +196,8 @@ php bin/freesaas.php update apply --target=core --db-backup --format=json
 php bin/freesaas.php update conflicts --format=json
 php bin/freesaas.php update resolve --take=ours --path=modules/orders/views/edit.php --format=json
 php bin/freesaas.php update resolve --take=mine --all --format=json
+php bin/freesaas.php update trust --format=json                       # signature policy + trusted key ids
+php bin/freesaas.php update trust --verify=enforce --add-key=<base64 public key>
 ```
 
 ## HTTP platform (`app.agent_token`)
@@ -161,6 +208,8 @@ curl -sS -H "X-FreeSaaS-Agent-Token: $TOKEN" "https://example.com/agent/update/c
 curl -sS -X POST -H "X-FreeSaaS-Agent-Token: $TOKEN" \
   -H "Content-Type: application/json" -d '{"target":"all"}' \
   "https://example.com/agent/update/apply"
+# signature policy (no shell needed): GET status, POST {"verify":"enforce","add_key":"<base64>","remove_key":"<id>"}
+curl -sS -H "X-FreeSaaS-Agent-Token: $TOKEN" "https://example.com/agent/update/trust"
 ```
 
 ## Session / product JSON

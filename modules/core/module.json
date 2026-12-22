@@ -2,7 +2,7 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.37",
+    "version": "1.1.38",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
@@ -159,7 +159,11 @@
             "/agent/bootstrap-from-backup",
             "/agent/update/sources",
             "/agent/update/conflicts",
-            "/agent/update/resolve"
+            "/agent/update/resolve",
+            "/agent/update/trust",
+            "/agent/secrets",
+            "/agent/secrets/seal",
+            "/agent/secrets/unseal"
         ]
     },
     "agent": {
@@ -642,6 +646,54 @@
                 "permission": "core.db",
                 "capability": "SUPERADMIN_ACCESS",
                 "description": "Agent-token twin of /disk snapshot (Surface A)",
+                "assistant": false
+            },
+            {
+                "id": "core.update.trust",
+                "method": "GET",
+                "path": "/agent/update/trust",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Update signature policy (agent token): mode off|warn|enforce, sodium availability, trusted public key ids. No key material.",
+                "assistant": false
+            },
+            {
+                "id": "core.update.trust.write",
+                "method": "POST",
+                "path": "/agent/update/trust",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Change the update signature policy (agent token). Body: verify=off|warn|enforce, add_key=<base64 ed25519 public key>, remove_key=<key id>. Add only a key whose fingerprint the owner confirmed out-of-band.",
+                "assistant": false
+            },
+            {
+                "id": "core.secrets.status",
+                "method": "GET",
+                "path": "/agent/secrets",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Stored credentials at rest (agent token): key presence, sealed vs plain counts for ini keys and DB columns, read failures. Counts only.",
+                "assistant": false
+            },
+            {
+                "id": "core.secrets.seal",
+                "method": "POST",
+                "path": "/agent/secrets/seal",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Seal plain credentials (agent token). Dry run unless apply=1. Back up cfg/ incl. secret.key and the DB first.",
+                "assistant": false
+            },
+            {
+                "id": "core.secrets.unseal",
+                "method": "POST",
+                "path": "/agent/secrets/unseal",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Unseal credentials back to plaintext (agent token). Dry run unless apply=1.",
                 "assistant": false
             },
             {
@@ -1187,9 +1239,8 @@
             "title": "core.menu.modules"
         },
         {
-            "group": "core.menu.group.system",
-            "kind": "settings",
-            "num": 3,
+            "group": "core.menu.group.data_security",
+            "num": 31,
             "path": "/db",
             "icon": "🗄️",
             "title": "core.menu.db"
@@ -1232,6 +1283,24 @@
             "locale": {
                 "type": "string",
                 "default": "ru"
+            }
+        }
+    },
+    "data": {
+        "tables": {
+            "base_users": {
+                "name": "personal",
+                "password": "secret",
+                "mail": "personal",
+                "tel": "personal",
+                "address": "personal"
+            },
+            "base_user_login_links": {
+                "token_hash": "secret"
+            },
+            "base_edge_hosts": {
+                "secret": "secret",
+                "secret_next": "secret"
             }
         }
     },
@@ -1292,6 +1361,12 @@
             "core.edge_host.recovered",
             "core.auth.after_login",
             "core.auth.before_logout",
+            "core.auth.epoch_bumped",
+            "core.auth.login_failed",
+            "core.agent.auth_failed",
+            "core.config.changed",
+            "core.module.toggled",
+            "core.module.validate",
             "core.dashboard.catalog",
             "core.dashboard.widgets",
             "core.dashboard.command_html",

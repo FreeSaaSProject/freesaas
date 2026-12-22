@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.18",
+    "version": "0.2.19",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -565,7 +565,7 @@
                 "id": "mail.sends.delete",
                 "method": "POST",
                 "path": "/mail/sends/{id}",
-                "permission": "mail.view",
+                "permission": "mail.manage",
                 "side_effect": "write",
                 "description": "Delete outbound queue item. Body: action=delete. Bulk via BulkActions mail_sends delete on POST /mail/sends.",
                 "parameters": {
@@ -591,7 +591,7 @@
                 "id": "mail.sends.requeue",
                 "method": "POST",
                 "path": "/mail/sends/{id}",
-                "permission": "mail.view",
+                "permission": "mail.manage",
                 "side_effect": "write",
                 "description": "Re-queue a failed send (STATUS_ERROR→pending). Body: action=requeue. Bulk via BulkActions mail_sends requeue.",
                 "parameters": {
@@ -812,6 +812,26 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_mail_messages": {
+                "*": "personal"
+            },
+            "base_mail_drafts": {
+                "*": "personal"
+            },
+            "base_mail_sends": {
+                "*": "personal"
+            },
+            "base_mail_accounts": {
+                "imap_pass": "secret",
+                "smtp_pass": "secret"
+            }
+        },
+        "sealed": {
+            "base_mail_accounts": ["IMAP_PASS", "SMTP_PASS"]
+        }
+    },
     "tables": [
         "base_mail_sends",
         "base_mail_accounts",

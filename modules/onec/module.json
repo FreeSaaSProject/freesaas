@@ -1,0 +1,379 @@
+{
+    "id": "onec",
+    "name": "onec.module.name",
+    "version": "0.1.0",
+    "type": "product",
+    "description": "onec.module.description",
+    "catalog": {
+        "categories": [
+            "integrations",
+            "finance"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync",
+            "journal"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "import": ">=0.1.0"
+    },
+    "optionalRequires": {
+        "clients": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0"
+    },
+    "provides": [
+        "onec.hub"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "onec.view",
+            "label": "onec.perm.view"
+        },
+        {
+            "id": "onec.sync",
+            "label": "onec.perm.sync"
+        },
+        {
+            "id": "onec.manage",
+            "label": "onec.perm.manage"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/onec",
+            "/onec/runs",
+            "/onec/connection",
+            "/onec/longjob"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/onec.md",
+        "ops": [
+            {
+                "id": "onec.overview",
+                "method": "GET",
+                "path": "/onec",
+                "permission": "onec.view",
+                "side_effect": "read",
+                "description": "1C hub: data mode, registered configuration plugins, connections (credentials never returned) with enabled entities, cursors and the last run."
+            },
+            {
+                "id": "onec.runs",
+                "method": "GET",
+                "path": "/onec/runs",
+                "permission": "onec.view",
+                "side_effect": "read",
+                "description": "Run journal (counts and error codes only, never record values). Optional connection_id.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "connection_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "onec.connection.get",
+                "method": "GET",
+                "path": "/onec/connection",
+                "permission": "onec.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "One connection (id) with the entities of its configuration and the sync state; no password.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "id"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "onec.connection.save",
+                "method": "POST",
+                "path": "/onec/connection",
+                "permission": "onec.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Create (id omitted) or update a connection (action=save). code, name, config_id, transport odata|mock, base_url (https), username, password (empty keeps the stored one), allow_private, page_size, entities[], ledger_account_id, ledger_type_in|out|refund, enabled. Send only the fields you change. The code cannot be changed later (it is the tenant of the id map).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "save"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        },
+                        "code": {
+                            "type": "string"
+                        },
+                        "name": {
+                            "type": "string"
+                        },
+                        "config_id": {
+                            "type": "string"
+                        },
+                        "transport": {
+                            "type": "string",
+                            "enum": [
+                                "odata",
+                                "mock"
+                            ]
+                        },
+                        "base_url": {
+                            "type": "string"
+                        },
+                        "username": {
+                            "type": "string"
+                        },
+                        "password": {
+                            "type": "string"
+                        },
+                        "allow_private": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "page_size": {
+                            "type": "integer"
+                        },
+                        "entities": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "ledger_account_id": {
+                            "type": "integer"
+                        },
+                        "ledger_type_in": {
+                            "type": "integer"
+                        },
+                        "ledger_type_out": {
+                            "type": "integer"
+                        },
+                        "ledger_type_refund": {
+                            "type": "integer"
+                        },
+                        "enabled": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "onec.connection.test",
+                "method": "POST",
+                "path": "/onec/connection",
+                "permission": "onec.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Reach the base (action=test, id): reads `$metadata` only, no record. Returns the number of entity sets, the plugins that recognise the base and the entities whose set is missing.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "test"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "onec.connection.reset_state",
+                "method": "POST",
+                "path": "/onec/connection",
+                "permission": "onec.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Forget the cursors of a connection (action=reset_state, id): the next sync starts from the beginning. Imported rows stay (the id map keeps them idempotent).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "reset_state"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "onec.sync.start",
+                "method": "POST",
+                "path": "/onec/longjob",
+                "permission": "onec.sync",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Start a sync job (action=job_start, connection_id, dry_run=1 for a sample of the first page of every entity, since=YYYY-MM-DD to reload from a date). Returns job; pump onec.sync.tick until done.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "connection_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "job_start"
+                            ]
+                        },
+                        "connection_id": {
+                            "type": "integer"
+                        },
+                        "dry_run": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "since": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "onec.sync.tick",
+                "method": "POST",
+                "path": "/onec/longjob",
+                "permission": "onec.sync",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Advance a sync job by a few pages (action=job_tick, job_id) or stop it (action=job_cancel).",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "job_id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "job_tick",
+                                "job_cancel"
+                            ]
+                        },
+                        "job_id": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "jobs": [],
+    "hooks": {
+        "subscribe": [
+            "security.access.collect",
+            "advisor.collect"
+        ],
+        "publish": [
+            "onec.configurations",
+            "onec.batch.synced",
+            "security.event"
+        ]
+    },
+    "menu": [
+        {
+            "group": "core.menu.group.data_security",
+            "num": 45,
+            "path": "/onec",
+            "icon": "🔌",
+            "title": "onec.menu.list",
+            "permission": "onec.view"
+        }
+    ],
+    "data": {
+        "tables": {
+            "base_onec_connections": {
+                "username": "secret",
+                "password": "secret"
+            }
+        },
+        "sealed": {
+            "base_onec_connections": [
+                "PASSWORD"
+            ]
+        }
+    },
+    "tables": [
+        "base_onec_connections",
+        "base_onec_sync_state",
+        "base_onec_runs"
+    ],
+    "setup": {
+        "steps": [
+            {
+                "id": "connection",
+                "title": "onec.setup.step.connection",
+                "description": "onec.setup.step.connection_help",
+                "href": "/onec",
+                "ask_user": "onec.setup.ask.connection",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "onec.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

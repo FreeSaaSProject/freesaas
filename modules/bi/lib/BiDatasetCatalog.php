@@ -104,6 +104,8 @@ final class BiDatasetCatalog
                 'badge' => 'expr badge(user_id) → safe token; ReportRenderer expands via UsersRepository::badgeHtml. Column format user_badge + user_field also supported',
                 'contrib' => 'Product datasets/recipes/derive/link targets via EventBus bi.datasets, bi.recipes, bi.derive_steps, bi.link_targets',
                 'period_markers' => 'query having value {"period":"start"|"end"} injects run bounds (same format as dataset period_kind); use with period:false + GROUP BY for first-in-period',
+                'privacy' => 'recipe {"privacy":{"k_min":5,"subject":"id_user","k_field":"clients"}}: every frame a section reads must carry k_field (count_distinct of the subject per group) and no per-person column; rows with k_field < k are dropped; pivot sections not allowed; instance floor [bi] k_min_floor',
+                'month_diff' => 'expr {"month_diff":[a,b]} = whole calendar months from b to a (cohort offset); where values accept {"period":"start"|"end"} like having',
                 'period_shift' => 'query period:prev (previous month/year by grain) or period:prev_year for YoY compare frames',
                 'select_bucket' => 'select {"bucket":"month","field":"dtstart","as":"month_start"} → SQL month start (unix or Y-m-d); group_by the alias',
                 'when' => 'queries/derive/sections may set when:{grain:"month"|"year"} to match ReportParams.grain',
@@ -335,7 +337,7 @@ final class BiDatasetCatalog
             'and', 'or', 'not',
             'if', 'coalesce', 'nullif',
             'min', 'max', 'floor', 'round', 'concat', 'in',
-            'date_label', 'day_start', 'day_label', 'month_start', 'month_label', 'format_ts', 'acronym', 'badge',
+            'date_label', 'day_start', 'day_label', 'month_start', 'month_label', 'month_diff', 'format_ts', 'acronym', 'badge',
             'field', 'lit',
         ];
     }

@@ -952,12 +952,17 @@
                 "core.news_statuses.update",
                 "core.packages.export",
                 "core.packages.import",
+                "core.secrets.seal",
+                "core.secrets.status",
+                "core.secrets.unseal",
                 "core.settings.get",
                 "core.settings.save",
                 "core.statuses.create",
                 "core.statuses.get",
                 "core.statuses.list",
                 "core.statuses.update",
+                "core.update.trust",
+                "core.update.trust.write",
                 "core.users.clone",
                 "core.users.copy_sources",
                 "core.users.create",
@@ -1323,8 +1328,16 @@
                 "import.batch.get",
                 "import.batch.rollback",
                 "import.batches.list",
+                "import.jobs.exit",
                 "import.jobs.rollback",
                 "import.jobs.tabular",
+                "import.mode.enter",
+                "import.mode.exit",
+                "import.mode.get",
+                "import.mode.rotate_key",
+                "import.mode.save",
+                "import.mode.settings",
+                "import.mode.status",
                 "import.pos.batch",
                 "import.pos.ingest",
                 "import.pos.rollback",
@@ -1438,6 +1451,8 @@
         "llm": {
             "ops": [
                 "llm.chat",
+                "llm.oauth.access.save",
+                "llm.oauth.agents.save",
                 "llm.oauth.clients",
                 "llm.oauth.revoke_connection",
                 "llm.tokens.list",
@@ -1596,6 +1611,30 @@
                 "notify.token.tasks",
                 "notify.token.tasks.resolve"
             ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "onec": {
+            "ops": [
+                "onec.connection.get",
+                "onec.connection.reset_state",
+                "onec.connection.save",
+                "onec.connection.test",
+                "onec.overview",
+                "onec.runs",
+                "onec.sync.start",
+                "onec.sync.tick"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "onec_bit_umc": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "onec_buh": {
+            "ops": [],
             "uncovered_routes": [],
             "uncovered_actions": []
         },
@@ -1819,6 +1858,20 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "security": {
+            "ops": [
+                "security.access",
+                "security.audit",
+                "security.data.map",
+                "security.events",
+                "security.patterns.list",
+                "security.patterns.save",
+                "security.patterns.test",
+                "security.profile.apply"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "sites": {
             "ops": [
                 "sites.cart.availability",
@@ -1886,8 +1939,11 @@
                 "social.posts.create",
                 "social.posts.get",
                 "social.posts.list",
+                "social.posts.preview",
+                "social.posts.preview_link",
                 "social.posts.publish",
                 "social.posts.schedule",
+                "social.posts.unschedule",
                 "social.posts.update",
                 "social.relations.bulk_create",
                 "social.relations.create",
@@ -1929,8 +1985,11 @@
                 "social.token.posts.create",
                 "social.token.posts.get",
                 "social.token.posts.list",
+                "social.token.posts.preview",
+                "social.token.posts.preview_link",
                 "social.token.posts.publish",
                 "social.token.posts.schedule",
+                "social.token.posts.unschedule",
                 "social.token.posts.update",
                 "social.token.relations.bulk_create",
                 "social.token.relations.create",
@@ -1979,6 +2038,9 @@
                 "social.ui.posts.get",
                 "social.ui.posts.new.get",
                 "social.ui.posts.new.post",
+                "social.ui.posts.preview.get",
+                "social.ui.posts.preview.post",
+                "social.ui.preview.public",
                 "social.ui.series.get",
                 "social.ui.series_edit.get",
                 "social.ui.series_edit.post",
@@ -2171,7 +2233,8 @@
                 "updates.settings.save",
                 "updates.sources.delete",
                 "updates.sources.save",
-                "updates.status"
+                "updates.status",
+                "updates.trust.save"
             ],
             "uncovered_routes": [],
             "uncovered_actions": [

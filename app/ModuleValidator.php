@@ -425,6 +425,22 @@ final class ModuleValidator
             $errors[] = 'requires cycle: ' . implode(' → ', $cycle);
         }
 
+        // Extension point for other modules (e.g. `security` checks the manifest `data` section).
+        $ext = EventBus::emit('core.module.validate', [
+            'module' => $moduleId,
+            'manifest' => $meta,
+            'errors' => [],
+            'warnings' => [],
+        ]);
+        if (is_array($ext)) {
+            foreach ((array)($ext['errors'] ?? []) as $m) {
+                $errors[] = (string)$m;
+            }
+            foreach ((array)($ext['warnings'] ?? []) as $m) {
+                $warnings[] = (string)$m;
+            }
+        }
+
         return [
             'ok' => $errors === [],
             'module' => $moduleId,

@@ -11,6 +11,9 @@ final class Database
     /** @var array<string,bool> */
     private static $columnCache = [];
 
+    /** @var array<string,list<array<string,mixed>>> */
+    private static $requiredCache = [];
+
     public static function pdo(): PDO
     {
         if (self::$pdo instanceof PDO) {
@@ -119,10 +122,62 @@ final class Database
             || stripos($msg, 'Base table or view not found') !== false;
     }
 
+    /**
+     * Neutral values for the columns an INSERT would leave out although the schema demands them
+     * (`NOT NULL` without `DEFAULT`, not auto-increment, not generated): strict SQL mode refuses such an INSERT
+     * with error 1364. Numbers get 0, dates 1970-01-01, enums their first value, text and everything else ''.
+     * Lets an INSERT keep working on a table that still carries columns the code no longer knows about.
+     *
+     * @param list<string> $provided columns the INSERT already sets (case-insensitive)
+     * @return array<string,int|string> column => value to append
+     */
+    public static function requiredColumnDefaults(string $table, array $provided): array
+    {
+        if (!isset(self::$requiredCache[$table])) {
+            $st = self::pdo()->prepare(
+                'SELECT COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, EXTRA FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND IS_NULLABLE = \'NO\' AND COLUMN_DEFAULT IS NULL'
+            );
+            $st->execute([$table]);
+            self::$requiredCache[$table] = $st->fetchAll() ?: [];
+        }
+        $have = [];
+        foreach ($provided as $c) {
+            $have[strtolower($c)] = true;
+        }
+        $numeric = ['tinyint', 'smallint', 'mediumint', 'int', 'integer', 'bigint', 'decimal', 'numeric', 'float', 'double', 'real', 'bit', 'year'];
+        $out = [];
+        foreach (self::$requiredCache[$table] as $c) {
+            $name = (string)$c['COLUMN_NAME'];
+            $extra = strtolower((string)$c['EXTRA']);
+            if (isset($have[strtolower($name)]) || str_contains($extra, 'auto_increment') || str_contains($extra, 'generated')) {
+                continue;
+            }
+            $type = strtolower((string)$c['DATA_TYPE']);
+            if (in_array($type, $numeric, true)) {
+                $out[$name] = 0;
+            } elseif ($type === 'date') {
+                $out[$name] = '1970-01-01';
+            } elseif ($type === 'datetime' || $type === 'timestamp') {
+                $out[$name] = '1970-01-01 00:00:01';
+            } elseif ($type === 'time') {
+                $out[$name] = '00:00:00';
+            } elseif ($type === 'enum' && preg_match("/^enum\\('((?:[^']|'')*)'/i", (string)$c['COLUMN_TYPE'], $m)) {
+                $out[$name] = str_replace("''", "'", $m[1]);
+            } elseif ($type === 'json') {
+                $out[$name] = 'null';
+            } else {
+                $out[$name] = '';
+            }
+        }
+        return $out;
+    }
+
     /** Clear table/column existence caches (call after schema migrations). */
     public static function clearSchemaCache(): void
     {
         self::$tableCache = [];
         self::$columnCache = [];
+        self::$requiredCache = [];
     }
 }

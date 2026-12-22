@@ -451,8 +451,63 @@ final class AiEmpTasks
     public static function complete(array $emp, int $taskId, string $leaseId, string $resultMd, $toolLog = null): void
     {
         $employeeId = (int)$emp['ID'];
-        self::assertLease($employeeId, $taskId, $leaseId);
+        try {
+            self::assertLease($employeeId, $taskId, $leaseId);
+        } catch (AiEmpException $e) {
+            if ($e->codeName === 'lease_lost' && self::completeLate($emp, $taskId, $resultMd)) {
+                return;
+            }
+            throw $e;
+        }
         self::markDone($emp, $taskId, $resultMd, $toolLog);
+    }
+
+    /** How long after a runtime-exit close a real tasks.complete may still replace the placeholder. */
+    public const LATE_COMPLETE_WINDOW = 21600;
+
+    /**
+     * The edge watcher closed the task ([RUNTIME EXIT…] placeholder, lease cleared) while the agent was
+     * still alive and finished later. The employee's own real answer replaces the placeholder so the
+     * result is not lost. Only placeholders written by abandonFromUsage() are replaced; a genuine result
+     * is never overwritten. Manager-chat and QA tasks keep the strict lease contract.
+     */
+    private static function completeLate(array $emp, int $taskId, string $resultMd): bool
+    {
+        $employeeId = (int)$emp['ID'];
+        $row = self::find($employeeId, $taskId);
+        if ($row === null || (string)($row['EXEC_STATUS'] ?? '') !== 'done') {
+            return false;
+        }
+        $source = (string)($row['SOURCE'] ?? '');
+        if ($source === AiEmpQa::SOURCE || $source === self::SOURCE_MANAGER_CHAT) {
+            return false;
+        }
+        if (strncmp((string)($row['RESULT_MD'] ?? ''), '[RUNTIME EXIT', 13) !== 0) {
+            return false;
+        }
+        if ((int)($row['UPDATED_AT'] ?? 0) < AiEmpSupport::now() - self::LATE_COMPLETE_WINDOW) {
+            return false;
+        }
+        AiEmpSecretGuard::assertClean([$resultMd]);
+        $upd = Database::pdo()->prepare(
+            "UPDATE base_ai_emp_task_leases SET RESULT_MD = ?, UPDATED_AT = ?
+             WHERE ID = ? AND EMPLOYEE_ID = ? AND EXEC_STATUS = 'done' AND RESULT_MD LIKE '[RUNTIME EXIT%'"
+        );
+        $upd->execute([AiEmpSupport::str($resultMd, 0), AiEmpSupport::now(), $taskId, $employeeId]);
+        if ($upd->rowCount() < 1) {
+            return false;
+        }
+        $title = trim((string)($row['title'] ?? '')) !== '' ? (string)$row['title'] : ('Task #' . $taskId);
+        AiEmpJournal::add(
+            $employeeId,
+            'report',
+            $title,
+            AiEmpSupport::str($resultMd, 0) !== '' ? AiEmpSupport::str($resultMd, 0) : 'Task done',
+            '',
+            (int)($row['NEWS_ID'] ?? 0),
+            0
+        );
+        return true;
     }
 
     /**

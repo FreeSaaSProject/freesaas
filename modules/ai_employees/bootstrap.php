@@ -23,6 +23,7 @@ require_once __DIR__ . '/lib/AiEmpQaBudget.php';
 require_once __DIR__ . '/lib/AiEmpQaSeries.php';
 require_once __DIR__ . '/lib/AiEmpQa.php';
 require_once __DIR__ . '/lib/AiEmpAgentOps.php';
+require_once __DIR__ . '/lib/AiEmpSecurityAccess.php';
 AiEmpAgentOps::register();
 require_once __DIR__ . '/lib/AiEmpGoals.php';
 require_once __DIR__ . '/lib/AiEmpTasks.php';
@@ -51,6 +52,7 @@ Assets::register('ai_employees', [
 EventBus::on('llm.bearer.resolve', [AiEmpBearer::class, 'onResolve']);
 EventBus::on('llm.bearer.validate', [AiEmpBearer::class, 'onValidate']);
 EventBus::on('llm.mcp.instructions', [AiEmpBearer::class, 'onMcpInstructions']);
+EventBus::on('security.access.collect', [AiEmpSecurityAccess::class, 'onCollect']);
 
 // Lease sweep: an expired task lease is requeued, or parked as uncertain when an external op was in flight.
 Cron::register('ai_employees.sweep', [

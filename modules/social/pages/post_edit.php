@@ -13,43 +13,7 @@ if (!$isNew && $row === null) {
 $wantsJson = AgentHttp::wantsJson();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $publishAtRaw = trim((string)($_POST['publish_at'] ?? ''));
-    $publishAt = 0;
-    if ($publishAtRaw !== '') {
-        $publishAt = ctype_digit($publishAtRaw) ? (int)$publishAtRaw : (int)strtotime($publishAtRaw);
-    }
-    $hashtags = array_map('intval', (array)($_POST['hashtag_ids'] ?? []));
-    $media = [];
-    $assetIds = array_filter(array_map('intval', explode(',', (string)($_POST['asset_ids'] ?? ''))));
-    $mediaIds = array_filter(array_map('intval', explode(',', (string)($_POST['media_attachment_ids'] ?? ''))));
-    $sort = 0;
-    foreach ($mediaIds as $mid) {
-        $media[] = ['media_attachment_id' => $mid, 'asset_id' => 0, 'sort' => $sort++];
-    }
-    foreach ($assetIds as $aid) {
-        $media[] = ['media_attachment_id' => 0, 'asset_id' => $aid, 'sort' => $sort++];
-    }
-    $data = [
-        'material_id' => (int)($_POST['material_id'] ?? 0),
-        'channel_id' => (int)($_POST['channel_id'] ?? 0),
-        'locale' => (string)($_POST['locale'] ?? ''),
-        'format' => (string)($_POST['format'] ?? 'text'),
-        'title' => (string)($_POST['title'] ?? ''),
-        'author_name' => (string)($_POST['author_name'] ?? ''),
-        'body' => (string)($_POST['body'] ?? ''),
-        'html_body' => (string)($_POST['html_body'] ?? ''),
-        'seo_title' => (string)($_POST['seo_title'] ?? ''),
-        'seo_description' => (string)($_POST['seo_description'] ?? ''),
-        'slug' => (string)($_POST['slug'] ?? ''),
-        'content_status' => (string)($_POST['content_status'] ?? 'draft'),
-        'publish_at' => $publishAt,
-        'timezone' => (string)($_POST['timezone'] ?? 'UTC'),
-        'utm_source' => (string)($_POST['utm_source'] ?? ''),
-        'utm_medium' => (string)($_POST['utm_medium'] ?? ''),
-        'utm_campaign' => (string)($_POST['utm_campaign'] ?? ''),
-        'hashtag_ids' => $hashtags,
-        'media' => $media,
-    ];
+    $data = SocialPostForm::fromRequest($_POST);
     if ($isNew) {
         $id = SocialPostsRepository::create($data);
         if ($wantsJson) {
@@ -57,7 +21,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         flash('ok', t('social.flash.created'));
     } else {
-        SocialPostsRepository::update($id, $data);
+        try {
+            SocialWorkflow::updatePost($id, $data);
+        } catch (SocialScheduleException $e) {
+            if ($wantsJson) {
+                AgentHttp::error($e->getMessage(), 409, ['code' => $e->reason(), 'outbox_id' => $e->outboxId()]);
+            }
+            flash('error', $e->getMessage());
+            redirect('/social/posts/' . $id . '/edit');
+        } catch (InvalidArgumentException $e) {
+            if ($wantsJson) {
+                AgentHttp::error($e->getMessage(), 400);
+            }
+            flash('error', $e->getMessage());
+            redirect('/social/posts/' . $id . '/edit');
+        }
         if ($wantsJson) {
             AgentHttp::emit(['ok' => true, 'post' => SocialPostsRepository::find($id)]);
         }

@@ -16,6 +16,7 @@ final class UpdateOverlay
         'cfg/config.ini',
         'cfg/updates.ini',
         'cfg/updates.state.json',
+        'cfg/secret.key',
         '.gitignore',
     ];
 
@@ -299,6 +300,10 @@ final class UpdateOverlay
     public static function isDenied(string $rel): bool
     {
         $rel = ltrim(str_replace('\\', '/', $rel), '/');
+        // The signed manifest is verification metadata of the archive, not part of the installed tree.
+        if (in_array(basename($rel), [UpdateTrust::MANIFEST, UpdateTrust::SIG], true)) {
+            return true;
+        }
         foreach (UpdateOverlay::DENY_FILES as $f) {
             if ($rel === $f) {
                 return true;
@@ -340,6 +345,24 @@ final class UpdateOverlay
             throw new RuntimeException('Cannot open zip (code ' . (string)$open . ')');
         }
         try {
+            // Archive limits: a hostile or broken archive must not fill the disk or exhaust inodes.
+            $limits = UpdateConfig::archiveLimits();
+            if ($zip->numFiles > $limits['files']) {
+                throw new RuntimeException('Archive has too many entries (' . $zip->numFiles . ' > ' . $limits['files'] . ')');
+            }
+            $declared = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $st = $zip->statIndex($i);
+                $size = is_array($st) ? (int)$st['size'] : 0;
+                if ($size > $limits['file']) {
+                    throw new RuntimeException('Archive entry is too large: ' . (string)($st['name'] ?? ''));
+                }
+                $declared += $size;
+            }
+            if ($declared > $limits['unpacked']) {
+                throw new RuntimeException('Archive unpacks to more than ' . (int)($limits['unpacked'] / 1048576) . ' MiB');
+            }
+            $written = 0;
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $name = $zip->getNameIndex($i);
                 if (!is_string($name) || $name === '') {
@@ -371,9 +394,14 @@ final class UpdateOverlay
                     fclose($stream);
                     throw new RuntimeException('Cannot write staging file');
                 }
-                stream_copy_to_stream($stream, $out);
+                // The declared size can lie: cap what is actually written (limit + 1 byte detects overflow).
+                $copied = stream_copy_to_stream($stream, $out, $limits['file'] + 1);
                 fclose($out);
                 fclose($stream);
+                $written += (int)$copied;
+                if ((int)$copied > $limits['file'] || $written > $limits['unpacked']) {
+                    throw new RuntimeException('Archive exceeds the size limit while unpacking: ' . $name);
+                }
             }
         } finally {
             $zip->close();

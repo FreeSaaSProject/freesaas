@@ -9,6 +9,17 @@ final class OAuthClientsRepository
         return Database::tableExists('base_oauth_clients');
     }
 
+    /** Number of clients created through anonymous dynamic registration (`fs_dcr_*`). */
+    public static function countDynamic(): int
+    {
+        if (!self::tableReady()) {
+            return 0;
+        }
+        $st = Database::pdo()->query("SELECT COUNT(*) FROM base_oauth_clients WHERE CLIENT_ID LIKE 'fs\\_dcr\\_%'");
+
+        return $st ? (int)$st->fetchColumn() : 0;
+    }
+
     /** @return list<array<string,mixed>> */
     public static function listAll(): array
     {
@@ -141,7 +152,7 @@ final class OAuthClientsRepository
         if ($existing !== null) {
             $st = Database::pdo()->prepare(
                 'UPDATE base_oauth_clients
-                 SET NAME = ?, REDIRECT_URIS = ?, SCOPES = ?, CLIENT_SECRET_HASH = ?, ENABLED = 1
+                 SET NAME = ?, REDIRECT_URIS = ?, SCOPES = ?, CLIENT_SECRET_HASH = ?
                  WHERE ID = ?'
             );
             $st->execute([

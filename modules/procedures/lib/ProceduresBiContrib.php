@@ -74,6 +74,11 @@ final class ProceduresBiContrib
             'clinic_rev_by_specialist',
             'clinic_services_by_type',
             'clinic_client_base',
+            'client_retention_cohorts',
+            'client_ltv_repeat',
+            // Same reports without small-group suppression; delete these two ids (and files) to keep only the guarded ones.
+            'client_retention_cohorts_full',
+            'client_ltv_repeat_full',
         ] as $id) {
             $path = $dir . '/' . $id . '.json';
             if (is_file($path)) {

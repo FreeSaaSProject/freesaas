@@ -2,7 +2,7 @@
     "id": "clients",
     "name": "clients.module.name",
     "description": "clients.module.description",
-    "version": "1.1.11",
+    "version": "1.1.12",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -314,6 +314,29 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_clients": {
+                "name": "personal",
+                "surname": "personal",
+                "patronymic": "personal",
+                "tel": "personal",
+                "mail": "personal",
+                "birthday": "personal",
+                "password": "secret",
+                "passport_serie": "personal",
+                "passport_number": "personal",
+                "passport_issued_by": "personal",
+                "passport_issued_at": "personal",
+                "passport_birthday": "personal",
+                "address_passport": "personal",
+                "address_fact": "personal"
+            },
+            "base_client_verifications": {
+                "email": "personal"
+            }
+        }
+    },
     "tables": [
         "base_clients",
         "base_client_statuses",
@@ -328,9 +351,11 @@
             "core.dashboard.catalog",
             "core.dashboard.widgets",
             "assistant.write.preview",
-            "bi.link_targets"
+            "bi.link_targets",
+            "import.pseudo.purge.targets"
         ],
         "publish": [
+            "clients.write.guard",
             "clients.context.collect",
             "clients.identity.candidates",
             "clients.edit.sections",

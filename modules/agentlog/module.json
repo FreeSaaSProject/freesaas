@@ -92,13 +92,12 @@
     "jobs": [],
     "menu": [
         {
-            "group": "llm.menu.group",
-            "num": 16,
+            "group": "core.menu.group.data_security",
+            "num": 20,
             "path": "/agentlog",
             "icon": "🧾",
             "title": "agentlog.menu.list",
-            "permission": "agentlog.view",
-            "kind": "settings"
+            "permission": "agentlog.view"
         }
     ],
     "configSchema": [],

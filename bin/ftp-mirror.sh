@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Mirror this FreeSaaS tree to production FTP (put only — never --delete).
 # Usage:
-#   FREESAAS_FTP_USER=… FREESAAS_FTP_PASS=… [FREESAAS_FTP_HOST=freesaas.likespa.ru] bin/ftp-mirror.sh
+#   FREESAAS_FTP_HOST=… FREESAAS_FTP_USER=… FREESAAS_FTP_PASS=… bin/ftp-mirror.sh
+# Optional: FREESAAS_FTP_INSECURE=1 skips TLS verification (self-signed host only).
 # Optional: FREESAAS_FTP_PURGE_VENV=1 also tries to delete remote workers/.venv (slow).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-HOST="${FREESAAS_FTP_HOST:-freesaas.likespa.ru}"
+HOST="${FREESAAS_FTP_HOST:?set FREESAAS_FTP_HOST}"
 USER="${FREESAAS_FTP_USER:?set FREESAAS_FTP_USER}"
 PASS="${FREESAAS_FTP_PASS:?set FREESAAS_FTP_PASS}"
 SCRIPT="$(mktemp -t freesaas-ftp.XXXXXX.lftp)"
@@ -22,9 +23,16 @@ set cmd:fail-exit yes
 P
 )
 fi
+# TLS is verified by default (explicit FTPS, no plaintext fallback).
+# Opt out only for a host with a self-signed cert: FREESAAS_FTP_INSECURE=1
+if [[ "${FREESAAS_FTP_INSECURE:-0}" == "1" ]]; then
+  echo "WARNING: FTP TLS verification disabled (FREESAAS_FTP_INSECURE=1)" >&2
+  TLS_OPTS=$'set ftp:ssl-allow yes\nset ssl:verify-certificate no'
+else
+  TLS_OPTS=$'set ftp:ssl-allow yes\nset ftp:ssl-force yes\nset ftp:ssl-protect-data yes\nset ssl:verify-certificate yes'
+fi
 cat > "$SCRIPT" << LFTP
-set ftp:ssl-allow yes
-set ssl:verify-certificate no
+${TLS_OPTS}
 set net:timeout 60
 set net:max-retries 3
 set ftp:passive-mode true
@@ -54,6 +62,7 @@ mirror -R --only-newer --verbose=1 \\
   -X cfg/config.ini \\
   -X cfg/updates.ini \\
   -X cfg/updates.state.json \\
+  -X cfg/secret.key \\
   -X 'cfg/modules/*.ini' \\
   -X assets/uploads -X assets/uploads/** \\
   -X UserFiles -X UserFiles/** \\
@@ -62,6 +71,7 @@ mirror -R --only-newer --verbose=1 \\
   -X modules/fp_berd -X modules/fp_berd/** \\
   -X workers/var -X workers/var/** \\
   -X workers/host.local.json \\
+  -X 'workers/plugins/*/configs/local.json' \\
   . .
 echo --- remote VERSION ---
 cat VERSION

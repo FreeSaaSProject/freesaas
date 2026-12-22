@@ -259,4 +259,13 @@ return [
     'ai_employees.rule.open_url' => 'Ссылки на экраны FreeSaaS для менеджера берите только из абсолютных open_url инструментов (markdown [название](open_url)). Не выдумывайте пути админки.',
     'ai_employees.migrator.archive_task_tickets' => 'Перенести задачи цифровых сотрудников в системный архив',
     'ai_employees.migrator.refund_zero_inference_reserve' => 'Вернуть резерв QA, ошибочно списанный при аварии без инференса',
+
+    'ai_employees.security_access.title' => 'Токены среды выполнения цифровых сотрудников (активных: {n})',
+    'ai_employees.security_access.col.employee' => 'Сотрудник',
+    'ai_employees.security_access.col.token' => 'Токен',
+    'ai_employees.security_access.col.scope' => 'Права (scope)',
+    'ai_employees.security_access.col.last_used' => 'Последнее использование',
+    'ai_employees.security_access.col.expires' => 'Истекает',
+    'ai_employees.security_access.no_expiry' => 'без срока',
+    'ai_employees.security_access.note' => 'Токен отзывают в карточке сотрудника. Значения токенов не показываются никогда.',
 ];

@@ -10,6 +10,7 @@ return [
     'core.menu.group.warehouse' => 'Warehouse',
     'core.menu.group.finance' => 'Finance',
     'core.menu.group.system' => 'Settings',
+    'core.menu.group.data_security' => 'Data & security',
     'core.menu.home' => 'Home',
     'core.menu.news' => 'Feed',
     'core.menu.news_statuses' => 'Ticket statuses',

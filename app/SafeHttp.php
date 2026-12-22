@@ -66,6 +66,38 @@ final class SafeHttp
         return ['ok' => true, 'error' => '', 'host' => $host, 'ip' => $ip, 'port' => $port];
     }
 
+    /**
+     * SSRF guard for integration clients that keep their own curl handle (Bitrix/amoCRM/Clientics…).
+     * Off unless `[app] outbound_guard_integrations=1` (legacy: operator-typed URL used as is, on-prem
+     * LAN installs keep working). On: https only, public IP (or LAN with `[app] outbound_allow_private=1`),
+     * DNS pinned to the validated IP, redirects off.
+     *
+     * @return array{ok:bool,error:string,opts:array<int,mixed>}
+     */
+    public static function guardIntegration(string $url): array
+    {
+        if ((string)Config::get('app', 'outbound_guard_integrations', '0') !== '1') {
+            return ['ok' => true, 'error' => '', 'opts' => []];
+        }
+        $allowPrivate = (string)Config::get('app', 'outbound_allow_private', '0') === '1';
+        $v = self::validateOutboundUrl($url, true, $allowPrivate);
+        if (!$v['ok']) {
+            return ['ok' => false, 'error' => 'outbound blocked: ' . $v['error'], 'opts' => []];
+        }
+
+        return [
+            'ok' => true,
+            'error' => '',
+            'opts' => [
+                CURLOPT_RESOLVE => [self::resolvePin($v['host'], (int)$v['port'], $v['ip'])],
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+            ],
+        ];
+    }
+
     public static function isBlockedHost(string $host): bool
     {
         $host = strtolower(trim($host, '[]'));

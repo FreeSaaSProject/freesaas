@@ -16,6 +16,8 @@ $needles = [
     'var|log' => 'must deny var/ and log/',
     '\.git' => 'must deny .git/',
     'app|cfg|bin|docs' => 'must deny app/cfg/bin/docs',
+    '(workers|packaging|docker)/' => 'must deny workers/packaging/docker (edge configs may hold tokens)',
+    'promo_modules' => 'must deny theme promo_modules PHP',
 ];
 $failed = 0;
 

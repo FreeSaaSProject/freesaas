@@ -38,6 +38,10 @@ final class BitrixApiClient
         }
         $url = BitrixConfig::restUrl() . ltrim($method, '/');
         $timeout = max(5, min(120, BitrixConfig::int('timeout_sec', 30)));
+        $guard = SafeHttp::guardIntegration($url);
+        if (!$guard['ok']) {
+            return ['ok' => false, 'error' => $guard['error']];
+        }
         $ch = curl_init($url);
         if ($ch === false) {
             return ['ok' => false, 'error' => 'curl_init failed'];
@@ -48,7 +52,7 @@ final class BitrixApiClient
             CURLOPT_TIMEOUT => $timeout,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
             CURLOPT_POSTFIELDS => json_encode($params, JSON_UNESCAPED_UNICODE),
-        ]);
+        ] + $guard['opts']);
         $raw = curl_exec($ch);
         $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $cerr = curl_error($ch);

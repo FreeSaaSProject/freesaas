@@ -17,7 +17,9 @@ require_once __DIR__ . '/lib/CalendarEventActions.php';
 require_once __DIR__ . '/lib/CalendarAssistantPreview.php';
 require_once __DIR__ . '/lib/CalendarAssistantPreflight.php';
 require_once __DIR__ . '/lib/CalendarBiContrib.php';
+require_once __DIR__ . '/lib/CalendarPurgeTargets.php';
 
+EventBus::on('import.pseudo.purge.targets', [CalendarPurgeTargets::class, 'onTargets']);
 EventBus::on('bi.datasets', [CalendarBiContrib::class, 'onDatasets']);
 EventBus::on('bi.link_targets', static function ($payload) {
     if (!is_array($payload)) {

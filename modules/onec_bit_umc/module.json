@@ -1,0 +1,38 @@
+{
+    "id": "onec_bit_umc",
+    "name": "onec_bit_umc.module.name",
+    "version": "0.1.0",
+    "type": "onec",
+    "description": "onec_bit_umc.module.description",
+    "catalog": {
+        "categories": [
+            "integrations"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "onec": ">=0.1.0"
+    },
+    "tables": [],
+    "setup": {
+        "steps": []
+    },
+    "permissions": [],
+    "hooks": {
+        "publish": [],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": []
+    },
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "optionalRequires": []
+}

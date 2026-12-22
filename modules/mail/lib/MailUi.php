@@ -12,6 +12,41 @@ final class MailUi
             || Auth::capability('SUPERADMIN_ACCESS');
     }
 
+    /**
+     * Whole outbound journal. Legacy (default): everyone who can open the page (view / draft / manage /
+     * director) reads it all. `[mail] sends_scope_strict=1`: draft-only staff see only their own sends.
+     */
+    public static function canViewAllSends(): bool
+    {
+        if ((string)Config::get('mail', 'sends_scope_strict', '0') !== '1') {
+            return self::canViewSends();
+        }
+
+        return Auth::can('mail.view')
+            || Auth::can('mail.manage')
+            || Auth::capability('SUPERADMIN_ACCESS');
+    }
+
+    /** Delete / requeue outbound rows (changes what the system sends): managers only. */
+    public static function canManageSends(): bool
+    {
+        return Auth::can('mail.manage') || Auth::capability('SUPERADMIN_ACCESS');
+    }
+
+    /** Operator filter for the sends journal: 0 = no filter, >0 = only rows queued by this user. */
+    public static function sendsOperatorScope(): int
+    {
+        return self::canViewAllSends() ? 0 : (int)Auth::userId();
+    }
+
+    /** @param array<string,mixed> $row base_mail_sends row */
+    public static function canAccessSendRow(array $row): bool
+    {
+        $scope = self::sendsOperatorScope();
+
+        return $scope === 0 || (int)($row['ID_OPERATOR'] ?? 0) === $scope;
+    }
+
     /** @return 'dialogs'|'inbox'|'drafts'|'sends'|'settings'|'' */
     public static function currentTab(): string
     {

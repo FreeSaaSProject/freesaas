@@ -9,6 +9,10 @@ final class BotClient
     public const TG_API = 'https://api.telegram.org';
     public const MAX_API = 'https://platform-api2.max.ru';
     public const MESSAGE_MAX = 4000;
+    /** Telegram caption limit for sendPhoto / sendMediaGroup / sendVideo. */
+    public const CAPTION_MAX = 1024;
+    /** Telegram album size cap used by sendWithImages. */
+    public const ALBUM_MAX = 10;
 
     /** @var bool When true, sendMessage acts as sendUiMessage (webhook inbound session). */
     private static bool $uiActive = false;
@@ -129,13 +133,13 @@ final class BotClient
             return self::sendMessage($platform, $token, $chatId, $text, $replyMarkup, $parseMode);
         }
         $platform = strtolower(trim($platform));
-        $images = array_slice(array_values($images), 0, 10);
+        $images = array_slice(array_values($images), 0, self::ALBUM_MAX);
         $photoErr = '';
         $caption = '';
         $captionMode = '';
-        if ($attachCaption && $platform === 'telegram' && $replyMarkup === null && $text !== '' && mb_strlen($text) <= 1024) {
-            $caption = $text;
-            $captionMode = $parseMode;
+        if ($platform === 'telegram') {
+            $caption = self::telegramCaption($text, $replyMarkup, $attachCaption);
+            $captionMode = $caption !== '' ? $parseMode : '';
         }
         if ($platform === 'max') {
             $res = self::maxSendImages(trim($token), trim($chatId), $images);
@@ -162,6 +166,83 @@ final class BotClient
     }
 
     /**
+     * Caption the text would travel as on the first photo / album item: the whole text when
+     * $attachCaption is set, there are no buttons and it fits CAPTION_MAX; otherwise '' (sent as a message).
+     * Single source of truth for sendWithImages and planTelegram().
+     *
+     * @param array<string,mixed>|null $replyMarkup
+     */
+    public static function telegramCaption(string $text, ?array $replyMarkup, bool $attachCaption): string
+    {
+        if ($attachCaption && $replyMarkup === null && $text !== '' && mb_strlen($text) <= self::CAPTION_MAX) {
+            return $text;
+        }
+
+        return '';
+    }
+
+    /**
+     * Pure plan (no network) of how Telegram would receive $text with optional images / video — the
+     * same rules sendWithImages / sendTelegramVideo / sendMessage apply (caption limit, album cap,
+     * message chunking). Used by previews so they cannot drift from the real send.
+     *
+     * @param array<string,mixed>|null $replyMarkup
+     * @return array{steps:list<array<string,mixed>>,text_length:int,caption_limit:int,message_limit:int,images_dropped:int}
+     */
+    public static function planTelegram(
+        string $text,
+        int $imageCount,
+        string $parseMode = '',
+        bool $attachCaption = false,
+        ?array $replyMarkup = null,
+        bool $video = false
+    ): array {
+        $len = mb_strlen($text);
+        $steps = [];
+        $dropped = 0;
+        if ($video) {
+            // sendTelegramVideo: caption is cut to CAPTION_MAX, no follow-up message.
+            $steps[] = [
+                'type' => 'video',
+                'count' => 1,
+                'text' => mb_substr($text, 0, self::CAPTION_MAX),
+                'parse_mode' => $parseMode,
+                'caption' => true,
+                'truncated' => $len > self::CAPTION_MAX,
+            ];
+        } elseif ($imageCount > 0) {
+            $n = min($imageCount, self::ALBUM_MAX);
+            $dropped = $imageCount - $n;
+            $caption = self::telegramCaption($text, $replyMarkup, $attachCaption);
+            $steps[] = [
+                'type' => $n === 1 ? 'photo' : 'album',
+                'count' => $n,
+                'text' => $caption,
+                'parse_mode' => $caption !== '' ? $parseMode : '',
+                'caption' => $caption !== '',
+                'truncated' => false,
+            ];
+            if ($caption === '' && $text !== '') {
+                foreach (self::chunkText($text) as $chunk) {
+                    $steps[] = ['type' => 'message', 'count' => 1, 'text' => $chunk, 'parse_mode' => $parseMode, 'caption' => false, 'truncated' => false];
+                }
+            }
+        } elseif ($text !== '') {
+            foreach (self::chunkText($text) as $chunk) {
+                $steps[] = ['type' => 'message', 'count' => 1, 'text' => $chunk, 'parse_mode' => $parseMode, 'caption' => false, 'truncated' => false];
+            }
+        }
+
+        return [
+            'steps' => $steps,
+            'text_length' => $len,
+            'caption_limit' => self::CAPTION_MAX,
+            'message_limit' => self::MESSAGE_MAX,
+            'images_dropped' => $dropped,
+        ];
+    }
+
+    /**
      * @param list<string> $images
      * @return array{ok:bool,data:?array,error:string}
      */
@@ -178,7 +259,7 @@ final class BotClient
                 'photo' => new CURLFile($images[0], 'image/jpeg', basename($images[0])),
             ];
             if ($caption !== '') {
-                $fields['caption'] = mb_substr($caption, 0, 1024);
+                $fields['caption'] = mb_substr($caption, 0, self::CAPTION_MAX);
                 if ($parseMode !== '') {
                     $fields['parse_mode'] = $parseMode;
                 }
@@ -192,7 +273,7 @@ final class BotClient
             $key = 'f' . $i;
             $item = ['type' => 'photo', 'media' => 'attach://' . $key];
             if ($i === 0 && $caption !== '') {
-                $item['caption'] = mb_substr($caption, 0, 1024);
+                $item['caption'] = mb_substr($caption, 0, self::CAPTION_MAX);
                 if ($parseMode !== '') {
                     $item['parse_mode'] = $parseMode;
                 }
@@ -227,7 +308,7 @@ final class BotClient
             'video' => new CURLFile($path, 'video/mp4', basename($path)),
         ];
         if ($caption !== '') {
-            $fields['caption'] = mb_substr($caption, 0, 1024);
+            $fields['caption'] = mb_substr($caption, 0, self::CAPTION_MAX);
             if ($parseMode !== '') {
                 $fields['parse_mode'] = $parseMode;
             }
@@ -1424,7 +1505,7 @@ final class BotClient
     }
 
     /** @return list<string> */
-    private static function chunkText(string $text): array
+    public static function chunkText(string $text): array
     {
         $max = self::MESSAGE_MAX;
         if (function_exists('mb_strlen') && function_exists('mb_substr')) {

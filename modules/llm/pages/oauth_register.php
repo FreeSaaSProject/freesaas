@@ -14,6 +14,20 @@ if (strtoupper($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     OAuthServer::emitJson(['error' => 'invalid_request', 'error_description' => 'POST required'], 405);
 }
 
+if (!OAuthServer::dcrEnabled()) {
+    EventBus::emit('llm.oauth.dcr_denied', ['reason' => 'disabled']);
+    OAuthServer::emitJson(['error' => 'access_denied', 'error_description' => 'dynamic registration disabled'], 403);
+}
+if (!OAuthServer::dcrRateAllow(Auth::requestIp())) {
+    EventBus::emit('llm.oauth.dcr_denied', ['reason' => 'rate_limit']);
+    header('Retry-After: ' . OAuthServer::DCR_WINDOW);
+    OAuthServer::emitJson(['error' => 'temporarily_unavailable', 'error_description' => 'too many registrations, retry later'], 429);
+}
+if (OAuthClientsRepository::countDynamic() >= OAuthServer::dcrMaxClients()) {
+    EventBus::emit('llm.oauth.dcr_denied', ['reason' => 'capacity']);
+    OAuthServer::emitJson(['error' => 'temporarily_unavailable', 'error_description' => 'registration capacity reached'], 429);
+}
+
 $raw = file_get_contents('php://input');
 $in = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
 if (!is_array($in)) {
@@ -43,6 +57,11 @@ if (isset($in['redirect_uris']) && is_array($in['redirect_uris'])) {
 $uris = array_values(array_unique($uris));
 if ($uris === []) {
     OAuthServer::emitJson(['error' => 'invalid_redirect_uri', 'error_description' => 'redirect_uris required'], 400);
+}
+
+// Agent allowlist (/llm/oauth): do not even register a client for an agent that may not connect.
+if (!OAuthAgentPolicy::gate(['client_id' => 'fs_dcr_pending', 'name' => (string)($in['client_name'] ?? ''), 'redirect_uris' => $uris], 'register')) {
+    OAuthServer::emitJson(['error' => 'access_denied', 'error_description' => 'this agent is not allowed to connect'], 403);
 }
 
 $authMethod = strtolower(trim((string)($in['token_endpoint_auth_method'] ?? 'none')));
@@ -75,6 +94,12 @@ $res = OAuthClientsRepository::upsertExternal(
 if (!$res['ok']) {
     OAuthServer::emitJson(['error' => 'server_error', 'error_description' => $res['error']], 500);
 }
+
+EventBus::emit('llm.oauth.client_registered', [
+    'client_id' => (string)$res['client_id'],
+    'client_name' => $name,
+    'public' => $public ? 1 : 0,
+]);
 
 $out = [
     'client_id' => $res['client_id'],

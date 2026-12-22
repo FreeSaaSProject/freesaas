@@ -13,7 +13,7 @@ final class BanksJobsAuth
             exit;
         }
         $expected = BanksConfig::workerToken();
-        $got = (string)($_SERVER['HTTP_X_BANKS_TOKEN'] ?? $_GET['token'] ?? $_POST['token'] ?? '');
+        $got = (string)($_SERVER['HTTP_X_BANKS_TOKEN'] ?? AgentAuth::queryToken());
         if (!hash_equals($expected, $got)) {
             http_response_code(401);
             header('Content-Type: application/json; charset=utf-8');

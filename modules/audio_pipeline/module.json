@@ -244,6 +244,14 @@
     ],
     "menu": [],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_asr_push_workers": {
+                "secret": "secret",
+                "secret_next": "secret"
+            }
+        }
+    },
     "tables": [
         "base_records_instances",
         "base_records_collections",

@@ -2,7 +2,7 @@
     "id": "updates",
     "name": "updates.module.name",
     "description": "updates.module.description",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "recommended": true,
     "recommend_reason": "updates.module.recommend_reason",
     "type": "product",
@@ -202,6 +202,42 @@
                             ]
                         },
                         "id": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "updates.trust.save",
+                "method": "POST",
+                "path": "/updates/settings",
+                "permission": "updates.apply",
+                "side_effect": "write",
+                "description": "Update signature policy. SUPERADMIN + updates.apply. Body: action=trust_save plus any of verify=off|warn|enforce, add_key=<base64 ed25519 public key>, remove_key=<key id>. Response: trust {mode, sodium, keys[], trusted}. Add only a key whose fingerprint the owner confirmed out-of-band — never invent one.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "trust_save"
+                            ]
+                        },
+                        "verify": {
+                            "type": "string",
+                            "enum": [
+                                "off",
+                                "warn",
+                                "enforce"
+                            ]
+                        },
+                        "add_key": {
+                            "type": "string"
+                        },
+                        "remove_key": {
                             "type": "string"
                         }
                     }

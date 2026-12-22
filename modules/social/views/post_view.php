@@ -26,11 +26,15 @@ declare(strict_types=1);
 <?php endif; ?>
 
 <div class="page-actions" style="margin-top:1rem">
+  <a class="btn-secondary" href="/social/posts/<?= (int)$row['id'] ?>/preview"><?= te('social.preview.button') ?></a>
   <?php if (Auth::can('social.approve')): ?>
     <form method="post" class="inline-form"><?= Csrf::field() ?><input type="hidden" name="action" value="approve"><button type="submit" class="btn-primary"><?= te('social.post.actions.approve') ?></button></form>
   <?php endif; ?>
   <?php if (Auth::can('social.publish')): ?>
     <form method="post" class="inline-form"><?= Csrf::field() ?><input type="hidden" name="action" value="schedule"><button type="submit" class="btn-secondary"><?= te('social.post.actions.schedule') ?></button></form>
+    <?php if ((string)($row['content_status'] ?? '') === 'scheduled'): ?>
+      <form method="post" class="inline-form"><?= Csrf::field() ?><input type="hidden" name="action" value="unschedule"><button type="submit" class="btn-secondary"><?= te('social.post.actions.unschedule') ?></button></form>
+    <?php endif; ?>
     <form method="post" class="inline-form"><?= Csrf::field() ?><input type="hidden" name="action" value="publish_now"><button type="submit" class="btn-primary"><?= te('social.post.actions.publish_now') ?></button></form>
   <?php endif; ?>
 </div>

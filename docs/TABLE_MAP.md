@@ -153,6 +153,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_demo_stand` | demo | Demo stand marker (single row); seed/wipe refuse to run without it |
 | `base_branches`, `base_staff_branches`, `base_branch_products` | branches | Multi-branch locations (`ID_BRANCH` = 0 shared/network, `>0` branch), staff ↔ branch ACL, per-branch product state/price overrides |
 | `ID_BRANCH` on `base_workweeks`, `base_events`, `base_orders`, `base_procedures`, `base_tables`, `base_resources`, `base_cabinets`, `base_stocks`, `base_accounts`, `base_site_hosts`, `base_calls` + `base_admin_statuses.BRANCHES_ALL` | branches (ALTER + UI) | Additive branch scoping columns (`DEFAULT 0`) and role flag; not in `branches` `tables[]` |
+| `base_security_events` | security | Security event journal (type, severity, staff id, IP, subject, JSON facts and counts; never content); retention `[security] retention_days` |
 | `base_agentlog` | agentlog | Journal of external agent / MCP / assistant tool calls (user, agent label, op, read/write, result, duration; argument names only) |
 | `base_activity_targets`, `base_activity_log`, `base_activity_days`, `base_activity_daily` | activity | Compact staff action target dictionary, TTL raw event stream, and eternal workday / entity-op daily rollups for BI and agents |
 | `base_advisor_state` | advisor | Per-user snoozes and instance-wide hidden recommendations (`ITEM_ID`, `STATE`, `ID_USER`, `UNTIL_TS`, `NOTE`) |
@@ -160,6 +161,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_projects`, `base_project_members`, `base_project_links` | projects | Standalone project registry (code, aliases, status, manager), project memberships (`USER_ID` + optional `AI_EMPLOYEE_ID`), and polymorphic links to entities of other modules |
 | `base_timetrack_project_settings`, `base_timetrack_devices`, `base_timetrack_chats`, `base_timetrack_raw_events`, `base_timetrack_entries` | timetrack | Project folder rules, SHA-256 device ingest tokens (`fstt_*`), tracked chats/contexts, raw Cursor/agent events, and calculated/manual/MCP time entries |
 | `base_saby_items` | saby | Tracked Saby (SBIS) actionable items (tasks, documents, proactive ELN notices, unread messages) mapped to comments on the linked `core` ticket |
+| `base_onec_connections`, `base_onec_sync_state`, `base_onec_runs` | onec | 1C hub: connections (sealed password, ledger account/types, enabled entities), per-entity cursors, run journal (counts and error codes only). Records go through `import` (`SOURCE=onec`, `TENANT`=connection code) into the standard tables |
 
 Session keys: `user_id`, `login`, `user_name`, `permissions`, `status_id`, `status_flags`.
 

@@ -355,6 +355,19 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_good_sticker_ins": {
+                "token": "secret"
+            },
+            "base_good_sticker_outs": {
+                "token": "secret"
+            },
+            "base_qr_token_claims": {
+                "token": "secret"
+            }
+        }
+    },
     "tables": [
         "base_acts2_in",
         "base_acts2_out",

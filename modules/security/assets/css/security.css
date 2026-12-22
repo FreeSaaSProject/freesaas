@@ -1,0 +1,9 @@
+.security-h2 { font-size: 1.05rem; margin: 1.2rem 0 .5rem; }
+.security-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .8rem; background: rgba(128,128,128,.15); }
+.security-sev-warn, .security-posture-partial { background: rgba(224,138,0,.18); }
+.security-sev-alert, .security-posture-attention { background: rgba(192,57,43,.18); color: #c0392b; font-weight: 600; }
+.security-posture-ok { background: rgba(46,139,87,.18); color: #2e8b57; }
+.security-wide { width: 100%; max-width: 48rem; }
+.security-pre { white-space: pre-wrap; padding: .6rem; border-radius: 6px; background: rgba(128,128,128,.12); }
+.security-form label { display: block; margin: .4rem 0; }
+.security-form input[type=text], .security-form select, .security-form textarea { margin-left: .4rem; }

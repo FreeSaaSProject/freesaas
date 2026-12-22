@@ -185,6 +185,7 @@ return [
     'backups.err.run_missing' => 'Запуск бэкапа не найден',
     'backups.err.restore_no_db' => 'В наборе нет db.sql.gz',
     'backups.err.restore_pack_missing' => 'Файл набора не найден',
+    'backups.err.verify_failed' => 'Набор не прошёл проверку по manifest.json (повреждён или подменён), восстановление не начато:',
     'backups.err.db_not_empty' => 'База не пуста — восстановление/развёртывание заблокировано',
     'backups.err.dump_preflight' => 'Дамп не прошёл проверку схемы в staging до DROP: {detail}',
     'backups.err.superadmin' => 'Нужны права директора (SUPERADMIN)',

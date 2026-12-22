@@ -54,7 +54,7 @@ $urisText = implode("\n", is_array($row['redirect_uris'] ?? null) ? $row['redire
   <?php endif; ?>
   <p class="btn-row">
     <button type="submit" name="action" value="save" class="btn"><?= te('llm.tokens.save') ?></button>
-    <a class="btn" href="<?= e(NavContext::backOr('/llm/oauth')) ?>"><?= te('core.common.cancel') ?></a>
+    <a class="btn" href="<?= e(NavContext::backOr('/llm/oauth?tab=clients')) ?>"><?= te('core.common.cancel') ?></a>
   </p>
 </form>
 

@@ -1,0 +1,155 @@
+{
+  "v": 1,
+  "id": "client_retention_cohorts",
+  "title": "Удержание клиентов по когортам первого визита",
+  "requires": [
+    "procedures"
+  ],
+  "privacy": {
+    "k_min": 5,
+    "subject": "id_user",
+    "k_field": "clients"
+  },
+  "controls": [
+    { "type": "period", "grain": false }
+  ],
+  "queries": [
+    {
+      "as": "first_visits",
+      "from": "procedures",
+      "period": false,
+      "where": [
+        { "field": "enabled", "op": ">", "value": 0 },
+        { "field": "summ", "op": ">", "value": 0 },
+        { "field": "id_user", "op": ">", "value": 0 },
+        { "field": "restored", "op": "<", "value": 1 }
+      ],
+      "group_by": [ "id_user" ],
+      "select": [
+        { "field": "id_user" },
+        { "agg": "min", "field": "dtstart", "as": "first_dt" }
+      ],
+      "having": [
+        { "field": "first_dt", "op": ">=", "value": { "period": "start" } },
+        { "field": "first_dt", "op": "<", "value": { "period": "end" } }
+      ],
+      "limit": 50000
+    },
+    {
+      "as": "client_months",
+      "from": "procedures",
+      "period": false,
+      "where": [
+        { "field": "dtstart", "op": ">=", "value": { "period": "start" } },
+        { "field": "enabled", "op": ">", "value": 0 },
+        { "field": "summ", "op": ">", "value": 0 },
+        { "field": "id_user", "op": ">", "value": 0 },
+        { "field": "restored", "op": "<", "value": 1 }
+      ],
+      "group_by": [ "id_user", "month_start" ],
+      "select": [
+        { "field": "id_user" },
+        { "bucket": "month", "field": "dtstart", "as": "month_start" },
+        { "agg": "count", "as": "visits" },
+        { "agg": "sum", "field": "summ", "as": "revenue" }
+      ],
+      "limit": 50000
+    }
+  ],
+  "derive": [
+    {
+      "as": "cohort_months",
+      "from": "client_months",
+      "join_frame": { "frame": "first_visits", "type": "inner", "left": "id_user", "right": "id_user" },
+      "compute": [
+        { "as": "cohort", "expr": { "month_start": [ { "field": "first_dt" } ] } },
+        { "as": "offset", "expr": { "month_diff": [ { "field": "month_start" }, { "field": "first_dt" } ] } }
+      ]
+    },
+    {
+      "as": "retention_raw",
+      "from": "cohort_months",
+      "group_by": [ "cohort", "offset" ],
+      "aggs": [
+        { "op": "count_distinct", "field": "id_user", "as": "clients" },
+        { "op": "sum", "field": "visits", "as": "visits" },
+        { "op": "sum", "field": "revenue", "as": "revenue" }
+      ]
+    },
+    {
+      "as": "cohort_size",
+      "from": "first_visits",
+      "compute": [
+        { "as": "cohort", "expr": { "month_start": [ { "field": "first_dt" } ] } }
+      ],
+      "group_by": [ "cohort" ],
+      "aggs": [
+        { "op": "count_distinct", "field": "id_user", "as": "size" }
+      ]
+    },
+    {
+      "as": "retention",
+      "from": "retention_raw",
+      "join_frame": { "frame": "cohort_size", "type": "left", "left": "cohort", "right": "cohort" },
+      "compute": [
+        { "as": "cohort_label", "expr": { "month_label": [ { "field": "cohort" } ] } },
+        {
+          "as": "retention_pct",
+          "expr": {
+            "round": [
+              { "mul": [ { "div": [ { "field": "clients" }, { "nullif": [ { "field": "size" }, { "lit": 0 } ] } ] }, { "lit": 100 } ] },
+              { "lit": 1 }
+            ]
+          }
+        }
+      ],
+      "sort": [ { "field": "cohort", "dir": "asc" }, { "field": "offset", "dir": "asc" } ],
+      "limit": 600
+    },
+    {
+      "as": "by_offset",
+      "from": "retention",
+      "group_by": [ "offset" ],
+      "aggs": [
+        { "op": "sum", "field": "clients", "as": "clients" },
+        { "op": "sum", "field": "revenue", "as": "revenue" }
+      ],
+      "sort": [ { "field": "offset", "dir": "asc" } ],
+      "limit": 36
+    }
+  ],
+  "sections": [
+    {
+      "type": "text",
+      "title": "Как читать",
+      "width": "full",
+      "body": "Когорта — клиенты, у которых первый визит пришёлся на месяц. Смещение 0 — месяц первого визита, 1 — следующий месяц и так далее. Удержание — доля клиентов когорты, пришедших в этом месяце. Ячейки, где меньше клиентов, чем порог приватности, скрыты."
+    },
+    {
+      "type": "chart",
+      "title": "Активные клиенты по месяцам после первого визита",
+      "width": "full",
+      "chart_type": "bar",
+      "from": "by_offset",
+      "x": "offset",
+      "series": [
+        { "field": "clients", "label": "Клиентов" }
+      ],
+      "options": { "height": "m", "palette": "ocean" }
+    },
+    {
+      "type": "table",
+      "title": "Когорты",
+      "width": "full",
+      "from": "retention",
+      "columns": [
+        { "id": "cohort_label", "label": "Когорта" },
+        { "id": "offset", "label": "Смещение, мес", "format": "int" },
+        { "id": "clients", "label": "Клиентов", "format": "int" },
+        { "id": "size", "label": "Размер когорты", "format": "int" },
+        { "id": "retention_pct", "label": "Удержание, %", "format": "dec1", "bar": true },
+        { "id": "revenue", "label": "Выручка", "format": "money" }
+      ]
+    }
+  ]
+}

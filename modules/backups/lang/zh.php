@@ -185,6 +185,7 @@ return [
     'backups.err.run_missing' => '未找到备份运行记录',
     'backups.err.restore_no_db' => '恢复集中没有 db.sql.gz',
     'backups.err.restore_pack_missing' => '未找到备份包文件',
+    'backups.err.verify_failed' => '备份包未通过 manifest.json 校验（已损坏或被篡改），未开始恢复：',
     'backups.err.db_not_empty' => '数据库不为空——恢复/部署已锁定',
     'backups.err.dump_preflight' => 'DROP 之前,转储未通过临时库架构检查:{detail}',
     'backups.err.superadmin' => '需要负责人(SUPERADMIN)权限',

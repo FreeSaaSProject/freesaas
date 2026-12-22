@@ -259,4 +259,13 @@ return [
     'ai_employees.rule.open_url' => '向经理链接 FreeSaaS 页面时，仅使用工具返回的绝对 open_url 值（markdown [label](open_url)）。切勿编造管理后台路径。',
     'ai_employees.migrator.archive_task_tickets' => '将 AI 任务工单移入系统归档文件夹',
     'ai_employees.migrator.refund_zero_inference_reserve' => '退还在零推理崩溃时按全额预留扣除的 QA 预算',
+
+    'ai_employees.security_access.title' => '数字员工运行时令牌（有效 {n} 个）',
+    'ai_employees.security_access.col.employee' => '员工',
+    'ai_employees.security_access.col.token' => '令牌',
+    'ai_employees.security_access.col.scope' => '权限范围',
+    'ai_employees.security_access.col.last_used' => '最近使用',
+    'ai_employees.security_access.col.expires' => '到期',
+    'ai_employees.security_access.no_expiry' => '无期限',
+    'ai_employees.security_access.note' => '请在员工卡片上吊销令牌。令牌值永远不会显示。',
 ];

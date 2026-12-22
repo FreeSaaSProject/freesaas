@@ -169,6 +169,13 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_client_portal_resets": {
+                "token_hash": "secret"
+            }
+        }
+    },
     "tables": [
         "base_client_portal_sessions",
         "base_client_portal_resets"

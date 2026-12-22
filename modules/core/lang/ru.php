@@ -10,6 +10,7 @@ return [
     'core.menu.group.warehouse' => 'Склад',
     'core.menu.group.finance' => 'Финансы',
     'core.menu.group.system' => 'Настройки',
+    'core.menu.group.data_security' => 'Данные и ИБ',
     'core.menu.home' => 'Главная',
     'core.menu.news' => 'Лента',
     'core.menu.news_statuses' => 'Статусы заявок',

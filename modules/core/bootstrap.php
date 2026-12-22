@@ -118,6 +118,8 @@ ModuleManager::registerMenuGroup('core.menu.group.finance', 800, '/ledger/moves'
 ModuleManager::registerMenuGroup('core.menu.group.warehouse', 1350, null, '📦');
 ModuleManager::registerMenuGroup('core.menu.group.dictionaries', 1400, '/catalog', '📚');
 ModuleManager::registerMenuGroup('core.menu.group.team', 1475, '/users', '👥');
+// Data and information security (security journal/audit, backups, DB tools, import hub, agent log).
+ModuleManager::registerMenuGroup('core.menu.group.data_security', 9800, '/security', '🛡️');
 // Keep the system «Settings» rail section last even if product modules use high weights.
 ModuleManager::registerMenuGroup('core.menu.group.system', 9900, '/updates', '⚙️');
 
@@ -199,6 +201,10 @@ $pages = [
     '/agent/update/sources' => ['public' => true, 'methods' => ['GET', 'POST'], 'file' => 'agent_api.php'],
     '/agent/update/conflicts' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
     '/agent/update/resolve' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
+    '/agent/update/trust' => ['public' => true, 'methods' => ['GET', 'POST'], 'file' => 'agent_api.php'],
+    '/agent/secrets' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
+    '/agent/secrets/seal' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
+    '/agent/secrets/unseal' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
     '/news' => ['permission' => 'core.news', 'methods' => ['GET'], 'file' => 'news.php'],
     '/news/new' => ['permission' => 'core.news', 'methods' => ['GET', 'POST'], 'file' => 'news_edit.php'],
     '/news-statuses' => ['permission' => 'core.news_statuses', 'methods' => ['GET'], 'file' => 'news_statuses.php'],

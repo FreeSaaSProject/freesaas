@@ -6,11 +6,16 @@ require_once __DIR__ . '/lib/LlmClient.php';
 require_once __DIR__ . '/lib/OAuthServer.php';
 require_once __DIR__ . '/lib/OAuthClientsRepository.php';
 require_once __DIR__ . '/lib/OAuthTokensRepository.php';
+require_once __DIR__ . '/lib/OAuthAgentPolicy.php';
+require_once __DIR__ . '/lib/OAuthOpScope.php';
 require_once __DIR__ . '/lib/BearerAuth.php';
 require_once __DIR__ . '/lib/McpServer.php';
 require_once __DIR__ . '/lib/OpenApiBuilder.php';
 require_once __DIR__ . '/lib/LlmAgentOps.php';
 require_once __DIR__ . '/lib/LlmAdvisor.php';
+require_once __DIR__ . '/lib/LlmSecurityAccess.php';
+
+Assets::register('llm', ['css' => ['llm.css']]);
 
 LlmAgentOps::register();
 
@@ -194,3 +199,15 @@ Health::register('llm.oauth', 'llm', static function (): array {
 
 // Recommendations: this module reports its own state to the advisor.
 EventBus::on('advisor.collect', [LlmAdvisor::class, 'collect']);
+EventBus::on('security.access.collect', [LlmSecurityAccess::class, 'onCollect']);
+// External agents (OAuth/MCP bearer) get a narrower tool catalog than the same user in the staff UI.
+EventBus::on('assistant.tools.catalog', [OAuthOpScope::class, 'onCatalog']);
+EventBus::on('assistant.tool.guard', [OAuthOpScope::class, 'onGuard']);
+
+// Logout-all / disable / role-password change also ends OAuth/MCP grants (opt-in: [app] oauth_revoke_on_epoch=1).
+EventBus::on('core.auth.epoch_bumped', static function (array $p): array {
+    if ((string)Config::get('app', 'oauth_revoke_on_epoch', '0') === '1') {
+        OAuthTokensRepository::revokeAllForUser((int)($p['user_id'] ?? 0));
+    }
+    return $p;
+});

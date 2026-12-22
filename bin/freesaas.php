@@ -111,6 +111,15 @@ try {
         case 'package':
             freesaas_cmd_package($sub, $opts);
             break;
+        case 'secrets':
+            freesaas_cmd_secrets($sub, $opts);
+            break;
+        case 'import':
+            freesaas_cmd_import($sub, $args, $opts);
+            break;
+        case 'security':
+            freesaas_cmd_security($sub, $args, $opts);
+            break;
         default:
             Cli::usage("Unknown command: {$cmd}\n\n" . freesaas_cli_help());
     }
@@ -149,8 +158,12 @@ FreeSaaS CLI (HTTP: GET/POST /agent/* + header X-FreeSaaS-Agent-Token)
   update source-save --kind=module|theme --id=… --repo=owner/name [--path-prefix=…] [--channel=main] [--token=…] [--clear-token]
   update source-delete --kind=module|theme --id=…
   update resolve --take=ours|mine (--path=rel/path | --all) [--format=json]
+  update trust [--verify=off|warn|enforce] [--add-key=<base64 pub>] [--remove-key=<key id>]   signature policy + trusted keys
   core habits-reminders [--simulate] [--format=json]
   cron tick [--job=id] [--force] [--format=json]
+  import mode get|enter|rotate-key [--format=json]   import data mode (identified | pseudonymized = analytics-only)
+  import mode exit --confirm=purge [--format=json]     purge pseudonymized data, return to identified mode
+  import mode settings [--keep-staff-names=0|1] [--purge-extra=table:column,…]
   user unlock <login> [--format=json]
   user login-link <login> [--ttl=15] [--format=json]
   user logout-all <login> [--format=json]
@@ -172,6 +185,11 @@ FreeSaaS CLI (HTTP: GET/POST /agent/* + header X-FreeSaaS-Agent-Token)
   backups replica-check|replica-pull [--format=json]
   sites hosts [--format=json]
   sites theme --theme=<id> (--host=<domain|id> | --all) [--format=json]
+  secrets status [--format=json]              key + how many stored credentials are sealed (enc:v1:) vs plain
+  secrets seal|unseal [--apply] [--format=json]   dry-run unless --apply; ini keys + DB columns from module.json data.sealed
+  security audit [--profile=standard|personal_data|healthcare|isolated] [--all] [--strict] [--format=json]   configuration audit (module security)
+  security report [--profile=…] [--out=file.md] [--format=json]   assessment report for the IT department (Markdown)
+  security profile list|show|apply [--profile=…] [--apply] [--format=json]   apply is a dry run unless --apply
   package import --file=path.zip [--format=json]
   package export --kind=module|theme|appearance_pack --id=… [--out=path.zip] [--format=json]
   ai-employees export --employee=<id|uid> [--out=<file.json>]
@@ -924,6 +942,146 @@ function freesaas_cmd_cron(string $sub, array $opts): void
     freesaas_emit_ops($r);
 }
 
+/**
+ * At-rest protection of stored credentials (see app/Secrets.php).
+ *
+ * @param array<string, string|bool> $opts
+ */
+function freesaas_cmd_secrets(string $sub, array $opts): void
+{
+    if ($sub === 'status' || $sub === '' || $sub === 'seal' || $sub === 'unseal') {
+        // Same code path as the HTTP twin /agent/secrets/* (shared hosting has no shell).
+        freesaas_emit_ops(AgentOps::secrets($sub, !empty($opts['apply'])));
+        return;
+    }
+    Cli::usage('Usage: secrets status | secrets seal|unseal [--apply] [--format=json]');
+}
+
+/**
+ * Import hub data mode (identified | pseudonymized, analytics-only). Same code path as the HTTP twin /agent/import/mode*.
+ *
+ * @param list<string>                $args
+ * @param array<string, string|bool> $opts
+ */
+function freesaas_cmd_import(string $sub, array $args, array $opts): void
+{
+    $usage = "Usage:\n  import mode get|enter|rotate-key [--format=json]\n"
+        . "  import mode exit --confirm=purge [--format=json]   (purge pseudonymized data, return to identified mode)\n"
+        . '  import mode settings [--keep-staff-names=0|1] [--purge-extra=table:column,…] [--format=json]';
+    $action = $args[2] ?? 'get';
+    if ($sub !== 'mode' || !in_array($action, ['get', 'status', 'enter', 'exit', 'rotate-key', 'settings'], true)) {
+        Cli::usage($usage);
+    }
+    if (!ModuleManager::isEnabled('import') || !class_exists('ImportModeOps')) {
+        Cli::fail('module import is disabled; enable it first (alpha: --accept-risk)', Cli::EXIT_FAIL);
+    }
+    switch ($action) {
+        case 'enter':
+            $r = ImportModeOps::enter();
+            break;
+        case 'exit':
+            $r = ImportModeOps::leave(['confirm' => isset($opts['confirm']) ? (string)$opts['confirm'] : '']);
+            break;
+        case 'rotate-key':
+            $r = ImportModeOps::rotateKey();
+            break;
+        case 'settings':
+            $in = [];
+            if (isset($opts['keep-staff-names'])) {
+                $in['keep_staff_names'] = (string)$opts['keep-staff-names'];
+            }
+            if (isset($opts['purge-extra'])) {
+                $in['purge_extra_tables'] = (string)$opts['purge-extra'];
+            }
+            $r = ImportModeOps::saveSettings($in);
+            break;
+        default:
+            $r = ImportModeOps::status();
+    }
+    freesaas_emit_ops($r);
+}
+
+/**
+ * Security audit, assessment report and deployment profiles (module `security`; reads settings and counters, never data content).
+ *
+ * @param list<string>                $args
+ * @param array<string, string|bool> $opts
+ */
+function freesaas_cmd_security(string $sub, array $args, array $opts): void
+{
+    $usage = "Usage:\n  security audit [--profile=<id>] [--strict] [--format=json]\n  security report [--profile=<id>] [--out=file.md] [--format=json]\n"
+        . '  security profile list|show|apply [--profile=<id>] [--apply] [--format=json]';
+    if (!in_array($sub, ['audit', 'report', 'profile'], true)) {
+        Cli::usage($usage);
+    }
+    if (!ModuleManager::isEnabled('security') || !class_exists('SecurityAudit')) {
+        Cli::fail('module security is disabled; enable it first (alpha: --accept-risk)', Cli::EXIT_FAIL);
+    }
+    $profile = isset($opts['profile']) && is_string($opts['profile']) ? strtolower(trim($opts['profile'])) : '';
+    if ($profile !== '' && SecurityProfiles::get($profile) === null) {
+        Cli::fail('unknown profile "' . $profile . '"; known: ' . implode(', ', array_keys(SecurityProfiles::all())), Cli::EXIT_USAGE);
+    }
+
+    if ($sub === 'profile') {
+        $action = $args[2] ?? 'list';
+        if ($action === 'list') {
+            $rows = [];
+            foreach (SecurityProfiles::all() as $p) {
+                $rows[] = ['id' => $p['id'], 'extends' => $p['extends'], 'settings' => count($p['settings']), 'applied' => $p['id'] === SecurityProfiles::current()];
+            }
+            freesaas_emit_ops(['ok' => true, 'profiles' => $rows]);
+            return;
+        }
+        if (!in_array($action, ['show', 'apply'], true) || $profile === '') {
+            Cli::usage($usage);
+        }
+        if ($action === 'show') {
+            freesaas_emit_ops(['ok' => true, 'profile' => $profile, 'settings' => SecurityProfiles::diff($profile)]);
+            return;
+        }
+        $r = SecurityProfiles::apply($profile, empty($opts['apply']));
+        if (!Cli::isJson() && $r['ok']) {
+            echo ($r['dry_run'] ? "DRY RUN (add --apply to write)\n" : "APPLIED\n");
+            foreach (array_merge($r['changes'], $r['manual']) as $c) {
+                echo sprintf("  %s.%s: %s -> %s%s\n", $c['section'], $c['key'], $c['effective'] === '' ? '(unset)' : $c['effective'], ($c['manual'] ? '!= ' : '') . $c['expected'], $c['manual'] ? '  [manual]' : '');
+            }
+        }
+        freesaas_emit_ops($r);
+        return;
+    }
+
+    $audit = SecurityAudit::run($profile === '' ? null : $profile);
+    if ($sub === 'report') {
+        $md = SecurityReport::markdown($audit);
+        if (isset($opts['out']) && is_string($opts['out']) && $opts['out'] !== '') {
+            if (@file_put_contents($opts['out'], $md) === false) {
+                Cli::fail('cannot write ' . $opts['out'], Cli::EXIT_FAIL);
+            }
+            freesaas_emit_ops(['ok' => true, 'written' => $opts['out'], 'verdict' => $audit['verdict'], 'summary' => $audit['summary']]);
+            return;
+        }
+        if (Cli::isJson()) {
+            freesaas_emit_ops(['ok' => true] + $audit);
+            return;
+        }
+        Cli::emit($md);
+    }
+    $ok = $audit['summary']['fail'] === 0 && (empty($opts['strict']) || $audit['summary']['warn'] === 0);
+    if (!Cli::isJson()) {
+        echo sprintf("Security audit — profile %s (applied: %s) — %s\n", $audit['profile'], $audit['applied_profile'], $audit['verdict']);
+        foreach ($audit['checks'] as $c) {
+            if ($c['status'] === 'ok' && empty($opts['all'])) {
+                continue;
+            }
+            echo sprintf("  [%-4s] %s — %s%s\n", $c['status'], $c['id'], $c['message'], $c['fix'] !== '' ? "\n         fix: " . $c['fix'] : '');
+        }
+        $s = $audit['summary'];
+        echo sprintf("%d ok, %d warn, %d fail, %d info%s\n", $s['ok'], $s['warn'], $s['fail'], $s['info'], empty($opts['all']) ? ' (use --all to list ok checks)' : '');
+        exit($ok ? Cli::EXIT_OK : Cli::EXIT_FAIL);
+    }
+    Cli::emit(['ok' => $ok] + $audit, $ok ? Cli::EXIT_OK : Cli::EXIT_FAIL);
+}
+
 /** @param array<string, string|bool> $opts */
 function freesaas_cmd_core(string $sub, array $opts): void
 {
@@ -997,7 +1155,18 @@ function freesaas_cmd_update(string $sub, array $opts): void
         freesaas_emit_ops(AgentOps::updateSourceWrite($in));
         return;
     }
-    Cli::usage('Usage: update status|check|apply|conflicts|resolve|sources|source-save|source-delete [--target=core|moduleId|theme:<id>|all] [--no-migrate] [--db-backup] [--take=ours|mine --path=…|--all] [--format=json]');
+    if ($sub === 'trust') {
+        $in = [];
+        foreach (['verify', 'add-key' => 'add_key', 'remove-key' => 'remove_key'] as $opt => $k) {
+            $opt = is_int($opt) ? $k : $opt;
+            if (isset($opts[$opt]) && is_string($opts[$opt])) {
+                $in[$k] = $opts[$opt];
+            }
+        }
+        freesaas_emit_ops(AgentOps::updateTrust($in));
+        return;
+    }
+    Cli::usage('Usage: update status|check|apply|conflicts|resolve|sources|source-save|source-delete|trust [--verify=off|warn|enforce] [--add-key=<b64>] [--remove-key=<id>] [--target=core|moduleId|theme:<id>|all] [--no-migrate] [--db-backup] [--take=ours|mine --path=…|--all] [--format=json]');
 }
 
 /** @param array<string,mixed> $r */

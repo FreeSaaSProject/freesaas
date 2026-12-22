@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.33",
+    "version": "0.4.34",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -1637,6 +1637,7 @@
             "llm.bearer.resolve",
             "llm.bearer.validate",
             "llm.mcp.instructions",
+            "security.access.collect",
             "ai_employees.wake",
             "ai_employees.approval.decided",
             "mail.message.received",

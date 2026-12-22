@@ -24,10 +24,33 @@ final class ImportAgentOps
             'query' => ['id', 'source', 'external_batch_id'],
         ]);
 
+        AgentOps::registerModuleOp('GET', '/agent/import/mode', 'import.mode.status', [self::class, 'modeStatus'], [
+            'description' => 'Import data mode (identified|pseudonymized): key status, real/pseudonymized client counts, blocked client writes, exit plan when pseudonymized.',
+        ]);
+        AgentOps::registerModuleOp('POST', '/agent/import/mode/enter', 'import.mode.enter', [self::class, 'modeEnter'], [
+            'description' => 'Switch to the pseudonymized (analytics-only) data mode. Refused while base_clients holds real clients.',
+        ]);
+        AgentOps::registerModuleOp('POST', '/agent/import/mode/exit', 'import.mode.exit', [self::class, 'modeExit'], [
+            'description' => 'Return to identified mode: purge pseudonymized rows (tables truncated when fully garbage), verify, flip. Blocks until done; body confirm=purge.',
+            'body' => ['confirm'],
+        ]);
+        AgentOps::registerModuleOp('POST', '/agent/import/mode/rotate-key', 'import.mode.rotate_key', [self::class, 'modeRotateKey'], [
+            'description' => 'Add a new pseudonymization key (old keys stay for lookups; records under different keys are not linked).',
+        ]);
+        AgentOps::registerModuleOp('POST', '/agent/import/mode/settings', 'import.mode.settings', [self::class, 'modeSettings'], [
+            'description' => 'Pseudonymized mode settings: keep_staff_names (0|1), purge_extra_tables (table:column,…).',
+            'body' => ['keep_staff_names', 'purge_extra_tables'],
+        ]);
+
         $routes = [
             '/agent/pos/ingest' => ['POST'],
             '/agent/pos/rollback' => ['POST'],
             '/agent/pos/batch' => ['GET'],
+            '/agent/import/mode' => ['GET'],
+            '/agent/import/mode/enter' => ['POST'],
+            '/agent/import/mode/exit' => ['POST'],
+            '/agent/import/mode/rotate-key' => ['POST'],
+            '/agent/import/mode/settings' => ['POST'],
         ];
         foreach ($routes as $path => $methods) {
             ModuleManager::registerRoute($path, [
@@ -40,6 +63,38 @@ final class ImportAgentOps
                 },
             ]);
         }
+    }
+
+    /** @return array<string,mixed> */
+    public static function modeStatus(): array
+    {
+        return ImportModeOps::status();
+    }
+
+    /** @return array<string,mixed> */
+    public static function modeEnter(): array
+    {
+        return ImportModeOps::enter();
+    }
+
+    /** @return array<string,mixed> */
+    public static function modeExit(): array
+    {
+        $body = AgentOps::requestInput();
+        return ImportModeOps::leave(is_array($body) ? $body : []);
+    }
+
+    /** @return array<string,mixed> */
+    public static function modeRotateKey(): array
+    {
+        return ImportModeOps::rotateKey();
+    }
+
+    /** @return array<string,mixed> */
+    public static function modeSettings(): array
+    {
+        $body = AgentOps::requestInput();
+        return ImportModeOps::saveSettings(is_array($body) ? $body : []);
     }
 
     /** @return array<string,mixed> */

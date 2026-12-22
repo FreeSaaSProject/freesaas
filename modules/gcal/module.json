@@ -3,7 +3,7 @@
     "name": "gcal.module.name",
     "description": "gcal.module.description",
     "summary": "gcal.module.summary",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "recommend_reason": "gcal.module.recommend_reason",
     "recommend_when": ["calendar"],
     "type": "product",
@@ -34,6 +34,17 @@
         "gcal.sync"
     ],
     "migrations": "migrations/",
+    "data": {
+        "tables": {
+            "base_gcal_tokens": {
+                "access_token": "secret",
+                "refresh_token": "secret"
+            }
+        },
+        "sealed": {
+            "base_gcal_tokens": ["ACCESS_TOKEN", "REFRESH_TOKEN"]
+        }
+    },
     "tables": [
         "base_gcal_tokens",
         "base_gcal_task_links",

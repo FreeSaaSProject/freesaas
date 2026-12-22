@@ -59,6 +59,45 @@ class UsageReportTest(unittest.TestCase):
             self.assertEqual(u["cost_status"], "estimated")
             self.assertIn("local-abc", u["idempotency_key"])
 
+    def test_parse_usage_file_splits_cached_prompt(self) -> None:
+        """Real Hermes oneshot file: total == input + output, cache_read ⊂ input → store uncached input."""
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "u.json"
+            p.write_text(
+                json.dumps(
+                    {
+                        "input_tokens": 82523,
+                        "output_tokens": 983,
+                        "cache_read_tokens": 65966,
+                        "cache_write_tokens": 0,
+                        "total_tokens": 83506,
+                        "api_calls": 5,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            u = ur.parse_usage_file(p)
+            self.assertEqual(u["input_tokens"], 16557)  # == state.db session_model_usage.input_tokens
+            self.assertEqual(u["cache_read_tokens"], 65966)
+
+    def test_usage_from_hermes_home_since(self) -> None:
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as td:
+            con = sqlite3.connect(str(Path(td) / "state.db"))
+            con.execute(
+                "CREATE TABLE session_model_usage (session_id, model, billing_provider, api_call_count,"
+                " input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, reasoning_tokens,"
+                " estimated_cost_usd, actual_cost_usd, cost_status, cost_source, first_seen, last_seen)"
+            )
+            con.execute("INSERT INTO session_model_usage VALUES ('old','m','p',1,10,1,0,0,0,0,0,'','',100,100)")
+            con.execute("INSERT INTO session_model_usage VALUES ('new','m','p',5,16557,983,65966,0,658,0,0,'','',1000,1050)")
+            con.commit()
+            con.close()
+            self.assertEqual(ur.usage_from_hermes_home(td, since=900)["session_id"], "new")
+            self.assertEqual(ur.usage_from_hermes_home(td, since=900)["input_tokens"], 16557)
+            self.assertEqual(ur.usage_from_hermes_home(td, since=2000), {})  # run wrote nothing
+
 
 class ValidateTaskInferenceTest(unittest.TestCase):
     def test_validate_passes_inference(self) -> None:

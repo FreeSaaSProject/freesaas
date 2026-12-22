@@ -5,6 +5,7 @@ require_once __DIR__ . '/lib/BonusMovesRepository.php';
 require_once __DIR__ . '/lib/BonusFinance.php';
 require_once __DIR__ . '/lib/EventBonusRepository.php';
 require_once __DIR__ . '/lib/BonusProcessor.php';
+require_once __DIR__ . '/lib/BonusesPurgeTargets.php';
 
 Assets::register('bonuses', [
     'css' => ['bonuses.css'],
@@ -49,6 +50,7 @@ BulkActions::register('bonuses', 'delete', [
     },
 ]);
 
+EventBus::on('import.pseudo.purge.targets', [BonusesPurgeTargets::class, 'onTargets']);
 EventBus::on('calendar.event.actions', static function ($payload) {
     if (!is_array($payload)) {
         return $payload;

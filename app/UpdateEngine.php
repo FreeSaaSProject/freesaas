@@ -197,6 +197,24 @@ final class UpdateEngine
         return UpdateConfig::deleteExternalSource($kind, $id);
     }
 
+    /** Signature policy + trusted key fingerprints (no key material). @return array<string,mixed> */
+    public static function trustStatus(): array
+    {
+        return UpdateTrust::status();
+    }
+
+    /**
+     * Change the signature policy: verify=off|warn|enforce, add_key=<base64 public key>, remove_key=<key id>.
+     *
+     * @param array<string,mixed> $in
+     * @return array<string,mixed> trustStatus()
+     */
+    public static function saveTrust(array $in): array
+    {
+        UpdateConfig::saveTrust($in);
+        return UpdateTrust::status();
+    }
+
     public static function check(?string $target = null): array
     {
         return UpdateCheck::check($target);

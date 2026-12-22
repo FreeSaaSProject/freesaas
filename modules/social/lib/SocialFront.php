@@ -673,6 +673,55 @@ final class SocialFront
     }
 
     /**
+     * Article preview through the real storefront pipeline for a post that may be a draft or an
+     * unsaved candidate (nothing is read from the public listing, nothing is written). Runs as the
+     * channel's site host (theme + locale) and returns the page HTML instead of sending it.
+     *
+     * @param array<string,mixed> $post
+     * @param array<string,mixed> $channel
+     * @return array{html:string,host:string,theme:string,locale:string,path:string}
+     */
+    public static function previewArticle(array $post, array $channel): array
+    {
+        if (!class_exists('SitesFront', false) || !class_exists('SitesHostContext', false) || !class_exists('SiteTheme', false)) {
+            throw new RuntimeException('sites module required');
+        }
+        $settings = is_array($channel['settings'] ?? null) ? $channel['settings'] : [];
+        $prefix = self::prefixOf($channel);
+        if (trim((string)($post['slug'] ?? ''), '/') === '') {
+            $post['slug'] = 'preview';
+        }
+        $info = ['host' => '', 'theme' => '', 'locale' => ''];
+        try {
+            $html = SitesHostContext::runAs((int)($settings['site_host_id'] ?? 0), static function () use ($post, $channel, $prefix, &$info): string {
+                ob_start();
+                try {
+                    self::renderPost($post, $channel, $prefix);
+                } catch (Throwable $e) {
+                    ob_end_clean();
+                    throw $e;
+                }
+                $info = [
+                    'host' => SitesHostContext::host(),
+                    'theme' => SiteTheme::id(),
+                    'locale' => self::locale(),
+                ];
+
+                return (string)ob_get_clean();
+            });
+        } finally {
+            // renderPost hands SEO/CSS flags to onPageInject; never leak them into the admin response.
+            self::$injectSeo = null;
+            self::$needBlogCss = false;
+        }
+
+        return $info + [
+            'html' => $html,
+            'path' => ($prefix === '' ? '' : $prefix) . '/' . trim((string)$post['slug'], '/') . '/',
+        ];
+    }
+
+    /**
      * @param array<string,mixed> $post
      * @return array<string,mixed>
      */
@@ -852,7 +901,7 @@ final class SocialFront
                 return $hit;
             }
         }
-        if ($postId > 0) {
+        if ($postId > 0 || is_array($post['media'] ?? null)) {
             $media = is_array($post['media'] ?? null) ? $post['media'] : SocialPostsRepository::mediaFor($postId);
             foreach ($media as $row) {
                 $aid = (int)($row['media_attachment_id'] ?? 0);

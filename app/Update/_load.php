@@ -6,6 +6,7 @@ foreach ([
     'UpdateConfig.php',
     'UpdateVersions.php',
     'UpdateGithub.php',
+    'UpdateTrust.php',
     'UpdateOverlay.php',
     'UpdateManifest.php',
     'UpdateConflicts.php',

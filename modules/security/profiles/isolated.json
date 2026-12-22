@@ -1,0 +1,11 @@
+{
+    "id": "isolated",
+    "title": "security.profile.isolated.title",
+    "description": "security.profile.isolated.description",
+    "extends": "healthcare",
+    "settings": [
+        {"section": "app", "key": "outbound_allow_private", "module": "core", "value": "0", "default": "0"},
+        {"section": "app", "key": "agent_allow_delete", "module": "core", "value": "0", "default": "0"}
+    ],
+    "required_checks": ["platform.update_trust", "platform.setup_key"]
+}

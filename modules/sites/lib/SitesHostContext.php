@@ -45,6 +45,44 @@ final class SitesHostContext
         self::$resolved = false;
     }
 
+    /**
+     * Run $fn as if the request hit storefront host $hostId (theme, host locale, host scope) —
+     * for admin-side previews that must use the real site templates. 0 / unknown = default host.
+     * Host row, theme cache and I18n locale are restored afterwards; nothing is persisted.
+     *
+     * @template T
+     * @param callable():T $fn
+     * @return T
+     */
+    public static function runAs(int $hostId, callable $fn)
+    {
+        $savedRow = self::$row;
+        $savedResolved = self::$resolved;
+        $savedLocale = class_exists('I18n', false) ? I18n::locale() : '';
+
+        $row = null;
+        if (class_exists(SiteHostsRepository::class) && SiteHostsRepository::tableReady()) {
+            $row = $hostId > 0 ? SiteHostsRepository::find($hostId) : null;
+            if ($row === null) {
+                $row = SiteHostsRepository::findDefault();
+            }
+        }
+        self::$row = $row ?? self::iniFallbackRow(null);
+        self::$resolved = true;
+        SiteTheme::setOverride(null); // drop cached theme id / manifest of the previous host
+        self::applyLocale();
+        try {
+            return $fn();
+        } finally {
+            self::$row = $savedRow;
+            self::$resolved = $savedResolved;
+            SiteTheme::setOverride(null);
+            if ($savedLocale !== '') {
+                I18n::setLocale($savedLocale);
+            }
+        }
+    }
+
     /** @return array<string,mixed> */
     public static function current(): array
     {

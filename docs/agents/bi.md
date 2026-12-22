@@ -64,6 +64,29 @@ When absent → legacy UI (period + operator/admin/product). When present → on
 - `filter` maps to dataset `filters` short-key → SQL column; param convention `id_{key}` (or explicit `param`).
 - Built-in `options`: `staff`, `admins`, `products`, `branches`, `accounts`, `sources`. Custom: EventBus `bi.filter_options` with `source` / `options[]`.
 
+## Privacy-aware analytics (`privacy`, cohorts, retention, LTV)
+
+Shipped in `procedures`: `client_retention_cohorts` (cohort × month offset, active clients, retention %), `client_ltv_repeat` (new clients, LTV, average check, visits per client, repeat rate by first-visit month). Both read only `procedures` (client = integer `id_user`; no name/phone is selectable in BI), run entirely inside FreeSaaS and use no external AI.
+
+A recipe opts into small-group suppression with a top-level block:
+
+```json
+"privacy": { "k_min": 5, "subject": "id_user", "k_field": "clients" }
+```
+
+Rules, enforced by `BiRecipeEngine::applyPrivacy` once, before any renderer, XLSX export, share link, `/agent/bi/run`, `BiPanel` or MCP call sees a row:
+
+- every frame a section reads (`from`, `items[].from`, `compare.from`, `spark.from`, …) must contain `k_field` — a `count_distinct` of the subject per group — and **no** per-person column (`subject`, `id_user`, `client_id`, `phone`, `name`, `email`, …); otherwise the run is refused (`privacy_subject_exposed:<frame>.<col>` / `privacy_k_field_missing:<frame>`), it does not degrade silently;
+- rows with `k_field < k` are dropped; `meta.privacy` reports `k_min` and how many groups were hidden per frame, never who;
+- `pivot` sections are not allowed (they read the dataset directly);
+- effective `k = max(recipe k_min, [bi] k_min_floor)` — an instance raises the floor in `cfg/modules/bi.ini`, a recipe cannot lower it.
+
+Building blocks: expression `month_diff([a, b])` (whole calendar months from `b` to `a`, the cohort offset), `{"period":"start"|"end"}` markers in `where` as well as `having`, query `select` bucket `month`, two-stage `group_by`. The first-visit month needs one query per client with `having` on `min(dtstart)`; keep client-level frames under the 50 000-row query cap (a month period on a big clinic is fine, the retention recipe hides the year grain for that reason).
+
+Without suppression: the same two reports ship as `client_retention_cohorts_full` and `client_ltv_repeat_full` (no `privacy` block, small cohorts shown as is). They are listed in `ProceduresBiContrib::onRecipes`; an instance that wants only the guarded versions removes those two ids (and the files).
+
+Limits (this is suppression, not anonymisation): differencing between overlapping reports, tiny cohorts joined with outside knowledge, and quasi-identifiers (rare service × date) can still single someone out; a person's presence in a group is not hidden. Pseudonymised or identified data stay personal data. The risk assessment belongs to the instance owner with a security specialist and a lawyer (see `docs/security/known-limitations.md`). Check: `php bin/check-sec-analytics.php`.
+
 ## Agent workflow (build → edit → run → share)
 
 Two ways to deploy recipes:

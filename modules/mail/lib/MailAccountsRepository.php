@@ -18,7 +18,18 @@ final class MailAccountsRepository
         $st = Database::pdo()->prepare('SELECT * FROM base_mail_accounts WHERE ID = ? LIMIT 1');
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
-        return is_array($row) ? $row : null;
+        return is_array($row) ? self::openAcc($row) : null;
+    }
+
+    /** @param array<string,mixed> $row @return array<string,mixed> */
+    private static function openAcc(array $row): array
+    {
+        return Secrets::openRow($row, 'base_mail_accounts', ['IMAP_PASS' => 'IMAP_PASS', 'SMTP_PASS' => 'SMTP_PASS']);
+    }
+
+    private static function sealPass(string $column, string $value): string
+    {
+        return (string)Secrets::protectDb($value, 'base_mail_accounts', $column, 512);
     }
 
     /** @return list<array<string,mixed>> */
@@ -41,7 +52,7 @@ final class MailAccountsRepository
             . ' ORDER BY EMPLOYEE_ID ASC, ID ASC'
         );
         $st->execute($params);
-        return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return array_map([self::class, 'openAcc'], $st->fetchAll(PDO::FETCH_ASSOC) ?: []);
     }
 
     /** @return list<array<string,mixed>> */
@@ -53,7 +64,7 @@ final class MailAccountsRepository
         $st = Database::pdo()->query(
             "SELECT * FROM base_mail_accounts WHERE ENABLED = 1 AND IMAP_HOST <> '' AND IMAP_USER <> '' ORDER BY ID ASC"
         );
-        return $st ? ($st->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        return $st ? array_map([self::class, 'openAcc'], $st->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
     }
 
     public static function hasAnySmtp(): bool
@@ -78,7 +89,7 @@ final class MailAccountsRepository
              LIMIT 1"
         );
         $row = $st ? $st->fetch(PDO::FETCH_ASSOC) : false;
-        return is_array($row) ? $row : null;
+        return is_array($row) ? self::openAcc($row) : null;
     }
 
     /**
@@ -207,6 +218,8 @@ final class MailAccountsRepository
                 }
             }
 
+            $pass = self::sealPass('IMAP_PASS', $pass);
+            $smtpPass = self::sealPass('SMTP_PASS', $smtpPass);
             if ($hasSmtpCols) {
                 Database::pdo()->prepare(
                     'UPDATE base_mail_accounts SET EMPLOYEE_ID=?, NAME=?, FROM_EMAIL=?, FROM_NAME=?,
@@ -235,6 +248,8 @@ final class MailAccountsRepository
 
         $pass = ($passIn !== null && !self::isMasked($passIn)) ? $passIn : '';
         $smtpPass = ($smtpPassIn !== null && !self::isMasked($smtpPassIn)) ? $smtpPassIn : '';
+        $pass = self::sealPass('IMAP_PASS', $pass);
+        $smtpPass = self::sealPass('SMTP_PASS', $smtpPass);
         if ($hasSmtpCols) {
             Database::pdo()->prepare(
                 'INSERT INTO base_mail_accounts

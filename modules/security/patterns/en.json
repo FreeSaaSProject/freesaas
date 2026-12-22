@@ -1,0 +1,46 @@
+{
+    "id": "en",
+    "name": "English text / USA",
+    "description": "US phone numbers and SSN, passport numbers after a keyword, and English medical vocabulary.",
+    "patterns": [
+        {
+            "id": "phone_us",
+            "class": "personal",
+            "regex": "(?<![\\d])(?:\\+?1[\\s.\\-]?)?\\(?\\d{3}\\)?[\\s.\\-]\\d{3}[\\s.\\-]\\d{4}(?![\\d])",
+            "mask": "[phone]"
+        },
+        {
+            "id": "ssn",
+            "class": "personal",
+            "regex": "(?<![\\d])\\d{3}-\\d{2}-\\d{4}(?![\\d])",
+            "mask": "[id]"
+        },
+        {
+            "id": "passport_en",
+            "class": "personal",
+            "regex": "passport(?:\\s+(?:no|number|#))?[\\s.:#]{0,6}[A-Z0-9]{6,9}(?![A-Za-z0-9])",
+            "flags": "i",
+            "mask": "[id]"
+        },
+        {
+            "id": "health_label",
+            "class": "health",
+            "regex": "(?:diagnosis|anamnesis|chief\\s+complaint|medical\\s+history|icd[\\s-]?10)\\s*[:—-]",
+            "flags": "i"
+        },
+        {"id": "diagnosis", "class": "health", "regex": "diagnos(?:is|ed)", "flags": "i", "weight": "weak"},
+        {"id": "anamnesis", "class": "health", "regex": "anamnesis|medical\\s+history", "flags": "i", "weight": "weak"},
+        {"id": "complaints", "class": "health", "regex": "complain(?:s|ts)", "flags": "i", "weight": "weak"},
+        {"id": "prescription", "class": "health", "regex": "prescri(?:ption|bed)", "flags": "i", "weight": "weak"},
+        {"id": "symptom", "class": "health", "regex": "symptom", "flags": "i", "weight": "weak"},
+        {"id": "pregnancy", "class": "health", "regex": "pregnan", "flags": "i", "weight": "weak"},
+        {"id": "disease", "class": "health", "regex": "\\bdisease|\\bdisorder", "flags": "i", "weight": "weak"},
+        {"id": "treatment", "class": "health", "regex": "\\btreatment|\\btherapy", "flags": "i", "weight": "weak"},
+        {"id": "hiv", "class": "health", "regex": "\\bHIV\\b|hepatitis\\s+[ABC]\\b", "weight": "weak"},
+        {"id": "oncology", "class": "health", "regex": "oncolog|\\bcancer\\b", "flags": "i", "weight": "weak"},
+        {"id": "allergy", "class": "health", "regex": "allerg", "flags": "i", "weight": "weak"},
+        {"id": "patient", "class": "health", "regex": "\\bpatient", "flags": "i", "weight": "weak"},
+        {"id": "medcard", "class": "health", "regex": "medical\\s+(?:record|chart|card)", "flags": "i", "weight": "weak"}
+    ],
+    "terms": []
+}

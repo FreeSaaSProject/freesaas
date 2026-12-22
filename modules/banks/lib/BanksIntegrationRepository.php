@@ -33,7 +33,7 @@ final class BanksIntegrationRepository
         );
         $st->execute([$p]);
         $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        return array_map([self::class, 'maskRow'], $rows);
+        return array_map(static fn (array $r): array => self::maskRow(self::openRow($r)), $rows);
     }
 
     /** @return array<string,mixed>|null */
@@ -55,6 +55,7 @@ final class BanksIntegrationRepository
         if (!$row) {
             return null;
         }
+        $row = self::openRow($row);
         return $withSecrets ? self::decodeMeta($row) : self::maskRow($row);
     }
 
@@ -96,14 +97,14 @@ final class BanksIntegrationRepository
             (string)($data['label'] ?? ''),
             (string)($data['status'] ?? 'draft'),
             (string)($data['client_id'] ?? ''),
-            $data['client_secret'] ?? null,
-            $data['api_key'] ?? null,
+            self::seal('CLIENT_SECRET', $data['client_secret'] ?? null),
+            self::seal('API_KEY', $data['api_key'] ?? null),
             (string)($data['scope'] ?? ''),
             (string)($data['redirect_uri'] ?? ''),
             (string)($data['mtls_cert'] ?? ''),
             (string)($data['mtls_key'] ?? ''),
             (string)($data['mtls_ca'] ?? ''),
-            (string)($data['mtls_pass'] ?? ''),
+            (string)self::seal('MTLS_PASS', (string)($data['mtls_pass'] ?? '')),
             $meta === null ? null : (is_string($meta) ? $meta : json_encode($meta, JSON_UNESCAPED_UNICODE)),
             $now,
             $now,
@@ -140,7 +141,7 @@ final class BanksIntegrationRepository
                 $val = self::normalizeEnv((string)$val);
             }
             $fields[] = $col . ' = ?';
-            $params[] = $val;
+            $params[] = $k === 'mtls_pass' ? self::seal('MTLS_PASS', (string)$val) : $val;
         }
         foreach (['client_secret' => 'CLIENT_SECRET', 'api_key' => 'API_KEY'] as $k => $col) {
             if (!array_key_exists($k, $data)) {
@@ -151,7 +152,7 @@ final class BanksIntegrationRepository
                 continue; // keep existing secret
             }
             $fields[] = $col . ' = ?';
-            $params[] = $incoming;
+            $params[] = self::seal($col, $incoming);
         }
         if (array_key_exists('meta', $data)) {
             $fields[] = 'META = ?';
@@ -345,6 +346,17 @@ final class BanksIntegrationRepository
                 ]);
             }
         }
+    }
+
+    private static function seal(string $column, ?string $value): ?string
+    {
+        return Secrets::protectDb($value, 'base_bank_integrations', $column, $column === 'MTLS_PASS' ? 255 : 0);
+    }
+
+    /** @param array<string,mixed> $row @return array<string,mixed> */
+    private static function openRow(array $row): array
+    {
+        return Secrets::openRow($row, 'base_bank_integrations', ['client_secret' => 'CLIENT_SECRET', 'api_key' => 'API_KEY', 'mtls_pass' => 'MTLS_PASS']);
     }
 
     /** @param array<string,mixed> $row @return array<string,mixed> */

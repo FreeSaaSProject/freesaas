@@ -612,6 +612,10 @@ final class Auth
             $_SESSION['auth_epoch'] = $epoch;
             $_SESSION['_guard_at'] = time();
         }
+        // Lets token-based surfaces (OAuth/MCP) drop their grants; no listeners = no-op.
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('core.auth.epoch_bumped', ['user_id' => $userId, 'epoch' => $epoch]);
+        }
 
         return $epoch;
     }
@@ -960,6 +964,20 @@ final class Auth
      */
     public static function attemptStatus(string $login, string $password, bool $remember = true): string
     {
+        $status = self::attemptStatusCore($login, $password, $remember);
+        if ($status !== 'ok' && trim($login) !== '' && trim($password) !== '') {
+            // Hook for journals/alerts (listeners decide what to keep; the login field may hold a mistyped password).
+            EventBus::emit('core.auth.login_failed', ['login' => trim($login), 'status' => $status]);
+        }
+
+        return $status;
+    }
+
+    /**
+     * @return 'ok'|'bad_credentials'|'locked'|'expired'|'disabled'
+     */
+    private static function attemptStatusCore(string $login, string $password, bool $remember = true): string
+    {
         if (!Database::tableExists('base_users')) {
             return 'bad_credentials';
         }
@@ -1057,6 +1075,23 @@ final class Auth
         self::establishSession($row, $remember);
 
         return 'ok';
+    }
+
+    /**
+     * i18n key for the login form error. With `[app] login_uniform_errors=1` a lockout is shown
+     * as plain bad credentials so the form does not confirm that a login exists (absent = legacy).
+     */
+    public static function loginErrorKey(string $status): string
+    {
+        $uniform = (string)Config::get('app', 'login_uniform_errors', '0') === '1';
+        $map = [
+            'locked' => $uniform ? 'core.login.error.bad_credentials' : 'core.login.error.locked',
+            'expired' => 'core.login.error.expired',
+            'disabled' => 'core.login.error.disabled',
+            'bad_credentials' => 'core.login.error.bad_credentials',
+        ];
+
+        return $map[$status] ?? 'core.login.error.bad_credentials';
     }
 
     public static function attempt(string $login, string $password, bool $remember = true): bool
@@ -1276,6 +1311,12 @@ final class Auth
         return $remote !== '' ? $remote : '0.0.0.0';
     }
 
+    /** Client IP honouring app.trusted_proxies (same rule as the login throttle). */
+    public static function requestIp(): string
+    {
+        return self::clientIp();
+    }
+
     /** True when $ip matches app.trusted_proxies (exact IP or CIDR). */
     private static function remoteIsTrustedProxy(string $ip): bool
     {
@@ -1422,7 +1463,7 @@ final class Auth
         }
         self::startSession();
 
-        $cols = 'id, login, name, ID_STATUS, status, enabled';
+        $cols = 'id, login, name, ID_STATUS, status, enabled, expire';
         if (Database::columnExists('base_users', 'ID_STATUS2')) {
             $cols .= ', ID_STATUS2';
         }
@@ -1438,6 +1479,11 @@ final class Auth
         $st->execute([$userId]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         if (!is_array($row)) {
+            throw new RuntimeException('Auth::runAs: user not found or disabled');
+        }
+        // Same eligibility as login / session guard: an expired account must not act via bots/robots.
+        $expire = (int)($row['expire'] ?? 0);
+        if ($expire > 0 && $expire < time()) {
             throw new RuntimeException('Auth::runAs: user not found or disabled');
         }
 

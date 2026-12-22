@@ -1087,6 +1087,19 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_healths_symptoms": {
+                "*": "health"
+            },
+            "base_healths_logs": {
+                "*": "health"
+            },
+            "base_healths_medicines": {
+                "*": "health"
+            }
+        }
+    },
     "tables": [
         "base_fit_foods",
         "base_fit_foodlogs",

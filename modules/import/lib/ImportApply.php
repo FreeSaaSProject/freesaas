@@ -46,6 +46,16 @@ final class ImportApply
         }
         self::bootSoftDeps();
 
+        // Pseudonymized data mode: every row is rebuilt from an allowlist before any repository or journal sees it.
+        $pseudo = ImportDataMode::isPseudonymized();
+        if ($pseudo) {
+            try {
+                Pseudonymizer::ensureKey();
+            } catch (Throwable $e) {
+                return self::fail(0, 'pseudonymization key unavailable');
+            }
+        }
+
         $tenant = trim((string)($payload['tenant'] ?? ''));
         $externalBatchId = trim((string)($payload['external_batch_id'] ?? ''));
         if ($externalBatchId === '') {
@@ -94,6 +104,7 @@ final class ImportApply
                     ? ImportBatchesRepository::STATUS_DRY_RUN
                     : ImportBatchesRepository::STATUS_APPLIED,
                 'user_id' => (int)($payload['user_id'] ?? Auth::userId()),
+                'pseudo' => $pseudo,
                 'meta' => array_merge(
                     is_array($payload['meta'] ?? null) ? $payload['meta'] : [],
                     ['schema_version' => (string)($payload['schema_version'] ?? '1')]
@@ -130,6 +141,9 @@ final class ImportApply
                     continue;
                 }
                 try {
+                    if ($pseudo) {
+                        $row = ImportMinimizer::row($entity, $row, $source, $tenant);
+                    }
                     $result = match ($entity) {
                         'client' => self::applyClient($source, $tenant, $row, $dryRun),
                         'staff' => self::applyStaff($source, $tenant, $row, $dryRun),
@@ -139,12 +153,13 @@ final class ImportApply
                         default => ['action' => 'skip', 'error' => 'unknown entity'],
                     };
                 } catch (Throwable $e) {
+                    // Pseudonymized mode: the message may quote a value of the row (SQL errors do); keep only the class.
                     $result = [
                         'action' => 'error',
-                        'external_id' => (string)($row['external_id'] ?? ''),
+                        'external_id' => $pseudo ? '' : (string)($row['external_id'] ?? ''),
                         'local_id' => 0,
-                        'error' => $e->getMessage(),
-                        'payload' => $row,
+                        'error' => $pseudo ? ImportMinimizer::redactError($e) : $e->getMessage(),
+                        'payload' => $pseudo ? [] : $row,
                     ];
                 }
 
@@ -341,6 +356,9 @@ final class ImportApply
         if (!Config::moduleEnabled('clients') || !class_exists('ClientsRepository', false)) {
             return ['action' => 'error', 'external_id' => $extId, 'local_id' => 0, 'error' => 'clients module required'];
         }
+        if (!empty($row['_ps'])) {
+            return self::applyClientPseudo($source, $tenant, $row, $dryRun);
+        }
 
         $tel = ImportPhone::normalize((string)($row['phone'] ?? $row['tel'] ?? ''));
         if ($tel === null) {
@@ -404,6 +422,74 @@ final class ImportApply
     }
 
     /**
+     * Pseudonymized data mode: the row is already minimised (ImportMinimizer). The client lands in the ordinary
+     * `base_clients` as `ps_<hex>` with a `ps:` token in `tel`; one person from two sources stays one row because
+     * the token is keyed on the normalised phone. No identifying column is written.
+     *
+     * @param array<string,mixed> $row
+     * @return array{action:string,external_id:string,local_id:int,error?:string,payload?:array}
+     */
+    private static function applyClientPseudo(string $source, string $tenant, array $row, bool $dryRun): array
+    {
+        $extId = trim((string)($row['external_id'] ?? ''));
+        $tel = (string)($row['tel_token'] ?? '');
+        if (!Pseudonymizer::isToken($tel)) {
+            return ['action' => 'error', 'external_id' => $extId, 'local_id' => 0, 'error' => 'client pseudonym missing'];
+        }
+        $mapped = ImportIdMapRepository::findLocalId($source, $tenant, 'client', $extId);
+        $existing = $mapped !== null ? ClientsRepository::find($mapped) : null;
+        if ($existing === null) {
+            foreach ((array)($row['phone_tokens'] ?? [$tel]) as $candidate) {
+                $existing = ClientsRepository::findByTel((string)$candidate);
+                if ($existing !== null) {
+                    break;
+                }
+            }
+        }
+
+        $data = [
+            'name' => 'ps_' . Pseudonymizer::shortLabel((string)($existing['tel'] ?? $tel)),
+            'tel' => (string)($existing['tel'] ?? $tel),
+            'mail' => '',
+            'birthday' => $row['birthday'] ?? ($existing['birthday'] ?? null),
+            'gender' => isset($row['gender']) ? (int)$row['gender'] : ($existing['gender'] ?? null),
+            'enabled' => isset($row['enabled']) ? (int)!empty($row['enabled']) : 1,
+            'status_id' => (int)($existing['status_id'] ?? 0),
+            'staff_user_id' => null,
+            'surname' => null,
+            'pname' => null,
+            'patronymic' => null,
+            'passport_serie' => null,
+            'passport_number' => null,
+            'passport_issued_by' => null,
+            'passport_issued_at' => null,
+            'passport_birthday' => null,
+            'address_passport' => null,
+            'address_fact' => null,
+            'subscribe' => 0,
+            'notes' => null,
+        ];
+
+        if ($dryRun) {
+            return [
+                'action' => $existing !== null ? 'updated' : 'created',
+                'external_id' => $extId,
+                'local_id' => $existing !== null ? (int)$existing['id'] : 0,
+                'payload' => $row,
+            ];
+        }
+        if ($existing !== null) {
+            $localId = (int)$existing['id'];
+            ClientsRepository::update($localId, $data);
+            ImportIdMapRepository::upsert($source, $tenant, 'client', $extId, $localId, true);
+            return ['action' => $mapped === $localId ? 'updated' : 'linked', 'external_id' => $extId, 'local_id' => $localId];
+        }
+        $localId = ClientsRepository::create($data);
+        ImportIdMapRepository::upsert($source, $tenant, 'client', $extId, $localId, true);
+        return ['action' => 'created', 'external_id' => $extId, 'local_id' => $localId];
+    }
+
+    /**
      * @param array<string,mixed> $row
      * @return array{action:string,external_id:string,local_id:int,error?:string}
      */
@@ -452,7 +538,7 @@ final class ImportApply
                     'tel' => $phone !== '' ? $phone : (string)($existing['tel'] ?? ''),
                     'enabled' => $enabled,
                 ]);
-                ImportIdMapRepository::upsert($source, $tenant, 'staff', $extId, $localId);
+                ImportIdMapRepository::upsert($source, $tenant, 'staff', $extId, $localId, !empty($row['_ps']));
             }
             return ['action' => 'linked', 'external_id' => $extId, 'local_id' => $localId];
         }
@@ -483,7 +569,7 @@ final class ImportApply
             'status_blob' => $blob,
             'content' => 'import staff ' . $source . '#' . $extId,
         ]);
-        ImportIdMapRepository::upsert($source, $tenant, 'staff', $extId, $localId);
+        ImportIdMapRepository::upsert($source, $tenant, 'staff', $extId, $localId, !empty($row['_ps']));
         return ['action' => 'created', 'external_id' => $extId, 'local_id' => $localId];
     }
 
@@ -659,7 +745,7 @@ final class ImportApply
             'restored' => (int)($row['restored'] ?? 0),
             'id_branch' => max(0, (int)($row['id_branch'] ?? 0)),
         ]);
-        ImportIdMapRepository::upsert($source, $tenant, 'procedure', $extId, $localId);
+        ImportIdMapRepository::upsert($source, $tenant, 'procedure', $extId, $localId, !empty($row['_ps']));
         return ['action' => 'created', 'external_id' => $extId, 'local_id' => $localId];
     }
 
@@ -725,9 +811,17 @@ final class ImportApply
             'descr' => $descr,
             'dt' => $dt,
             'unconfirmed' => (int)($row['unconfirmed'] ?? 0),
+            'dt_create' => time(),
+            'user_create' => Auth::userId(),
+            'payment_id' => 0,
+            'supplier_id' => 0,
+            'user_payment' => 0,
+            'fund_movement_id' => 0,
+            'linked_id' => 0,
+            'account_to' => 0,
             'splits' => is_array($row['splits'] ?? null) ? $row['splits'] : [],
         ]);
-        ImportIdMapRepository::upsert($source, $tenant, $mapEntity, $extId, $localId);
+        ImportIdMapRepository::upsert($source, $tenant, $mapEntity, $extId, $localId, !empty($row['_ps']));
         return ['action' => 'created', 'external_id' => $extId, 'local_id' => $localId];
     }
 

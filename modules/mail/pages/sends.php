@@ -35,6 +35,7 @@ BulkActions::tryHandle($listId, $path, $filters);
 $result = MailSendsRepository::list([
     'status' => $status,
     'q' => $q,
+    'operator_id' => MailUi::sendsOperatorScope(),
     'limit' => ListQuery::sqlLimit($lq),
     'offset' => $lq['offset'],
     'order' => $lq['order_sql'],

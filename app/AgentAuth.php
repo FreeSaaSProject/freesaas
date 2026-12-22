@@ -60,6 +60,7 @@ final class AgentAuth
         if ($cron === '' && $agent === '') {
             self::deny(503, 'cron_token not configured (set app.cron_token in cfg/config.ini)');
         }
+        self::denyIfThrottled();
         $got = self::providedToken();
         if ($got !== '') {
             if ($cron !== '' && hash_equals($cron, $got)) {
@@ -69,7 +70,7 @@ final class AgentAuth
                 return;
             }
         }
-        self::deny(401, 'unauthorized');
+        self::failAttempt();
     }
 
     /**
@@ -117,11 +118,108 @@ final class AgentAuth
             }
             self::deny(503, 'agent_token not configured (' . $hint . ')');
         }
+        self::denyIfThrottled();
         $expected = self::configuredToken();
         $got = self::providedToken();
         if ($got === '' || !hash_equals($expected, $got)) {
-            self::deny(401, 'unauthorized');
+            self::failAttempt();
         }
+    }
+
+    /**
+     * Worker/job token from the query string or form body (legacy fallback next to the X-* header).
+     * `[app] worker_token_header_only=1` disables it: URLs end up in access logs and proxies.
+     * Absent key = legacy behaviour, so existing edge workers keep working.
+     */
+    public static function queryToken(string $key = 'token'): string
+    {
+        if ((string)Config::get('app', 'worker_token_header_only', '0') === '1') {
+            return '';
+        }
+        return (string)($_GET[$key] ?? $_POST[$key] ?? '');
+    }
+
+    /** Failed token attempts per client IP inside THROTTLE_WINDOW before HTTP 429. */
+    public const THROTTLE_MAX = 20;
+    public const THROTTLE_WINDOW = 900;
+
+    private static function throttlePath(string $ip): string
+    {
+        $dir = base_path('var/auth_throttle');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0700, true);
+        }
+        return rtrim($dir, '/\\') . '/agent-' . hash('sha256', $ip) . '.json';
+    }
+
+    public static function isThrottled(string $ip, ?int $now = null): bool
+    {
+        $now = $now ?? time();
+        $path = self::throttlePath($ip);
+        $raw = is_file($path) ? @file_get_contents($path) : false;
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($data)) {
+            return false;
+        }
+        $first = (int)($data['first'] ?? 0);
+        if ($first < 1 || $now - $first > self::THROTTLE_WINDOW) {
+            @unlink($path);
+            return false;
+        }
+        return (int)($data['count'] ?? 0) >= self::THROTTLE_MAX;
+    }
+
+    public static function noteFailure(string $ip, ?int $now = null): void
+    {
+        $now = $now ?? time();
+        $path = self::throttlePath($ip);
+        $raw = is_file($path) ? @file_get_contents($path) : false;
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+        $first = is_array($data) ? (int)($data['first'] ?? 0) : 0;
+        $count = is_array($data) ? (int)($data['count'] ?? 0) : 0;
+        if ($first < 1 || $now - $first > self::THROTTLE_WINDOW) {
+            $first = $now;
+            $count = 0;
+        }
+        @file_put_contents($path, json_encode(['first' => $first, 'count' => $count + 1]), LOCK_EX);
+    }
+
+    public static function clearThrottle(string $ip): void
+    {
+        $path = self::throttlePath($ip);
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    }
+
+    private static function clientIp(): string
+    {
+        if (class_exists('Auth', false)) {
+            return Auth::requestIp();
+        }
+        $remote = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+        return $remote !== '' ? $remote : '0.0.0.0';
+    }
+
+    private static function denyIfThrottled(): void
+    {
+        if (self::isThrottled(self::clientIp())) {
+            header('Retry-After: ' . self::THROTTLE_WINDOW);
+            self::deny(429, 'too many failed attempts, retry later');
+        }
+    }
+
+    private static function failAttempt(): void
+    {
+        $ip = self::clientIp();
+        self::noteFailure($ip);
+        $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        EventBus::emit('core.agent.auth_failed', [
+            'path' => $path,
+            'throttled' => self::isThrottled($ip),
+            'window_sec' => self::THROTTLE_WINDOW,
+        ]);
+        self::deny(401, 'unauthorized');
     }
 
     /**
@@ -132,6 +230,7 @@ final class AgentAuth
         if (!self::isConfigured()) {
             self::deny(503, 'agent_token not configured');
         }
+        self::denyIfThrottled();
         $expected = self::configuredToken();
         $got = self::providedToken();
         if ($got !== '' && hash_equals($expected, $got)) {
@@ -140,7 +239,7 @@ final class AgentAuth
         if (self::verifyDumpFileSig()) {
             return;
         }
-        self::deny(401, 'unauthorized');
+        self::failAttempt();
     }
 
     /**

@@ -2,7 +2,7 @@
     "id": "calendar",
     "name": "calendar.module.name",
     "description": "calendar.module.description",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -471,6 +471,13 @@
             }
         }
     },
+    "data": {
+        "tables": {
+            "base_events": {
+                "phone": "personal"
+            }
+        }
+    },
     "tables": [
         "base_events",
         "base_event_items",
@@ -479,6 +486,7 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
+            "import.pseudo.purge.targets",
             "core.dashboard.catalog",
             "core.dashboard.widgets",
             "assistant.write.preview",

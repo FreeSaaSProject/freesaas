@@ -611,6 +611,21 @@ class CliTransport:
             return (0, 0)
 
     @staticmethod
+    def _home_progress_sig(home: str) -> int:
+        """Newest mtime_ns among the Hermes HOME activity files (0 when none exist)."""
+        if not home:
+            return 0
+        base = Path(os.path.expanduser(home))
+        newest = 0
+        for rel in ("logs/agent.log", "state.db", "state.db-wal"):
+            try:
+                st = os.stat(base / rel)
+            except OSError:
+                continue
+            newest = max(newest, int(getattr(st, "st_mtime_ns", int(st.st_mtime * 1e9))))
+        return newest
+
+    @staticmethod
     def _proc_tree_busy(pid: int) -> bool:
         """True when the oneshot or a child used CPU recently (best-effort)."""
         try:
@@ -660,7 +675,13 @@ class CliTransport:
         code = 1
         stall_hit = False
         with self._lock:
-            usage_path = str((self._meta.get(key) or {}).get("usage_path") or "")
+            _m = self._meta.get(key) or {}
+            usage_path = str(_m.get("usage_path") or "")
+            run_home = str(_m.get("home_run") or _m.get("hermes_home") or "")
+        # Hermes runs the agent loop inside a separate gateway process, so the oneshot we spawned
+        # is an idle thin client (0% CPU, empty usage-file until exit). Real progress shows up in
+        # the employee HOME: agent.log lines and state.db writes. Baseline = state at launch.
+        last_home_sig = self._home_progress_sig(run_home)
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -684,8 +705,14 @@ class CliTransport:
                 now = time.monotonic()
                 sig = self._usage_progress_sig(usage_path)
                 progressed = sig != (0, 0) and sig != last_sig
+                hsig = self._home_progress_sig(run_home)
+                home_progressed = hsig > last_home_sig
+                if home_progressed:
+                    last_home_sig = hsig
                 if progressed:
                     last_sig = sig
+                    last_progress = now
+                elif home_progressed:
                     last_progress = now
                 elif self._proc_tree_busy(int(getattr(proc, "pid", 0) or 0)):
                     last_progress = now
@@ -776,6 +803,18 @@ class CliTransport:
         if (not usage.get("api_calls") and not usage.get("input_tokens")) and eph_home:
             try:
                 usage = {**usage_from_hermes_home(eph_home), **{k: v for k, v in usage.items() if v}}
+            except Exception:  # noqa: BLE001
+                pass
+        # Long-lived employee HOME (non-ephemeral): a killed/stalled oneshot never writes its
+        # usage-file, but the gateway kept recording the session in state.db — read the rows
+        # touched since this launch so spend is not reported as zero.
+        launch_at = float(meta.get("launch_at") or 0)
+        if (not usage.get("api_calls") and not usage.get("input_tokens")) and not eph_home and launch_at > 0:
+            try:
+                run_home = str(meta.get("home_run") or home)
+                salvaged = usage_from_hermes_home(run_home, since=launch_at - 2.0)
+                if salvaged.get("api_calls") or salvaged.get("input_tokens"):
+                    usage = {**salvaged, **{k: v for k, v in usage.items() if v}}
             except Exception:  # noqa: BLE001
                 pass
         outcome, err_class, err_sum = outcome_from_exit(code, out)

@@ -37,9 +37,20 @@ final class ImportIdMapRepository
         return $v !== false ? (string)$v : null;
     }
 
-    public static function upsert(string $source, string $tenant, string $entity, string $extId, int $localId): void
+    /**
+     * @param bool $pseudo row was created in the `pseudonymized` data mode (PSEUDO=1): ImportPseudoExit purges these
+     */
+    public static function upsert(string $source, string $tenant, string $entity, string $extId, int $localId, bool $pseudo = false): void
     {
         if (!self::tableReady() || $source === '' || $entity === '' || $extId === '' || $localId < 1) {
+            return;
+        }
+        if (Database::columnExists('base_import_id_map', 'PSEUDO')) {
+            Database::pdo()->prepare(
+                'INSERT INTO base_import_id_map (SOURCE, TENANT, ENTITY, EXT_ID, LOCAL_ID, UPDATED_AT, PSEUDO)
+                 VALUES (?,?,?,?,?,?,?)
+                 ON DUPLICATE KEY UPDATE LOCAL_ID = VALUES(LOCAL_ID), UPDATED_AT = VALUES(UPDATED_AT), PSEUDO = VALUES(PSEUDO)'
+            )->execute([$source, $tenant, $entity, $extId, $localId, time(), $pseudo ? 1 : 0]);
             return;
         }
         Database::pdo()->prepare(

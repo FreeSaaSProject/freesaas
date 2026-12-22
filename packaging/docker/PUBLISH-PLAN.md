@@ -1,6 +1,6 @@
 # Docker image publication
 
-Official images are approved after a successful local build, clean install, update, and data-persistence check. Nothing has been pushed yet.
+Official images are approved after a successful local build, clean install, update, and data-persistence check. Local verify passed for `freesaas:verify-1.1.36`. Release `v1.1.37` pushed `ghcr.io/freesaasproject/freesaas` tags `1.1.37`, `1.1`, and `latest` for `linux/amd64` and `linux/arm64`. The GHCR package is public: anonymous `docker pull ghcr.io/freesaasproject/freesaas:1.1.37` works. Docker Hub was skipped because those secrets are absent.
 
 ## Image
 
@@ -32,7 +32,7 @@ The verify script uses Compose project `freesaas-verify` and port `18081`. It do
 ## Run a published image
 
 ```bash
-FREESAAS_IMAGE=ghcr.io/freesaasproject/freesaas:1.1.36 \
+FREESAAS_IMAGE=ghcr.io/freesaasproject/freesaas:1.1.37 \
   docker compose -f docker-compose.image.yml up -d
 docker compose -f docker-compose.image.yml exec app \
   php bin/freesaas.php bootstrap --login=admin --password='…' --agent-token='…' --format=json

@@ -15,7 +15,22 @@ if ($row === null) {
     return;
 }
 
+// Row-level scope: draft-only staff may only open their own sends (same 404 as a missing row).
+if (!MailUi::canAccessSendRow($row)) {
+    http_response_code(404);
+    echo t('mail.err.send_not_found');
+    return;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!MailUi::canManageSends()) {
+        if (AgentHttp::wantsJson()) {
+            AgentHttp::error(t('core.common.forbidden'), 403);
+        }
+        http_response_code(403);
+        echo t('core.common.forbidden');
+        return;
+    }
     $action = (string)($_POST['action'] ?? '');
     if ($action === 'delete') {
         MailSendsRepository::deleteByIds([$id]);

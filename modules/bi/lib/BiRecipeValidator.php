@@ -67,6 +67,7 @@ final class BiRecipeValidator
         }
 
         self::validateControls($recipe['controls'] ?? null, $errors, $warnings);
+        self::validatePrivacy($recipe, $errors);
 
         $frameNames = [];
         $queries = is_array($recipe['queries'] ?? null) ? $recipe['queries'] : [];
@@ -529,6 +530,10 @@ final class BiRecipeValidator
                 $errors[] = $path . '.where[' . $wi . '].op: bad';
             }
             self::validateFieldRef((string)$w['field'], $from, $joins, $path . '.where[' . $wi . '].field', $errors);
+            if (!in_array($op, ['in', 'not_in'], true) && is_array($w['value'] ?? null)) {
+                // Only {"period":"start"|"end"} markers are legal as an array value of a single-value comparison.
+                self::validateHavingValue($w['value'], $path . '.where[' . $wi . '].value', $errors);
+            }
         }
         $having = is_array($q['having'] ?? null) ? $q['having'] : [];
         foreach ($having as $hi => $h) {
@@ -550,6 +555,38 @@ final class BiRecipeValidator
      * @param list<string> $errors
      * @param list<string> $warnings
      */
+    /**
+     * Optional `privacy: {k_min, subject, k_field}` — small-group suppression, enforced by the engine at run time.
+     *
+     * @param array<string,mixed> $recipe
+     * @param list<string> $errors
+     */
+    private static function validatePrivacy(array $recipe, array &$errors): void
+    {
+        $p = $recipe['privacy'] ?? null;
+        if ($p === null) {
+            return;
+        }
+        if (!is_array($p)) {
+            $errors[] = 'privacy: need object';
+            return;
+        }
+        $k = $p['k_min'] ?? null;
+        if (!is_int($k) || $k < 2 || $k > 1000) {
+            $errors[] = 'privacy.k_min: integer 2..1000';
+        }
+        foreach (['subject', 'k_field'] as $key) {
+            if (!is_string($p[$key] ?? null) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', (string)$p[$key])) {
+                $errors[] = 'privacy.' . $key . ': column name required';
+            }
+        }
+        foreach ((array)($recipe['sections'] ?? []) as $i => $sec) {
+            if (is_array($sec) && (string)($sec['type'] ?? '') === 'pivot') {
+                $errors[] = 'sections[' . $i . ']: pivot reads the dataset directly and cannot be used with privacy';
+            }
+        }
+    }
+
     private static function validateControls($controls, array &$errors, array &$warnings): void
     {
         if ($controls === null) {

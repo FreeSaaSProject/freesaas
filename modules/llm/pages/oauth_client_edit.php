@@ -110,7 +110,7 @@ View::render('oauth_client_edit', [
         'openapi' => OAuthServer::openapiUrl(),
     ],
     'breadcrumbs' => Breadcrumbs::withHome([
-        ['label' => t('llm.menu.oauth'), 'href' => '/llm/oauth'],
+        ['label' => t('llm.menu.oauth'), 'href' => '/llm/oauth?tab=clients'],
         ['label' => $isNew ? t('llm.oauth.new') : (string)$row['name'], 'current' => true],
     ]),
 ], 'layout', 'llm');

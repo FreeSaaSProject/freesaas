@@ -115,7 +115,7 @@ final class BiQueryBuilder
 
         $whereList = is_array($query['where'] ?? null) ? $query['where'] : [];
         foreach ($whereList as $w) {
-            [$frag, $wArgs] = self::whereClause($w, $fromAlias, $ds, $joinMeta);
+            [$frag, $wArgs] = self::whereClause($w, $fromAlias, $ds, $joinMeta, $boundParams);
             $whereParts[] = $frag;
             foreach ($wArgs as $a) {
                 $args[] = $a;
@@ -307,9 +307,10 @@ final class BiQueryBuilder
     /**
      * @param array<string,mixed> $w
      * @param array<string,string> $joinMeta
+     * @param array<string,mixed> $params run params (resolve {"period":"start"|"end"} markers in single values)
      * @return array{0:string,1:list<mixed>}
      */
-    private static function whereClause(array $w, string $fromAlias, array $ds, array $joinMeta): array
+    private static function whereClause(array $w, string $fromAlias, array $ds, array $joinMeta, array $params = []): array
     {
         $field = (string)($w['field'] ?? '');
         $op = (string)($w['op'] ?? '=');
@@ -324,7 +325,8 @@ final class BiQueryBuilder
             $ph = implode(',', array_fill(0, count($vals), '?'));
             return [$ref . ' ' . ($op === 'in' ? 'IN' : 'NOT IN') . ' (' . $ph . ')', array_values($vals)];
         }
-        return [$ref . ' ' . $op . ' ?', [$w['value'] ?? null]];
+        $periodKind = is_string($ds['period_kind'] ?? null) && $ds['period_kind'] !== '' ? (string)$ds['period_kind'] : 'inclusive_dt';
+        return [$ref . ' ' . $op . ' ?', [self::resolvePeriodValue($w['value'] ?? null, $params, $periodKind)]];
     }
 
     /**

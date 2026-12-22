@@ -52,6 +52,10 @@ if ($path === '/agent/db/dump/file' && $method === 'GET') {
             header('Content-Range: bytes ' . $start . '-' . $end . '/' . $size);
         }
         $len = $end - $start + 1;
+        if ($start === 0) {
+            // One fact per download, not per range request.
+            EventBus::emit('security.event', ['type' => 'export.db_dump', 'severity' => 'warn', 'data' => ['file' => $name, 'via' => 'agent']]);
+        }
         header('Content-Type: application/octet-stream');
         header('Content-Disposition: attachment; filename="' . str_replace(['"', "\r", "\n"], '', $name) . '"');
         header('Accept-Ranges: bytes');
@@ -305,6 +309,31 @@ function agent_api_dispatch(string $path, string $method, string $id): array
             }
         }
         return AgentOps::updateSourceWrite($in);
+    }
+    if ($path === '/agent/update/trust' && $method === 'GET') {
+        return AgentOps::updateTrust();
+    }
+    if ($path === '/agent/update/trust' && $method === 'POST') {
+        $body = agent_api_json_body();
+        $in = [];
+        foreach (['verify', 'add_key', 'remove_key'] as $k) {
+            if (array_key_exists($k, $body)) {
+                $in[$k] = (string)$body[$k];
+            } elseif (isset($_POST[$k])) {
+                $in[$k] = (string)$_POST[$k];
+            }
+        }
+        return AgentOps::updateTrust($in);
+    }
+    if ($path === '/agent/secrets' && $method === 'GET') {
+        return AgentOps::secrets('status');
+    }
+    if (in_array($path, ['/agent/secrets/seal', '/agent/secrets/unseal'], true) && $method === 'POST') {
+        $body = agent_api_json_body();
+        $apply = array_key_exists('apply', $body)
+            ? !in_array(strtolower((string)$body['apply']), ['', '0', 'false', 'no'], true)
+            : in_array(strtolower((string)($_POST['apply'] ?? $_GET['apply'] ?? '')), ['1', 'true', 'yes'], true);
+        return AgentOps::secrets(substr($path, strlen('/agent/secrets/')), $apply);
     }
     if ($path === '/agent/update/conflicts' && $method === 'GET') {
         return AgentOps::updateConflicts();

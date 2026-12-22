@@ -710,10 +710,12 @@ final class BackupRestore
     public static function prepareLocal(string $packOrDir, string $passphrase = ''): array
     {
         if (is_dir($packOrDir)) {
+            $manifest = self::readManifest($packOrDir . '/manifest.json');
+            self::assertManifestIntegrity($packOrDir, $manifest);
             return [
                 'ok' => is_file($packOrDir . '/manifest.json') || is_file($packOrDir . '/db.sql.gz'),
                 'local_dir' => $packOrDir,
-                'manifest' => self::readManifest($packOrDir . '/manifest.json'),
+                'manifest' => $manifest,
                 'decrypted' => false,
             ];
         }
@@ -743,12 +745,87 @@ final class BackupRestore
         }
 
         self::extractTar($tarPath, $localDir);
+        $manifest = self::readManifest($localDir . '/manifest.json');
+        self::assertManifestIntegrity($localDir, $manifest);
         return [
             'ok' => is_file($localDir . '/manifest.json') || is_file($localDir . '/db.sql.gz'),
             'local_dir' => $localDir,
-            'manifest' => self::readManifest($localDir . '/manifest.json'),
+            'manifest' => $manifest,
             'decrypted' => $decrypted,
         ];
+    }
+
+    /**
+     * Compare every artifact listed in manifest.json (size + sha256 recorded when the pack was written)
+     * with the unpacked files. Packs without a manifest or without a recorded hash (legacy) are skipped
+     * with a note, never rejected. Pure read-side: nothing is modified.
+     *
+     * @param array<string,mixed>|null $manifest
+     * @return array{ok:bool,checked:int,skipped:int,problems:list<string>,notes:list<string>}
+     */
+    public static function verifyManifestFiles(string $dir, ?array $manifest): array
+    {
+        $out = ['ok' => true, 'checked' => 0, 'skipped' => 0, 'problems' => [], 'notes' => []];
+        $files = is_array($manifest['files'] ?? null) ? $manifest['files'] : [];
+        foreach ($files as $f) {
+            if (!is_array($f)) {
+                continue;
+            }
+            $name = basename(str_replace('\\', '/', (string)($f['name'] ?? '')));
+            if ($name === '') {
+                continue;
+            }
+            $path = rtrim($dir, '/') . '/' . $name;
+            if (!is_file($path)) {
+                // Not a corruption signal: the writer skips artifacts that vanished mid-run, and the
+                // restore steps themselves fail loudly if a file they need is absent.
+                $out['skipped']++;
+                $out['notes'][] = $name . ': listed in manifest but not in pack';
+                continue;
+            }
+            $bytes = (int)($f['bytes'] ?? 0);
+            $sha = strtolower(trim((string)($f['sha256'] ?? '')));
+            if ($bytes <= 0 && $sha === '') {
+                $out['skipped']++;
+                continue;
+            }
+            if ($bytes > 0 && (int)filesize($path) !== $bytes) {
+                $out['problems'][] = $name . ': size ' . (int)filesize($path) . ' != ' . $bytes;
+                continue;
+            }
+            if ($sha !== '' && !hash_equals($sha, (string)hash_file('sha256', $path))) {
+                $out['problems'][] = $name . ': sha256 mismatch';
+                continue;
+            }
+            $out['checked']++;
+        }
+        $out['ok'] = $out['problems'] === [];
+
+        return $out;
+    }
+
+    /**
+     * Refuse (before any destructive restore step) a pack whose files differ from its manifest.
+     * `[backups] verify_on_restore` = enforce (default) | warn | off.
+     *
+     * @param array<string,mixed>|null $manifest
+     */
+    private static function assertManifestIntegrity(string $dir, ?array $manifest): void
+    {
+        $mode = BackupConfig::verifyMode();
+        if ($mode === 'off' || $manifest === null) {
+            return;
+        }
+        $res = self::verifyManifestFiles($dir, $manifest);
+        if ($res['ok']) {
+            return;
+        }
+        $detail = implode('; ', array_slice($res['problems'], 0, 5));
+        if ($mode === 'warn') {
+            error_log('[backups] manifest check failed (warn mode): ' . $detail);
+            return;
+        }
+        throw new RuntimeException(t('backups.err.verify_failed') . ' ' . $detail);
     }
 
     /**
@@ -968,7 +1045,11 @@ final class BackupRestore
                     'standby_allow_update',
                 ] as $k) {
                     if (array_key_exists($k, $app)) {
-                        $preserveApp[$k] = $app[$k];
+                        // Sealed values (enc:v1:) are bound to THIS host's secret.key, which the restore may replace:
+                        // carry them over as plaintext (re-seal with `secrets seal` afterwards).
+                        $rawVal = (string)$app[$k];
+                        $bare = trim($rawVal, '"');
+                        $preserveApp[$k] = Secrets::isSealed($bare) ? Secrets::open($bare, 'ini:app.' . $k) : $rawVal;
                     }
                 }
             }

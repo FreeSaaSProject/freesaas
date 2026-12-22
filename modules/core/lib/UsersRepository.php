@@ -1207,6 +1207,12 @@ final class UsersRepository
         if ($cols === []) {
             throw new RuntimeException('no writable columns on base_users');
         }
+        // A schema that still carries columns this code no longer knows (NOT NULL, no DEFAULT) must not break the INSERT.
+        foreach (Database::requiredColumnDefaults('base_users', array_map(static fn (string $c): string => trim($c, '`'), $cols)) as $col => $value) {
+            $cols[] = '`' . $col . '`';
+            $vals[] = '?';
+            $params[] = $value;
+        }
         $sql = 'INSERT INTO base_users (' . implode(',', $cols) . ') VALUES (' . implode(',', $vals) . ')';
         Database::pdo()->prepare($sql)->execute($params);
         return (int)Database::pdo()->lastInsertId();

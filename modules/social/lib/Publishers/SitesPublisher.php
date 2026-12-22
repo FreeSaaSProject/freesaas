@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-final class SitesPublisher implements SocialPublisher
+final class SitesPublisher implements SocialPublisher, SocialPreviewable
 {
     public function driverId(): string
     {
@@ -125,6 +125,49 @@ final class SitesPublisher implements SocialPublisher
             externalUrl: $url,
             externalIds: ['cms_page_id' => $pageId, 'site_host_id' => $hostId],
         );
+    }
+
+    /**
+     * Blog preview = the real storefront render (SocialFront → SitesFront → active theme of the
+     * channel's site host, host locale), on a post that may be a draft or an unsaved candidate.
+     */
+    public function preview(array $snapshot): array
+    {
+        $post = is_array($snapshot['post'] ?? null) ? $snapshot['post'] : [];
+        $channel = is_array($snapshot['channel'] ?? null) ? $snapshot['channel'] : [];
+        $settings = is_array($channel['settings'] ?? null) ? $channel['settings'] : [];
+        $warnings = [];
+        try {
+            $this->validate($post, $channel, is_array($post['media'] ?? null) ? $post['media'] : []);
+        } catch (Throwable $e) {
+            $warnings[] = $e->getMessage();
+        }
+        if (!class_exists('SitesFront', false)) {
+            return [
+                'mode' => 'inline',
+                'title' => t('social.preview.blog.title'),
+                'html' => '',
+                'warnings' => array_merge($warnings, [t('social.preview.blog.no_sites')]),
+                'facts' => [],
+            ];
+        }
+        if (strtolower(trim((string)($settings['mode'] ?? 'mount'))) === 'cms') {
+            $warnings[] = t('social.preview.blog.cms_mode');
+        }
+        $r = SocialFront::previewArticle($post, $channel);
+
+        return [
+            'mode' => 'frame',
+            'title' => t('social.preview.blog.title'),
+            'html' => $r['html'],
+            'warnings' => $warnings,
+            'facts' => [
+                t('social.preview.blog.fact.host') => $r['host'] !== '' ? $r['host'] : '—',
+                t('social.preview.blog.fact.theme') => $r['theme'],
+                t('social.preview.blog.fact.locale') => $r['locale'] !== '' ? $r['locale'] : '—',
+                t('social.preview.blog.fact.path') => $r['path'],
+            ],
+        ];
     }
 
     public function probe(array $outbox): ?SocialPublishResult

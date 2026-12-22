@@ -2,7 +2,7 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.0.22",
+    "version": "1.0.23",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
@@ -115,6 +115,14 @@
             "capability": "SUPERADMIN_ACCESS"
         }
     ],
+    "data": {
+        "tables": {
+            "base_assistant_pending": {
+                "token": "secret",
+                "group_chat_id": "personal"
+            }
+        }
+    },
     "tables": [
         "base_assistant_pending",
         "base_assistant_dialog"
@@ -143,7 +151,9 @@
             "assistant.write.preview",
             "assistant.write.preflight",
             "assistant.system.hints",
-            "agent.tool.executed"
+            "agent.tool.executed",
+            "assistant.tools.catalog",
+            "assistant.tool.guard"
         ]
     },
     "catalog": {

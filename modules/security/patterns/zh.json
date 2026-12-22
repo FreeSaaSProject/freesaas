@@ -1,0 +1,34 @@
+{
+    "id": "zh",
+    "name": "China / Chinese text",
+    "description": "Mainland China mobile numbers and 18-digit resident ID numbers, and Chinese medical vocabulary.",
+    "patterns": [
+        {
+            "id": "phone_cn",
+            "class": "personal",
+            "regex": "(?<![\\d])(?:\\+?86[\\s\\-]?)?1[3-9]\\d[\\s\\-]?\\d{4}[\\s\\-]?\\d{4}(?![\\d])",
+            "mask": "[phone]"
+        },
+        {
+            "id": "resident_id_cn",
+            "class": "personal",
+            "regex": "(?<![\\d])[1-9]\\d{5}(?:19|20)\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])\\d{3}[\\dXx](?![\\dXx])",
+            "mask": "[id]"
+        },
+        {
+            "id": "health_label",
+            "class": "health",
+            "regex": "(?:诊断|病史|主诉|现病史)\\s*[:：]"
+        },
+        {"id": "diagnosis", "class": "health", "regex": "诊断", "weight": "weak"},
+        {"id": "history", "class": "health", "regex": "病史|病历", "weight": "weak"},
+        {"id": "symptom", "class": "health", "regex": "症状|主诉", "weight": "weak"},
+        {"id": "prescription", "class": "health", "regex": "处方|用药", "weight": "weak"},
+        {"id": "pregnancy", "class": "health", "regex": "怀孕|妊娠", "weight": "weak"},
+        {"id": "disease", "class": "health", "regex": "疾病|患病", "weight": "weak"},
+        {"id": "allergy", "class": "health", "regex": "过敏", "weight": "weak"},
+        {"id": "patient", "class": "health", "regex": "患者|病人", "weight": "weak"},
+        {"id": "hiv", "class": "health", "regex": "艾滋|乙肝|丙肝", "weight": "weak"}
+    ],
+    "terms": []
+}

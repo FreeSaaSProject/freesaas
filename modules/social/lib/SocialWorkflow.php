@@ -21,6 +21,11 @@ final class SocialWorkflow
         if ($at < 1) {
             $at = time();
         }
+        // Explicit errors instead of silently changing only the post date.
+        SocialOutboxRepository::assertNotInFlight($postId);
+        if (SocialOutboxRepository::unsentForPost($postId) === [] && SocialOutboxRepository::hasSent($postId)) {
+            throw SocialScheduleException::alreadySent(0);
+        }
         $status = 'scheduled';
         if ((string)$channel['approval_mode'] === 'auto_after_approve' && (int)$post['approved_at'] < 1) {
             // Keep approved gate; still enqueue but drain will wait.
@@ -36,16 +41,108 @@ final class SocialWorkflow
             SocialPostsRepository::update($postId, ['content_status' => 'scheduled', 'publish_at' => $at]);
         }
 
-        return SocialOutboxRepository::enqueueFromPost($postId);
+        try {
+            return SocialOutboxRepository::enqueueFromPost($postId);
+        } catch (SocialScheduleException $e) {
+            self::restorePost($post);
+            throw $e;
+        }
+    }
+
+    /**
+     * Staff edit of a post (editor, social.posts.update). Keeps the unsent outbox row consistent:
+     * - publish_at change → row moves (syncSchedule), payload refreshed too;
+     * - delivered content change (text, title, links/UTM, hashtags, images, channel) → snapshot and
+     *   revision refreshed, date kept (syncPayload);
+     * - delivery already started (claiming/sending) → refused up front, nothing is written;
+     * - `sent` rows are history: the card stays editable, the rows are never changed.
+     *
+     * @param array<string,mixed> $data
+     * @throws SocialScheduleException
+     */
+    public static function updatePost(int $postId, array $data): void
+    {
+        $before = SocialPostsRepository::find($postId);
+        if ($before === null) {
+            throw new InvalidArgumentException('post not found');
+        }
+        $moves = array_key_exists('publish_at', $data) && (int)$data['publish_at'] !== (int)$before['publish_at'];
+        $contentChanged = SocialPostsRepository::deliveryFingerprint($before)
+            !== SocialPostsRepository::deliveryFingerprintAfter($before, $data);
+        if ($moves || $contentChanged) {
+            SocialOutboxRepository::assertNotInFlight($postId);
+        }
+        if ($moves && (int)$data['publish_at'] < 1 && SocialOutboxRepository::unsentForPost($postId) !== []) {
+            throw new InvalidArgumentException(t('social.err.schedule_clear'));
+        }
+        SocialPostsRepository::update($postId, $data);
+        if (!$moves && !$contentChanged) {
+            return;
+        }
+        try {
+            if ($moves) {
+                SocialOutboxRepository::syncSchedule($postId);
+            } else {
+                SocialOutboxRepository::syncPayload($postId);
+            }
+        } catch (SocialScheduleException $e) {
+            if ($moves) {
+                self::restorePost($before);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Cancel a scheduled publication: unsent outbox rows are cancelled, the post goes back to draft.
+     *
+     * @return int cancelled outbox rows
+     * @throws SocialScheduleException delivery started / already sent
+     */
+    public static function unschedulePost(int $postId): int
+    {
+        $post = SocialPostsRepository::find($postId);
+        if ($post === null) {
+            throw new InvalidArgumentException('post not found');
+        }
+        $cancelled = SocialOutboxRepository::cancelUnsent($postId);
+        if ($cancelled === 0 && SocialOutboxRepository::hasSent($postId)) {
+            throw SocialScheduleException::alreadySent(0);
+        }
+        if ($cancelled > 0 || (string)$post['content_status'] === 'scheduled') {
+            SocialPostsRepository::update($postId, ['content_status' => 'draft']);
+        }
+        SocialJournal::log('post.unschedule', 'post', $postId, ['cancelled' => $cancelled]);
+
+        return $cancelled;
+    }
+
+    /** @param array<string,mixed> $before post row as it was before a schedule change */
+    private static function restorePost(array $before): void
+    {
+        SocialPostsRepository::update((int)$before['id'], [
+            'publish_at' => (int)$before['publish_at'],
+            'content_status' => (string)$before['content_status'],
+        ]);
     }
 
     public static function publishNow(int $postId): int
     {
+        $before = SocialPostsRepository::find($postId);
+        if ($before === null) {
+            throw new InvalidArgumentException('post not found');
+        }
+        SocialOutboxRepository::assertNotInFlight($postId);
         SocialPostsRepository::update($postId, [
             'publish_at' => time(),
             'content_status' => 'scheduled',
         ]);
-        $outboxId = SocialOutboxRepository::enqueueFromPost($postId, true);
+        try {
+            $outboxId = SocialOutboxRepository::enqueueFromPost($postId, true);
+        } catch (SocialScheduleException $e) {
+            self::restorePost($before);
+            throw $e;
+        }
         $row = SocialOutboxRepository::find($outboxId);
         if ($row !== null) {
             // Force due

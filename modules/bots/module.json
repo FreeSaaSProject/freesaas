@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.21",
+    "version": "1.1.22",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -271,6 +271,32 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_telegram_sends": {
+                "chat_id": "personal"
+            },
+            "base_bot_links": {
+                "telegram_chat_id": "personal"
+            },
+            "base_bot_chat_state": {
+                "chat_id": "personal"
+            },
+            "base_bot_link_throttle": {
+                "chat_id": "personal"
+            },
+            "base_bot_chats": {
+                "chat_id": "personal"
+            },
+            "base_bot_inbound": {
+                "chat_id": "personal"
+            },
+            "base_bot_auth_log": {
+                "chat_id": "personal",
+                "phone": "personal"
+            }
+        }
+    },
     "tables": [
         "base_telegram_sends",
         "base_bot_links",

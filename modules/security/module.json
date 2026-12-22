@@ -1,0 +1,351 @@
+{
+    "id": "security",
+    "name": "security.module.name",
+    "description": "security.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": [
+            "platform"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "journal",
+            "settings",
+            "llm"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "llm": ">=1.0.0"
+    },
+    "provides": [
+        "security.journal"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "drop_owned"
+    },
+    "permissions": [
+        {
+            "id": "security.view",
+            "label": "security.perm.view"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/security",
+            "/security/patterns",
+            "/security/data",
+            "/security/audit",
+            "/security/access",
+            "/security/profile"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/security.md",
+        "ops": [
+            {
+                "id": "security.events",
+                "method": "GET",
+                "path": "/security",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Security event journal (sign-ins, failed sign-ins, session revocations, policy changes, agent token failures, OAuth registrations, AI egress decisions) with filters date_from, date_to (YYYY-MM-DD), severity=info|warn|alert, type (exact or family prefix like auth.), user_id; plus summary_7d (counts per type/severity), posture (hardening settings: current vs recommended, status ok|partial|attention) and retention_days. Facts and counts only, never content.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "date_from": {
+                            "type": "string",
+                            "description": "Start date YYYY-MM-DD"
+                        },
+                        "date_to": {
+                            "type": "string",
+                            "description": "End date YYYY-MM-DD"
+                        },
+                        "severity": {
+                            "type": "string",
+                            "enum": [
+                                "info",
+                                "warn",
+                                "alert"
+                            ]
+                        },
+                        "type": {
+                            "type": "string",
+                            "description": "Event type, e.g. ai.egress, or a family prefix ending with a dot, e.g. auth."
+                        },
+                        "user_id": {
+                            "type": "integer",
+                            "description": "Staff user id"
+                        },
+                        "page": {
+                            "type": "integer"
+                        },
+                        "per_page": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "security.data.map",
+                "method": "GET",
+                "path": "/security/data",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Data map: per module the number of fields classified in module.json `data`, columns whose names look like personal data but are not classified (undeclared_columns[]), and the key names recognised in structured payloads (declared_keys)."
+            },
+            {
+                "id": "security.patterns.list",
+                "method": "GET",
+                "path": "/security/patterns",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Rule packs of the text scanner: packs[] (id, source shipped|instance, enabled, rules, errors), errors[] (rules that could not be used), custom_rules (this instance's own patterns and word lists), classes[]."
+            },
+            {
+                "id": "security.patterns.test",
+                "method": "POST",
+                "path": "/security/patterns",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Dry run: action=test with text (max 20000 chars) returns classes {class: count} and masked_preview. Nothing is stored or logged.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "test"
+                            ]
+                        },
+                        "text": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "text"
+                    ]
+                }
+            },
+            {
+                "id": "security.patterns.save",
+                "method": "POST",
+                "path": "/security/patterns",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Manage this instance's rules and packs: action=save_rule (kind=regex|terms, id, class personal|health|biometric|financial|secret|internal, regex without delimiters + flags i|m|s + optional mask, weight strong|weak, validator luhn; or words one per line for kind=terms), action=delete_rule (id), action=toggle_pack (pack). Rules that fail validation (bad or too expensive regex) are refused.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "save_rule",
+                                "delete_rule",
+                                "toggle_pack"
+                            ]
+                        },
+                        "kind": {
+                            "type": "string",
+                            "enum": [
+                                "regex",
+                                "terms"
+                            ]
+                        },
+                        "id": {
+                            "type": "string"
+                        },
+                        "class": {
+                            "type": "string"
+                        },
+                        "regex": {
+                            "type": "string"
+                        },
+                        "flags": {
+                            "type": "string"
+                        },
+                        "mask": {
+                            "type": "string"
+                        },
+                        "weight": {
+                            "type": "string"
+                        },
+                        "validator": {
+                            "type": "string"
+                        },
+                        "words": {
+                            "type": "string"
+                        },
+                        "pack": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "action"
+                    ]
+                }
+            },
+            {
+                "id": "security.audit",
+                "method": "GET",
+                "path": "/security/audit",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Configuration audit judged against a deployment profile (standard|personal_data|healthcare|isolated; default: the applied one): audit {profile, applied_profile, verdict ok|attention|fail, summary, checks[] {id, area, status ok|warn|fail|info, message, fix, required}}, profiles[] and profile_preview {changes[], manual[]} (what applying the profile would change). Settings, file modes and counts only, never content of data. Not a compliance certificate. Add format=md for the Markdown assessment report.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "standard",
+                                "personal_data",
+                                "healthcare",
+                                "isolated"
+                            ]
+                        },
+                        "format": {
+                            "type": "string",
+                            "enum": [
+                                "md"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "security.access",
+                "method": "GET",
+                "path": "/security/access",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Who and what can get in, and what went out: sections[] {id, owner, title, columns[], rows[][], note} (platform credentials as facts; OAuth/MCP agent connections from llm; runtime tokens of digital employees from ai_employees — names, scopes and dates only, never a token value) and exports[] (counts of export.* journal events in the last `days`, default 30, max 365).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "days": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "security.profile.apply",
+                "method": "POST",
+                "path": "/security/profile",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Apply a deployment profile: writes the profile's expected settings that differ (every change is journaled as policy.changed) and records [security] profile. dry_run=1 only returns changes[] and manual[] (settings the owner must decide, never auto-set). A profile is a configuration baseline, not a statement of legal compliance.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "standard",
+                                "personal_data",
+                                "healthcare",
+                                "isolated"
+                            ]
+                        },
+                        "dry_run": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "profile"
+                    ]
+                }
+            }
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {
+            "group": "core.menu.group.data_security",
+            "num": 10,
+            "path": "/security",
+            "icon": "🛡️",
+            "title": "security.menu.events",
+            "permission": "security.view"
+        },
+        {
+            "group": "core.menu.group.data_security",
+            "num": 11,
+            "path": "/security/audit",
+            "icon": "📋",
+            "title": "security.menu.audit",
+            "permission": "security.view"
+        },
+        {
+            "group": "core.menu.group.data_security",
+            "num": 12,
+            "path": "/security/access",
+            "icon": "🔑",
+            "title": "security.menu.access",
+            "permission": "security.view"
+        },
+        {
+            "group": "core.menu.group.data_security",
+            "num": 13,
+            "path": "/security/data",
+            "icon": "🗂️",
+            "title": "security.menu.data",
+            "permission": "security.view"
+        },
+        {
+            "group": "core.menu.group.data_security",
+            "num": 90,
+            "path": "/security/patterns",
+            "icon": "🔎",
+            "title": "security.menu.patterns",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_security_events"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "security.event",
+            "core.auth.after_login",
+            "core.auth.before_logout",
+            "core.auth.login_failed",
+            "core.auth.epoch_bumped",
+            "core.agent.auth_failed",
+            "core.config.changed",
+            "core.module.toggled",
+            "core.module.validate",
+            "llm.request.guard",
+            "advisor.collect",
+            "advisor.deep_steps",
+            "llm.oauth.client_registered",
+            "llm.oauth.dcr_denied",
+            "llm.oauth.client_denied",
+            "llm.oauth.refresh_reused",
+            "llm.oauth.tool_denied"
+        ],
+        "publish": [
+            "security.access.collect"
+        ]
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": []
+    }
+}

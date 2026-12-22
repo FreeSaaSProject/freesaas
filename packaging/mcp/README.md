@@ -1,6 +1,6 @@
 # Official MCP Registry
 
-Publication of this listing is approved.
+Published 2026-12-19 as `io.github.FreeSaaSProject/freesaas` version `1.1.37`. Public record: https://registry.modelcontextprotocol.io/v0/servers/io.github.FreeSaaSProject%2Ffreesaas/versions/latest
 
 `server.json` describes the **staff** MCP of a self-hosted FreeSaaS instance:
 

@@ -460,6 +460,16 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "tables": {
+            "base_fullstats": {
+                "client_phone": "personal"
+            },
+            "base_term_orders": {
+                "phone": "personal"
+            }
+        }
+    },
     "tables": [
         "base_terminals",
         "base_bracelets",

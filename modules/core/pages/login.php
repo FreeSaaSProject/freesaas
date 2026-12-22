@@ -41,13 +41,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($status === 'ok') {
             $afterLogin();
         }
-        $map = [
-            'locked' => 'core.login.error.locked',
-            'expired' => 'core.login.error.expired',
-            'disabled' => 'core.login.error.disabled',
-            'bad_credentials' => 'core.login.error.bad_credentials',
-        ];
-        $error = t($map[$status] ?? 'core.login.error.bad_credentials');
+        $error = t(Auth::loginErrorKey($status));
     }
 }
 

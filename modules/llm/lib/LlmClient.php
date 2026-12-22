@@ -5,6 +5,48 @@ declare(strict_types=1);
 final class LlmClient
 {
     /**
+     * Last gate before a request leaves for an LLM profile. Every chat/chatStream goes through here, so
+     * policy modules (e.g. `security` egress control) need one subscriber to `llm.request.guard`.
+     * Listeners may replace `body` (masking) or set `allow=false` with a user-facing `error`.
+     * Without listeners nothing changes.
+     *
+     * @param array<string,mixed> $body
+     * @param array<string,mixed> $cfg resolved profile (id, api_base, ...)
+     * @return array{allow:bool,body:array<string,mixed>,error:string}
+     */
+    private static function guard(array $body, array $cfg, string $purpose): array
+    {
+        $r = EventBus::emit('llm.request.guard', [
+            'body' => $body,
+            'profile' => (string)($cfg['id'] ?? ''),
+            'api_base' => (string)($cfg['api_base'] ?? ''),
+            'purpose' => $purpose !== '' ? $purpose : self::callerLabel(),
+            'allow' => true,
+            'error' => '',
+        ]);
+        if (!is_array($r) || ($r['allow'] ?? true) !== false) {
+            return ['allow' => true, 'body' => is_array($r['body'] ?? null) ? $r['body'] : $body, 'error' => ''];
+        }
+
+        return ['allow' => false, 'body' => $body, 'error' => (string)($r['error'] ?? '') !== '' ? (string)$r['error'] : 'Blocked by policy'];
+    }
+
+    /** First caller outside LlmClient as Class::method (diagnostics only). */
+    private static function callerLabel(): string
+    {
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 8) as $f) {
+            $cls = (string)($f['class'] ?? '');
+            if ($cls === '' || $cls === self::class) {
+                continue;
+            }
+
+            return $cls . '::' . (string)($f['function'] ?? '');
+        }
+
+        return '';
+    }
+
+    /**
      * @param array<string,mixed> $body
      * @param array{timeout?:int,profile?:string} $opts
      * @return array{ok:bool,data:?array,error:string,profile:?string}
@@ -20,6 +62,11 @@ final class LlmClient
             $body['model'] = $cfg['model_chat'];
         }
         $timeout = max(1, (int)($opts['timeout'] ?? 60));
+        $egress = self::guard($body, $cfg, (string)($opts['purpose'] ?? ''));
+        if (!$egress['allow']) {
+            return ['ok' => false, 'data' => null, 'error' => $egress['error'], 'profile' => $cfg['id']];
+        }
+        $body = $egress['body'];
         $json = self::encodeBody($body);
         if ($json === false) {
             return [
@@ -89,6 +136,11 @@ final class LlmClient
         }
         $body['stream'] = true;
         $timeout = max(1, (int)($opts['timeout'] ?? 300));
+        $egress = self::guard($body, $cfg, (string)($opts['purpose'] ?? ''));
+        if (!$egress['allow']) {
+            return ['ok' => false, 'text' => '', 'error' => $egress['error'], 'profile' => $cfg['id']];
+        }
+        $body = $egress['body'];
         $postData = self::encodeBody($body);
         if ($postData === false) {
             return [

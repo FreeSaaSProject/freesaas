@@ -1,0 +1,70 @@
+{
+    "id": "generic",
+    "name": "Generic (any country)",
+    "description": "E-mail, international phone numbers, bank card numbers (Luhn) and secrets such as API keys and tokens.",
+    "patterns": [
+        {
+            "id": "email",
+            "class": "personal",
+            "regex": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9\\-]+(?:\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}",
+            "mask": "[email]"
+        },
+        {
+            "id": "phone_intl",
+            "class": "personal",
+            "regex": "(?<![\\d])\\+[1-9]\\d{0,2}(?:[\\s().\\-]*\\d){8,12}(?![\\d])",
+            "mask": "[phone]"
+        },
+        {
+            "id": "card",
+            "class": "financial",
+            "regex": "(?<![\\d])(?:\\d[ \\-]?){12,18}\\d(?![\\d])",
+            "validator": "luhn",
+            "mask": "[card]"
+        },
+        {
+            "id": "sk_key",
+            "class": "secret",
+            "regex": "(?<![A-Za-z0-9])sk-[A-Za-z0-9_\\-]{20,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "github_token",
+            "class": "secret",
+            "regex": "(?<![A-Za-z0-9])gh[opsu]_[A-Za-z0-9]{30,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "freesaas_token",
+            "class": "secret",
+            "regex": "(?<![A-Za-z0-9])fsae_[A-Za-z0-9]{16,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "aws_key",
+            "class": "secret",
+            "regex": "(?<![A-Z0-9])AKIA[0-9A-Z]{16}(?![A-Z0-9])",
+            "mask": "[secret]"
+        },
+        {
+            "id": "bearer",
+            "class": "secret",
+            "regex": "Bearer\\s+[A-Za-z0-9._~+\\/=\\-]{20,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "private_key",
+            "class": "secret",
+            "regex": "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+            "mask": "[secret]"
+        },
+        {
+            "id": "assignment",
+            "class": "secret",
+            "regex": "(?:api[_\\-]?key|token|secret|passwd|password|pass_db)[\"']?\\s*[:=]\\s*[\"']?[^\\s\"',;]{8,}",
+            "flags": "i",
+            "mask": "[secret]"
+        }
+    ],
+    "terms": []
+}

@@ -14,6 +14,7 @@ cfg/modules/banks-certs/
 cfg/updates.ini
 cfg/updates.state.json
 cfg/passphrase.txt
+cfg/secret.key
 
 var
 log

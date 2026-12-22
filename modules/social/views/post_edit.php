@@ -153,6 +153,8 @@ if (!empty($row['publish_at'])) {
 
   <div class="page-actions">
     <button type="submit" class="btn-primary"><?= te('core.common.save') ?></button>
+    <?php /* Preview works for any status and shows the form as typed (nothing is saved). */ ?>
+    <button type="submit" class="btn-secondary" formaction="/social/posts/<?= (int)($row['id'] ?? 0) ?>/preview" formtarget="_blank" formnovalidate><?= te('social.preview.button') ?></button>
     <a class="btn-secondary" href="<?= !empty($row['id']) ? '/social/posts/' . (int)$row['id'] : '/social/board' ?>"><?= te('core.common.cancel') ?></a>
   </div>
 </form>

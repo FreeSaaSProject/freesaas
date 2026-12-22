@@ -11,7 +11,9 @@ require_once __DIR__ . '/lib/ClientBotPlugin.php';
 require_once __DIR__ . '/lib/ClientsAssistantPreview.php';
 require_once __DIR__ . '/lib/ClientEmailVerification.php';
 require_once __DIR__ . '/lib/ClientUnverifiedCleanup.php';
+require_once __DIR__ . '/lib/ClientsPurgeTargets.php';
 
+EventBus::on('import.pseudo.purge.targets', [ClientsPurgeTargets::class, 'onTargets']);
 EventBus::on('bi.link_targets', static function ($payload) {
     if (!is_array($payload)) {
         return [];
