@@ -4,7 +4,7 @@ declare(strict_types=1);
 return [
     'sales_sla.module.name' => '销售管控（SLA）',
     'sales_sla.module.description' => 'CRM 新交易首次响应速度、逾期任务和漏斗转化看板',
-    'sales_sla.module.summary' => 'Alpha — 可能不稳定。CRM 有交易且需要管控时启用：新交易多久得到首次响应（备注、外呼沟通、已完成任务）、逾期任务数量，以及按阶段语义统计的成交/丢单转化。需要 crm；可选 acquisition 与 activity。SLA 阈值：cfg/modules/sales_sla.ini。',
+    'sales_sla.module.summary' => 'Alpha — 可能不稳定。CRM 有交易且需要管控时启用：新交易多久得到首次响应（备注、外呼沟通、已完成任务）、逾期任务数量，以及按阶段语义统计的成交/丢单转化。需要 crm；可选 acquisition 与 security。SLA 阈值：cfg/modules/sales_sla.ini。',
     'sales_sla.perm.view' => '销售管控：个人指标',
     'sales_sla.perm.team' => '销售管控：整个团队',
     'sales_sla.menu.group' => '销售 CRM',

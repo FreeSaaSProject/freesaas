@@ -21,6 +21,7 @@ require_once __DIR__ . '/lib/CrmActivitiesRepository.php';
 require_once __DIR__ . '/lib/CrmContactCenter.php';
 require_once __DIR__ . '/lib/CrmDealProductsRepository.php';
 require_once __DIR__ . '/lib/CrmRobotsRepository.php';
+require_once __DIR__ . '/lib/CrmActivity.php';
 
 Assets::register('crm', [
     'css' => ['crm.css'],
@@ -486,3 +487,21 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
     ];
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id < 1 || ($p['module'] ?? '') !== 'crm') {
+        return $p;
+    }
+    if (($p['entity'] ?? '') === 'deal') {
+        $p['path'] = '/crm/deals/' . $id;
+    } elseif (($p['entity'] ?? '') === 'company') {
+        $p['path'] = '/crm/companies/' . $id;
+    }
+    return $p;
+});
+
+CrmActivity::register();

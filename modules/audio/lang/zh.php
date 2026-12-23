@@ -375,4 +375,7 @@ return [
     'audio.transcripts.err.review' => 'review 必须为 pending 或 marked。',
     'audio.activity.err.date_required' => '请传入 date（Y-m-d）。',
     'audio.activity.err.detail' => 'detail 必须为 hours 或 totals。',
+  'audio.change.activity_summary.title' => '录音：按员工的活动汇总',
+  'audio.change.activity_summary.benefit' => '无需听录音即可看到每位员工的发言情况。',
+    'security.event.export.audio' => '下载录音',
 ];

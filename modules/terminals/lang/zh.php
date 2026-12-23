@@ -478,4 +478,6 @@ return [
     'terminals.setup.step.config_help' => '打开设置并输入必需的值（令牌、端点）。',
     'terminals.setup.ask.config' => '打开设置并输入必需的值（令牌、端点）。',
     'terminals.setup.choice.open' => '打开设置',
+  'terminals.change.onec_map.title' => '终端：1C 映射与完整统计',
+  'terminals.change.onec_map.benefit' => '终端商品与 1C 建立对应关系，统计更完整。',
 ];

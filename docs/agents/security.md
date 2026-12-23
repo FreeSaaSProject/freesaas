@@ -1,6 +1,6 @@
 # Security module (`security`)
 
-Journal of security facts, a read-only view of the optional hardening settings, AI egress control and the personal-data classifier (field map + editable text patterns). Maturity: **alpha**.
+Unified fact journal (security, agent calls, staff actions), staff workday report, AI egress control and the personal-data classifier (field map + editable text patterns). Maturity: **alpha**.
 
 All of it lives in `modules/security/`. `app/` and other modules only emit generic events (no-op without this module); they never reference security classes.
 
@@ -13,7 +13,7 @@ php bin/freesaas.php module enable security --accept-risk --format=json
 # Grant security.view to directors / security officers (not product staff).
 ```
 
-Requires `core` only. Config: `cfg/modules/security.ini` `[security]` (all keys in `modules/security/config.example.ini`). Retention: `retention_days` (default 365); cron job `security.purge` runs daily.
+Requires `core` only. Config: `cfg/modules/security.ini` `[security]` (all keys in `modules/security/config.example.ini`). Retention: `retention_days` (default 365), `agentlog_retention_days` (default 90), `raw_ttl_days` (default 90). Cron: `security.purge`, `security.activity_rollup`, `security.activity_prune`.
 
 ## Events
 
@@ -52,16 +52,30 @@ Subscribed by the module (publishers: `core`, `llm`, any module via `security.ev
 | `import.data_mode_changed` | alert (switch to/from the pseudonymized data mode; `from`, `to` only) |
 | `import.pseudo_write_blocked` | warn (a client write refused by the pseudonymized mode: `op` and the caller **module id** only) |
 | `import.pseudo_key_rotated` | warn (`key_id`) |
-| `export.db_dump` | warn (database dump download; `file`, `via` = ui\|agent) |
+| `export.db_dump` | warn (database dump download; `file`, `via` = ui\|agent\|signed, byte size, token or signature fingerprint — never the secret) |
+| `db.dump_link` | warn (a signed dump URL was issued on click; the URL is not embedded in the `/db` page) |
+| `db.dump` / `db.upload` / `db.delete_dump` / `db.fetch` / `db.repair` | info / alert / warn (database-hub operations; file name or table count only) |
+| `db.restore.start` / `db.restore` / `db.restore.failed` | alert (restore intent, result, preserved journal tables) |
+| `db.drop.start` / `db.drop` / `db.drop.denied` | alert (table drop; journal tables declared in `module.json` → `data.journal` are refused) |
 | `export.xlsx` | info (BI/finance XLSX; `file`, `bytes`) |
 | `export.audio` | info (voice record download; `bytes`) |
 | `export.module_package` | info (module package; `module`) |
 | `export.ai_employee` | warn for the connection pack (it carries a token), info for the bundle (`kind`, employee UID) |
 | `onec.sync` / `onec.sync_failed` | info / warn (a non-idle 1C hub run: connection code, data mode, run kind, counts — never a record value; see [`onec.md`](onec.md)) |
 
-Facts only: never message bodies, personal data, tokens or passwords; secret-looking keys are redacted. Tool calls of AI agents are journaled by `agentlog`, not here.
+Facts only: never message bodies, personal data, tokens or passwords; secret-looking keys are redacted. Agent tool calls (`agent.tool.executed`) and staff actions are other streams of the same journal (`/security?stream=agent` and `stream=activity`). Screens under `/security/*` are not recorded as staff actions.
 
 Not journaled yet: per-record reads of personal data, edits of ini files by hand, CSV/other exports not listed above (a module that exports data emits `security.event` with `type` `export.<what>`).
+
+Each security-stream row is also appended to `var/security/audit.log` (hash chain, key `var/security/audit.key`). After a restore, missing security rows inside the retention window are written back. Health check `security.audit_file` verifies the chain. A restore does not overwrite a journal table that already has rows (`data.journal`); an empty or missing table can still be filled from a dump (moving to a new instance). Someone with file access to the host can delete the audit file; the chain makes truncation visible only while the head file remains.
+
+## Journal tables (`data.journal`)
+
+```json
+"data": { "journal": ["base_journal", "base_journal_detail", "base_activity_days", "base_activity_daily"] }
+```
+
+Owners declare append-only journals. `DbJournal` reads every module.json on disk.
 
 ## AI egress control
 
@@ -132,29 +146,37 @@ Extension hooks: `ai.egress.check` (veto / add classes), `core.data.classify` (f
 
 ## Audit, deployment profiles, assessment report
 
-`/security/audit` (`security.view`), CLI `php bin/freesaas.php security audit|report|profile …`. Reads settings, file modes, counts and platform health — never the content of any data — and returns `checks[] {id, area, status ok|warn|fail|info, message, fix, required}`, a summary and a verdict (`ok` | `attention` | `fail`).
+`/advisor?tab=audit` (`security.view`), CLI `php bin/freesaas.php security audit|report|profile …`. Reads settings, file modes, counts and platform health — never the content of any data — and returns `checks[] {id, area, status ok|warn|fail|info, message, fix, required}`, a summary and a verdict (`ok` | `attention` | `fail`).
 
 - **Profiles** (`modules/security/profiles/*.json`, resolved by `SecurityProfiles`): `standard` (no policy, the default), `personal_data`, `healthcare` (extends `personal_data`), `isolated` (extends `healthcare`). A profile is a list of expected settings (`section`, `key`, `value`, `default`; `list:true` compares a comma list as a set; `op:ne` = "must not equal", an owner decision that is never auto-applied) plus `required_checks` (warnings about these become failures). A setting of a disabled module is skipped. Without `[security] profile` nothing changes.
 - **Apply** is a dry run unless confirmed: CLI `security profile apply --profile=<id> [--apply]`, UI button / `POST /security/profile` (`SUPERADMIN_ACCESS`, `assistant:false`, `dry_run=1` previews). It writes only differing settings through `Config::set` (each is journaled as `policy.changed`), records `[security] profile` and journals `policy.profile_applied`. Re-applying is a no-op.
-- **Report**: `security report [--profile=…] [--out=file.md]` or `/security/audit?format=md` — Markdown for the IT department, with the limits of the audit spelled out. It is a configuration baseline, **not** a compliance statement for any law (healthcare included).
+- **Report**: `security report [--profile=…] [--out=file.md]` or `/advisor?tab=audit&format=md` — Markdown for the IT department, with the limits of the audit spelled out. It is a configuration baseline, **not** a compliance statement for any law (healthcare included).
 - Add a check by extending `SecurityAudit` (message/fix through `t()` keys `security.audit.*`); add a profile by dropping a JSON file; keep names in `profiles/*.json` `title`/`description` as i18n keys.
 - **Advisor**: `SecurityAdvisor` reports a cheap live item when the applied profile has differing settings (`security.profile_drift`) and a deep step `security.audit` (runs on the advisor's recalculation) that summarises failures/warnings in one item. Both are director-only (`capability SUPERADMIN_ACCESS`).
 - Test: `php bin/check-sec-audit.php`.
 
 ## Access and exports
 
-`/security/access` (`security.view`) answers "who and what can get in, and what left". Own section: agent token state (set / not set / short — never the value), number of director-bypass accounts, idle timeout. Other modules add sections through EventBus `security.access.collect` (payload `sections[]`; each `{id, owner, title, columns[], rows[][], note?}`, already translated; **metadata only — names, scopes, dates, never a token, hash or record**; keep it to ≤100 rows). Existing providers: `llm` (`LlmSecurityAccess`: OAuth/MCP clients and the allow-list), `ai_employees` (`AiEmpSecurityAccess`: runtime token prefixes, scopes, last use) and `onec` (`OnecHooks::onAccessCollect`: 1C connections — plugin, mode, data mode, whether a password is stored, never its value). Below the sections: counts of `export.*` journal events for the last `days` (default 30), each linking to `/security?type=export.…`. Agent op `security.access`.
+`/advisor?tab=access` (`security.view`) answers "who and what can get in, and what left". Own section: agent token state (set / not set / short — never the value), number of director-bypass accounts, idle timeout. Other modules add sections through EventBus `security.access.collect` (payload `sections[]`; each `{id, owner, title, columns[], rows[][], note?}`, already translated; **metadata only — names, scopes, dates, never a token, hash or record**; keep it to ≤100 rows). Existing providers: `llm` (`LlmSecurityAccess`: OAuth/MCP clients and the allow-list), `ai_employees` (`AiEmpSecurityAccess`: runtime token prefixes, scopes, last use) and `onec` (`OnecHooks::onAccessCollect`: 1C connections — plugin, mode, data mode, whether a password is stored, never its value). Below the sections: counts of `export.*` journal events for the last `days` (default 30), each linking to `/security?type=export.…`. Agent op `security.access`.
 
 ## Tables
 
-`base_security_events` — `id`, `created_at`, `type`, `severity`, `user_id`, `ip`, `subject`, `data_json`. Pack files live in `var/security/patterns/` (not DB).
+`base_journal` — `id`, `created_at`, `stream` (`security`\|`agent`\|`activity`), `actor` (`human`\|`agent`\|`agent_token`\|`system`), `user_id`, `type`, `severity`, `ok`, `uid`.
+`base_journal_detail` — one row per journal id: security IP/subject/JSON; agent label, op, method, path, read/write, duration, error code, argument **names**; staff-action target, op, entity id, count, channel. Never card content or argument values.
+`base_activity_targets`, `base_activity_days`, `base_activity_daily` — staff-action dictionary and eternal rollups. View `base_journal_activity` keeps the old `activity_log` columns for BI dataset `activity_log`.
+Pack files live in `var/security/patterns/` (not DB).
+
+Workday UI: `/security/workday`, `/security/workday/day`. Settings (director): `/security/settings`. Protection measures: `/advisor?tab=measures`.
 
 ## Agent ops
 
-- `security.events` — `GET /security?date_from&date_to&severity&type&user_id` (`security.view`) → `items[]`, `total`, `summary_7d[]`, `posture[]`, `retention_days`.
+- `security.events` — `GET /security?date_from&date_to&stream&actor&severity&type&user_id` (`security.view`) → `items[]`, `total`, `summary_7d[]` (security-stream counts in the same date window; a bare visit defaults to the last 7 days), `retention_days`. Event type labels use `security.event.<type>`. The module that emits a type keeps that key in its own lang files; security keeps the types it records itself. Staff actions are reported by the owning module through EventBus `activity.record` (`module`, `entity`, `op`, `entity_id`). Delete and bulk lists are mapped by the owner on `activity.list_target`; card routes whose entity name is not the plural of the path are mapped on `activity.infer_target`. Entity captions `activity.entity.<entity>` live in the owner module catalog.
+- `security.workday.summary` — `GET /security/workday` (`security.view`).
+- `security.workday.day` — `GET /security/workday/day` (`security.view`).
+- `security.settings.get` / `security.settings.save` — `/security/settings` (`SUPERADMIN_ACCESS`).
 - `security.data.map` — `GET /security/data` (`security.view`): declared field map per module.
-- `security.audit` — `GET /security/audit?profile&format=md` (`security.view`) → `audit{checks[],summary,verdict}`, `profiles[]`, `profile_preview{changes[],manual[]}`.
-- `security.access` — `GET /security/access?days` (`security.view`) → `sections[]`, `exports[]`, `days`.
+- `security.audit` — `GET /advisor?tab=audit&profile&format=md` (`security.view`) → `audit{checks[],summary,verdict}`, `profiles[]`, `profile_preview{changes[],manual[]}`.
+- `security.access` — `GET /advisor?tab=access&days` (`security.view`) → `sections[]`, `exports[]`, `days`.
 - `security.profile.apply` — `POST /security/profile` `profile`, `dry_run=1` (`SUPERADMIN_ACCESS`, not offered to the assistant).
 - `security.patterns.list` / `.test` / `.save` — `/security/patterns` (`SUPERADMIN_ACCESS`); `test` is read-only (returns found classes and a masked preview, never stores the sample).
 

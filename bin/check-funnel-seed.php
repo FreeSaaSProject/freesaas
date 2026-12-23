@@ -5,8 +5,8 @@ declare(strict_types=1);
 /**
  * Clinic demo funnel + budget layer (ClinicDemo stages prehistory / acquisition / budget). Read-only.
  * Always: the public demo module and its agent doc do not reference private instance packs (on-disk modules
- * absent from modules-catalog.json). On a seeded clinic stand: leads ≥ new clients every month, repeat clients
- * from the second month, a budget plan for all 12 months of the year, income plan services sum ≈ target,
+ * absent from modules-catalog.json). On a seeded clinic stand: leads ≥ new clients and a lead price ≥ 1500 every month, repeat clients
+ * every month, a budget plan for all 12 months of the year, income plan services sum ≈ target,
  * non-zero target / plan / fact on the year sheet for the past months.
  * Exit: 0 ok, 1 fail; SKIP of the seeded part when demo is off, app.demo_readonly=0, the clinic manifest is
  * absent or budget is off.
@@ -122,16 +122,25 @@ for ($m = 1; $m <= 12 && $firstYm !== ''; $m++) {
     $repeat = $metric('clients_repeat');
     if ($funnelOn && $leads !== null && $new !== null) {
         $assert($leads >= $new && $new > 0, "$ym leads " . (int)$leads . ' ≥ new clients ' . (int)$new);
+        $spend = (float)($facts['metrics']['ads_spend']['amount'] ?? 0);
+        $price = $leads > 0 ? $spend / $leads : 0.0;
+        $assert($price >= 1500, "$ym lead price " . round($price) . ' ≥ 1500 (ads ' . round($spend) . ')');
     }
-    if ($ym > $firstYm && $repeat !== null) {
+    if ($repeat !== null) {
         $assert($repeat > 0, "$ym repeat clients " . (int)$repeat . ' > 0');
     }
 }
 
 $planned = 0;
 $incomeBad = [];
+$wantMonths = [];
 for ($m = 1; $m <= 12; $m++) {
-    $ym = sprintf('%04d-%02d', $year, $m);
+    $wantMonths[] = sprintf('%04d-%02d', $year, $m);
+}
+if ((int)date('n', $now) === 12) {
+    $wantMonths[] = sprintf('%04d-01', $year + 1);
+}
+foreach ($wantMonths as $ym) {
     $plan = BudgetPlan::find($ym, 0);
     if ($plan === null || (float)$plan['target_revenue'] <= 0) {
         continue;
@@ -143,7 +152,8 @@ for ($m = 1; $m <= 12; $m++) {
         $incomeBad[] = $ym . ' ' . ($services === null ? 'none' : (string)round($services)) . '/' . round($target);
     }
 }
-$assert($planned === 12, "budget plans for 12 months of $year ($planned)");
+$wantN = count($wantMonths);
+$assert($planned === $wantN, "budget plans for $wantN months ($planned)");
 $assert($incomeBad === [], 'income plan services sum ≈ target' . ($incomeBad !== [] ? ': ' . implode(', ', $incomeBad) : ''));
 
 $sheet = BudgetHistory::year($year, 0);
@@ -158,6 +168,33 @@ foreach ($sheet['months'] as $row) {
     }
 }
 $assert($zero === [], 'year sheet: past months have target / income / plan / fact' . ($zero !== [] ? ': ' . implode(', ', $zero) : ''));
+
+$fotId = 0;
+if (class_exists('BudgetArticlesRepository', false) || is_file(base_path('modules/budget/lib/BudgetArticlesRepository.php'))) {
+    require_once base_path('modules/budget/lib/BudgetArticlesRepository.php');
+    foreach (BudgetArticlesRepository::listAll(true) as $article) {
+        if ((string)($article['code'] ?? '') === 'PAYROLL_SPEC') {
+            $fotId = (int)$article['id'];
+            break;
+        }
+    }
+}
+$fotZero = [];
+if ($fotId > 0) {
+    foreach ($sheet['months'] as $row) {
+        $ym = (string)$row['ym'];
+        if ($firstYm === '' || $ym < $firstYm || $ym > $curYm) {
+            continue;
+        }
+        $cell = $row['cells'][$fotId] ?? null;
+        $fact = is_array($cell) ? (float)($cell['fact'] ?? 0) : 0.0;
+        if ($fact <= 0) {
+            $fotZero[] = $ym;
+        }
+    }
+}
+$assert($fotId < 1 || $fotZero === [], 'year sheet: PAYROLL_SPEC fact > 0 through current month'
+    . ($fotZero !== [] ? ': ' . implode(', ', $fotZero) : ''));
 
 echo $failed > 0 ? "FAILED: $failed\n" : "ALL OK\n";
 exit($failed > 0 ? 1 : 0);

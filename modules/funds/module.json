@@ -2,7 +2,7 @@
     "id": "funds",
     "name": "funds.module.name",
     "description": "funds.module.description",
-    "version": "1.4.5",
+    "version": "1.4.7",
     "type": "product",
     "catalog": {
         "categories": [
@@ -591,6 +591,7 @@
             "funds.cron.accrue.skip_rules",
             "funds.view.sections",
             "funds.rows.flags",
+            "funds.rows.order",
             "funds.overdraft",
             "funds.delete.check",
             "funds.deleted"
@@ -621,5 +622,15 @@
                 ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "rules-transfers",
+            "version": "1.2.0",
+            "date": "2026-11-25",
+            "path": "/funds/rules",
+            "title": "funds.change.rules_transfers.title",
+            "benefit": "funds.change.rules_transfers.benefit"
+        }
+    ]
 }

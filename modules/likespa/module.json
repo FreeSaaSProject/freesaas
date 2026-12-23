@@ -2,7 +2,7 @@
     "id": "likespa",
     "name": "likespa.module.name",
     "description": "likespa.module.description",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -251,5 +251,23 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "legacy-key",
+            "version": "1.0.12",
+            "date": "2026-12-14",
+            "path": "/likespa/settings",
+            "title": "likespa.change.legacy_key.title",
+            "benefit": "likespa.change.legacy_key.benefit"
+        },
+        {
+            "id": "tip-page",
+            "version": "1.0.6",
+            "date": "2026-11-24",
+            "path": "/m",
+            "title": "likespa.change.tip_page.title",
+            "benefit": "likespa.change.tip_page.benefit"
+        }
+    ]
 }

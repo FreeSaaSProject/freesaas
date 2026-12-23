@@ -171,4 +171,5 @@ return [
     'clients.verify.err.attempts' => '尝试次数过多——请重新申请',
     'clients.verify.err.bad_code' => '验证码错误',
     'clients.cron.unverified_cleanup' => '将过期未验证即时通讯线索移入 Junk',
+    'activity.entity.client' => '客户',
 ];

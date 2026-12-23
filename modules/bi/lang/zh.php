@@ -191,4 +191,9 @@ return [
     'bi.setup.choice.open' => '打开模块',
 
     'bi.module.recommend_reason' => '已启用财务账本：可基于资金流水构建报表和看板。',
+  'bi.change.charts.title' => 'BI：ECharts 图表、链接与报表筛选',
+  'bi.change.charts.benefit' => '报表更直观，可从图表直接跳转到数据。',
+  'bi.change.family_import.title' => 'BI：导入与删除报表族',
+  'bi.change.family_import.benefit' => '报表集可在不同系统间迁移，也可删除不用的。',
+    'security.event.export.xlsx' => '导出 XLSX',
 ];

@@ -191,4 +191,9 @@ return [
     'bi.setup.choice.open' => 'Open module',
 
     'bi.module.recommend_reason' => 'Finance ledger is on: build reports and dashboards on cash flow.',
+  'bi.change.charts.title' => 'BI: ECharts charts, links and report filters',
+  'bi.change.charts.benefit' => 'Reports are more visual and a chart can lead straight to the data.',
+  'bi.change.family_import.title' => 'BI: import and delete report families',
+  'bi.change.family_import.benefit' => 'Report sets can be moved between instances and unused ones removed.',
+    'security.event.export.xlsx' => 'XLSX export',
 ];

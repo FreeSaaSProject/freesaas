@@ -2,7 +2,7 @@
     "id": "docs",
     "name": "docs.module.name",
     "description": "docs.module.description",
-    "version": "0.2.18",
+    "version": "0.2.19",
     "type": "product",
     "runtime": "admin",
     "requires": {
@@ -641,7 +641,11 @@
             "docs.instance.propose",
             "crm.deal.timeline",
             "crm.deal.sections",
-            "crm.company.sections"
+            "crm.company.sections",
+            "docs.instance.saved",
+            "docs.instance.confirmed",
+            "activity.infer_target",
+            "activity.list_target"
         ],
         "publish": [
             "docs.merge.context",
@@ -649,7 +653,9 @@
             "docs.instance.propose",
             "docs.instance.client_ack",
             "docs.instance.actions",
-            "docs.instance.sections"
+            "docs.instance.sections",
+            "docs.instance.confirmed",
+            "activity.record"
         ]
     },
     "bulkActions": [
@@ -692,5 +698,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "print-pack",
+            "version": "0.2.11",
+            "date": "2026-11-23",
+            "path": "/documents",
+            "title": "docs.change.print_pack.title",
+            "benefit": "docs.change.print_pack.benefit"
+        }
+    ]
 }

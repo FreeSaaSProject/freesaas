@@ -77,4 +77,6 @@ return [
     'gcal.setup.ask.connect' => 'Каждый сотрудник должен открыть «Подключить Google», будучи залогиненным в FreeSaaS под собой.',
 
     'gcal.module.recommend_reason' => 'Есть календарь: синхронизируйте задачи сотрудников с Google Календарём.',
+  'gcal.change.domain_mirrors.title' => 'Google Календарь: зеркала между доменами и выгрузка доступности',
+  'gcal.change.domain_mirrors.benefit' => 'Занятость из нескольких календарей собирается в один, свободные окна выгружаются.',
 ];

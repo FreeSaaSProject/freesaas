@@ -84,7 +84,7 @@ flowchart LR
 | Данные сотрудников (учётки, права, график, ставки, отпуска) | `base_users`, `base_workweeks`, `base_vacations` | `core`, `workweeks`, `rates`, `vacations` |
 | Личные записи (питание, самочувствие) | `base_fit_*`, `base_healths_*` | `wellness` |
 | Секреты и токены | `cfg/*.ini`, таблицы токенов в БД (при `secrets_encrypt=1` — в запечатанном виде) | платформа, `llm`, `bots`, интеграции, `onec` (`base_onec_connections`) |
-| Журналы безопасности и доступа (факты и счётчики, не содержимое) | `base_security_events`, `base_agentlog`, `base_activity_*`, `base_onec_runs` | `security`, `agentlog`, `activity`, `onec` |
+| Журналы безопасности и доступа (факты и счётчики, не содержимое) | `base_journal`, `base_journal_detail`, `base_activity_*`, `base_onec_runs` | `security`, `onec` |
 
 ## 3. Исходящие потоки (по настройке)
 

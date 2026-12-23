@@ -20,6 +20,9 @@ final class AgentAuth
     /** Default TTL for signed dump download URLs (seconds). */
     public const DUMP_SIG_TTL = 900;
 
+    /** How the last dump-file request authenticated: agent | signed | ''. */
+    private static string $dumpAccessVia = '';
+
     public static function configuredToken(): string
     {
         return trim((string)Config::get('app', 'agent_token', ''));
@@ -234,9 +237,11 @@ final class AgentAuth
         $expected = self::configuredToken();
         $got = self::providedToken();
         if ($got !== '' && hash_equals($expected, $got)) {
+            self::$dumpAccessVia = 'agent';
             return;
         }
         if (self::verifyDumpFileSig()) {
+            self::$dumpAccessVia = 'signed';
             return;
         }
         self::failAttempt();
@@ -260,6 +265,11 @@ final class AgentAuth
         $exp = time() + $ttl;
         $sig = hash_hmac('sha256', 'dump|' . $file . '|' . (string)$exp, self::configuredToken());
         return ['exp' => $exp, 'sig' => $sig];
+    }
+
+    public static function dumpAccessVia(): string
+    {
+        return self::$dumpAccessVia;
     }
 
     public static function verifyDumpFileSig(): bool

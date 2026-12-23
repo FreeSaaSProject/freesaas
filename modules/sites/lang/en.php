@@ -498,4 +498,6 @@ return [
     'sites.advisor.host_profile.detail' => 'Fill in the domain name, phone and description.',
     'sites.advisor.host_profile.why' => 'The name and contacts go into page titles, search results and cards for AI agents.',
     'sites.advisor.host_profile.risk' => 'The site ranks worse in search and looks faceless to visitors.',
+  'sites.change.booking_horizon.title' => 'Site: storefront booking horizon',
+  'sites.change.booking_horizon.benefit' => 'You can limit how far ahead a client may book online.',
 ];

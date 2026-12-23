@@ -513,4 +513,6 @@ return [
     'audio_dicts.replace.job.item_keep' => '#{id}：无需替换',
     'audio_dicts.replace.job.item_err' => '#{id}：已跳过——{reason}',
     'audio_dicts.replace.job.summary' => '完成：建议 {done}，已跳过 {skip}',
+  'audio_dicts.change.key_replace_groups.title' => '词典：关键词替换合并相同建议',
+  'audio_dicts.change.key_replace_groups.benefit' => '相同的关键词建议被合并，可一次性接受或拒绝。',
 ];

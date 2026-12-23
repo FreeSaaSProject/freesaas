@@ -3,6 +3,7 @@ declare(strict_types=1);
 $dir=__DIR__;
 foreach ([
     'DbTables.php',
+    'DbJournal.php',
     'DbFs.php',
     'DbDump.php',
     'DbRestore.php',

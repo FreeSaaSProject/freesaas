@@ -281,3 +281,53 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
     ];
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id > 0 && ($p['module'] ?? '') === 'clients' && ($p['entity'] ?? '') === 'client') {
+        $p['path'] = '/clients/' . $id;
+    }
+    return $p;
+});
+
+EventBus::on('clients.created', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'clients',
+            'entity' => 'client',
+            'op' => 'create',
+            'entity_id' => (int)($p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('clients.updated', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'clients',
+            'entity' => 'client',
+            'op' => 'update',
+            'entity_id' => (int)($p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('activity.list_target', static function ($p) {
+    if (!is_array($p) || (($p['module'] ?? '') !== '' && ($p['entity'] ?? '') !== '')) {
+        return $p;
+    }
+    $list = (string)($p['list_id'] ?? '');
+    $map = [
+        'clients' => 'client',
+        'client_tags' => 'tag',
+        'client_statuses' => 'status',
+    ];
+    if (isset($map[$list])) {
+        $p['module'] = 'clients';
+        $p['entity'] = $map[$list];
+    }
+    return $p;
+});

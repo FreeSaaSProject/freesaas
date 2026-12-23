@@ -262,4 +262,6 @@ return [
     'funds.overdraft.preview.short' => '资金不足：缺口 {short}',
     'funds.overdraft.preview.blocked' => '资金不足：缺口 {short}。已阻止保存。',
     'funds.overdraft.err.block' => '资金「{fund}」余额 {balance}：该支出缺口 {short}。资金设置中已禁止透支。',
+  'funds.change.rules_transfers.title' => '基金：累计规则、转账与对账单',
+  'funds.change.rules_transfers.benefit' => '基金按规则自动充值，每笔变动都在对账单中可见。',
 ];

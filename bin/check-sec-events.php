@@ -10,7 +10,7 @@ declare(strict_types=1);
  * Exit: 0 ok, 1 fail
  */
 require_once dirname(__DIR__) . '/app/bootstrap.php';
-foreach (['SecurityEventsRepository', 'SecurityPosture', 'DataClass', 'DataPatterns', 'DataMap', 'AiEgress', 'SecurityListeners'] as $lib) {
+foreach (['SecurityAuditFile', 'JournalStore', 'SecurityEventsRepository', 'SecurityJournal', 'SecurityPosture', 'DataClass', 'DataPatterns', 'DataMap', 'AiEgress', 'SecurityListeners'] as $lib) {
     require_once dirname(__DIR__) . '/modules/security/lib/' . $lib . '.php';
 }
 
@@ -34,8 +34,17 @@ $withListener = static function (string $event, callable $listener, callable $fn
     });
 };
 
-(require $root . '/modules/security/migrations/001_create_security_events.php')(Database::pdo());
-$assert(SecurityEventsRepository::tableReady(), 'migration creates base_security_events');
+if (!Database::tableExists('base_journal')) {
+    (require $root . '/modules/security/migrations/001_create_security_events.php')(Database::pdo());
+    (require $root . '/modules/security/migrations/002_security_events_uid.php')(Database::pdo());
+}
+(require $root . '/modules/security/migrations/003_unified_journal.php')(Database::pdo());
+Database::clearSchemaCache();
+$assert(SecurityEventsRepository::tableReady(), 'migration creates base_journal');
+$assert(Database::columnExists('base_journal', 'uid'), 'journal keeps uid for the off-database copy');
+$assert(!Database::tableExists('base_security_events'), 'migration drops base_security_events');
+$auditTmp = sys_get_temp_dir() . '/fs-sec-audit-' . bin2hex(random_bytes(4));
+SecurityAuditFile::useDir($auditTmp);
 
 $pdo = Database::pdo();
 $pdo->beginTransaction();
@@ -85,7 +94,7 @@ try {
     $assert(mb_strlen((string)($red['items'][0]['data']['long'] ?? ''), 'UTF-8') === 300, 'sink: long strings are cut');
 
     // retention
-    $pdo->prepare("UPDATE base_security_events SET created_at = DATE_SUB(NOW(), INTERVAL 400 DAY) WHERE type = 'test.beta'")->execute();
+    $pdo->prepare("UPDATE base_journal SET created_at = DATE_SUB(NOW(), INTERVAL 400 DAY) WHERE stream = 'security' AND type = 'test.beta'")->execute();
     $purged = SecurityEventsRepository::purge(365);
     $left = SecurityEventsRepository::list(['type' => 'test.'], ['limit' => 100]);
     $leftMine = array_filter($left['items'], static fn (array $r): bool => ($r['data']['marker'] ?? '') === $marker);
@@ -158,7 +167,8 @@ try {
             Config::set('app', 'name', 'renamed');             // not a watched key
         });
         $pol = SecurityEventsRepository::list(['type' => 'policy.changed'], ['limit' => 50])['items'];
-        $mineP = array_values(array_filter($pol, static fn (array $r): bool => ($r['data']['key'] ?? '') === 'login_uniform_errors'));
+        // Other checks in the same smoke run may already have journaled this key; count only this change.
+        $mineP = array_values(array_filter($pol, static fn (array $r): bool => ($r['data']['key'] ?? '') === 'login_uniform_errors' && ($r['data']['from'] ?? '') === '0' && ($r['data']['to'] ?? '') === '1'));
         $assert(count($mineP) === 1 && $mineP[0]['severity'] === 'warn', 'policy: one event for a watched key that really changed');
         $assert(($mineP[0]['data']['from'] ?? '') === '0' && ($mineP[0]['data']['to'] ?? '') === '1', 'policy: event records key, old and new value');
         $assert(count(array_filter($pol, static fn (array $r): bool => ($r['data']['key'] ?? '') === 'name')) === 0, 'policy: other keys are not journaled');
@@ -183,6 +193,60 @@ try {
 } finally {
     $pdo->rollBack();
 }
+
+// Audit file lives outside the rolled-back transaction.
+$v = SecurityAuditFile::verify();
+$assert($v['ok'] && $v['lines'] > 0, 'audit file: chain verifies after journal writes');
+$lines = file(SecurityAuditFile::logPath(), FILE_IGNORE_NEW_LINES) ?: [];
+$assert($lines !== [], 'audit file: has lines');
+$last = json_decode((string)end($lines), true);
+$uid = is_array($last) ? (string)($last['uid'] ?? '') : '';
+$assert($uid !== '', 'audit file: last line has uid');
+$dropUid = static function (string $uid) use ($pdo): void {
+    $st = $pdo->prepare('SELECT id FROM base_journal WHERE uid = ?');
+    $st->execute([$uid]);
+    $id = (int)$st->fetchColumn();
+    if ($id > 0) {
+        $pdo->prepare('DELETE FROM base_journal_detail WHERE journal_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM base_journal WHERE id = ?')->execute([$id]);
+    }
+};
+$dropUid($uid);
+$assert(SecurityAuditFile::needsRehydrate(), 'audit file: missing head row is detected');
+$n = SecurityJournal::reconcile();
+$st = $pdo->prepare('SELECT type FROM base_journal WHERE uid = ?');
+$st->execute([$uid]);
+$assert($n >= 1 && is_string($st->fetchColumn()), 'audit file: reconcile writes the missing row back');
+foreach ($lines as $line) {
+    $rec = json_decode((string)$line, true);
+    if (is_array($rec) && isset($rec['uid'])) {
+        $dropUid((string)$rec['uid']);
+    }
+}
+
+$tamper = $lines;
+$tamper[count($tamper) - 1] = preg_replace('/"hash":"[a-f0-9]+"/', '"hash":"' . str_repeat('0', 64) . '"', (string)$tamper[count($tamper) - 1]) ?? '';
+file_put_contents(SecurityAuditFile::logPath(), implode("\n", $tamper) . "\n");
+$bad = SecurityAuditFile::verify();
+$assert(!$bad['ok'], 'audit file: a changed hash breaks the chain');
+
+DbJournal::reset();
+$assert(DbJournal::isJournalTable('base_journal') && DbJournal::isJournalTable('base_journal_detail'), 'journal tables: unified journal is declared');
+$dropFailed = false;
+try {
+    DbMaint::dropTables(['base_journal']);
+} catch (Throwable $e) {
+    $dropFailed = true;
+}
+$assert($dropFailed && Database::tableExists('base_journal'), 'drop: a journal table is refused and still exists');
+$pdo->exec("DELETE d FROM base_journal_detail d INNER JOIN base_journal j ON j.id = d.journal_id WHERE j.type = 'db.drop.denied' AND j.created_at >= DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
+$pdo->exec("DELETE FROM base_journal WHERE type = 'db.drop.denied' AND created_at >= DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
+
+foreach (glob($auditTmp . '/*') ?: [] as $f) {
+    @unlink($f);
+}
+@rmdir($auditTmp);
+SecurityAuditFile::useDir(null);
 
 // Static wiring of the announcing side
 $agentAuth = (string)file_get_contents($root . '/app/AgentAuth.php');

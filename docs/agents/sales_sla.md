@@ -11,7 +11,7 @@ php bin/freesaas.php module enable sales_sla --accept-risk --format=json
 cp modules/sales_sla/config.example.ini cfg/modules/sales_sla.ini   # optional, default sla_hours=4
 ```
 
-Requires `crm` (≥ 0.7.0 for `base_crm_activities`). Soft: `acquisition` (link to the inquiry journal), `activity` (link to staff activity).
+Requires `crm` (≥ 0.7.0 for `base_crm_activities`). Soft: `acquisition` (link to the inquiry journal), `security` (link to the staff workday).
 
 ## Permissions
 

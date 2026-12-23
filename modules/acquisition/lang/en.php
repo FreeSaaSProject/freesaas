@@ -74,4 +74,5 @@ return [
     'acquisition.setup.ask.ready' => 'Ready to set up sources?',
     'acquisition.setup.choice.open' => 'Open sources',
     'acquisition.common.confirm_delete' => 'Delete this source?',
+    'activity.entity.call' => 'Call / inquiry',
 ];

@@ -3,7 +3,6 @@ declare(strict_types=1);
 /** @var list<array<string,mixed>> $items */
 /** @var int $total */
 /** @var list<array<string,mixed>> $summary */
-/** @var list<array<string,string>> $posture */
 /** @var array<int,string> $staffOptions */
 /** @var array<int,string> $staffNames */
 /** @var list<string> $types */
@@ -12,6 +11,8 @@ declare(strict_types=1);
 /** @var int $userId */
 /** @var string $type */
 /** @var string $severity */
+/** @var string $stream */
+/** @var string $actor */
 /** @var bool $tableReady */
 /** @var int $retentionDays */
 /** @var string $sort */
@@ -31,10 +32,35 @@ $userName = static function (int $uid) use ($staffNames): string {
     return $staffNames[$uid] ?? ('#' . $uid);
 };
 $sevLabel = static fn (string $s): string => t('security.sev.' . (in_array($s, ['info', 'warn', 'alert'], true) ? $s : 'info'));
-/** Compact "key: value" rendering of the event data (values are facts, never content). */
-$brief = static function ($data): string {
+$brief = static function (array $row): string {
+    $stream = (string)($row['stream'] ?? '');
+    if ($stream === 'agent') {
+        $parts = array_filter([
+            (string)($row['agent_label'] ?? ''),
+            (string)($row['op_id'] ?? ''),
+            trim((string)($row['method'] ?? '') . ' ' . (string)($row['path'] ?? '')),
+            (string)($row['side_effect'] ?? ''),
+            ((int)($row['duration_ms'] ?? 0)) > 0 ? ((int)$row['duration_ms'] . ' ms') : '',
+            (string)($row['error_code'] ?? ''),
+        ], static fn (string $v): bool => $v !== '');
+
+        return implode(' · ', $parts);
+    }
+    if ($stream === 'activity') {
+        $tid = (int)($row['target_id'] ?? 0);
+        $meta = ActivityTargets::allById()[$tid] ?? ['module' => '', 'entity' => ''];
+        $parts = array_filter([
+            ActivityTargets::moduleLabel((string)$meta['module']),
+            ActivityTargets::entityLabel((string)$meta['entity']),
+            ActivityTargets::opLabel((int)($row['op'] ?? 0)),
+            ((int)($row['entity_id'] ?? 0)) > 0 ? ('#' . (int)$row['entity_id']) : '',
+        ], static fn (string $v): bool => $v !== '');
+
+        return implode(' · ', $parts);
+    }
+    $data = $row['data'] ?? null;
     if (!is_array($data) || $data === []) {
-        return '';
+        return (string)($row['subject'] ?? '');
     }
     $parts = [];
     foreach ($data as $k => $v) {
@@ -47,6 +73,7 @@ $brief = static function ($data): string {
         }
         $parts[] = $k . ': ' . (is_scalar($v) || $v === null ? (string)$v : '…');
     }
+
     return implode(' · ', $parts);
 };
 ?>
@@ -56,36 +83,7 @@ $brief = static function ($data): string {
 
 <p class="muted"><?= te('security.intro') ?> <?= e(sprintf(t('security.retention'), $retentionDays)) ?></p>
 
-<?php if ($posture !== []): ?>
-<h2 class="security-h2"><?= te('security.posture.title') ?></h2>
-<p class="muted"><?= te('security.posture.note') ?></p>
-<div class="table-wrap">
-  <table class="data">
-    <thead>
-      <tr>
-        <th><?= te('security.posture.col.setting') ?></th>
-        <th><?= te('security.posture.col.current') ?></th>
-        <th><?= te('security.posture.col.recommended') ?></th>
-        <th><?= te('security.posture.col.status') ?></th>
-        <th><?= te('security.posture.col.hint') ?></th>
-      </tr>
-    </thead>
-    <tbody>
-    <?php foreach ($posture as $p): ?>
-      <tr>
-        <td><code><?= e($p['section'] . '.' . $p['key']) ?></code></td>
-        <td><?= e($p['current']) ?></td>
-        <td><?= e($p['recommended']) ?></td>
-        <td><span class="security-badge security-posture-<?= e($p['status']) ?>"><?= te('security.posture.status.' . $p['status']) ?></span></td>
-        <td class="muted"><?= te($p['hint']) ?></td>
-      </tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table>
-</div>
-<?php endif; ?>
-
-<?php if ($summary !== []): ?>
+<?php if ($summary !== [] && ($stream === 'all' || $stream === 'security')): ?>
 <h2 class="security-h2"><?= te('security.summary.title') ?></h2>
 <div class="table-wrap">
   <table class="data">
@@ -100,7 +98,12 @@ $brief = static function ($data): string {
     <tbody>
     <?php foreach ($summary as $s): ?>
       <tr>
-        <td><a href="<?= e($path . '?type=' . rawurlencode((string)$s['type'])) ?>"><?= e((string)$s['type']) ?></a></td>
+        <td><a href="<?= e($path . '?' . http_build_query(array_filter([
+            'stream' => 'security',
+            'type' => (string)$s['type'],
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+        ], static fn ($v): bool => $v !== '' && $v !== null))) ?>"><?= e(SecurityEventLabels::label((string)$s['type'])) ?></a></td>
         <td><span class="security-badge security-sev-<?= e((string)$s['severity']) ?>"><?= e($sevLabel((string)$s['severity'])) ?></span></td>
         <td><?= (int)$s['n'] ?></td>
         <td class="muted"><?= e((string)$s['last_at']) ?></td>
@@ -114,6 +117,18 @@ $brief = static function ($data): string {
 <h2 class="security-h2"><?= te('security.journal.title') ?></h2>
 <form class="filters" method="get" action="<?= e($path) ?>" data-auto-filter>
   <?= ListQuery::sortHiddenInputs($sort, $dir, (int)$perPage) ?>
+  <select name="stream" aria-label="<?= te('security.filter.stream') ?>">
+    <option value="all"<?= $stream === 'all' ? ' selected' : '' ?>><?= te('security.filter.all_streams') ?></option>
+    <?php foreach (['security', 'agent', 'activity'] as $st): ?>
+      <option value="<?= e($st) ?>"<?= $stream === $st ? ' selected' : '' ?>><?= te('security.stream.' . $st) ?></option>
+    <?php endforeach; ?>
+  </select>
+  <select name="actor" aria-label="<?= te('security.filter.actor') ?>">
+    <option value=""><?= te('security.filter.all_actors') ?></option>
+    <?php foreach (['human', 'agent', 'agent_token', 'system'] as $ac): ?>
+      <option value="<?= e($ac) ?>"<?= $actor === $ac ? ' selected' : '' ?>><?= te('security.actor.' . $ac) ?></option>
+    <?php endforeach; ?>
+  </select>
   <input type="date" name="date_from" value="<?= e($dateFrom) ?>" title="<?= te('security.filter.date_from') ?>" aria-label="<?= te('security.filter.date_from') ?>">
   <input type="date" name="date_to" value="<?= e($dateTo) ?>" title="<?= te('security.filter.date_to') ?>" aria-label="<?= te('security.filter.date_to') ?>">
   <select name="severity" aria-label="<?= te('security.filter.severity') ?>">
@@ -125,7 +140,7 @@ $brief = static function ($data): string {
   <select name="type" aria-label="<?= te('security.filter.type') ?>">
     <option value=""><?= te('security.filter.all_types') ?></option>
     <?php foreach ($types as $tp): ?>
-      <option value="<?= e($tp) ?>"<?= $type === $tp ? ' selected' : '' ?>><?= e($tp) ?></option>
+      <option value="<?= e($tp) ?>"<?= $type === $tp ? ' selected' : '' ?>><?= e(SecurityEventLabels::label($tp)) ?></option>
     <?php endforeach; ?>
   </select>
   <select name="user_id" aria-label="<?= te('security.filter.user') ?>">
@@ -142,10 +157,11 @@ $brief = static function ($data): string {
     <thead>
       <tr>
         <?= ListQuery::sortTh(t('security.col.when'), 'dt', $sort, $dir, $path, $sortQuery) ?>
+        <th><?= te('security.col.stream') ?></th>
         <?= ListQuery::sortTh(t('security.col.type'), 'type', $sort, $dir, $path, $sortQuery) ?>
         <?= ListQuery::sortTh(t('security.col.severity'), 'sev', $sort, $dir, $path, $sortQuery) ?>
+        <th><?= te('security.col.actor') ?></th>
         <th><?= te('security.col.staff') ?></th>
-        <th><?= te('security.col.ip') ?></th>
         <th><?= te('security.col.details') ?></th>
       </tr>
     </thead>
@@ -153,15 +169,16 @@ $brief = static function ($data): string {
     <?php foreach ($items as $row): ?>
       <tr>
         <td class="muted"><?= e((string)$row['created_at']) ?></td>
-        <td><strong><?= e((string)$row['type']) ?></strong><?php if ($row['subject'] !== ''): ?><div class="muted"><?= e((string)$row['subject']) ?></div><?php endif; ?></td>
+        <td><?= te('security.stream.' . (string)$row['stream']) ?></td>
+        <td><strong><?= e(SecurityEventLabels::label((string)$row['type'])) ?></strong><?php if (($row['subject'] ?? '') !== ''): ?><div class="muted"><?= e((string)$row['subject']) ?></div><?php endif; ?></td>
         <td><span class="security-badge security-sev-<?= e((string)$row['severity']) ?>"><?= e($sevLabel((string)$row['severity'])) ?></span></td>
+        <td><?= te('security.actor.' . (in_array((string)$row['actor'], ['human', 'agent', 'agent_token', 'system'], true) ? (string)$row['actor'] : 'human')) ?></td>
         <td><?= e($userName((int)$row['user_id'])) ?></td>
-        <td class="muted"><?= e((string)$row['ip']) ?></td>
-        <td class="muted"><?= e($brief($row['data'])) ?></td>
+        <td class="muted"><?= e($brief($row)) ?></td>
       </tr>
     <?php endforeach; ?>
     <?php if ($items === []): ?>
-      <tr><td colspan="6" class="muted"><?= te('security.empty') ?></td></tr>
+      <tr><td colspan="7" class="muted"><?= te('security.empty') ?></td></tr>
     <?php endif; ?>
     </tbody>
   </table>

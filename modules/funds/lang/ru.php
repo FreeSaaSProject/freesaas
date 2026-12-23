@@ -262,4 +262,6 @@ return [
     'funds.overdraft.preview.short' => 'В фонде не хватает: недостача {short}',
     'funds.overdraft.preview.blocked' => 'В фонде не хватает: недостача {short}. Сохранение заблокировано.',
     'funds.overdraft.err.block' => 'В фонде «{fund}» {balance}: расходу не хватает {short}. Перерасход запрещён в настройках фондов.',
+  'funds.change.rules_transfers.title' => 'Фонды: правила накопления, переводы, выписка',
+  'funds.change.rules_transfers.benefit' => 'Фонды пополняются по правилам автоматически, движения видны в выписке.',
 ];

@@ -2,7 +2,7 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.38",
+    "version": "1.1.39",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
@@ -772,6 +772,16 @@
                 "assistant": false
             },
             {
+                "id": "core.db.fetch_link",
+                "method": "POST",
+                "path": "/db",
+                "permission": "core.db",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Issue a short-lived signed dump download URL (POST action=db_fetch_link&file=…&format=json). The issue is journaled. The URL is not stored in the dump list HTML.",
+                "assistant": false
+            },
+            {
                 "id": "core.news_statuses.list",
                 "method": "GET",
                 "path": "/news-statuses",
@@ -1352,7 +1362,9 @@
             "comments.form.ticket_controls",
             "comments.prepare_add",
             "bi.datasets",
-            "notify.catalog"
+            "notify.catalog",
+            "activity.infer_target",
+            "activity.list_target"
         ],
         "publish": [
             "notify.event",
@@ -1399,5 +1411,29 @@
         "maturity": "release",
         "tags": [],
         "screenshots": []
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "disk-usage",
+            "version": "1.1.32",
+            "date": "2026-12-07",
+            "path": "/disk",
+            "title": "core.change.disk_usage.title",
+            "benefit": "core.change.disk_usage.benefit"
+        },
+        {
+            "id": "friendly-403",
+            "version": "1.1.10",
+            "date": "2026-11-23",
+            "title": "core.change.friendly_403.title",
+            "benefit": "core.change.friendly_403.benefit"
+        },
+        {
+            "id": "settings-tabs",
+            "version": "1.1.39",
+            "date": "2026-12-23",
+            "title": "core.change.settings_tabs.title",
+            "benefit": "core.change.settings_tabs.benefit"
+        }
+    ]
 }

@@ -2,7 +2,7 @@
     "id": "updates",
     "name": "updates.module.name",
     "description": "updates.module.description",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "recommended": true,
     "recommend_reason": "updates.module.recommend_reason",
     "type": "product",
@@ -358,5 +358,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "signed-updates",
+            "version": "1.0.8",
+            "date": "2026-12-22",
+            "path": "/updates",
+            "title": "updates.change.signed_updates.title",
+            "benefit": "updates.change.signed_updates.benefit"
+        }
+    ]
 }

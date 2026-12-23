@@ -498,4 +498,6 @@ return [
     'sites.advisor.host_profile.detail' => '请填写域名的名称、电话和描述。',
     'sites.advisor.host_profile.why' => '名称和联系方式会进入页面标题、搜索结果和 AI 代理卡片。',
     'sites.advisor.host_profile.risk' => '网站在搜索中排名更低，对访客来说缺乏辨识度。',
+  'sites.change.booking_horizon.title' => '网站：前台预约时间范围',
+  'sites.change.booking_horizon.benefit' => '可限制客户在线预约的最远日期。',
 ];

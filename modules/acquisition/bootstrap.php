@@ -13,6 +13,7 @@ require_once __DIR__ . '/lib/AcquisitionLedgerHooks.php';
 require_once __DIR__ . '/lib/AcquisitionOrdersHooks.php';
 require_once __DIR__ . '/lib/AcquisitionCalendarHooks.php';
 require_once __DIR__ . '/lib/AcquisitionBiContrib.php';
+require_once __DIR__ . '/lib/AcquisitionActivity.php';
 
 ModuleManager::registerMenuGroup('acquisition.menu.group', 215, '/acquisition/calls', '📣');
 
@@ -67,3 +68,21 @@ EventBus::on('bi.link_targets', static function ($payload) {
     $payload['targets'] = $targets;
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id < 1 || ($p['module'] ?? '') !== 'acquisition') {
+        return $p;
+    }
+    if (($p['entity'] ?? '') === 'call') {
+        $p['path'] = '/acquisition/calls/' . $id . '/edit';
+    } elseif (($p['entity'] ?? '') === 'source') {
+        $p['path'] = '/acquisition/sources/' . $id . '/edit';
+    }
+    return $p;
+});
+
+AcquisitionActivity::register();

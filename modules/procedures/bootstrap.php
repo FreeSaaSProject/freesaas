@@ -593,3 +593,51 @@ EventBus::on('client_portal.render', static function (array $payload): array {
     $payload['html'] = (string)ob_get_clean();
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id > 0 && ($p['module'] ?? '') === 'procedures' && ($p['entity'] ?? '') === 'procedure') {
+        $p['path'] = '/procedures/' . $id . '/edit';
+    }
+    return $p;
+});
+
+EventBus::on('procedures.created', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'procedures',
+            'entity' => 'procedure',
+            'op' => 'create',
+            'entity_id' => (int)($p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('procedures.updated', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'procedures',
+            'entity' => 'procedure',
+            'op' => 'update',
+            'entity_id' => (int)($p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('activity.list_target', static function ($p) {
+    if (!is_array($p) || (($p['module'] ?? '') !== '' && ($p['entity'] ?? '') !== '')) {
+        return $p;
+    }
+    $list = (string)($p['list_id'] ?? '');
+    if ($list === 'procedures') {
+        $p['module'] = 'procedures';
+        $p['entity'] = 'procedure';
+    } elseif ($list === 'procedure_types') {
+        $p['module'] = 'procedures';
+        $p['entity'] = 'type';
+    }
+    return $p;
+});

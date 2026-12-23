@@ -337,3 +337,28 @@ EventBus::on('clients.context.collect', static function (array $payload): array 
     $payload['sources'] = $sources;
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id < 1 || ($p['module'] ?? '') !== 'ai_employees') {
+        return $p;
+    }
+    $entity = (string)($p['entity'] ?? '');
+    if ($entity === 'employee' || $entity === 'card') {
+        $p['path'] = '/ai-employees/' . $id;
+    } elseif ($entity === 'approval') {
+        $eid = AiEmpApprovals::employeeId($id);
+        if ($eid > 0) {
+            $p['path'] = '/ai-employees/' . $eid . '#approvals';
+        }
+    } elseif ($entity === 'task') {
+        $eid = AiEmpTasks::employeeIdForLease($id);
+        if ($eid > 0) {
+            $p['path'] = '/ai-employees/' . $eid;
+        }
+    }
+    return $p;
+});

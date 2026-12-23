@@ -2,7 +2,7 @@
     "id": "advisor",
     "name": "advisor.module.name",
     "description": "advisor.module.description",
-    "version": "0.2.0",
+    "version": "0.3.1",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -19,7 +19,9 @@
     "requires": {
         "core": ">=1.0.0"
     },
-    "optionalRequires": [],
+    "optionalRequires": {
+        "security": ">=0.1.0"
+    },
     "provides": [
         "advisor.recommendations"
     ],
@@ -54,7 +56,7 @@
                 "path": "/advisor",
                 "permission": "advisor.view",
                 "side_effect": "read",
-                "description": "Recommendations and health: items[] (id, owner, severity danger|warn|info|ok, title, detail, why, risk, href, action{method,path,label,fields}), hidden[], snoozed[], counts, last_recalc. Items come from the last recalc plus live provider checks. To apply an item action, call its action.path with action.fields (owner module route)."
+                "description": "Recommendations and health: items[] (id, owner, severity danger|warn|info|ok, title, detail, why, risk, href, action{method,path,label,fields}), hidden[], snoozed[], counts, last_recalc. Items come from the last recalc plus live provider checks and live platform health (health:<check>); health_checks[] lists every check. With ?tab=changes&period=7|30|month|all|custom&from&to&area=sales|clients|finance|team|platform|analytics adds changes{period, area, counts, items[]} — the improvements journal. To apply an item action, call its action.path with action.fields (owner module route)."
             },
             {
                 "id": "advisor.recalc",
@@ -159,6 +161,62 @@
                 "permission": "public",
                 "side_effect": "read",
                 "description": "Platform twin of advisor.list (agent_token, X-FreeSaaS-Agent-Token): all items without per-user filtering; hidden flag per item."
+            },
+            {
+                "id": "security.audit",
+                "method": "GET",
+                "path": "/advisor",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Configuration audit on /advisor?tab=audit judged against a deployment profile (standard|personal_data|healthcare|isolated; default: the applied one): audit {profile, applied_profile, verdict ok|attention|fail, summary, checks[]}, profiles[] and profile_preview. Add format=md for the Markdown assessment report.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "standard",
+                                "personal_data",
+                                "healthcare",
+                                "isolated"
+                            ]
+                        },
+                        "format": {
+                            "type": "string",
+                            "enum": [
+                                "md"
+                            ]
+                        },
+                        "tab": {
+                            "type": "string",
+                            "enum": [
+                                "audit"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "security.access",
+                "method": "GET",
+                "path": "/advisor",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Who and what can get in, and what went out, on /advisor?tab=access: sections[] and exports[] for the last days (default 30).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "days": {
+                            "type": "integer"
+                        },
+                        "tab": {
+                            "type": "string",
+                            "enum": [
+                                "access"
+                            ]
+                        }
+                    }
+                }
             }
         ]
     },
@@ -185,10 +243,29 @@
         ],
         "publish": [
             "advisor.collect",
-            "advisor.deep_steps"
+            "advisor.deep_steps",
+            "advisor.hub"
         ]
     },
     "setup": {
         "steps": []
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "changes-journal",
+            "version": "0.3.0",
+            "date": "2026-12-23",
+            "path": "/advisor?tab=changes",
+            "title": "advisor.change.changes_journal.title",
+            "benefit": "advisor.change.changes_journal.benefit"
+        },
+        {
+            "id": "security-hub",
+            "version": "0.3.1",
+            "date": "2026-12-23",
+            "path": "/advisor?tab=audit",
+            "title": "advisor.change.security_hub.title",
+            "benefit": "advisor.change.security_hub.benefit"
+        }
+    ]
 }

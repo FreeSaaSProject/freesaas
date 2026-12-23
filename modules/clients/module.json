@@ -2,7 +2,7 @@
     "id": "clients",
     "name": "clients.module.name",
     "description": "clients.module.description",
-    "version": "1.1.12",
+    "version": "1.1.13",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -352,7 +352,10 @@
             "core.dashboard.widgets",
             "assistant.write.preview",
             "bi.link_targets",
-            "import.pseudo.purge.targets"
+            "import.pseudo.purge.targets",
+            "clients.created",
+            "clients.updated",
+            "activity.list_target"
         ],
         "publish": [
             "clients.write.guard",
@@ -363,7 +366,8 @@
             "clients.view.profile",
             "clients.list",
             "clients.created",
-            "clients.updated"
+            "clients.updated",
+            "activity.record"
         ]
     },
     "bulkActions": [

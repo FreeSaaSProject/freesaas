@@ -275,4 +275,7 @@ return [
     'calendar.meetings.err.not_found' => '未找到会议',
     'calendar.meetings.err.forbidden' => '权限不足',
     'calendar.meetings.err.action' => '未知操作',
+  'calendar.change.meetings.title' => '日历：员工会议',
+  'calendar.change.meetings.benefit' => '带邀请和参与者回复的会议与预约放在同一日历。',
+    'activity.entity.event' => '日程预约',
 ];

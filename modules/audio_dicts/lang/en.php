@@ -513,4 +513,6 @@ return [
     'audio_dicts.replace.job.item_keep' => '#{id}: no replacement needed',
     'audio_dicts.replace.job.item_err' => '#{id}: skipped — {reason}',
     'audio_dicts.replace.job.summary' => 'Done: suggestions {done}, skipped {skip}',
+  'audio_dicts.change.key_replace_groups.title' => 'Dictionaries: key replace groups identical suggestions',
+  'audio_dicts.change.key_replace_groups.benefit' => 'Identical key suggestions are grouped and can be accepted or rejected at once.',
 ];

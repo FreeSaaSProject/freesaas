@@ -4,7 +4,7 @@ declare(strict_types=1);
 return [
     'sales_sla.module.name' => 'Sales control (SLA)',
     'sales_sla.module.description' => 'Dashboard for first-touch speed on new CRM deals, overdue activities and funnel conversion',
-    'sales_sla.module.summary' => 'Alpha — expect instability. Enable when CRM has deals and you need control: how many hours until the first touch on a new deal (note, outbound communication, completed activity), how many activities are overdue and the win/loss conversion by stage semantic. Requires crm; soft acquisition and activity. SLA threshold: cfg/modules/sales_sla.ini.',
+    'sales_sla.module.summary' => 'Alpha — expect instability. Enable when CRM has deals and you need control: how many hours until the first touch on a new deal (note, outbound communication, completed activity), how many activities are overdue and the win/loss conversion by stage semantic. Requires crm; soft acquisition and security. SLA threshold: cfg/modules/sales_sla.ini.',
     'sales_sla.perm.view' => 'Sales control: own metrics',
     'sales_sla.perm.team' => 'Sales control: whole team',
     'sales_sla.menu.group' => 'Sales CRM',

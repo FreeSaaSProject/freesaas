@@ -46,6 +46,9 @@ final class SecurityListeners
             'ip' => (string)($payload['ip'] ?? self::ip()),
             'data' => is_array($payload['data'] ?? null) ? $payload['data'] : [],
         ]);
+        if ($type === 'db.restore' || $type === 'db.restore.failed' || strncmp($type, 'db.drop', 7) === 0) {
+            SecurityJournal::reconcile();
+        }
 
         return $payload;
     }

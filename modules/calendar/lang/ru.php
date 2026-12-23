@@ -275,4 +275,7 @@ return [
     'calendar.meetings.err.not_found' => 'Встреча не найдена',
     'calendar.meetings.err.forbidden' => 'Недостаточно прав',
     'calendar.meetings.err.action' => 'Неизвестное действие',
+  'calendar.change.meetings.title' => 'Календарь: встречи сотрудников',
+  'calendar.change.meetings.benefit' => 'Встречи с приглашением и ответами участников живут рядом с записями.',
+    'activity.entity.event' => 'Запись календаря',
 ];

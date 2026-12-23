@@ -19,6 +19,25 @@
       });
     });
 
+    // "All checks" list: text + state filter.
+    var checks = document.querySelector('[data-advisor-checks]');
+    if (checks) {
+      var q = checks.querySelector('[data-advisor-checks-q]');
+      var st = checks.querySelector('[data-advisor-checks-status]');
+      var rows = checks.querySelectorAll('.advisor-check');
+      var apply = function () {
+        var needle = (q.value || '').trim().toLowerCase();
+        var want = st.value || '';
+        rows.forEach(function (li) {
+          var okText = needle === '' || (li.getAttribute('data-text') || '').indexOf(needle) !== -1;
+          var okState = want === '' || li.getAttribute('data-status') === want;
+          li.hidden = !(okText && okState);
+        });
+      };
+      q.addEventListener('input', apply);
+      st.addEventListener('change', apply);
+    }
+
     var recalc = document.querySelector('[data-advisor-recalc]');
     var overlay = document.getElementById('advisor-job-overlay');
     if (!recalc || !overlay) return;

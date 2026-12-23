@@ -182,4 +182,5 @@ return [
     'orders.notify.tpl.cancelled' => "<b>Order cancelled</b>\nSource: {source}\nClient: {client_name}\nPhone: {phone}\nDate: {when}\nService: {service}\nSpecialist: {master}\nOrder #{order_id}\nReason: {reason}",
     'orders.notify.tpl.completed' => "<b>Order fulfilled</b>\nClient: {client_name}\nService: {service}\nOrder #{order_id}",
     'orders.notify.reason_client_cancelled' => 'Client cancelled on confirmation request',
+    'activity.entity.order' => 'Order',
 ];

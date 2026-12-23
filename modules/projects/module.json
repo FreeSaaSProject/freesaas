@@ -2,7 +2,7 @@
   "id": "projects",
   "name": "projects.module.name",
   "description": "projects.module.description",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "product",
   "requires": {
     "core": ">=1.0.0"
@@ -74,9 +74,15 @@
       "projects.link_types.collect",
       "projects.created",
       "projects.updated",
-      "projects.status_changed"
+      "projects.status_changed",
+      "activity.record"
     ],
-    "subscribe": []
+    "subscribe": [
+      "core.entity_link",
+      "projects.created",
+      "projects.updated",
+      "projects.status_changed"
+    ]
   },
   "setup": {
     "steps": []

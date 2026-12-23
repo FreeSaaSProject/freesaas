@@ -305,4 +305,9 @@ return [
     'ledger.setup.step.types_help' => '检查类型树以及损益用的简化税制/分红标志。',
     'ledger.setup.ask.types' => '打开流水类型并标记税务标志？',
     'ledger.setup.choice.open_types' => '打开类型',
+  'ledger.change.period_lock.title' => '账务：期间锁定与账户权限',
+  'ledger.change.period_lock.benefit' => '已关闭的期间不能被回溯修改，账户仅对相关人员可见。',
+  'ledger.change.moves_split_refund.title' => '账务：拆分流水与退款',
+  'ledger.change.moves_split_refund.benefit' => '一笔流水可按类型拆分，退款与原操作关联。',
+    'activity.entity.move' => '资金流水',
 ];

@@ -62,4 +62,6 @@ return [
     'demo.setup.step.readonly_help' => 'No secrets required — open the list and create first records if needed.',
     'demo.setup.ask.readonly' => 'No secrets required — open the list and create first records if needed.',
     'demo.setup.choice.open' => 'Open module',
+    'demo.change.january_plan.title' => 'Clinic demo: January plan',
+    'demo.change.january_plan.benefit' => 'In December the stand already has the budget plan and specialist plans for January of the next year.',
 ];

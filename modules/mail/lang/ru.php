@@ -275,4 +275,6 @@ return array (
   'mail.settings.tab.test' => 'Тест',
   'mail.settings.account.employee_shared' => 'Общий (без сотрудника)',
   'mail.migrator.backfill_message_clients' => 'Привязать входящие письма к клиентам по FROM (точное совпадение)',
+  'mail.change.imap_inbox.title' => 'Почта: входящие по IMAP, черновики, диалоги',
+  'mail.change.imap_inbox.benefit' => 'Письма клиентов приходят в систему, а переписка по адресу собрана в одну ленту.',
 );

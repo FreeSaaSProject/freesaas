@@ -305,4 +305,9 @@ return [
     'ledger.setup.step.types_help' => 'Review the move-type tree and USN/dividend flags for P&L.',
     'ledger.setup.ask.types' => 'Open move types and mark tax flags?',
     'ledger.setup.choice.open_types' => 'Open move types',
+  'ledger.change.period_lock.title' => 'Ledger: period lock and account access',
+  'ledger.change.period_lock.benefit' => 'A closed period can no longer be edited backdated, and accounts are visible only to the right people.',
+  'ledger.change.moves_split_refund.title' => 'Ledger: split moves and refunds',
+  'ledger.change.moves_split_refund.benefit' => 'One move can be split across types and a refund is linked to the original operation.',
+    'activity.entity.move' => 'Ledger move',
 ];

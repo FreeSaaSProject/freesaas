@@ -2,7 +2,7 @@
     "id": "terminals",
     "name": "terminals.module.name",
     "description": "terminals.module.description",
-    "version": "1.0.36",
+    "version": "1.0.37",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -547,5 +547,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "onec-map",
+            "version": "1.0.36",
+            "date": "2026-12-12",
+            "path": "/terminals/onec-map",
+            "title": "terminals.change.onec_map.title",
+            "benefit": "terminals.change.onec_map.benefit"
+        }
+    ]
 }

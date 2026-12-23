@@ -378,4 +378,8 @@ return [
     'social.preview.tg.empty' => 'Нечего отправлять: нет текста и вложений.',
     'social.preview.link_gone' => 'Ссылка недействительна или срок её действия истёк.',
     'social.preview.expires' => 'Действует до',
+  'social.change.blog_mount.title' => 'Соцсети: публикация материалов в блог сайта',
+  'social.change.blog_mount.benefit' => 'Материал из редакции выходит в блог сайта и в каналы одновременно.',
+  'social.change.max_outbox.title' => 'Соцсети: публикация в Max из очереди',
+  'social.change.max_outbox.benefit' => 'Посты уходят в канал Max автоматически по расписанию.',
 ];

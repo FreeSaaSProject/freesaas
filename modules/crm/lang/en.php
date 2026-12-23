@@ -401,4 +401,11 @@ return [
     'crm.robots.err.message' => 'Message is required',
     'crm.robots.err.not_found' => 'Robot not found',
     'crm.mail.create_lead' => 'Create CRM lead',
+  'crm.change.company_tags.title' => 'CRM: company tags',
+  'crm.change.company_tags.benefit' => 'Companies can be labelled with tags and the list filtered by them.',
+  'crm.change.desk_robots.title' => 'CRM: manager desk and robots',
+  'crm.change.desk_robots.benefit' => 'A manager sees today\'s work on one screen and robots take over routine steps.',
+    'activity.entity.deal' => 'Deal',
+    'activity.entity.company' => 'Company',
+    'activity.entity.note' => 'CRM note',
 ];

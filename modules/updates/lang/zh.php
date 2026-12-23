@@ -211,4 +211,8 @@ return [
     'updates.trust.saved' => '签名策略已保存',
 
     'updates.module.recommend_reason' => '一键获取错误和安全修复以及新功能。',
+  'updates.change.signed_updates.title' => '更新：更新包签名校验',
+  'updates.change.signed_updates.benefit' => '仅当更新包签名有效时才会应用更新。',
+    'security.event.update.trust_changed' => '更新信任设置已更改',
+    'security.event.update.unverified' => '更新包签名未通过校验',
 ];

@@ -275,4 +275,6 @@ return array (
   'mail.settings.tab.test' => 'Test',
   'mail.settings.account.employee_shared' => 'Shared (no employee)',
   'mail.migrator.backfill_message_clients' => 'Link inbound mail FROM addresses to clients (exact match)',
+  'mail.change.imap_inbox.title' => 'Mail: IMAP inbox, drafts and dialogs',
+  'mail.change.imap_inbox.benefit' => 'Client emails arrive in the system and the conversation with each address is one timeline.',
 );

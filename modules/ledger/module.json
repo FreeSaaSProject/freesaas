@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.24",
+    "version": "1.1.25",
     "type": "product",
     "description": "ledger.module.description",
     "catalog": {
@@ -438,7 +438,10 @@
         "subscribe": [
             "core.notices.collect",
             "assistant.write.preview",
-            "bi.link_targets"
+            "bi.link_targets",
+            "ledger.moves.saved",
+            "ledger.moves.deleted",
+            "activity.list_target"
         ],
         "publish": [
             "ledger.accounts.badges",
@@ -450,7 +453,8 @@
             "ledger.moves.preview",
             "ledger.moves.saved",
             "ledger.moves.deleted",
-            "ledger.types.meta"
+            "ledger.types.meta",
+            "activity.record"
         ]
     },
     "bulkActions": [
@@ -538,5 +542,23 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "period-lock",
+            "version": "1.1.23",
+            "date": "2026-12-07",
+            "path": "/ledger/moves",
+            "title": "ledger.change.period_lock.title",
+            "benefit": "ledger.change.period_lock.benefit"
+        },
+        {
+            "id": "moves-split-refund",
+            "version": "1.1.19",
+            "date": "2026-12-06",
+            "path": "/ledger/moves",
+            "title": "ledger.change.moves_split_refund.title",
+            "benefit": "ledger.change.moves_split_refund.benefit"
+        }
+    ]
 }

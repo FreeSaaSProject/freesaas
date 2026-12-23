@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.22",
+    "version": "1.1.23",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -295,7 +295,10 @@
                 "chat_id": "personal",
                 "phone": "personal"
             }
-        }
+        },
+        "journal": [
+            "base_bot_auth_log"
+        ]
     },
     "tables": [
         "base_telegram_sends",
@@ -371,5 +374,23 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "client-funnel",
+            "version": "1.1.4",
+            "date": "2026-12-02",
+            "path": "/bots/settings",
+            "title": "bots.change.client_funnel.title",
+            "benefit": "bots.change.client_funnel.benefit"
+        },
+        {
+            "id": "send-card",
+            "version": "1.1.17",
+            "date": "2026-12-13",
+            "path": "/bots/sends",
+            "title": "bots.change.send_card.title",
+            "benefit": "bots.change.send_card.benefit"
+        }
+    ]
 }

@@ -178,4 +178,9 @@ return [
     'llm.security_access.col.created' => 'Connected',
     'llm.security_access.col.expires' => 'Valid until',
     'llm.security_access.note' => 'Allowed agents: {agents} (setting llm.oauth_agents_allowed). Manage connections on /llm/oauth.',
+    'security.event.oauth.client_registered' => 'OAuth client registered',
+    'security.event.oauth.dcr_denied' => 'OAuth dynamic registration denied',
+    'security.event.oauth.client_denied' => 'OAuth client denied',
+    'security.event.oauth.refresh_reused' => 'Refresh token reused',
+    'security.event.oauth.tool_denied' => 'OAuth tool call denied',
 ];

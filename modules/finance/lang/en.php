@@ -221,4 +221,6 @@ return [
     'finance.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'finance.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'finance.setup.choice.open' => 'Open module',
+  'finance.change.opiu_drill.title' => 'P&L: drill-down to operations and by direction',
+  'finance.change.opiu_drill.benefit' => 'Any report line opens down to operations and profit is shown per direction.',
 ];

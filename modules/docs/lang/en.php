@@ -723,4 +723,7 @@ b=Option B',
     'docs.crm.create_submit' => 'Create and fill',
     'docs.crm.template' => 'Template',
     'docs.crm.no_templates' => 'No enabled commercial templates.',
+  'docs.change.print_pack.title' => 'Documents: event print pack',
+  'docs.change.print_pack.benefit' => 'All documents of a visit print as one pack from the calendar.',
+    'activity.entity.doc' => 'Document / medcard',
 ];

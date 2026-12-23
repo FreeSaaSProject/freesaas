@@ -201,6 +201,17 @@ final class DataMap
                 }
             }
         }
+        if (array_key_exists('journal', $data)) {
+            if (!is_array($data['journal'])) {
+                $errors[] = 'data.journal must be a list of base_* tables';
+            } else {
+                foreach ($data['journal'] as $table) {
+                    if (!is_string($table) || !preg_match('/^base_[a-z0-9_]+$/i', $table)) {
+                        $errors[] = 'data.journal: invalid table ' . (is_string($table) ? $table : gettype($table));
+                    }
+                }
+            }
+        }
 
         return $errors;
     }

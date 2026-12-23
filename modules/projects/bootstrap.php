@@ -165,3 +165,36 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
     ];
     return $payload;
 });
+
+// Staff activity: the projects module reports its own card actions.
+$projectsActivity = static function (string $op) {
+    return static function ($p) use ($op) {
+        if (!is_array($p)) {
+            return $p;
+        }
+        $id = (int)($p['project_id'] ?? $p['id'] ?? 0);
+        if ($id > 0) {
+            EventBus::emit('activity.record', [
+                'module' => 'projects',
+                'entity' => 'project',
+                'op' => $op,
+                'entity_id' => $id,
+            ]);
+        }
+        return $p;
+    };
+};
+EventBus::on('projects.created', $projectsActivity('create'));
+EventBus::on('projects.updated', $projectsActivity('update'));
+EventBus::on('projects.status_changed', $projectsActivity('status_change'));
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id > 0 && ($p['module'] ?? '') === 'projects' && ($p['entity'] ?? '') === 'project') {
+        $p['path'] = '/projects/' . $id;
+    }
+    return $p;
+});

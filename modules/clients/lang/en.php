@@ -171,4 +171,5 @@ return [
     'clients.verify.err.attempts' => 'Too many attempts — request a new code',
     'clients.verify.err.bad_code' => 'Wrong code',
     'clients.cron.unverified_cleanup' => 'Move stale unverified messenger leads to Junk',
+    'activity.entity.client' => 'Client',
 ];

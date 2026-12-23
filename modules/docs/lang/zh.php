@@ -723,4 +723,7 @@ b=选项 B',
     'docs.crm.create_submit' => '创建并填写',
     'docs.crm.template' => '模板',
     'docs.crm.no_templates' => '没有已启用的商务模板。',
+  'docs.change.print_pack.title' => '文档：事件打印包',
+  'docs.change.print_pack.benefit' => '从日历可一次打印某次到访的全部文档。',
+    'activity.entity.doc' => '文档 / 病历',
 ];

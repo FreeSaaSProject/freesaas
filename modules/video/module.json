@@ -2,7 +2,7 @@
     "id": "video",
     "name": "video.module.name",
     "description": "video.module.description",
-    "version": "0.6.2",
+    "version": "0.6.3",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",
@@ -684,5 +684,23 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "presence-report",
+            "version": "0.5.2",
+            "date": "2026-11-27",
+            "path": "/video/alerts",
+            "title": "video.change.presence_report.title",
+            "benefit": "video.change.presence_report.benefit"
+        },
+        {
+            "id": "zone-ack",
+            "version": "0.6.1",
+            "date": "2026-12-19",
+            "path": "/video",
+            "title": "video.change.zone_ack.title",
+            "benefit": "video.change.zone_ack.benefit"
+        }
+    ]
 }

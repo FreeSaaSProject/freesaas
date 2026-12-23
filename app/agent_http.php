@@ -54,7 +54,14 @@ if ($path === '/agent/db/dump/file' && $method === 'GET') {
         $len = $end - $start + 1;
         if ($start === 0) {
             // One fact per download, not per range request.
-            EventBus::emit('security.event', ['type' => 'export.db_dump', 'severity' => 'warn', 'data' => ['file' => $name, 'via' => 'agent']]);
+            $via = AgentAuth::dumpAccessVia();
+            $data = ['file' => $name, 'via' => $via !== '' ? $via : 'agent'];
+            if ($via === 'signed') {
+                $data['sig'] = DbJournal::fingerprint((string)($_GET['sig'] ?? ''));
+            } else {
+                $data['token'] = DbJournal::fingerprint(AgentAuth::providedToken());
+            }
+            EventBus::emit('security.event', ['type' => 'export.db_dump', 'severity' => 'warn', 'data' => $data]);
         }
         header('Content-Type: application/octet-stream');
         header('Content-Disposition: attachment; filename="' . str_replace(['"', "\r", "\n"], '', $name) . '"');

@@ -401,4 +401,11 @@ return [
     'crm.robots.err.message' => '需要消息内容',
     'crm.robots.err.not_found' => '未找到机器人',
     'crm.mail.create_lead' => '创建 CRM 线索',
+  'crm.change.company_tags.title' => 'CRM：公司标签',
+  'crm.change.company_tags.benefit' => '可为公司添加标签并据此筛选列表。',
+  'crm.change.desk_robots.title' => 'CRM：经理工作台与自动化机器人',
+  'crm.change.desk_robots.benefit' => '经理在一个界面查看待办，重复性步骤交给机器人。',
+    'activity.entity.deal' => '商机',
+    'activity.entity.company' => '公司',
+    'activity.entity.note' => 'CRM 备注',
 ];

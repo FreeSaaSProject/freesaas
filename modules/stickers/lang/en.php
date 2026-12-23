@@ -412,4 +412,6 @@ return [
     'stickers.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'stickers.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'stickers.setup.choice.open' => 'Open settings',
+  'stickers.change.norms_writeoff.title' => 'Stock: materials written off by procedure norms',
+  'stickers.change.norms_writeoff.benefit' => 'Materials are written off automatically by the norms of the performed service.',
 ];

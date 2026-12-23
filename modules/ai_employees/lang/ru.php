@@ -268,4 +268,9 @@ return [
     'ai_employees.security_access.col.expires' => 'Истекает',
     'ai_employees.security_access.no_expiry' => 'без срока',
     'ai_employees.security_access.note' => 'Токен отзывают в карточке сотрудника. Значения токенов не показываются никогда.',
+  'ai_employees.change.knowledge_qa.title' => 'ИИ-сотрудники: база знаний и песочница проверки ответов',
+  'ai_employees.change.knowledge_qa.benefit' => 'Знания сотрудника ищутся качественнее, ответы проверяются в безопасной песочнице.',
+  'ai_employees.change.manager_hierarchy.title' => 'ИИ-сотрудники: несколько руководителей и рекомендации Dry Run',
+  'ai_employees.change.manager_hierarchy.benefit' => 'У сотрудника может быть несколько руководителей, изменения сначала проверяются пробным прогоном.',
+    'security.event.export.ai_employee' => 'Выгрузка ИИ-сотрудника',
 ];

@@ -2,7 +2,7 @@
     "id": "procedures",
     "name": "procedures.module.name",
     "description": "procedures.module.description",
-    "version": "1.0.50",
+    "version": "1.0.51",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -285,7 +285,10 @@
             "client_portal.render",
             "notify.catalog",
             "notify.options",
-            "bi.link_targets"
+            "bi.link_targets",
+            "procedures.created",
+            "procedures.updated",
+            "activity.list_target"
         ],
         "publish": [
             "notify.event",
@@ -294,7 +297,8 @@
             "procedures.cancelled",
             "bots.send",
             "procedures.list.row",
-            "procedures.edit.sections"
+            "procedures.edit.sections",
+            "activity.record"
         ]
     },
     "bulkActions": [

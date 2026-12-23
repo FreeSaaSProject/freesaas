@@ -127,6 +127,7 @@ final class DbJobs
             $job['elapsed'] = 0;
             $job['eta_seconds'] = null;
             $job['message'] = t('core.db.job.fetch_start', ['host' => $hostSafe]);
+            DbJournal::note('db.fetch.start', 'warn', ['host' => $hostSafe, 'file' => $basename]);
         } elseif ($op === 'restore') {
             $file = (string)($opts['file'] ?? '');
             $path = DbFs::resolveDumpPath($file);
@@ -157,6 +158,11 @@ final class DbJobs
             $job['source_path'] = $path;
             $job['allowed'] = $allowed;
             $job['allow_any_valid'] = true;
+            $job['preserve_tables'] = DbJournal::tablesToPreserve();
+            DbJournal::note('db.restore.start', 'alert', [
+                'file' => basename($path),
+                'preserved' => $job['preserve_tables'],
+            ]);
             $job['byte_offset'] = 0;
             $job['decomp_offset'] = 0;
             $job['gzip'] = $isGz;
@@ -316,12 +322,16 @@ final class DbJobs
                 $job['error'] = $e->getMessage();
                 $job['message'] = $e->getMessage();
                 self::appendLog($job, t('core.db.job.log_error', ['msg' => $e->getMessage()]));
+                self::journalJob($job, false);
                 $job['updated_at'] = time();
                 // CAS: do not overwrite a concurrent cancel.
                 $out = LongJobStore::saveIfRunning($job, DbFs::jobsDir(), ['buffer', 'status_map']);
                 return $out['job'];
             }
             $job['updated_at'] = time();
+            if (($job['status'] ?? '') === 'done') {
+                self::journalJob($job, true);
+            }
             $out = LongJobStore::saveIfRunning($job, DbFs::jobsDir(), ['buffer', 'status_map']);
             return $out['job'];
         } finally {
@@ -455,6 +465,37 @@ final class DbJobs
         if (file_put_contents($path, $buffer, LOCK_EX) === false) {
             throw new RuntimeException('Cannot write restore buffer');
         }
+    }
+
+    /** @param array<string,mixed> $job */
+    private static function journalJob(array $job, bool $ok): void
+    {
+        $op = (string)($job['op'] ?? '');
+        if (!in_array($op, ['restore', 'fetch', 'repair', 'dump'], true)) {
+            return;
+        }
+        $type = 'db.' . $op . ($ok ? '' : '.failed');
+        $data = [
+            'file' => (string)($job['file'] ?? ''),
+            'ok' => $ok ? 1 : 0,
+        ];
+        if ($op === 'restore') {
+            $data['statements'] = (int)($job['statements'] ?? 0);
+            $data['preserved'] = is_array($job['preserve_tables'] ?? null) ? $job['preserve_tables'] : [];
+        }
+        if ($op === 'fetch') {
+            $data['host'] = (string)(parse_url((string)($job['url'] ?? ''), PHP_URL_HOST) ?: '');
+        }
+        if (!$ok) {
+            $data['error'] = substr((string)($job['error'] ?? ''), 0, 180);
+        }
+        $sev = 'warn';
+        if (!$ok || $op === 'restore') {
+            $sev = 'alert';
+        } elseif ($op === 'dump') {
+            $sev = 'info';
+        }
+        DbJournal::note($type, $sev, $data);
     }
 
     private static function jobPath(string $id): string

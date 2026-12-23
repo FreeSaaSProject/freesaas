@@ -112,4 +112,9 @@ return [
     'import.advisor.blocked.risk' => '这些模块的公开页面在停用前会报错。',
     'import.notice.title' => '假名化数据模式已启用',
     'import.notice.short' => '仅分析实例：客户为假名',
+  'import.change.pseudonymized_mode.title' => '导入：数据假名化模式',
+  'import.change.pseudonymized_mode.benefit' => '可保留不含直接个人信息的纯分析副本。',
+    'security.event.import.data_mode_changed' => '数据模式已更改',
+    'security.event.import.pseudo_write_blocked' => '假名模式拒绝了客户写入',
+    'security.event.import.pseudo_key_rotated' => '假名密钥已轮换',
 ];

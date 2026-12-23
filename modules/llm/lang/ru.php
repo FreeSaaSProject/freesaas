@@ -178,4 +178,9 @@ return [
     'llm.security_access.col.created' => 'Подключён',
     'llm.security_access.col.expires' => 'Действует до',
     'llm.security_access.note' => 'Разрешённые агенты: {agents} (настройка llm.oauth_agents_allowed). Подключениями управляют на /llm/oauth.',
+    'security.event.oauth.client_registered' => 'Зарегистрирован OAuth-клиент',
+    'security.event.oauth.dcr_denied' => 'Динамическая регистрация OAuth отклонена',
+    'security.event.oauth.client_denied' => 'OAuth-клиенту отказано',
+    'security.event.oauth.refresh_reused' => 'Повторно использован refresh-токен',
+    'security.event.oauth.tool_denied' => 'Вызов инструмента OAuth отклонён',
 ];

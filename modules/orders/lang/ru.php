@@ -182,4 +182,5 @@ return [
     'orders.notify.tpl.cancelled' => "<b>Отмена заказа</b>\nИсточник: {source}\nКлиент: {client_name}\nТел: {phone}\nДата: {when}\nУслуга: {service}\nМастер: {master}\nЗаказ #{order_id}\nПричина: {reason}",
     'orders.notify.tpl.completed' => "<b>Заказ выполнен</b>\nКлиент: {client_name}\nУслуга: {service}\nЗаказ #{order_id}",
     'orders.notify.reason_client_cancelled' => 'Клиент отменил в ответ на запрос подтверждения',
+    'activity.entity.order' => 'Заказ',
 ];

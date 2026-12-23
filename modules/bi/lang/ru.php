@@ -191,4 +191,9 @@ return [
     'bi.setup.choice.open' => 'Открыть модуль',
 
     'bi.module.recommend_reason' => 'Есть финансовый учёт: стройте отчёты и дашборды по движению денег.',
+  'bi.change.charts.title' => 'BI: графики ECharts, ссылки и фильтры в отчётах',
+  'bi.change.charts.benefit' => 'Отчёты стали наглядными, из диаграммы можно перейти к данным.',
+  'bi.change.family_import.title' => 'BI: импорт и удаление семейств отчётов',
+  'bi.change.family_import.benefit' => 'Наборы отчётов можно переносить между системами и убирать ненужные.',
+    'security.event.export.xlsx' => 'Выгрузка XLSX',
 ];

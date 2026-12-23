@@ -268,4 +268,9 @@ return [
     'ai_employees.security_access.col.expires' => 'Expires',
     'ai_employees.security_access.no_expiry' => 'no expiry',
     'ai_employees.security_access.note' => 'Revoke a token on the employee card. Token values are never shown.',
+  'ai_employees.change.knowledge_qa.title' => 'AI employees: knowledge pack and QA sandbox',
+  'ai_employees.change.knowledge_qa.benefit' => 'Employee knowledge is searched better and answers are tested in a safe sandbox.',
+  'ai_employees.change.manager_hierarchy.title' => 'AI employees: multiple managers and Dry Run recommendations',
+  'ai_employees.change.manager_hierarchy.benefit' => 'An employee can have several managers and changes are checked with a dry run first.',
+    'security.event.export.ai_employee' => 'AI employee export',
 ];

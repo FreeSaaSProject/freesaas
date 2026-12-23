@@ -171,4 +171,6 @@ return [
     'workweeks.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'workweeks.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'workweeks.setup.choice.open' => 'Open settings',
+  'workweeks.change.shift_horizon.title' => 'Shifts: planning horizon',
+  'workweeks.change.shift_horizon.benefit' => 'Set how many days ahead shifts are open for booking.',
 ];

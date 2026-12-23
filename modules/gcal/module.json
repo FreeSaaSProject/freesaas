@@ -3,7 +3,7 @@
     "name": "gcal.module.name",
     "description": "gcal.module.description",
     "summary": "gcal.module.summary",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "recommend_reason": "gcal.module.recommend_reason",
     "recommend_when": ["calendar"],
     "type": "product",
@@ -186,5 +186,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "domain-mirrors",
+            "version": "0.2.0",
+            "date": "2026-12-07",
+            "path": "/gcal/settings",
+            "title": "gcal.change.domain_mirrors.title",
+            "benefit": "gcal.change.domain_mirrors.benefit"
+        }
+    ]
 }

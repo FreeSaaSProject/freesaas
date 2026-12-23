@@ -1,0 +1,34 @@
+.planner-filters, .planner-manual, .planner-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; margin: 0 0 1rem; }
+.planner-actions .is-active { font-weight: 700; }
+.planner-summary { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .6rem .8rem; margin: 0 0 1rem; background: var(--panel, #fff); border: 1px solid var(--line, #ddd); }
+.planner-row { display: grid; grid-template-columns: 2rem minmax(9rem, 16rem) minmax(8rem, 1fr) 7.5rem 6.5rem 9rem 4.5rem; gap: .4rem .6rem; align-items: center; margin: .25rem 0; }
+.planner-row input[type="range"], .planner-row select { width: 100%; min-width: 0; }
+/* Chromium paints a range blue by itself. Safari leaves it gray until a colour is set. */
+.planner-row input[type="range"] { accent-color: #2f6fed; }
+.planner-row input[type="number"] { width: 100%; min-width: 0; text-align: right; }
+.planner-base, .planner-now, .planner-delta { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+select.planner-now { text-align: left; }
+.planner-base { color: var(--muted, #777); }
+.planner-delta { font-weight: 600; }
+.planner-delta.is-good { color: var(--ok, #1a7a1a); }
+.planner-delta.is-bad { color: var(--danger, #c0392b); }
+.planner-head { color: var(--muted, #777); font-size: .85em; }
+.planner-head span:nth-child(n+4) { text-align: right; }
+.planner-note { min-height: 1.5em; }
+.planner-compare { width: 100%; border-collapse: collapse; }
+.planner-compare th, .planner-compare td { text-align: right; padding: .25rem .4rem; border-bottom: 1px solid var(--line, #ddd); }
+.planner-compare th:first-child, .planner-compare td:first-child { text-align: left; }
+.planner-preview { margin-top: 1.5rem; }
+@media (max-width: 720px) {
+  .planner-summary { top: 4rem; }
+  .planner-head { display: none; }
+  .planner-row { grid-template-columns: 1.6rem minmax(0, 1fr) minmax(0, 1fr) 4rem; margin: .7rem 0; }
+  .planner-row .planner-lock { grid-area: 1 / 1; }
+  .planner-row .planner-name { grid-area: 1 / 2 / auto / 4; }
+  .planner-row .planner-delta { grid-area: 1 / 4; }
+  .planner-row input[type="range"] { grid-area: 2 / 1 / auto / -1; }
+  .planner-row input[type="number"] { grid-area: 3 / 1 / auto / 3; }
+  .planner-row .planner-base { grid-area: 3 / 3 / auto / -1; }
+  .planner-row span.planner-now { display: none; }
+  .planner-row select.planner-now { grid-area: 4 / 1 / auto / -1; }
+}

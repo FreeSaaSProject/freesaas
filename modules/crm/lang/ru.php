@@ -401,4 +401,11 @@ return [
     'crm.robots.err.message' => 'Нужно сообщение',
     'crm.robots.err.not_found' => 'Робот не найден',
     'crm.mail.create_lead' => 'Создать лид в CRM',
+  'crm.change.company_tags.title' => 'CRM: теги компаний',
+  'crm.change.company_tags.benefit' => 'Компании можно размечать тегами и фильтровать список.',
+  'crm.change.desk_robots.title' => 'CRM: рабочий стол менеджера и роботы',
+  'crm.change.desk_robots.benefit' => 'Менеджер видит свои дела на одном экране, рутину берут на себя роботы.',
+    'activity.entity.deal' => 'Сделка',
+    'activity.entity.company' => 'Компания',
+    'activity.entity.note' => 'Заметка CRM',
 ];

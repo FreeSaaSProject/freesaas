@@ -101,6 +101,7 @@ Staff/MCP how-to uses these via `core.help.search` / `core.help.get`. Keep **Hum
 | [finance.md](finance.md) | `finance` |
 | [funds.md](funds.md) | `funds` |
 | [budget.md](budget.md) | `budget` |
+| [planner.md](planner.md) | `planner` |
 | [gcal.md](gcal.md) | `gcal` |
 | [ledger.md](ledger.md) | `ledger` |
 | [likespa-restores.md](likespa-restores.md) | `likespa` |
@@ -134,7 +135,6 @@ Staff/MCP how-to uses these via `core.help.search` / `core.help.get`. Keep **Hum
 | [assistant-groups.md](assistant-groups.md) | `assistant_groups` |
 | [abcd.md](abcd.md) | `abcd` |
 | [acquiring.md](acquiring.md) | `acquiring` |
-| [activity.md](activity.md) | `activity` |
 | [advisor.md](advisor.md) | `advisor` |
 | [sales_sla.md](sales_sla.md) | `sales_sla` |
 | [ai-employees.md](ai-employees.md) | `ai_employees` |

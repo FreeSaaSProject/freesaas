@@ -287,4 +287,8 @@ return [
     'likespa.setup.step.config_help' => '打开设置并输入必需的值（令牌、端点）。',
     'likespa.setup.ask.config' => '打开设置并输入必需的值（令牌、端点）。',
     'likespa.setup.choice.open' => '打开设置',
+  'likespa.change.legacy_key.title' => 'LikeSpa：旧版 API 密钥与密钥或 IP 认证',
+  'likespa.change.legacy_key.benefit' => '旧集成可通过密钥或 IP 白名单接入，密钥在设置中生成。',
+  'likespa.change.tip_page.title' => 'LikeSpa：/m 二维码页面与员工小费',
+  'likespa.change.tip_page.benefit' => '客人扫描二维码即可给指定员工小费。',
 ];

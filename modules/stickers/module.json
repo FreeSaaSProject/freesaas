@@ -2,7 +2,7 @@
     "id": "stickers",
     "name": "stickers.module.name",
     "description": "stickers.module.description",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -413,5 +413,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "norms-writeoff",
+            "version": "1.0.12",
+            "date": "2026-12-06",
+            "path": "/stickers/writeoffs",
+            "title": "stickers.change.norms_writeoff.title",
+            "benefit": "stickers.change.norms_writeoff.benefit"
+        }
+    ]
 }

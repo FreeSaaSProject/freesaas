@@ -412,4 +412,6 @@ return [
     'stickers.setup.step.config_help' => '打开设置并填写必需的值(令牌、端点)。',
     'stickers.setup.ask.config' => '打开设置并填写必需的值(令牌、端点)。',
     'stickers.setup.choice.open' => '打开设置',
+  'stickers.change.norms_writeoff.title' => '库存：按服务标准自动核销材料',
+  'stickers.change.norms_writeoff.benefit' => '根据已完成服务的消耗标准自动核销材料。',
 ];

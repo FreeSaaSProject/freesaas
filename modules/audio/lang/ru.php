@@ -375,4 +375,7 @@ return [
     'audio.transcripts.err.review' => 'review должен быть pending или marked.',
     'audio.activity.err.date_required' => 'Укажите date (Y-m-d).',
     'audio.activity.err.detail' => 'detail должен быть hours или totals.',
+  'audio.change.activity_summary.title' => 'Записи: сводка активности по сотрудникам',
+  'audio.change.activity_summary.benefit' => 'По каждому сотруднику видно, кто и сколько говорил, без прослушивания записей.',
+    'security.event.export.audio' => 'Скачивание записи',
 ];

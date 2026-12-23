@@ -348,3 +348,50 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
     ];
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id > 0 && ($p['module'] ?? '') === 'calendar' && ($p['entity'] ?? '') === 'event') {
+        $p['path'] = '/calendar/events/' . $id . '/edit';
+    }
+    return $p;
+});
+
+EventBus::on('calendar.event.saved', static function ($p) {
+    if (!is_array($p)) {
+        return $p;
+    }
+    $id = (int)($p['id'] ?? 0);
+    if ($id > 0) {
+        EventBus::emit('activity.record', [
+            'module' => 'calendar',
+            'entity' => 'event',
+            'op' => !empty($p['is_new']) ? 'create' : 'update',
+            'entity_id' => $id,
+        ]);
+    }
+    $data = is_array($p['data'] ?? null) ? $p['data'] : [];
+    $cid = (int)($data['id_user'] ?? $data['client_id'] ?? $data['ID_USER'] ?? 0);
+    if ($cid > 0) {
+        EventBus::emit('activity.record', [
+            'module' => 'clients',
+            'entity' => 'client',
+            'op' => 'view',
+            'entity_id' => $cid,
+        ]);
+    }
+    return $p;
+});
+EventBus::on('activity.list_target', static function ($p) {
+    if (!is_array($p) || (($p['module'] ?? '') !== '' && ($p['entity'] ?? '') !== '')) {
+        return $p;
+    }
+    if ((string)($p['list_id'] ?? '') === 'calendar_events') {
+        $p['module'] = 'calendar';
+        $p['entity'] = 'event';
+    }
+    return $p;
+});

@@ -94,4 +94,6 @@ return [
     'rates.plans.from_budget' => 'calculated from the income plan',
     'rates.plans.budget_link' => 'Income plan',
     'rates.plans.source.budget' => 'from income plan',
+  'rates.change.staff_plans.title' => 'Rates: monthly staff plans and norms',
+  'rates.change.staff_plans.benefit' => 'Each employee gets a monthly plan and bonus tiers.',
 ];

@@ -19,7 +19,7 @@ if (AgentHttp::wantsJson()) {
 
 if (!$res['ok']) {
     flash_set('error', t('security.profile.err.unknown'));
-    redirect('/security/audit');
+    redirect('/advisor?tab=audit');
 }
 flash_set('ok', t('security.profile.applied', ['profile' => $id, 'n' => (string)count($res['changes'])]));
-redirect('/security/audit');
+redirect('/advisor?tab=audit');

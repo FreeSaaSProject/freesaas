@@ -156,6 +156,7 @@ final class FundsStatement
         $roots = [];
         $totals = self::zero();
         $negative = [];
+        $order = FundsRepository::displayOrder();
         foreach ($funds as $f) {
             if ($f['pid'] > 0 && isset($funds[$f['pid']])) {
                 continue;
@@ -183,6 +184,9 @@ final class FundsStatement
                 if ($kids === []) {
                     continue;
                 }
+                usort($kids, static function (array $a, array $b) use ($order): int {
+                    return FundsRepository::cmpDisplay($a, $b, $order);
+                });
             } else {
                 if (!$typeOk($f) || ($hideEmpty && $isEmpty($sum))) {
                     continue;
@@ -204,11 +208,11 @@ final class FundsStatement
             $roots[] = $node;
             $totals = self::add($totals, $sum);
         }
-        usort($roots, static function (array $a, array $b): int {
+        usort($roots, static function (array $a, array $b) use ($order): int {
             if ($a['is_group'] !== $b['is_group']) {
                 return $a['is_group'] ? -1 : 1;
             }
-            return strcmp($a['name'], $b['name']);
+            return FundsRepository::cmpDisplay($a, $b, $order);
         });
         return ['start' => $start, 'end' => $end, 'rows' => $roots, 'totals' => $totals, 'negative' => $negative];
     }

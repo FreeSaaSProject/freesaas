@@ -287,4 +287,8 @@ return [
     'likespa.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'likespa.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'likespa.setup.choice.open' => 'Open settings',
+  'likespa.change.legacy_key.title' => 'LikeSpa: legacy API key and key-or-IP auth',
+  'likespa.change.legacy_key.benefit' => 'Legacy integrations connect by key or IP allow-list; the key is generated in settings.',
+  'likespa.change.tip_page.title' => 'LikeSpa: public /m QR page with staff tips',
+  'likespa.change.tip_page.benefit' => 'A guest scans a QR code and tips a specific employee.',
 ];

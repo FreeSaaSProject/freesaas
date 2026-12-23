@@ -155,6 +155,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $redirectTab('schema', 'warn', $error);
         }
         $redirectTab('schema', 'ok', $message);
+    } elseif ($action === 'db_fetch_link') {
+        if (!$canDb) {
+            AgentHttp::error(t('core.db.err.forbidden'), 403);
+        }
+        try {
+            $file = basename((string)($_POST['file'] ?? ''));
+            $path = DbTools::resolveDumpPath($file);
+            $url = DbTools::agentDumpFetchUrl(basename($path));
+            if ($url === null) {
+                throw new RuntimeException(t('core.db.err.fetch_link'));
+            }
+            DbJournal::note('db.dump_link', 'warn', ['file' => basename($path)]);
+            AgentHttp::emit(['ok' => true, 'action' => 'db_fetch_link', 'file' => basename($path), 'url' => $url]);
+        } catch (Throwable $e) {
+            AgentHttp::error($e->getMessage(), 400);
+        }
     } elseif (in_array($action, ['db_job_start', 'db_job_tick', 'db_job_cancel'], true)) {
         if (!$canDb) {
             AgentHttp::error(t('core.db.err.forbidden'), 403);
@@ -385,7 +401,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
     try {
         $path = DbTools::resolveDumpPath((string)($_GET['file'] ?? ''));
         $name = basename($path);
-        EventBus::emit('security.event', ['type' => 'export.db_dump', 'severity' => 'warn', 'data' => ['file' => $name, 'via' => 'ui']]);
+        EventBus::emit('security.event', ['type' => 'export.db_dump', 'severity' => 'warn', 'data' => ['file' => $name, 'via' => 'ui', 'bytes' => (int)filesize($path)]]);
         header('Content-Type: application/octet-stream');
         header('Content-Disposition: attachment; filename="' . str_replace('"', '', $name) . '"');
         header('Content-Length: ' . (string)filesize($path));

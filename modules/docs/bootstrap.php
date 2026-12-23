@@ -416,3 +416,61 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
     ];
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id > 0 && ($p['module'] ?? '') === 'docs' && ($p['entity'] ?? '') === 'doc') {
+        $p['path'] = '/documents/' . $id . '/edit';
+    }
+    return $p;
+});
+
+EventBus::on('docs.instance.saved', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'docs',
+            'entity' => 'doc',
+            'op' => !empty($p['is_new']) ? 'create' : 'update',
+            'entity_id' => (int)($p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('docs.instance.confirmed', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'docs',
+            'entity' => 'doc',
+            'op' => 'status_change',
+            'entity_id' => (int)($p['id'] ?? 0),
+            'user_id' => (int)($p['user_id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('activity.infer_target', static function ($p) {
+    if (!is_array($p) || ($p['module'] ?? '') !== 'docs') {
+        return $p;
+    }
+    $pattern = (string)($p['pattern'] ?? '');
+    if (strpos($pattern, '/documents/defs') === 0 || strpos($pattern, '/documents/clients') === 0) {
+        return $p;
+    }
+    if (strpos($pattern, '/documents') === 0) {
+        $p['entity'] = 'doc';
+    }
+    return $p;
+});
+EventBus::on('activity.list_target', static function ($p) {
+    if (!is_array($p) || (($p['module'] ?? '') !== '' && ($p['entity'] ?? '') !== '')) {
+        return $p;
+    }
+    if ((string)($p['list_id'] ?? '') === 'docs_instances') {
+        $p['module'] = 'docs';
+        $p['entity'] = 'doc';
+    }
+    return $p;
+});

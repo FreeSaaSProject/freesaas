@@ -275,4 +275,6 @@ return [
     'payments.setup.choice.open' => 'Open settings',
     'payments.notify.event.day_payroll_requested' => 'Payments: cash payout requested for a day',
     'payments.notify.event.day_payroll_cancelled' => 'Payments: cash payout request cancelled',
+  'payments.change.fot_links.title' => 'Payments: payroll allocation ack and move links',
+  'payments.change.fot_links.benefit' => 'A payment is linked to its ledger move and payroll allocation is confirmed explicitly.',
 ];

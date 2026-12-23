@@ -2,7 +2,7 @@
     "id": "liquid_assets",
     "name": "liquid_assets.module.name",
     "description": "liquid_assets.module.description",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "type": "product",
     "catalog": {
         "categories": [
@@ -234,5 +234,15 @@
                 ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "ledger-hooks",
+            "version": "1.0.6",
+            "date": "2026-11-30",
+            "path": "/liquid-assets",
+            "title": "liquid_assets.change.ledger_hooks.title",
+            "benefit": "liquid_assets.change.ledger_hooks.benefit"
+        }
+    ]
 }

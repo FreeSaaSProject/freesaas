@@ -18,7 +18,7 @@ final class AdvisorCollector
      * @param array{user_id?:int,caps?:bool,snooze?:bool} $opts
      * @return array{
      *   items:list<array<string,mixed>>, hidden:list<array<string,mixed>>, snoozed:list<array<string,mixed>>,
-     *   counts:array<string,int>, status:string, recalc_ts:?int, health:array<string,mixed>, coverage:array<string,mixed>
+     *   counts:array<string,int>, status:string, recalc_ts:?int, health:array<string,mixed>, health_checks:list<array<string,string>>, coverage:array<string,mixed>
      * }
      */
     public static function build(array $opts = []): array
@@ -32,7 +32,14 @@ final class AdvisorCollector
         foreach (self::providerItems() as $it) {
             $all[$it['id']] = $it;
         }
+        // Health is always live (one source for the header counts and the list), never from the recalc file.
+        foreach (AdvisorItems::normalizeList(AdvisorHealth::items(), 'health') as $it) {
+            $all[$it['id']] = $it;
+        }
         foreach ($deep['items'] ?? [] as $it) {
+            if (strpos((string)$it['id'], 'health:') === 0) {
+                continue;
+            }
             // A recalc result outlives module switches: drop items of modules that are off now.
             $owner = (string)$it['owner'];
             if ($owner !== 'core' && $owner !== 'advisor' && !ModuleManager::isEnabled($owner)) {
@@ -81,7 +88,11 @@ final class AdvisorCollector
             'counts' => $counts,
             'status' => $status,
             'recalc_ts' => $deep['ts'] ?? null,
-            'health' => $deep['health'] ?? [],
+            'health' => [
+                'status' => (string)(AdvisorHealth::report()['status'] ?? ''),
+                'summary' => (array)(AdvisorHealth::report()['summary'] ?? []),
+            ],
+            'health_checks' => AdvisorHealth::checks(),
             'coverage' => $deep['coverage'] ?? [],
         ];
     }

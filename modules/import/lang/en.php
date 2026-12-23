@@ -112,4 +112,9 @@ return [
     'import.advisor.blocked.risk' => 'Public pages of these modules fail until they are disabled.',
     'import.notice.title' => 'Pseudonymized data mode is on',
     'import.notice.short' => 'Analytics-only instance: clients are pseudonyms',
+  'import.change.pseudonymized_mode.title' => 'Import: pseudonymized data mode',
+  'import.change.pseudonymized_mode.benefit' => 'An analytics-only copy can be kept without direct personal data.',
+    'security.event.import.data_mode_changed' => 'Data mode changed',
+    'security.event.import.pseudo_write_blocked' => 'Client write refused by the pseudonym mode',
+    'security.event.import.pseudo_key_rotated' => 'Pseudonym key rotated',
 ];

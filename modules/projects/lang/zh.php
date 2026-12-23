@@ -117,4 +117,5 @@ return [
     'projects.tickets.summary' => '未关闭的关联工单：{open}',
     'projects.tickets.err.unavailable' => '工单不可用。',
     'projects.tickets.err.not_ticket' => '#{id} 不是可访问的工单。',
+    'activity.entity.project' => '项目',
 ];

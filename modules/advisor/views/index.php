@@ -10,18 +10,29 @@ $canManage = !empty($canManage);
 $counts = is_array($adv['counts'] ?? null) ? $adv['counts'] : [];
 $status = (string)($adv['status'] ?? 'ok');
 $recalcTs = isset($adv['recalc_ts']) ? (int)$adv['recalc_ts'] : 0;
+$tab = (string)($tab ?? 'attention');
+$healthChecks = is_array($adv['health_checks'] ?? null) ? $adv['health_checks'] : [];
 
+// Tab «Needs attention» = danger + warn (+ ok fold); tab «Tips» = info. Snoozed/hidden follow the same split.
+$tabSev = $tab === 'tips' ? ['info'] : ['danger', 'warn'];
+$inTab = static function (array $it) use ($tabSev): bool {
+    return in_array((string)($it['severity'] ?? ''), $tabSev, true);
+};
 $attention = [];
 $okItems = [];
 foreach ($adv['items'] as $it) {
     if ($it['severity'] === 'ok') {
-        $okItems[] = $it;
-    } else {
+        if ($tab === 'attention') {
+            $okItems[] = $it;
+        }
+    } elseif ($inTab($it)) {
         $attention[(string)$it['owner']][] = $it;
     }
 }
-$hidden = $adv['hidden'];
-$snoozed = $adv['snoozed'];
+$hidden = array_values(array_filter($adv['hidden'], $inTab));
+$snoozed = array_values(array_filter($adv['snoozed'], $inTab));
+$nAttention = (int)($counts['danger'] ?? 0) + (int)($counts['warn'] ?? 0);
+$nTips = (int)($counts['info'] ?? 0);
 ?>
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
@@ -42,14 +53,33 @@ $snoozed = $adv['snoozed'];
           : te('advisor.never_recalc') ?>
     </span>
   </div>
+  <?php if ($tab === 'attention'): ?>
   <div class="page-actions">
     <button type="button" class="btn-primary" data-advisor-recalc><?= te('advisor.btn.recalc') ?></button>
   </div>
+  <?php endif; ?>
 </div>
 <p class="muted advisor-lede"><?= te('advisor.lede') ?></p>
 
+<nav class="advisor-tabs" aria-label="<?= te('advisor.menu.list') ?>">
+  <a href="/advisor"<?= $tab === 'attention' ? ' aria-current="page"' : '' ?>><?= te('advisor.tab.attention') ?> <span class="muted">(<?= $nAttention ?>)</span></a>
+  <a href="/advisor?tab=tips"<?= $tab === 'tips' ? ' aria-current="page"' : '' ?>><?= te('advisor.tab.tips') ?> <span class="muted">(<?= $nTips ?>)</span></a>
+  <a href="/advisor?tab=changes"<?= $tab === 'changes' ? ' aria-current="page"' : '' ?>><?= te('advisor.tab.changes') ?></a>
+  <?php if (!empty($secOn) && Auth::can('security.view')): ?>
+  <a href="/advisor?tab=measures"<?= $tab === 'measures' ? ' aria-current="page"' : '' ?>><?= te('advisor.tab.measures') ?></a>
+  <a href="/advisor?tab=audit"<?= $tab === 'audit' ? ' aria-current="page"' : '' ?>><?= te('advisor.tab.audit') ?></a>
+  <a href="/advisor?tab=access"<?= $tab === 'access' ? ' aria-current="page"' : '' ?>><?= te('advisor.tab.access') ?></a>
+  <?php endif; ?>
+</nav>
+
+<?php if (in_array($tab, ['measures', 'audit', 'access'], true)): ?>
+  <?= (string)($hubHtml ?? '') ?>
+<?php elseif ($tab === 'changes'): ?>
+  <?= View::capture('_changes', ['journal' => $journal, 'period' => $period, 'area' => $area], 'advisor') ?>
+<?php else: ?>
+
 <?php if ($attention === []): ?>
-  <p class="advisor-empty"><?= te('advisor.empty') ?></p>
+  <p class="advisor-empty"><?= te($tab === 'tips' ? 'advisor.empty_tips' : 'advisor.empty') ?></p>
 <?php endif; ?>
 
 <?php foreach ($attention as $owner => $rows): ?>
@@ -96,6 +126,10 @@ $snoozed = $adv['snoozed'];
   </details>
 <?php endif; ?>
 
+<?php if ($tab === 'attention' && $healthChecks !== []): ?>
+  <?= View::capture('_checks', ['checks' => $healthChecks, 'health' => $adv['health'] ?? []], 'advisor') ?>
+<?php endif; ?>
+
 <?= View::capture('_longjob_panel', [
     'longjobId' => 'advisor-job',
     'longjobTitle' => t('advisor.btn.recalc'),
@@ -114,3 +148,4 @@ window.ADVISOR_I18N = <?= json_encode([
 ], JSON_UNESCAPED_UNICODE) ?>;
 window.ADVISOR_CSRF = <?= json_encode(class_exists('Csrf', false) ? Csrf::token() : '', JSON_UNESCAPED_UNICODE) ?>;
 </script>
+<?php endif; ?>

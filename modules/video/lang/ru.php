@@ -387,4 +387,8 @@ return [
     'video.collect.phase.staff_only' => 'Сбор staff-only (высокая частота)',
     'video.collect.phase.guests_only' => 'Сбор guests-only (высокая частота)',
     'video.models.compare_before_promote' => 'Сравнить с текущей моделью перед выкатом',
+  'video.change.presence_report.title' => 'Видео: отчёт об отсутствии на посту, оповещения и апелляции',
+  'video.change.presence_report.benefit' => 'Руководитель видит, кто отсутствовал на посту, а сотрудник может оспорить фиксацию.',
+  'video.change.zone_ack.title' => 'Видео: подтверждение зон сотрудником',
+  'video.change.zone_ack.benefit' => 'Зона закрывается подтверждением ответственного, а не молчаливо.',
 ];

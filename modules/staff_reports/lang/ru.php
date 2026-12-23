@@ -135,4 +135,6 @@ return [
     'staff_reports.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'staff_reports.setup.choice.open' => 'Открыть настройки',
     'staff_reports.migrator.archive_report_tickets' => 'Перенести тикеты отчётов сотрудников в системный архив',
+  'staff_reports.change.bot_push.title' => 'Отчёты сотрудников: отправка в бот',
+  'staff_reports.change.bot_push.benefit' => 'Дневной отчёт приходит сотруднику в мессенджер.',
 ];

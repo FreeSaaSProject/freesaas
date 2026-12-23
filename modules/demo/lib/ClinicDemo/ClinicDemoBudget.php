@@ -124,13 +124,11 @@ final class ClinicDemoBudget
     private function seedPlans(array $articles, array &$out): void
     {
         $now = ClinicDemoPlan::anchorTs();
-        $year = (int)date('Y', $now);
         $finance = (array)(ClinicDemoPlan::finance()['expenses'] ?? []);
         $baseYm = '';
         $baseRevenue = 0.0;
         $pdo = Database::pdo();
-        for ($m = 1; $m <= 12; $m++) {
-            $ym = sprintf('%04d-%02d', $year, $m);
+        foreach (ClinicDemoPlan::planMonths() as $ym) {
             $span = BudgetPeriods::monthSpan($ym);
             if ($span === null) {
                 continue;

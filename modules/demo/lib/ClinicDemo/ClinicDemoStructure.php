@@ -730,7 +730,8 @@ final class ClinicDemoStructure
             require_once base_path('modules/suppliers/lib/SuppliersRepository.php');
         }
 
-        $stockName = ClinicDemoPlan::org() . ' · main';
+        // base_stocks.NAME is varchar(20); org + " · main" does not fit.
+        $stockName = ClinicDemoPlan::locale() === 'en' ? 'Clinic stock' : 'Склад клиники';
         $stockId = $this->findId('base_stocks', 'NAME', $stockName);
         if ($stockId < 1) {
             $stockId = StocksRepository::create([
@@ -816,7 +817,7 @@ final class ClinicDemoStructure
                 // A few twin units so AVG unit cost is stable.
                 for ($i = 0; $i < 5; $i++) {
                     $pin = (string)random_int(1000, 9999);
-                    $hash = sha1($pin . '|' . $dt . '|' . $goodId . '|' . $i);
+                    $hash = md5($pin . '|' . $dt . '|' . $goodId . '|' . $i);
                     $ins->execute([
                         $userId,
                         $goodId,

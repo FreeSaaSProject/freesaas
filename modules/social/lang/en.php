@@ -378,4 +378,8 @@ return [
     'social.preview.tg.empty' => 'Nothing to send: no text and no attachments.',
     'social.preview.link_gone' => 'This link is invalid or has expired.',
     'social.preview.expires' => 'Valid until',
+  'social.change.blog_mount.title' => 'Social: publish materials to the site blog',
+  'social.change.blog_mount.benefit' => 'A material from the editorial hub goes to the site blog and channels together.',
+  'social.change.max_outbox.title' => 'Social: Max outbox publisher',
+  'social.change.max_outbox.benefit' => 'Posts go to the Max channel automatically on schedule.',
 ];

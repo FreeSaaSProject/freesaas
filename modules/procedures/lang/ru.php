@@ -193,4 +193,5 @@ return [
     'procedures.notify.field.product_category' => 'Категория товара',
     'procedures.notify.field.operator_hidden' => 'Мастер скрыт (0/1)',
     'procedures.notify.field.is_today' => 'Начало сегодня (0/1)',
+    'activity.entity.procedure' => 'Процедура',
 ];

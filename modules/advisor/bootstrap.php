@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/AdvisorItems.php';
 require_once __DIR__ . '/lib/AdvisorStateRepository.php';
+require_once __DIR__ . '/lib/AdvisorHealth.php';
+require_once __DIR__ . '/lib/AdvisorChangelog.php';
 require_once __DIR__ . '/lib/AdvisorRecalc.php';
 require_once __DIR__ . '/lib/AdvisorCollector.php';
 require_once __DIR__ . '/lib/AdvisorAgentOps.php';
@@ -12,7 +14,7 @@ Assets::register('advisor', [
     'js' => ['advisor.js'],
 ]);
 
-// Heavy checks (health, coverage, module deep steps): one step per tick, UI pumps via LongJobPanel.
+// Heavy checks (coverage, module deep steps; health is live): one step per tick, UI pumps via LongJobPanel.
 LongJob::register(AdvisorRecalc::TYPE, [
     'module' => 'advisor',
     'permission' => 'advisor.view',

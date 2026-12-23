@@ -77,7 +77,7 @@ final class SecurityAdvisor
             'detail' => $detail,
             'why' => $why,
             'risk' => $risk,
-            'href' => '/security/audit',
+            'href' => '/advisor?tab=audit',
             'capability' => 'SUPERADMIN_ACCESS',
         ];
     }

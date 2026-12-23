@@ -78,4 +78,6 @@ return [
     'gcal.setup.ask.connect' => 'Each staff user must open Connect Google while logged into FreeSaaS as themselves.',
 
     'gcal.module.recommend_reason' => 'Calendar is on: sync staff tasks with Google Calendar.',
+  'gcal.change.domain_mirrors.title' => 'Google 日历：跨域镜像与可用时间导出',
+  'gcal.change.domain_mirrors.benefit' => '合并多个日历的忙碌时段，并导出空闲时间。',
 ];

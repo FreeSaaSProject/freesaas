@@ -723,4 +723,7 @@ b=Вариант B',
     'docs.crm.create_submit' => 'Создать и заполнить',
     'docs.crm.template' => 'Шаблон',
     'docs.crm.no_templates' => 'Нет включённых коммерческих шаблонов.',
+  'docs.change.print_pack.title' => 'Документы: пакет печати для события',
+  'docs.change.print_pack.benefit' => 'Все документы визита печатаются одним пакетом из календаря.',
+    'activity.entity.doc' => 'Документ / медкарта',
 ];

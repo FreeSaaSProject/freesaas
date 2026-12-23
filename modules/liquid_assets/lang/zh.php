@@ -145,4 +145,6 @@ return [
     'liquid_assets.depo.clear' => '清除 [депо]',
     'liquid_assets.depo.prev_hint' => '该账户以往流水中的标签：',
     'liquid_assets.depo.apply_prev' => '→ 复用：',
+  'liquid_assets.change.ledger_hooks.title' => '流动资产：与账务联动',
+  'liquid_assets.change.ledger_hooks.benefit' => '券商账户与账务数据相互核对。',
 ];

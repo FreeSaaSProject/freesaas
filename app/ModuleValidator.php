@@ -269,6 +269,39 @@ final class ModuleValidator
             $warnings[] = 'recommend_reason set without recommended / recommend_when';
         }
 
+        // Improvements journal (advisor «Доработки»): majorChanges[] {id, version, date, title, benefit, path?, area?}
+        if (array_key_exists('majorChanges', $meta)) {
+            if (!is_array($meta['majorChanges'])) {
+                $errors[] = 'majorChanges must be a list';
+            } else {
+                $seenChange = [];
+                foreach ($meta['majorChanges'] as $i => $mc) {
+                    $label = 'majorChanges[' . $i . ']';
+                    if (!is_array($mc)) {
+                        $errors[] = $label . ' must be an object';
+                        continue;
+                    }
+                    $mcId = trim((string)($mc['id'] ?? ''));
+                    if ($mcId === '' || isset($seenChange[$mcId])) {
+                        $errors[] = $label . ' needs a unique id';
+                    }
+                    $seenChange[$mcId] = true;
+                    $mcDate = (string)($mc['date'] ?? '');
+                    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $mcDate, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+                        $errors[] = $label . ' needs date YYYY-MM-DD (entries without a date are not shown)';
+                    }
+                    foreach (['title', 'benefit'] as $mcKey) {
+                        $mcText = trim((string)($mc[$mcKey] ?? ''));
+                        if ($mcText === '' || strpos($mcText, '.') === false) {
+                            $errors[] = $label . '.' . $mcKey . ' must be an i18n key';
+                        } elseif (!self::catalogHasKey($mcText)) {
+                            $errors[] = $label . '.' . $mcKey . ' missing in catalogs: ' . $mcText;
+                        }
+                    }
+                }
+            }
+        }
+
         // Hooks: dotted event names only (no spaces / prose)
         foreach (['publish', 'subscribe'] as $side) {
             $list = $meta['hooks'][$side] ?? [];

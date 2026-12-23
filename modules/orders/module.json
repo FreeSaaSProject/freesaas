@@ -2,7 +2,7 @@
     "id": "orders",
     "name": "orders.module.name",
     "description": "orders.module.description",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -273,7 +273,11 @@
             "notify.options",
             "notify.scan",
             "notify.task.resolved",
-            "bi.link_targets"
+            "bi.link_targets",
+            "orders.created",
+            "orders.completed",
+            "orders.cancelled",
+            "activity.list_target"
         ],
         "publish": [
             "notify.event",
@@ -283,7 +287,8 @@
             "orders.completed",
             "orders.client.arrived",
             "orders.sources",
-            "orders.client_state"
+            "orders.client_state",
+            "activity.record"
         ]
     },
     "catalog": {

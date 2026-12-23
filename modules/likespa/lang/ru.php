@@ -287,4 +287,8 @@ return [
     'likespa.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'likespa.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'likespa.setup.choice.open' => 'Открыть настройки',
+  'likespa.change.legacy_key.title' => 'LikeSpa: ключ для старого API и вход по ключу или IP',
+  'likespa.change.legacy_key.benefit' => 'Старые интеграции подключаются по ключу или по списку IP, ключ создаётся в настройках.',
+  'likespa.change.tip_page.title' => 'LikeSpa: публичная страница /m по QR с чаевыми сотруднику',
+  'likespa.change.tip_page.benefit' => 'Гость сканирует QR и оставляет чаевые конкретному сотруднику.',
 ];

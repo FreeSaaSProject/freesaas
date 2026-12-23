@@ -94,4 +94,6 @@ return [
     'rates.plans.from_budget' => 'рассчитывается из плана дохода',
     'rates.plans.budget_link' => 'План дохода',
     'rates.plans.source.budget' => 'из плана дохода',
+  'rates.change.staff_plans.title' => 'Ставки: планы и нормы сотрудников на месяц',
+  'rates.change.staff_plans.benefit' => 'Для каждого сотрудника задаётся план и бонусные ступени на месяц.',
 ];

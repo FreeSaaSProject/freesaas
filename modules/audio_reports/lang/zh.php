@@ -505,4 +505,6 @@ return [
     'audio_reports.reparse.err.busy' => '重新解析正在运行，请稍后重试。',
     'audio_reports.reparse.err.method' => '需要 POST。',
     'audio_reports.reparse.hint_partial' => '关键词解析尚未完成（剩余 {n} 条记录）。请使用相同的 date/admin 并加 reset=0 再次调用；解析完成后才会收集脚本并生成日报。',
+  'audio_reports.change.day_reparse.title' => '录音日历：按天重新解析',
+  'audio_reports.change.day_reparse.benefit' => '词典调整后，可一键重新计算当天报告。',
 ];

@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 $dateFrom = SecurityEventsRepository::normalizeYmd((string)($_GET['date_from'] ?? ''));
 $dateTo = SecurityEventsRepository::normalizeYmd((string)($_GET['date_to'] ?? ''));
+// First visit has no date query: the same last-7-days window the summary used to show alone.
+if (!array_key_exists('date_from', $_GET) && !array_key_exists('date_to', $_GET)) {
+    $dateTo = date('Y-m-d');
+    $dateFrom = date('Y-m-d', strtotime('-6 days'));
+}
 if ($dateFrom !== '' && $dateTo !== '' && $dateFrom > $dateTo) {
     [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
 }
@@ -10,6 +15,10 @@ $userId = max(0, (int)($_GET['user_id'] ?? 0));
 $type = trim((string)($_GET['type'] ?? ''));
 $severity = (string)($_GET['severity'] ?? '');
 $severity = in_array($severity, ['info', 'warn', 'alert'], true) ? $severity : '';
+$stream = (string)($_GET['stream'] ?? '');
+$stream = in_array($stream, ['security', 'agent', 'activity'], true) ? $stream : 'all';
+$actor = (string)($_GET['actor'] ?? '');
+$actor = in_array($actor, ['human', 'agent', 'agent_token', 'system'], true) ? $actor : '';
 
 $lq = ListQuery::resolve([
     'list_id' => 'security_events',
@@ -25,6 +34,8 @@ $filters = [
     'user_id' => $userId > 0 ? $userId : '',
     'type' => $type,
     'severity' => $severity,
+    'stream' => $stream,
+    'actor' => $actor,
 ];
 
 $data = SecurityEventsRepository::list($filters, [
@@ -32,8 +43,7 @@ $data = SecurityEventsRepository::list($filters, [
     'offset' => $lq['offset'],
     'order_sql' => $lq['order_sql'],
 ]);
-$summary = SecurityEventsRepository::summary(7);
-$posture = SecurityPosture::items();
+$summary = SecurityEventsRepository::summary($filters);
 
 $values = SecurityEventsRepository::filterValues($filters);
 $userIds = $values['user_ids'];
@@ -57,11 +67,6 @@ if (AgentHttp::wantsJson()) {
         'total' => $data['total'],
         'items' => $data['items'],
         'summary_7d' => $summary,
-        'posture' => array_map(static function (array $p): array {
-            unset($p['hint']);
-
-            return $p;
-        }, $posture),
         'filters' => $filters,
         'page' => $lq['page'],
         'per_page' => $lq['per_page'],
@@ -78,7 +83,6 @@ View::render('events', [
     'items' => $data['items'],
     'total' => $data['total'],
     'summary' => $summary,
-    'posture' => $posture,
     'staffOptions' => $staffOptions,
     'staffNames' => $staffNames,
     'types' => $types,
@@ -87,6 +91,8 @@ View::render('events', [
     'userId' => $userId,
     'type' => $type,
     'severity' => $severity,
+    'stream' => $stream,
+    'actor' => $actor,
     'tableReady' => SecurityEventsRepository::tableReady(),
     'retentionDays' => SecurityEventsRepository::retentionDays(),
     'sort' => $lq['sort'],

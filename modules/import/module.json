@@ -2,7 +2,7 @@
     "id": "import",
     "name": "import.module.name",
     "description": "import.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "recommend_reason": "import.module.recommend_reason",
     "recommend_when": ["clients"],
     "type": "product",
@@ -263,5 +263,15 @@
     "bulkActions": [],
     "setup": {
         "steps": []
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "pseudonymized-mode",
+            "version": "0.1.1",
+            "date": "2026-12-22",
+            "path": "/import/settings",
+            "title": "import.change.pseudonymized_mode.title",
+            "benefit": "import.change.pseudonymized_mode.benefit"
+        }
+    ]
 }

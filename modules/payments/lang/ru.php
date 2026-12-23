@@ -275,4 +275,6 @@ return [
     'payments.setup.choice.open' => 'Открыть настройки',
     'payments.notify.event.day_payroll_requested' => 'Выплаты: запрошена выдача наличных на день',
     'payments.notify.event.day_payroll_cancelled' => 'Выплаты: запрос выдачи отменён',
+  'payments.change.fot_links.title' => 'Выплаты: подтверждение распределения ФОТ и ссылки на движения',
+  'payments.change.fot_links.benefit' => 'Выплата связана с движением по кассе, распределение ФОТ подтверждается явно.',
 ];

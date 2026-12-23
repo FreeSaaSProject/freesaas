@@ -77,4 +77,6 @@ return [
     'gcal.setup.ask.connect' => 'Each staff user must open Connect Google while logged into FreeSaaS as themselves.',
 
     'gcal.module.recommend_reason' => 'Calendar is on: sync staff tasks with Google Calendar.',
+  'gcal.change.domain_mirrors.title' => 'Google Calendar: cross-domain mirrors and availability export',
+  'gcal.change.domain_mirrors.benefit' => 'Busy time from several calendars is merged and free windows are exported.',
 ];

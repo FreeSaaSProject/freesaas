@@ -124,4 +124,6 @@ return [
     'onec.advisor.lan.title' => '1C connection "{name}" targets a LAN address that the instance forbids',
     'onec.advisor.lan.why' => 'The connection allows a private network address, but [app] outbound_allow_private=0 (for example the isolated profile) refuses it.',
     'onec.advisor.lan.risk' => 'The synchronisation cannot reach the base until one of the two settings is changed.',
+    'security.event.onec.sync' => '1C synchronisation',
+    'security.event.onec.sync_failed' => '1C synchronisation failed',
 ];

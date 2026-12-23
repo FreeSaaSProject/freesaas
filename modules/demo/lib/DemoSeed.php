@@ -129,6 +129,23 @@ final class DemoSeed
                 self::wipeDomain();
             }
             $result = ClinicDemo::runForDemoModule($opts + ['locale' => $locale]);
+            if (empty($result['ok'])) {
+                throw new RuntimeException(
+                    'clinic demo seed refused: ' . implode('; ', (array)($result['errors'] ?? ['unknown']))
+                );
+            }
+            $hook = EventBus::emit('demo.seed.done', [
+                'profile' => 'clinic',
+                'locale' => $locale,
+                'reset' => !empty($opts['reset']),
+                'result' => $result,
+            ]);
+            if (is_array($hook) && !empty($hook['error'])) {
+                throw new RuntimeException('clinic demo seed overlay failed: ' . (string)$hook['error']);
+            }
+            if (is_array($hook) && isset($hook['overlay'])) {
+                $result['overlay'] = $hook['overlay'];
+            }
         } catch (Throwable $e) {
             if ($dump === null) {
                 throw $e;
@@ -148,11 +165,6 @@ final class DemoSeed
                 'clinic demo seed failed, previous data restored from ' . $dump . ': ' . $e->getMessage(),
                 0,
                 $e
-            );
-        }
-        if (empty($result['ok'])) {
-            throw new RuntimeException(
-                'clinic demo seed refused: ' . implode('; ', (array)($result['errors'] ?? ['unknown']))
             );
         }
         $version = DemoStand::moduleVersion();

@@ -117,4 +117,5 @@ return [
     'projects.tickets.summary' => 'Открытых связанных тикетов: {open}',
     'projects.tickets.err.unavailable' => 'Тикеты недоступны.',
     'projects.tickets.err.not_ticket' => '№{id} — не тикет или нет доступа.',
+    'activity.entity.project' => 'Проект',
 ];

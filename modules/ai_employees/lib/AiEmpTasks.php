@@ -1052,4 +1052,18 @@ final class AiEmpTasks
         }
         AiEmpJournal::add($employeeId, 'state_note', 'Uncertain op resolved: ' . $resolution, '#' . $taskId, '', 0, $actorUserId);
     }
+
+    public static function employeeIdForLease(int $taskId): int
+    {
+        if ($taskId < 1 || !Database::tableExists('base_ai_emp_task_leases')) {
+            return 0;
+        }
+        try {
+            $st = Database::pdo()->prepare('SELECT EMPLOYEE_ID FROM base_ai_emp_task_leases WHERE ID = ? LIMIT 1');
+            $st->execute([$taskId]);
+            return (int)$st->fetchColumn();
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
 }

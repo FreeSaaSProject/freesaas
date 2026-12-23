@@ -268,4 +268,9 @@ return [
     'ai_employees.security_access.col.expires' => '到期',
     'ai_employees.security_access.no_expiry' => '无期限',
     'ai_employees.security_access.note' => '请在员工卡片上吊销令牌。令牌值永远不会显示。',
+  'ai_employees.change.knowledge_qa.title' => 'AI 员工：知识包与问答沙箱',
+  'ai_employees.change.knowledge_qa.benefit' => '员工知识检索更准确，回答可在安全沙箱中测试。',
+  'ai_employees.change.manager_hierarchy.title' => 'AI 员工：多位主管与试运行建议',
+  'ai_employees.change.manager_hierarchy.benefit' => '一名员工可有多位主管，变更先经试运行检查。',
+    'security.event.export.ai_employee' => '导出 AI 员工',
 ];

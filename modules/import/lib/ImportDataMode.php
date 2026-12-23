@@ -163,11 +163,11 @@ final class ImportDataMode
     /** Blocked client writes in the last N days (needs the `security` module journal; 0 without it). */
     public static function blockedWrites(int $days = 7): int
     {
-        if (!Database::tableExists('base_security_events')) {
+        if (!Database::tableExists('base_journal')) {
             return 0;
         }
         $st = Database::pdo()->prepare(
-            "SELECT COUNT(*) FROM base_security_events WHERE `type` = 'import.pseudo_write_blocked' AND created_at >= ?"
+            "SELECT COUNT(*) FROM base_journal WHERE `stream` = 'security' AND `type` = 'import.pseudo_write_blocked' AND created_at >= ?"
         );
         $st->execute([date('Y-m-d H:i:s', time() - max(1, $days) * 86400)]);
         return (int)$st->fetchColumn();
@@ -176,11 +176,13 @@ final class ImportDataMode
     /** @return array<string,int> module id => blocked writes in the last N days */
     public static function blockedWritesByModule(int $days = 7): array
     {
-        if (!Database::tableExists('base_security_events')) {
+        if (!Database::tableExists('base_journal') || !Database::tableExists('base_journal_detail')) {
             return [];
         }
         $st = Database::pdo()->prepare(
-            "SELECT data_json FROM base_security_events WHERE `type` = 'import.pseudo_write_blocked' AND created_at >= ? LIMIT 2000"
+            "SELECT d.data_json FROM base_journal j
+             INNER JOIN base_journal_detail d ON d.journal_id = j.id
+             WHERE j.stream = 'security' AND j.type = 'import.pseudo_write_blocked' AND j.created_at >= ? LIMIT 2000"
         );
         $st->execute([date('Y-m-d H:i:s', time() - max(1, $days) * 86400)]);
         $out = [];

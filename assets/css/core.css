@@ -3990,4 +3990,23 @@ body.db-job-busy {
   min-width: 0;
 }
 
+.section-settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+}
+.section-settings-tabs a {
+  padding: 0.45rem 0.9rem;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text);
+}
+.section-settings-tabs a[aria-current] {
+  border-bottom-color: var(--accent, #2d7ff9);
+  font-weight: 600;
+}
+
 

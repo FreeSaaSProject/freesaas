@@ -5,7 +5,8 @@ declare(strict_types=1);
 $brand = (string)Config::get('app', 'name', 'FreeSaaS');
 $instance = SystemRepository::companyName();
 $titleSuffix = $instance !== '' ? $instance : $brand;
-$menuItemsFlat = ModuleManager::menuItems();
+$menuItemsFlat = ModuleManager::menuItemsForRail();
+$settingsTabs = Auth::check() ? ModuleManager::settingsTabsForPath(request_path()) : [];
 $path = request_path();
 $userName = Auth::check() ? Auth::displayName() : '';
 $userId = Auth::check() ? Auth::userId() : 0;
@@ -228,8 +229,26 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
             $itemPath = parse_url((string)$item['path'], PHP_URL_PATH);
             $itemPath = is_string($itemPath) && $itemPath !== '' ? $itemPath : (string)$item['path'];
             $itemPath = rtrim($itemPath, '/') ?: '/';
-            $matches = ($path === $itemPath)
-                || ($itemPath !== '/' && strpos($path, $itemPath . '/') === 0);
+            $matchPaths = [$itemPath];
+            if (!empty($item['settings_paths']) && is_array($item['settings_paths'])) {
+                $matchPaths = [];
+                foreach ($item['settings_paths'] as $sp) {
+                    $sp = is_string($sp) ? $sp : '';
+                    if ($sp !== '') {
+                        $matchPaths[] = $sp;
+                    }
+                }
+                if ($matchPaths === []) {
+                    $matchPaths = [$itemPath];
+                }
+            }
+            $matches = false;
+            foreach ($matchPaths as $candidate) {
+                if ($path === $candidate || ($candidate !== '/' && strpos($path, $candidate . '/') === 0)) {
+                    $matches = true;
+                    break;
+                }
+            }
             if (!isset($groupIndexByLabel[$groupLabel])) {
                 $groupIndexByLabel[$groupLabel] = count($railGroups);
                 $railGroups[] = [
@@ -433,6 +452,13 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
     <?php endif; ?>
     <main class="main<?= !empty($main_flush) ? ' main-flush' : '' ?>">
       <?php Breadcrumbs::renderInLayout(isset($title) && is_string($title) ? $title : ''); ?>
+      <?php if ($settingsTabs !== []): ?>
+        <nav class="section-settings-tabs" aria-label="<?= te('core.settings.tabs_aria') ?>">
+          <?php foreach ($settingsTabs as $tab): ?>
+            <a href="<?= e((string)$tab['path']) ?>"<?= !empty($tab['active']) ? ' aria-current="page"' : '' ?>><?= e((string)$tab['title']) ?></a>
+          <?php endforeach; ?>
+        </nav>
+      <?php endif; ?>
       <?php if ($gateMainPrefix !== ''): ?>
         <?= $gateMainPrefix ?>
       <?php endif; ?>

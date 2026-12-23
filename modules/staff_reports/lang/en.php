@@ -135,4 +135,6 @@ return [
     'staff_reports.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'staff_reports.setup.choice.open' => 'Open settings',
     'staff_reports.migrator.archive_report_tickets' => 'Move staff report tickets into the system archive folder',
+  'staff_reports.change.bot_push.title' => 'Staff reports: bot push',
+  'staff_reports.change.bot_push.benefit' => 'The day report reaches the employee in the messenger.',
 ];

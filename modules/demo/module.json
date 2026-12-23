@@ -2,7 +2,7 @@
     "id": "demo",
     "name": "demo.module.name",
     "description": "demo.module.description",
-    "version": "1.1.12",
+    "version": "1.1.17",
     "type": "product",
     "catalog": {
         "categories": [
@@ -79,8 +79,20 @@
         "subscribe": [
             "core.notices.collect"
         ],
-        "publish": []
+        "publish": [
+            "demo.seed.done"
+        ]
     },
+    "majorChanges": [
+        {
+            "id": "january-plan",
+            "version": "1.1.13",
+            "date": "2026-12-23",
+            "path": "/budget",
+            "title": "demo.change.january_plan.title",
+            "benefit": "demo.change.january_plan.benefit"
+        }
+    ],
     "bulkActions": [],
     "setup": {
         "steps": [

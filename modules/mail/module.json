@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.19",
+    "version": "0.2.20",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -906,5 +906,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "imap-inbox",
+            "version": "0.2.0",
+            "date": "2026-12-02",
+            "path": "/mail/inbox",
+            "title": "mail.change.imap_inbox.title",
+            "benefit": "mail.change.imap_inbox.benefit"
+        }
+    ]
 }

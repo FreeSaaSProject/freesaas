@@ -179,4 +179,6 @@ return [
     'vacations.settings.conflict_by_role' => '禁止选择同角色同事已占用的日期',
     'vacations.settings.blackout_periods' => '受限时段（每年重复）',
     'vacations.settings.blackout_hint' => '每行一条：MM-DD..MM-DD|说明，例如 12-25..12-31|新年前时段。',
+  'vacations.change.wizard.title' => '休假：日期向导、签署与撤回',
+  'vacations.change.wizard.benefit' => '员工自行选择日期，签署申请或撤回申请。',
 ];

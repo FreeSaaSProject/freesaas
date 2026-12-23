@@ -275,4 +275,7 @@ return [
     'calendar.meetings.err.not_found' => 'Meeting not found',
     'calendar.meetings.err.forbidden' => 'Not allowed',
     'calendar.meetings.err.action' => 'Unknown action',
+  'calendar.change.meetings.title' => 'Calendar: staff meetings',
+  'calendar.change.meetings.benefit' => 'Meetings with invitations and attendee replies live next to appointments.',
+    'activity.entity.event' => 'Calendar event',
 ];

@@ -2,7 +2,7 @@
     "id": "finance",
     "name": "finance.module.name",
     "description": "finance.module.description",
-    "version": "1.1.15",
+    "version": "1.1.16",
     "type": "product",
     "catalog": {
         "categories": [
@@ -131,5 +131,15 @@
                 ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "opiu-drill",
+            "version": "1.1.15",
+            "date": "2026-12-06",
+            "path": "/finance/opiu",
+            "title": "finance.change.opiu_drill.title",
+            "benefit": "finance.change.opiu_drill.benefit"
+        }
+    ]
 }

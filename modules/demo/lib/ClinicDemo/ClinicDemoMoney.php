@@ -330,7 +330,7 @@ final class ClinicDemoMoney
         if ($exists > 0) {
             return 0;
         }
-        $this->move($accounts['bank'], $types['capital'], 1, 400000.0, 'Стартовый капитал клиники', date('Y-m-d 12:00:00', ClinicDemoPlan::ledgerOpenTs() + 7 * 86400));
+        $this->move($accounts['bank'], $types['capital'], 1, (float)ClinicDemoPlan::OPENING_CAPITAL, 'Стартовый капитал клиники', date('Y-m-d 12:00:00', ClinicDemoPlan::ledgerOpenTs() + 7 * 86400));
         return 1;
     }
 
@@ -708,7 +708,7 @@ final class ClinicDemoMoney
         ];
         foreach ($out['by_month'] as $ym => $revenue) {
             $monthName = $this->formatMonth($ym);
-            $payDay = date('Y-m-t 17:00:00', (int)strtotime($ym . '-01 12:00:00'));
+            $payDay = $this->payrollStamp($ym);
             $commission = round($revenue * ClinicDemoPlan::PREHISTORY_COMMISSION * (0.96 + 0.08 * $this->rng->float()), -2);
             $this->move($accounts['bank'], $types['salary_doc'], -1, $commission,
                 str_replace('{month}', $monthName, (string)$L['commission_label']), $payDay);
@@ -830,7 +830,12 @@ final class ClinicDemoMoney
         $salaries = (array)(ClinicDemoPlan::finance()['salaries'] ?? []);
         $L = ClinicDemoPlan::moneyLabels();
         $aupKeys = ['director', 'manager', 'admin1', 'admin2', 'admin3'];
-        $months = array_keys($salaries);
+        $months = array_values(array_unique(array_merge(
+            array_map('strval', array_keys($salaries)),
+            array_map('strval', array_keys($commission)),
+            ClinicDemoPlan::financeMonths()
+        )));
+        sort($months);
         $payments = 0;
         foreach ($months as $ym) {
             $ym = (string)$ym;
@@ -881,8 +886,7 @@ final class ClinicDemoMoney
         string $typeKey = 'salary_doc'
     ): int
     {
-        $lastDay = date('Y-m-t', (int)strtotime($ym . '-01 12:00:00'));
-        $dt = (int)strtotime($lastDay . ' 17:00:00');
+        $dt = (int)strtotime($this->payrollStamp($ym));
         $accrualKey = 'month:' . $ym . ':' . $userId;
         $pdo = Database::pdo();
         $exists = (int)$pdo->query(
@@ -1016,6 +1020,32 @@ final class ClinicDemoMoney
             'promise_executed' => ($promised > 0 && $promised < time()) ? 1 : 0,
         ]);
         $this->m->add('moves', $id);
+    }
+
+    /**
+     * Payroll posts on the last day of the budget plan month (week-span when `month_basis=weeks`),
+     * never after the seed anchor — calendar month-end often belongs to the next Thursday-week month.
+     */
+    private function payrollStamp(string $ym): string
+    {
+        $day = date('Y-m-t', (int)strtotime($ym . '-01 12:00:00'));
+        $from = $ym . '-01';
+        if (class_exists('BudgetPeriods', false) || is_file(base_path('modules/budget/lib/BudgetPeriods.php'))) {
+            require_once base_path('modules/budget/lib/BudgetPeriods.php');
+            $span = BudgetPeriods::monthSpan($ym);
+            if (is_array($span) && (int)($span['to'] ?? 0) > 0) {
+                $day = date('Y-m-d', (int)$span['to']);
+                $from = date('Y-m-d', (int)$span['from']);
+            }
+        }
+        $cap = date('Y-m-d', ClinicDemoPlan::anchorTs());
+        if ($day > $cap) {
+            $day = $cap;
+        }
+        if ($day < $from) {
+            $day = $from;
+        }
+        return $day . ' 17:00:00';
     }
 
     private function userName(int $userId): string

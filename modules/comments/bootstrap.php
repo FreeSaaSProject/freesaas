@@ -317,3 +317,20 @@ EventBus::on('core.news_item.handle_post', static function ($payload) {
 
     return $payload;
 });
+
+EventBus::on('comments.created', static function ($p) {
+    if (!is_array($p)) {
+        return $p;
+    }
+    $newsId = (int)($p['news_id'] ?? 0);
+    if ($newsId > 0) {
+        EventBus::emit('activity.record', [
+            'module' => 'core',
+            'entity' => 'ticket',
+            'op' => !empty($p['status_update']) ? 'status_change' : 'comment',
+            'entity_id' => $newsId,
+            'user_id' => (int)($p['user_id'] ?? 0),
+        ]);
+    }
+    return $p;
+});

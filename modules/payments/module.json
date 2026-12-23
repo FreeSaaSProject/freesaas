@@ -2,7 +2,7 @@
     "id": "payments",
     "name": "payments.module.name",
     "description": "payments.module.description",
-    "version": "1.0.22",
+    "version": "1.0.23",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -232,5 +232,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "fot-links",
+            "version": "1.0.22",
+            "date": "2026-12-06",
+            "path": "/payments",
+            "title": "payments.change.fot_links.title",
+            "benefit": "payments.change.fot_links.benefit"
+        }
+    ]
 }

@@ -203,4 +203,18 @@ final class AiEmpApprovals
         $st->execute();
         return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
+
+    public static function employeeId(int $approvalId): int
+    {
+        if ($approvalId < 1 || !Database::tableExists('base_ai_emp_approvals')) {
+            return 0;
+        }
+        try {
+            $st = Database::pdo()->prepare('SELECT EMPLOYEE_ID FROM base_ai_emp_approvals WHERE ID = ? LIMIT 1');
+            $st->execute([$approvalId]);
+            return (int)$st->fetchColumn();
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
 }

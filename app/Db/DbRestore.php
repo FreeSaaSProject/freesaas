@@ -219,6 +219,10 @@ final class DbRestore
         $pos = $isGz ? (int)($job['decomp_offset'] ?? 0) : (int)($job['byte_offset'] ?? 0);
         $stmtCap = self::RESTORE_STMT_CHUNK;
         $keysTable = (string)($job['keys_disabled'] ?? '');
+        $preserve = [];
+        foreach (is_array($job['preserve_tables'] ?? null) ? $job['preserve_tables'] : [] as $pt) {
+            $preserve[(string)$pt] = true;
+        }
 
         if ($isGz) {
             $fh = gzopen($path, 'rb');
@@ -321,6 +325,10 @@ final class DbRestore
                         continue;
                     }
                     $tname = self::statementPrimaryTable($stmt);
+                    if ($tname !== null && isset($preserve[$tname])) {
+                        // Live journal tables stay; the dump's copy is skipped.
+                        continue;
+                    }
                     if ($tname !== null) {
                         if (!self::restoreTableAllowed($tname, $allow, $allowAny)) {
                             throw new RuntimeException('Dump references invalid table name: ' . $tname);
@@ -380,6 +388,9 @@ final class DbRestore
                         continue;
                     }
                     $tname = self::statementPrimaryTable($stmt);
+                    if ($tname !== null && isset($preserve[$tname])) {
+                        continue;
+                    }
                     if ($tname !== null) {
                         if (!self::restoreTableAllowed($tname, $allow, $allowAny)) {
                             throw new RuntimeException('Dump references invalid table name: ' . $tname);
@@ -476,6 +487,7 @@ final class DbRestore
                 'ok' => true,
                 'statements' => (int)($job['statements'] ?? 0),
                 'tables' => [],
+                'preserved' => is_array($job['preserve_tables'] ?? null) ? array_values($job['preserve_tables']) : [],
             ];
             return DbJobs::attachProgressMeta($job, 1.0, 1.0);
         }

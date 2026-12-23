@@ -2,7 +2,7 @@
     "id": "rates",
     "name": "rates.module.name",
     "description": "rates.module.description",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -235,5 +235,15 @@
                 ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "staff-plans",
+            "version": "1.1.0",
+            "date": "2026-11-23",
+            "path": "/rates/plans",
+            "title": "rates.change.staff_plans.title",
+            "benefit": "rates.change.staff_plans.benefit"
+        }
+    ]
 }

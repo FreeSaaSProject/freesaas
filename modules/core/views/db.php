@@ -342,7 +342,6 @@ require __DIR__ . '/db_nav.php';
       <tbody>
         <?php foreach ($dumps as $di => $d): ?>
           <?php
-            $fetchUrl = $agentTokenOk ? DbTools::agentDumpFetchUrl((string)$d['file']) : null;
             $dumpLabel = trim((string)($d['label'] ?? ''));
             $dumpFile = (string)$d['file'];
             $restoreFormId = 'db-restore-' . (int)$di;
@@ -355,8 +354,8 @@ require __DIR__ . '/db_nav.php';
             <td><?= e($formatBytes((int)$d['bytes'])) ?></td>
             <td class="actions">
               <a class="btn-secondary" href="/db?action=download&amp;file=<?= e($dumpFile) ?>"><?= te('core.db.btn_download') ?></a>
-              <?php if ($fetchUrl !== null): ?>
-                <button type="button" class="btn-secondary" data-copy-url="<?= e($fetchUrl) ?>"
+              <?php if ($agentTokenOk): ?>
+                <button type="button" class="btn-secondary" data-copy-file="<?= e($dumpFile) ?>"
                         title="<?= te('core.db.btn_copy_fetch_title') ?>"><?= te('core.db.btn_copy_fetch') ?></button>
               <?php endif; ?>
               <button class="btn-primary" type="submit" form="<?= e($restoreFormId) ?>"><?= te('core.db.btn_restore') ?></button>
@@ -640,23 +639,37 @@ require __DIR__ . '/db_nav.php';
 
   var i18nCopy = {
     copied: <?= json_encode(t('core.db.copied_fetch'), JSON_UNESCAPED_UNICODE) ?>,
-    copyPrompt: <?= json_encode(t('core.db.copy_fetch_prompt'), JSON_UNESCAPED_UNICODE) ?>
+    copyPrompt: <?= json_encode(t('core.db.copy_fetch_prompt'), JSON_UNESCAPED_UNICODE) ?>,
+    copyFail: <?= json_encode(t('core.db.err.fetch_link'), JSON_UNESCAPED_UNICODE) ?>,
+    csrf: <?= json_encode(class_exists('Csrf', false) ? Csrf::token() : '', JSON_UNESCAPED_UNICODE) ?>
   };
-  document.querySelectorAll('[data-copy-url]').forEach(function (btn) {
+  document.querySelectorAll('[data-copy-file]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var url = btn.getAttribute('data-copy-url') || '';
-      if (!url) return;
+      var file = btn.getAttribute('data-copy-file') || '';
+      if (!file) return;
       var label = btn.textContent;
       function done() {
         btn.textContent = i18nCopy.copied;
         setTimeout(function () { btn.textContent = label; }, 1600);
       }
-      function fallback() { window.prompt(i18nCopy.copyPrompt, url); }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(done).catch(fallback);
-      } else {
-        fallback();
-      }
+      function fallback(url) { window.prompt(i18nCopy.copyPrompt, url); }
+      var body = new FormData();
+      body.append('action', 'db_fetch_link');
+      body.append('file', file);
+      body.append('format', 'json');
+      if (i18nCopy.csrf) body.append('csrf', i18nCopy.csrf);
+      fetch('/db', { method: 'POST', body: body, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var url = (j && j.url) ? String(j.url) : '';
+          if (!url) { window.alert(i18nCopy.copyFail); return; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done).catch(function () { fallback(url); });
+          } else {
+            fallback(url);
+          }
+        })
+        .catch(function () { window.alert(i18nCopy.copyFail); });
     });
   });
 

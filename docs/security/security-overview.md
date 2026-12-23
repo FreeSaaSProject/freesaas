@@ -49,7 +49,7 @@
 - Для медицинских данных использовать локальную модель, а не внешний ИИ-сервис; включить контроль вывода данных
   (`[security] ai_egress_mode`; самое строгое правило — `ai_egress_external=deny`, но оно действует только на запросы
   встроенного LLM-клиента: внешние MCP-клиенты и прочие интеграции им не управляются).
-- Выбрать профиль на `/security/audit` (или `php bin/freesaas.php security profile apply --profile=healthcare`),
+- Выбрать профиль на `/advisor?tab=audit` (или `php bin/freesaas.php security profile apply --profile=healthcare`),
   посмотреть отклонения и выгрузить отчёт для ИТ-отдела.
 
 ## Чего пока нет

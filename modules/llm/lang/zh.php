@@ -178,4 +178,9 @@ return [
     'llm.security_access.col.created' => '连接时间',
     'llm.security_access.col.expires' => '有效期至',
     'llm.security_access.note' => '允许的代理：{agents}（设置 llm.oauth_agents_allowed）。在 /llm/oauth 管理连接。',
+    'security.event.oauth.client_registered' => '已注册 OAuth 客户端',
+    'security.event.oauth.dcr_denied' => 'OAuth 动态注册被拒绝',
+    'security.event.oauth.client_denied' => 'OAuth 客户端被拒绝',
+    'security.event.oauth.refresh_reused' => '刷新令牌被重复使用',
+    'security.event.oauth.tool_denied' => 'OAuth 工具调用被拒绝',
 ];

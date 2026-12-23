@@ -112,4 +112,9 @@ return [
     'import.advisor.blocked.risk' => 'Публичные страницы этих модулей будут падать, пока модули не отключены.',
     'import.notice.title' => 'Включён псевдонимизированный режим данных',
     'import.notice.short' => 'Инстанс только для аналитики: клиенты — псевдонимы',
+  'import.change.pseudonymized_mode.title' => 'Импорт: режим псевдонимизированных данных',
+  'import.change.pseudonymized_mode.benefit' => 'Можно вести аналитическую копию без прямых персональных данных.',
+    'security.event.import.data_mode_changed' => 'Изменён режим данных',
+    'security.event.import.pseudo_write_blocked' => 'Запись клиента отклонена режимом псевдонимов',
+    'security.event.import.pseudo_key_rotated' => 'Сменён ключ псевдонимов',
 ];

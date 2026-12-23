@@ -57,7 +57,7 @@ View::render('dashboard', [
         '30d' => [date('Y-m-d', $now - 29 * 86400), $today],
         'month' => [date('Y-m-01', $now), $today],
     ],
-    'hasActivity' => ModuleManager::isEnabled('activity') && Auth::can('activity.view'),
+    'hasActivity' => ModuleManager::isEnabled('security') && Auth::can('security.view'),
     'hasAcquisition' => ModuleManager::isEnabled('acquisition') && Auth::can('acquisition.view'),
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('sales_sla.menu.dashboard'), 'current' => true],

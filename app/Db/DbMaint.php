@@ -19,7 +19,16 @@ final class DbMaint
      */
     public static function repair(array $tables): array
     {
-        return self::runMaintJob('repair', $tables);
+        DbJournal::note('db.repair.start', 'warn', ['tables' => count($tables)]);
+        try {
+            $report = self::runMaintJob('repair', $tables);
+        } catch (Throwable $e) {
+            DbJournal::note('db.repair.failed', 'alert', ['error' => substr($e->getMessage(), 0, 180)]);
+            throw $e;
+        }
+        DbJournal::note('db.repair', 'warn', ['tables' => count($tables)]);
+
+        return $report;
     }
 
     /**
@@ -178,6 +187,17 @@ final class DbMaint
         if ($tables === []) {
             throw new InvalidArgumentException('No tables to drop');
         }
+        $journals = [];
+        foreach ($tables as $t) {
+            if (DbJournal::isJournalTable($t)) {
+                $journals[] = $t;
+            }
+        }
+        if ($journals !== []) {
+            DbJournal::note('db.drop.denied', 'alert', ['tables' => $journals]);
+            throw new RuntimeException(t('core.db.err.drop_journal', ['tables' => implode(', ', $journals)]));
+        }
+        DbJournal::note('db.drop.start', 'alert', ['tables' => $tables]);
         $pdo = Database::pdo();
         $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
         $dropped = [];
@@ -191,6 +211,8 @@ final class DbMaint
             Database::clearSchemaCache();
             SchemaMigrator::clearSetupStatusCache();
         }
+        DbJournal::note('db.drop', 'alert', ['tables' => $dropped]);
+
         return ['ok' => true, 'dropped' => $dropped];
     }
 

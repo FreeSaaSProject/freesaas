@@ -179,4 +179,6 @@ return [
     'vacations.settings.conflict_by_role' => 'Block dates taken by colleagues of the same role',
     'vacations.settings.blackout_periods' => 'Blocked periods (every year)',
     'vacations.settings.blackout_hint' => 'One per line: MM-DD..MM-DD|label, e.g. 12-25..12-31|Pre-New-Year period.',
+  'vacations.change.wizard.title' => 'Vacations: date wizard, signing and withdrawal',
+  'vacations.change.wizard.benefit' => 'Staff pick dates themselves, sign the request or withdraw it.',
 ];

@@ -211,4 +211,8 @@ return [
     'updates.trust.saved' => 'Signature policy saved',
 
     'updates.module.recommend_reason' => 'Get bug and security fixes and new features in one click.',
+  'updates.change.signed_updates.title' => 'Updates: signed package verification',
+  'updates.change.signed_updates.benefit' => 'An update is applied only when the package signature is valid.',
+    'security.event.update.trust_changed' => 'Update trust changed',
+    'security.event.update.unverified' => 'Update without a verified signature',
 ];

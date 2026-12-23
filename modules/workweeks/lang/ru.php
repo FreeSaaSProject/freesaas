@@ -171,4 +171,6 @@ return [
     'workweeks.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'workweeks.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'workweeks.setup.choice.open' => 'Открыть настройки',
+  'workweeks.change.shift_horizon.title' => 'Смены: горизонт планирования',
+  'workweeks.change.shift_horizon.benefit' => 'Задаётся, на сколько дней вперёд открыты смены для записи.',
 ];

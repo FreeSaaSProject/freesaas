@@ -120,7 +120,7 @@ ModuleManager::registerMenuGroup('core.menu.group.dictionaries', 1400, '/catalog
 ModuleManager::registerMenuGroup('core.menu.group.team', 1475, '/users', '👥');
 // Data and information security (security journal/audit, backups, DB tools, import hub, agent log).
 ModuleManager::registerMenuGroup('core.menu.group.data_security', 9800, '/security', '🛡️');
-// Keep the system «Settings» rail section last even if product modules use high weights.
+// Keep the system rail section last even if product modules use high weights.
 ModuleManager::registerMenuGroup('core.menu.group.system', 9900, '/updates', '⚙️');
 
 $pages = [
@@ -855,3 +855,52 @@ EdgeHostsAgentOps::register();
 // Recommendations: the platform reports its own state to the advisor (module may be absent).
 EventBus::on('advisor.collect', [CoreAdvisor::class, 'collect']);
 EventBus::on('advisor.deep_steps', [CoreAdvisor::class, 'deepSteps']);
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id < 1 || ($p['module'] ?? '') !== 'core') {
+        return $p;
+    }
+    $entity = (string)($p['entity'] ?? '');
+    if ($entity === 'ticket' || $entity === 'news') {
+        $p['path'] = '/news/' . $id;
+    } elseif ($entity === 'user') {
+        $p['path'] = '/users/' . $id;
+    }
+    return $p;
+});
+
+EventBus::on('activity.infer_target', static function ($p) {
+    if (!is_array($p) || ($p['module'] ?? '') !== 'core') {
+        return $p;
+    }
+    $pattern = (string)($p['pattern'] ?? '');
+    if (strpos($pattern, '/news-statuses') === 0) {
+        return $p;
+    }
+    if (strpos($pattern, '/news') === 0) {
+        $p['entity'] = 'ticket';
+    } elseif (strpos($pattern, '/users') === 0) {
+        $p['entity'] = 'user';
+    } elseif (strpos($pattern, '/statuses') === 0) {
+        $p['entity'] = 'status';
+    }
+    return $p;
+});
+EventBus::on('activity.list_target', static function ($p) {
+    if (!is_array($p) || (($p['module'] ?? '') !== '' && ($p['entity'] ?? '') !== '')) {
+        return $p;
+    }
+    $list = (string)($p['list_id'] ?? '');
+    if ($list === 'core_users') {
+        $p['module'] = 'core';
+        $p['entity'] = 'user';
+    } elseif ($list === 'core_statuses') {
+        $p['module'] = 'core';
+        $p['entity'] = 'status';
+    }
+    return $p;
+});

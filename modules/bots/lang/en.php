@@ -315,4 +315,8 @@ return [
     'bots.test.send_text' => 'FreeSaaS test message: bot «{bot}» is online.',
     'bots.test.send_ok' => 'Test message sent to chat {chat}.',
     'bots.test.send_fail' => 'Could not send the test message: {error}',
+  'bots.change.client_funnel.title' => 'Bots: public client bot feeds CRM leads',
+  'bots.change.client_funnel.benefit' => 'A new person from a messenger becomes a lead with email verification.',
+  'bots.change.send_card.title' => 'Bots: outbound message card',
+  'bots.change.send_card.benefit' => 'See who got what and when, and why a message was not delivered.',
 ];

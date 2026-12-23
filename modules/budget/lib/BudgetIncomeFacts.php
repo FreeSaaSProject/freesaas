@@ -389,6 +389,131 @@ final class BudgetIncomeFacts
         return $out;
     }
 
+    /**
+     * Services revenue and visit count per direction (procedure type), with the hours the visits took.
+     * Direction of a procedure: its own TYPE when set, otherwise the catalog type of its product — the same axis
+     * as the P&L by directions. Hours count only procedures whose end is after the start and shorter than 8 hours;
+     * `timed` says how many of the visits that was, so a caller can tell when duration is not kept.
+     *
+     * @return array{available:bool,amount:float,count:float,hours:float,timed:float,
+     *   rows:list<array{id:int,name:string,amount:float,count:float,hours:float}>}
+     */
+    public static function servicesByDirection(string $periodYm, int $branchId = 0): array
+    {
+        $na = ['available' => false, 'amount' => 0.0, 'count' => 0.0, 'hours' => 0.0, 'timed' => 0.0, 'rows' => []];
+        if (!preg_match('/^\d{4}-\d{2}$/', $periodYm) || !self::proceduresOn()) {
+            return $na;
+        }
+        $from = $periodYm . '-01';
+        $to = date('Y-m-t', (int)strtotime($from));
+        $ctx = [
+            'start' => (int)strtotime($from . ' 00:00:00'),
+            'end' => (int)strtotime($to . ' 00:00:00 +1 day'),
+            'branch_id' => $branchId,
+        ];
+        $hasProducts = Database::tableExists('base_products') && Database::columnExists('base_products', 'type_id');
+        $hasTypes = Database::tableExists('base_procedure_types');
+        $dirSql = $hasProducts ? 'COALESCE(NULLIF(p.TYPE, 0), g.type_id, 0)' : 'COALESCE(p.TYPE, 0)';
+        $join = $hasProducts ? ' LEFT JOIN base_products g ON g.id = p.ID_GOOD' : '';
+        if ($hasTypes) {
+            $join .= ' LEFT JOIN base_procedure_types t ON t.ID = ' . $dirSql;
+        }
+        $nameSql = $hasTypes ? "COALESCE(NULLIF(t.TYPE, ''), '')" : "''";
+        $hourSql = 'CASE WHEN p.DTEND > p.DTSTART AND p.DTEND - p.DTSTART < 28800 THEN p.DTEND - p.DTSTART ELSE 0 END';
+        $timedSql = 'CASE WHEN p.DTEND > p.DTSTART AND p.DTEND - p.DTSTART < 28800 THEN 1 ELSE 0 END';
+        $params = [$ctx['start'], $ctx['end']];
+        $where = 'p.ENABLED > 0 AND p.DTSTART >= ? AND p.DTSTART < ?'
+            . self::branchSql('base_procedures', 'ID_BRANCH', $branchId, $params, 'p');
+        $st = Database::pdo()->prepare(
+            "SELECT {$dirSql} AS dir_id, {$nameSql} AS dir_name,
+                    COALESCE(SUM(p.SUMM), 0) AS amount, COUNT(*) AS cnt,
+                    COALESCE(SUM({$hourSql}), 0) AS secs, COALESCE(SUM({$timedSql}), 0) AS timed
+             FROM base_procedures p{$join}
+             WHERE {$where}
+             GROUP BY dir_id, dir_name
+             ORDER BY amount DESC"
+        );
+        $st->execute($params);
+        $rows = [];
+        $amount = 0.0;
+        $count = 0.0;
+        $hours = 0.0;
+        $timed = 0.0;
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $id = (int)$r['dir_id'];
+            $name = trim((string)$r['dir_name']);
+            $h = round(((float)$r['secs']) / 3600.0, 2);
+            $rows[] = [
+                'id' => $id,
+                'name' => $name !== '' ? $name : ('#' . $id),
+                'amount' => round((float)$r['amount'], 2),
+                'count' => (float)$r['cnt'],
+                'hours' => $h,
+            ];
+            $amount += (float)$r['amount'];
+            $count += (float)$r['cnt'];
+            $hours += $h;
+            $timed += (float)$r['timed'];
+        }
+        return [
+            'available' => true,
+            'amount' => round($amount, 2),
+            'count' => $count,
+            'hours' => round($hours, 2),
+            'timed' => $timed,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Specialist load: visit hours over the hours the shifts of the period could give.
+     * `base_workweeks` has no shift length, so `$hoursPerShift` (default 8) turns a shift into hours.
+     * `load_pct` is null when there are no shifts. `hours_reliable` is false when fewer than half the visits
+     * carry a usable duration — the load is then not a fact to plan from.
+     *
+     * @return array{available:bool,visit_hours:float,visits:float,timed:float,shifts:float,capacity_hours:float,
+     *   load_pct:?float,hours_reliable:bool,hours_per_shift:float}
+     */
+    public static function staffLoadPct(string $periodYm, int $branchId = 0, float $hoursPerShift = 8.0): array
+    {
+        $hoursPerShift = $hoursPerShift > 0 ? $hoursPerShift : 8.0;
+        $empty = [
+            'available' => false, 'visit_hours' => 0.0, 'visits' => 0.0, 'timed' => 0.0, 'shifts' => 0.0,
+            'capacity_hours' => 0.0, 'load_pct' => null, 'hours_reliable' => false, 'hours_per_shift' => $hoursPerShift,
+        ];
+        $dir = self::servicesByDirection($periodYm, $branchId);
+        if (empty($dir['available'])) {
+            return $empty;
+        }
+        if (!preg_match('/^\d{4}-\d{2}$/', $periodYm)) {
+            return $empty;
+        }
+        $from = $periodYm . '-01';
+        $ctx = [
+            'start' => (int)strtotime($from . ' 00:00:00'),
+            'end' => (int)strtotime(date('Y-m-t', (int)strtotime($from)) . ' 00:00:00 +1 day'),
+            'branch_id' => $branchId,
+        ];
+        $shifts = 0.0;
+        foreach (self::shiftsByUser($ctx) as $n) {
+            $shifts += (float)$n;
+        }
+        $capacity = round($shifts * $hoursPerShift, 2);
+        $visits = (float)$dir['count'];
+        $timed = (float)$dir['timed'];
+        return [
+            'available' => true,
+            'visit_hours' => (float)$dir['hours'],
+            'visits' => $visits,
+            'timed' => $timed,
+            'shifts' => $shifts,
+            'capacity_hours' => $capacity,
+            'load_pct' => $capacity > 0 ? round(100.0 * (float)$dir['hours'] / $capacity, 1) : null,
+            'hours_reliable' => $visits > 0 && $timed >= 0.5 * $visits,
+            'hours_per_shift' => $hoursPerShift,
+        ];
+    }
+
     // ---- internals ----
 
     /**
@@ -435,7 +560,8 @@ final class BudgetIncomeFacts
 
     /**
      * Clients with a visit in the period, split in one pass: new (no earlier visit anywhere in the network),
-     * repeat (had one), rebook (≥ 2 visits in the period).
+     * repeat (had one), rebook (≥ 2 visits in the period). `new` and `repeat` also carry `visits`: the visits those
+     * clients made in the period.
      *
      * @return array{new:array,rebook:array,repeat:array}
      */
@@ -456,7 +582,7 @@ final class BudgetIncomeFacts
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
                 $visits[(int)$r['ID_USER']] = (int)$r['c'];
             }
-            $zero = ['available' => true, 'amount' => 0.0, 'count' => 0.0];
+            $zero = ['available' => true, 'amount' => 0.0, 'count' => 0.0, 'visits' => 0.0];
             if ($visits === []) {
                 return ['new' => $zero, 'rebook' => $zero, 'repeat' => $zero];
             }
@@ -472,6 +598,7 @@ final class BudgetIncomeFacts
                 }
             }
             $repeat = count($returning);
+            $repeatVisits = array_sum(array_intersect_key($visits, $returning));
             $rebook = 0;
             foreach ($visits as $c) {
                 if ($c >= 2) {
@@ -479,9 +606,10 @@ final class BudgetIncomeFacts
                 }
             }
             return [
-                'new' => ['available' => true, 'amount' => 0.0, 'count' => (float)(count($visits) - $repeat)],
+                'new' => ['available' => true, 'amount' => 0.0, 'count' => (float)(count($visits) - $repeat),
+                    'visits' => (float)(array_sum($visits) - $repeatVisits)],
                 'rebook' => ['available' => true, 'amount' => 0.0, 'count' => (float)$rebook],
-                'repeat' => ['available' => true, 'amount' => 0.0, 'count' => (float)$repeat],
+                'repeat' => ['available' => true, 'amount' => 0.0, 'count' => (float)$repeat, 'visits' => (float)$repeatVisits],
             ];
         });
     }

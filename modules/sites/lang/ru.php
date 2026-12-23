@@ -498,4 +498,6 @@ return [
     'sites.advisor.host_profile.detail' => 'Заполните название, телефон и описание домена.',
     'sites.advisor.host_profile.why' => 'Название и контакты попадают в заголовки страниц, поисковую выдачу и карточки для ИИ-агентов.',
     'sites.advisor.host_profile.risk' => 'Сайт хуже находится в поиске и выглядит безликим для посетителей.',
+  'sites.change.booking_horizon.title' => 'Сайт: горизонт записи на витрине',
+  'sites.change.booking_horizon.benefit' => 'Можно ограничить, насколько далеко вперёд клиент записывается онлайн.',
 ];

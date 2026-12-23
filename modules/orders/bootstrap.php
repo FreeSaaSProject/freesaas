@@ -388,3 +388,58 @@ EventBus::on('client_portal.render', static function (array $payload): array {
     $payload['html'] = (string)ob_get_clean();
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id > 0 && ($p['module'] ?? '') === 'orders' && ($p['entity'] ?? '') === 'order') {
+        $p['path'] = '/orders/' . $id;
+    }
+    return $p;
+});
+
+EventBus::on('orders.created', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'orders',
+            'entity' => 'order',
+            'op' => 'create',
+            'entity_id' => (int)($p['order_id'] ?? $p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('orders.completed', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'orders',
+            'entity' => 'order',
+            'op' => 'status_change',
+            'entity_id' => (int)($p['order_id'] ?? $p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('orders.cancelled', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'orders',
+            'entity' => 'order',
+            'op' => 'status_change',
+            'entity_id' => (int)($p['order_id'] ?? $p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('activity.list_target', static function ($p) {
+    if (!is_array($p) || (($p['module'] ?? '') !== '' && ($p['entity'] ?? '') !== '')) {
+        return $p;
+    }
+    if ((string)($p['list_id'] ?? '') === 'orders') {
+        $p['module'] = 'orders';
+        $p['entity'] = 'order';
+    }
+    return $p;
+});

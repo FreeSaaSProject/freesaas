@@ -2,7 +2,7 @@
     "id": "social",
     "name": "social.module.name",
     "description": "social.module.description",
-    "version": "0.1.25",
+    "version": "0.1.26",
     "type": "product",
     "runtime": "both",
     "catalog": {
@@ -1403,5 +1403,23 @@
         "subscribe": [
             "bots.purposes.collect"
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "blog-mount",
+            "version": "0.1.14",
+            "date": "2026-12-18",
+            "path": "/social",
+            "title": "social.change.blog_mount.title",
+            "benefit": "social.change.blog_mount.benefit"
+        },
+        {
+            "id": "max-outbox",
+            "version": "0.1.16",
+            "date": "2026-12-18",
+            "path": "/social/outbox",
+            "title": "social.change.max_outbox.title",
+            "benefit": "social.change.max_outbox.benefit"
+        }
+    ]
 }

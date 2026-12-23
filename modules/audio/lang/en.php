@@ -375,4 +375,7 @@ Thinking over transcripts…',
     'audio.transcripts.err.review' => 'review must be pending or marked.',
     'audio.activity.err.date_required' => 'Pass date (Y-m-d).',
     'audio.activity.err.detail' => 'detail must be hours or totals.',
+  'audio.change.activity_summary.title' => 'Recordings: per-employee activity summary',
+  'audio.change.activity_summary.benefit' => 'Per employee you see who spoke and how much without listening to recordings.',
+    'security.event.export.audio' => 'Recording download',
 ];

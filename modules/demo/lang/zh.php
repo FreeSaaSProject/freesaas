@@ -62,4 +62,6 @@ return [
     'demo.setup.step.readonly_help' => '无需密钥——打开列表，必要时创建第一批记录。',
     'demo.setup.ask.readonly' => '无需密钥——打开列表，必要时创建第一批记录。',
     'demo.setup.choice.open' => '打开模块',
+    'demo.change.january_plan.title' => '诊所演示：一月计划',
+    'demo.change.january_plan.benefit' => '到了十二月，演示站已具备下一年一月的预算计划和专家计划。',
 ];

@@ -140,6 +140,7 @@ final class DbFs
         if (!$deleted) {
             throw new RuntimeException('Failed to delete dump');
         }
+        DbJournal::note('db.delete_dump', 'warn', ['file' => basename($path)]);
     }
 
     /**
@@ -222,6 +223,7 @@ final class DbFs
             throw new RuntimeException(t('core.db.err.upload_save'));
         }
         @chmod($dest, 0664);
+        DbJournal::note('db.upload', 'alert', ['file' => $basename, 'bytes' => (int)filesize($dest)]);
 
         return [
             'ok' => true,

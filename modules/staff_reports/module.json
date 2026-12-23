@@ -2,7 +2,7 @@
     "id": "staff_reports",
     "name": "staff_reports.module.name",
     "description": "staff_reports.module.description",
-    "version": "1.0.14",
+    "version": "1.0.15",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -191,5 +191,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "bot-push",
+            "version": "1.0.14",
+            "date": "2026-12-12",
+            "path": "/staff-reports/day",
+            "title": "staff_reports.change.bot_push.title",
+            "benefit": "staff_reports.change.bot_push.benefit"
+        }
+    ]
 }

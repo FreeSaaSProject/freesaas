@@ -50,13 +50,13 @@ Keys are described in `cfg/config.example.ini`. In addition the operator should:
 - For health data use a local model, not an external AI service; enable the egress control
   (`[security] ai_egress_mode`; strictest rule: `ai_egress_external=deny`, which applies only to requests made by the
   built-in LLM client; external MCP clients and other integrations are not controlled by it).
-- Pick a deployment profile on `/security/audit` (or `php bin/freesaas.php security profile apply --profile=healthcare`),
+- Pick a deployment profile on `/advisor?tab=audit` (or `php bin/freesaas.php security profile apply --profile=healthcare`),
   review the deviations and export the report.
 
 ## What is not there
 
 No compliance certificate, no built-in two-factor authentication, no antivirus or intrusion detection, no security-journal entries for
-individual record reads (the `activity` module keeps a separate staff action journal). These stay with the operator and the contractor. See
+individual record reads (staff actions are the `activity` stream of the same journal). These stay with the operator and the contractor. See
 [known-limitations.md](known-limitations.md).
 
 ## Related documents (Russian)

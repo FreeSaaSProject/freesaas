@@ -211,4 +211,8 @@ return [
     'updates.trust.saved' => 'Политика подписей сохранена',
 
     'updates.module.recommend_reason' => 'Получайте исправления ошибок и безопасности и новые возможности в один клик.',
+  'updates.change.signed_updates.title' => 'Обновления: проверка подписи пакетов',
+  'updates.change.signed_updates.benefit' => 'Обновление применяется, только если подпись пакета верна.',
+    'security.event.update.trust_changed' => 'Изменено доверие к обновлениям',
+    'security.event.update.unverified' => 'Обновление без проверенной подписи',
 ];

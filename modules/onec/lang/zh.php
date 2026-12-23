@@ -124,4 +124,6 @@ return [
     'onec.advisor.lan.title' => '1C 连接“{name}”指向了本实例禁止的局域网地址',
     'onec.advisor.lan.why' => '该连接允许内网地址，但 [app] outbound_allow_private=0（例如隔离配置文件）拒绝这样做。',
     'onec.advisor.lan.risk' => '在更改这两项设置之一之前，同步无法访问该数据库。',
+    'security.event.onec.sync' => '1C 同步',
+    'security.event.onec.sync_failed' => '1C 同步失败',
 ];

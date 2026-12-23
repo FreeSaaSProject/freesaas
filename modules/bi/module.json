@@ -2,7 +2,7 @@
     "id": "bi",
     "name": "bi.module.name",
     "description": "bi.module.description",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "recommend_reason": "bi.module.recommend_reason",
     "recommend_when": ["ledger"],
     "type": "product",
@@ -505,5 +505,23 @@
                 ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "charts",
+            "version": "1.1.3",
+            "date": "2026-12-05",
+            "path": "/bi",
+            "title": "bi.change.charts.title",
+            "benefit": "bi.change.charts.benefit"
+        },
+        {
+            "id": "family-import",
+            "version": "1.1.7",
+            "date": "2026-12-18",
+            "path": "/bi",
+            "title": "bi.change.family_import.title",
+            "benefit": "bi.change.family_import.benefit"
+        }
+    ]
 }

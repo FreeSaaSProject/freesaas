@@ -39,7 +39,7 @@ OnecTransport → OnecProjector (allowlist) → plugin map() → ImportApply (SO
   `https_required`, `too_large`, `timeout`, `tls`, `bad_json`, `odata_<code>`, `transport_error`) — never a record
   value, a URL query or the password.
 - **Security facts.** Each non-idle run emits `security.event` (`onec.sync` / `onec.sync_failed`: connection code, mode,
-  counts) and `onec.batch.synced`. The connection list appears in `/security/access` (credential holders). Advisor
+  counts) and `onec.batch.synced`. The connection list appears in `/advisor?tab=access` (credential holders). Advisor
   reports a failed last run and a LAN connection that the instance forbids.
 
 ## Enable and connect

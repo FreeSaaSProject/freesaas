@@ -1,6 +1,6 @@
 # Advisor (`advisor`)
 
-Platform module: recommendations and health on one page (`/advisor`). On by default (`advisor=1` in `[modules]` of `cfg/config.example.ini`); disable on `/modules` if unwanted.
+Platform module: recommendations and health on one page (`/advisor`) with three tabs: «Needs attention» (danger + warn, all platform checks), «Tips» (`tab=tips`, info items) and «Improvements» (`tab=changes`). On by default (`advisor=1` in `[modules]` of `cfg/config.example.ini`); disable on `/modules` if unwanted.
 
 The advisor is a thin aggregator. It does **not** know the internals of other modules: every module (including `core`) reports its own items through the EventBus event `advisor.collect`.
 
@@ -46,13 +46,35 @@ Severity policy:
 
 State is stored in `base_advisor_state`.
 
+## Platform health
+
+`Health::run()` runs **live** on every `/advisor` open (`AdvisorHealth`), so the advisor and the health checks never disagree. Failing checks become items `health:<check>` (`fail` → danger, `degraded` → warn); `platform.cron_stale` / `platform.agent_token` are skipped because core reports them. Human wording comes from `advisor.health.check.<id>.title|why|risk` (generic fallback when absent) — add keys for checks that users will see. The full list of checks (all statuses, with search) is the collapsed «All checks» block on the «Needs attention» tab (`health_checks` in the JSON).
+
+## Improvements journal («Improvements» tab, `/advisor?tab=changes`)
+
+What changed in the system, by period (`period=7|30|month|all|custom` + `from`/`to`) and area (`area=sales|clients|finance|team|platform|analytics`). No tables, no cron, no snapshots. Sources:
+
+1. `module.json` → `majorChanges[]` of **enabled** modules: `{id, version, date, title, benefit, path?, area?}`. `date` is `YYYY-MM-DD` and **mandatory** (entries without it are not shown; `module validate` errors). `title`/`benefit` are i18n keys (`<module>.change.<id>.title|benefit`, ru + en + zh), written for the user, not copied from a commit.
+2. «New module» entries from `base_modules.installed_at` (the first request after the module code appeared on this instance; the initial install batch is skipped).
+
+The section is derived from the module's catalog category (`catalog.categories`) unless the entry sets `area`.
+
+**Rule:** a version bump that changes what a user sees or can do (new screen, setting, flow, report) adds one `majorChanges` entry in the same commit. Fixes, refactors and mass patch bumps do not. Entries are never deleted when the module moves on.
+
+Backfill from git (candidates only, wording is human/agent-written):
+
+```bash
+php bin/changelog-from-git.php --since=2026-11-20 [--module=id] [--format=text] [--patch|--all]
+```
+
+writes `var/changelog/candidates.json`: per module and commit — version from→to, date, files touched, Russian UI strings added in `lang/ru.php`, signals (`new_module`, `named_in_subject`, `new_ru_strings`). Big multi-module commits are split per module; housekeeping commits and lang/css-only changes are skipped (`--all` shows them).
+
 ## Recalculation
 
-No cron. Cheap provider checks run live on every `/advisor` open. The **Recalculate** button runs the LongJob `advisor.recalc` with steps:
+No cron. Cheap provider checks and platform health run live on every `/advisor` open. The **Recalculate** button runs the LongJob `advisor.recalc` with steps:
 
-1. `Health::run()` (items `health:<check>`; `platform.cron_stale` / `platform.agent_token` are skipped — core reports them);
-2. `AgentCoverage` over **enabled modules only** (`coverage:gaps`, `coverage:no_ops`, `coverage:summary`);
-3. module deep steps added through `advisor.deep_steps`:
+1. `AgentCoverage` over **enabled modules only** (`coverage:gaps`, `coverage:no_ops`, `coverage:summary`);
+2. module deep steps added through `advisor.deep_steps`:
 
 ```php
 EventBus::on('advisor.deep_steps', static function ($payload) {
@@ -88,7 +110,7 @@ The result is written to `var/advisor/result.json`; a deep item whose owner modu
 
 | Op | Route | Permission |
 |----|-------|------------|
-| `advisor.list` | `GET /advisor` (JSON) | `advisor.view` |
+| `advisor.list` | `GET /advisor` (JSON; `?tab=changes&period=&area=&from=&to=` adds `changes`, always `health_checks`) | `advisor.view` |
 | `advisor.recalc` | `POST /advisor/longjob` (`job_start` / `job_tick` / `job_cancel`) | `advisor.view` |
 | `advisor.snooze` | `POST /advisor/state` `action=snooze|unsnooze` | `advisor.view` |
 | `advisor.hide` / `advisor.unhide` | `POST /advisor/state` `action=hide|unhide` (`confirm=1`) | `advisor.manage` |

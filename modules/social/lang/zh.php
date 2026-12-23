@@ -378,4 +378,8 @@ return [
     'social.preview.tg.empty' => '没有可发送的内容：无文本且无附件。',
     'social.preview.link_gone' => '链接无效或已过期。',
     'social.preview.expires' => '有效期至',
+  'social.change.blog_mount.title' => '社交：将素材发布到网站博客',
+  'social.change.blog_mount.benefit' => '编辑部素材可同时发布到网站博客和各渠道。',
+  'social.change.max_outbox.title' => '社交：发布队列推送到 Max',
+  'social.change.max_outbox.benefit' => '帖子按计划自动发布到 Max 频道。',
 ];

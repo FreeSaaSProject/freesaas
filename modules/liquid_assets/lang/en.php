@@ -145,4 +145,6 @@ return [
     'liquid_assets.depo.clear' => 'Clear [депо]',
     'liquid_assets.depo.prev_hint' => 'Tags from previous moves of this account:',
     'liquid_assets.depo.apply_prev' => '→ reuse:',
+  'liquid_assets.change.ledger_hooks.title' => 'Liquid assets: ledger hooks',
+  'liquid_assets.change.ledger_hooks.benefit' => 'Broker accounts and the ledger are reconciled with each other.',
 ];

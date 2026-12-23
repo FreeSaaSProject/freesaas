@@ -182,4 +182,5 @@ return [
     'orders.notify.tpl.cancelled' => "<b>订单已取消</b>\n来源:{source}\n客户:{client_name}\n电话:{phone}\n日期:{when}\n服务:{service}\n专家:{master}\n订单 #{order_id}\n原因:{reason}",
     'orders.notify.tpl.completed' => "<b>订单已完成</b>\n客户:{client_name}\n服务:{service}\n订单 #{order_id}",
     'orders.notify.reason_client_cancelled' => '客户在确认请求时取消',
+    'activity.entity.order' => '订单',
 ];

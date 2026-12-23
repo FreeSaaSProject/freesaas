@@ -478,4 +478,6 @@ return [
     'terminals.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'terminals.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'terminals.setup.choice.open' => 'Open settings',
+  'terminals.change.onec_map.title' => 'Terminals: 1C mapping and full statistics',
+  'terminals.change.onec_map.benefit' => 'Terminal items are mapped to 1C and statistics are computed in full.',
 ];

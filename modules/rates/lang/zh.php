@@ -94,4 +94,6 @@ return [
     'rates.plans.from_budget' => '由收入计划自动计算',
     'rates.plans.budget_link' => '收入计划',
     'rates.plans.source.budget' => '来自收入计划',
+  'rates.change.staff_plans.title' => '提成：员工月度计划与标准',
+  'rates.change.staff_plans.benefit' => '可为每位员工设置月度计划和奖金档位。',
 ];

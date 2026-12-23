@@ -74,4 +74,5 @@ return [
     'acquisition.setup.ask.ready' => 'Готовы настроить источники?',
     'acquisition.setup.choice.open' => 'Открыть источники',
     'acquisition.common.confirm_delete' => 'Удалить этот источник?',
+    'activity.entity.call' => 'Звонок / обращение',
 ];

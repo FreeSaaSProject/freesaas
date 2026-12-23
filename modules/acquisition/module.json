@@ -2,7 +2,7 @@
     "id": "acquisition",
     "name": "acquisition.module.name",
     "description": "acquisition.module.description",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -159,11 +159,15 @@
             "calendar.event.saved",
             "bi.datasets",
             "bi.recipes",
-            "bi.link_targets"
+            "bi.link_targets",
+            "acquisition.call.created",
+            "acquisition.call.updated",
+            "activity.infer_target"
         ],
         "publish": [
             "acquisition.call.created",
-            "acquisition.call.updated"
+            "acquisition.call.updated",
+            "activity.record"
         ]
     },
     "bulkActions": [],

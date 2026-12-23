@@ -505,4 +505,6 @@ return [
     'audio_reports.reparse.err.busy' => 'A stem/reparse job is already running — try again shortly.',
     'audio_reports.reparse.err.method' => 'POST required.',
     'audio_reports.reparse.hint_partial' => 'Stem work is not finished ({n} record(s) left). Call again with the same date/admin and reset=0 to continue; collect and day reports run after stem completes.',
+  'audio_reports.change.day_reparse.title' => 'Records calendar: day reparse',
+  'audio_reports.change.day_reparse.benefit' => 'After dictionary changes the day report can be recomputed in one click.',
 ];

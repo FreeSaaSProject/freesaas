@@ -221,4 +221,6 @@ return [
     'finance.setup.step.ready_help' => '无需密钥，打开列表并按需创建第一批记录即可。',
     'finance.setup.ask.ready' => '无需密钥，打开列表并按需创建第一批记录即可。',
     'finance.setup.choice.open' => '打开模块',
+  'finance.change.opiu_drill.title' => '损益表：下钻到流水并按业务方向查看',
+  'finance.change.opiu_drill.benefit' => '报表每一行都可下钻到具体流水，利润可按业务方向查看。',
 ];

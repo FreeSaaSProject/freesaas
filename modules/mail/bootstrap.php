@@ -509,3 +509,21 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
     ];
     return $payload;
 });
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id < 1 || ($p['module'] ?? '') !== 'mail') {
+        return $p;
+    }
+    if (($p['entity'] ?? '') === 'draft') {
+        $p['path'] = '/mail/drafts/' . $id;
+    } elseif (($p['entity'] ?? '') === 'message') {
+        $p['path'] = '/mail/inbox/' . $id;
+    } elseif (($p['entity'] ?? '') === 'send') {
+        $p['path'] = '/mail/sends?q=' . $id;
+    }
+    return $p;
+});

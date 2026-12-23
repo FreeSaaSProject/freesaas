@@ -2,7 +2,7 @@
     "id": "sales_sla",
     "name": "sales_sla.module.name",
     "description": "sales_sla.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -22,7 +22,7 @@
     },
     "optionalRequires": {
         "acquisition": ">=0.1.0",
-        "activity": ">=0.1.0"
+        "security": ">=0.1.0"
     },
     "provides": [
         "sales_sla.dashboard"

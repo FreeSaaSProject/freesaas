@@ -290,3 +290,69 @@ Health::register('ledger.fot_types', 'ledger', static function (): array {
     }
     return ['status' => 'ok', 'message' => 'FOT_KIND bank+cash types present'];
 }, 'Ledger FOT_KIND on move types');
+
+EventBus::on('core.entity_link', static function ($p) {
+    if (!is_array($p) || !empty($p['path'])) {
+        return $p;
+    }
+    $id = (int)($p['entity_id'] ?? 0);
+    if ($id < 1 || ($p['module'] ?? '') !== 'ledger') {
+        return $p;
+    }
+    if (($p['entity'] ?? '') === 'move') {
+        $p['path'] = '/ledger/moves/' . $id . '/edit';
+    } elseif (($p['entity'] ?? '') === 'account') {
+        $p['path'] = '/accounts/' . $id . '/edit';
+    }
+    return $p;
+});
+
+EventBus::on('ledger.moves.saved', static function ($p) {
+    if (is_array($p)) {
+        EventBus::emit('activity.record', [
+            'module' => 'ledger',
+            'entity' => 'move',
+            'op' => !empty($p['is_new']) ? 'create' : 'update',
+            'entity_id' => (int)($p['id'] ?? 0),
+        ]);
+    }
+    return $p;
+});
+EventBus::on('ledger.moves.deleted', static function ($p) {
+    if (!is_array($p)) {
+        return $p;
+    }
+    $ids = is_array($p['ids'] ?? null) ? $p['ids'] : [];
+    if ($ids === [] && isset($p['id'])) {
+        $ids = [(int)$p['id']];
+    }
+    foreach ($ids as $id) {
+        $id = (int)$id;
+        if ($id > 0) {
+            EventBus::emit('activity.record', [
+                'module' => 'ledger',
+                'entity' => 'move',
+                'op' => 'delete',
+                'entity_id' => $id,
+            ]);
+        }
+    }
+    return $p;
+});
+EventBus::on('activity.list_target', static function ($p) {
+    if (!is_array($p) || (($p['module'] ?? '') !== '' && ($p['entity'] ?? '') !== '')) {
+        return $p;
+    }
+    $list = (string)($p['list_id'] ?? '');
+    if ($list === 'ledger_moves') {
+        $p['module'] = 'ledger';
+        $p['entity'] = 'move';
+    } elseif ($list === 'ledger_accounts') {
+        $p['module'] = 'ledger';
+        $p['entity'] = 'account';
+    } elseif ($list === 'ledger_types') {
+        $p['module'] = 'ledger';
+        $p['entity'] = 'type';
+    }
+    return $p;
+});

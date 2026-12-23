@@ -1083,4 +1083,131 @@ final class ModuleManager
         }
         return $grouped;
     }
+
+    /**
+     * Rail menu: every `kind=settings` item of a section collapses into one «Settings» link.
+     * The other settings screens of that section stay reachable as tabs on those pages.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function menuItemsForRail(): array
+    {
+        $items = self::menuItems();
+        $byGroup = [];
+        foreach ($items as $i => $item) {
+            if (($item['kind'] ?? '') !== 'settings') {
+                continue;
+            }
+            $byGroup[(string)($item['group_key'] ?? '')][] = $i;
+        }
+        $drop = [];
+        $replace = [];
+        foreach ($byGroup as $indexes) {
+            if ($indexes === []) {
+                continue;
+            }
+            $tabs = [];
+            foreach ($indexes as $i) {
+                $tabs[] = $items[$i];
+            }
+            $landing = self::settingsLanding($tabs);
+            $first = $tabs[0];
+            $paths = [];
+            foreach ($tabs as $tab) {
+                $paths[] = self::menuPathOnly((string)$tab['path']);
+            }
+            $replace[$indexes[0]] = [
+                'path' => (string)$landing['path'],
+                'title' => t('core.menu.settings'),
+                'group' => (string)$first['group'],
+                'group_key' => (string)$first['group_key'],
+                'kind' => 'settings',
+                'num' => (int)$first['num'],
+                'module' => (string)$landing['module'],
+                'icon' => '⚙️',
+                'settings_paths' => $paths,
+            ];
+            foreach ($indexes as $n => $i) {
+                if ($n > 0) {
+                    $drop[$i] = true;
+                }
+            }
+        }
+        $out = [];
+        foreach ($items as $i => $item) {
+            if (isset($drop[$i])) {
+                continue;
+            }
+            $out[] = $replace[$i] ?? $item;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Settings screens of the rail section that owns $path, or empty when $path is not one of them.
+     *
+     * @return list<array{path:string,title:string,active:bool}>
+     */
+    public static function settingsTabsForPath(string $path): array
+    {
+        $path = self::menuPathOnly($path);
+        $items = self::menuItems();
+        $group = '';
+        foreach ($items as $item) {
+            if (($item['kind'] ?? '') !== 'settings') {
+                continue;
+            }
+            if (self::menuPathOnly((string)$item['path']) === $path) {
+                $group = (string)($item['group_key'] ?? '');
+                break;
+            }
+        }
+        if ($group === '') {
+            return [];
+        }
+        $tabs = [];
+        foreach ($items as $item) {
+            if (($item['kind'] ?? '') !== 'settings' || (string)($item['group_key'] ?? '') !== $group) {
+                continue;
+            }
+            $tabPath = self::menuPathOnly((string)$item['path']);
+            $tabs[] = [
+                'path' => (string)$item['path'],
+                'title' => (string)$item['title'],
+                'active' => $tabPath === $path,
+            ];
+        }
+
+        return count($tabs) >= 2 ? $tabs : [];
+    }
+
+    /**
+     * @param list<array<string,mixed>> $tabs
+     * @return array<string,mixed>
+     */
+    private static function settingsLanding(array $tabs): array
+    {
+        foreach ($tabs as $tab) {
+            if (self::menuPathOnly((string)$tab['path']) === '/settings') {
+                return $tab;
+            }
+        }
+        foreach ($tabs as $tab) {
+            $p = self::menuPathOnly((string)$tab['path']);
+            if (preg_match('#/settings$#', $p) === 1) {
+                return $tab;
+            }
+        }
+
+        return $tabs[0];
+    }
+
+    private static function menuPathOnly(string $path): string
+    {
+        $only = parse_url($path, PHP_URL_PATH);
+        $only = is_string($only) && $only !== '' ? $only : $path;
+
+        return rtrim($only, '/') ?: '/';
+    }
 }

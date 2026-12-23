@@ -305,4 +305,9 @@ return [
     'ledger.setup.step.types_help' => 'Проверьте дерево статей и флаги УСН/дивидендов для ОПиУ.',
     'ledger.setup.ask.types' => 'Открыть статьи движений и разметить налоговые флаги?',
     'ledger.setup.choice.open_types' => 'Открыть статьи',
+  'ledger.change.period_lock.title' => 'Касса: закрытие периода и права на счета',
+  'ledger.change.period_lock.benefit' => 'Закрытый период нельзя изменить задним числом, а счета видят только нужные сотрудники.',
+  'ledger.change.moves_split_refund.title' => 'Касса: разбивка движений и возвраты',
+  'ledger.change.moves_split_refund.benefit' => 'Одно движение можно разнести по статьям, возврат привязывается к исходной операции.',
+    'activity.entity.move' => 'ДДС проводка',
 ];

@@ -151,21 +151,22 @@ try {
     $write('profile=healthcare');
     $a1 = SecurityAdvisor::collect(['items' => []]);
     $drift = $a1['items'][0] ?? [];
-    $assert(($drift['id'] ?? '') === 'security.profile_drift' && ($drift['severity'] ?? '') === 'warn' && (string)($drift['why'] ?? '') !== '' && (string)($drift['risk'] ?? '') !== '' && ($drift['href'] ?? '') === '/security/audit', 'advisor: profile drift item is complete');
+    $assert(($drift['id'] ?? '') === 'security.profile_drift' && ($drift['severity'] ?? '') === 'warn' && (string)($drift['why'] ?? '') !== '' && (string)($drift['risk'] ?? '') !== '' && ($drift['href'] ?? '') === '/advisor?tab=audit', 'advisor: profile drift item is complete');
     $steps = SecurityAdvisor::deepSteps(['steps' => []])['steps'];
     $assert(count($steps) === 1 && $steps[0]['id'] === 'security.audit' && is_array(($steps[0]['run'])()), 'advisor: the deep step runs the audit and returns items');
     $write('');
 
     // --- wiring -----------------------------------------------------------------------------------------
     $meta = json_decode((string)file_get_contents($root . '/modules/security/module.json'), true) ?: [];
+    $adv = json_decode((string)file_get_contents($root . '/modules/advisor/module.json'), true) ?: [];
     $ops = [];
-    foreach ($meta['agent']['ops'] ?? [] as $op) {
+    foreach (array_merge($meta['agent']['ops'] ?? [], $adv['agent']['ops'] ?? []) as $op) {
         $ops[$op['id']] = $op;
     }
-    $assert(isset($ops['security.audit']) && ($ops['security.audit']['side_effect'] ?? '') === 'read', 'agent op security.audit is declared (read)');
+    $assert(isset($ops['security.audit']) && ($ops['security.audit']['side_effect'] ?? '') === 'read' && ($ops['security.audit']['path'] ?? '') === '/advisor', 'agent op security.audit is declared (read) on /advisor');
     $assert(isset($ops['security.profile.apply']) && ($ops['security.profile.apply']['capability'] ?? '') === 'SUPERADMIN_ACCESS' && ($ops['security.profile.apply']['assistant'] ?? true) === false, 'applying a profile is director-only and not offered to the assistant');
-    $assert(in_array('/security/audit', $meta['routes']['pages'] ?? [], true) && in_array('/security/profile', $meta['routes']['pages'] ?? [], true), 'routes.pages lists the audit pages');
-    $assert(isset($ops['security.access']) && ($ops['security.access']['side_effect'] ?? '') === 'read' && in_array('/security/access', $meta['routes']['pages'] ?? [], true), 'agent op security.access is declared (read)');
+    $assert(!in_array('/security/audit', $meta['routes']['pages'] ?? [], true) && !in_array('/security/access', $meta['routes']['pages'] ?? [], true) && in_array('/security/profile', $meta['routes']['pages'] ?? [], true), 'old audit and access pages are gone; profile apply stays');
+    $assert(isset($ops['security.access']) && ($ops['security.access']['side_effect'] ?? '') === 'read' && ($ops['security.access']['path'] ?? '') === '/advisor', 'agent op security.access is declared (read) on /advisor');
     $assert(in_array('security.access.collect', $meta['hooks']['publish'] ?? [], true) && in_array('advisor.collect', $meta['hooks']['subscribe'] ?? [], true), 'hooks: access.collect published, advisor subscribed');
     $assert(str_contains((string)file_get_contents($root . '/bin/freesaas.php'), "case 'security':"), 'the CLI knows `security`');
 } finally {

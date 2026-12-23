@@ -179,4 +179,6 @@ return [
     'vacations.settings.conflict_by_role' => 'Не давать брать даты, занятые коллегами той же роли',
     'vacations.settings.blackout_periods' => 'Закрытые периоды (каждый год)',
     'vacations.settings.blackout_hint' => 'По одной строке: ММ-ДД..ММ-ДД|подпись, например 12-25..12-31|Предновогодний период.',
+  'vacations.change.wizard.title' => 'Отпуска: мастер выбора дат, подпись и отзыв заявки',
+  'vacations.change.wizard.benefit' => 'Сотрудник сам выбирает даты, подписывает заявку или забирает её обратно.',
 ];

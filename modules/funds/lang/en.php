@@ -262,4 +262,6 @@ return [
     'funds.overdraft.preview.short' => 'Not enough in the fund: short by {short}',
     'funds.overdraft.preview.blocked' => 'Not enough in the fund: short by {short}. Saving is blocked.',
     'funds.overdraft.err.block' => 'Fund «{fund}» holds {balance}: the expense is short by {short}. Overdraft is blocked in the funds settings.',
+  'funds.change.rules_transfers.title' => 'Funds: accrual rules, transfers, statement',
+  'funds.change.rules_transfers.benefit' => 'Funds are topped up automatically by rules and every movement shows in the statement.',
 ];

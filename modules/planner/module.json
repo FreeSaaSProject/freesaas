@@ -1,0 +1,166 @@
+{
+    "id": "planner",
+    "name": "planner.module.name",
+    "description": "planner.module.description",
+    "version": "0.3.0",
+    "type": "product",
+    "runtime": "admin",
+    "catalog": {
+        "categories": ["finance"],
+        "maturity": "alpha",
+        "tags": ["report"],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "ledger": ">=1.1.0",
+        "budget": ">=0.2.6"
+    },
+    "optionalRequires": {
+        "acquisition": ">=0.1.0",
+        "procedures": ">=1.0.0",
+        "certificates": ">=0.1.0",
+        "workweeks": ">=1.0.0",
+        "branches": ">=0.1.0",
+        "funds": ">=1.3.0",
+        "fp_berd": ">=0.1.0"
+    },
+    "migrations": "migrations/",
+    "setup": { "steps": [] },
+    "uninstall": { "strategy": "drop_owned" },
+    "permissions": [
+        { "id": "planner.view", "label": "planner.perm.view" },
+        { "id": "planner.edit", "label": "planner.perm.edit" }
+    ],
+    "menu": [
+        {
+            "title": "planner.menu.index",
+            "path": "/planner",
+            "group": "core.menu.group.finance",
+            "permission": "planner.view",
+            "kind": "work",
+            "num": 33,
+            "icon": "🎚"
+        },
+        {
+            "title": "planner.menu.settings",
+            "path": "/planner/settings",
+            "group": "core.menu.group.finance",
+            "permission": "planner.view",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 37,
+            "icon": "⚙️"
+        }
+    ],
+    "majorChanges": [
+        {
+            "id": "links",
+            "version": "0.2.0",
+            "date": "2026-12-23",
+            "path": "/planner",
+            "title": "planner.change.links.title",
+            "benefit": "planner.change.links.benefit"
+        },
+        {
+            "id": "typed",
+            "version": "0.3.0",
+            "date": "2026-12-23",
+            "path": "/planner",
+            "title": "planner.change.typed.title",
+            "benefit": "planner.change.typed.benefit"
+        }
+    ],
+    "tables": ["base_planner_models"],
+    "data": {
+        "tables": {
+            "base_planner_models": {
+                "ID_USER": "personal"
+            }
+        }
+    },
+    "hooks": {
+        "publish": ["planner.model", "planner.formulas"],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": ["/planner", "/planner/settings"]
+    },
+    "agent": {
+        "docs": "docs/agents/planner.md",
+        "ops": [
+            {
+                "id": "planner.get",
+                "method": "GET",
+                "path": "/planner",
+                "permission": "planner.view",
+                "side_effect": "read",
+                "description": "Interactive plan model for a month (?ym=YYYY-MM&branch=&base=r12|prev&profile=services|generic): baseline snapshot, three scenarios, evaluated cash, funds, load and locks"
+            },
+            {
+                "id": "planner.calc",
+                "method": "POST",
+                "path": "/planner",
+                "permission": "planner.view",
+                "side_effect": "read",
+                "description": "action=calc: recompute the three scenarios from a posted state without saving"
+            },
+            {
+                "id": "planner.solve",
+                "method": "POST",
+                "path": "/planner",
+                "permission": "planner.edit",
+                "side_effect": "read",
+                "description": "action=solve: move one row (row, value, scenario; funds are fund:<id> and owner, in rubles) and return the sought causes, locks and the note when the goal is unreachable"
+            },
+            {
+                "id": "planner.save",
+                "method": "POST",
+                "path": "/planner",
+                "permission": "planner.edit",
+                "side_effect": "write",
+                "description": "action=save: store the draft (baseline snapshot, three scenarios, locks). Does not change the budget plan"
+            },
+            {
+                "id": "planner.reset",
+                "method": "POST",
+                "path": "/planner",
+                "permission": "planner.edit",
+                "side_effect": "write",
+                "description": "action=reset: rebuild the draft from history and drop the saved scenario edits"
+            },
+            {
+                "id": "planner.preview",
+                "method": "POST",
+                "path": "/planner",
+                "permission": "planner.edit",
+                "side_effect": "read",
+                "description": "action=preview: before/after of the budget plan and the income plan for the chosen scenario and months, without writing"
+            },
+            {
+                "id": "planner.apply",
+                "method": "POST",
+                "path": "/planner",
+                "permission": "planner.edit",
+                "side_effect": "write",
+                "description": "action=apply: write the chosen scenario into the budget plan and the income plan of one or more months (months[], confirm=1). Also needs budget.edit. Past months are refused; the current month needs confirm"
+            },
+            {
+                "id": "planner.settings.get",
+                "method": "GET",
+                "path": "/planner/settings",
+                "permission": "planner.view",
+                "side_effect": "read",
+                "description": "Planning settings: slider limit, load ceiling, hours per shift, default profile. Director only"
+            },
+            {
+                "id": "planner.settings.save",
+                "method": "POST",
+                "path": "/planner/settings",
+                "permission": "planner.view",
+                "side_effect": "write",
+                "description": "action=save: save planning settings (limit_pct, load_cap_pct, hours_per_shift, profile). Director only"
+            }
+        ]
+    }
+}

@@ -145,4 +145,6 @@ return [
     'liquid_assets.depo.clear' => 'Очистить [депо]',
     'liquid_assets.depo.prev_hint' => 'Теги из предыдущих ДПС счёта:',
     'liquid_assets.depo.apply_prev' => '→ перенести:',
+  'liquid_assets.change.ledger_hooks.title' => 'Ликвидные активы: связь с кассой',
+  'liquid_assets.change.ledger_hooks.benefit' => 'Брокерские счета и касса сверяются между собой.',
 ];

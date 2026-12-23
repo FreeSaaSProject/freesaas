@@ -315,4 +315,8 @@ return [
     'bots.test.send_text' => 'Тест FreeSaaS: бот «{bot}» на связи.',
     'bots.test.send_ok' => 'Тестовое сообщение отправлено в чат {chat}.',
     'bots.test.send_fail' => 'Не удалось отправить тестовое сообщение: {error}',
+  'bots.change.client_funnel.title' => 'Боты: публичный клиентский бот ведёт заявку в CRM',
+  'bots.change.client_funnel.benefit' => 'Новый человек из мессенджера становится лидом с подтверждением почты.',
+  'bots.change.send_card.title' => 'Боты: карточка исходящего сообщения',
+  'bots.change.send_card.benefit' => 'Видно кому, что и когда ушло, и почему сообщение не доставлено.',
 ];

@@ -478,4 +478,6 @@ return [
     'terminals.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'terminals.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'terminals.setup.choice.open' => 'Открыть настройки',
+  'terminals.change.onec_map.title' => 'Терминалы: карта соответствий 1С и полная статистика',
+  'terminals.change.onec_map.benefit' => 'Товары и услуги терминалов сопоставлены с 1С, статистика считается полностью.',
 ];

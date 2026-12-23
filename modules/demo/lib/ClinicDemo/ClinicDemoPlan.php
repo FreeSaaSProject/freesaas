@@ -50,6 +50,19 @@ final class ClinicDemoPlan
     /** Specialist commission share of revenue in the pre-history ledger (nurse salaries on top). */
     public const PREHISTORY_COMMISSION = 0.27;
 
+    /** Advertising per lead, ₽ (range by month) and the share of leads who come. */
+    public const LEAD_PRICE = [1530, 1680];
+    public const LEAD_CONVERSION = [0.60, 0.68];
+
+    /** Cash left in the desk after the weekly deposit, ₽. */
+    public const CASH_FLOAT = 30000;
+
+    /** Owner's money on the bank account before the first January payments, ₽. */
+    public const OPENING_CAPITAL = 900000;
+
+    /** Visits a new patient makes in the first month: count => weight (examination, tests, follow-up). */
+    public const NEWCOMER_VISITS = [1 => 15, 2 => 40, 3 => 32, 4 => 13];
+
     /** Fallback month revenue target when no history exists yet. */
     public const DEFAULT_TARGET_REVENUE = 3600000.0;
 
@@ -156,6 +169,26 @@ final class ClinicDemoPlan
         $b = (int)substr($baseYm, 5, 2);
         $base = (float)(self::SEASON[$b] ?? 1.0);
         return $base > 0 ? (float)(self::SEASON[$m] ?? 1.0) / $base : 1.0;
+    }
+
+    /**
+     * Budget / staff plan months: January–December of the anchor year, plus January of the next year
+     * when the anchor is already in December (so the stand has a plan for the coming month).
+     *
+     * @return list<string> YYYY-MM
+     */
+    public static function planMonths(): array
+    {
+        $now = self::anchorTs();
+        $year = (int)date('Y', $now);
+        $out = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $out[] = sprintf('%04d-%02d', $year, $m);
+        }
+        if ((int)date('n', $now) === 12) {
+            $out[] = sprintf('%04d-01', $year + 1);
+        }
+        return $out;
     }
 
     /** Planned month revenue: the base month scaled by seasonality (rounded to 10k). */
@@ -405,7 +438,6 @@ final class ClinicDemoPlan
      */
     public static function staffPlans(): array
     {
-        $year = (int)date('Y', self::anchorTs());
         $rows = [];
         $defs = [
             't_a' => [920000, 2800, "500000:5\n800000:8"],
@@ -416,8 +448,8 @@ final class ClinicDemoPlan
             'cosmo' => [710000, 3500, "450000:5\n700000:10"],
             'dentist' => [680000, 3200, "400000:5\n650000:8"],
         ];
-        for ($m = 1; $m <= 12; $m++) {
-            $ym = sprintf('%04d-%02d', $year, $m);
+        foreach (self::planMonths() as $ym) {
+            $m = (int)substr($ym, 5, 2);
             $factor = (float)(self::SEASON[$m] ?? 1.0);
             foreach ($defs as $key => $d) {
                 $rows[] = [
@@ -457,7 +489,7 @@ final class ClinicDemoPlan
         };
         return [
             'REVENUE' => $a('revenue', 'rev', 'revenue', 'pct', 0.0),
-            'ADS' => $a('ads', 'mkt', 'variable', 'pct', 5.0),
+            'ADS' => $a('ads', 'mkt', 'variable', 'pct', 10.0),
             'PAYROLL_SPEC' => $a('salary_doc', 'fot', 'variable', 'pct', 31.0),
             'SUPPLIES' => $a('supplies', 'opex', 'variable', 'pct', 4.0),
             'PAYROLL_ADMIN' => $a('salary_aup', 'fot', 'fixed', 'amount', 450000.0),
@@ -514,17 +546,17 @@ final class ClinicDemoPlan
         return [
             'expenses' => [
                 $m1 => [
-                    'rent' => 320000, 'ads' => 90000, 'supplies' => 160000,
+                    'rent' => 320000, 'ads' => 380000, 'supplies' => 160000,
                     'equipment' => 0, 'admin_payroll' => 440000, 'doctor_payroll' => 1150000,
                     'it' => 50000, 'hr' => 35000, 'other' => 110000, 'owner_draw' => 250000,
                 ],
                 $m2 => [
-                    'rent' => 320000, 'ads' => 340000, 'supplies' => 250000,
+                    'rent' => 320000, 'ads' => 590000, 'supplies' => 250000,
                     'equipment' => 160000, 'admin_payroll' => 452000, 'doctor_payroll' => 1600000,
                     'it' => 50000, 'hr' => 35000, 'other' => 130000, 'owner_draw' => 330000,
                 ],
                 $m3 => [
-                    'rent' => 320000, 'ads' => 150000, 'supplies' => 110000,
+                    'rent' => 320000, 'ads' => 330000, 'supplies' => 110000,
                     'equipment' => 0, 'admin_payroll' => 452000, 'doctor_payroll' => 1450000,
                     'it' => 50000, 'hr' => 35000, 'other' => 60000, 'owner_draw' => 280000,
                 ],
@@ -534,6 +566,8 @@ final class ClinicDemoPlan
                 $m1 => ['director' => 150000, 'manager' => 110000, 'admin1' => 60000,
                     'admin2' => 60000, 'admin3' => 60000, 'nurse1' => 60000, 'nurse2' => 60000],
                 $m2 => ['director' => 154000, 'manager' => 113000, 'admin1' => 62000,
+                    'admin2' => 62000, 'admin3' => 61000, 'nurse1' => 62000, 'nurse2' => 62000],
+                $m3 => ['director' => 154000, 'manager' => 113000, 'admin1' => 62000,
                     'admin2' => 62000, 'admin3' => 61000, 'nurse1' => 62000, 'nurse2' => 62000],
             ],
         ];
@@ -862,6 +896,7 @@ final class ClinicDemoPlan
                 'rates_descr' => 'Ставки «{org}» с {from}',
                 'rates_boost_descr' => 'Ставки «{org}» с {from} (пересмотр)',
                 'acquisition_call_request' => 'Запись / вопрос по услугам клиники',
+                'opening_visit' => 'Перенос истории: визит прошлого года',
                 'booking_descr' => 'Предварительная запись: {service}',
                 'order_comment' => 'Заявка с сайта клиники (демо)',
                 'patient_fallback' => 'Пациент',
@@ -1047,6 +1082,7 @@ final class ClinicDemoPlan
                 'rates_descr' => 'Rates for «{org}» from {from}',
                 'rates_boost_descr' => 'Rates for «{org}» from {from} (revision)',
                 'acquisition_call_request' => 'Booking / question about clinic services',
+                'opening_visit' => 'Imported history: a visit of the year before',
                 'booking_descr' => 'Advance booking: {service}',
                 'order_comment' => 'Clinic website request (demo)',
                 'patient_fallback' => 'Patient',
@@ -1244,7 +1280,7 @@ final class ClinicDemoPlan
     {
         return [
             'bank' => 'Банк', 'cash' => 'Касса',
-            'folder_ops' => 'Операционная деятельность', 'folder_fin' => 'Финансирование',
+            'folder_ops' => 'Операционная деятельность', 'folder_inv' => 'Инвестиционная деятельность', 'folder_fin' => 'Финансирование',
             'revenue' => 'Выручка от услуг',
             'revenue_lab' => 'Выручка лаборатории', 'revenue_dent' => 'Выручка стоматологии',
             'fund_lab' => 'Лаборатория', 'fund_dent' => 'Стоматология',
@@ -1277,7 +1313,7 @@ final class ClinicDemoPlan
     {
         return [
             'bank' => 'Bank', 'cash' => 'Cash desk',
-            'folder_ops' => 'Operating activity', 'folder_fin' => 'Financing',
+            'folder_ops' => 'Operating activity', 'folder_inv' => 'Investing activity', 'folder_fin' => 'Financing',
             'revenue' => 'Service revenue',
             'revenue_lab' => 'Laboratory revenue', 'revenue_dent' => 'Dentistry revenue',
             'fund_lab' => 'Laboratory', 'fund_dent' => 'Dentistry',

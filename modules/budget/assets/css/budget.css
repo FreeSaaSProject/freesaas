@@ -88,6 +88,11 @@
   color: #b00020;
   font-weight: 600;
 }
+/* Fact values are links; core `a { color }` would otherwise hide the band. */
+.bud-pct.bud-band-ok a,
+.bud-pct.bud-band-bad a {
+  color: inherit;
+}
 
 /* Plan form: one value input per line, % or amount by the line mode */
 .bud-plan-lines .bud-pct-input,

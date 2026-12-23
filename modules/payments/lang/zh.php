@@ -275,4 +275,6 @@ return [
     'payments.setup.choice.open' => '打开设置',
     'payments.notify.event.day_payroll_requested' => '付款：已申请某日现金发放',
     'payments.notify.event.day_payroll_cancelled' => '付款：现金发放申请已取消',
+  'payments.change.fot_links.title' => '付款：工资分配确认与流水链接',
+  'payments.change.fot_links.benefit' => '付款与账务流水关联，工资分配需明确确认。',
 ];

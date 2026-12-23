@@ -449,4 +449,6 @@ return [
     'backups.advisor.no_notify.risk' => '损坏的备份可能长期无人察觉。',
 
     'backups.module.recommend_reason' => '在外部服务器上保存数据库和文件副本，是防止数据丢失的唯一保障。',
+  'backups.change.incr_resume.title' => '备份：增量续传',
+  'backups.change.incr_resume.benefit' => '中断的备份从停止处继续，而不是重新开始。',
 ];

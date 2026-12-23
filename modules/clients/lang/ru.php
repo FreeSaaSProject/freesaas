@@ -171,4 +171,5 @@ return [
     'clients.verify.err.attempts' => 'Слишком много попыток — запросите новый код',
     'clients.verify.err.bad_code' => 'Неверный код',
     'clients.cron.unverified_cleanup' => 'Перенос протухших unverified-лидов мессенджера в Junk',
+    'activity.entity.client' => 'Клиент',
 ];

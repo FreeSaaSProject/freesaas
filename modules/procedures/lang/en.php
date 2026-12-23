@@ -193,4 +193,5 @@ return [
     'procedures.notify.field.product_category' => 'Product category',
     'procedures.notify.field.operator_hidden' => 'Specialist is hidden (0/1)',
     'procedures.notify.field.is_today' => 'Starts today (0/1)',
+    'activity.entity.procedure' => 'Procedure',
 ];

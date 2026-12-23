@@ -18,6 +18,74 @@ final class BudgetHooks
         EventBus::on('core.bulk.check_item', static function ($payload) {
             return BudgetHooks::onBulkCheck($payload);
         });
+        EventBus::on('funds.rows.order', static function ($payload) {
+            return BudgetHooks::onFundsOrder($payload);
+        });
+    }
+
+    /**
+     * Funds mapped to a budget article follow the plan/fact sheet: section order, then article SORT.
+     *
+     * @param mixed $payload
+     * @return mixed
+     */
+    public static function onFundsOrder($payload)
+    {
+        if (!is_array($payload) || !BudgetArticlesRepository::tableReady()) {
+            return $payload;
+        }
+        $mapLib = base_path('modules/funds/lib/FundTypeMapRepository.php');
+        if (!class_exists('FundTypeMapRepository', false)) {
+            if (!is_file($mapLib)) {
+                return $payload;
+            }
+            require_once $mapLib;
+        }
+        if (!FundTypeMapRepository::tableReady()) {
+            return $payload;
+        }
+        $articles = BudgetArticlesRepository::listAll(true);
+        if ($articles === []) {
+            return $payload;
+        }
+        $typeToFund = [];
+        foreach (FundTypeMapRepository::list() as $row) {
+            $tid = (int)($row['type_id'] ?? 0);
+            $fid = (int)($row['fund_id'] ?? 0);
+            if ($tid > 0 && $fid > 0) {
+                $typeToFund[$tid] = $fid;
+            }
+        }
+        if ($typeToFund === []) {
+            return $payload;
+        }
+        $layout = BudgetSheet::layout('year', $articles);
+        $rank = [];
+        $i = 0;
+        foreach ($layout['sections'] as $s) {
+            $key = (string)($s['key'] ?? '');
+            if ($key !== '') {
+                $rank[$key] = $i++;
+            }
+        }
+        $keys = array_keys($rank);
+        $byId = is_array($payload['by_id'] ?? null) ? $payload['by_id'] : [];
+        foreach ($articles as $a) {
+            if ((string)($a['kind'] ?? '') === 'rev') {
+                continue;
+            }
+            $fid = $typeToFund[(int)($a['type_id'] ?? 0)] ?? 0;
+            if ($fid < 1) {
+                continue;
+            }
+            $section = BudgetSheet::sectionOf($a, $keys);
+            $sort = (($rank[$section] ?? 50) * 100000) + (int)($a['sort'] ?? 0);
+            if (!isset($byId[$fid]) || $sort < (int)$byId[$fid]) {
+                $byId[$fid] = $sort;
+            }
+        }
+        $payload['by_id'] = $byId;
+        return $payload;
     }
 
     /**

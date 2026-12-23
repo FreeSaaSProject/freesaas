@@ -4,11 +4,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/ClinicDemoPlan.php';
 require_once __DIR__ . '/ClinicDemoManifest.php';
 require_once __DIR__ . '/ClinicDemoRng.php';
+require_once __DIR__ . '/ClinicDemoFunnel.php';
 
 /**
  * Acquisition stage: promo sources, the inquiry journal and first-touch tags, ROMI on ads moves.
- * Every patient's first visit is preceded by a «booked» inquiry in the same month; lost inquiries on top
- * keep the monthly conversion at 50–70 %, so leads ≥ new clients in every month.
+ * ClinicDemoFunnel decides first who is new and how many leads the month's advertising bought. Every new patient's
+ * first visit is preceded by a «booked» inquiry in the same month; lost inquiries fill the month up to its leads.
  * Soft stage: needs the acquisition module (skipped by the orchestrator otherwise).
  */
 final class ClinicDemoAcquisition
@@ -28,6 +29,8 @@ final class ClinicDemoAcquisition
     public function run(): array
     {
         $out = ['sources' => 0, 'calls_booked' => 0, 'calls_lost' => 0, 'clients_sourced' => 0, 'romi_moves' => 0];
+        $out['funnel'] = (new ClinicDemoFunnel($this->m))->run();
+        $this->rng = new ClinicDemoRng('acquisition', (int)$this->m->get('seed', ClinicDemoPlan::SEED));
         $sources = $this->ensureSources();
         $out['sources'] = count($sources);
         [$out['calls_booked'], $out['calls_lost']] = $this->seedCalls();
@@ -71,8 +74,8 @@ final class ClinicDemoAcquisition
     }
 
     /**
-     * A «booked» inquiry 1–4 days before each patient's first visit (clamped into that month), plus lost
-     * inquiries per month at a 50–70 % conversion.
+     * A «booked» inquiry 1–4 days before each new patient's first visit (clamped into that month), plus lost
+     * inquiries up to the leads of the month. Inquiries of an earlier run are replaced.
      *
      * @return array{0:int,1:int}
      */
@@ -84,6 +87,11 @@ final class ClinicDemoAcquisition
         }
         $pdo = Database::pdo();
         $now = ClinicDemoPlan::anchorTs();
+        $yearStart = (int)strtotime(ClinicDemoPlan::preHistoryFrom() . ' 00:00:00');
+        foreach (array_chunk($this->m->ids('calls'), 1000) as $chunk) {
+            $pdo->exec('DELETE FROM base_calls WHERE ID IN (' . implode(',', $chunk) . ')');
+        }
+        $this->m->forget('calls');
         $clients = $this->m->ids('clients');
         if ($clients === []) {
             return [0, 0];
@@ -107,7 +115,7 @@ final class ClinicDemoAcquisition
                   GROUP BY p.ID_USER, c.TEL'
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
             foreach ($rows as $r) {
-                if ((int)$r['first_ts'] <= $now) {
+                if ((int)$r['first_ts'] >= $yearStart && (int)$r['first_ts'] <= $now) {
                     $firsts[] = ['id' => (int)$r['ID_USER'], 'ts' => (int)$r['first_ts'], 'tel' => (string)$r['TEL']];
                 }
             }
@@ -151,9 +159,9 @@ final class ClinicDemoAcquisition
                 CallsRepository::RESULT_NA => 10,
                 CallsRepository::RESULT_UNMARKED => 5,
             ];
+            $leads = (array)$this->m->get('funnel.leads', []);
             foreach ($byMonth as $ym => $n) {
-                $conv = 0.50 + 0.20 * $this->rng->float();
-                $extra = (int)round($n * (1 / $conv - 1));
+                $extra = max(0, (int)($leads[$ym] ?? round($n / 0.64)) - $n);
                 $ms = (int)strtotime($ym . '-01 00:00:00');
                 $me = min($now, (int)strtotime('first day of next month', $ms)) - 1;
                 for ($k = 0; $k < $extra; $k++) {

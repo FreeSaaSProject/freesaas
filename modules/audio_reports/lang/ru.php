@@ -505,4 +505,6 @@ return [
     'audio_reports.reparse.err.busy' => 'Пересчёт или stem уже выполняется — повторите позже.',
     'audio_reports.reparse.err.method' => 'Нужен POST.',
     'audio_reports.reparse.hint_partial' => 'Разбор ключей не завершён (осталось записей: {n}). Повторите вызов с теми же date/admin и reset=0; сборка скриптов и отчёты выполнятся после завершения.',
+  'audio_reports.change.day_reparse.title' => 'Календарь записей: пересчёт дня',
+  'audio_reports.change.day_reparse.benefit' => 'Если изменили словари, отчёт дня можно пересчитать в один клик.',
 ];

@@ -1,7 +1,11 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/lib/SecurityAuditFile.php';
+require_once __DIR__ . '/lib/JournalStore.php';
 require_once __DIR__ . '/lib/SecurityEventsRepository.php';
+require_once __DIR__ . '/lib/SecurityEventLabels.php';
+require_once __DIR__ . '/lib/SecurityJournal.php';
 require_once __DIR__ . '/lib/SecurityPosture.php';
 require_once __DIR__ . '/lib/DataClass.php';
 require_once __DIR__ . '/lib/DataPatterns.php';
@@ -13,9 +17,19 @@ require_once __DIR__ . '/lib/SecurityAudit.php';
 require_once __DIR__ . '/lib/SecurityReport.php';
 require_once __DIR__ . '/lib/SecurityAccess.php';
 require_once __DIR__ . '/lib/SecurityAdvisor.php';
+require_once __DIR__ . '/lib/SecurityHub.php';
+require_once __DIR__ . '/lib/AgentJournal.php';
+require_once __DIR__ . '/lib/ActivityConfig.php';
+require_once __DIR__ . '/lib/ActivityTargets.php';
+require_once __DIR__ . '/lib/ActivityRollup.php';
+require_once __DIR__ . '/lib/ActivityCollector.php';
+require_once __DIR__ . '/lib/ActivityRepository.php';
+require_once __DIR__ . '/lib/ActivityBiContrib.php';
+
+ActivityConfig::adoptLegacy();
 
 Assets::register('security', [
-    'css' => ['security.css'],
+    'css' => ['security.css', 'activity.css'],
 ]);
 
 ModuleManager::registerRoute('/security', [
@@ -24,6 +38,33 @@ ModuleManager::registerRoute('/security', [
     'permission' => 'security.view',
     'handler' => static function (): void {
         require base_path('modules/security/pages/events.php');
+    },
+]);
+
+ModuleManager::registerRoute('/security/workday', [
+    'module' => 'security',
+    'methods' => ['GET'],
+    'permission' => 'security.view',
+    'handler' => static function (): void {
+        require base_path('modules/security/pages/workday.php');
+    },
+]);
+
+ModuleManager::registerRoute('/security/workday/day', [
+    'module' => 'security',
+    'methods' => ['GET'],
+    'permission' => 'security.view',
+    'handler' => static function (): void {
+        require base_path('modules/security/pages/workday_day.php');
+    },
+]);
+
+ModuleManager::registerRoute('/security/settings', [
+    'module' => 'security',
+    'methods' => ['GET', 'POST'],
+    'capability' => 'SUPERADMIN_ACCESS',
+    'handler' => static function (): void {
+        require base_path('modules/security/pages/settings.php');
     },
 ]);
 
@@ -45,24 +86,6 @@ ModuleManager::registerRoute('/security/data', [
     },
 ]);
 
-ModuleManager::registerRoute('/security/audit', [
-    'module' => 'security',
-    'methods' => ['GET'],
-    'permission' => 'security.view',
-    'handler' => static function (): void {
-        require base_path('modules/security/pages/audit.php');
-    },
-]);
-
-ModuleManager::registerRoute('/security/access', [
-    'module' => 'security',
-    'methods' => ['GET'],
-    'permission' => 'security.view',
-    'handler' => static function (): void {
-        require base_path('modules/security/pages/access.php');
-    },
-]);
-
 ModuleManager::registerRoute('/security/profile', [
     'module' => 'security',
     'methods' => ['POST'],
@@ -72,7 +95,9 @@ ModuleManager::registerRoute('/security/profile', [
     },
 ]);
 
-// Generic facts announced by the platform and modules (see module.json hooks).
+SecurityJournal::reconcile();
+Health::register('security.audit_file', 'security', [SecurityJournal::class, 'health'], 'security.health.audit_file');
+
 EventBus::on('security.event', [SecurityListeners::class, 'onSecurityEvent']);
 EventBus::on('core.auth.after_login', [SecurityListeners::class, 'onLogin']);
 EventBus::on('core.auth.before_logout', [SecurityListeners::class, 'onLogout']);
@@ -90,6 +115,12 @@ EventBus::on('llm.oauth.tool_denied', [SecurityListeners::class, 'onToolDenied']
 EventBus::on('llm.request.guard', [SecurityListeners::class, 'onLlmGuard']);
 EventBus::on('advisor.collect', [SecurityAdvisor::class, 'collect']);
 EventBus::on('advisor.deep_steps', [SecurityAdvisor::class, 'deepSteps']);
+EventBus::on('advisor.hub', [SecurityHub::class, 'onHub']);
+EventBus::on('agent.tool.executed', [AgentJournal::class, 'onToolExecuted']);
+EventBus::on('bi.datasets', [ActivityBiContrib::class, 'onDatasets']);
+EventBus::on('bi.recipes', [ActivityBiContrib::class, 'onRecipes']);
+
+ActivityCollector::register();
 
 Cron::register('security.purge', [
     'module' => 'security',
@@ -97,7 +128,22 @@ Cron::register('security.purge', [
     'daily_at' => '03:50',
     'handler' => static function (): array {
         $n = SecurityEventsRepository::purge();
+        $n += JournalStore::purgeStream('agent', AgentJournal::retentionDays());
 
         return ['ok' => true, 'processed' => $n];
     },
+]);
+
+Cron::register('security.activity_rollup', [
+    'module' => 'security',
+    'label' => 'activity.cron.rollup',
+    'every' => 30,
+    'handler' => [ActivityRollup::class, 'cronRollup'],
+]);
+
+Cron::register('security.activity_prune', [
+    'module' => 'security',
+    'label' => 'activity.cron.prune',
+    'daily_at' => '03:40',
+    'handler' => [ActivityRollup::class, 'cronPrune'],
 ]);

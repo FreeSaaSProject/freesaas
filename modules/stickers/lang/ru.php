@@ -412,4 +412,6 @@ return [
     'stickers.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'stickers.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'stickers.setup.choice.open' => 'Открыть настройки',
+  'stickers.change.norms_writeoff.title' => 'Склад: списание материалов по нормам процедуры',
+  'stickers.change.norms_writeoff.benefit' => 'Материалы списываются автоматически по нормам оказанной услуги.',
 ];

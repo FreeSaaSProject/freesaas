@@ -513,4 +513,6 @@ return [
     'audio_dicts.replace.job.item_keep' => '#{id}: замена не нужна',
     'audio_dicts.replace.job.item_err' => '#{id}: пропущено — {reason}',
     'audio_dicts.replace.job.summary' => 'Готово: предложений {done}, пропущено {skip}',
+  'audio_dicts.change.key_replace_groups.title' => 'Словари: замена ключей с группировкой одинаковых подсказок',
+  'audio_dicts.change.key_replace_groups.benefit' => 'Одинаковые предложения по ключам объединены, их можно принять или отклонить сразу.',
 ];

@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.34",
+    "version": "0.4.35",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -1672,5 +1672,23 @@
     },
     "setup": {
         "steps": []
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "knowledge-qa",
+            "version": "0.4.9",
+            "date": "2026-12-02",
+            "path": "/ai-employees",
+            "title": "ai_employees.change.knowledge_qa.title",
+            "benefit": "ai_employees.change.knowledge_qa.benefit"
+        },
+        {
+            "id": "manager-hierarchy",
+            "version": "0.4.33",
+            "date": "2026-12-09",
+            "path": "/ai-employees",
+            "title": "ai_employees.change.manager_hierarchy.title",
+            "benefit": "ai_employees.change.manager_hierarchy.benefit"
+        }
+    ]
 }

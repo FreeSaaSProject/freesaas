@@ -2,7 +2,7 @@
     "id": "calendar",
     "name": "calendar.module.name",
     "description": "calendar.module.description",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -496,7 +496,9 @@
             "core.dashboard.rail_options",
             "core.dashboard.rail_options_save",
             "bi.datasets",
-            "bi.link_targets"
+            "bi.link_targets",
+            "calendar.event.saved",
+            "activity.list_target"
         ],
         "publish": [
             "calendar.day.stats",
@@ -510,7 +512,8 @@
             "calendar.settings.save",
             "calendar.meeting.created",
             "calendar.meeting.responded",
-            "calendar.meeting.cancelled"
+            "calendar.meeting.cancelled",
+            "activity.record"
         ]
     },
     "catalog": {
@@ -544,5 +547,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "meetings",
+            "version": "1.1.0",
+            "date": "2026-12-16",
+            "path": "/calendar/meetings",
+            "title": "calendar.change.meetings.title",
+            "benefit": "calendar.change.meetings.benefit"
+        }
+    ]
 }

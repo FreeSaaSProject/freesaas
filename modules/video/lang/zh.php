@@ -387,4 +387,8 @@ return [
     'video.collect.phase.staff_only' => '仅员工高频采集',
     'video.collect.phase.guests_only' => '仅访客高频采集',
     'video.models.compare_before_promote' => '上线前与当前模型对比',
+  'video.change.presence_report.title' => '视频：岗位缺席报表、告警与申诉',
+  'video.change.presence_report.benefit' => '主管可看到谁离开了岗位，员工可对识别结果提出申诉。',
+  'video.change.zone_ack.title' => '视频：员工确认区域',
+  'video.change.zone_ack.benefit' => '区域需由责任人确认后关闭，而不是默默忽略。',
 ];

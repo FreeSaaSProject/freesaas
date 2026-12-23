@@ -2,7 +2,7 @@
     "id": "security",
     "name": "security.module.name",
     "description": "security.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -21,7 +21,10 @@
         "core": ">=1.0.0"
     },
     "optionalRequires": {
-        "llm": ">=1.0.0"
+        "llm": ">=1.0.0",
+        "assistant": ">=0.1.0",
+        "bi": ">=1.0.0",
+        "projects": ">=0.1.0"
     },
     "provides": [
         "security.journal"
@@ -39,10 +42,11 @@
     "routes": {
         "pages": [
             "/security",
+            "/security/workday",
+            "/security/workday/day",
+            "/security/settings",
             "/security/patterns",
             "/security/data",
-            "/security/audit",
-            "/security/access",
             "/security/profile"
         ]
     },
@@ -55,7 +59,7 @@
                 "path": "/security",
                 "permission": "security.view",
                 "side_effect": "read",
-                "description": "Security event journal (sign-ins, failed sign-ins, session revocations, policy changes, agent token failures, OAuth registrations, AI egress decisions) with filters date_from, date_to (YYYY-MM-DD), severity=info|warn|alert, type (exact or family prefix like auth.), user_id; plus summary_7d (counts per type/severity), posture (hardening settings: current vs recommended, status ok|partial|attention) and retention_days. Facts and counts only, never content.",
+                "description": "Unified journal with filters date_from, date_to (YYYY-MM-DD), stream=all|security|agent|activity, actor=human|agent|agent_token|system, severity=info|warn|alert, type, user_id. Plus summary_7d of the security stream and retention_days. Facts and counts only, never content.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -88,6 +92,24 @@
                         },
                         "per_page": {
                             "type": "integer"
+                        },
+                        "stream": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "security",
+                                "agent",
+                                "activity"
+                            ]
+                        },
+                        "actor": {
+                            "type": "string",
+                            "enum": [
+                                "human",
+                                "agent",
+                                "agent_token",
+                                "system"
+                            ]
                         }
                     }
                 }
@@ -194,50 +216,6 @@
                 }
             },
             {
-                "id": "security.audit",
-                "method": "GET",
-                "path": "/security/audit",
-                "permission": "security.view",
-                "side_effect": "read",
-                "description": "Configuration audit judged against a deployment profile (standard|personal_data|healthcare|isolated; default: the applied one): audit {profile, applied_profile, verdict ok|attention|fail, summary, checks[] {id, area, status ok|warn|fail|info, message, fix, required}}, profiles[] and profile_preview {changes[], manual[]} (what applying the profile would change). Settings, file modes and counts only, never content of data. Not a compliance certificate. Add format=md for the Markdown assessment report.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "profile": {
-                            "type": "string",
-                            "enum": [
-                                "standard",
-                                "personal_data",
-                                "healthcare",
-                                "isolated"
-                            ]
-                        },
-                        "format": {
-                            "type": "string",
-                            "enum": [
-                                "md"
-                            ]
-                        }
-                    }
-                }
-            },
-            {
-                "id": "security.access",
-                "method": "GET",
-                "path": "/security/access",
-                "permission": "security.view",
-                "side_effect": "read",
-                "description": "Who and what can get in, and what went out: sections[] {id, owner, title, columns[], rows[][], note} (platform credentials as facts; OAuth/MCP agent connections from llm; runtime tokens of digital employees from ai_employees — names, scopes and dates only, never a token value) and exports[] (counts of export.* journal events in the last `days`, default 30, max 365).",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "days": {
-                            "type": "integer"
-                        }
-                    }
-                }
-            },
-            {
                 "id": "security.profile.apply",
                 "method": "POST",
                 "path": "/security/profile",
@@ -268,6 +246,105 @@
                         "profile"
                     ]
                 }
+            },
+            {
+                "id": "security.workday.summary",
+                "method": "GET",
+                "path": "/security/workday",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Staff workday summary over a date range (date_from, date_to YYYY-MM-DD, optional user_id): active minutes, day span, unique clients/deals touched, calls, creates, updates, views",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "date_from": {
+                            "type": "string"
+                        },
+                        "date_to": {
+                            "type": "string"
+                        },
+                        "user_id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "security.workday.day",
+                "method": "GET",
+                "path": "/security/workday/day",
+                "permission": "security.view",
+                "side_effect": "read",
+                "description": "Workday reconstruction for one staff member on one date (user_id, date YYYY-MM-DD): day summary, hourly rhythm, per-entity breakdown, and chronological action log",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "user_id"
+                    ],
+                    "properties": {
+                        "user_id": {
+                            "type": "integer"
+                        },
+                        "date": {
+                            "type": "string"
+                        },
+                        "limit": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "security.settings.get",
+                "method": "GET",
+                "path": "/security/settings",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "Read journal retention settings and table storage stats"
+            },
+            {
+                "id": "security.settings.save",
+                "method": "POST",
+                "path": "/security/settings",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Update journal settings (action=save) or trigger rollup/prune (action=rollup|prune)",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "save",
+                                "rollup",
+                                "prune"
+                            ]
+                        },
+                        "retention_days": {
+                            "type": "integer"
+                        },
+                        "agentlog_retention_days": {
+                            "type": "integer"
+                        },
+                        "raw_ttl_days": {
+                            "type": "integer"
+                        },
+                        "view_dedup_sec": {
+                            "type": "integer"
+                        },
+                        "idle_gap_min": {
+                            "type": "integer"
+                        },
+                        "track_views": {
+                            "type": "integer"
+                        },
+                        "days": {
+                            "type": "integer"
+                        }
+                    }
+                }
             }
         ]
     },
@@ -284,17 +361,9 @@
         {
             "group": "core.menu.group.data_security",
             "num": 11,
-            "path": "/security/audit",
-            "icon": "📋",
-            "title": "security.menu.audit",
-            "permission": "security.view"
-        },
-        {
-            "group": "core.menu.group.data_security",
-            "num": 12,
-            "path": "/security/access",
-            "icon": "🔑",
-            "title": "security.menu.access",
+            "path": "/security/workday",
+            "icon": "⏱️",
+            "title": "security.menu.workday",
             "permission": "security.view"
         },
         {
@@ -307,6 +376,15 @@
         },
         {
             "group": "core.menu.group.data_security",
+            "num": 88,
+            "path": "/security/settings",
+            "icon": "⚙️",
+            "title": "security.menu.settings",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings"
+        },
+        {
+            "group": "core.menu.group.data_security",
             "num": 90,
             "path": "/security/patterns",
             "icon": "🔎",
@@ -316,8 +394,32 @@
         }
     ],
     "configSchema": [],
+    "data": {
+        "journal": [
+            "base_journal",
+            "base_journal_detail",
+            "base_activity_days",
+            "base_activity_daily"
+        ],
+        "tables": {
+            "base_journal": {
+                "user_id": "internal"
+            },
+            "base_journal_detail": {
+                "ip": "personal",
+                "subject": "internal",
+                "data_json": "internal",
+                "agent_label": "internal",
+                "meta_json": "internal"
+            }
+        }
+    },
     "tables": [
-        "base_security_events"
+        "base_journal",
+        "base_journal_detail",
+        "base_activity_targets",
+        "base_activity_days",
+        "base_activity_daily"
     ],
     "migrators": [],
     "hooks": {
@@ -338,14 +440,45 @@
             "llm.oauth.dcr_denied",
             "llm.oauth.client_denied",
             "llm.oauth.refresh_reused",
-            "llm.oauth.tool_denied"
+            "llm.oauth.tool_denied",
+            "agent.tool.executed",
+            "bi.datasets",
+            "bi.recipes",
+            "activity.record",
+            "router.matched",
+            "router.invoke_after",
+            "router.redirect",
+            "agent_http.emit",
+            "core.entity.deleted",
+            "core.bulk.executed",
+            "advisor.hub"
         ],
         "publish": [
-            "security.access.collect"
+            "security.access.collect",
+            "activity.infer_target",
+            "activity.list_target"
         ]
     },
     "bulkActions": [],
     "setup": {
         "steps": []
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "unified-journal",
+            "version": "0.1.1",
+            "date": "2026-12-23",
+            "path": "/security",
+            "title": "security.change.unified_journal.title",
+            "benefit": "security.change.unified_journal.benefit"
+        },
+        {
+            "id": "workday",
+            "version": "0.1.1",
+            "date": "2026-12-23",
+            "path": "/security/workday",
+            "title": "security.change.workday.title",
+            "benefit": "security.change.workday.benefit"
+        }
+    ]
 }

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Journal of security events (`base_security_events`).
+ * Journal of security events (`base_journal` stream `security`).
  * Facts only: who (staff id), when, from which IP, what happened and counts/ids — never content.
  */
 final class SecurityEventsRepository
@@ -12,7 +12,7 @@ final class SecurityEventsRepository
     public static function tableReady(): bool
     {
         try {
-            return Database::tableExists('base_security_events');
+            return Database::tableExists('base_journal') && Database::tableExists('base_journal_detail');
         } catch (Throwable $e) {
             return false;
         }
@@ -43,13 +43,11 @@ final class SecurityEventsRepository
     public static function log(array $row): bool
     {
         try {
-            if (!self::tableReady()) {
-                return false;
-            }
             $type = self::cut((string)($row['type'] ?? ''), 64);
             if ($type === '') {
                 return false;
             }
+            $ready = self::tableReady();
             $sev = (string)($row['severity'] ?? 'info');
             $sev = in_array($sev, ['info', 'warn', 'alert'], true) ? $sev : 'info';
             $data = is_array($row['data'] ?? null) ? self::clean($row['data'], 0) : [];
@@ -58,17 +56,44 @@ final class SecurityEventsRepository
             if ($subject === '') {
                 $subject = self::subjectFor($type, $data);
             }
-            $st = Database::pdo()->prepare(
-                'INSERT INTO base_security_events (created_at, type, severity, user_id, ip, subject, data_json)
-                 VALUES (NOW(), ?, ?, ?, ?, ?, ?)'
-            );
-            $st->execute([
-                $type,
-                $sev,
-                max(0, (int)($row['user_id'] ?? 0)),
-                self::cut((string)($row['ip'] ?? ''), 45),
-                self::cut($subject, 190),
-                is_string($json) ? $json : null,
+            $userId = max(0, (int)($row['user_id'] ?? 0));
+            $ip = self::cut((string)($row['ip'] ?? ''), 45);
+            $subject = self::cut($subject, 190);
+            $uid = '';
+            // File copy first: a later restore of an older dump must not be the only surviving record.
+            // Inside a transaction the row may roll back (checks do this); do not keep a file copy
+            // that reconcile would then write back. A test may force the file with useDir().
+            $inTx = false;
+            try {
+                $inTx = Database::pdo()->inTransaction();
+            } catch (Throwable $e) {
+                $inTx = false;
+            }
+            if (class_exists('SecurityAuditFile', false) && (!$inTx || SecurityAuditFile::dirOverridden())) {
+                $uid = SecurityAuditFile::append([
+                    'type' => $type,
+                    'severity' => $sev,
+                    'user_id' => $userId,
+                    'ip' => $ip,
+                    'subject' => $subject,
+                    'data' => $data === [] ? null : $data,
+                ]);
+            }
+            if (!$ready) {
+                return $uid !== '';
+            }
+            JournalStore::insert([
+                'stream' => 'security',
+                'actor' => $userId > 0 ? 'human' : 'system',
+                'user_id' => $userId,
+                'type' => $type,
+                'severity' => $sev,
+                'ok' => 1,
+                'uid' => $uid !== '' ? $uid : null,
+            ], [
+                'ip' => $ip,
+                'subject' => $subject,
+                'data_json' => is_string($json) ? $json : null,
             ]);
 
             return true;
@@ -137,21 +162,31 @@ final class SecurityEventsRepository
      */
     private static function where(array $f): array
     {
+        $stream = (string)($f['stream'] ?? 'security');
         $w = [];
         $p = [];
+        if (in_array($stream, ['security', 'agent', 'activity'], true)) {
+            $w[] = 'j.stream = ?';
+            $p[] = $stream;
+        }
+        $actor = (string)($f['actor'] ?? '');
+        if (in_array($actor, ['human', 'agent', 'agent_token', 'system'], true)) {
+            $w[] = 'j.actor = ?';
+            $p[] = $actor;
+        }
         $from = self::normalizeYmd((string)($f['date_from'] ?? ''));
         $to = self::normalizeYmd((string)($f['date_to'] ?? ''));
         if ($from !== '') {
-            $w[] = 'created_at >= ?';
+            $w[] = 'j.created_at >= ?';
             $p[] = $from . ' 00:00:00';
         }
         if ($to !== '') {
-            $w[] = 'created_at <= ?';
+            $w[] = 'j.created_at <= ?';
             $p[] = $to . ' 23:59:59';
         }
         $sev = (string)($f['severity'] ?? '');
         if (in_array($sev, ['info', 'warn', 'alert'], true)) {
-            $w[] = 'severity = ?';
+            $w[] = 'j.severity = ?';
             $p[] = $sev;
         }
         $type = trim((string)($f['type'] ?? ''));
@@ -159,15 +194,15 @@ final class SecurityEventsRepository
             // exact type, or a family prefix written as "auth." / "auth.*"
             $prefix = rtrim($type, '*');
             if (substr($prefix, -1) === '.') {
-                $w[] = 'type LIKE ?';
+                $w[] = 'j.type LIKE ?';
                 $p[] = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $prefix) . '%';
             } else {
-                $w[] = 'type = ?';
+                $w[] = 'j.type = ?';
                 $p[] = $type;
             }
         }
         if ((int)($f['user_id'] ?? 0) > 0) {
-            $w[] = 'user_id = ?';
+            $w[] = 'j.user_id = ?';
             $p[] = (int)$f['user_id'];
         }
 
@@ -186,14 +221,20 @@ final class SecurityEventsRepository
         }
         [$where, $params] = self::where($filters);
         $pdo = Database::pdo();
-        $st = $pdo->prepare('SELECT COUNT(*) FROM base_security_events' . $where);
+        $st = $pdo->prepare('SELECT COUNT(*) FROM base_journal j' . $where);
         $st->execute($params);
         $total = (int)$st->fetchColumn();
 
         $order = (string)($opts['order_sql'] ?? 'created_at DESC');
         $order = preg_match('/^[a-z_]+ (ASC|DESC)$/i', $order) ? $order : 'created_at DESC';
-        $sql = 'SELECT id, created_at, type, severity, user_id, ip, subject, data_json
-                FROM base_security_events' . $where . ' ORDER BY ' . $order . ', id DESC';
+        $order = 'j.' . $order;
+        $sql = 'SELECT j.id, j.created_at, j.type, j.severity, j.user_id, j.actor, j.stream, j.ok,
+                       d.ip, d.subject, d.data_json, d.agent_label, d.op_id, d.method, d.path,
+                       d.side_effect, d.error_code, d.meta_json, d.duration_ms,
+                       d.target_id, d.op, d.entity_id, d.cnt, d.channel
+                FROM base_journal j
+                LEFT JOIN base_journal_detail d ON d.journal_id = j.id'
+            . $where . ' ORDER BY ' . $order . ', j.id DESC';
         $limit = max(0, (int)($opts['limit'] ?? 50));
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit . ' OFFSET ' . max(0, (int)($opts['offset'] ?? 0));
@@ -207,15 +248,36 @@ final class SecurityEventsRepository
                 $dec = json_decode($r['data_json'], true);
                 $data = is_array($dec) ? $dec : null;
             }
+            $meta = null;
+            if (is_string($r['meta_json'] ?? null) && $r['meta_json'] !== '') {
+                $dec = json_decode($r['meta_json'], true);
+                $meta = is_array($dec) ? $dec : null;
+            }
             $items[] = [
                 'id' => (int)$r['id'],
                 'created_at' => (string)$r['created_at'],
                 'type' => (string)$r['type'],
                 'severity' => (string)$r['severity'],
                 'user_id' => (int)$r['user_id'],
-                'ip' => (string)$r['ip'],
-                'subject' => (string)$r['subject'],
+                'actor' => (string)($r['actor'] ?? ''),
+                'stream' => (string)($r['stream'] ?? 'security'),
+                'ok' => (int)($r['ok'] ?? 1) === 1,
+                'ip' => (string)($r['ip'] ?? ''),
+                'subject' => (string)($r['subject'] ?? ''),
                 'data' => $data,
+                'agent_label' => (string)($r['agent_label'] ?? ''),
+                'op_id' => (string)($r['op_id'] ?? ''),
+                'method' => (string)($r['method'] ?? ''),
+                'path' => (string)($r['path'] ?? ''),
+                'side_effect' => (string)($r['side_effect'] ?? ''),
+                'error_code' => (string)($r['error_code'] ?? ''),
+                'meta' => $meta,
+                'duration_ms' => (int)($r['duration_ms'] ?? 0),
+                'target_id' => (int)($r['target_id'] ?? 0),
+                'op' => (int)($r['op'] ?? 0),
+                'entity_id' => (int)($r['entity_id'] ?? 0),
+                'cnt' => (int)($r['cnt'] ?? 0),
+                'channel' => (int)($r['channel'] ?? 0),
             ];
         }
 
@@ -227,19 +289,39 @@ final class SecurityEventsRepository
      *
      * @return list<array{type:string,severity:string,n:int,last_at:string}>
      */
-    public static function summary(int $days = 7): array
+    /**
+     * Counts of security-stream types inside the same date window as the journal table.
+     * Type, severity and staff filters of the table are not applied, so the summary stays a jump list.
+     *
+     * @param array<string,mixed>|int $filters date window, or a day count for older callers
+     * @return list<array{type:string,severity:string,n:int,last_at:string}>
+     */
+    public static function summary($filters = []): array
     {
         if (!self::tableReady()) {
             return [];
         }
-        $days = max(1, min(365, $days));
+        if (is_int($filters)) {
+            $days = max(1, min(365, $filters));
+            $filters = [
+                'date_from' => date('Y-m-d', strtotime('-' . ($days - 1) . ' days')),
+                'date_to' => date('Y-m-d'),
+            ];
+        }
+        if (!is_array($filters)) {
+            $filters = [];
+        }
+        [$where, $params] = self::where([
+            'stream' => 'security',
+            'date_from' => $filters['date_from'] ?? '',
+            'date_to' => $filters['date_to'] ?? '',
+        ]);
         $st = Database::pdo()->prepare(
-            'SELECT type, severity, COUNT(*) AS n, MAX(created_at) AS last_at
-             FROM base_security_events
-             WHERE created_at >= DATE_SUB(NOW(), INTERVAL ' . $days . ' DAY)
-             GROUP BY type, severity ORDER BY n DESC LIMIT 100'
+            'SELECT j.type, j.severity, COUNT(*) AS n, MAX(j.created_at) AS last_at
+             FROM base_journal j' . $where . '
+             GROUP BY j.type, j.severity ORDER BY n DESC LIMIT 100'
         );
-        $st->execute();
+        $st->execute($params);
         $out = [];
         foreach ($st->fetchAll() ?: [] as $r) {
             $out[] = ['type' => (string)$r['type'], 'severity' => (string)$r['severity'], 'n' => (int)$r['n'], 'last_at' => (string)$r['last_at']];
@@ -262,12 +344,13 @@ final class SecurityEventsRepository
         [$where, $params] = self::where([
             'date_from' => $filters['date_from'] ?? '',
             'date_to' => $filters['date_to'] ?? '',
+            'stream' => $filters['stream'] ?? 'security',
         ]);
         $pdo = Database::pdo();
-        $st = $pdo->prepare('SELECT DISTINCT user_id FROM base_security_events' . $where . ' LIMIT 500');
+        $st = $pdo->prepare('SELECT DISTINCT j.user_id FROM base_journal j' . $where . ' LIMIT 500');
         $st->execute($params);
         $users = array_values(array_filter(array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN) ?: []), static fn (int $u): bool => $u > 0));
-        $st = $pdo->prepare('SELECT DISTINCT type FROM base_security_events' . $where . ' ORDER BY type LIMIT 200');
+        $st = $pdo->prepare('SELECT DISTINCT j.type FROM base_journal j' . $where . ' ORDER BY j.type LIMIT 200');
         $st->execute($params);
         $types = array_map('strval', $st->fetchAll(PDO::FETCH_COLUMN) ?: []);
 
@@ -281,20 +364,55 @@ final class SecurityEventsRepository
             return 0;
         }
         $days = $days ?? self::retentionDays();
-        $total = 0;
-        $pdo = Database::pdo();
-        // Bounded batches keep locks short on large journals.
-        for ($i = 0; $i < 20; $i++) {
-            $st = $pdo->prepare('DELETE FROM base_security_events WHERE created_at < DATE_SUB(NOW(), INTERVAL ' . max(1, $days) . ' DAY) LIMIT 5000');
-            $st->execute();
-            $n = $st->rowCount();
-            $total += $n;
-            if ($n < 5000) {
-                break;
-            }
-        }
 
-        return $total;
+        return JournalStore::purgeStream('security', max(1, $days));
+    }
+
+    /**
+     * Write back one audit-file record that the database no longer has. Does not append to the file.
+     *
+     * @param array<string,mixed> $rec
+     */
+    public static function insertRestored(array $rec): bool
+    {
+        try {
+            if (!self::tableReady()) {
+                return false;
+            }
+            $uid = (string)($rec['uid'] ?? '');
+            $type = self::cut((string)($rec['type'] ?? ''), 64);
+            if ($uid === '' || $type === '') {
+                return false;
+            }
+            $exists = Database::pdo()->prepare('SELECT 1 FROM base_journal WHERE uid = ? LIMIT 1');
+            $exists->execute([$uid]);
+            if ($exists->fetchColumn() !== false) {
+                return false;
+            }
+            $sev = (string)($rec['severity'] ?? 'info');
+            $sev = in_array($sev, ['info', 'warn', 'alert'], true) ? $sev : 'info';
+            $data = is_array($rec['data'] ?? null) ? $rec['data'] : null;
+            $json = $data === null ? null : json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $userId = max(0, (int)($rec['user_id'] ?? 0));
+            $id = JournalStore::insert([
+                'created_at' => (string)($rec['at'] ?? date('Y-m-d H:i:s')),
+                'stream' => 'security',
+                'actor' => $userId > 0 ? 'human' : 'system',
+                'user_id' => $userId,
+                'type' => $type,
+                'severity' => $sev,
+                'ok' => 1,
+                'uid' => $uid,
+            ], [
+                'ip' => self::cut((string)($rec['ip'] ?? ''), 45),
+                'subject' => self::cut((string)($rec['subject'] ?? ''), 190),
+                'data_json' => is_string($json) ? $json : null,
+            ]);
+
+            return $id > 0;
+        } catch (Throwable $e) {
+            return false;
+        }
     }
 
     private static function cut(string $s, int $max): string

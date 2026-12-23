@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.9.4",
+    "version": "0.9.5",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -2001,7 +2001,15 @@
             "crm.deal.timeline",
             "crm.deal.sections",
             "crm.deal.stage_changed",
-            "mail.inbox.message_actions"
+            "mail.inbox.message_actions",
+            "crm.deal.created",
+            "crm.deal.updated",
+            "crm.deal.deleted",
+            "crm.company.created",
+            "crm.company.updated",
+            "crm.company.deleted",
+            "crm.note.created",
+            "activity.list_target"
         ],
         "publish": [
             "crm.company.created",
@@ -2016,7 +2024,8 @@
             "crm.deal.channel_actions",
             "crm.contact_center.tiles",
             "crm.robot.notify",
-            "crm.note.created"
+            "crm.note.created",
+            "activity.record"
         ],
         "contracts": {
             "crm.robot.notify": "{robot_id, deal_id, deal, user_id, message} — «notify» robot stub (crm.ini robots=1); transports (bots/mail/notify) subscribe; listeners return payload",
@@ -2057,5 +2066,23 @@
             "sync"
         ],
         "screenshots": []
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "company-tags",
+            "version": "0.6.0",
+            "date": "2026-12-02",
+            "path": "/crm/company-tags",
+            "title": "crm.change.company_tags.title",
+            "benefit": "crm.change.company_tags.benefit"
+        },
+        {
+            "id": "desk-robots",
+            "version": "0.9.4",
+            "date": "2026-12-16",
+            "path": "/crm",
+            "title": "crm.change.desk_robots.title",
+            "benefit": "crm.change.desk_robots.benefit"
+        }
+    ]
 }

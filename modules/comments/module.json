@@ -2,7 +2,7 @@
     "id": "comments",
     "name": "comments.module.name",
     "description": "comments.module.description",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -34,7 +34,8 @@
             "core.news_item.handle_post",
             "core.news_item.section",
             "core.news_item.meta",
-            "comments.counts"
+            "comments.counts",
+            "comments.created"
         ],
         "publish": [
             "comments.visible",
@@ -45,7 +46,8 @@
             "comments.form.ticket_controls",
             "comments.prepare_add",
             "comments.prepare_edit",
-            "comments.created"
+            "comments.created",
+            "activity.record"
         ]
     },
     "catalog": {

@@ -387,4 +387,8 @@ return [
     'video.collect.phase.staff_only' => 'Staff-only high-rate collect',
     'video.collect.phase.guests_only' => 'Guests-only high-rate collect',
     'video.models.compare_before_promote' => 'Compare with current model before promote',
+  'video.change.presence_report.title' => 'Video: absence report, alerts and appeals',
+  'video.change.presence_report.benefit' => 'A manager sees who was away from a post and staff can contest a detection.',
+  'video.change.zone_ack.title' => 'Video: zone acknowledgement by staff',
+  'video.change.zone_ack.benefit' => 'A zone is closed by the responsible person\'s acknowledgement, not silently.',
 ];

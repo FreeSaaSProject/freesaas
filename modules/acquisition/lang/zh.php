@@ -74,4 +74,5 @@ return [
     'acquisition.setup.ask.ready' => '准备好设置来源了吗？',
     'acquisition.setup.choice.open' => '打开来源',
     'acquisition.common.confirm_delete' => '删除此来源？',
+    'activity.entity.call' => '通话 / 咨询',
 ];

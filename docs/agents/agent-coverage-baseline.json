@@ -36,16 +36,6 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
-        "activity": {
-            "ops": [
-                "activity.day.timeline",
-                "activity.settings.get",
-                "activity.settings.save",
-                "activity.summary.list"
-            ],
-            "uncovered_routes": [],
-            "uncovered_actions": []
-        },
         "advisor": {
             "ops": [
                 "advisor.hide",
@@ -53,14 +43,9 @@
                 "advisor.recalc",
                 "advisor.snooze",
                 "advisor.token.list",
-                "advisor.unhide"
-            ],
-            "uncovered_routes": [],
-            "uncovered_actions": []
-        },
-        "agentlog": {
-            "ops": [
-                "agentlog.list"
+                "advisor.unhide",
+                "security.access",
+                "security.audit"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []
@@ -921,6 +906,7 @@
                 "core.cron.tick",
                 "core.cron.ui",
                 "core.db.dump",
+                "core.db.fetch_link",
                 "core.db.restore",
                 "core.db.run_schema",
                 "core.db.status",
@@ -1675,6 +1661,21 @@
                 "verify_pin"
             ]
         },
+        "planner": {
+            "ops": [
+                "planner.apply",
+                "planner.calc",
+                "planner.get",
+                "planner.preview",
+                "planner.reset",
+                "planner.save",
+                "planner.settings.get",
+                "planner.settings.save",
+                "planner.solve"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "poll_invites": {
             "ops": [
                 "poll_invites.create",
@@ -1860,14 +1861,16 @@
         },
         "security": {
             "ops": [
-                "security.access",
-                "security.audit",
                 "security.data.map",
                 "security.events",
                 "security.patterns.list",
                 "security.patterns.save",
                 "security.patterns.test",
-                "security.profile.apply"
+                "security.profile.apply",
+                "security.settings.get",
+                "security.settings.save",
+                "security.workday.day",
+                "security.workday.summary"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []

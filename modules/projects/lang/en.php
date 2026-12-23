@@ -117,4 +117,5 @@ return [
     'projects.tickets.summary' => 'Open linked tickets: {open}',
     'projects.tickets.err.unavailable' => 'Tickets are unavailable.',
     'projects.tickets.err.not_ticket' => '#{id} is not an accessible ticket.',
+    'activity.entity.project' => 'Project',
 ];

@@ -117,12 +117,19 @@ final class FundsRepository
             }
             return (string)$r['id'] === $q || mb_stripos($r['name'], $q) !== false;
         };
+        $order = self::displayOrder();
         $children = [];
         foreach ($rows as $r) {
             if ($r['pid'] > 0 && isset($rows[$r['pid']])) {
                 $r['balance'] = (float)($balances[$r['id']] ?? 0.0);
                 $children[$r['pid']][] = $r;
             }
+        }
+        foreach ($children as $pid => $kids) {
+            usort($kids, static function (array $a, array $b) use ($order): int {
+                return self::cmpDisplay($a, $b, $order);
+            });
+            $children[$pid] = $kids;
         }
         $out = [];
         foreach ($rows as $r) {
@@ -150,11 +157,11 @@ final class FundsRepository
                 'children' => $kids,
             ];
         }
-        usort($out, static function (array $a, array $b): int {
+        usort($out, static function (array $a, array $b) use ($order): int {
             if ($a['is_group'] !== $b['is_group']) {
                 return $a['is_group'] ? -1 : 1;
             }
-            return strcmp($a['name'], $b['name']);
+            return self::cmpDisplay($a, $b, $order);
         });
         return $out;
     }
@@ -368,6 +375,69 @@ final class FundsRepository
         $key = 'funds.type.' . $type;
         $label = t($key);
         return $label !== $key ? $label : (string)$type;
+    }
+
+    /**
+     * Display order of funds. Subscribers of `funds.rows.order` set `by_id[fundId] = sort` (lower first).
+     * A group without its own sort takes the smallest sort of its children. Funds left unset keep name order
+     * after the ones that have a sort.
+     *
+     * @return array<int,int>
+     */
+    public static function displayOrder(): array
+    {
+        $rows = self::allRows();
+        $ids = array_map('intval', array_keys($rows));
+        $payload = EventBus::emit('funds.rows.order', ['ids' => $ids, 'by_id' => []]);
+        $byId = [];
+        foreach ((array)($payload['by_id'] ?? []) as $id => $sort) {
+            $id = (int)$id;
+            if ($id > 0 && is_numeric($sort)) {
+                $byId[$id] = (int)$sort;
+            }
+        }
+        $counts = self::childCounts();
+        foreach ($rows as $f) {
+            $fid = (int)$f['id'];
+            if (!isset($counts[$fid]) || isset($byId[$fid])) {
+                continue;
+            }
+            $min = null;
+            foreach ($rows as $c) {
+                if ((int)$c['pid'] !== $fid || !isset($byId[(int)$c['id']])) {
+                    continue;
+                }
+                $s = $byId[(int)$c['id']];
+                $min = $min === null ? $s : min($min, $s);
+            }
+            if ($min !== null) {
+                $byId[$fid] = $min;
+            }
+        }
+        return $byId;
+    }
+
+    /**
+     * @param array{id:int,name:string} $a
+     * @param array{id:int,name:string} $b
+     * @param array<int,int> $order
+     */
+    public static function cmpDisplay(array $a, array $b, array $order): int
+    {
+        $sa = $order[(int)$a['id']] ?? null;
+        $sb = $order[(int)$b['id']] ?? null;
+        if ($sa !== null || $sb !== null) {
+            if ($sa === null) {
+                return 1;
+            }
+            if ($sb === null) {
+                return -1;
+            }
+            if ($sa !== $sb) {
+                return $sa <=> $sb;
+            }
+        }
+        return strcmp((string)$a['name'], (string)$b['name']);
     }
 
     /**

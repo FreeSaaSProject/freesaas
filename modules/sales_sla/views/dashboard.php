@@ -26,7 +26,7 @@ $userParam = $userId > 0 && $isTeam ? '&user_id=' . $userId : '';
       <?php endforeach; ?>
     </div>
     <div class="page-actions">
-      <?php if ($hasActivity): ?><a class="btn-secondary" href="/activity"><?= te('sales_sla.link.activity') ?></a><?php endif; ?>
+      <?php if ($hasActivity): ?><a class="btn-secondary" href="/security/workday"><?= te('sales_sla.link.activity') ?></a><?php endif; ?>
       <?php if ($hasAcquisition): ?><a class="btn-secondary" href="/acquisition/calls"><?= te('sales_sla.link.acquisition') ?></a><?php endif; ?>
     </div>
   </div>
