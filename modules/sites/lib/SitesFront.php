@@ -17,6 +17,12 @@ final class SitesFront
         self::redirectWwwToRegisteredApex();
         if (class_exists(SitesHostContext::class)) {
             SitesHostContext::boot();
+            if (SitesHostContext::blockedExternal()) {
+                http_response_code(404);
+                header('Content-Type: text/plain; charset=utf-8');
+                echo 'Not found';
+                exit;
+            }
             SitesHostContext::applyLocale();
         }
         $path = request_path();

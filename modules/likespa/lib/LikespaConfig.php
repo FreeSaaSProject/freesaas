@@ -24,6 +24,9 @@ final class LikespaConfig
             'lead_sec_termy' => 1200,
             'slot_interval_min_api' => 15,
             'slot_interval_min_termy' => 15,
+            'termy_lookahead_days' => 0,
+            'termy_until_date' => '',
+            'termy_blocked_dates' => '',
             'promo_price_col' => 4,
             'promo_min_work_hours' => 6.8,
             'promo_script_ids' => '4,20',
@@ -132,7 +135,12 @@ final class LikespaConfig
         );
         Config::set('likespa', 'lead_sec_api', (string)max(0, min(7200, (int)($post['lead_sec_api'] ?? 600))));
         Config::set('likespa', 'lead_sec_termy', (string)max(0, min(7200, (int)($post['lead_sec_termy'] ?? 1200))));
-        self::saveSlotIntervalsFromPost($post);
+        if (isset($post['slot_interval_min_api']) || isset($post['slot_interval_min_termy'])) {
+            self::saveSlotIntervalsFromPost($post);
+        }
+        if (isset($post['termy_lookahead_days']) || isset($post['termy_until_date']) || isset($post['termy_blocked_dates'])) {
+            self::saveTermyHorizonFromPost($post);
+        }
 
         Config::set('likespa', 'promo_price_col', (string)max(1, (int)($post['promo_price_col'] ?? 4)));
         $hours = (float)($post['promo_min_work_hours'] ?? 6.8);
@@ -266,6 +274,110 @@ final class LikespaConfig
         };
         Config::set('likespa', 'slot_interval_min_api', (string)$norm($post['slot_interval_min_api'] ?? 15, 15));
         Config::set('likespa', 'slot_interval_min_termy', (string)$norm($post['slot_interval_min_termy'] ?? 15, 15));
+    }
+
+    /**
+     * Persist Termy booking horizon (calendar settings embed).
+     *
+     * @param array<string,mixed> $post
+     */
+    public static function saveTermyHorizonFromPost(array $post): void
+    {
+        $look = max(0, min(365, (int)($post['termy_lookahead_days'] ?? 0)));
+        Config::set('likespa', 'termy_lookahead_days', (string)$look);
+
+        $until = trim((string)($post['termy_until_date'] ?? ''));
+        if ($until !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $until)) {
+            Config::set('likespa', 'termy_until_date', $until);
+        } else {
+            Config::set('likespa', 'termy_until_date', '');
+        }
+
+        $blocked = self::parseBlockedDates((string)($post['termy_blocked_dates'] ?? ''));
+        Config::set('likespa', 'termy_blocked_dates', $blocked !== [] ? implode("\n", $blocked) : '');
+    }
+
+    /**
+     * Sliding horizon for /api_termy.php (days from today, inclusive).
+     * 0 = no sliding cap (until / blocked still apply).
+     */
+    public static function termyLookaheadDays(): int
+    {
+        return max(0, min(365, self::int('termy_lookahead_days', 0)));
+    }
+
+    /** Hard cutoff Y-m-d (inclusive) for /api_termy.php. Empty = none. */
+    public static function termyUntilDate(): string
+    {
+        $raw = trim(self::string('termy_until_date', ''));
+        if ($raw !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return $raw;
+        }
+        return '';
+    }
+
+    /**
+     * Explicitly blocked calendar days for /api_termy.php (Y-m-d), sorted unique.
+     *
+     * @return list<string>
+     */
+    public static function termyBlockedDates(): array
+    {
+        return self::parseBlockedDates(self::string('termy_blocked_dates', ''));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function parseBlockedDates(string $raw): array
+    {
+        $out = [];
+        foreach (preg_split('/[\s,;]+/', $raw) ?: [] as $part) {
+            $part = trim((string)$part);
+            if ($part !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $part)) {
+                $out[$part] = $part;
+            }
+        }
+        $list = array_values($out);
+        sort($list, SORT_STRING);
+        return $list;
+    }
+
+    /**
+     * Why a date is not bookable via /api_termy.php, or '' if ok.
+     * Reasons: past | horizon | until | blocked | invalid
+     * /t and /api.php are not gated here.
+     */
+    public static function termyDateBlockReason(string $ymd): string
+    {
+        $ymd = trim($ymd);
+        if ($ymd === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $ymd)) {
+            return 'invalid';
+        }
+        $today = date('Y-m-d');
+        if ($ymd < $today) {
+            return 'past';
+        }
+        $until = self::termyUntilDate();
+        if ($until !== '' && $ymd > $until) {
+            return 'until';
+        }
+        $look = self::termyLookaheadDays();
+        if ($look > 0) {
+            $lastSliding = date('Y-m-d', (int)mktime(0, 0, 0) + ($look - 1) * 86400);
+            if ($ymd > $lastSliding) {
+                return 'horizon';
+            }
+        }
+        if (in_array($ymd, self::termyBlockedDates(), true)) {
+            return 'blocked';
+        }
+        return '';
+    }
+
+    public static function isTermyDateBookable(string $ymd): bool
+    {
+        return self::termyDateBlockReason($ymd) === '';
     }
 
     /** /api.php slot grid (minutes). */

@@ -43,7 +43,8 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_laundry_accounts` / `base_laundry_item_types` / `base_laundry_moves` / `base_laundry_shipments*` / `base_laundry_returns*` | laundry | Wash-cycle linen SoT (ship/accept by type) |
 | `base_term_scans` | likespa | Terminal scans / promoter conversion (disableable) |
 | `base_staff_bracelets` / `base_comments` / `base_news` (usage) | likespa (staff debts scan) | No owned tables; cron/UI posts 1C folio debts as comments when `staff_debts_enabled` |
-| `base_site_hosts` | sites | Public domains: theme, home promo, catalog root(s), phone; resolve by `HTTP_HOST` |
+| `base_site_hosts` | sites | Public site registry: `kind` storefront\|external, extra `origins`, theme, home promo, catalog root(s), phone. Storefront resolve by `HTTP_HOST` only for `kind=storefront` |
+| `base_webanalytics_hosts`, `base_webanalytics_goals`, `base_webanalytics_host_acl`, `base_webanalytics_daily`, `base_webanalytics_pages`, `base_webanalytics_countries`, `base_webanalytics_sources`, `base_webanalytics_utm`, `base_webanalytics_tech`, `base_webanalytics_events`, `base_webanalytics_uniques`, `base_webanalytics_salts` | webanalytics | Per-host tracking flags + daily aggregates (no raw hits). Optional HLL uniques + daily salt. FK host_id → `base_site_hosts` |
 | `base_promopages` | sites | Public promo / LP pages (home content via `base_site_hosts.promo_id`) |
 | `base_page_categories` | sites | Site articles tree; `site_host_id` (0 = all hosts) |
 | `base_redirects` | sites | Site URL redirects; `site_host_id` (0 = all hosts) |

@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-23T15:12:42+00:00",
+    "generated_at": "2026-12-24T09:22:06+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2405,7 +2405,7 @@
         },
         {
             "id": "likespa",
-            "version": "1.0.13",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "LikeSpa",
@@ -3572,7 +3572,7 @@
         },
         {
             "id": "sites",
-            "version": "1.0.17",
+            "version": "1.1.1",
             "type": "product",
             "name": {
                 "en": "Sites",
@@ -4134,6 +4134,43 @@
             },
             "agent": {
                 "docs": "docs/agents/video-label.md"
+            }
+        },
+        {
+            "id": "webanalytics",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Web analytics",
+                "ru": "Веб-аналитика"
+            },
+            "description": {
+                "en": "Privacy-first pageview and goal statistics for storefront and external sites.",
+                "ru": "Статистика просмотров и целей для витрин и внешних сайтов без профилей посетителей."
+            },
+            "summary": {
+                "en": "Enable for cookieless site statistics (pageviews, countries, sources, UTM, devices, goals). Requires sites and bi. Optional daily uniques. GeoIP file is uploaded locally. Alpha.",
+                "ru": "Включайте для cookieless-статистики сайтов (просмотры, страны, источники, UTM, устройства, цели). Нужны sites и bi. Суточные уники — по желанию. База GeoIP загружается файлом. Альфа."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "sites": ">=1.1.0",
+                "bi": ">=1.2.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "site",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "report",
+                    "integration"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/webanalytics.md"
             }
         },
         {

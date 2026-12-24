@@ -73,6 +73,8 @@ Endpoints: `health` (`status: ok`), `get_categories`, `get_services`, `get_perso
 
 Shapes stay **arrays**: `{categories:[{id,name}]}`, `{services:[{id,name,price,duration,category_id}], date}`. Category scoped by `legacy_api_termy_category` (default 16). Do not change these to Android map shapes.
 
+Booking horizon for `/api_termy.php` only (`get_personnel` + `book_service`): `termy_lookahead_days` (0 = no sliding cap), optional `termy_until_date`, `termy_blocked_dates`. UI on `/calendar/settings`. Floor `/t` and `/api.php` are not limited by these.
+
 ### `/api.php` (Android kiosk — legacy contract)
 
 Endpoints: Termy subset plus `cancel_booking`, `free_terminal`, `get_employee_status`, `log_event` (stub `{ok:1}`).

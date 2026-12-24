@@ -26,6 +26,8 @@ final class DemoMode
         // Token-auth ops (agent_token / cron_token) — shared-hosting bootstrap + /cron/tick.
         '/cron/tick',
         '/cron/status',
+        // Cookieless storefront analytics collect (no staff session).
+        '/webanalytics/collect',
     ];
 
     public static function readonly(): bool

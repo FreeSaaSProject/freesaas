@@ -2,7 +2,7 @@
     "id": "likespa",
     "name": "likespa.module.name",
     "description": "likespa.module.description",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -253,6 +253,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "termy-horizon",
+            "version": "1.0.14",
+            "date": "2026-12-24",
+            "path": "/calendar/settings",
+            "title": "likespa.change.termy_horizon.title",
+            "benefit": "likespa.change.termy_horizon.benefit"
+        },
         {
             "id": "legacy-key",
             "version": "1.0.12",

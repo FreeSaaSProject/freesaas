@@ -318,6 +318,9 @@ EventBus::on('calendar.settings.sections', static function ($payload) {
     $payload['html'] = (string)($payload['html'] ?? '') . View::capture('_calendar_slot_settings', [
         'intervalApi' => LikespaConfig::slotIntervalMinApi(),
         'intervalTermy' => LikespaConfig::slotIntervalMinTermy(),
+        'termyLookaheadDays' => LikespaConfig::termyLookaheadDays(),
+        'termyUntilDate' => LikespaConfig::termyUntilDate(),
+        'termyBlockedDatesText' => implode("\n", LikespaConfig::termyBlockedDates()),
     ], 'likespa');
     return $payload;
 });
@@ -331,6 +334,7 @@ EventBus::on('calendar.settings.save', static function ($payload) {
         return $payload;
     }
     LikespaConfig::saveSlotIntervalsFromPost($post);
+    LikespaConfig::saveTermyHorizonFromPost($post);
     return $payload;
 });
 

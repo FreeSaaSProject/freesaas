@@ -1,0 +1,180 @@
+{
+    "id": "webanalytics",
+    "name": "webanalytics.module.name",
+    "description": "webanalytics.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "both",
+    "catalog": {
+        "categories": ["site", "integrations"],
+        "maturity": "alpha",
+        "tags": ["report", "integration"],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "sites": ">=1.1.0",
+        "bi": ">=1.2.0"
+    },
+    "optionalRequires": {},
+    "provides": ["webanalytics.collect"],
+    "migrations": "migrations/",
+    "setup": { "steps": [] },
+    "permissions": [
+        { "id": "webanalytics.view", "label": "webanalytics.perm.view" },
+        { "id": "webanalytics.admin", "label": "webanalytics.perm.admin" }
+    ],
+    "menu": [
+        {
+            "title": "webanalytics.menu.dashboard",
+            "path": "/webanalytics",
+            "group": "sites.menu.group",
+            "permission": "webanalytics.view",
+            "kind": "work",
+            "num": 20,
+            "icon": "📈"
+        },
+        {
+            "title": "webanalytics.menu.goals",
+            "path": "/webanalytics/goals",
+            "group": "sites.menu.group",
+            "permission": "webanalytics.view",
+            "kind": "crud",
+            "num": 21,
+            "icon": "🎯"
+        },
+        {
+            "title": "webanalytics.menu.settings",
+            "path": "/webanalytics/settings",
+            "group": "sites.menu.group",
+            "permission": "webanalytics.admin",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 88,
+            "icon": "⚙️"
+        }
+    ],
+    "tables": [
+        "base_webanalytics_hosts",
+        "base_webanalytics_goals",
+        "base_webanalytics_host_acl",
+        "base_webanalytics_daily",
+        "base_webanalytics_pages",
+        "base_webanalytics_countries",
+        "base_webanalytics_sources",
+        "base_webanalytics_utm",
+        "base_webanalytics_tech",
+        "base_webanalytics_events",
+        "base_webanalytics_uniques",
+        "base_webanalytics_salts"
+    ],
+    "data": {
+        "tables": {
+            "base_webanalytics_salts": { "salt": "secret" },
+            "base_webanalytics_uniques": { "hll": "internal" },
+            "base_webanalytics_pages": { "path": "internal" },
+            "base_webanalytics_sources": { "referrer_host": "internal" },
+            "base_webanalytics_utm": {
+                "source": "internal",
+                "medium": "internal",
+                "campaign": "internal",
+                "content": "internal",
+                "term": "internal"
+            }
+        }
+    },
+    "hooks": {
+        "publish": [],
+        "subscribe": [
+            "sites.host_edit.sections",
+            "sites.host_edit.save",
+            "sites.page.inject",
+            "advisor.collect",
+            "bi.datasets",
+            "bi.recipes",
+            "bi.filter_options"
+        ]
+    },
+    "routes": {
+        "pages": [
+            "/webanalytics",
+            "/webanalytics/goals",
+            "/webanalytics/settings",
+            "/webanalytics/collect",
+            "/webanalytics/t.js"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/webanalytics.md",
+        "ops": [
+            {
+                "id": "webanalytics.dashboard",
+                "method": "GET",
+                "path": "/webanalytics",
+                "permission": "webanalytics.view",
+                "side_effect": "read",
+                "description": "Dashboard JSON: host_id/id_host, year, month, grain=month|year. Returns BI overview report for visible tracked hosts."
+            },
+            {
+                "id": "webanalytics.goals.list",
+                "method": "GET",
+                "path": "/webanalytics/goals",
+                "permission": "webanalytics.view",
+                "side_effect": "read",
+                "description": "List goal names for host_id."
+            },
+            {
+                "id": "webanalytics.goals.save",
+                "method": "POST",
+                "path": "/webanalytics/goals",
+                "permission": "webanalytics.admin",
+                "side_effect": "write",
+                "description": "Create or update a goal. Body: action=save_goal, host_id, name, enabled.",
+                "parameters": { "type": "object", "properties": { "action": { "type": "string", "enum": ["save_goal", "delete_goal"] } } }
+            },
+            {
+                "id": "webanalytics.goals.delete",
+                "method": "POST",
+                "path": "/webanalytics/goals",
+                "permission": "webanalytics.admin",
+                "side_effect": "write",
+                "description": "Delete a goal. Body: action=delete_goal, host_id, id."
+            },
+            {
+                "id": "webanalytics.settings.get",
+                "method": "GET",
+                "path": "/webanalytics/settings",
+                "permission": "webanalytics.admin",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Read retention, caps, collect URL and GeoIP file metadata. Use ?download_geoip=1 to download the MMDB."
+            },
+            {
+                "id": "webanalytics.settings.save",
+                "method": "POST",
+                "path": "/webanalytics/settings",
+                "permission": "webanalytics.admin",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save settings, upload GeoIP, replace ACL, or bind tracking to a host. Body action=save|upload_geoip|install_geoip_path|save_acl|save_host.",
+                "parameters": { "type": "object", "properties": { "action": { "type": "string", "enum": ["save", "upload_geoip", "install_geoip_path", "save_acl", "save_host"] } } }
+            },
+            {
+                "id": "webanalytics.collect",
+                "method": "POST",
+                "path": "/webanalytics/collect",
+                "public": true,
+                "side_effect": "write",
+                "description": "Public cookieless collect. Body JSON {k:site_key, e:[{t:page|event, p, r, n, utm...}]}. Origin/Referer must match the host."
+            },
+            {
+                "id": "webanalytics.tracker",
+                "method": "GET",
+                "path": "/webanalytics/t.js",
+                "public": true,
+                "side_effect": "read",
+                "description": "Tracker JavaScript (no visitor identifiers)."
+            }
+        ]
+    }
+}

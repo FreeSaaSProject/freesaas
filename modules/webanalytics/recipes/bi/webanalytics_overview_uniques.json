@@ -1,0 +1,262 @@
+{
+  "v": 1,
+  "id": "webanalytics_overview_uniques",
+  "title": "webanalytics.bi.overview_uniques",
+  "requires": ["wa_daily", "wa_pages", "wa_countries", "wa_sources", "wa_utm", "wa_tech", "wa_events"],
+  "controls": [
+    {"type": "period", "grain": true},
+    {"type": "select", "param": "id_host", "label": "webanalytics.filter.host", "options": "webanalytics.hosts", "filter": "host", "empty": "all"}
+  ],
+  "queries": [
+    {
+      "as": "now",
+      "from": "wa_daily",
+      "select": [
+        {"agg": "sum", "field": "pageviews", "as": "pageviews"},
+        {"agg": "sum", "field": "events", "as": "events"},
+        {"agg": "sum", "field": "uniques", "as": "uniques"}
+      ]
+    },
+    {
+      "as": "prev",
+      "from": "wa_daily",
+      "period": "prev",
+      "select": [
+        {"agg": "sum", "field": "pageviews", "as": "pageviews"},
+        {"agg": "sum", "field": "events", "as": "events"},
+        {"agg": "sum", "field": "uniques", "as": "uniques"}
+      ]
+    },
+    {
+      "as": "by_day",
+      "from": "wa_daily",
+      "select": [
+        {"field": "day"},
+        {"agg": "sum", "field": "pageviews", "as": "pageviews"},
+        {"agg": "sum", "field": "uniques", "as": "uniques"}
+      ],
+      "group_by": ["day"],
+      "order_by": [{"field": "day", "dir": "asc"}],
+      "limit": 400
+    },
+    {
+      "as": "pages",
+      "from": "wa_pages",
+      "select": [
+        {"field": "path"},
+        {"agg": "sum", "field": "hits", "as": "hits"}
+      ],
+      "group_by": ["path"],
+      "order_by": [{"field": "hits", "dir": "desc"}],
+      "limit": 50
+    },
+    {
+      "as": "countries",
+      "from": "wa_countries",
+      "select": [
+        {"field": "country"},
+        {"agg": "sum", "field": "hits", "as": "hits"}
+      ],
+      "group_by": ["country"],
+      "order_by": [{"field": "hits", "dir": "desc"}],
+      "limit": 50
+    },
+    {
+      "as": "sources",
+      "from": "wa_sources",
+      "select": [
+        {"field": "channel"},
+        {"field": "referrer_host"},
+        {"agg": "sum", "field": "hits", "as": "hits"}
+      ],
+      "group_by": ["channel", "referrer_host"],
+      "order_by": [{"field": "hits", "dir": "desc"}],
+      "limit": 50
+    },
+    {
+      "as": "utm",
+      "from": "wa_utm",
+      "select": [
+        {"field": "source"},
+        {"field": "medium"},
+        {"field": "campaign"},
+        {"agg": "sum", "field": "hits", "as": "hits"}
+      ],
+      "group_by": ["source", "medium", "campaign"],
+      "order_by": [{"field": "hits", "dir": "desc"}],
+      "limit": 50
+    },
+    {
+      "as": "tech",
+      "from": "wa_tech",
+      "select": [
+        {"field": "device"},
+        {"field": "browser"},
+        {"field": "os"},
+        {"agg": "sum", "field": "hits", "as": "hits"}
+      ],
+      "group_by": ["device", "browser", "os"],
+      "order_by": [{"field": "hits", "dir": "desc"}],
+      "limit": 50
+    },
+    {
+      "as": "goals",
+      "from": "wa_events",
+      "select": [
+        {"field": "goal"},
+        {"agg": "sum", "field": "hits", "as": "hits"}
+      ],
+      "group_by": ["goal"],
+      "order_by": [{"field": "hits", "dir": "desc"}],
+      "limit": 50
+    }
+  ],
+  "derive": [
+    {
+      "as": "totals",
+      "from": "now",
+      "compute": [
+        {
+          "as": "conversion",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {"field": "events"},
+                      {"nullif": [{"field": "pageviews"}, {"lit": 0}]}
+                    ]
+                  },
+                  {"lit": 100}
+                ]
+              },
+              {"lit": 2}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "as": "totals_prev",
+      "from": "prev",
+      "compute": [
+        {
+          "as": "conversion",
+          "expr": {
+            "round": [
+              {
+                "mul": [
+                  {
+                    "div": [
+                      {"field": "events"},
+                      {"nullif": [{"field": "pageviews"}, {"lit": 0}]}
+                    ]
+                  },
+                  {"lit": 100}
+                ]
+              },
+              {"lit": 2}
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "metrics",
+      "title": "webanalytics.bi.period_totals",
+      "width": "full",
+      "items": [
+        {"label": "webanalytics.bi.pageviews", "from": "now", "field": "pageviews", "format": "int", "compare": {"from": "prev", "field": "pageviews"}, "good": "up", "spark": {"from": "by_day", "field": "pageviews"}},
+        {"label": "webanalytics.bi.events", "from": "now", "field": "events", "format": "int", "compare": {"from": "prev", "field": "events"}, "good": "up"},
+        {"label": "webanalytics.bi.conversion", "from": "totals", "field": "conversion", "format": "dec1", "compare": {"from": "totals_prev", "field": "conversion"}, "good": "up"},
+        {"label": "webanalytics.bi.visitor_days", "from": "now", "field": "uniques", "format": "int", "compare": {"from": "prev", "field": "uniques"}, "good": "up", "spark": {"from": "by_day", "field": "uniques"}}
+      ]
+    },
+    {
+      "type": "chart",
+      "title": "webanalytics.bi.pageviews_by_day",
+      "width": "full",
+      "from": "by_day",
+      "chart_type": "line",
+      "x": "day",
+      "series": [{"field": "pageviews", "label": "webanalytics.bi.pageviews"}]
+    },
+    {
+      "type": "chart",
+      "title": "webanalytics.bi.uniques_by_day",
+      "width": "full",
+      "from": "by_day",
+      "chart_type": "line",
+      "x": "day",
+      "series": [{"field": "uniques", "label": "webanalytics.bi.visitor_days"}]
+    },
+    {
+      "type": "table",
+      "title": "webanalytics.bi.pages_title",
+      "width": "half",
+      "from": "pages",
+      "columns": [
+        {"id": "path", "label": "webanalytics.bi.path"},
+        {"id": "hits", "label": "webanalytics.bi.hits", "format": "int", "bar": true}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "webanalytics.bi.countries_title",
+      "width": "half",
+      "from": "countries",
+      "columns": [
+        {"id": "country", "label": "webanalytics.bi.country"},
+        {"id": "hits", "label": "webanalytics.bi.hits", "format": "int", "bar": true}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "webanalytics.bi.sources_title",
+      "width": "half",
+      "from": "sources",
+      "columns": [
+        {"id": "channel", "label": "webanalytics.bi.channel"},
+        {"id": "referrer_host", "label": "webanalytics.bi.referrer"},
+        {"id": "hits", "label": "webanalytics.bi.hits", "format": "int", "bar": true}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "webanalytics.bi.utm_title",
+      "width": "half",
+      "from": "utm",
+      "columns": [
+        {"id": "source", "label": "webanalytics.bi.source"},
+        {"id": "medium", "label": "webanalytics.bi.medium"},
+        {"id": "campaign", "label": "webanalytics.bi.campaign"},
+        {"id": "hits", "label": "webanalytics.bi.hits", "format": "int", "bar": true}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "webanalytics.bi.devices_title",
+      "width": "half",
+      "from": "tech",
+      "columns": [
+        {"id": "device", "label": "webanalytics.bi.device"},
+        {"id": "browser", "label": "webanalytics.bi.browser"},
+        {"id": "os", "label": "webanalytics.bi.os"},
+        {"id": "hits", "label": "webanalytics.bi.hits", "format": "int", "bar": true}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "webanalytics.bi.goals_title",
+      "width": "half",
+      "from": "goals",
+      "columns": [
+        {"id": "goal", "label": "webanalytics.bi.goal"},
+        {"id": "hits", "label": "webanalytics.bi.hits", "format": "int", "bar": true}
+      ]
+    }
+  ]
+}

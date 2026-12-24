@@ -576,6 +576,9 @@ final class LikespaLegacyApi
                 return $empty + ['error' => 'service_id not in catalog ' . $cat];
             }
         }
+        if ($cat > 0 && !LikespaConfig::isTermyDateBookable($date)) {
+            return $empty;
+        }
         if (!class_exists(BookingAvailability::class, false)) {
             return $empty;
         }
@@ -800,6 +803,9 @@ final class LikespaLegacyApi
         $dayStart = strtotime($date . ' 00:00:00');
         if ($dayStart === false) {
             return ['error' => 'invalid date', 'booked' => 0, 'currentTime' => $nowHm];
+        }
+        if ($source !== 'api' && !LikespaConfig::isTermyDateBookable($date)) {
+            return ['error' => 'date not available', 'booked' => 0, 'currentTime' => $nowHm];
         }
         $dtStart = (int)mktime($hour, $minute, 0, (int)date('n', $dayStart), (int)date('j', $dayStart), (int)date('Y', $dayStart));
         $client = class_exists(ClientsRepository::class, false) ? ClientsRepository::find($clientId) : null;

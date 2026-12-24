@@ -21,6 +21,7 @@ Operation-first guides (not project history). Platform standard: [`../agent-nati
 | [../../.agents/skills/](../../.agents/skills/) | Portable Agent Skills (discovery, deploy, module-config) |
 | [install.md](install.md) | Greenfield / shared-host bootstrap (first admin + token + migrate) |
 | [sites.md](sites.md) | Public storefront (`site.php`): hosts, themes, cart, **`sites.status` diagnose**, agent JSON |
+| [webanalytics.md](webanalytics.md) | Cookieless web analytics: collect, GeoIP upload, optional daily uniques, BI dashboard |
 | [booking.md](booking.md) | Slot engine + advance book into orders (alpha); cart wizard; `/t` later |
 | [themes.md](themes.md) | Port legacy skin → `themes/<id>/`, bind host, sync to storefront copy |
 | [create-module.md](create-module.md) | New product module |
@@ -119,6 +120,7 @@ Staff/MCP how-to uses these via `core.help.search` / `core.help.get`. Keep **Hum
 | [remittances.md](remittances.md) | `remittances` |
 | [laundry.md](laundry.md) | `laundry` |
 | [sites.md](sites.md) | `sites` |
+| [webanalytics.md](webanalytics.md) | `webanalytics` |
 | [staff_reports.md](staff_reports.md) | `staff_reports` |
 | [stickers-qr.md](stickers-qr.md) | `stickers` |
 | [stocks.md](stocks.md) | `stocks` |

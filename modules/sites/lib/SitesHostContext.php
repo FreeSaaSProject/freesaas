@@ -11,12 +11,15 @@ final class SitesHostContext
 
     private static $resolved = false;
 
+    private static $blockedExternal = false;
+
     public static function boot(?string $httpHost = null): void
     {
         if (self::$resolved) {
             return;
         }
         self::$resolved = true;
+        self::$blockedExternal = false;
 
         if (!class_exists(SiteHostsRepository::class) || !SiteHostsRepository::tableReady()) {
             self::$row = self::iniFallbackRow($httpHost);
@@ -28,6 +31,11 @@ final class SitesHostContext
             $raw = (string)($_SERVER['HTTP_HOST'] ?? '');
         }
         $host = SiteHostsRepository::normalizeHost($raw);
+        if ($host !== '' && SiteHostsRepository::findExternalByHost($host) !== null) {
+            self::$blockedExternal = true;
+            self::$row = null;
+            return;
+        }
         $found = $host !== '' ? SiteHostsRepository::findByHost($host) : null;
         if ($found === null) {
             $found = SiteHostsRepository::findDefault();
@@ -43,6 +51,15 @@ final class SitesHostContext
     {
         self::$row = null;
         self::$resolved = false;
+        self::$blockedExternal = false;
+    }
+
+    public static function blockedExternal(): bool
+    {
+        if (!self::$resolved) {
+            self::boot();
+        }
+        return self::$blockedExternal;
     }
 
     /**

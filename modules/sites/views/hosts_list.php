@@ -16,7 +16,7 @@ $path = '/sites/hosts';
 $listId = 'sites_hosts';
 $showAll = !empty($showAll);
 $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filters, $showAll);
-$colSpan = 8 + BulkActions::colSpanExtra($listId);
+$colSpan = 9 + BulkActions::colSpanExtra($listId);
 ?>
 <section class="page-head">
   <p class="lede"><?= te('sites.hosts.lede') ?></p>
@@ -53,6 +53,7 @@ $colSpan = 8 + BulkActions::colSpanExtra($listId);
         <?= BulkActions::th($listId) ?>
         <?= ListQuery::sortTh(t('sites.hosts.col.host'), 'host', $sort, $dir, $path, $filters) ?>
         <th><?= te('sites.hosts.col.name') ?></th>
+        <th><?= te('sites.hosts.col.kind') ?></th>
         <th><?= te('sites.hosts.col.theme') ?></th>
         <th><?= te('sites.hosts.col.promo') ?></th>
         <th><?= te('sites.hosts.col.catalog') ?></th>
@@ -68,9 +69,13 @@ $colSpan = 8 + BulkActions::colSpanExtra($listId);
           <a href="/sites/hosts/<?= (int)$row['id'] ?>/edit"><?= e((string)$row['host']) ?></a>
         </td>
         <td><?= e((string)($row['name'] ?? '')) ?></td>
-        <td><code><?= e((string)($row['theme'] ?? '')) ?></code></td>
-        <td class="muted"><?= (int)($row['promo_id'] ?? 0) > 0 ? '#' . (int)$row['promo_id'] : '—' ?></td>
+        <td><?= (($row['kind'] ?? '') === 'external') ? te('sites.hosts.kind.external') : te('sites.hosts.kind.storefront') ?></td>
+        <td><code><?= (($row['kind'] ?? '') === 'external') ? '—' : e((string)($row['theme'] ?? '')) ?></code></td>
+        <td class="muted"><?= (($row['kind'] ?? '') === 'external') ? '—' : ((int)($row['promo_id'] ?? 0) > 0 ? '#' . (int)$row['promo_id'] : '—') ?></td>
         <td class="muted"><?php
+          if (($row['kind'] ?? '') === 'external') {
+              echo '—';
+          } else {
           $roots = isset($row['catalog_root_ids']) && is_array($row['catalog_root_ids'])
             ? array_values(array_filter(array_map('intval', $row['catalog_root_ids'])))
             : (((int)($row['catalog_root_id'] ?? 0) > 0) ? [(int)$row['catalog_root_id']] : []);
@@ -78,6 +83,7 @@ $colSpan = 8 + BulkActions::colSpanExtra($listId);
               echo te('sites.hosts.catalog_all');
           } else {
               echo e('#' . implode(', #', $roots));
+          }
           }
         ?></td>
         <td><?= !empty($row['enabled']) ? te('core.common.on') : te('core.common.off') ?></td>

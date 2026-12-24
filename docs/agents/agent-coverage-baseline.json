@@ -2362,6 +2362,20 @@
                 "upload"
             ]
         },
+        "webanalytics": {
+            "ops": [
+                "webanalytics.collect",
+                "webanalytics.dashboard",
+                "webanalytics.goals.delete",
+                "webanalytics.goals.list",
+                "webanalytics.goals.save",
+                "webanalytics.settings.get",
+                "webanalytics.settings.save",
+                "webanalytics.tracker"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "wellness": {
             "ops": [
                 "wellness.calendar.month",

@@ -25,6 +25,24 @@ $extraHtml = (string)($extraHtml ?? '');
       <input name="host" maxlength="255" value="<?= e((string)($row['host'] ?? '')) ?>" placeholder="www.example.com" <?= $canEdit ? 'required' : 'disabled' ?>>
       <span class="field-hint muted"><?= te('sites.hosts.field.host_hint') ?></span>
     </label>
+    <label><?= te('sites.hosts.field.kind') ?>
+      <select name="kind" <?= $canEdit ? '' : 'disabled' ?>>
+        <option value="storefront"<?= (($row['kind'] ?? 'storefront') !== 'external') ? ' selected' : '' ?>><?= te('sites.hosts.kind.storefront') ?></option>
+        <option value="external"<?= (($row['kind'] ?? '') === 'external') ? ' selected' : '' ?>><?= te('sites.hosts.kind.external') ?></option>
+      </select>
+      <span class="field-hint muted"><?= te('sites.hosts.field.kind_hint') ?></span>
+    </label>
+    <label><?= te('sites.hosts.field.origins') ?>
+      <textarea name="origins" rows="3" <?= $canEdit ? '' : 'disabled' ?>><?php
+        $origins = $row['origins'] ?? [];
+        if (is_array($origins)) {
+            echo e(implode("\n", $origins));
+        } else {
+            echo e((string)$origins);
+        }
+      ?></textarea>
+      <span class="field-hint muted"><?= te('sites.hosts.field.origins_hint') ?></span>
+    </label>
     <label><?= te('sites.hosts.field.name') ?>
       <input name="name" maxlength="255" value="<?= e((string)($row['name'] ?? '')) ?>" <?= $canEdit ? '' : 'disabled' ?>>
     </label>
@@ -46,6 +64,7 @@ $extraHtml = (string)($extraHtml ?? '');
     </label>
   </fieldset>
 
+  <?php if (($row['kind'] ?? 'storefront') !== 'external'): ?>
   <fieldset>
     <legend><?= te('sites.hosts.sec.storefront') ?></legend>
     <label><?= te('sites.hosts.field.theme') ?>
@@ -98,8 +117,9 @@ $extraHtml = (string)($extraHtml ?? '');
         </label>
       <?php endforeach; ?>
     </fieldset>
-    <?= $extraHtml ?>
   </fieldset>
+  <?php endif; ?>
+  <?= $extraHtml ?>
 
   <?php if ($canEdit): ?>
   <div class="page-actions">

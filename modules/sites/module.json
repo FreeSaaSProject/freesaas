@@ -2,7 +2,7 @@
     "id": "sites",
     "name": "sites.module.name",
     "description": "sites.module.description",
-    "version": "1.0.17",
+    "version": "1.1.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -124,14 +124,14 @@
                 "method": "POST",
                 "path": "/sites/hosts/new",
                 "permission": "sites.edit",
-                "description": "Create host: host, theme, locale (ru|en|…, empty = system), promo_id, catalog_root_ids[], tel, enabled, is_default (+ product overlays via EventBus)"
+                "description": "Create host: host, kind (storefront|external), origins, theme, locale (ru|en|…, empty = system), promo_id, catalog_root_ids[], tel, enabled, is_default (+ product overlays via EventBus). external does not serve CMS."
             },
             {
                 "id": "sites.hosts.update",
                 "method": "POST",
                 "path": "/sites/hosts/{id}/edit",
                 "permission": "sites.edit",
-                "description": "Update host; locale sets storefront UI language + hreflang; catalog_root_ids[] multi-folder; overlays (e.g. free_ticket) via EventBus"
+                "description": "Update host; kind storefront|external; origins extra hostnames; locale sets storefront UI language + hreflang; catalog_root_ids[] multi-folder; overlays (e.g. free_ticket) via EventBus"
             },
             {
                 "id": "sites.settings.get",
@@ -374,6 +374,14 @@
             "path": "/sites/settings",
             "title": "sites.change.booking_horizon.title",
             "benefit": "sites.change.booking_horizon.benefit"
+        },
+        {
+            "id": "host-kind",
+            "version": "1.1.0",
+            "date": "2026-12-24",
+            "path": "/sites/hosts",
+            "title": "sites.change.host_kind.title",
+            "benefit": "sites.change.host_kind.benefit"
         }
     ]
 }

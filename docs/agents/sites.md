@@ -17,8 +17,10 @@ Each row:
 
 | Field | Effect |
 |-------|--------|
-| `host` | Match `HTTP_HOST` (no scheme) |
-| `theme` | `themes/<id>/` |
+| `host` | Match `HTTP_HOST` (no scheme) for storefront rows |
+| `kind` | `storefront` (default) serves CMS on this instance. `external` registers a domain for analytics/embeds and is **not** matched by storefront routing; a request whose `HTTP_HOST` is an enabled external row returns 404 and does not fall back to the default storefront; cannot be `is_default` |
+| `origins` | Extra hostnames (JSON list) allowed as CORS / embed origins besides `host` |
+| `theme` | `themes/<id>/` (storefront only) |
 | `locale` | Storefront UI language for this domain (`ru`, `en`, …). Empty = session / cookie / `app.locale`. Set → theme chrome in that language + `hreflang` alternates between locale hosts |
 | `promo_id` | Home `/` content + META |
 | `catalog_root_ids` | Shop folders + descendants (JSON list; empty = entire catalog). `catalog_root_id` kept as first id for BC. |
