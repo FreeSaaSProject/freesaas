@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-24T09:22:06+00:00",
+    "generated_at": "2026-12-24T10:50:58+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -1169,7 +1169,7 @@
         },
         {
             "id": "bi",
-            "version": "1.2.2",
+            "version": "1.2.3",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -4138,7 +4138,7 @@
         },
         {
             "id": "webanalytics",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "Web analytics",

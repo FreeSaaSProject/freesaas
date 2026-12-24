@@ -481,9 +481,21 @@ final class AgentOps
     /**
      * @return array{ok:bool,module?:string,enabled?:bool,migrations?:list,error?:string,maturity?:string,accept_risk_required?:bool,agent_note?:array,http:int}
      */
+    /** CLI, a passed /agent token, or a director session. Staff UI still needs SUPERADMIN_ACCESS. */
+    private static function moduleLifecycleAllowed(): bool
+    {
+        if (PHP_SAPI === 'cli') {
+            return true;
+        }
+        if (class_exists('AgentAuth', false) && AgentAuth::tokenAccepted()) {
+            return true;
+        }
+        return Auth::capability('SUPERADMIN_ACCESS');
+    }
+
     public static function moduleSetEnabled(string $id, bool $enabled, bool $acceptRisk = false): array
     {
-        if (PHP_SAPI !== 'cli' && !Auth::capability('SUPERADMIN_ACCESS')) {
+        if (!self::moduleLifecycleAllowed()) {
             return ['ok' => false, 'module' => $id, 'error' => 'superadmin required to enable or disable modules', 'http' => 403];
         }
         try {
@@ -569,7 +581,7 @@ final class AgentOps
      */
     public static function moduleActivateSnapshot(string $id): array
     {
-        if (PHP_SAPI !== 'cli' && !Auth::capability('SUPERADMIN_ACCESS')) {
+        if (!self::moduleLifecycleAllowed()) {
             return ['ok' => false, 'module' => $id, 'error' => 'superadmin required to activate modules', 'http' => 403];
         }
         require_once base_path('modules/core/lib/ModulesActivate.php');
@@ -586,7 +598,7 @@ final class AgentOps
      */
     public static function moduleActivateApply(string $id, string $action, array $opts = []): array
     {
-        if (PHP_SAPI !== 'cli' && !Auth::capability('SUPERADMIN_ACCESS')) {
+        if (!self::moduleLifecycleAllowed()) {
             return ['ok' => false, 'module' => $id, 'error' => 'superadmin required to activate modules', 'http' => 403];
         }
         require_once base_path('modules/core/lib/ModulesActivate.php');

@@ -112,4 +112,6 @@ return [
     'webanalytics.advisor.uniques.detail' => 'IP and User-Agent are hashed in memory for a daily sketch.',
     'webanalytics.advisor.uniques.why' => 'This is a separate processing mode from plain pageviews.',
     'webanalytics.advisor.uniques.risk' => 'Review whether this processing matches your privacy notice.',
+    'webanalytics.change.click_goals.title' => 'Web analytics: click goals',
+    'webanalytics.change.click_goals.benefit' => 'A click on a link marked as a goal is recorded when that goal is enabled for the site.',
 ];

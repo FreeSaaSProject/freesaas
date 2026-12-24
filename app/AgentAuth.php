@@ -23,6 +23,15 @@ final class AgentAuth
     /** How the last dump-file request authenticated: agent | signed | ''. */
     private static string $dumpAccessVia = '';
 
+    /** True after assertToken() accepted the platform agent token on this request. */
+    private static bool $tokenAccepted = false;
+
+    /** Platform /agent/* already passed the agent token (no staff session). */
+    public static function tokenAccepted(): bool
+    {
+        return self::$tokenAccepted;
+    }
+
     public static function configuredToken(): string
     {
         return trim((string)Config::get('app', 'agent_token', ''));
@@ -127,6 +136,7 @@ final class AgentAuth
         if ($got === '' || !hash_equals($expected, $got)) {
             self::failAttempt();
         }
+        self::$tokenAccepted = true;
     }
 
     /**

@@ -2,7 +2,7 @@
     "id": "webanalytics",
     "name": "webanalytics.module.name",
     "description": "webanalytics.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "both",
     "catalog": {
@@ -176,5 +176,15 @@
                 "description": "Tracker JavaScript (no visitor identifiers)."
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "click-goals",
+            "version": "0.1.1",
+            "date": "2026-12-24",
+            "path": "/webanalytics/goals",
+            "title": "webanalytics.change.click_goals.title",
+            "benefit": "webanalytics.change.click_goals.benefit"
+        }
+    ]
 }

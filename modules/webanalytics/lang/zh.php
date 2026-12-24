@@ -112,4 +112,6 @@ return [
     'webanalytics.advisor.uniques.detail' => 'IP 和 User-Agent 在内存中哈希后写入每日草图。',
     'webanalytics.advisor.uniques.why' => '这是不同于普通页面浏览的处理模式。',
     'webanalytics.advisor.uniques.risk' => '请核对此处理是否符合您的隐私声明。',
+    'webanalytics.change.click_goals.title' => '网站分析：点击目标',
+    'webanalytics.change.click_goals.benefit' => '点击带有目标标记的链接时，若该站点已启用此目标，就会记入目标。',
 ];

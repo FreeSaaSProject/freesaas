@@ -941,6 +941,12 @@
     bindPresent();
     bindThemeRerender();
     bindImportToggle();
+    // Server-rendered panels (webanalytics dashboard, embeds) never go through biWorkDone.
+    revealSections(document);
+    animateCounters(document);
+    if (document.querySelector('.bi-chart-wrap, [data-bi-spark]')) {
+      renderBiCharts(document);
+    }
   }
 
   if (document.readyState === 'loading') {

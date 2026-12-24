@@ -82,6 +82,21 @@
     }
   };
 
+  document.addEventListener('click', function (ev) {
+    var node = ev.target;
+    if (!node || !node.closest) {
+      return;
+    }
+    var link = node.closest('[data-wa-goal]');
+    if (!link) {
+      return;
+    }
+    var name = link.getAttribute('data-wa-goal');
+    if (name) {
+      window.webanalytics.event(name);
+    }
+  }, true);
+
   var wrap = function (fn) {
     return function () {
       var ret = fn.apply(this, arguments);
