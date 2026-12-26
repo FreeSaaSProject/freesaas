@@ -63,7 +63,7 @@ final class TimetrackClassifier
                 $reason = 'unknown_prefix:' . $parsed['prefix'];
             }
         } elseif ($title !== '') {
-            // Also allow exact full-title match (e.g. chat named "FS Бердникова" without a colon).
+            // Also allow exact full-title match (a chat named after the project, without a colon).
             $fullMatches = ProjectsRepository::matchActiveByNameOrAlias($title);
             if (count($fullMatches) === 1) {
                 $projectId = (int)$fullMatches[0]['ID'];

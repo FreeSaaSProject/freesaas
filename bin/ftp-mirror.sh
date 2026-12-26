@@ -49,6 +49,7 @@ mirror -R --only-newer --verbose=1 \\
   -X var -X var/** \\
   -X log -X log/** \\
   -X .tmp -X .tmp/** \\
+  -X .cursor -X .cursor/** \\
   -X .DS_Store \\
   -X .venv -X .venv/** \\
   -X workers/.venv -X workers/.venv/** \\
