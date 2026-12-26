@@ -114,8 +114,17 @@ final class ProjectsRepository
         return is_array($row) ? self::hydrate($row) : null;
     }
 
+    /** Personal project: visible to its owner only, `projects.view_all` and SUPERADMIN_ACCESS do not open it. */
+    public static function isPersonal(array $project): bool
+    {
+        return (int)($project['OWNER_USER_ID'] ?? 0) > 0;
+    }
+
     public static function canUserAccess(array $project, int $userId, bool $hasViewAll): bool
     {
+        if (self::isPersonal($project)) {
+            return $userId > 0 && (int)$project['OWNER_USER_ID'] === $userId;
+        }
         if ($hasViewAll) {
             return true;
         }
@@ -138,7 +147,7 @@ final class ProjectsRepository
     public static function listProjects(array $filters, int $viewerUserId, bool $hasViewAll): array
     {
         $pdo = Database::pdo();
-        $where = ['1=1'];
+        $where = ['p.OWNER_USER_ID IN (0, ' . max(0, $viewerUserId) . ')'];
         $params = [];
 
         $status = strtolower(trim((string)($filters['status'] ?? 'active')));
@@ -169,7 +178,7 @@ final class ProjectsRepository
         }
 
         if (!$hasViewAll) {
-            $where[] = '(p.MANAGER_USER_ID = ? OR p.CREATED_BY = ? OR EXISTS (SELECT 1 FROM base_project_members pmv WHERE pmv.PROJECT_ID = p.ID AND pmv.USER_ID = ? AND pmv.STATUS = \'active\'))';
+            $where[] = '(p.OWNER_USER_ID > 0 OR p.MANAGER_USER_ID = ? OR p.CREATED_BY = ? OR EXISTS (SELECT 1 FROM base_project_members pmv WHERE pmv.PROJECT_ID = p.ID AND pmv.USER_ID = ? AND pmv.STATUS = \'active\'))';
             $params[] = $viewerUserId;
             $params[] = $viewerUserId;
             $params[] = $viewerUserId;
@@ -206,10 +215,10 @@ final class ProjectsRepository
     public static function visibleStaffIds(int $viewerId, bool $hasViewAll): array
     {
         $pdo = Database::pdo();
-        $vis = '1=1';
+        $vis = 'p.OWNER_USER_ID = 0';
         $params = [];
         if (!$hasViewAll) {
-            $vis = '(p.MANAGER_USER_ID = ? OR p.CREATED_BY = ? OR EXISTS (SELECT 1 FROM base_project_members pmv WHERE pmv.PROJECT_ID = p.ID AND pmv.USER_ID = ? AND pmv.STATUS = \'active\'))';
+            $vis = 'p.OWNER_USER_ID = 0 AND (p.MANAGER_USER_ID = ? OR p.CREATED_BY = ? OR EXISTS (SELECT 1 FROM base_project_members pmv WHERE pmv.PROJECT_ID = p.ID AND pmv.USER_ID = ? AND pmv.STATUS = \'active\'))';
             $params = [$viewerId, $viewerId, $viewerId];
         }
 
@@ -251,7 +260,7 @@ final class ProjectsRepository
             return [];
         }
         $in = implode(',', array_map('intval', array_keys($want)));
-        $rows = Database::pdo()->query("SELECT ID, NAME, STATUS FROM base_projects WHERE ID IN ({$in})")->fetchAll() ?: [];
+        $rows = Database::pdo()->query("SELECT ID, NAME, STATUS FROM base_projects WHERE ID IN ({$in}) AND OWNER_USER_ID IN (0, " . max(0, Auth::userId()) . ')')->fetchAll() ?: [];
         $out = [];
         foreach ($rows as $r) {
             $label = (string)$r['NAME'];
@@ -276,7 +285,7 @@ final class ProjectsRepository
         if ($needle === '') {
             return [];
         }
-        $stmt = Database::pdo()->query("SELECT * FROM base_projects WHERE STATUS = 'active' ORDER BY ID ASC");
+        $stmt = Database::pdo()->query("SELECT * FROM base_projects WHERE STATUS = 'active' AND OWNER_USER_ID = 0 ORDER BY ID ASC");
         $matches = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
             $p = self::hydrate($row);
@@ -310,6 +319,11 @@ final class ProjectsRepository
         if ($name === '') {
             throw new InvalidArgumentException(t('projects.err.name_required'));
         }
+        $owner = !empty($data['personal']) ? $actorUserId : 0;
+        if ($owner > 0) {
+            // Codes are unique across the instance: a readable one would tell other users that the project exists.
+            $data = ['code' => 'p' . $owner . '-' . bin2hex(random_bytes(8)), 'manager_user_id' => 0] + $data;
+        }
         $code = self::normalizeCode((string)($data['code'] ?? ''), $name);
         if (self::findByCode($code) !== null) {
             if (trim((string)($data['code'] ?? '')) !== '') {
@@ -327,8 +341,8 @@ final class ProjectsRepository
         $now = gmdate('Y-m-d H:i:s');
 
         $stmt = Database::pdo()->prepare(
-            'INSERT INTO base_projects (CODE, NAME, ALIASES_JSON, DESCRIPTION, PARENT_ID, STATUS, MANAGER_USER_ID, START_DATE, PLANNED_END_DATE, ACTUAL_END_DATE, CREATED_BY, CREATED_AT, UPDATED_AT)
-             VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO base_projects (CODE, NAME, ALIASES_JSON, DESCRIPTION, PARENT_ID, STATUS, MANAGER_USER_ID, START_DATE, PLANNED_END_DATE, ACTUAL_END_DATE, CREATED_BY, CREATED_AT, UPDATED_AT, OWNER_USER_ID, INSTRUCTIONS, MEMORY_ISOLATED)
+             VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $code,
@@ -343,6 +357,9 @@ final class ProjectsRepository
             $actorUserId,
             $now,
             $now,
+            $owner,
+            self::clipInstructions($data['instructions'] ?? ''),
+            !empty($data['memory_isolated']) ? 1 : 0,
         ]);
         $id = (int)Database::pdo()->lastInsertId();
 
@@ -350,7 +367,9 @@ final class ProjectsRepository
             ProjectMembersRepository::saveMember($id, $managerId, 0, 'manager', $actorUserId);
         }
 
-        EventBus::emit('projects.created', ['project_id' => $id, 'actor_user_id' => $actorUserId]);
+        if ($owner === 0) {
+            EventBus::emit('projects.created', ['project_id' => $id, 'actor_user_id' => $actorUserId]);
+        }
         return $id;
     }
 
@@ -362,6 +381,9 @@ final class ProjectsRepository
         $cur = self::find($id);
         if ($cur === null) {
             throw new RuntimeException(t('projects.err.not_found'));
+        }
+        if (self::isPersonal($cur)) {
+            unset($data['code'], $data['manager_user_id']);
         }
 
         $name = array_key_exists('name', $data) ? trim((string)$data['name']) : (string)$cur['NAME'];
@@ -393,7 +415,7 @@ final class ProjectsRepository
         $stmt = Database::pdo()->prepare(
             'UPDATE base_projects
              SET CODE = ?, NAME = ?, ALIASES_JSON = ?, DESCRIPTION = ?, STATUS = ?, MANAGER_USER_ID = ?,
-                 START_DATE = ?, PLANNED_END_DATE = ?, ACTUAL_END_DATE = ?, UPDATED_AT = ?
+                 START_DATE = ?, PLANNED_END_DATE = ?, ACTUAL_END_DATE = ?, UPDATED_AT = ?, INSTRUCTIONS = ?, MEMORY_ISOLATED = ?
              WHERE ID = ?'
         );
         $stmt->execute([
@@ -407,6 +429,8 @@ final class ProjectsRepository
             $plannedEnd,
             $actualEnd,
             $now,
+            array_key_exists('instructions', $data) ? self::clipInstructions($data['instructions']) : (string)($cur['INSTRUCTIONS'] ?? ''),
+            (array_key_exists('memory_isolated', $data) ? !empty($data['memory_isolated']) : !empty($cur['MEMORY_ISOLATED'])) ? 1 : 0,
             $id,
         ]);
 
@@ -415,6 +439,10 @@ final class ProjectsRepository
         }
         if ($managerId > 0) {
             ProjectMembersRepository::saveMember($id, $managerId, 0, 'manager', $actorUserId);
+        }
+
+        if (self::isPersonal($cur)) {
+            return; // the shared activity journal must not mention it
         }
 
         EventBus::emit('projects.updated', ['project_id' => $id, 'actor_user_id' => $actorUserId]);
@@ -426,6 +454,38 @@ final class ProjectsRepository
                 'actor_user_id' => $actorUserId,
             ]);
         }
+    }
+
+    /** Personal project of an import source: one per owner and external id, a name edited by the owner is kept. */
+    public static function personalByExternalId(int $ownerId, string $externalId, string $name): int
+    {
+        $code = 'p' . $ownerId . '-' . substr(sha1($externalId), 0, 32);
+        $row = self::findByCode($code);
+        if ($row !== null) {
+            return (int)$row['ID'];
+        }
+        $id = self::create(['name' => $name, 'personal' => true], $ownerId);
+        Database::pdo()->prepare('UPDATE base_projects SET CODE = ? WHERE ID = ? AND OWNER_USER_ID = ?')->execute([$code, $id, $ownerId]);
+
+        return $id;
+    }
+
+    /** Hard delete, personal projects only (shared ones are archived). */
+    public static function deletePersonal(int $id, int $ownerId): void
+    {
+        $p = self::find($id);
+        if ($p === null || !self::isPersonal($p) || (int)$p['OWNER_USER_ID'] !== $ownerId) {
+            throw new InvalidArgumentException(t('projects.err.not_found'));
+        }
+        $pdo = Database::pdo();
+        $pdo->prepare('DELETE FROM base_project_links WHERE PROJECT_ID = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM base_project_members WHERE PROJECT_ID = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM base_projects WHERE ID = ? AND OWNER_USER_ID = ?')->execute([$id, $ownerId]);
+    }
+
+    private static function clipInstructions($raw): string
+    {
+        return mb_substr(trim((string)$raw), 0, 8000, 'UTF-8');
     }
 
     public static function archive(int $id, int $actorUserId): void
@@ -449,6 +509,7 @@ final class ProjectsRepository
             'aliases' => $row['aliases'] ?? [],
             'short_description' => mb_strlen($desc, 'UTF-8') > 160 ? mb_substr($desc, 0, 157, 'UTF-8') . '...' : $desc,
             'status' => (string)$row['STATUS'],
+            'personal' => self::isPersonal($row),
             'manager_user_id' => (int)($row['MANAGER_USER_ID'] ?? 0),
             'start_date' => $row['START_DATE'] ?? null,
             'planned_end_date' => $row['PLANNED_END_DATE'] ?? null,

@@ -35,7 +35,7 @@ Fallback stand:
 
 ## Gemini CLI 0.74.1
 
-- Local extension installed from `/Users/ilyakleshnin/Sites/gemini-cli-extension-freesaas`.
+- Local extension installed from `~/Sites/gemini-cli-extension-freesaas`.
 - `gemini mcp list` substituted `FREESAAS_HOST` from the extension `.env` and reported `https://127.0.0.1:18443/llm/mcp` Connected.
 - Connected here means public `initialize` / `tools/list`. It is not an authenticated tool call.
 - A Gemini session stopped at Google model sign-in. No Gemini API key was available, and this probe did not start a Google login.

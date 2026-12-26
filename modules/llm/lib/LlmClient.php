@@ -49,7 +49,7 @@ final class LlmClient
     /**
      * @param array<string,mixed> $body
      * @param array{timeout?:int,profile?:string} $opts
-     * @return array{ok:bool,data:?array,error:string,profile:?string}
+     * @return array{ok:bool,data:?array,error:string,profile:?string,usage?:array<string,mixed>} usage = LlmUsage::record() of an answered request
      */
     public static function chat(array $body, array $opts = []): array
     {
@@ -60,6 +60,11 @@ final class LlmClient
         }
         if (empty($body['model'])) {
             $body['model'] = $cfg['model_chat'];
+        }
+        $model = (string)$body['model'];
+        $limit = LlmUsage::blockReason($cfg, $model);
+        if ($limit !== '') {
+            return ['ok' => false, 'data' => null, 'error' => $limit, 'profile' => $cfg['id']];
         }
         $timeout = max(1, (int)($opts['timeout'] ?? 60));
         $egress = self::guard($body, $cfg, (string)($opts['purpose'] ?? ''));
@@ -77,6 +82,7 @@ final class LlmClient
             ];
         }
 
+        $t0 = microtime(true);
         $ch = curl_init();
         curl_setopt_array($ch, [
             CURLOPT_URL => $cfg['api_base'],
@@ -93,11 +99,13 @@ final class LlmClient
         $response = curl_exec($ch);
         if ($response === false) {
             $err = t('llm.err.curl') . ': ' . curl_error($ch);
+            LlmUsage::record($cfg, $model, null, $t0);
             return ['ok' => false, 'data' => null, 'error' => $err, 'profile' => $cfg['id']];
         }
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         if ($httpCode < 200 || $httpCode >= 300) {
+            LlmUsage::record($cfg, $model, null, $t0);
             $snippet = is_string($response) ? $response : '';
             if (strlen($snippet) > 400) {
                 $snippet = substr($snippet, 0, 400) . '...';
@@ -111,9 +119,20 @@ final class LlmClient
         }
         $data = json_decode((string)$response, true);
         if (!is_array($data)) {
+            LlmUsage::record($cfg, $model, null, $t0);
             return ['ok' => false, 'data' => null, 'error' => 'Unexpected LLM response', 'profile' => $cfg['id']];
         }
-        return ['ok' => true, 'data' => $data, 'error' => '', 'profile' => $cfg['id']];
+        $tokens = LlmUsage::tokens($data);
+        if ($tokens['in'] + $tokens['out'] < 1) {
+            $tokens = self::roughTokens($json, (string)json_encode($data['choices'] ?? '', JSON_UNESCAPED_UNICODE));
+        }
+        return ['ok' => true, 'data' => $data, 'error' => '', 'profile' => $cfg['id'], 'usage' => LlmUsage::record($cfg, $model, $tokens, $t0)];
+    }
+
+    /** Used when the server does not report usage: about 3 characters per token. @return array{in:int,cached:int,out:int} */
+    private static function roughTokens(string $request, string $answer): array
+    {
+        return ['in' => (int)ceil(mb_strlen($request, 'UTF-8') / 3), 'cached' => 0, 'out' => (int)ceil(mb_strlen($answer, 'UTF-8') / 3)];
     }
 
     /**
@@ -122,7 +141,7 @@ final class LlmClient
      * @param array<string,mixed> $body
      * @param callable|null $onChunk function(string $delta, string $full): void
      * @param array{timeout?:int,profile?:string} $opts
-     * @return array{ok:bool,text:string,error:string,profile:?string}
+     * @return array{ok:bool,text:string,error:string,profile:?string,usage?:array<string,mixed>}
      */
     public static function chatStream(array $body, ?callable $onChunk = null, array $opts = []): array
     {
@@ -134,7 +153,13 @@ final class LlmClient
         if (empty($body['model'])) {
             $body['model'] = $cfg['model_chat'];
         }
+        $model = (string)$body['model'];
+        $limit = LlmUsage::blockReason($cfg, $model);
+        if ($limit !== '') {
+            return ['ok' => false, 'text' => '', 'error' => $limit, 'profile' => $cfg['id']];
+        }
         $body['stream'] = true;
+        $body['stream_options'] = ($body['stream_options'] ?? []) + ['include_usage' => true];
         $timeout = max(1, (int)($opts['timeout'] ?? 300));
         $egress = self::guard($body, $cfg, (string)($opts['purpose'] ?? ''));
         if (!$egress['allow']) {
@@ -151,9 +176,11 @@ final class LlmClient
             ];
         }
 
+        $t0 = microtime(true);
         $fullContent = '';
         $buffer = '';
-        $writeCallback = static function ($ch, $data) use (&$fullContent, &$buffer, $onChunk) {
+        $tokens = null;
+        $writeCallback = static function ($ch, $data) use (&$fullContent, &$buffer, &$tokens, $onChunk) {
             $len = strlen($data);
             if ($len === 0) {
                 return 0;
@@ -171,6 +198,9 @@ final class LlmClient
                     continue;
                 }
                 $chunk = json_decode($jsonStr, true);
+                if (is_array($chunk) && is_array($chunk['usage'] ?? null)) {
+                    $tokens = LlmUsage::tokens($chunk);
+                }
                 if (isset($chunk['choices'][0]['delta']['content'])) {
                     $delta = (string)$chunk['choices'][0]['delta']['content'];
                     $fullContent .= $delta;
@@ -198,6 +228,8 @@ final class LlmClient
         curl_exec($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err = curl_error($ch);
+        // A stream cut in the middle is still paid for.
+        $usage = LlmUsage::record($cfg, $model, $tokens ?? ($fullContent !== '' ? self::roughTokens($postData, $fullContent) : null), $t0);
 
         if ($err !== '') {
             return ['ok' => false, 'text' => $fullContent, 'error' => t('llm.err.curl') . ': ' . $err, 'profile' => $cfg['id']];
@@ -205,7 +237,7 @@ final class LlmClient
         if ($httpCode < 200 || $httpCode >= 300) {
             return ['ok' => false, 'text' => $fullContent, 'error' => t('llm.err.http') . ' ' . $httpCode, 'profile' => $cfg['id']];
         }
-        return ['ok' => true, 'text' => trim($fullContent), 'error' => '', 'profile' => $cfg['id']];
+        return ['ok' => true, 'text' => trim($fullContent), 'error' => '', 'profile' => $cfg['id'], 'usage' => $usage];
     }
 
     /**
@@ -372,7 +404,8 @@ final class LlmClient
      *   finish_reason:string,
      *   raw:?array,
      *   error:string,
-     *   profile:?string
+     *   profile:?string,
+     *   usage?:array<string,mixed>
      * }
      */
     public static function chatWithTools(array $messages, array $tools, array $opts = []): array
@@ -420,6 +453,7 @@ final class LlmClient
             'raw' => $res['data'],
             'error' => '',
             'profile' => $res['profile'],
+            'usage' => $res['usage'],
         ];
     }
 }

@@ -1,0 +1,8 @@
+{
+  "respect_robots": true,
+  "min_interval_sec": 1.0,
+  "render": true,
+  "browser_search": [],
+  "browser_search_per_day": 300,
+  "comment": "browser_search: search sites opened in an ordinary browser window of this machine when no API key is set, e.g. [\"startpage\", \"yandex\", \"ddg\"]. Needs a logged-in desktop session. The rules of these sites may restrict automated queries: turning it on is the decision of the owner. A site that asks for a captcha is left alone for a while, captchas are never solved."
+}

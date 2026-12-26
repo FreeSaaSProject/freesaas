@@ -8,16 +8,16 @@ $hasViewAll = Auth::can('projects.view_all');
 $project = ProjectsRepository::find($id);
 if ($project === null) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
+        AgentHttp::error(t('projects.err.not_found'), 404, ['code' => 'not_found']);
         return;
     }
     flash_set('error', t('projects.err.not_found'));
     redirect('/projects');
     return;
 }
-if (!ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
+if (ProjectsRepository::isPersonal($project) || !ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+        AgentHttp::error(t('projects.err.forbidden'), 403, ['code' => 'forbidden']);
         return;
     }
     flash_set('error', t('projects.err.forbidden'));
@@ -29,7 +29,7 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Auth::can('projects.manage_members')) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+            AgentHttp::error(t('projects.err.forbidden'), 403, ['code' => 'forbidden']);
             return;
         }
         flash_set('error', t('projects.err.forbidden'));
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(400, 'validation_error', $error);
+            AgentHttp::error($error, 400, ['code' => 'validation_error']);
             return;
         }
     }

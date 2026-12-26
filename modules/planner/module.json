@@ -2,7 +2,7 @@
     "id": "planner",
     "name": "planner.module.name",
     "description": "planner.module.description",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "type": "product",
     "runtime": "admin",
     "catalog": {
@@ -73,6 +73,7 @@
     ],
     "tables": ["base_planner_models"],
     "data": {
+        "classes": ["financial"],
         "tables": {
             "base_planner_models": {
                 "ID_USER": "personal"

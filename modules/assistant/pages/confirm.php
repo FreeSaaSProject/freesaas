@@ -63,11 +63,9 @@ if (empty($result['ok']) && (int)($result['done'] ?? 0) < 1) {
 
 $message = AssistantHarness::formatConfirmBatchDone($result);
 
-if ($userId > 0 && class_exists('AssistantDialog', false)) {
-    $history = AssistantDialog::getHistory($userId);
-    $history[] = ['role' => 'assistant', 'content' => $message];
-    AssistantDialog::saveHistory($userId, $history);
-}
+$chatId = (int)($bodyIn['chat_id'] ?? 0);
+$chat = $chatId > 0 && AssistantChats::enabled() ? AssistantChats::store()->chat($chatId) : null;
+AssistantChats::say($chat, 'assistant', $message);
 
 $emitAction = (string)($result['action'] ?? $action);
 $uiActions = [];
@@ -87,7 +85,5 @@ AgentHttp::emit([
     'failed' => (int)($result['failed'] ?? 0),
     'message' => $message,
     'ui_actions' => $uiActions,
-    'history' => class_exists('AssistantDialog', false)
-        ? AssistantDialog::getHistory($userId)
-        : [],
+    'history' => $chat !== null ? AssistantChats::uiHistory($chatId) : AssistantDialog::uiHistory($userId),
 ]);

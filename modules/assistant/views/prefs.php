@@ -2,6 +2,9 @@
 declare(strict_types=1);
 /** @var string $message */
 /** @var string $error */
+/** @var bool|null $egress_all null = separate chats are not available */
+/** @var bool|null $own_data null = nothing to open */
+/** @var array<string,string> $own_modules */
 /** @var bool $fab_off */
 /** @var list<string> $hidden_paths */
 /** @var bool $can_see_oauth_base */
@@ -25,6 +28,30 @@ $mcp_url = (string)($mcp_url ?? '');
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
 
 <form method="post" class="form-grid">
+  <?php if ($own_data !== null): ?>
+  <fieldset>
+    <legend><?= te('assistant.prefs.sec.own') ?></legend>
+    <input type="hidden" name="own_data" value="0">
+    <label class="check">
+      <input type="checkbox" name="own_data" value="1"<?= $own_data ? ' checked' : '' ?>>
+      <?= te('assistant.prefs.own', ['modules' => implode(', ', $own_modules)]) ?>
+    </label>
+    <p class="muted"><?= te('assistant.prefs.own_hint') ?></p>
+  </fieldset>
+  <?php endif; ?>
+
+  <?php if ($egress_all !== null): ?>
+  <fieldset>
+    <legend><?= te('assistant.chats.title') ?></legend>
+    <input type="hidden" name="egress_all" value="0">
+    <label class="check">
+      <input type="checkbox" name="egress_all" value="1"<?= $egress_all ? ' checked' : '' ?>>
+      <?= te('assistant.chats.settings.egress') ?>
+    </label>
+    <p class="muted"><?= te('assistant.chats.settings.egress_hint') ?></p>
+  </fieldset>
+  <?php endif; ?>
+
   <fieldset>
     <legend><?= te('assistant.prefs.sec.fab') ?></legend>
     <label class="check">

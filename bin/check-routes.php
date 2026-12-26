@@ -241,6 +241,7 @@ $allowed = [
     '/agent/llm/tokens' => ['methods' => ['GET', 'POST'], 'why' => 'agent_token llm tokens'],
     '/agent/llm/tokens/delete' => ['methods' => ['POST'], 'why' => 'agent_token llm token delete'],
     '/agent/llm/ping' => ['methods' => ['POST'], 'why' => 'agent_token llm ping'],
+    '/agent/llm/usage' => ['methods' => ['GET'], 'why' => 'agent_token llm spending, read only'],
     '/agent/backups/check' => ['methods' => ['GET'], 'why' => 'agent_token backups host readiness'],
     '/agent/backups/cdc' => ['methods' => ['GET'], 'why' => 'agent_token backups CDC status'],
     '/agent/backups/cdc/install' => ['methods' => ['POST'], 'why' => 'agent_token backups CDC install'],

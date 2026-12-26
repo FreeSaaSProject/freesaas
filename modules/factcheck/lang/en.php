@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'factcheck.module.name' => 'Fact check',
+    'factcheck.module.description' => 'The assistant checks statements against independent internet sources and shows the links.',
+    'factcheck.module.summary' => 'Enable together with the Web search module when accuracy of answers matters.',
+    'factcheck.perm.use' => 'Check facts',
+    'factcheck.menu.list' => 'Fact check',
+    'factcheck.assistant.tool_title' => 'Fact check',
+    'factcheck.assistant.op.factcheck.check' => 'Fact check',
+    'factcheck.assistant.hint' => 'Fact check: when asked to check, prove or confirm, or when a decision depends on accuracy (health, law, money, safety), CALL factcheck.check with complete statements. Present as verified only what got the verdict confirmed. On refuted or disputed correct the answer and say what was wrong. On weak or not_found say plainly that independent confirmation was not enough. The user already sees the card with sources, do not retell it.',
+    'factcheck.verdict.confirmed' => 'Confirmed',
+    'factcheck.verdict.refuted' => 'Refuted',
+    'factcheck.verdict.disputed' => 'Sources disagree',
+    'factcheck.verdict.weak' => 'Too few sources',
+    'factcheck.verdict.not_found' => 'No data found',
+    'factcheck.stance.supports' => 'for',
+    'factcheck.stance.contradicts' => 'against',
+    'factcheck.title' => 'Fact check',
+    'factcheck.lede' => 'Paste a text or a statement. Facts are compared with independent sites, it takes up to a minute.',
+    'factcheck.field.text' => 'What to check',
+    'factcheck.btn.check' => 'Check',
+    'factcheck.history' => 'Your checks',
+    'factcheck.empty' => 'No checks yet.',
+    'factcheck.delete_confirm' => 'Delete this check?',
+    'factcheck.err.empty' => 'No checkable facts were found.',
+    'factcheck.err.private' => 'The check was not started: the text seems to contain personal or payment data. Remove it and try again.',
+    'factcheck.err.model' => 'The model could not judge the sources: {error}',
+];

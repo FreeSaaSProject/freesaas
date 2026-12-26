@@ -115,6 +115,27 @@ final class LlmConfig
         return (string)Config::get('llm', 'profile_fallback', '1') !== '0';
     }
 
+    /**
+     * Does this address lead outside? One answer for every caller: the `security` module when enabled
+     * (LAN, intranet names, trusted hosts from its settings), otherwise private addresses only.
+     */
+    public static function isExternalUrl(string $url): bool
+    {
+        if (class_exists('AiEgress', false)) {
+            return !AiEgress::isLocalDestination($url);
+        }
+
+        return !SafeHttp::isPrivateLanHost((string)parse_url($url, PHP_URL_HOST));
+    }
+
+    /** Same for the profile a call would really use (fallback included). No ready profile = not external. */
+    public static function isExternal(?string $profileId = null): bool
+    {
+        $cfg = self::resolve($profileId);
+
+        return $cfg !== null && self::isExternalUrl($cfg['api_base']);
+    }
+
     public static function hasReadyProfile(): bool
     {
         return self::resolve(null) !== null;
@@ -146,9 +167,11 @@ final class LlmConfig
         }
         // The key is sent to api_base — never let it point at an internal host, except for a
         // model server the operator runs on the LAN / loopback and typed in deliberately.
+        // Such servers (Ollama, LM Studio) speak plain http; https stays mandatory for public addresses.
+        $apiBase = trim((string)($input['api_base'] ?? self::DEFAULT_API_BASE));
         $apiBaseCheck = SafeHttp::validateOutboundUrl(
-            trim((string)($input['api_base'] ?? self::DEFAULT_API_BASE)),
-            true,
+            $apiBase,
+            !SafeHttp::isPrivateLanHost((string)parse_url($apiBase, PHP_URL_HOST)),
             true
         );
         if (empty($apiBaseCheck['ok'])) {

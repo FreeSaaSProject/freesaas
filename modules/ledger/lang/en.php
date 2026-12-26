@@ -310,4 +310,6 @@ return [
   'ledger.change.moves_split_refund.title' => 'Ledger: split moves and refunds',
   'ledger.change.moves_split_refund.benefit' => 'One move can be split across types and a refund is linked to the original operation.',
     'activity.entity.move' => 'Ledger move',
+    'ledger.bi.income' => 'Income',
+    'ledger.bi.expense' => 'Expense',
 ];

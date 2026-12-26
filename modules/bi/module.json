@@ -2,9 +2,11 @@
     "id": "bi",
     "name": "bi.module.name",
     "description": "bi.module.description",
-    "version": "1.2.3",
+    "version": "1.4.1",
     "recommend_reason": "bi.module.recommend_reason",
-    "recommend_when": ["ledger"],
+    "recommend_when": [
+        "ledger"
+    ],
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -31,6 +33,7 @@
             "/bi",
             "/bi/run",
             "/bi/work",
+            "/bi/chart",
             "/bi/shares",
             "/bi/legend",
             "/bi/families/new",
@@ -69,7 +72,9 @@
                     "properties": {
                         "action": {
                             "type": "string",
-                            "enum": ["import"]
+                            "enum": [
+                                "import"
+                            ]
                         },
                         "recipe_json": {
                             "type": "string",
@@ -82,7 +87,9 @@
                             "type": "string"
                         }
                     },
-                    "required": ["action"]
+                    "required": [
+                        "action"
+                    ]
                 }
             },
             {
@@ -98,7 +105,9 @@
                     "properties": {
                         "action": {
                             "type": "string",
-                            "enum": ["delete"]
+                            "enum": [
+                                "delete"
+                            ]
                         },
                         "def_id": {
                             "type": "integer"
@@ -107,7 +116,9 @@
                             "type": "string"
                         }
                     },
-                    "required": ["action"]
+                    "required": [
+                        "action"
+                    ]
                 }
             },
             {
@@ -332,6 +343,157 @@
                 }
             },
             {
+                "id": "bi.chart.build",
+                "method": "POST",
+                "path": "/bi/chart",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Draw ONE chart right inside the answer. Either dataset + x (numbers are counted by the system; needs bi.manage) or labels + series with your own numbers: from another tool, from a web page or general knowledge (set source). Works for any topic, not only data of this system. Returns the numbers; the user already sees the chart, so do not repeat them as a table.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "title": {
+                            "type": "string",
+                                "description": "in the language of the user"
+                        },
+                        "chart_type": {
+                            "type": "string",
+                            "enum": [
+                                "line",
+                                "bar",
+                                "area",
+                                "pie",
+                                "doughnut"
+                            ],
+                            "description": "trend: line/bar; shares: doughnut; ranking: bar + horizontal"
+                        },
+                        "dataset": {
+                            "type": "string"
+                        },
+                        "x": {
+                            "type": "string",
+                            "description": "day|week|month|quarter|year or a field"
+                        },
+                        "value": {
+                            "type": "string",
+                            "description": "field to aggregate; empty = number of rows"
+                        },
+                        "agg": {
+                            "type": "string",
+                            "enum": [
+                                "sum",
+                                "count",
+                                "avg",
+                                "min",
+                                "max",
+                                "count_distinct"
+                            ]
+                        },
+                        "split": {
+                            "type": "string",
+                            "description": "field that makes separate series"
+                        },
+                        "where": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "field": {
+                                        "type": "string"
+                                    },
+                                    "op": {
+                                        "type": "string",
+                                        "enum": [
+                                            "=",
+                                            "!=",
+                                            ">",
+                                            ">=",
+                                            "<",
+                                            "<=",
+                                            "in",
+                                            "not_in"
+                                        ]
+                                    },
+                                    "value": {
+                                        "description": "scalar, or array for in/not_in"
+                                    }
+                                }
+                            }
+                        },
+                        "date_from": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        },
+                        "date_to": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD"
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "description": "top N, the rest is summed as Other"
+                        },
+                        "labels": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "series": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "values": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": [
+                                                "number",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "units": {
+                            "type": "string",
+                            "enum": [
+                                "money",
+                                "int",
+                                "dec1",
+                                "pct"
+                            ]
+                        },
+                        "source": {
+                            "type": "string",
+                            "enum": [
+                                "tool",
+                                "web",
+                                "knowledge"
+                            ],
+                            "description": "where labels + series come from: tool of this system, web page, your own knowledge"
+                        },
+                        "source_url": {
+                            "type": "string",
+                            "description": "page the numbers were read from, for source=web"
+                        },
+                        "horizontal": {
+                            "type": "boolean"
+                        },
+                        "stacked": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "title",
+                        "chart_type"
+                    ]
+                }
+            },
+            {
                 "id": "bi.share.list",
                 "method": "GET",
                 "path": "/bi/shares",
@@ -459,7 +621,8 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
-            "assistant.system.hints"
+            "assistant.system.hints",
+            "assistant.block.render"
         ],
         "publish": [
             "bi.datasets",
@@ -508,6 +671,14 @@
     },
     "majorChanges": [
         {
+            "id": "own-charts",
+            "version": "1.4.0",
+            "date": "2026-12-26",
+            "path": "/bi",
+            "title": "bi.change.own_charts.title",
+            "benefit": "bi.change.own_charts.benefit"
+        },
+        {
             "id": "charts",
             "version": "1.1.3",
             "date": "2026-12-05",
@@ -522,6 +693,14 @@
             "path": "/bi",
             "title": "bi.change.family_import.title",
             "benefit": "bi.change.family_import.benefit"
+        },
+        {
+            "id": "assistant-charts",
+            "version": "1.3.0",
+            "date": "2026-12-26",
+            "path": "/assistant",
+            "title": "bi.change.assistant_charts.title",
+            "benefit": "bi.change.assistant_charts.benefit"
         }
     ]
 }

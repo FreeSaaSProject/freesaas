@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.25",
+    "version": "1.1.27",
     "type": "product",
     "description": "ledger.module.description",
     "catalog": {
@@ -65,6 +65,9 @@
             "label": "ledger.perm.types_delete"
         }
     ],
+    "data": {
+        "classes": ["financial"]
+    },
     "routes": {
         "pages": [
             "/accounts",

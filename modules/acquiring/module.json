@@ -2,7 +2,7 @@
     "id": "acquiring",
     "name": "acquiring.module.name",
     "description": "acquiring.module.description",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "recommend_reason": "acquiring.module.recommend_reason",
     "recommend_when": ["sites"],
     "type": "product",
@@ -45,6 +45,9 @@
             "label": "acquiring.perm.manage"
         }
     ],
+    "data": {
+        "classes": ["financial"]
+    },
     "routes": {
         "pages": [
             "/acquiring/status",

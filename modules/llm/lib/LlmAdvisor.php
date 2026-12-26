@@ -50,6 +50,23 @@ final class LlmAdvisor
             ];
         }
 
+        $limits = LlmUsage::limits();
+        $spent = LlmUsage::spent(0);
+        foreach (['limit_day', 'limit_month'] as $k) {
+            if ($limits[$k] > 0 && $spent[$k] >= 0.8 * $limits[$k]) {
+                $out[] = [
+                    'id' => 'llm.limit_near',
+                    'owner' => 'llm',
+                    'severity' => 'warn',
+                    'title' => t('llm.advisor.limit_near.title'),
+                    'why' => t('llm.advisor.limit_near.why'),
+                    'risk' => t('llm.advisor.limit_near.risk'),
+                    'href' => '/llm/usage',
+                ];
+                break;
+            }
+        }
+
         if (OAuthTokensRepository::tokensReady()) {
             if (OAuthTokensRepository::listActiveConnections() === []) {
                 $out[] = [

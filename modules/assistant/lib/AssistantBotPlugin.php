@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Staff bot channel for the operational assistant. */
+/** Staff bot channel for the operational assistant. Chats and projects: AssistantBotChats; the turn itself: AssistantChats::answer(). */
 final class AssistantBotPlugin
 {
     private const MODULE = 'assistant';
@@ -28,400 +28,335 @@ final class AssistantBotPlugin
                 ]]];
             },
             'handle_callback' => static function (array $ctx) {
-                if (($ctx['audience'] ?? '') !== 'staff') {
+                $data = (string)($ctx['callback_data'] ?? '');
+                if (($ctx['audience'] ?? '') !== 'staff' || ($data !== 'assistant_hint' && strpos($data, 'assistant:') !== 0)) {
                     return null;
                 }
-                $data = (string)($ctx['callback_data'] ?? '');
-                if ($data === 'assistant_hint') {
-                    $user = is_array($ctx['user'] ?? null) ? $ctx['user'] : null;
-                    $uid = (int)($user['id'] ?? 0);
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                    self::replyChrome($ctx, t('assistant.bot.hint'), self::kbChrome());
-                    return true;
-                }
-                if ($data === 'assistant:clear') {
-                    $user = is_array($ctx['user'] ?? null) ? $ctx['user'] : null;
-                    $uid = (int)($user['id'] ?? 0);
-                    if ($uid < 1) {
-                        return true;
-                    }
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                    try {
-                        Auth::runAs($uid, static function () use ($uid): void {
-                            AssistantDialog::clearSession($uid);
-                        });
-                    } catch (Throwable $e) {
-                        error_log('[assistant.bot] clear: ' . $e->getMessage());
-                        self::replySplit($ctx, t('assistant.chat.error'));
-                        return true;
-                    }
-                    self::replySplit($ctx, t('assistant.bot.cleared'));
-                    return true;
-                }
-                if ($data === 'assistant:ok_all' || $data === 'assistant:no_all') {
-                    $action = $data === 'assistant:ok_all' ? 'confirm' : 'cancel';
-                    $user = is_array($ctx['user'] ?? null) ? $ctx['user'] : null;
-                    $uid = (int)($user['id'] ?? 0);
-                    if ($uid < 1) {
-                        return true;
-                    }
-                    $st = self::state($ctx);
-                    $stData = is_array($st['data'] ?? null) ? $st['data'] : [];
-                    $tokens = is_array($stData['pending_batch'] ?? null) ? $stData['pending_batch'] : [];
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                    try {
-                        $result = Auth::runAs($uid, static function () use ($tokens, $action, $uid) {
-                            return AssistantHarness::resolvePendingBatch(
-                                array_map('strval', $tokens),
-                                $action,
-                                $uid
-                            );
-                        });
-                    } catch (Throwable $e) {
-                        error_log('[assistant.bot] confirm_all: ' . $e->getMessage());
-                        self::replySplit($ctx, t('assistant.chat.error'));
-                        return true;
-                    }
-                    $text = !empty($result['ok']) || (int)($result['done'] ?? 0) > 0
-                        ? AssistantHarness::formatConfirmBatchDone($result)
-                        : (string)($result['error'] ?? t('assistant.chat.error'));
-                    self::appendAssistantHistory($uid, $text);
-                    self::replySplit($ctx, $text);
-                    return true;
-                }
-                if (preg_match('/^assistant:(ok|no):([a-f0-9]{16})$/', $data, $m)) {
-                    $action = $m[1] === 'ok' ? 'confirm' : 'cancel';
-                    $token = $m[2];
-                    $user = is_array($ctx['user'] ?? null) ? $ctx['user'] : null;
-                    $uid = (int)($user['id'] ?? 0);
-                    if ($uid < 1) {
-                        return true;
-                    }
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                    try {
-                        $result = Auth::runAs($uid, static function () use ($token, $action, $uid) {
-                            return AssistantHarness::resolvePending($token, $action, $uid);
-                        });
-                    } catch (Throwable $e) {
-                        error_log('[assistant.bot] confirm: ' . $e->getMessage());
-                        self::replySplit($ctx, t('assistant.chat.error'));
-                        return true;
-                    }
-                    if (!empty($result['ok']) && $action === 'confirm') {
-                        $text = AssistantHarness::formatConfirmDone($result['result'] ?? null);
-                        self::appendAssistantHistory($uid, $text);
-                        self::replySplit($ctx, $text);
-                    } elseif (!empty($result['ok'])) {
-                        $text = t('assistant.confirm.cancelled');
-                        self::appendAssistantHistory($uid, $text);
-                        self::replySplit($ctx, $text);
-                    } else {
-                        self::replySplit($ctx, (string)($result['error'] ?? t('assistant.chat.error')));
-                    }
-                    return true;
-                }
-                return null;
+                $handled = true;
+                self::asUser($ctx, static function (int $uid) use ($ctx, $data, &$handled): void {
+                    $handled = self::onCallback($ctx, $data, $uid);
+                });
+
+                return $handled ? true : null;
             },
             'handle_text' => static function (array $ctx) {
-                if (($ctx['audience'] ?? '') !== 'staff') {
-                    return null;
-                }
-                $state = self::state($ctx);
-                if ($state === null || !BotChatState::isFresh($state, self::TTL)) {
-                    return null;
-                }
-                if (($state['module_id'] ?? '') !== self::MODULE) {
-                    return null;
-                }
                 $text = trim((string)($ctx['text'] ?? ''));
-                if ($text === '') {
+                if (!self::listening($ctx) || $text === '' || ($text[0] === '/' && strpos($text, ' ') === false)) {
                     return null;
                 }
-                if ($text[0] === '/' && strpos($text, ' ') === false) {
-                    return null;
-                }
-                $user = is_array($ctx['user'] ?? null) ? $ctx['user'] : null;
-                $uid = (int)($user['id'] ?? 0);
-                if ($uid < 1) {
-                    return true;
-                }
+                self::asUser($ctx, static function (int $uid) use ($ctx, $text): void {
+                    self::ask($ctx, $uid, $text);
+                });
 
-                try {
-                    $textConfirm = Auth::runAs($uid, static function () use ($text, $uid) {
-                        return AssistantHarness::tryResolveConfirmText($text, $uid);
-                    });
-                } catch (Throwable $e) {
-                    $textConfirm = null;
-                }
-                if (is_array($textConfirm) && !empty($textConfirm['handled'])) {
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                    if (!empty($textConfirm['ok']) || (int)($textConfirm['done'] ?? 0) > 0) {
-                        $reply = AssistantHarness::formatConfirmBatchDone($textConfirm);
-                        self::appendAssistantHistory($uid, $reply);
-                        self::replySplit($ctx, $reply);
-                    } else {
-                        $err = (string)($textConfirm['error'] ?? t('assistant.chat.error'));
-                        self::appendAssistantHistory($uid, $err);
-                        self::replySplit($ctx, $err);
-                    }
-                    return true;
-                }
-
-                $history = class_exists('AssistantDialog', false)
-                    ? AssistantDialog::getHistory($uid)
-                    : [];
-                $history[] = ['role' => 'user', 'content' => $text];
-                if (class_exists('AssistantDialog', false)) {
-                    $history = AssistantDialog::trim($history);
-                }
-
-                self::replyChrome($ctx, t('assistant.bot.working'));
-
-                try {
-                    $out = Auth::runAs($uid, static function () use ($history, $uid, $ctx) {
-                        return AssistantHarness::run($history, [
-                            'user_id' => $uid,
-                            'timeout' => 90,
-                            'on_progress' => static function (array $ev) use ($ctx): void {
-                                $phase = (string)($ev['phase'] ?? '');
-                                $status = (string)($ev['status'] ?? '');
-                                // Live «calling…»; skip ok/pending noise (batch UI lists pending once).
-                                if ($phase === 'done' && ($status === 'ok' || $status === 'pending')) {
-                                    return;
-                                }
-                                $line = AssistantHarness::formatProgressEvent($ev);
-                                if ($line !== '') {
-                                    self::replyProgress($ctx, $line);
-                                }
-                            },
-                        ]);
-                    });
-                } catch (Throwable $e) {
-                    error_log('[assistant.bot] chat: ' . $e->getMessage());
-                    self::replySplit($ctx, t('assistant.chat.error'));
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                    return true;
-                }
-
-                if (empty($out['ok'])) {
-                    $err = (string)($out['error'] ?? t('assistant.chat.error'));
-                    self::saveHistory($uid, $history, $err);
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                    self::replySplit($ctx, $err);
-                    return true;
-                }
-
-                $reply = trim((string)($out['text'] ?? ''));
-                if ($reply === '') {
-                    $reply = t('assistant.chat.thinking');
-                }
-                $pending = is_array($out['pending_actions'] ?? null) ? $out['pending_actions'] : [];
-                if ($pending === [] && self::looksLikeFakeConfirmUi($reply)) {
-                    // LLM told the user to press Confirm without queueing a write tool.
-                    $reply = AssistantConfig::t('assistant.confirm.not_queued');
-                }
-                $keyboard = null;
-                $display = $reply;
-                $batchTokens = [];
-                if ($pending !== []) {
-                    $lines = [];
-                    foreach ($pending as $p) {
-                        if (!is_array($p)) {
-                            continue;
-                        }
-                        $token = (string)($p['token'] ?? '');
-                        if ($token === '') {
-                            continue;
-                        }
-                        $batchTokens[] = $token;
-                        $headline = trim((string)($p['headline'] ?? ''));
-                        $detailLines = is_array($p['lines'] ?? null) ? $p['lines'] : [];
-                        $summary = trim((string)($p['summary'] ?? ''));
-                        if ($headline === '' && $summary !== '') {
-                            $parts = preg_split('/\n+/u', $summary) ?: [];
-                            $headline = trim((string)($parts[0] ?? ''));
-                            if ($detailLines === [] && count($parts) > 1) {
-                                $detailLines = array_slice($parts, 1);
-                            }
-                        }
-                        if ($headline === '' && $summary !== '') {
-                            $headline = $summary;
-                        }
-                        if ($headline === '') {
-                            continue;
-                        }
-                        $block = '• ' . $headline;
-                        foreach ($detailLines as $ln) {
-                            $ln = trim((string)$ln);
-                            if ($ln === '') {
-                                continue;
-                            }
-                            $block .= "\n  " . $ln;
-                        }
-                        $lines[] = $block;
-                    }
-                    if ($batchTokens !== []) {
-                        $n = count($batchTokens);
-                        $display .= "\n\n" . t('assistant.confirm.pending_n', ['n' => (string)$n]);
-                        if ($lines !== []) {
-                            $display .= "\n" . implode("\n", $lines);
-                        }
-                        $confirmable = class_exists('AssistantHarness', false)
-                            ? AssistantHarness::pendingConfirmable($pending)
-                            : true;
-                        if ($n === 1) {
-                            $tok = $batchTokens[0];
-                            $rowBtns = [];
-                            if ($confirmable) {
-                                $rowBtns[] = [
-                                    'text' => t('assistant.confirm.btn'),
-                                    'callback_data' => 'assistant:ok:' . $tok,
-                                ];
-                            }
-                            $rowBtns[] = [
-                                'text' => t('assistant.confirm.cancel'),
-                                'callback_data' => 'assistant:no:' . $tok,
-                            ];
-                            $keyboard = self::kbChrome([$rowBtns]);
-                            self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                        } else {
-                            self::setState($ctx, 'await_input', [
-                                'user_id' => $uid,
-                                'pending_batch' => $batchTokens,
-                            ]);
-                            $rowBtns = [];
-                            if ($confirmable) {
-                                $rowBtns[] = [
-                                    'text' => t('assistant.confirm.btn_all'),
-                                    'callback_data' => 'assistant:ok_all',
-                                ];
-                            }
-                            $rowBtns[] = [
-                                'text' => t('assistant.confirm.cancel_all'),
-                                'callback_data' => 'assistant:no_all',
-                            ];
-                            $keyboard = self::kbChrome([$rowBtns]);
-                        }
-                    }
-                }
-
-                self::saveHistory($uid, $history, $reply);
-                if ($batchTokens === [] || count($batchTokens) === 1) {
-                    self::setState($ctx, 'await_input', ['user_id' => $uid]);
-                }
-                self::replySplit($ctx, $display, $keyboard);
                 return true;
+            },
+            'handle_message' => static function (array $ctx) {
+                if (!self::listening($ctx) || !AssistantVoice::enabled()) {
+                    return null;
+                }
+                $handled = null;
+                self::asUser($ctx, static function (int $uid) use ($ctx, &$handled): void {
+                    $text = AssistantVoice::fromBot($ctx, $uid);
+                    if ($text !== null) {
+                        $handled = true;
+                        self::setState($ctx, 'await_input', ['user_id' => $uid]);
+                        BotClient::replyUi($ctx, $text);
+                    }
+                });
+
+                return $handled;
             },
         ]);
     }
 
-    /** Human + loggable deny reason while inside Auth::runAs. */
-    private static function deniedMessage(): string
+    /** bots.voice.transcription_result: the text of a voice question. @param mixed $payload @return mixed */
+    public static function onVoice($payload)
     {
-        return AssistantAccess::deniedMessage();
+        $job = is_array($payload) && is_array($payload['job'] ?? null) ? $payload['job'] : [];
+        if (($job['consumer_module'] ?? '') !== AssistantVoice::CONSUMER) {
+            return $payload;
+        }
+        $payload['handled'] = true;
+        if (($job['platform'] ?? '') === 'web' || !class_exists('BotRegistry', false)) {
+            // The page asks for the text itself.
+            return $payload;
+        }
+        $ctx = [
+            'audience' => 'staff',
+            'bot' => (string)($job['bot'] ?? 'staff'),
+            'platform' => (string)$job['platform'],
+            'chat_id' => (string)($job['chat_id'] ?? ''),
+            'token' => (string)(BotRegistry::channel((string)($job['bot'] ?? 'staff'), (string)$job['platform'])['token'] ?? ''),
+            'user' => ['id' => (int)($job['user_id'] ?? 0)],
+        ];
+        // The recognition worker may hang up before the model answers.
+        ignore_user_abort(true);
+        self::asUser($ctx, static function (int $uid) use ($ctx, $payload): void {
+            $text = trim((string)($payload['text'] ?? ''));
+            if ($text === '') {
+                self::reply($ctx, t(trim((string)($payload['error'] ?? '')) !== '' ? 'assistant.voice.err.failed' : 'assistant.voice.err.empty'));
+                return;
+            }
+            BotClient::replyKeep($ctx, t('assistant.bot.you_said', ['text' => AssistantBotChats::esc($text)]), null, 'HTML');
+            self::ask($ctx, $uid, $text);
+        });
+
+        return $payload;
+    }
+
+    /** Runs $fn(user id) with the rights of the person behind the chat. @param array<string,mixed> $ctx */
+    private static function asUser(array $ctx, callable $fn): void
+    {
+        $uid = (int)($ctx['user']['id'] ?? 0);
+        if ($uid < 1) {
+            return;
+        }
+        try {
+            Auth::runAs($uid, static function () use ($fn, $uid): void {
+                $fn($uid);
+            });
+        } catch (Throwable $e) {
+            error_log('[assistant.bot] ' . $e->getMessage());
+            BotClient::replyKeep($ctx, t('assistant.chat.error'));
+        }
+    }
+
+    /** @param array<string,mixed> $ctx @return bool false = not a command of this plugin */
+    private static function onCallback(array $ctx, string $data, int $uid): bool
+    {
+        if ($data === 'assistant_hint') {
+            self::setState($ctx, 'await_input', ['user_id' => $uid]);
+            if (AssistantChats::enabled()) {
+                $here = AssistantBotChats::here();
+                BotClient::replyUi($ctx, $here['text'], self::kb($here['rows']), 'HTML');
+            } else {
+                BotClient::replyUi($ctx, AssistantBotChats::hint(), self::kbChrome());
+            }
+            return true;
+        }
+        $cmd = substr($data, strlen('assistant:'));
+        if ($cmd === 'clear') {
+            self::setState($ctx, 'await_input', ['user_id' => $uid]);
+            AssistantDialog::clearSession($uid);
+            self::reply($ctx, t('assistant.bot.cleared'));
+            return true;
+        }
+        if ($cmd === 'ok_all' || $cmd === 'no_all' || preg_match('/^(ok|no):([a-f0-9]{16})$/', $cmd, $m)) {
+            $action = strpos($cmd, 'ok') === 0 ? 'confirm' : 'cancel';
+            $tokens = isset($m[2]) ? [$m[2]] : array_map('strval', (array)(self::state($ctx)['data']['pending_batch'] ?? []));
+            self::setState($ctx, 'await_input', ['user_id' => $uid]);
+            if (isset($m[2])) {
+                $result = AssistantHarness::resolvePending($m[2], $action, $uid);
+                $done = !empty($result['ok']);
+                $text = $action === 'confirm' ? AssistantHarness::formatConfirmDone($result['result'] ?? null) : t('assistant.confirm.cancelled');
+            } else {
+                $result = AssistantHarness::resolvePendingBatch($tokens, $action, $uid);
+                $done = !empty($result['ok']) || (int)($result['done'] ?? 0) > 0;
+                $text = AssistantHarness::formatConfirmBatchDone($result);
+            }
+            if (!$done) {
+                self::reply($ctx, (string)($result['error'] ?? t('assistant.chat.error')));
+                return true;
+            }
+            AssistantChats::say(AssistantBotChats::place()['chat'] ?? null, 'assistant', $text);
+            self::reply($ctx, $text);
+            return true;
+        }
+        if ($cmd === 'allow' || $cmd === 'allow_all' || $cmd === 'retry') {
+            $chat = AssistantBotChats::place()['chat'] ?? null;
+            if ($chat !== null) {
+                if ($cmd === 'allow_all') {
+                    AssistantChats::setEgressAll(true);
+                }
+                if ($cmd !== 'retry') {
+                    AssistantChats::store()->updateChat((int)$chat['id'], ['egress_allowed' => true]);
+                }
+                self::ask($ctx, $uid, null);
+            }
+            return true;
+        }
+        $screen = AssistantBotChats::screen($cmd);
+        if ($screen === null) {
+            return false;
+        }
+        if ($cmd === 'go' || $cmd === 'gohist') {
+            // Pressed under an answer: open the menu below it, the answer itself stays without buttons.
+            BotClient::dropKeptButtons($ctx, trim((string)($ctx['message_id'] ?? '')));
+            BotClient::beginUiSession((string)($ctx['audience'] ?? 'staff'));
+            $ctx['message_id'] = '';
+        }
+        self::setState($ctx, 'await_input', ['user_id' => $uid]);
+        BotClient::replyUi($ctx, $screen['text'], self::kb($screen['rows']), 'HTML');
+
+        return true;
+    }
+
+    /** One question; null text repeats the last unanswered one of the current chat. @param array<string,mixed> $ctx */
+    private static function ask(array $ctx, int $uid, ?string $text): void
+    {
+        self::setState($ctx, 'await_input', ['user_id' => $uid]);
+        if ($text !== null) {
+            $done = AssistantHarness::tryResolveConfirmText($text, $uid);
+            if (is_array($done) && !empty($done['handled'])) {
+                $reply = !empty($done['ok']) || (int)($done['done'] ?? 0) > 0
+                    ? AssistantHarness::formatConfirmBatchDone($done)
+                    : (string)($done['error'] ?? t('assistant.chat.error'));
+                $chat = AssistantBotChats::place()['chat'] ?? null;
+                AssistantChats::say($chat, 'user', $text);
+                AssistantChats::say($chat, 'assistant', $reply);
+                self::reply($ctx, $reply);
+                return;
+            }
+        }
+        $chat = $text !== null ? AssistantBotChats::open($text) : (AssistantBotChats::place()['chat'] ?? null);
+        $history = $chat !== null ? AssistantChats::history((int)$chat['id']) : AssistantDialog::getHistory($uid);
+        if ($text !== null) {
+            $history[] = ['role' => 'user', 'content' => $text];
+            if ($chat !== null) {
+                AssistantChats::say($chat, 'user', $text);
+            }
+        } elseif ($history === [] || end($history)['role'] !== 'user') {
+            return;
+        }
+        if ($chat === null) {
+            $history = AssistantDialog::trim($history);
+        }
+
+        BotClient::replyUi($ctx, t('assistant.bot.working'));
+        $out = AssistantChats::answer($chat, $history, [
+            'user_id' => $uid,
+            'on_progress' => static function (array $ev) use ($ctx): void {
+                // Live «calling…»; skip ok/pending noise (batch UI lists pending once).
+                if (($ev['phase'] ?? '') === 'done' && in_array($ev['status'] ?? '', ['ok', 'pending'], true)) {
+                    return;
+                }
+                $line = AssistantHarness::formatProgressEvent($ev);
+                if ($line !== '') {
+                    BotClient::replyKeep($ctx, AssistantBotChats::html($line), null, 'HTML');
+                }
+            },
+        ]);
+        if (!empty($out['need_egress'])) {
+            BotClient::replyUi($ctx, AssistantBotChats::esc($out['error']) . "\n\n" . AssistantBotChats::label(), self::kb([
+                [self::btn('assistant.chats.js.allow', 'allow')],
+                [self::btn('assistant.chats.js.allow_all', 'allow_all')],
+                [self::btn('assistant.bot.change', 'home')],
+            ]), 'HTML');
+            return;
+        }
+        if (!$out['ok']) {
+            self::reply($ctx, $out['error'], $chat !== null ? [[self::btn('assistant.chats.js.retry', 'retry')]] : []);
+            return;
+        }
+        [$more, $rows, $tokens] = self::pendingBlock($out['pending_actions']);
+        if (count($tokens) > 1) {
+            self::setState($ctx, 'await_input', ['user_id' => $uid, 'pending_batch' => $tokens]);
+        }
+        $charts = $out['blocks'] === [] ? '' : "\n\n" . t('assistant.bot.chart', [
+            'url' => AssistantLinks::base() . ($chat !== null ? AssistantChats::url((int)$chat['id']) : '/assistant'),
+        ]);
+        self::reply($ctx, $out['text'] . $charts . $more, $rows);
     }
 
     /**
-     * @param list<list<array<string,string>>> $frontRows
-     * @return array{inline_keyboard:list<list<array<string,string>>>}
+     * Writes waiting for a confirmation: text for the answer, buttons, tokens.
+     *
+     * @param list<mixed> $pending
+     * @return array{0:string,1:list<list<array<string,string>>>,2:list<string>}
      */
-    private static function kbChrome(array $frontRows = []): array
+    private static function pendingBlock(array $pending): array
     {
-        $rows = $frontRows;
-        $rows[] = [
-            ['text' => t('assistant.bot.clear'), 'callback_data' => 'assistant:clear'],
-            ['text' => t('bots.cabinet.refresh'), 'callback_data' => 'cabinet'],
-        ];
+        $lines = [];
+        $tokens = [];
+        foreach ($pending as $p) {
+            $token = is_array($p) ? (string)($p['token'] ?? '') : '';
+            if ($token === '') {
+                continue;
+            }
+            $tokens[] = $token;
+            $headline = trim((string)($p['headline'] ?? ''));
+            $details = is_array($p['lines'] ?? null) ? $p['lines'] : [];
+            $summary = trim((string)($p['summary'] ?? ''));
+            if ($headline === '' && $summary !== '') {
+                $parts = preg_split('/\n+/u', $summary) ?: [$summary];
+                $headline = trim((string)array_shift($parts));
+                $details = $details !== [] ? $details : $parts;
+            }
+            if ($headline === '') {
+                continue;
+            }
+            $block = '• ' . $headline;
+            foreach ($details as $ln) {
+                $ln = trim((string)$ln);
+                $block .= $ln !== '' ? "\n  " . $ln : '';
+            }
+            $lines[] = $block;
+        }
+        if ($tokens === []) {
+            return ['', [], []];
+        }
+        $one = count($tokens) === 1;
+        $row = [];
+        if (AssistantHarness::pendingConfirmable($pending)) {
+            $row[] = self::btn($one ? 'assistant.confirm.btn' : 'assistant.confirm.btn_all', $one ? 'ok:' . $tokens[0] : 'ok_all');
+        }
+        $row[] = self::btn($one ? 'assistant.confirm.cancel' : 'assistant.confirm.cancel_all', $one ? 'no:' . $tokens[0] : 'no_all');
+
+        return ["\n\n" . t('assistant.confirm.pending_n', ['n' => (string)count($tokens)]) . ($lines !== [] ? "\n" . implode("\n", $lines) : ''), [$row], $tokens];
+    }
+
+    /** @return array{text:string,callback_data:string} */
+    private static function btn(string $key, string $cmd): array
+    {
+        return ['text' => t($key), 'callback_data' => 'assistant:' . $cmd];
+    }
+
+    /** @param list<list<array<string,string>>> $rows @return array{inline_keyboard:list<list<array<string,string>>>} */
+    private static function kb(array $rows): array
+    {
         return ['inline_keyboard' => $rows];
     }
 
-    /**
-     * @param list<array{role:string,content:string}> $history
-     */
-    private static function saveHistory(int $uid, array $history, string $assistantText): void
+    /** Buttons of the bot without separate chats. @param list<list<array<string,string>>> $rows @return array{inline_keyboard:list<list<array<string,string>>>} */
+    private static function kbChrome(array $rows = []): array
     {
-        if ($uid < 1 || !class_exists('AssistantDialog', false)) {
-            return;
-        }
-        $history[] = ['role' => 'assistant', 'content' => $assistantText];
-        AssistantDialog::saveHistory($uid, $history);
-    }
+        $rows[] = [self::btn('assistant.bot.clear', 'clear'), ['text' => t('bots.cabinet.refresh'), 'callback_data' => 'cabinet']];
 
-    private static function appendAssistantHistory(int $uid, string $text): void
-    {
-        if ($uid < 1 || !class_exists('AssistantDialog', false) || trim($text) === '') {
-            return;
-        }
-        $history = AssistantDialog::getHistory($uid);
-        $history[] = ['role' => 'assistant', 'content' => $text];
-        AssistantDialog::saveHistory($uid, $history);
+        return self::kb($rows);
     }
 
     /**
+     * A message that stays in the chat, with the project and chat it belongs to and a button to change them.
+     * $rows are one-off buttons (confirm, retry): they live in a separate menu message that is removed later.
+     * $text is plain or Markdown.
+     *
      * @param array<string,mixed> $ctx
-     * @param array<string,mixed>|null $markup
+     * @param list<list<array<string,string>>> $rows
      */
-    private static function replySplit(array $ctx, string $text, ?array $markup = null): void
+    private static function reply(array $ctx, string $text, array $rows = []): void
     {
-        if ((string)($ctx['token'] ?? '') === '' || (string)($ctx['chat_id'] ?? '') === '') {
+        $place = AssistantBotChats::label();
+        $text = AssistantBotChats::html($text);
+        if ($place === '') {
+            BotClient::replyKeep($ctx, $text, null, 'HTML');
+            BotClient::replyUi($ctx, t('assistant.bot.actions_bar'), self::kbChrome($rows));
             return;
         }
-        if (class_exists('BotClient', false)) {
-            BotClient::replyKeep($ctx, $text);
-            $chrome = $markup ?? self::kbChrome();
-            BotClient::replyUi($ctx, t('assistant.bot.actions_bar'), $chrome);
-            return;
+        // With a question to the person open, its buttons are the only ones.
+        BotClient::replyKeep($ctx, $text . "\n\n" . $place, $rows === [] ? self::kb([AssistantBotChats::answerButtons()]) : null, 'HTML');
+        if ($rows !== []) {
+            BotClient::replyUi($ctx, t('assistant.bot.actions_bar'), self::kb($rows));
+        } else {
+            BotClient::clearUi($ctx);
         }
-        self::replyChrome($ctx, $text, $markup);
     }
 
-    /** True when the model invents Confirm/Cancel UI without a pending write. */
-    private static function looksLikeFakeConfirmUi(string $reply): bool
+    /** The person opened the assistant and has not left it. @param array<string,mixed> $ctx */
+    private static function listening(array $ctx): bool
     {
-        return (bool)preg_match(
-            '/нажм\w*.{0,48}(confirm|подтверд)|(press|click).{0,40}confirm|кнопк\w*.{0,24}(confirm|подтверд)|ожида\w*.{0,24}подтверд/iu',
-            $reply
-        );
-    }
+        $state = ($ctx['audience'] ?? '') === 'staff' ? self::state($ctx) : null;
 
-    /** Tool progress line (kept in chat, no actions bar). @param array<string,mixed> $ctx */
-    private static function replyProgress(array $ctx, string $text): void
-    {
-        if ($text === '' || (string)($ctx['token'] ?? '') === '' || (string)($ctx['chat_id'] ?? '') === '') {
-            return;
-        }
-        if (class_exists('BotClient', false)) {
-            BotClient::replyKeep($ctx, $text);
-            return;
-        }
-        self::replyChrome($ctx, $text);
-    }
-
-    /**
-     * @param array<string,mixed> $ctx
-     * @param array<string,mixed>|null $markup
-     */
-    private static function replyChrome(array $ctx, string $text, ?array $markup = null): void
-    {
-        if ((string)($ctx['token'] ?? '') === '' || (string)($ctx['chat_id'] ?? '') === '') {
-            return;
-        }
-        if (class_exists('BotClient', false)) {
-            BotClient::replyUi($ctx, $text, $markup);
-            return;
-        }
-        $chatId = (string)($ctx['chat_id'] ?? '');
-        if (class_exists('BotSend', false)) {
-            $user = is_array($ctx['user'] ?? null) ? $ctx['user'] : null;
-            BotSend::enqueue([
-                'audience' => 'staff',
-                'user_id' => (int)($user['id'] ?? 0),
-                'chat_id' => $chatId,
-                'text' => $text,
-                'buttons' => $markup,
-                'name' => 'assistant',
-            ]);
-        }
+        return $state !== null && ($state['module_id'] ?? '') === self::MODULE && BotChatState::isFresh($state, self::TTL);
     }
 
     /** @param array<string,mixed> $ctx */

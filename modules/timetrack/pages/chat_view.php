@@ -6,7 +6,7 @@ $viewerId = Auth::userId();
 $chat = TimetrackRepository::findChat($cid);
 if ($chat === null) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(404, 'not_found', t('timetrack.err.not_found'));
+        AgentHttp::error(t('timetrack.err.not_found'), 404, ['code' => 'not_found']);
         return;
     }
     flash_set('error', t('timetrack.err.not_found'));
@@ -15,7 +15,7 @@ if ($chat === null) {
 }
 if ((int)$chat['USER_ID'] !== $viewerId && !Auth::can('timetrack.view_all') && !Auth::can('timetrack.view_project')) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
+        AgentHttp::error(t('timetrack.err.forbidden'), 403, ['code' => 'forbidden']);
         return;
     }
     flash_set('error', t('timetrack.err.forbidden'));
@@ -26,7 +26,7 @@ if ((int)$chat['USER_ID'] !== $viewerId && !Auth::can('timetrack.view_all') && !
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Auth::can('timetrack.edit_own') || ((int)$chat['USER_ID'] !== $viewerId && !Auth::can('timetrack.edit_others'))) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
+            AgentHttp::error(t('timetrack.err.forbidden'), 403, ['code' => 'forbidden']);
             return;
         }
         flash_set('error', t('timetrack.err.forbidden'));

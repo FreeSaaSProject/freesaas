@@ -59,7 +59,7 @@ Set `asr.model_id` in `workers/plugins/asr_dia/configs/local.json`. UI buttons e
 
 **Enabled on Mac Studio** alongside `whisper` / `diarize` / `egisz` (not replacing them). Edge-host service `asr_dia` on. Sample push (3×6 min, fixture ids): matched **60–83%**; **podlodka ~1.8× faster** than large-v3 (RTF mean 0.073 vs 0.132). Profiles rebuild **not** needed. Perf: [`asr_dia/perf_sample.json`](asr_dia/perf_sample.json). Runner: `php bin/asr-dia-sample-run.php --ids=… --model=podlodka-turbo`.
 
-Mac Studio: `brew install speech`, whisper.cpp `~/Downloads/whisper.cpp`, models `ggml-large-v3.bin` + `ggml-podlodka-turbo-q8_0.bin`, plugin `/Users/lora/freesaas/workers/plugins/asr_dia`.
+Mac Studio: `brew install speech`, whisper.cpp `~/Downloads/whisper.cpp`, models `ggml-large-v3.bin` + `ggml-podlodka-turbo-q8_0.bin`, plugin `~/freesaas/workers/plugins/asr_dia`.
 
 ## Files
 

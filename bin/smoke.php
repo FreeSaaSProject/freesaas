@@ -314,6 +314,11 @@ $extraChecks = [
     'data_classes' => 'check-data-classes.php',
     'bots_registry' => 'check-bots-registry.php',
     'ai_employees_bot' => 'check-ai-employees-bot.php',
+    'memory' => 'check-memory.php',
+    'llm_usage' => 'check-llm-usage.php',
+    'assistant_bot' => 'check-assistant-bot.php',
+    'bi_chart' => 'check-bi-chart.php',
+    'factcheck' => 'check-factcheck.php',
 ];
 foreach ($extraChecks as $sec => $script) {
     $lines = [];

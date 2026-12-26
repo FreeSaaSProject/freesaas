@@ -411,20 +411,46 @@ final class BotClient
     }
 
     /**
+     * A message that stays in the chat. Its buttons live until the bot writes the next one, so only the
+     * last message can be pressed.
+     *
      * @param array<string,mixed> $ctx
      * @param array<string,mixed>|null $replyMarkup
      * @return array{ok:bool,data:?array,error:string}
      */
     public static function replyKeep(array $ctx, string $text, ?array $replyMarkup = null, string $parseMode = ''): array
     {
-        return self::sendKeepMessage(
-            (string)($ctx['platform'] ?? 'telegram'),
-            (string)($ctx['token'] ?? ''),
-            (string)($ctx['chat_id'] ?? ''),
-            $text,
-            $replyMarkup,
-            $parseMode
-        );
+        $platform = strtolower(trim((string)($ctx['platform'] ?? 'telegram')));
+        $chatId = (string)($ctx['chat_id'] ?? '');
+        $res = self::sendKeepMessage($platform, (string)($ctx['token'] ?? ''), $chatId, $text, $replyMarkup, $parseMode);
+        if ($res['ok']) {
+            self::dropKeptButtons($ctx);
+            $mid = $replyMarkup !== null ? self::extractMessageId($platform, $res['data']) : null;
+            if ($mid !== null) {
+                BotEphemeral::saveKeptMessageId(trim((string)($ctx['audience'] ?? '')), $platform, $chatId, $mid);
+            }
+        }
+
+        return $res;
+    }
+
+    /**
+     * Takes the buttons off the kept messages of this chat; their text stays.
+     *
+     * @param array<string,mixed> $ctx
+     * @param string $also one more message, e.g. the pressed one
+     */
+    public static function dropKeptButtons(array $ctx, string $also = ''): void
+    {
+        $platform = strtolower(trim((string)($ctx['platform'] ?? 'telegram')));
+        $chatId = (string)($ctx['chat_id'] ?? '');
+        $ids = BotEphemeral::takeKeptMessageIds(trim((string)($ctx['audience'] ?? '')), $platform, $chatId);
+        if ($also !== '') {
+            $ids[] = $also;
+        }
+        foreach (array_unique($ids) as $mid) {
+            self::clearMessageKeyboard($platform, (string)($ctx['token'] ?? ''), $chatId, $mid);
+        }
     }
 
     /**
@@ -486,10 +512,12 @@ final class BotClient
         } elseif ($replyMarkup === null) {
             $replyMarkup = ['inline_keyboard' => []];
         }
-        if ($platform === 'max') {
-            return self::maxSendUiReplace($token, $chatId, $text, $replyMarkup, $currentMessageId, $audience);
-        }
-        return self::tgSendUiReplace($token, $chatId, $text, $replyMarkup, $parseMode, $currentMessageId, $audience);
+        $res = $platform === 'max'
+            ? self::maxSendUiReplace($token, $chatId, $text, $replyMarkup, $currentMessageId, $audience)
+            : self::tgSendUiReplace($token, $chatId, $text, $replyMarkup, $parseMode, $currentMessageId, $audience);
+        self::dropKeptButtons(['audience' => $audience, 'platform' => $platform, 'token' => $token, 'chat_id' => $chatId]);
+
+        return $res;
     }
 
     /**
@@ -546,6 +574,19 @@ final class BotClient
             $parseMode,
             $mid !== '' ? $mid : null,
             $audience
+        );
+    }
+
+    /** Remove tracked menu messages without sending a new one (the answer itself carries the buttons). @param array<string,mixed> $ctx */
+    public static function clearUi(array $ctx): void
+    {
+        self::purgeEphemeral(
+            trim((string)($ctx['audience'] ?? '')),
+            strtolower(trim((string)($ctx['platform'] ?? 'telegram'))),
+            (string)($ctx['token'] ?? ''),
+            (string)($ctx['chat_id'] ?? ''),
+            null,
+            false
         );
     }
 

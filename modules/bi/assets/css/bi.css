@@ -484,3 +484,8 @@ html.bi-present .bi-chart-h-l { height: 30rem; }
 .pill-ok { background: rgba(34, 197, 94, 0.2); }
 .mono { font-family: ui-monospace, monospace; font-size: 0.85rem; }
 form.inline { display: inline; }
+
+.bi-chart-title {
+  font-weight: 600;
+}
+.bi-chart-source { margin: 0.25rem 0 0; font-size: 0.8rem; }

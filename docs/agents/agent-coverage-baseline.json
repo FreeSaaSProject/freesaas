@@ -187,11 +187,15 @@
         "assistant": {
             "ops": [
                 "assistant.chat",
+                "assistant.chats.save",
+                "assistant.chats.search",
                 "assistant.clear",
                 "assistant.confirm",
                 "assistant.feedback",
                 "assistant.prefs.get",
-                "assistant.prefs.save"
+                "assistant.prefs.save",
+                "assistant.voice.send",
+                "assistant.voice.status"
             ],
             "uncovered_routes": [
                 "/assistant",
@@ -568,6 +572,7 @@
         },
         "bi": {
             "ops": [
+                "bi.chart.build",
                 "bi.families.list",
                 "bi.family.delete",
                 "bi.family.delete_list",
@@ -1216,6 +1221,15 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "factcheck": {
+            "ops": [
+                "factcheck.check",
+                "factcheck.list",
+                "factcheck.manage"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "finance": {
             "ops": [
                 "finance.balance",
@@ -1442,7 +1456,9 @@
                 "llm.oauth.clients",
                 "llm.oauth.revoke_connection",
                 "llm.tokens.list",
-                "llm.tokens.save"
+                "llm.tokens.save",
+                "llm.usage.get",
+                "llm.usage.save"
             ],
             "uncovered_routes": [
                 "/.well-known/oauth-authorization-server",
@@ -1453,6 +1469,7 @@
                 "/agent/llm/status",
                 "/agent/llm/tokens",
                 "/agent/llm/tokens/delete",
+                "/agent/llm/usage",
                 "/llm/api/tools",
                 "/llm/api/tools/call",
                 "/llm/mcp",
@@ -1537,6 +1554,11 @@
                 "media.thumb",
                 "media.upload"
             ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "memory": {
+            "ops": [],
             "uncovered_routes": [],
             "uncovered_actions": []
         },
@@ -2372,6 +2394,16 @@
                 "webanalytics.settings.get",
                 "webanalytics.settings.save",
                 "webanalytics.tracker"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "websearch": {
+            "ops": [
+                "websearch.open",
+                "websearch.search",
+                "websearch.settings.get",
+                "websearch.settings.save"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []

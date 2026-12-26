@@ -2,7 +2,7 @@
     "id": "appearance",
     "name": "appearance.module.name",
     "description": "appearance.module.description",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "type": "product",
     "runtime": "admin",
     "catalog": {

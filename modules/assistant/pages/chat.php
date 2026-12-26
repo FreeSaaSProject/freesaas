@@ -23,26 +23,45 @@ if ($userId < 1) {
 }
 
 $message = trim((string)($bodyIn['message'] ?? ''));
-$history = AssistantDialog::getHistory($userId);
 
-if ($message !== '') {
+// A separate chat (chat_id, 0 = new) keeps its own history; without it this is the shared dialog.
+$chat = null;
+$editId = 0;
+if (isset($bodyIn['chat_id']) && AssistantChats::enabled()) {
+    try {
+        $chat = AssistantChats::open($bodyIn, $message);
+        if ($message !== '' && (int)($bodyIn['chat_id'] ?? 0) > 0 && (int)($bodyIn['edit_id'] ?? 0) > 0) {
+            // A changed question: stored as a new version, everything after the old one leaves the conversation.
+            $editId = AssistantChats::edit((int)$chat['id'], (int)$bodyIn['edit_id'], $message);
+        }
+    } catch (InvalidArgumentException $e) {
+        AgentHttp::error($e->getMessage());
+    }
+}
+$chatId = (int)($chat['id'] ?? 0);
+$history = $chat !== null ? AssistantChats::history($chatId) : AssistantDialog::getHistory($userId);
+$uiHistory = static fn (): array => $chat !== null ? AssistantChats::uiHistory($chatId) : AssistantDialog::uiHistory($userId);
+$chatOut = $chat !== null ? ['chat_id' => $chatId, 'chat_title' => (string)$chat['title']] : [];
+
+if ($editId > 0) {
+    $chatOut['question_id'] = $editId;
+} elseif ($message !== '') {
     $textConfirm = AssistantHarness::tryResolveConfirmText($message, $userId);
     if (is_array($textConfirm) && !empty($textConfirm['handled'])) {
-        $history[] = ['role' => 'user', 'content' => $message];
         if (!empty($textConfirm['ok']) || (int)($textConfirm['done'] ?? 0) > 0) {
             $reply = AssistantHarness::formatConfirmBatchDone($textConfirm);
         } else {
             $reply = (string)($textConfirm['error'] ?? t('assistant.chat.error'));
         }
-        $history[] = ['role' => 'assistant', 'content' => $reply];
-        AssistantDialog::saveHistory($userId, $history);
-        AgentHttp::emit([
+        AssistantChats::say($chat, 'user', $message);
+        AssistantChats::say($chat, 'assistant', $reply);
+        AgentHttp::emit($chatOut + [
             'ok' => !empty($textConfirm['ok']),
             'text' => $reply,
             'pending_actions' => [],
             'tool_trace' => [],
             'profile' => null,
-            'history' => AssistantDialog::getHistory($userId),
+            'history' => $uiHistory(),
             'confirm_action' => (string)($textConfirm['action'] ?? ''),
             'confirm_result' => $textConfirm['result'] ?? null,
             'error' => !empty($textConfirm['ok']) ? '' : (string)($textConfirm['error'] ?? ''),
@@ -50,14 +69,21 @@ if ($message !== '') {
         return;
     }
     $history[] = ['role' => 'user', 'content' => $message];
-} elseif (is_array($bodyIn['messages'] ?? null) && $bodyIn['messages'] !== []) {
+    if ($chat !== null) {
+        $chatOut['question_id'] = AssistantChats::say($chat, 'user', $message);
+    }
+} elseif ($chat !== null && $history !== [] && end($history)['role'] === 'user') {
+    // Retry: the question is already stored, only the answer is missing.
+} elseif ($chat === null && is_array($bodyIn['messages'] ?? null) && $bodyIn['messages'] !== []) {
     // Agent / legacy: treat provided messages as the full thread to run.
     $history = AssistantDialog::normalizeMessages($bodyIn['messages']);
 } else {
     AgentHttp::error(t('assistant.chat.empty'));
 }
 
-$history = AssistantDialog::trim($history);
+if ($chat === null) {
+    $history = AssistantDialog::trim($history);
+}
 
 $opts = [
     'user_id' => $userId,
@@ -86,36 +112,23 @@ if (($mode === 'page' || is_array($pageCtxRaw)) && class_exists('AssistantPageCo
     }
 }
 
-$result = AssistantHarness::run($history, $opts);
-if (!$result['ok']) {
-    $err = $result['error'] !== '' ? $result['error'] : t('assistant.chat.error');
-    $history[] = ['role' => 'assistant', 'content' => $err];
-    AssistantDialog::saveHistory($userId, $history);
-    AgentHttp::error(
-        $err,
-        502,
-        [
-            'pending_actions' => $result['pending_actions'],
-            'tool_trace' => $result['tool_trace'],
-            'profile' => $result['profile'],
-            'history' => AssistantDialog::getHistory($userId),
-        ]
-    );
+if ($chat !== null && session_status() === PHP_SESSION_ACTIVE) {
+    // Do not hold the session (and every other tab) while the model is thinking.
+    session_write_close();
 }
 
-$reply = trim((string)$result['text']);
-if ($reply === '') {
-    $reply = t('assistant.chat.thinking');
+$result = AssistantChats::answer($chat, $history, $opts);
+if (!$result['ok']) {
+    $extra = ['tool_trace' => $result['tool_trace'], 'profile' => $result['profile']];
+    if ($chat === null) {
+        $extra += ['pending_actions' => $result['pending_actions'], 'history' => $uiHistory()];
+    } elseif (!empty($result['need_egress'])) {
+        $extra['need_egress'] = true;
+    }
+    AgentHttp::error($result['error'], !empty($result['need_egress']) ? 409 : 502, $chatOut + $extra);
 }
-$pendingOut = is_array($result['pending_actions'] ?? null) ? $result['pending_actions'] : [];
-if ($pendingOut === [] && preg_match(
-    '/нажм\w*.{0,48}(confirm|подтверд)|(press|click).{0,40}confirm|кнопк\w*.{0,24}(confirm|подтверд)|ожида\w*.{0,24}подтверд/iu',
-    $reply
-)) {
-    $reply = AssistantConfig::t('assistant.confirm.not_queued');
-}
-$history[] = ['role' => 'assistant', 'content' => $reply];
-AssistantDialog::saveHistory($userId, $history);
+$reply = $result['text'];
+$pendingOut = $result['pending_actions'];
 
 // Browser shadow UI (FAB / full chat). Bots never hit this page.
 $uiActions = [];
@@ -131,12 +144,13 @@ if ($pendingOut !== [] && class_exists('AssistantUiActions', false)) {
     $uiActions = AssistantUiActions::fromPending($pendingOut, $opsForUi);
 }
 
-AgentHttp::emit([
+AgentHttp::emit($chatOut + [
     'ok' => true,
     'text' => $reply,
     'pending_actions' => $pendingOut,
     'ui_actions' => $uiActions,
     'tool_trace' => $result['tool_trace'],
     'profile' => $result['profile'],
-    'history' => AssistantDialog::getHistory($userId),
+    'usage' => $result['usage'],
+    'history' => $uiHistory(),
 ]);

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/LlmConfig.php';
+require_once __DIR__ . '/lib/LlmUsage.php';
 require_once __DIR__ . '/lib/LlmClient.php';
 require_once __DIR__ . '/lib/OAuthServer.php';
 require_once __DIR__ . '/lib/OAuthClientsRepository.php';
@@ -41,6 +42,12 @@ $pages = [
         'capability' => 'SUPERADMIN_ACCESS',
         'methods' => ['GET', 'POST'],
         'file' => 'tokens_edit.php',
+    ],
+    '/llm/usage' => [
+        'permission' => 'llm.manage',
+        'capability' => 'SUPERADMIN_ACCESS',
+        'methods' => ['GET', 'POST'],
+        'file' => 'usage.php',
     ],
     '/llm/chat' => [
         'permission' => 'llm.use',
@@ -203,6 +210,8 @@ EventBus::on('security.access.collect', [LlmSecurityAccess::class, 'onCollect'])
 // External agents (OAuth/MCP bearer) get a narrower tool catalog than the same user in the staff UI.
 EventBus::on('assistant.tools.catalog', [OAuthOpScope::class, 'onCatalog']);
 EventBus::on('assistant.tool.guard', [OAuthOpScope::class, 'onGuard']);
+// The in-app assistant offers fewer tools while it talks to an external model ([llm] model_deny_*).
+EventBus::on('assistant.tools.model', [OAuthOpScope::class, 'onModelCatalog']);
 
 // Logout-all / disable / role-password change also ends OAuth/MCP grants (opt-in: [app] oauth_revoke_on_epoch=1).
 EventBus::on('core.auth.epoch_bumped', static function (array $p): array {

@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'factcheck.module.name' => 'Проверка фактов',
+    'factcheck.module.description' => 'Ассистент проверяет утверждения по независимым источникам в интернете и показывает ссылки.',
+    'factcheck.module.summary' => 'Включайте вместе с модулем «Поиск в интернете», если важна точность ответов.',
+    'factcheck.perm.use' => 'Проверять факты',
+    'factcheck.menu.list' => 'Проверка фактов',
+    'factcheck.assistant.tool_title' => 'Проверка фактов',
+    'factcheck.assistant.op.factcheck.check' => 'Проверка фактов',
+    'factcheck.assistant.hint' => 'Проверка фактов: если просят проверить, доказать или подтвердить, либо от точности зависит решение (здоровье, право, деньги, безопасность), CALL factcheck.check с законченными утверждениями. Утверждай как проверенное только то, у чего вердикт confirmed. При refuted или disputed исправь ответ и скажи, что именно оказалось не так. При weak или not_found прямо скажи, что независимых подтверждений не хватило. Карточку с источниками пользователь уже видит, не пересказывай её.',
+    'factcheck.verdict.confirmed' => 'Подтверждено',
+    'factcheck.verdict.refuted' => 'Опровергнуто',
+    'factcheck.verdict.disputed' => 'Источники расходятся',
+    'factcheck.verdict.weak' => 'Мало источников',
+    'factcheck.verdict.not_found' => 'Не нашлось данных',
+    'factcheck.stance.supports' => 'за',
+    'factcheck.stance.contradicts' => 'против',
+    'factcheck.title' => 'Проверка фактов',
+    'factcheck.lede' => 'Вставьте текст или утверждение. Факты сверяются с независимыми сайтами, на это уходит до минуты.',
+    'factcheck.field.text' => 'Что проверить',
+    'factcheck.btn.check' => 'Проверить',
+    'factcheck.history' => 'Ваши проверки',
+    'factcheck.empty' => 'Проверок пока нет.',
+    'factcheck.delete_confirm' => 'Удалить эту проверку?',
+    'factcheck.err.empty' => 'Не нашлось фактов, которые можно проверить.',
+    'factcheck.err.private' => 'Проверка не запущена: в тексте похоже на личные или платёжные данные. Уберите их и повторите.',
+    'factcheck.err.model' => 'Модель не смогла оценить источники: {error}',
+];

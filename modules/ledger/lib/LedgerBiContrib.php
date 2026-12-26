@@ -73,11 +73,21 @@ final class LedgerBiContrib
                     'filters' => [
                         'account' => 'ID_ACCOUNT',
                     ],
+                    // Quick charts: a transfer between own accounts is neither income nor expense.
+                    'chart' => [
+                        'where' => [
+                            ['field' => 'deleted', 'op' => '=', 'value' => 0],
+                            ['field' => 'unconfirmed', 'op' => '=', 'value' => 0],
+                            ['field' => 'linked_id', 'op' => '=', 'value' => 0],
+                        ],
+                        'note' => 'Excluded by default: deleted, unconfirmed, transfers between own accounts (linked_id>0)',
+                    ],
                     'fields' => [
                         ['id' => 'id', 'col' => 'ID', 'type' => 'int', 'agg' => true],
                         ['id' => 'dt', 'col' => 'DT', 'type' => 'datetime'],
                         ['id' => 'summ', 'col' => 'SUMM', 'type' => 'float', 'agg' => true],
-                        ['id' => 'direction', 'col' => 'DIRECTION', 'type' => 'int'],
+                        ['id' => 'direction', 'col' => 'DIRECTION', 'type' => 'int', 'values' => [1 => 'ledger.bi.income', -1 => 'ledger.bi.expense']],
+                        ['id' => 'linked_id', 'col' => 'ID_MOVEMENT_LINKED', 'type' => 'int'],
                         ['id' => 'account_id', 'col' => 'ID_ACCOUNT', 'type' => 'int'],
                         ['id' => 'type_id', 'col' => 'ID_TYPE', 'type' => 'int'],
                         ['id' => 'deleted', 'col' => 'DELETED', 'type' => 'int'],

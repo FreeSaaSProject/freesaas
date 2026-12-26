@@ -6,7 +6,7 @@ $viewerId = Auth::userId();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Auth::can('timetrack.edit_own')) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
+            AgentHttp::error(t('timetrack.err.forbidden'), 403, ['code' => 'forbidden']);
             return;
         }
         flash_set('error', t('timetrack.err.forbidden'));

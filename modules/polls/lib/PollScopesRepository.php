@@ -205,7 +205,7 @@ final class PollScopesRepository
         $out = [];
         foreach ($res['rows'] ?? [] as $row) {
             $id = (int)($row['ID'] ?? 0);
-            if ($id > 0) {
+            if ($id > 0 && !ProjectsRepository::isPersonal($row)) {
                 $out[$id] = (string)($row['NAME'] ?? ('#' . $id));
             }
         }
@@ -236,7 +236,8 @@ final class PollScopesRepository
             if (!ModuleManager::isEnabled('projects') || !class_exists('ProjectsRepository', false)) {
                 throw new RuntimeException(t('polls.scopes.err.projects_off'));
             }
-            if (ProjectsRepository::find($scopeId) === null) {
+            $project = ProjectsRepository::find($scopeId);
+            if ($project === null || ProjectsRepository::isPersonal($project)) {
                 throw new InvalidArgumentException(t('polls.scopes.err.project'));
             }
         }

@@ -1,7 +1,7 @@
 {
     "ok": true,
     "model": "large-v3",
-    "gateway": "https:\/\/192.168.1.215:18443",
+    "gateway": "https:\/\/EDGE_HOST:18443",
     "ids": [
         291361,
         291362,

@@ -15,12 +15,14 @@ $pid = (int)$project['ID'];
 $mgrId = (int)($project['MANAGER_USER_ID'] ?? 0);
 ?>
 <section class="page-head">
-    <h1><?= e((string)$project['NAME']) ?></h1>
+    <h1><?= e((string)$project['NAME']) ?><?php if (ProjectsRepository::isPersonal($project)): ?> <span class="projects-badge"><?= te('projects.badge.personal') ?></span><?php endif; ?></h1>
     <div class="page-actions">
         <?php if (!empty($mailComposeHref)): ?>
             <a class="btn-sm" href="<?= e((string)$mailComposeHref) ?>"><?= te('mail.compose.action') ?></a>
         <?php endif; ?>
+        <?php if (!ProjectsRepository::isPersonal($project)): ?>
         <a class="btn-secondary" href="/projects/<?= $pid ?>/members"><?= te('projects.action.members') ?></a>
+        <?php endif; ?>
         <?php if ($canEdit): ?>
             <a class="btn-primary" href="/projects/<?= $pid ?>/edit"><?= te('projects.action.edit') ?></a>
         <?php endif; ?>

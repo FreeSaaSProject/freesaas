@@ -779,6 +779,28 @@
       });
   }
 
+  /** Shows what will be checked; done() runs only after the person agrees. */
+  function askFacts(text, done) {
+    var d = document.createElement('dialog');
+    d.className = 'assistant-facts';
+    d.innerHTML =
+      '<div class="assistant-facts__box"><h2></h2><blockquote tabindex="0"></blockquote><p></p>' +
+      '<div class="assistant-facts__row"><button type="button" class="btn-primary" autofocus></button><button type="button" class="btn-secondary"></button></div></div>';
+    d.querySelector('h2').textContent = t('check_facts_title', '');
+    d.querySelector('blockquote').textContent = text;
+    d.querySelector('p').textContent = t('check_facts_hint', '');
+    d.querySelector('.btn-primary').textContent = t('check_facts_go', '');
+    d.querySelector('.btn-secondary').textContent = t('check_facts_cancel', '');
+    d.addEventListener('click', function (ev) {
+      var ok = ev.target.closest('.btn-primary');
+      if (ok || ev.target === d || ev.target.closest('.btn-secondary')) d.close();
+      if (ok) done();
+    });
+    d.addEventListener('close', function () { d.remove(); });
+    document.body.appendChild(d);
+    d.showModal();
+  }
+
   function attachFeedback(wrap, histIdx) {
     if (!wrap || histIdx < 0) {
       return;
@@ -812,6 +834,21 @@
     menu.appendChild(goodBtn);
     menu.appendChild(badBtn);
     bar.appendChild(toggle);
+    // Not t(): it falls back to the key, and an empty label means the module is off.
+    if (i18n.check_facts) {
+      var facts = document.createElement('button');
+      facts.type = 'button';
+      facts.className = 'assistant-fb__facts';
+      facts.textContent = t('check_facts', '');
+      facts.addEventListener('click', function () {
+        var body = wrap.querySelector('.assistant-chat__body');
+        var said = (body ? body.innerText : '').replace(/\s+/g, ' ').trim();
+        askFacts(body ? body.innerText.trim() : '', function () {
+          root.assistantSend(t('check_facts_ask', '').replace('{text}', said.length > 120 ? said.slice(0, 120) + '…' : said));
+        });
+      });
+      bar.appendChild(facts);
+    }
     bar.appendChild(menu);
     wrap.appendChild(bar);
 
@@ -860,7 +897,12 @@
     whoEl.textContent = who;
     var body = document.createElement('div');
     body.className = 'assistant-chat__body';
-    body.innerHTML = linkifyHtml(text || '');
+    if (side === 'assistant' && window.AssistantMarkdown) {
+      body.innerHTML = window.AssistantMarkdown(text || '', linkifyHtml, t('copy', 'Copy'));
+      body.classList.add('is-md');
+    } else {
+      body.innerHTML = linkifyHtml(text || '');
+    }
     wrap.appendChild(whoEl);
     wrap.appendChild(body);
     var traceText = formatTrace(trace);
@@ -890,6 +932,103 @@
     return wrap;
   }
 
+  /** Earlier chats the answer was based on (separate chats only). */
+  function attachSources(wrap, items) {
+    if (!Array.isArray(items) || !items.length) {
+      return;
+    }
+    var box = document.createElement('details');
+    box.className = 'achats-src';
+    var sum = document.createElement('summary');
+    sum.textContent = t('sources', 'Sources') + ': ' + items.length;
+    box.appendChild(sum);
+    items.forEach(function (s) {
+      var a = document.createElement('a');
+      a.href = s.href;
+      a.setAttribute('data-nav-no-ret', '');
+      [['b', s.title], ['small', s.date], ['span', s.text]].forEach(function (p) {
+        var n = document.createElement(p[0]);
+        n.textContent = p[1];
+        a.appendChild(n);
+        a.appendChild(document.createTextNode(' '));
+      });
+      box.appendChild(a);
+    });
+    wrap.appendChild(box);
+  }
+
+  /** Charts and other blocks of an answer. Their module's script is loaded once, only when a block needs it. */
+  function attachBlocks(wrap, blocks) {
+    if (!Array.isArray(blocks) || !blocks.length) {
+      return;
+    }
+    var after = wrap.querySelector('.assistant-chat__body');
+    blocks.forEach(function (b) {
+      var box = document.createElement('div');
+      box.className = 'assistant-chat__block';
+      box.innerHTML = b.html;
+      after.after(box);
+      after = box;
+      Promise.all((b.assets || []).map(loadAsset)).then(function () {
+        box.dispatchEvent(new CustomEvent('freesaas:content', { bubbles: true }));
+        scrollLogToEnd();
+      });
+    });
+  }
+
+  function loadAsset(url) {
+    var all = (window.freesaasAssets = window.freesaasAssets || {});
+    var path = url.split('?')[0];
+    var css = /\.css$/.test(path);
+    if (!all[path]) {
+      all[path] = document.querySelector((css ? 'link[href^="' : 'script[src^="') + path + '"]')
+        ? Promise.resolve()
+        : new Promise(function (done) {
+          var el = document.createElement(css ? 'link' : 'script');
+          if (css) {
+            el.rel = 'stylesheet';
+            el.href = url;
+          } else {
+            el.src = url;
+          }
+          el.onload = el.onerror = done;
+          document.head.appendChild(el);
+        });
+    }
+    return all[path];
+  }
+
+  /** Small line under an answer: how long it took and how many tokens it used. */
+  function attachUsage(wrap, u) {
+    if (!u || !u.ms) {
+      return;
+    }
+    var num = function (n) { return Number(n || 0).toLocaleString(); };
+    var sec = u.ms / 1000;
+    var time = sec < 60
+      ? num(sec < 10 ? Math.round(sec * 10) / 10 : Math.round(sec)) + ' ' + t('sec', 's')
+      : Math.floor(sec / 60) + ' ' + t('min', 'min') + ' ' + Math.round(sec % 60) + ' ' + t('sec', 's');
+    var parts = [time];
+    if (u.in || u.out) {
+      parts.push(t('tok_in', 'input') + ' ' + num(u.in), t('tok_out', 'output') + ' ' + num(u.out));
+    }
+    var line = document.createElement('div');
+    line.className = 'assistant-chat__usage';
+    line.textContent = parts.join(' · ');
+    var more = [t('tokens', 'Tokens')];
+    if (u.cached) {
+      more.push(t('tok_cached', 'from cache') + ' ' + num(u.cached));
+    }
+    if (u.calls > 1) {
+      more.push(t('calls', 'model requests') + ' ' + num(u.calls));
+    }
+    if (u.model) {
+      more.push(u.model);
+    }
+    line.title = more.join(', ');
+    wrap.querySelector('.assistant-chat__body').after(line);
+  }
+
   function renderHistory(list) {
     if (!log) {
       return;
@@ -899,7 +1038,7 @@
       if (!m || !m.content) {
         return;
       }
-      appendMsg(
+      var node = appendMsg(
         whoLabel(m.role),
         m.content,
         null,
@@ -907,7 +1046,15 @@
         m.role === 'user' ? 'user' : 'assistant',
         m.role === 'assistant' ? idx : null
       );
+      if (m.id) {
+        node.id = 'm' + m.id;
+      }
+      attachUsage(node, m.usage);
+      attachBlocks(node, m.blocks);
+      attachSources(node, m.sources);
     });
+    root.assistantMessages = list || [];
+    root.dispatchEvent(new CustomEvent('assistant:render'));
     scrollLogToEnd();
   }
 
@@ -945,14 +1092,28 @@
     }
   }
 
+  // An answer in progress and a voice recording (voice.js) both hold sending; either may end first.
+  var answering = false;
+  var recording = false;
   function setBusy(busy) {
+    answering = !!busy;
     if (sendBtn) {
-      sendBtn.disabled = !!busy;
+      sendBtn.disabled = answering || recording;
     }
     if (input) {
-      input.disabled = !!busy;
+      input.disabled = answering;
     }
+    root.dispatchEvent(new CustomEvent('assistant:busy', { detail: answering }));
   }
+  root.assistantHold = function (on) {
+    recording = !!on;
+    if (sendBtn) {
+      sendBtn.disabled = answering || recording;
+    }
+  };
+  root.assistantBusy = function () {
+    return answering || recording;
+  };
 
   function resolvePendingBatch(tokens, action, wrap) {
     setBusy(true);
@@ -960,6 +1121,9 @@
       tokens.length === 1
         ? { token: tokens[0], action: action }
         : { tokens: tokens, action: action };
+    if (typeof root.assistantExtra === 'function') {
+      body.chat_id = root.assistantExtra().chat_id;
+    }
     fetch(confirmUrl, {
       method: 'POST',
       headers: {
@@ -1017,14 +1181,18 @@
       });
   }
 
-  function sendMessage(text) {
+  /** retry = answer the stored question again; extra = more request fields (chats.js: edit_id). */
+  function sendMessage(text, retry, extra) {
     text = String(text || '').trim();
-    if (!text) {
+    if ((!text && !retry) || root.assistantBusy()) {
       return;
     }
-    appendMsg(t('you', 'You'), text, null, null, 'user');
-    history.push({ role: 'user', content: text });
-    if (input) {
+    var mine = null;
+    if (text) {
+      mine = appendMsg(t('you', 'You'), text, null, null, 'user');
+      history.push({ role: 'user', content: text });
+    }
+    if (input && !extra) {
       input.value = '';
       autosizeInput();
     }
@@ -1035,6 +1203,10 @@
     if (isFab) {
       payload.mode = 'page';
       payload.page_context = pageContext || readPageContext(root);
+    }
+    // chats.js adds the chat id, the project and the model.
+    if (typeof root.assistantExtra === 'function') {
+      Object.assign(payload, root.assistantExtra(), extra);
     }
     fetch(chatUrl, {
       method: 'POST',
@@ -1072,10 +1244,17 @@
           if (uiActions.length) {
             handleUiActions(uiActions, pending, isFab ? null : { navigate: false });
           }
+          root.dispatchEvent(new CustomEvent('assistant:answer', { detail: res.json }));
           return;
         }
         if (!res.ok || !res.json || !res.json.ok) {
           var err = (res.json && res.json.error) || t('error', 'Error');
+          if (mine && res.json && res.json.question_id) {
+            // Stored without an answer: it can still be edited.
+            mine.id = 'm' + res.json.question_id;
+            root.assistantMessages = (root.assistantMessages || []).concat({ id: res.json.question_id, role: 'user', content: text });
+            root.dispatchEvent(new CustomEvent('assistant:render'));
+          }
           history.push({ role: 'assistant', content: err });
           appendMsg(
             t('assistant', 'Assistant'),
@@ -1085,6 +1264,7 @@
             'assistant',
             history.length - 1
           );
+          root.dispatchEvent(new CustomEvent('assistant:answer', { detail: res.json || {} }));
           return;
         }
         var reply = res.json.text || '';
@@ -1240,6 +1420,10 @@
         });
     });
   }
+
+  root.assistantSend = sendMessage;
+  root.assistantRender = applyServerHistory;
+  root.dispatchEvent(new CustomEvent('assistant:init'));
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();

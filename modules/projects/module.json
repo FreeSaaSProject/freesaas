@@ -2,7 +2,7 @@
   "id": "projects",
   "name": "projects.module.name",
   "description": "projects.module.description",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "type": "product",
   "requires": {
     "core": ">=1.0.0"
@@ -122,7 +122,7 @@
         "path": "/projects/new",
         "permission": "projects.create",
         "side_effect": "write",
-        "description": "Create a project: name, optional code, aliases (array or comma string), description, status, manager_user_id, start_date, planned_end_date"
+        "description": "Create a project: name, personal=1 (visible to its creator only, permanent), instructions, memory_isolated, optional code, aliases (array or comma string), description, status, manager_user_id, start_date, planned_end_date"
       },
       {
         "id": "projects.get",
@@ -178,5 +178,15 @@
         "description": "Attach (action=attach: entity_type, entity_id, optional note) or detach (action=detach: link_id) a linked entity on a project"
       }
     ]
-  }
+  },
+  "majorChanges": [
+    {
+      "id": "personal-projects",
+      "version": "0.2.0",
+      "date": "2026-12-26",
+      "path": "/projects",
+      "title": "projects.change.personal_projects.title",
+      "benefit": "projects.change.personal_projects.benefit"
+    }
+  ]
 }

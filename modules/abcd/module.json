@@ -2,7 +2,7 @@
     "id": "abcd",
     "name": "abcd.module.name",
     "description": "abcd.module.description",
-    "version": "0.1.9",
+    "version": "0.1.10",
     "recommend_reason": "abcd.module.recommend_reason",
     "recommend_when": ["procedures", "catalog"],
     "type": "product",
@@ -49,6 +49,9 @@
             "label": "abcd.perm.manage"
         }
     ],
+    "data": {
+        "classes": ["financial"]
+    },
     "routes": {
         "pages": [
             "/abcd",

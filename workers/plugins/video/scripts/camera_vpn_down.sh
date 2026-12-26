@@ -4,7 +4,7 @@ set -euo pipefail
 
 ENV_FILE="${VPN_ENV_FILE:-$HOME/video-tunnel/vpn.env}"
 VPN_NAME="${VPN_NAME:-VPN VT}"
-CAMERA_HOST="${CAMERA_HOST:-192.168.123.91}"
+CAMERA_HOST="${CAMERA_HOST:-}"
 
 if [[ -f "$ENV_FILE" ]]; then
   set -a
@@ -14,10 +14,12 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 VPN_NAME="${VPN_NAME:-VPN VT}"
-CAMERA_HOST="${CAMERA_HOST:-192.168.123.91}"
+CAMERA_HOST="${CAMERA_HOST:-}"
 
 # Remove host route if we added one
-route -n delete -host "$CAMERA_HOST" 2>/dev/null || true
+if [[ -n "$CAMERA_HOST" ]]; then
+  route -n delete -host "$CAMERA_HOST" 2>/dev/null || true
+fi
 
 status="$(scutil --nc status "$VPN_NAME" 2>/dev/null | head -1 || true)"
 if [[ "$status" == "Connected" || "$status" == "Connecting" ]]; then

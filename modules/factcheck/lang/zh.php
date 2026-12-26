@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'factcheck.module.name' => '事实核查',
+    'factcheck.module.description' => '助手根据互联网上的独立来源核查陈述并显示链接。',
+    'factcheck.module.summary' => '当回答的准确性很重要时，请与“网络搜索”模块一起启用。',
+    'factcheck.perm.use' => '核查事实',
+    'factcheck.menu.list' => '事实核查',
+    'factcheck.assistant.tool_title' => '事实核查',
+    'factcheck.assistant.op.factcheck.check' => '事实核查',
+    'factcheck.assistant.hint' => '事实核查：当用户要求核查、证明或确认，或决策取决于准确性（健康、法律、金钱、安全）时，用完整陈述 CALL factcheck.check。只有结论为 confirmed 的内容才能称为已核实。若为 refuted 或 disputed，请更正回答并说明错在哪里。若为 weak 或 not_found，请直说独立证据不足。用户已能看到来源卡片，不要复述。',
+    'factcheck.verdict.confirmed' => '已证实',
+    'factcheck.verdict.refuted' => '已证伪',
+    'factcheck.verdict.disputed' => '来源不一致',
+    'factcheck.verdict.weak' => '来源不足',
+    'factcheck.verdict.not_found' => '未找到数据',
+    'factcheck.stance.supports' => '支持',
+    'factcheck.stance.contradicts' => '反对',
+    'factcheck.title' => '事实核查',
+    'factcheck.lede' => '粘贴文本或陈述。系统会与独立网站比对，最多需要一分钟。',
+    'factcheck.field.text' => '核查内容',
+    'factcheck.btn.check' => '核查',
+    'factcheck.history' => '您的核查',
+    'factcheck.empty' => '暂无核查。',
+    'factcheck.delete_confirm' => '删除此次核查？',
+    'factcheck.err.empty' => '未找到可核查的事实。',
+    'factcheck.err.private' => '核查未启动：文本似乎包含个人或支付数据。请删除后重试。',
+    'factcheck.err.model' => '模型无法评估来源：{error}',
+];

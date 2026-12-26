@@ -85,34 +85,41 @@ $tabs = is_array($tabs ?? null) ? $tabs : [];
 <?php endif; ?>
 
 <?php if ($tab === 'access'): ?>
-<section class="llm-oauth-access">
-  <h2 class="subhead"><?= te('llm.access.title') ?></h2>
-  <p class="muted"><?= te('llm.access.hint') ?></p>
-  <?php $pv = is_array($access_preview ?? null) ? $access_preview : []; ?>
+<?php foreach (OAuthOpScope::SCOPES as $scope): ?>
+<section class="llm-oauth-access" id="access-<?= e($scope) ?>">
+  <h2 class="subhead"><?= te($scope === 'oauth' ? 'llm.access.title' : 'llm.access.model.title') ?></h2>
+  <p class="muted"><?= te($scope === 'oauth' ? 'llm.access.hint' : 'llm.access.model.hint') ?></p>
+  <?php $pv = is_array($access_preview[$scope] ?? null) ? $access_preview[$scope] : []; ?>
   <?php if ($pv !== []): ?>
-    <p class="muted"><?= te('llm.access.preview', ['hidden' => (int)($pv['hidden'] ?? 0), 'total' => (int)($pv['total'] ?? 0)]) ?></p>
+    <p class="muted"><?= te($scope === 'oauth' ? 'llm.access.preview' : 'llm.access.model.preview', ['hidden' => (int)($pv['hidden'] ?? 0), 'total' => (int)($pv['total'] ?? 0)]) ?></p>
   <?php endif; ?>
   <form method="post" class="form-grid">
     <input type="hidden" name="action" value="access_save">
-    <label class="check"><input type="checkbox" name="deny_superadmin" value="1"<?= OAuthOpScope::superadminDenied() ? ' checked' : '' ?>> <?= te('llm.access.deny_superadmin') ?></label>
+    <input type="hidden" name="scope" value="<?= e($scope) ?>">
+    <label class="check"><input type="checkbox" name="deny_superadmin" value="1"<?= OAuthOpScope::superadminDenied($scope) ? ' checked' : '' ?>> <?= te('llm.access.deny_superadmin') ?></label>
     <p class="muted"><?= te('llm.access.deny_superadmin_hint') ?></p>
 
     <h3 class="subhead"><?= te('llm.access.classes') ?></h3>
     <p class="muted"><?= te('llm.access.classes_hint') ?></p>
     <p>
     <?php foreach (OAuthOpScope::CLASSES as $cl): ?>
-      <label class="check"><input type="checkbox" name="classes[]" value="<?= e($cl) ?>"<?= in_array($cl, OAuthOpScope::denyClasses(), true) ? ' checked' : '' ?>> <?= e(t('llm.access.class.' . $cl)) ?></label><br>
+      <label class="check"><input type="checkbox" name="classes[]" value="<?= e($cl) ?>"<?= in_array($cl, OAuthOpScope::denyClasses($scope), true) ? ' checked' : '' ?>> <?= e(t('llm.access.class.' . $cl)) ?></label><br>
     <?php endforeach; ?>
     </p>
+    <?php if ($scope === 'model'): ?>
+    <label class="check"><input type="checkbox" name="own_opt_in" value="1"<?= OAuthOpScope::ownOptInAllowed() ? ' checked' : '' ?>> <?= te('llm.access.own') ?></label>
+    <p class="muted"><?= te('llm.access.own_hint') ?></p>
+    <?php endif; ?>
 
     <label><?= te('llm.access.modules') ?>
-      <input type="text" name="modules" value="<?= e(implode(', ', OAuthOpScope::denyModules())) ?>" placeholder="ledger, banks">
+      <input type="text" name="modules" value="<?= e(implode(', ', OAuthOpScope::denyModules($scope))) ?>" placeholder="ledger, banks">
     </label>
     <label><?= te('llm.access.ops') ?>
-      <input type="text" name="ops" value="<?= e(implode(', ', OAuthOpScope::denyOps())) ?>" placeholder="core.users., updates.">
+      <input type="text" name="ops" value="<?= e(implode(', ', OAuthOpScope::denyOps($scope))) ?>" placeholder="core.users., updates.">
     </label>
     <p class="muted"><?= te('llm.access.ops_hint') ?></p>
 
+    <?php if ($scope === 'oauth'): ?>
     <h3 class="subhead"><?= te('llm.access.refresh') ?></h3>
     <p class="muted"><?= te('llm.access.refresh_hint') ?></p>
     <p>
@@ -120,9 +127,11 @@ $tabs = is_array($tabs ?? null) ? $tabs : [];
       <label class="check"><input type="radio" name="refresh_reuse" value="<?= e($m) ?>"<?= OAuthTokensRepository::reuseMode() === $m ? ' checked' : '' ?>> <?= e(t('llm.access.refresh.' . $m)) ?></label><br>
     <?php endforeach; ?>
     </p>
+    <?php endif; ?>
     <p><button type="submit" class="btn"><?= te('llm.agents.save') ?></button></p>
   </form>
 </section>
+<?php endforeach; ?>
 <?php endif; ?>
 <?php if ($tab === 'connect'): ?>
 <section class="llm-oauth-howto">

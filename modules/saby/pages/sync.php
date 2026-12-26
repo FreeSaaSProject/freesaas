@@ -7,7 +7,7 @@ if (AgentHttp::wantsJson()) {
     if (!empty($res['ok'])) {
         AgentHttp::emit($res);
     } else {
-        AgentHttp::error(502, 'saby_poll_failed', (string)($res['error'] ?? 'Poll failed'), $res);
+        AgentHttp::error((string)($res['error'] ?? 'Poll failed'), 502, ['code' => 'saby_poll_failed'] + $res);
     }
     return;
 }

@@ -2,7 +2,7 @@
     "id": "liquid_assets",
     "name": "liquid_assets.module.name",
     "description": "liquid_assets.module.description",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "type": "product",
     "catalog": {
         "categories": [
@@ -188,6 +188,7 @@
     ],
     "configSchema": [],
     "data": {
+        "classes": ["financial"],
         "tables": {
             "base_tinvest_accounts": {
                 "token": "secret"

@@ -36,6 +36,15 @@ curl -sS -X POST -H "X-FreeSaaS-Agent-Token: $TOKEN" \
   "https://example.com/agent/llm/ping"
 ```
 
+## Spending and limits
+
+Every `LlmClient` call (`chat`, `chatStream` and everything on top of them) is counted by `LlmUsage` in `base_llm_usage`: day, user (0 = background job), profile, model, calling module, tokens in / cached / out, cost, time. Do not count tokens or money in another module: read `usage` from the call result (`in`, `cached`, `out`, `ms`, `cost`, `calls`, `model`). If the server does not report usage, tokens are estimated at 3 characters each.
+
+- Screen `/llm/usage` (SUPERADMIN + `llm.manage`), ops `llm.usage.get` / `llm.usage.save`, read-only with `agent_token`: `GET /agent/llm/usage`, settings in `[llm]`: `prices` (USD per 1M tokens by model, optional peak multiplier and UTC hours such as `1-5 01:00-04:00, 06:00-10:00`) and `limit_day`, `limit_month`, `limit_user_day`, `limit_user_month` (0 = no limit).
+- A reached limit stops priced models before the request is built; the call returns `ok=false` with a readable `error`. The request that crosses the limit is completed. Personal limits do not apply to background jobs.
+- Local models without a price are never stopped. An external model without a price is refused while any limit is set, and a limit cannot be saved until enabled external models are priced.
+- The advisor warns at 80% of a limit (`llm.limit_near`). Check: `php bin/check-llm-usage.php`.
+
 ## Chat (agents / bots)
 
 ```bash

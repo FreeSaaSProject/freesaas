@@ -55,6 +55,7 @@ try {
     $assert(isset($d('Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123')['secret']), 'generic: bearer credential');
     $assert(isset($d('api' . '_key=' . 'abcd1234' . 'efgh5678')['secret']), 'generic: api_key assignment');
     $assert(isset($d('gho_' . str_repeat('a', 36))['secret']), 'generic: GitHub token');
+    $assert(isset($d('mysql://root:' . 'pw12' . '@host/db')['secret']) && isset($d('eyJ' . str_repeat('a', 12) . '.' . str_repeat('b', 12) . '.' . str_repeat('c', 12))['secret']), 'generic: password in a URL and JWT');
     $assert(isset($d('Диагноз: ОРВИ, назначено лечение')['health']), 'ru health: card label alone');
     $assert(isset($d('Diagnosis: acute bronchitis')['health']), 'en health: card label alone');
     $assert(isset($d('诊断：急性支气管炎')['health']), 'zh health: card label alone');

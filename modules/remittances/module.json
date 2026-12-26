@@ -2,7 +2,7 @@
     "id": "remittances",
     "name": "remittances.module.name",
     "description": "remittances.module.description",
-    "version": "0.1.8",
+    "version": "0.1.9",
     "type": "product",
     "catalog": {
         "categories": [
@@ -42,6 +42,9 @@
             "label": "remittances.perm.delete"
         }
     ],
+    "data": {
+        "classes": ["financial"]
+    },
     "routes": {
         "pages": [
             "/remittances",

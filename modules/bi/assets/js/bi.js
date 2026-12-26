@@ -132,12 +132,16 @@
     forest: ['#16a34a', '#0d9488', '#65a30d', '#2563eb', '#84cc16', '#059669', '#ca8a04', '#7c3aed']
   };
 
-  function destroyBiCharts() {
-    biChartInstances.forEach(function (c) {
+  /** Charts inside root (everything when omitted) and charts whose element has left the page. */
+  function destroyBiCharts(root) {
+    root = root || document;
+    biChartInstances = biChartInstances.filter(function (c) {
+      var el = c.getDom && c.getDom();
+      if (el && document.contains(el) && !root.contains(el)) return true;
       try { c.dispose(); } catch (e) { /* ignore */ }
+      return false;
     });
-    biChartInstances = [];
-    document.querySelectorAll('[data-bi-spark-done]').forEach(function (el) {
+    root.querySelectorAll('[data-bi-spark-done]').forEach(function (el) {
       el.removeAttribute('data-bi-spark-done');
     });
   }
@@ -196,6 +200,10 @@
     if (v == null || !isFinite(v)) return '';
     var n = Math.round(v * 10) / 10;
     return (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : String(n)) + '%';
+  }
+
+  function axisNumber(v) {
+    return Number(v).toLocaleString(document.documentElement.lang || undefined);
   }
 
   function formatChartValue(v, fmt) {
@@ -494,7 +502,7 @@
           formatter: function (p) {
             var ser = seriesIn[p.seriesIndex] || {};
             var fmt = ser.format || '';
-            return (p.marker || '') + ' ' + (p.name || '') + ': ' + formatChartValue(p.value, fmt);
+            return (p.marker || '') + ' ' + esc(p.name) + ': ' + formatChartValue(p.value, fmt);
           }
         },
         series: series
@@ -510,7 +518,7 @@
         color: theme.muted,
         formatter: percentAxis.left
           ? pctTick
-          : (moneyAxis ? function (v) { return formatChartValue(v, 'money'); } : undefined)
+          : (moneyAxis ? function (v) { return formatChartValue(v, 'money'); } : axisNumber)
       },
       splitLine: { lineStyle: { color: theme.line } },
       max: percentAxis.left ? 100 : undefined
@@ -523,7 +531,7 @@
           color: theme.muted,
           formatter: percentAxis.right
             ? pctTick
-            : (moneyAxisRight ? function (v) { return formatChartValue(v, 'money'); } : undefined)
+            : (moneyAxisRight ? function (v) { return formatChartValue(v, 'money'); } : axisNumber)
         },
         splitLine: { show: false },
         max: percentAxis.right ? 100 : undefined
@@ -569,10 +577,10 @@
         formatter: function (params) {
           if (!params || !params.length) return '';
           var head = params[0].axisValueLabel || params[0].name || '';
-          var lines = [head];
+          var lines = [esc(head)];
           params.forEach(function (p) {
             var ser = seriesIn[p.seriesIndex] || {};
-            var text = p.marker + ' ' + p.seriesName + ': ';
+            var text = p.marker + ' ' + esc(p.seriesName) + ': ';
             if (ser.as_percent) text += pctTick(p.value);
             else {
               text += formatChartValue(p.value, ser.format || '');
@@ -595,6 +603,9 @@
     if (opts.horizontal) {
       option.xAxis = yAxis;
       option.yAxis = categoryAxis;
+      // First row on top; the value scale stays at the bottom.
+      categoryAxis.inverse = !!opts.top_down;
+      if (opts.top_down) yAxis[0].position = 'bottom';
       series.forEach(function (s) {
         if (s.yAxisIndex != null) {
           s.xAxisIndex = s.yAxisIndex;
@@ -644,9 +655,16 @@
     });
   }
 
+  /** Names come from data and from the assistant; ECharts puts a tooltip string into the page as HTML. */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
   function renderBiCharts(root) {
-    destroyBiCharts();
     if (!root) return;
+    destroyBiCharts(root);
     var nodes = root.querySelectorAll('.bi-chart-wrap');
     if (!nodes.length) {
       // still may have sparks only — load echarts if sparks exist
@@ -668,7 +686,13 @@
         } catch (e) {
           return;
         }
+        if (echarts.getInstanceByDom(host)) return;
         var chart = echarts.init(host, null, { renderer: 'canvas' });
+        if (window.ResizeObserver) {
+          new ResizeObserver(function () {
+            if (!chart.isDisposed()) chart.resize();
+          }).observe(host);
+        }
         chart.setOption(buildEchartsOption(payload, theme), true);
         bindChartClicks(chart, payload);
         biChartInstances.push(chart);
@@ -735,6 +759,7 @@
 
   // Public entry for other modules that render `.bi-chart-wrap` markup (e.g. timetrack day chart).
   window.biRenderCharts = renderBiCharts;
+  document.addEventListener('freesaas:content', function (e) { renderBiCharts(e.target); });
 
   function buildWorkUrl(cfg, form, action) {
     var fd = new FormData(form);

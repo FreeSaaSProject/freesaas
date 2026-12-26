@@ -1,10 +1,10 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-24T10:50:58+00:00",
+    "generated_at": "2026-12-26T13:46:10+00:00",
     "modules": [
         {
             "id": "abcd",
-            "version": "0.1.9",
+            "version": "0.1.10",
             "type": "product",
             "name": {
                 "en": "Service matrix (ABCD)",
@@ -49,7 +49,7 @@
         },
         {
             "id": "acquiring",
-            "version": "0.1.4",
+            "version": "0.1.5",
             "type": "product",
             "name": {
                 "en": "Online acquiring",
@@ -280,7 +280,7 @@
         },
         {
             "id": "appearance",
-            "version": "0.2.1",
+            "version": "0.2.2",
             "type": "product",
             "name": {
                 "en": "Appearance",
@@ -349,7 +349,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.0.23",
+            "version": "1.6.0",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -364,16 +364,18 @@
                 "ru": "Базовая функция: чат ассистента доступен всем вошедшим сотрудникам. Требует llm. Мягко bots/procedures/staff_reports/audio_reports/terminals/updates для tools. Права llm.manage — только настройки токенов/OAuth. Имя персоны — на /settings."
             },
             "requires": {
-                "core": ">=1.0.0",
-                "llm": ">=1.0.0"
+                "core": ">=1.1.44",
+                "llm": ">=1.3.0"
             },
             "optionalRequires": {
-                "bots": ">=1.0.0",
+                "bots": ">=1.1.25",
                 "procedures": ">=1.0.0",
                 "staff_reports": ">=1.0.0",
                 "audio_reports": ">=1.0.0",
                 "terminals": ">=1.0.0",
-                "updates": ">=1.0.0"
+                "updates": ">=1.0.0",
+                "memory": ">=0.2.0",
+                "asr": ">=1.0.0"
             },
             "catalog": {
                 "categories": [
@@ -776,7 +778,7 @@
         },
         {
             "id": "banks",
-            "version": "0.1.41",
+            "version": "0.1.42",
             "type": "product",
             "name": {
                 "en": "Banks",
@@ -1169,7 +1171,7 @@
         },
         {
             "id": "bi",
-            "version": "1.2.3",
+            "version": "1.4.1",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -1244,7 +1246,7 @@
         },
         {
             "id": "bonuses",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Client bonuses",
@@ -1324,7 +1326,7 @@
         },
         {
             "id": "bots",
-            "version": "1.1.23",
+            "version": "1.1.25",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -1413,7 +1415,7 @@
         },
         {
             "id": "budget",
-            "version": "0.2.6",
+            "version": "0.2.7",
             "type": "product",
             "name": {
                 "en": "Budget",
@@ -1573,7 +1575,7 @@
         },
         {
             "id": "certificates",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "Certificates",
@@ -2098,8 +2100,44 @@
             }
         },
         {
+            "id": "factcheck",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Fact check",
+                "ru": "Проверка фактов"
+            },
+            "description": {
+                "en": "The assistant checks statements against independent internet sources and shows the links.",
+                "ru": "Ассистент проверяет утверждения по независимым источникам в интернете и показывает ссылки."
+            },
+            "summary": {
+                "en": "Enable together with the Web search module when accuracy of answers matters.",
+                "ru": "Включайте вместе с модулем «Поиск в интернете», если важна точность ответов."
+            },
+            "requires": {
+                "core": ">=1.1.24",
+                "llm": ">=1.3.0",
+                "websearch": ">=0.1.0"
+            },
+            "optionalRequires": {
+                "assistant": ">=1.5.0",
+                "security": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "platform"
+                ],
+                "maturity": "alpha",
+                "tags": []
+            },
+            "agent": {
+                "docs": "docs/agents/factcheck.md"
+            }
+        },
+        {
             "id": "finance",
-            "version": "1.1.16",
+            "version": "1.1.17",
             "type": "product",
             "name": {
                 "en": "Financial reports",
@@ -2141,7 +2179,7 @@
         },
         {
             "id": "funds",
-            "version": "1.4.7",
+            "version": "1.4.8",
             "type": "product",
             "name": {
                 "en": "Funds",
@@ -2364,7 +2402,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.25",
+            "version": "1.1.27",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -2449,7 +2487,7 @@
         },
         {
             "id": "liquid_assets",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "Liquid assets",
@@ -2488,7 +2526,7 @@
         },
         {
             "id": "llm",
-            "version": "1.0.16",
+            "version": "1.3.0",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -2629,6 +2667,38 @@
             },
             "agent": {
                 "docs": "docs/agents/media.md"
+            }
+        },
+        {
+            "id": "memory",
+            "version": "0.2.1",
+            "type": "product",
+            "name": {
+                "en": "Memory and chats",
+                "ru": "Память и чаты"
+            },
+            "description": {
+                "en": "Private chats, projects and long-term memory with source links",
+                "ru": "Личные чаты, проекты и долговременная память с ссылками на источники"
+            },
+            "summary": {
+                "en": "Experiment: private memory per user, ChatGPT import, history search. Requires llm.",
+                "ru": "Эксперимент: личная память каждого пользователя, импорт ChatGPT, поиск по истории. Нужен модуль llm."
+            },
+            "requires": {
+                "core": ">=1.1.24",
+                "llm": ">=1.3.0",
+                "projects": ">=0.2.0"
+            },
+            "optionalRequires": {
+                "assistant": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "platform"
+                ],
+                "maturity": "alpha",
+                "tags": []
             }
         },
         {
@@ -2897,7 +2967,7 @@
         },
         {
             "id": "payments",
-            "version": "1.0.23",
+            "version": "1.0.24",
             "type": "product",
             "name": {
                 "en": "Settlements",
@@ -2940,7 +3010,7 @@
         },
         {
             "id": "planner",
-            "version": "0.3.0",
+            "version": "0.3.1",
             "type": "product",
             "name": {
                 "en": "Interactive planning",
@@ -3064,7 +3134,7 @@
         },
         {
             "id": "polls",
-            "version": "0.1.11",
+            "version": "0.1.12",
             "type": "product",
             "name": {
                 "en": "Polls",
@@ -3086,7 +3156,7 @@
                 "catalog": ">=1.0.0",
                 "poll_invites": ">=0.2.0",
                 "crm": ">=0.6.0",
-                "projects": ">=0.1.0",
+                "projects": ">=0.2.0",
                 "poll_speech": ">=0.1.0"
             },
             "catalog": {
@@ -3153,7 +3223,7 @@
         },
         {
             "id": "procents",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "Commission accruals",
@@ -3232,7 +3302,7 @@
         },
         {
             "id": "projects",
-            "version": "0.1.3",
+            "version": "0.2.0",
             "type": "product",
             "name": {
                 "en": "Projects",
@@ -3269,7 +3339,7 @@
         },
         {
             "id": "rates",
-            "version": "1.2.3",
+            "version": "1.2.4",
             "type": "product",
             "name": {
                 "en": "Specialist rates",
@@ -3304,7 +3374,7 @@
         },
         {
             "id": "recons",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Reconciliations board",
@@ -3339,7 +3409,7 @@
         },
         {
             "id": "remittances",
-            "version": "0.1.8",
+            "version": "0.1.9",
             "type": "product",
             "name": {
                 "en": "Remittances",
@@ -3417,7 +3487,7 @@
         },
         {
             "id": "saby",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Saby (SBIS)",
@@ -3532,7 +3602,7 @@
         },
         {
             "id": "security",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Journal",
@@ -3876,7 +3946,7 @@
         },
         {
             "id": "timetrack",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Time tracking",
@@ -4174,8 +4244,42 @@
             }
         },
         {
+            "id": "websearch",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Web search",
+                "ru": "Поиск в интернете"
+            },
+            "description": {
+                "en": "The assistant searches the internet and reads pages through a worker on your own computer.",
+                "ru": "Ассистент ищет в интернете и читает страницы через воркер на вашем компьютере."
+            },
+            "summary": {
+                "en": "Enable when the assistant needs fresh information from the internet. Needs a connected host with the web plugin.",
+                "ru": "Включайте, если ассистенту нужны свежие сведения из интернета. Нужен подключённый узел с плагином web."
+            },
+            "requires": {
+                "core": ">=1.1.24"
+            },
+            "optionalRequires": {
+                "assistant": ">=1.5.0",
+                "security": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "platform"
+                ],
+                "maturity": "alpha",
+                "tags": []
+            },
+            "agent": {
+                "docs": "docs/agents/websearch.md"
+            }
+        },
+        {
             "id": "wellness",
-            "version": "1.0.3",
+            "version": "1.0.4",
             "type": "product",
             "name": {
                 "en": "Health & fitness",

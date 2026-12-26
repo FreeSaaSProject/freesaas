@@ -403,6 +403,20 @@ final class BotSendsRepository
         $st->execute([substr($platformMsgId, 0, 128), $id]);
     }
 
+    public static function withoutButtons(string $text): string
+    {
+        return (string)preg_replace('/\s*\[\[INLINE_JSON\]\].*\[\[\/INLINE_JSON\]\]/s', '', $text);
+    }
+
+    public static function forgetButtons(int $id): void
+    {
+        $text = (string)(self::find($id)['TEXT'] ?? '');
+        $clean = self::withoutButtons($text);
+        if ($clean !== '' && $clean !== $text) {
+            Database::pdo()->prepare('UPDATE base_telegram_sends SET TEXT = ? WHERE ID = ?')->execute([$clean, $id]);
+        }
+    }
+
     public static function setChatId(int $id, string $chatId): void
     {
         if ($id < 1) {

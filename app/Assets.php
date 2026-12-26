@@ -70,8 +70,26 @@ final class Assets
      */
     public static function queued(): array
     {
+        return self::files(self::$needed);
+    }
+
+    /** Versioned URLs of a module's files, for content that arrives after the page has loaded. @return list<string> */
+    public static function urls(string $module): array
+    {
+        return array_map(
+            static fn (array $f): string => $f['url'] . '?v=' . (int)@filemtime($f['path']),
+            self::files([$module])
+        );
+    }
+
+    /**
+     * @param list<string> $modules
+     * @return list<array{module:string,type:string,file:string,path:string,url:string}>
+     */
+    private static function files(array $modules): array
+    {
         $out = [];
-        foreach (self::$needed as $module) {
+        foreach ($modules as $module) {
             $reg = self::$registered[$module] ?? null;
             if ($reg === null) {
                 continue;

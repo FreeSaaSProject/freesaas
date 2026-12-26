@@ -2,11 +2,11 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.41",
+    "version": "1.1.44",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
-        "bots": ">=1.0.0",
+        "bots": ">=1.1.25",
         "contracts": ">=1.0.0",
         "gcal": ">=0.1.0",
         "stocks": ">=1.0.0",

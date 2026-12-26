@@ -1,0 +1,154 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Personal memory (R&D prototype). Every table carries a mandatory OWNER_USER_ID:
+ * rows are private to that user, SUPERADMIN_ACCESS is not a bypass. MySQL 5.7 compatible.
+ */
+return static function (PDO $pdo): void {
+    $tail = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_chats (
+        ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        PROJECT_ID INT UNSIGNED NOT NULL DEFAULT 0,
+        SOURCE VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'freesaas',
+        EXT_ID VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        TITLE VARCHAR(255) NOT NULL DEFAULT '',
+        CUR_MESSAGE_ID BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        PROFILE VARCHAR(64) NOT NULL DEFAULT '',
+        ARCHIVED TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        EGRESS_ALLOWED TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        SRC_HASH CHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+        DT_CREATE INT UNSIGNED NOT NULL DEFAULT 0,
+        DT_UPDATE INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (ID),
+        UNIQUE KEY uq_mem_chats_ext (OWNER_USER_ID, SOURCE, EXT_ID),
+        KEY idx_mem_chats_list (OWNER_USER_ID, ARCHIVED, DT_UPDATE),
+        KEY idx_mem_chats_project (OWNER_USER_ID, PROJECT_ID, DT_UPDATE)
+    )" . $tail);
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_messages (
+        ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        CHAT_ID INT UNSIGNED NOT NULL,
+        PARENT_ID BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        EXT_ID VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        PARENT_EXT_ID VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+        ROLE VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        KIND VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'text',
+        CONTENT MEDIUMTEXT NOT NULL,
+        RAW_JSON MEDIUMTEXT NULL,
+        MODEL VARCHAR(80) NOT NULL DEFAULT '',
+        ACTIVE TINYINT UNSIGNED NOT NULL DEFAULT 1,
+        INDEXABLE TINYINT UNSIGNED NOT NULL DEFAULT 1,
+        SRC_HASH CHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+        DT INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (ID),
+        UNIQUE KEY uq_mem_messages_ext (OWNER_USER_ID, CHAT_ID, EXT_ID),
+        KEY idx_mem_messages_chat (CHAT_ID, ACTIVE, ID)
+    )" . $tail);
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_chunks (
+        ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        CHAT_ID INT UNSIGNED NOT NULL,
+        MESSAGE_ID BIGINT UNSIGNED NOT NULL,
+        POS SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+        ROLE VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        BODY TEXT NOT NULL,
+        TERMS SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+        ACTIVE TINYINT UNSIGNED NOT NULL DEFAULT 1,
+        DT INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (ID),
+        UNIQUE KEY uq_mem_chunks_pos (MESSAGE_ID, POS),
+        KEY idx_mem_chunks_owner (OWNER_USER_ID, ACTIVE, TERMS),
+        KEY idx_mem_chunks_chat (CHAT_ID),
+        FULLTEXT KEY ft_mem_chunks (BODY)
+    )" . $tail);
+
+    // Inverted index. Document frequency is counted per owner, so one user's vocabulary never
+    // influences (or leaks into) another user's ranking.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_terms (
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        TERM VARCHAR(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+        CHUNK_ID BIGINT UNSIGNED NOT NULL,
+        TF TINYINT UNSIGNED NOT NULL DEFAULT 1,
+        PRIMARY KEY (OWNER_USER_ID, TERM, CHUNK_ID),
+        KEY idx_mem_terms_chunk (CHUNK_ID)
+    )" . $tail);
+
+    // Sign bits (B0..B15) allow a Hamming prefilter in plain SQL; VEC (float32) rescoring is exact.
+    $bits = '';
+    for ($i = 0; $i < 16; $i++) {
+        $bits .= "B{$i} BIGINT UNSIGNED NOT NULL DEFAULT 0,\n        ";
+    }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_vectors (
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        MODEL VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        CHUNK_ID BIGINT UNSIGNED NOT NULL,
+        DIM SMALLINT UNSIGNED NOT NULL,
+        {$bits}VEC BLOB NOT NULL,
+        PRIMARY KEY (OWNER_USER_ID, MODEL, CHUNK_ID),
+        KEY idx_mem_vectors_chunk (CHUNK_ID)
+    )" . $tail);
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_claims (
+        ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        PROJECT_ID INT UNSIGNED NOT NULL DEFAULT 0,
+        KIND VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'fact',
+        TOPIC VARCHAR(190) NOT NULL DEFAULT '',
+        STATEMENT TEXT NOT NULL,
+        STATUS VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'active',
+        SUPERSEDED_BY INT UNSIGNED NOT NULL DEFAULT 0,
+        REASON TEXT NULL,
+        VALID_FROM INT UNSIGNED NOT NULL DEFAULT 0,
+        VALID_TO INT UNSIGNED NOT NULL DEFAULT 0,
+        DT_CREATE INT UNSIGNED NOT NULL DEFAULT 0,
+        DT_UPDATE INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (ID),
+        KEY idx_mem_claims_owner (OWNER_USER_ID, STATUS, TOPIC)
+    )" . $tail);
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_evidence (
+        ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        CLAIM_ID INT UNSIGNED NOT NULL,
+        MESSAGE_ID BIGINT UNSIGNED NOT NULL,
+        QUOTE TEXT NOT NULL,
+        DT_CREATE INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (ID),
+        UNIQUE KEY uq_mem_evidence (CLAIM_ID, MESSAGE_ID),
+        KEY idx_mem_evidence_owner (OWNER_USER_ID, MESSAGE_ID)
+    )" . $tail);
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_context_log (
+        ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        CHAT_ID INT UNSIGNED NOT NULL DEFAULT 0,
+        MESSAGE_ID BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        MODE VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'auto',
+        VARIANT VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+        ITEMS_JSON MEDIUMTEXT NOT NULL,
+        TOKENS INT UNSIGNED NOT NULL DEFAULT 0,
+        MS INT UNSIGNED NOT NULL DEFAULT 0,
+        DT INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (ID),
+        KEY idx_mem_ctx_owner (OWNER_USER_ID, CHAT_ID, MESSAGE_ID)
+    )" . $tail);
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS base_mem_imports (
+        ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        OWNER_USER_ID INT UNSIGNED NOT NULL,
+        FILE_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+        FILE_NAME VARCHAR(190) NOT NULL DEFAULT '',
+        POS INT UNSIGNED NOT NULL DEFAULT 0,
+        STATUS VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'running',
+        STATS_JSON TEXT NULL,
+        DT_CREATE INT UNSIGNED NOT NULL DEFAULT 0,
+        DT_UPDATE INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (ID),
+        UNIQUE KEY uq_mem_imports_file (OWNER_USER_ID, FILE_HASH)
+    )" . $tail);
+};

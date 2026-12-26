@@ -46,6 +46,30 @@ final class BotEphemeral
         });
     }
 
+    /** A message that stays in the chat but gives up its buttons when the bot writes next. */
+    public static function saveKeptMessageId(string $audience, string $platform, string $chatId, string $messageId): void
+    {
+        self::withLock($audience, $platform, $chatId, static function (array $data) use ($messageId): array {
+            $data['kept_message_ids'][] = $messageId;
+            return $data;
+        });
+    }
+
+    /** @return list<string> */
+    public static function takeKeptMessageIds(string $audience, string $platform, string $chatId): array
+    {
+        $out = [];
+        self::withLock($audience, $platform, $chatId, static function (array $data) use (&$out): ?array {
+            $out = array_values(array_unique(array_map('strval', (array)$data['kept_message_ids'])));
+            if ($out === []) {
+                return null;
+            }
+            $data['kept_message_ids'] = [];
+            return $data;
+        });
+        return $out;
+    }
+
     public static function setLatestMenuMessageId(string $audience, string $platform, string $chatId, string $messageId): void
     {
         $mid = trim($messageId);
@@ -97,6 +121,7 @@ final class BotEphemeral
         $data = array_merge([
             'message_ids' => [],
             'latest_menu_message_id' => null,
+            'kept_message_ids' => [],
         ], $data);
         $newData = $modify($data);
         if (is_array($newData)) {

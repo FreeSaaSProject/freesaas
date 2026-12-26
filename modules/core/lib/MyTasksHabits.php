@@ -745,6 +745,52 @@ final class MyTasksHabits
         return (bool)$st->fetchColumn();
     }
 
+    /** @param string $name NAME of the queued reminder: habit_r_TASK_USER_YMD_SLOT or habit_snz_… */
+    public static function reminderIsStale(string $name, int $todayStart): bool
+    {
+        if (!preg_match('/^habit_(?:r|snz)_(\d+)_(\d+)_(\d{4}-\d\d-\d\d)_(\d+)/', $name, $m)) {
+            return false;
+        }
+        if ($m[3] < self::dayStartToYmd($todayStart)) {
+            return true;
+        }
+        $blob = implode("\n", array_map([self::class, 'plainFromComment'], self::fetchUserCommentTextsToday((int)$m[1], (int)$m[2], $todayStart)));
+
+        return self::textHasSkipDay($blob, $m[3])
+            || preg_match('/\[HABIT_SLOT\|' . $m[3] . '\|\d\d:00\|(?:ok|skip)\|' . $m[4] . '\]/', $blob) === 1;
+    }
+
+    /**
+     * A reminder loses its buttons when its day is over or its slot is already marked: they would act on today.
+     *
+     * @return int messages cleaned
+     */
+    private static function dropStaleButtons(int $todayStart, int $limit = 20): int
+    {
+        if (!class_exists('BotSend', false) || !method_exists('BotSend', 'dropButtons') || !Database::columnExists('base_telegram_sends', 'PLATFORM_MSG_ID')) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            "SELECT ID, NAME FROM base_telegram_sends
+             WHERE BOT_SOURCE = 2 AND STATUS = 2 AND DTSEND > ? AND NAME LIKE 'habit\\_%'
+               AND PLATFORM_MSG_ID <> '' AND TEXT LIKE '%[[INLINE\\_JSON]]%'
+             ORDER BY ID DESC LIMIT 200"
+        );
+        $st->execute([$todayStart - 60 * 86400]);
+        $done = 0;
+        foreach ($st->fetchAll(PDO::FETCH_KEY_PAIR) as $id => $name) {
+            if (!self::reminderIsStale((string)$name, $todayStart)) {
+                continue;
+            }
+            $done += BotSend::dropButtons((int)$id) ? 1 : 0;
+            if (--$limit < 1) {
+                break;
+            }
+        }
+
+        return $done;
+    }
+
     /**
      * Cron: enqueue due habit reminders (call every 1–5 min).
      *
@@ -760,6 +806,7 @@ final class MyTasksHabits
         if (!Database::tableExists('base_news') || !Database::tableExists('base_comments')) {
             return ['ymd' => $ymd, 'checked' => 0, 'sent' => 0, 'log' => 'no tables'];
         }
+        $cleaned = $simulate ? 0 : self::dropStaleButtons($todayStart);
         $sql = "SELECT bn.ID, bn.NAME, bn.USERS_RESP
             FROM base_news bn
             INNER JOIN (
@@ -847,7 +894,7 @@ final class MyTasksHabits
                 }
             }
         }
-        $log = date('Y-m-d H:i:s', $now) . " habit_cron ymd={$ymd} checked_slots={$checked} sent={$sent}";
+        $log = date('Y-m-d H:i:s', $now) . " habit_cron ymd={$ymd} checked_slots={$checked} sent={$sent} buttons_dropped={$cleaned}";
         return ['ymd' => $ymd, 'checked' => $checked, 'sent' => $sent, 'log' => $log];
     }
 

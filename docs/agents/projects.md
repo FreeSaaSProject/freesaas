@@ -10,6 +10,10 @@
 - `projects.view_all`: user sees all organization projects.
 - `projects.create`, `projects.edit`, `projects.manage_members`, `projects.archive`.
 
+### Personal projects
+
+`base_projects.OWNER_USER_ID > 0` marks a personal project: only its owner can see or open it (`projects.view_all` and `SUPERADMIN_ACCESS` do not help), it has no members and writes no activity events. The owner is set on creation and never changes. `INSTRUCTIONS` go to the assistant in every chat of the project; `MEMORY_ISOLATED = 1` keeps its chats out of the recall of other chats and back. Always check `ProjectsRepository::canUserAccess()`; do not query `base_projects` directly.
+
 ## MCP / `AgentHttp` operations
 
 All routes support JSON via `AgentHttp` and are automatically exposed on `/llm/mcp`:

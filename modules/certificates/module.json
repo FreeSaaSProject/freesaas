@@ -2,7 +2,7 @@
     "id": "certificates",
     "name": "certificates.module.name",
     "description": "certificates.module.description",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "recommend_reason": "certificates.module.recommend_reason",
     "recommend_when": ["clients", "catalog", "procedures"],
     "type": "product",
@@ -46,6 +46,9 @@
             "label": "certificates.perm.delete"
         }
     ],
+    "data": {
+        "classes": ["financial"]
+    },
     "routes": {
         "pages": [
             "/certificates",

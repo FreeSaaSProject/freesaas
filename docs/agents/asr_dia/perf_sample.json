@@ -1,6 +1,6 @@
 {
   "when": "2026-11-19",
-  "edge": "macstudio LAN https://192.168.1.215:18443",
+  "edge": "macstudio LAN https://EDGE_HOST:18443",
   "enabled_plugins": ["whisper", "diarize", "egisz", "asr_dia"],
   "sample_ids": [291273, 291407, 291361],
   "playtime_each_sec": 360,

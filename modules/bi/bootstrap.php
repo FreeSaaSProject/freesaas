@@ -23,6 +23,7 @@ require_once __DIR__ . '/lib/ReportRegistry.php';
 require_once __DIR__ . '/lib/BiFilterOptions.php';
 require_once __DIR__ . '/lib/BiControls.php';
 require_once __DIR__ . '/lib/BiPanel.php';
+require_once __DIR__ . '/lib/BiChart.php';
 require_once __DIR__ . '/lib/BiAgentOps.php';
 require_once __DIR__ . '/lib/BiXlsxWriter.php';
 require_once __DIR__ . '/lib/BiXlsxExport.php';
@@ -48,9 +49,17 @@ EventBus::on('assistant.system.hints', static function ($payload) {
             $hints[] = t('bi.assistant.hint_no_shares');
         }
     }
+    if (isset($ids['bi.chart.build'])) {
+        $hints[] = t('bi.assistant.hint_chart');
+        if (Auth::can('bi.manage')) {
+            $hints[] = t('bi.assistant.hint_datasets') . "\n" . BiChart::guide();
+        }
+    }
     $payload['hints'] = $hints;
     return $payload;
 });
+
+EventBus::on('assistant.block.render', [BiChart::class, 'onBlock']);
 
 Assets::register('bi', [
     'css' => ['bi.css'],
@@ -64,6 +73,7 @@ $pages = [
     '/bi' => ['methods' => ['GET', 'POST'], 'file' => 'index.php'],
     '/bi/run' => ['methods' => ['GET', 'POST'], 'file' => 'run.php'],
     '/bi/work' => ['methods' => ['GET', 'POST'], 'file' => 'work.php'],
+    '/bi/chart' => ['methods' => ['POST'], 'file' => 'chart.php'],
     '/bi/shares' => ['permission' => 'bi.manage', 'methods' => ['GET', 'POST'], 'file' => 'shares.php'],
     '/bi/legend' => ['permission' => 'bi.manage', 'methods' => ['GET'], 'file' => 'legend.php'],
     '/bi/families/new' => ['permission' => 'bi.manage', 'methods' => ['GET', 'POST'], 'file' => 'family_edit.php'],

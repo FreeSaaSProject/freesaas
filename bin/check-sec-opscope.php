@@ -113,6 +113,19 @@ try {
         }
     });
 
+    // Scope `model`: the in-app assistant on an external model.
+    $prof = static fn (string $url): string => "\nprofile_fallback=0\ndefault_profile=t\nprofiles='" . json_encode(['t' => ['label' => 't', 'api_key' => 'k', 'api_base' => $url, 'model_chat' => 'm', 'enabled' => true]]) . "'";
+    $offer = static fn (): array => $ids(AssistantTools::forModel($ops, 't'));
+    $cfg($prof('https://api.example.com/v1/chat/completions'));
+    $assert(count($offer()) === count($ops), 'model scope: nothing is hidden by default');
+    $cfg('model_deny_modules=ledger' . $prof('https://api.example.com/v1/chat/completions'));
+    $assert($offer() !== [] && !in_array('ledger', array_column(AssistantTools::forModel($ops, 't'), 'module'), true), 'model scope: an external model is not offered a denied module');
+    $assert(OAuthOpScope::denyModules() === [] && !OAuthOpScope::restricted(), 'model scope: OAuth policy is separate');
+    $cfg('model_deny_modules=ledger' . $prof('http://127.0.0.1:11434/v1/chat/completions'));
+    $assert(count($offer()) === count($ops), 'model scope: a local model keeps every tool');
+    $cfg('oauth_deny_modules=ledger' . $prof('https://api.example.com/v1/chat/completions'));
+    $assert(count($offer()) === count($ops), 'model scope: OAuth limits do not leak into the assistant');
+
     // Unrestricted policy never touches a bearer.
     $cfg('');
     $GLOBALS['freesaas_oauth_ctx'] = $bearer;

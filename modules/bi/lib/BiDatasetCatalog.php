@@ -107,7 +107,7 @@ final class BiDatasetCatalog
                 'privacy' => 'recipe {"privacy":{"k_min":5,"subject":"id_user","k_field":"clients"}}: every frame a section reads must carry k_field (count_distinct of the subject per group) and no per-person column; rows with k_field < k are dropped; pivot sections not allowed; instance floor [bi] k_min_floor',
                 'month_diff' => 'expr {"month_diff":[a,b]} = whole calendar months from b to a (cohort offset); where values accept {"period":"start"|"end"} like having',
                 'period_shift' => 'query period:prev (previous month/year by grain) or period:prev_year for YoY compare frames',
-                'select_bucket' => 'select {"bucket":"month","field":"dtstart","as":"month_start"} → SQL month start (unix or Y-m-d); group_by the alias',
+                'select_bucket' => 'select {"bucket":"day|week|month|quarter|year","field":"dtstart","as":"month_start"} → SQL period start (unix or Y-m-d); group_by the alias',
                 'when' => 'queries/derive/sections may set when:{grain:"month"|"year"} to match ReportParams.grain',
                 'pct_of' => 'metrics items / table columns / chart series: pct_of="base_field" or {from,field} (metrics). Shows value as % of base. Chart: keep absolute + tooltip %, or as_pct:true to plot 0–100',
                 'links' => 'sections.links[] / metrics.items[].link / columns[].link / chart.link — target must be in link_targets; params values: literal | {period:start|end} | {param:id_operator} | {field:col}. Opens target=_blank. Hidden on guest shares.',
@@ -251,10 +251,16 @@ final class BiDatasetCatalog
     {
         foreach (self::datasets() as $ds) {
             if ($ds['id'] === $id) {
-                return $ds;
+                return self::closed($ds) ? null : $ds;
             }
         }
         return null;
+    }
+
+    /** Reports must not hand an external model the data its tools are closed from. */
+    public static function closed(array $ds): bool
+    {
+        return class_exists('OAuthOpScope', false) && method_exists('OAuthOpScope', 'closedInTurn') && OAuthOpScope::closedInTurn((string)($ds['requires_module'] ?? ''));
     }
 
     public static function isReady(string $id): bool

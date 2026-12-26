@@ -16,3 +16,5 @@ plugins/audioloader/audioloader.ini
 plugins/audioloader/var/
 plugins/audioloader/logs/*.log
 plugins/audioloader/logs/status.json
+# Written by `autostart on` with the paths of this machine
+bin/freesaas-workers-boot.*

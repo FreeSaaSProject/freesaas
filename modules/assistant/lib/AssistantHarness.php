@@ -8,9 +8,25 @@ final class AssistantHarness
 {
     /** LLM rounds; ledger create often needs several list lookups + one write. */
     public const MAX_ITERATIONS = 12;
+    /** Charts and other blocks one answer may show. */
+    public const MAX_BLOCKS = 6;
 
     /** Extra LLM turns when the final reply invents admin URLs outside the tool catalog. */
     public const MAX_LINK_REPAIRS = 1;
+
+    /** @var array{profile:?string,user_text:string}|null */
+    private static ?array $turn = null;
+
+    /**
+     * What a tool may need to know about the answer it is called for; null outside of a turn.
+     * user_text = everything the user wrote in this dialog.
+     *
+     * @return array{profile:?string,user_text:string}|null
+     */
+    public static function turn(): ?array
+    {
+        return self::$turn;
+    }
 
     /**
      * @param list<array{role:string,content?:string,tool_calls?:mixed,tool_call_id?:string,name?:string}> $messages
@@ -34,10 +50,37 @@ final class AssistantHarness
      *          group_mode + confirm_mode=capability → pending confirmable by any staff with op permission.
      * @return array{
      *   ok:bool,text:string,messages:list,pending_actions:list,
-     *   tool_trace:list,error:string,profile:?string
-     * }
+     *   tool_trace:list,error:string,profile:?string,usage:array<string,mixed>
+     * } usage = LlmUsage::add() over all model requests of the turn, ms = the whole turn
      */
     public static function run(array $messages, array $opts = []): array
+    {
+        $usage = [];
+        $t0 = microtime(true);
+        $blocks = [];
+        $before = self::$turn;
+        self::$turn = [
+            'profile' => isset($opts['profile']) ? (string)$opts['profile'] : null,
+            'user_text' => implode("\n", array_map(
+                static fn ($m): string => is_array($m) && ($m['role'] ?? '') === 'user' && is_string($m['content'] ?? null) ? $m['content'] : '',
+                $messages
+            )),
+        ];
+        try {
+            $out = self::loop($messages, $opts, $usage, $blocks);
+        } finally {
+            self::$turn = $before;
+        }
+        $usage['ms'] = (int)round((microtime(true) - $t0) * 1000);
+
+        return $out + ['usage' => $usage, 'blocks' => $blocks];
+    }
+
+    /**
+     * @param array<string,mixed> $usage sum of every model request of this turn (LlmUsage::add)
+     * @param list<array<string,mixed>> $blocks what tools returned as `ui_block` {kind, data, args}: shown with the answer
+     */
+    private static function loop(array $messages, array $opts, array &$usage, array &$blocks): array
     {
         $userId = isset($opts['user_id']) ? (int)$opts['user_id'] : Auth::userId();
         if ($userId < 1) {
@@ -53,6 +96,20 @@ final class AssistantHarness
         $fullOps = isset($opts['full_ops']) && is_array($opts['full_ops'])
             ? array_values($opts['full_ops'])
             : [];
+        $modelProfile = isset($opts['profile']) ? (string)$opts['profile'] : null;
+        $offered = count($ops);
+        $modulesBefore = array_column($fullOps !== [] ? $fullOps : $ops, 'module', 'module');
+        $ops = AssistantTools::forModel($ops, $modelProfile);
+        $narrowed = count($ops) < $offered;
+        if ($ops === []) {
+            return self::fail(t('assistant.err.tools'));
+        }
+        $fullOps = AssistantTools::forModel($fullOps, $modelProfile);
+        // The screen of a closed module is as sensitive as its tools.
+        $pageModule = is_array($opts['page_context'] ?? null) ? (string)($opts['page_context']['module'] ?? '') : '';
+        if ($pageModule !== '' && AssistantTools::forModel([['id' => $pageModule . '.page', 'module' => $pageModule]], $modelProfile) === []) {
+            unset($opts['page_context']);
+        }
         $productOpsCount = static function (array $list): int {
             $n = 0;
             foreach ($list as $op) {
@@ -89,6 +146,14 @@ final class AssistantHarness
                 $system .= "\n" . $hint;
             }
         }
+        // Without this the model invents why a tool is missing ("the module is off").
+        $closed = array_diff_key($modulesBefore, array_column($fullOps !== [] ? $fullOps : $ops, 'module', 'module'));
+        if ($closed !== []) {
+            $system .= "\n" . t('assistant.system_prompt.closed_modules', ['modules' => implode(', ', array_map(
+                static fn ($id): string => t((string)(ModuleManager::get((string)$id)['name'] ?? $id)),
+                $closed
+            ))]);
+        }
         $systemExtra = trim((string)($opts['system_extra'] ?? ''));
         if ($systemExtra !== '') {
             $system .= "\n" . $systemExtra;
@@ -99,7 +164,8 @@ final class AssistantHarness
         }
         $groupChatId = trim((string)($opts['group_chat_id'] ?? ''));
         $groupPlatform = trim((string)($opts['group_platform'] ?? 'max'));
-        $useProvidedOps = isset($opts['ops']) && is_array($opts['ops']);
+        // Follow-up reads must not reach past a catalog narrowed for this model.
+        $useProvidedOps = $narrowed || (isset($opts['ops']) && is_array($opts['ops']));
         $readUnrestricted = !empty($opts['read_unrestricted']);
         $invokeRead = static function (string $readOpId, array $readArgs) use ($useProvidedOps, &$ops, $readUnrestricted): array {
             $call = static function () use ($useProvidedOps, &$ops, $readOpId, $readArgs): array {
@@ -172,6 +238,7 @@ final class AssistantHarness
         for ($i = 0; $i < self::MAX_ITERATIONS; $i++) {
             $res = LlmClient::chatWithTools($norm, $tools, $llmOpts);
             $profile = $res['profile'];
+            $usage = LlmUsage::add($usage, $res['usage'] ?? []);
             if (!$res['ok']) {
                 return [
                     'ok' => false,
@@ -596,6 +663,14 @@ final class AssistantHarness
                 $payload = $inv['ok']
                     ? ($inv['data'] ?? ['ok' => true])
                     : ['ok' => false, 'error' => $inv['error']];
+                if (is_array($payload['ui_block'] ?? null)) {
+                    // Goes to the page, not to the model: it needs the numbers, not the drawing.
+                    if (count($blocks) < self::MAX_BLOCKS) {
+                        $blocks[] = $payload['ui_block'];
+                        $payload['shown_to_user'] = true;
+                    }
+                    unset($payload['ui_block']);
+                }
                 $status = $inv['ok'] ? 'ok' : 'error';
                 $trace[] = [
                     'op_id' => $opId,

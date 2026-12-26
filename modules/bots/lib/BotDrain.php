@@ -36,7 +36,7 @@ final class BotDrain
      * Token for a send: registry bot when the row pins BOT_CODE (strict: no fallback),
      * else the legacy staff|client channel of the row audience.
      */
-    private static function token(string $botCode, string $audience, string $platform): string
+    public static function token(string $botCode, string $audience, string $platform): string
     {
         if ($botCode !== '') {
             $ch = BotRegistry::channel($botCode, $platform);

@@ -18,7 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         redirect('/saby/settings');
     }
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'unknown_action', 'Unknown action: ' . $action);
+        AgentHttp::error('Unknown action: ' . $action, 400, ['code' => 'unknown_action']);
         return;
     }
     redirect('/saby/settings');

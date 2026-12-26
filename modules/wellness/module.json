@@ -2,7 +2,7 @@
     "id": "wellness",
     "name": "wellness.module.name",
     "description": "wellness.module.description",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "type": "product",
     "requires": {
         "core": ">=1.1.24"
@@ -1088,6 +1088,7 @@
     ],
     "configSchema": [],
     "data": {
+        "owner_only": true,
         "tables": {
             "base_healths_symptoms": {
                 "*": "health"

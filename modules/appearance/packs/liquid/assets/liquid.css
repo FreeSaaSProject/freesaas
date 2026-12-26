@@ -10,6 +10,20 @@
    чтобы текст оставался контрастным (WCAG AA, ≥ 4.5:1).
    ============================================================ */
 
+/* ---------- Общее для светлой и тёмной темы ---------- */
+html[data-theme-pack="liquid"] {
+  --radius: 12px;
+  --rail-w: 256px;
+  --lg-blur: blur(28px) saturate(185%);
+  --lg-blur-soft: blur(20px) saturate(160%);
+  --lg-r-xl: 16px;
+  --lg-r-lg: 12px;
+  --lg-r-md: 10px;
+  --lg-r-sm: 8px;
+  --lg-r-btn: 10px;           /* кнопки, поля, переключатели */
+  --lg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* ---------- Тёмная тема (по умолчанию) ---------- */
 html[data-theme-pack="liquid"][data-theme="dark"] {
   color-scheme: dark;
@@ -39,8 +53,6 @@ html[data-theme-pack="liquid"][data-theme="dark"] {
   --grad-base-top: #0a0b10;
   --grad-base-bot: #0a0b10;
   /* Keep core --font / --display (DM Sans / Syne). Do not set --font: var(--font) — circular, falls back to system UI. */
-  --radius: 12px;
-  --rail-w: 256px;
 
   /* Собственные токены Liquid Glass */
   --lg-fill: #0071e3;            /* заливка главных кнопок: белый текст 4.6:1 */
@@ -58,14 +70,6 @@ html[data-theme-pack="liquid"][data-theme="dark"] {
   --lg-hover: rgba(255, 255, 255, 0.07);
   --lg-shadow: 0 12px 40px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.3);
   --lg-shadow-sm: 0 6px 24px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
-  --lg-blur: blur(28px) saturate(185%);
-  --lg-blur-soft: blur(20px) saturate(160%);
-  --lg-r-xl: 16px;
-  --lg-r-lg: 12px;
-  --lg-r-md: 10px;
-  --lg-r-sm: 8px;
-  --lg-r-btn: 10px;           /* кнопки, поля, переключатели */
-  --lg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --lg-wall:
     radial-gradient(60vw 55vh at 6% -5%, rgba(70, 95, 255, 0.42), transparent 62%),
     radial-gradient(48vw 45vh at 100% 8%, rgba(0, 180, 200, 0.26), transparent 60%),

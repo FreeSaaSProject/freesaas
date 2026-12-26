@@ -11,7 +11,7 @@ if ($isEdit) {
     $project = ProjectsRepository::find($id);
     if ($project === null) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
+            AgentHttp::error(t('projects.err.not_found'), 404, ['code' => 'not_found']);
             return;
         }
         flash_set('error', t('projects.err.not_found'));
@@ -20,7 +20,7 @@ if ($isEdit) {
     }
     if (!ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+            AgentHttp::error(t('projects.err.forbidden'), 403, ['code' => 'forbidden']);
             return;
         }
         flash_set('error', t('projects.err.forbidden'));
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($isEdit && $action === 'archive') {
         if (!Auth::can('projects.archive')) {
             if (AgentHttp::wantsJson()) {
-                AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+                AgentHttp::error(t('projects.err.forbidden'), 403, ['code' => 'forbidden']);
                 return;
             }
             flash_set('error', t('projects.err.forbidden'));
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($isEdit) {
             $patch = [];
-            foreach (['name', 'code', 'aliases', 'description', 'status', 'manager_user_id', 'start_date', 'planned_end_date', 'actual_end_date'] as $k) {
+            foreach (['name', 'code', 'aliases', 'description', 'status', 'manager_user_id', 'start_date', 'planned_end_date', 'actual_end_date', 'instructions', 'memory_isolated'] as $k) {
                 if (array_key_exists($k, $in)) {
                     $patch[$k] = $in[$k];
                 }
@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(400, 'validation_error', $error);
+            AgentHttp::error($error, 400, ['code' => 'validation_error']);
             return;
         }
     }
@@ -106,6 +106,8 @@ if (AgentHttp::wantsJson()) {
     AgentHttp::emit([
         'ok' => true,
         'project' => $project !== null ? ProjectsRepository::toCompactJson($project) : null,
+        'instructions' => (string)($project['INSTRUCTIONS'] ?? ''),
+        'memory_isolated' => !empty($project['MEMORY_ISOLATED']),
         'statuses' => ProjectsRepository::STATUSES,
     ]);
     return;

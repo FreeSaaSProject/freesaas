@@ -2,7 +2,7 @@
     "id": "polls",
     "name": "polls.module.name",
     "description": "polls.module.description",
-    "version": "0.1.11",
+    "version": "0.1.12",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -13,7 +13,7 @@
         "catalog": ">=1.0.0",
         "poll_invites": ">=0.2.0",
         "crm": ">=0.6.0",
-        "projects": ">=0.1.0",
+        "projects": ">=0.2.0",
         "poll_speech": ">=0.1.0"
     },
     "provides": [

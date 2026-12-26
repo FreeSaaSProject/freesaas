@@ -1193,10 +1193,11 @@ final class ModuleManager
                 return $tab;
             }
         }
-        foreach ($tabs as $tab) {
-            $p = self::menuPathOnly((string)$tab['path']);
-            if (preg_match('#/settings$#', $p) === 1) {
-                return $tab;
+        foreach (['#/settings$#', '#/prefs$#'] as $primary) {
+            foreach ($tabs as $tab) {
+                if (preg_match($primary, self::menuPathOnly((string)$tab['path'])) === 1) {
+                    return $tab;
+                }
             }
         }
 

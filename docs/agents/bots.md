@@ -236,6 +236,7 @@ bot.<code>.<platform>.purposes = ai_employees ; comma list; empty or * = generic
 - **Replace a token:** `/bots/settings` → dedicated bot row → «Replace token» (probes the new token right away; re-subscribe the webhook if the bot changed). Agent: `POST /agent/bots/registry` `{action:save, code, platform, token}`.
 - **Test the link to the platform** (legacy and dedicated bots): buttons «Test connection» (Max `GET /me` + `GET /subscriptions`, Telegram `getMe` + `getWebhookInfo`; shows the platform response, whether the webhook matches this host, last delivery error) and «Send test message to me» (one real message to the caller's linked chat). Agent: `POST /agent/bots/test` `{code, platform, mode:connection|send, chat_id|user_id, text}`. Secrets are scrubbed from every response. Max `verify.token / Invalid access_token` = the token is wrong or revoked.
 - Chat identities (`base_bot_links`, link codes) are shared by all bots of an audience: one linked staff user talks to every staff bot.
+- Buttons of old messages: `BotClient::replyKeep()` with buttons takes them off its previous message, and so does the next menu (`replyUi`). For a queued message whose buttons are out of date call `BotSend::dropButtons($sendId)`: the text stays. Habit reminders use it when the day is over or the slot is marked.
 - Max replies longer than 4000 characters are split into several messages (buttons on the last).
 
 ## MVP adapters already wired

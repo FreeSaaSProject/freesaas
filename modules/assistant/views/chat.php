@@ -20,15 +20,24 @@ $menuLabelsJson = json_encode($menu_labels, JSON_UNESCAPED_UNICODE | JSON_UNESCA
 if ($menuLabelsJson === false) {
     $menuLabelsJson = '{}';
 }
+$chats = is_array($chats ?? null) ? $chats : null;
+$separate = $chats !== null && !$chats['dialog'];
 ?>
+<?php if ($chats !== null): ?>
+<div class="achats<?= $separate ? '' : ' achats--dialog' ?><?= $chats['collapsed'] ? ' is-collapsed' : '' ?>" id="achats" data-chat="<?= (int)$chats['chat_id'] ?>" data-project="<?= (int)$chats['project_id'] ?>" data-separate="<?= $separate ? 1 : 0 ?>" data-i18n="<?= e((string)json_encode($chats['js'], JSON_UNESCAPED_UNICODE)) ?>">
+<?= View::capture('_chats_side', $chats, 'assistant') ?>
+<?php endif; ?>
 <div class="assistant-shell">
+  <?php if ($separate): ?><?= View::capture('_chats_head', $chats, 'assistant') ?><?php else: ?>
   <header class="assistant-shell__head">
+    <?php if ($chats !== null): ?><button type="button" class="achats-icon achats-burger" data-achats-side title="<?= te('assistant.chats.side.show') ?>" aria-label="<?= te('assistant.chats.side.show') ?>"><?= AssistantChats::PANEL_ICON ?></button><?php endif; ?>
     <div class="assistant-shell__titles">
       <h1 class="assistant-shell__title"><?= e(AssistantConfig::t('assistant.chat.title')) ?></h1>
       <p class="assistant-shell__lede"><?= e(AssistantConfig::t('assistant.chat.lede')) ?></p>
     </div>
     <button type="button" class="btn-secondary assistant-shell__clear" id="assistant-chat-clear"><?= te('assistant.chat.clear') ?></button>
   </header>
+  <?php endif; ?>
 
   <div class="assistant-chat assistant-chat--full" id="assistant-chat"
        data-chat-url="/assistant/chat"
@@ -45,6 +54,12 @@ if ($menuLabelsJson === false) {
       <label class="sr-only" for="assistant-chat-input"><?= te('assistant.chat.placeholder') ?></label>
       <textarea id="assistant-chat-input" name="message" rows="1"
                 placeholder="<?= te('assistant.chat.placeholder') ?>" required></textarea>
+      <?php if (!empty($voice)): ?>
+      <button type="button" class="btn-secondary assistant-mic-cancel" id="assistant-chat-mic-cancel" aria-label="<?= te('assistant.chats.form.cancel') ?>" title="<?= te('assistant.chats.form.cancel') ?>" hidden>✕</button>
+      <button type="button" class="btn-secondary assistant-mic" id="assistant-chat-mic" data-i18n="<?= e((string)json_encode($voice, JSON_UNESCAPED_UNICODE)) ?>">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+      </button>
+      <?php endif; ?>
       <button type="submit" class="btn-primary" id="assistant-chat-send"><?= te('assistant.chat.send') ?></button>
     </form>
   </div>
@@ -67,7 +82,8 @@ if ($menuLabelsJson === false) {
     </div>
   </div>
 
-  <?php if ($tools !== []): ?>
+  <?php if ($separate): ?>
+  <?php elseif ($tools !== []): ?>
   <details class="assistant-tools muted">
     <summary><?= e((string)count($tools)) ?> tools</summary>
     <ul>
@@ -84,3 +100,6 @@ if ($menuLabelsJson === false) {
     <p class="muted assistant-tools-empty"><?= te('assistant.err.tools') ?></p>
   <?php endif; ?>
 </div>
+<?php if ($chats !== null): ?>
+</div>
+<?php endif; ?>

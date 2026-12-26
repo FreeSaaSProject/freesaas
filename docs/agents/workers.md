@@ -13,6 +13,7 @@ Related product docs: [video.md](video.md), [video-label.md](video-label.md), [a
 | `diarize` | WeSpeaker CAM++ **embed-only** vectorizer (voice samples → profiles) | Mac |
 | `asr_dia` | Dia-first ASR-DIA (speech-swift Nemotron3 → ASR → CAM++ ID) when shift profiles ready; enrollment via record UI — [asr_dia.md](asr_dia.md) | Mac |
 | `audioloader` | Badge USB → MP3 → FTP inbox → ingest GET | Windows |
+| `web` | Internet search and page reading for `websearch` / `factcheck` (push only, answers in the same request) | Mac (window search needs a logged-in desktop) |
 | `freesaas` | Local FreeSaaS supervise + standby-sync + doctor/update (opt-in) | Mac / Windows PC |
 | `agent_host` | Hermes bridge: status probe + push tasks / employee provision via gateway (§ 12b, opt-in) — [ai-employees.md](ai-employees.md) | Mac |
 | `timetrack_cursor` | Cursor hooks + title poller → `POST /agent/timetrack/ingest` (opt-in) — [timetrack.md](timetrack.md) | Mac |
@@ -248,7 +249,7 @@ Job types: `infer_image`, `infer_batch`, `monitor_tick`, `capture_frame`, `on_de
 
 **Local webcam (Mac FaceTime / USB):** camera `rtsp_url` = `avfoundation:0` (or device name). Same worker path as RTSP. List: `ffmpeg -f avfoundation -list_devices true -i ""`. Windows: `dshow:Camera Name`. See [video.md](video.md) § Camera source.
 
-**Camera VPN (optional):** `plugins/video/scripts/camera_vpn_*.sh` + `~/video-tunnel/vpn.env` (`VPN_NAME`, `CAMERA_HOST`, …). Prefer camera-only route — **not** full-tunnel. Dashboard shows **FULL TUNNEL** when default if is `ppp*`.
+**Camera VPN (optional):** `plugins/video/scripts/camera_vpn_*.sh` + `~/video-tunnel/vpn.env` (`VPN_NAME`, `CAMERA_HOST` — required, optional `VPN_PUBLIC_IP` = exit address of the VPN for the full-tunnel check, …). Prefer camera-only route — **not** full-tunnel. Dashboard shows **FULL TUNNEL** when default if is `ppp*`.
 
 **Dataset collect:** prefer local collect then one zip upload:
 
@@ -543,3 +544,13 @@ Tests: `python3 -m unittest workers/core/tests/test_gateway.py` (repo root).
 Windows: `workers\bin\freesaas-workers.cmd autostart on`, then browser on the PC → `http://127.0.0.1:8766/`.
 
 Optional: macOS `.command` that `cd`s to the repo and runs `dashboard --open` for a manual session.
+
+## 15. Plugin `web` (search and pages)
+
+Push only: `POST /v1/web/jobs` `{op: search|open|research}` answers in the same request; key scope `web.jobs`. Stores no pages and no queries in the log.
+
+- Install: add `web` to `enabled_plugins`, `freesaas-workers install`, then `workers/.venv/bin/playwright install chromium`. Start only it: `freesaas-workers start web`. Restart the dashboard after changing `gateway.clients` (plugins keep running).
+- `configs/local.json`: `respect_robots` (default on), `min_interval_sec` per site, `render` (browser for pages that need JavaScript).
+- `browser_search: ["startpage","yandex","ddg","bing"]` (default empty): without an API key search sites are opened in an ordinary visible browser window with its own profile (`logs/search-profile`), no accounts, no disguise. Rules of these sites may restrict automated queries, so the owner turns it on. A captcha is never solved: the site is paused for 30 min and longer each time (`sites` in `/v1/web/status`), the next one is used, then Wikipedia. Good for light personal use (a burst of about ten questions already brings a captcha); for steady work set an API key.
+- Network: public addresses and ports 80/443 only, checked on every redirect; the browser goes through the same guard (`netguard.py`).
+- Tests: `python workers/plugins/web/tests/test_web.py`.

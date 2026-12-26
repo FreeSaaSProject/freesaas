@@ -1,7 +1,7 @@
 {
   "day": "2026-11-16",
   "evaluated_at": "2026-11-19",
-  "edge_host": "macstudio (192.168.1.215, /Users/lora/freesaas/workers)",
+  "edge_host": "macstudio (LAN)",
   "baseline": {
     "source": "docs/agents/asr_dia_fixture_2026-11-16.json",
     "median_matched_pct": 0,

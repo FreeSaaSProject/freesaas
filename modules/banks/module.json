@@ -1,7 +1,7 @@
 {
     "id": "banks",
     "name": "banks.module.name",
-    "version": "0.1.41",
+    "version": "0.1.42",
     "type": "product",
     "description": "banks.module.description",
     "catalog": {
@@ -489,6 +489,7 @@
         }
     ],
     "data": {
+        "classes": ["financial"],
         "tables": {
             "base_bank_connections": {
                 "access_token": "secret",

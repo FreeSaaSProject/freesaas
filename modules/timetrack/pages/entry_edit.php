@@ -10,7 +10,7 @@ if ($isEdit) {
     $entry = TimetrackRepository::findEntry($id);
     if ($entry === null) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(404, 'not_found', t('timetrack.err.not_found'));
+            AgentHttp::error(t('timetrack.err.not_found'), 404, ['code' => 'not_found']);
             return;
         }
         flash_set('error', t('timetrack.err.not_found'));
@@ -19,7 +19,7 @@ if ($isEdit) {
     }
     if ((int)$entry['USER_ID'] !== $viewerId && !Auth::can('timetrack.edit_others')) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
+            AgentHttp::error(t('timetrack.err.forbidden'), 403, ['code' => 'forbidden']);
             return;
         }
         flash_set('error', t('timetrack.err.forbidden'));
@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(400, 'validation_error', $error);
+            AgentHttp::error($error, 400, ['code' => 'validation_error']);
             return;
         }
     }

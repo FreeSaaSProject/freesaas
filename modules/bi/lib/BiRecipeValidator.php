@@ -505,7 +505,7 @@ final class BiRecipeValidator
                 }
             } elseif (isset($sel['bucket'])) {
                 $bucket = strtolower((string)$sel['bucket']);
-                if ($bucket !== 'month') {
+                if (!in_array($bucket, BiQueryBuilder::BUCKETS, true)) {
                     $errors[] = $path . '.select[' . $si . '].bucket: bad';
                 }
                 if (!isset($sel['field'])) {

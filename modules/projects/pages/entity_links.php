@@ -18,7 +18,7 @@ if ($returnTo === '' || $returnTo[0] !== '/' || strpos($returnTo, '//') === 0) {
 $project = $projectId > 0 ? ProjectsRepository::find($projectId) : null;
 if ($project === null || !ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+        AgentHttp::error(t('projects.err.forbidden'), 403, ['code' => 'forbidden']);
         return;
     }
     flash_set('error', t('projects.err.forbidden'));
@@ -40,7 +40,7 @@ if ($action === 'detach') {
 
 if ($entityType === '' || $entityId <= 0) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'link_invalid', t('projects.err.link_invalid'));
+        AgentHttp::error(t('projects.err.link_invalid'), 400, ['code' => 'link_invalid']);
         return;
     }
     flash_set('error', t('projects.err.link_invalid'));
@@ -51,7 +51,7 @@ if ($entityType === '' || $entityId <= 0) {
 $attachErr = ProjectLinksRegistry::validateAttach($entityType, $entityId);
 if ($attachErr !== null) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'link_invalid', $attachErr);
+        AgentHttp::error($attachErr, 400, ['code' => 'link_invalid']);
         return;
     }
     flash_set('error', $attachErr);
@@ -74,7 +74,7 @@ try {
     flash_set('ok', t('projects.flash.link_attached'));
 } catch (Throwable $e) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'link_failed', $e->getMessage());
+        AgentHttp::error($e->getMessage(), 400, ['code' => 'link_failed']);
         return;
     }
     flash_set('error', $e->getMessage());

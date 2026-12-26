@@ -8,7 +8,7 @@ $hasViewAll = Auth::can('projects.view_all');
 $project = ProjectsRepository::find($id);
 if ($project === null) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
+        AgentHttp::error(t('projects.err.not_found'), 404, ['code' => 'not_found']);
         return;
     }
     flash_set('error', t('projects.err.not_found'));
@@ -18,7 +18,7 @@ if ($project === null) {
 
 if (!ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+        AgentHttp::error(t('projects.err.forbidden'), 403, ['code' => 'forbidden']);
         return;
     }
     flash_set('error', t('projects.err.forbidden'));

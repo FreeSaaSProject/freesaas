@@ -2,7 +2,7 @@
     "id": "finance",
     "name": "finance.module.name",
     "description": "finance.module.description",
-    "version": "1.1.16",
+    "version": "1.1.17",
     "type": "product",
     "catalog": {
         "categories": [
@@ -36,6 +36,9 @@
             "label": "finance.perm.view"
         }
     ],
+    "data": {
+        "classes": ["financial"]
+    },
     "routes": {
         "pages": [
             "/finance",

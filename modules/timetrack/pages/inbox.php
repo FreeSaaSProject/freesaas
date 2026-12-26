@@ -8,7 +8,7 @@ $listId = 'timetrack_inbox';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Auth::can('timetrack.edit_own')) {
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
+            AgentHttp::error(t('timetrack.err.forbidden'), 403, ['code' => 'forbidden']);
             return;
         }
         flash_set('error', t('timetrack.err.forbidden'));
@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 return;
             } catch (Throwable $e) {
                 if (AgentHttp::wantsJson()) {
-                    AgentHttp::error(500, 'bind_failed', $e->getMessage());
+                    AgentHttp::error($e->getMessage(), 500, ['code' => 'bind_failed']);
                     return;
                 }
                 flash_set('error', $e->getMessage());
@@ -122,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'invalid_action', t('timetrack.err.not_found'));
+        AgentHttp::error(t('timetrack.err.not_found'), 400, ['code' => 'invalid_action']);
         return;
     }
     redirect($path);

@@ -6,6 +6,8 @@ declare(strict_types=1);
  */
 final class BiQueryBuilder
 {
+    public const BUCKETS = ['day', 'week', 'month', 'quarter', 'year'];
+
     /** Allow month-grain guest/procedure frames (busy spa months). */
     public const MAX_LIMIT = 50000;
 
@@ -153,7 +155,7 @@ final class BiQueryBuilder
                 $aliases[] = $as;
             } elseif (isset($sel['bucket'])) {
                 $bucket = strtolower((string)$sel['bucket']);
-                if ($bucket !== 'month') {
+                if (!in_array($bucket, self::BUCKETS, true)) {
                     throw new InvalidArgumentException('bad_bucket:' . $bucket);
                 }
                 $field = (string)($sel['field'] ?? '');
@@ -162,10 +164,10 @@ final class BiQueryBuilder
                 $meta = BiDatasetCatalog::fieldMeta($ds, $field);
                 $ftype = strtolower((string)($meta['type'] ?? 'datetime'));
                 if ($ftype === 'date' || $ftype === 'date_ymd') {
-                    $selectSql[] = 'DATE_FORMAT(' . $ref . ', \'%Y-%m-01\') AS `' . self::ident($as) . '`';
+                    $selectSql[] = self::bucketSql($ref, $bucket) . ' AS `' . self::ident($as) . '`';
                 } else {
                     // unix timestamp datetime (legacy likespa)
-                    $selectSql[] = 'UNIX_TIMESTAMP(DATE_FORMAT(FROM_UNIXTIME(' . $ref . '), \'%Y-%m-01\')) AS `'
+                    $selectSql[] = 'UNIX_TIMESTAMP(' . self::bucketSql('FROM_UNIXTIME(' . $ref . ')', $bucket) . ') AS `'
                         . self::ident($as) . '`';
                 }
                 $aliases[] = $as;
@@ -363,6 +365,23 @@ final class BiQueryBuilder
             throw new InvalidArgumentException('unknown_field:' . $field);
         }
         return $fromAlias . '.`' . self::ident($col) . '`';
+    }
+
+    /** First day of the period a date belongs to. */
+    private static function bucketSql(string $date, string $bucket): string
+    {
+        switch ($bucket) {
+            case 'day':
+                return 'DATE(' . $date . ')';
+            case 'week':
+                return 'DATE_SUB(DATE(' . $date . '), INTERVAL WEEKDAY(' . $date . ') DAY)';
+            case 'quarter':
+                return 'DATE_ADD(MAKEDATE(YEAR(' . $date . '), 1), INTERVAL QUARTER(' . $date . ') * 3 - 3 MONTH)';
+            case 'year':
+                return 'MAKEDATE(YEAR(' . $date . '), 1)';
+            default:
+                return 'DATE_FORMAT(' . $date . ", '%Y-%m-01')";
+        }
     }
 
     private static function assertCompareOp(string $op): void

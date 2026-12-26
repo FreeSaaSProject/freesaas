@@ -24,12 +24,16 @@ final class LlmAgentOps
             'description' => 'Short chat completion to verify a profile key',
             'body' => ['profile'],
         ]);
+        AgentOps::registerModuleOp('GET', '/agent/llm/usage', 'llm.usage', [self::class, 'usage'], [
+            'description' => 'Tokens and cost of this month, limits and prices (USD)',
+        ]);
 
         $routes = [
             '/agent/llm/status' => ['GET'],
             '/agent/llm/tokens' => ['GET', 'POST'],
             '/agent/llm/tokens/delete' => ['POST'],
             '/agent/llm/ping' => ['POST'],
+            '/agent/llm/usage' => ['GET'],
         ];
         foreach ($routes as $path => $methods) {
             ModuleManager::registerRoute($path, [
@@ -144,6 +148,12 @@ final class LlmAgentOps
         }
 
         return ['ok' => true, 'deleted' => $id, 'http' => 200];
+    }
+
+    /** @return array<string,mixed> */
+    public static function usage(): array
+    {
+        return LlmUsage::overview(date('Y-m'), 0) + ['ok' => true, 'http' => 200];
     }
 
     /** @return array<string,mixed> */

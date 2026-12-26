@@ -22,6 +22,7 @@ Requires a ready LLM profile (`/llm/tokens`, `llm.manage` + SUPERADMIN). Assista
 ## Behaviour
 
 - **Tool catalog** is built automatically from enabled modules’ `module.json` → `agent.ops` (filtered by `Auth::can` and route presence). No per-module `AssistantTools::register`.
+- **External models:** when the profile points outside the local network (`LlmConfig::isExternal`), the catalog also passes EventBus `assistant.tools.model`; `llm` hides tools there by `[llm] model_superadmin_ops`, `model_deny_classes`, `model_deny_modules`, `model_deny_ops` (UI `/llm/oauth?tab=access`, nothing is hidden by default). A class is taken from `module.json` → `data` (`tables`, `keys`, or `classes` for the whole module); BI datasets of a closed module are closed too (`OAuthOpScope::closedInTurn`). With `[llm] model_own_opt_in=1` every user may open modules marked `data.owner_only` (own records only, e.g. `wellness`) in `/assistant/prefs`. The model is told which modules are closed. Same policy class as OAuth/MCP: `OAuthOpScope`. Secrets are masked by `AiEgress`; do not add another filter.
 - **Invoke** runs the same page handler in-process with `format=json` / `AgentHttp::capture` (no HTTP loopback).
 - **Read tools** run immediately inside `AssistantHarness`.
 - **Write tools** never auto-run: harness stores `base_assistant_pending` and returns `pending_actions[]`. UI buttons or bot callbacks confirm/cancel (TTL 15 minutes). Draft detail (who/what changes) comes from EventBus `assistant.write.preview` — owning modules append `lines` / set `handled` (`*AssistantPreview` in workweeks, calendar, payments, clients, ledger, catalog, procedures); harness only formats a generic args fallback.
@@ -33,8 +34,11 @@ Opt out of the assistant tool list with `"assistant": false` on an op (used for 
 
 ## UI
 
-- `GET /assistant` — full chat page (all tools)
-- `POST /assistant/chat` — JSON `{ "message":"…" }` or `messages[]`; FAB adds `mode:"page"` + `page_context` (path/module/title/breadcrumbs/…)
+- `GET /assistant` — full chat page (all tools). With `memory` enabled it also has separate chats (`?chat=ID`), project folders (`?project=ID`), an archive (`?archived=1`) and search; `?dialog=1` is the shared dialog also used by the FAB and bots. Without `memory` the page is the shared dialog only
+- `GET /assistant/chats?q=…` — search own chats; `POST /assistant/chats` — `op=chat.update|chat.version|chat.delete|project.save|project.delete|settings.save` (`AssistantChats`; owner-only data, no `SUPERADMIN_ACCESS` bypass)
+- `POST /assistant/chat` — JSON `{ "message":"…" }` or `messages[]`; `chat_id` (0 = new chat, optional `project_id`, `profile`) works in a separate chat and answers 409 `need_egress` until the owner allows this chat for an external model; `edit_id` (own question of this chat) stores `message` as a new version and continues from it, the old version and its answers stay as another branch (`versions[]` in `history`, switched by `op=chat.version`, `message_id`); FAB adds `mode:"page"` + `page_context` (path/module/title/breadcrumbs/…)
+- `usage` of a reply (`ms`, `in`, `cached`, `out`, `calls`, `model`) is the sum over all model requests of the turn; it is stored with the message and shown under it
+- `POST /assistant/voice` (multipart `audio`) → `{job}`, `GET /assistant/voice?job=…` → `{state,text,error}`: a question by voice through the shared `asr` queue (`AssistantVoice`, `consumer_module=assistant`), the page then puts the text into the message field; sending is held while recording and recognising. The button is shown only when `asr` has a worker; browsers give the microphone on https or localhost only
 - `POST /assistant/confirm` — `{ "token":"…", "action":"confirm"|"cancel" }`
 - `POST /assistant/feedback` — rate a reply `{ rating:"good"|"bad", reasons:[], comment, messages:[{role,content}] }`; stored as JSONL under `var/assistant/feedback/YYYY-MM.jsonl`
 - `GET`/`POST` `/assistant/prefs` — personal FAB prefs (all staff); JSON ops `assistant.prefs.get` / `assistant.prefs.save`; superadmin+`llm.manage` also gets `app_base_url` / `oauth_base` / `mcp_url` (edit `app.base_url` on `/settings`)
@@ -48,6 +52,12 @@ Opt out of the assistant tool list with `"assistant": false` on an op (used for 
 Outgoing assistant text runs through `AssistantLinks::absolutize`: relative `/paths` become absolute admin URLs, and bare module roots with a single menu/route screen (e.g. `/finance` → `/finance/balance`) are rewritten so messengers and the chat UI do not get 404s.
 
 Link discipline: the system prompt is **tool-scoped** — no hardcoded product modules. Module hints (payroll fund / FOT, finance, BI `open_url`, wellness food chain) are appended only when the matching tool is in **this** user's catalog. If the final reply still invents denied admin URLs, the harness sends one **link_repair** turn (lists bad hrefs + allowed tool paths/`open_url`) and asks the model to rewrite. Then `AssistantLinks::filterUnauthorized` strips any leftovers so hallucinated links never reach the user.
+
+## Blocks (charts in an answer)
+
+A read tool may return `ui_block: {kind, data, args}` next to its data. The harness takes it out of what the model sees (the model gets `shown_to_user: true`), keeps up to `AssistantHarness::MAX_BLOCKS` per answer and stores them with the message (`base_mem_messages.BLOCKS_JSON`; the shared dialog keeps them in `HISTORY_JSON`). For the page `AssistantDialog::renderBlocks()` asks the owning module through `assistant.block.render` (`block` → `html`, `assets` = module id); `assistant.js` loads those files once and fires `freesaas:content` on the block. `args` of the latest blocks go back into the prompt, so «the same by weeks» works. A bot answer gets a link to the chat instead of the picture.
+
+The only block today is `bi.chart` from `bi.chart.build` ([bi.md](bi.md)). It stays in the short tool set of page chats and local models.
 
 ## Eval (regression suite)
 
@@ -69,6 +79,14 @@ curl -sS -b jar.txt -H 'Content-Type: application/json' -H 'Accept: application/
 ## Bot (staff)
 
 With `bots` enabled, plugin `assistant` handles free-text on the staff webhook. Confirm/cancel via `assistant:ok:{token}` / `assistant:no:{token}`. Auth: `Auth::runAs(staff_id)`.
+
+With `memory` enabled the bot works with the same chats and projects as the page (`AssistantBotChats`). Every reply ends with the project and chat it belongs to (bold) and the buttons «History» (messages of this chat, page by page) and «Change»: pick another chat, a project, start a new chat or return to the shared dialog. The choice is per user (`base_user_prefs` `assistant.bot_place`), the default is the shared dialog. The buttons under a reply are `assistant:gohist` and `assistant:go`: they open the menu as a new message, the reply stays in the chat without buttons. Only the last reply has buttons (`BotClient::replyKeep`). Messages are sent as HTML: text of people and models goes through `AssistantBotChats::html()` / `esc()`. When a chat needs permission for an external model, the bot asks with «Allow» (`assistant:allow`) or «Allow in all chats» (`assistant:allow_all`). A failed answer has «Retry» (`assistant:retry`).
+
+**External models in all chats:** a per-user setting (`base_user_prefs` `assistant.egress_all`, «Assistant settings» `/assistant/prefs`, `egress_all`; also `op=settings.save`). On: every chat written here is allowed and new ones start allowed; a single chat can still be forbidden. Off: every chat asks again. Imported chats (`SOURCE=chatgpt`) are never covered and need their own permission.
+
+**Side panel:** a project folder only expands; its pencil opens the project window (shared projects go to `/projects/ID`), `＋` starts a chat inside. One chat menu serves the right click, `⋯` in the list and `⋯` in the header (`openMenu()` in `chats.js`): pin (`PINNED`, on top of its project or of the common list), rename, move, remove from the project, permission, archive, delete. After a change the page redraws the panel from its own HTML (`refresh()`), there is no second renderer. The collapsed state is the cookie `achats_side=0`.
+
+Both the page and the bot answer through `AssistantChats::answer()`; do not build a second turn. A voice message sent while the assistant is listening goes to `asr`, the bot repeats what it heard and answers. Check: `php bin/check-assistant-bot.php`.
 
 **Max groups:** optional module [`assistant_groups`](assistant-groups.md) — mention → draft with `CONFIRM_MODE=capability` → manager confirm (button or text). Private DM flow unchanged (`CONFIRM_MODE=self`).
 

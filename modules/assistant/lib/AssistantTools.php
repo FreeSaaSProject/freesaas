@@ -81,6 +81,20 @@ final class AssistantTools
     }
 
     /**
+     * Tools that may be shown to the model of this LLM profile (hook `assistant.tools.model`). What the
+     * model is not offered it cannot call, so results of such tools never reach it either.
+     *
+     * @param list<array<string,mixed>> $ops
+     * @return list<array<string,mixed>>
+     */
+    public static function forModel(array $ops, ?string $profile): array
+    {
+        $r = EventBus::emit('assistant.tools.model', ['ops' => $ops, 'profile' => $profile]);
+
+        return is_array($r) && is_array($r['ops'] ?? null) ? array_values($r['ops']) : $ops;
+    }
+
+    /**
      * Narrow ops to a named profile (finance = fin-director toolkit).
      *
      * @param list<array<string,mixed>> $ops

@@ -118,4 +118,12 @@ return [
     'projects.tickets.err.unavailable' => 'Тикеты недоступны.',
     'projects.tickets.err.not_ticket' => '№{id} — не тикет или нет доступа.',
     'activity.entity.project' => 'Проект',
+    'projects.badge.personal' => 'личный',
+    'projects.field.personal' => 'Личный проект',
+    'projects.field.personal_hint' => 'Виден только вам, даже директору он не доступен. Изменить это после создания нельзя.',
+    'projects.field.instructions' => 'Инструкции для ассистента',
+    'projects.field.instructions_hint' => 'Ассистент учитывает их во всех чатах этого проекта.',
+    'projects.field.memory_isolated' => 'Память проекта отдельно: другие чаты её не видят, и чаты проекта не видят остальную память',
+    'projects.change.personal_projects.title' => 'Проекты: личные проекты',
+    'projects.change.personal_projects.benefit' => 'Личный проект видит только его владелец, даже директор его не откроет. В проекте можно задать инструкции для ассистента и отдельную память.',
 ];

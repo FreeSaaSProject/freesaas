@@ -53,9 +53,45 @@
             "mask": "[secret]"
         },
         {
+            "id": "slack_token",
+            "class": "secret",
+            "regex": "(?<![A-Za-z0-9])xox[abprs]-[A-Za-z0-9\\-]{10,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "google_key",
+            "class": "secret",
+            "regex": "(?<![A-Za-z0-9])AIza[0-9A-Za-z_\\-]{30,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "hf_token",
+            "class": "secret",
+            "regex": "(?<![A-Za-z0-9])hf_[A-Za-z0-9]{20,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "jwt",
+            "class": "secret",
+            "regex": "(?<![A-Za-z0-9])eyJ[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}",
+            "mask": "[secret]"
+        },
+        {
+            "id": "telegram_bot",
+            "class": "secret",
+            "regex": "(?<![0-9])[0-9]{8,10}:[A-Za-z0-9_\\-]{35}(?![A-Za-z0-9_\\-])",
+            "mask": "[secret]"
+        },
+        {
+            "id": "url_password",
+            "class": "secret",
+            "regex": "(?<=:\\/\\/)[^\\s:\\/@]+:[^\\s@\\/]+(?=@)",
+            "mask": "[secret]"
+        },
+        {
             "id": "private_key",
             "class": "secret",
-            "regex": "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+            "regex": "-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[A-Za-z0-9+\\/=\\s]+(?:-----END [A-Z ]*PRIVATE KEY-----)?)?",
             "mask": "[secret]"
         },
         {

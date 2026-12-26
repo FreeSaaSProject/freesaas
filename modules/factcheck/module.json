@@ -1,0 +1,140 @@
+{
+    "id": "factcheck",
+    "name": "factcheck.module.name",
+    "description": "factcheck.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "requires": {
+        "core": ">=1.1.24",
+        "llm": ">=1.3.0",
+        "websearch": ">=0.1.0"
+    },
+    "optionalRequires": {
+        "assistant": ">=1.5.0",
+        "security": ">=0.1.0"
+    },
+    "provides": [
+        "factcheck.check"
+    ],
+    "migrations": "migrations/",
+    "permissions": [
+        {
+            "id": "factcheck.use",
+            "label": "factcheck.perm.use"
+        }
+    ],
+    "menu": [
+        {
+            "title": "factcheck.menu.list",
+            "path": "/factcheck",
+            "group": "llm.menu.group",
+            "permission": "factcheck.use",
+            "num": 30,
+            "icon": "✅"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/factcheck",
+            "/factcheck/check"
+        ]
+    },
+    "jobs": [],
+    "configSchema": [],
+    "data": {
+        "tables": {
+            "base_fact_checks": {
+                "*": "personal"
+            }
+        }
+    },
+    "tables": [
+        "base_fact_checks"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "assistant.system.hints",
+            "assistant.block.render"
+        ],
+        "publish": []
+    },
+    "agent": {
+        "docs": "docs/agents/factcheck.md",
+        "ops": [
+            {
+                "id": "factcheck.check",
+                "method": "POST",
+                "path": "/factcheck/check",
+                "permission": "factcheck.use",
+                "side_effect": "read",
+                "description": "Check up to 5 facts against independent internet sources. Returns a verdict for each (confirmed, refuted, disputed, weak = one source only, not_found) with links; the user sees the result as a card. Takes up to a minute. Pass complete self-contained statements without names, phones or amounts of real clients.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "claims": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "text": {
+                                        "type": "string",
+                                        "description": "one checkable statement with subject, number, place and date"
+                                    },
+                                    "query": {
+                                        "type": "string",
+                                        "description": "neutral search query that does not contain the answer"
+                                    }
+                                }
+                            }
+                        },
+                        "text": {
+                            "type": "string",
+                            "description": "instead of claims: a text to take the facts from"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "factcheck.list",
+                "method": "GET",
+                "path": "/factcheck",
+                "permission": "factcheck.use",
+                "side_effect": "read",
+                "description": "Own earlier fact checks, newest first; id = one of them in full.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "factcheck.manage",
+                "method": "POST",
+                "path": "/factcheck",
+                "permission": "factcheck.use",
+                "side_effect": "write",
+                "description": "Body action=check + text: check and keep; action=delete + id: delete own check.",
+                "actions": [
+                    "check",
+                    "delete"
+                ]
+            }
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "platform"
+        ],
+        "maturity": "alpha",
+        "tags": [],
+        "screenshots": []
+    },
+    "setup": {
+        "steps": []
+    }
+}

@@ -310,4 +310,6 @@ return [
   'ledger.change.moves_split_refund.title' => 'Касса: разбивка движений и возвраты',
   'ledger.change.moves_split_refund.benefit' => 'Одно движение можно разнести по статьям, возврат привязывается к исходной операции.',
     'activity.entity.move' => 'ДДС проводка',
+    'ledger.bi.income' => 'Приход',
+    'ledger.bi.expense' => 'Расход',
 ];

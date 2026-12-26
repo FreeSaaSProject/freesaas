@@ -1,0 +1,17 @@
+{
+  "id": "web",
+  "title": "Web search and pages",
+  "version": "0.1.0",
+  "entrypoint": "worker.py",
+  "requirements": "requirements.txt",
+  "status_file": "logs/status.json",
+  "depends_binaries": [],
+  "models": [],
+  "widgets": [],
+  "actions": [],
+  "service": "web",
+  "local_api_port": 18482,
+  "capabilities": ["search", "open", "research"],
+  "log_sources": {},
+  "comment": "Web search, page reading and evidence collection for FreeSaaS (modules websearch, factcheck) behind the host gateway (/v1/web/jobs, answered in the same request). Holds no FreeSaaS token and stores no pages. Opt-in: add \"web\" to host.local.json enabled_plugins, then `playwright install chromium` for pages that need JavaScript."
+}

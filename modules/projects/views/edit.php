@@ -22,6 +22,12 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
     <label><?= te('projects.field.name') ?> *
         <input type="text" name="name" required value="<?= e((string)($p['NAME'] ?? '')) ?>">
     </label>
+    <?php $personal = $isEdit && ProjectsRepository::isPersonal($p); ?>
+    <?php if (!$isEdit): ?>
+        <label class="check"><input type="checkbox" name="personal" value="1"> <?= te('projects.field.personal') ?></label>
+        <p class="form-hint"><?= te('projects.field.personal_hint') ?></p>
+    <?php endif; ?>
+    <?php if (!$personal): ?>
     <label><?= te('projects.field.code') ?>
         <input type="text" name="code" value="<?= e((string)($p['CODE'] ?? '')) ?>">
     </label>
@@ -30,6 +36,7 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
         <input type="text" name="aliases" value="<?= e($aliasesStr) ?>">
     </label>
     <p class="form-hint"><?= te('projects.field.aliases_hint') ?></p>
+    <?php endif; ?>
     <label><?= te('projects.field.status') ?>
         <select name="status">
             <?php $curSt = (string)($p['STATUS'] ?? 'active'); ?>
@@ -38,6 +45,7 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
             <?php endforeach; ?>
         </select>
     </label>
+    <?php if (!$personal): ?>
     <label><?= te('projects.field.manager') ?>
         <select name="manager_user_id">
             <option value="0"><?= te('projects.none') ?></option>
@@ -48,6 +56,7 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
             <?php endforeach; ?>
         </select>
     </label>
+    <?php endif; ?>
     <label><?= te('projects.field.start_date') ?>
         <input type="date" name="start_date" value="<?= e((string)($p['START_DATE'] ?? '')) ?>">
     </label>
@@ -60,6 +69,12 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
     <label><?= te('projects.field.description') ?>
         <textarea name="description" rows="4"><?= e((string)($p['DESCRIPTION'] ?? '')) ?></textarea>
     </label>
+    <label><?= te('projects.field.instructions') ?>
+        <textarea name="instructions" rows="4"><?= e((string)($p['INSTRUCTIONS'] ?? '')) ?></textarea>
+    </label>
+    <p class="form-hint"><?= te('projects.field.instructions_hint') ?></p>
+    <input type="hidden" name="memory_isolated" value="0">
+    <label class="check"><input type="checkbox" name="memory_isolated" value="1"<?= !empty($p['MEMORY_ISOLATED']) ? ' checked' : '' ?>> <?= te('projects.field.memory_isolated') ?></label>
     <div class="page-actions">
         <button class="btn-primary" type="submit"><?= te('projects.action.save') ?></button>
     </div>

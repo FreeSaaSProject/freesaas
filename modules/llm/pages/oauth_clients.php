@@ -55,8 +55,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 array_values((array)($_POST['classes'] ?? [])),
                 preg_split('/[\s,]+/', (string)($_POST['modules'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [],
                 preg_split('/[\s,]+/', (string)($_POST['ops'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [],
-                (string)($_POST['refresh_reuse'] ?? 'log')
+                (string)($_POST['refresh_reuse'] ?? 'log'),
+                (string)($_POST['scope'] ?? 'oauth')
             );
+            if (($_POST['scope'] ?? '') === 'model') {
+                Config::set('llm', 'model_own_opt_in', !empty($_POST['own_opt_in']) ? '1' : '0');
+            }
             $message = t('llm.access.saved');
         } catch (Throwable $e) {
             $error = t('llm.agents.err.save');
@@ -94,6 +98,13 @@ if (AgentHttp::wantsJson()) {
             'deny_ops' => OAuthOpScope::denyOps(),
             'refresh_reuse' => OAuthTokensRepository::reuseMode(),
             'preview' => OAuthOpScope::preview(),
+            'external_models' => [
+                'superadmin_ops_denied' => OAuthOpScope::superadminDenied('model'),
+                'deny_classes' => OAuthOpScope::denyClasses('model'),
+                'deny_modules' => OAuthOpScope::denyModules('model'),
+                'deny_ops' => OAuthOpScope::denyOps('model'),
+                'preview' => OAuthOpScope::preview('model'),
+            ],
         ],
     ]);
     return;
@@ -119,7 +130,7 @@ View::render('oauth_clients', [
     'error' => $error,
     'clients' => $clients,
     'connections' => $connections,
-    'access_preview' => $tab === 'access' ? OAuthOpScope::preview() : [],
+    'access_preview' => $tab === 'access' ? ['oauth' => OAuthOpScope::preview(), 'model' => OAuthOpScope::preview('model')] : [],
     'agents_restricted' => OAuthAgentPolicy::restricted(),
     'agents_matrix' => OAuthAgentPolicy::matrix(),
     'endpoints' => $endpoints,

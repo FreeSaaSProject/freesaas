@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 require_once dirname(__DIR__) . '/modules/llm/lib/LlmConfig.php';
+require_once dirname(__DIR__) . '/modules/llm/lib/LlmUsage.php';
 require_once dirname(__DIR__) . '/modules/llm/lib/LlmClient.php';
 foreach (['SecurityEventsRepository', 'DataClass', 'DataPatterns', 'DataMap', 'AiEgress', 'SecurityListeners'] as $lib) {
     require_once dirname(__DIR__) . '/modules/security/lib/' . $lib . '.php';

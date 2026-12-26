@@ -2,21 +2,23 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.0.23",
+    "version": "1.6.0",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
     "requires": {
-        "core": ">=1.0.0",
-        "llm": ">=1.0.0"
+        "core": ">=1.1.44",
+        "llm": ">=1.3.0"
     },
     "optionalRequires": {
-        "bots": ">=1.0.0",
+        "bots": ">=1.1.25",
         "procedures": ">=1.0.0",
         "staff_reports": ">=1.0.0",
         "audio_reports": ">=1.0.0",
         "terminals": ">=1.0.0",
-        "updates": ">=1.0.0"
+        "updates": ">=1.0.0",
+        "memory": ">=0.2.0",
+        "asr": ">=1.0.0"
     },
     "provides": [
         "assistant.harness"
@@ -27,6 +29,8 @@
         "pages": [
             "/assistant",
             "/assistant/chat",
+            "/assistant/chats",
+            "/assistant/voice",
             "/assistant/confirm",
             "/assistant/clear",
             "/assistant/feedback",
@@ -45,6 +49,38 @@
                 "side_effect": "read",
                 "assistant": false,
                 "description": "Run assistant harness; body: message (preferred) or messages[] (role/content); shared per-user history. Available to every signed-in staff user."
+            },
+            {
+                "id": "assistant.chats.search",
+                "method": "GET",
+                "path": "/assistant/chats",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "Search own separate chats by title and text (module memory); params: q. Only the caller's chats"
+            },
+            {
+                "id": "assistant.chats.save",
+                "method": "POST",
+                "path": "/assistant/chats",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Manage own separate chats and personal projects; body: op=chat.update|chat.version|chat.delete|project.save|project.delete|settings.save, id, message_id (version to show), title, project_id (0 = out of the project), pinned, archived, egress_allowed, egress_all (all own chats), profile, name, instructions, isolated"
+            },
+            {
+                "id": "assistant.voice.send",
+                "method": "POST",
+                "path": "/assistant/voice",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Upload own voice question (multipart field audio: webm, ogg, m4a, mp3, wav, up to 25 MB) for speech recognition; returns job. Needs module asr with a worker"
+            },
+            {
+                "id": "assistant.voice.status",
+                "method": "GET",
+                "path": "/assistant/voice",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "Recognised text of own voice question; params: job; returns state (pending|processing|done), text, error"
             },
             {
                 "id": "assistant.confirm",
@@ -76,7 +112,7 @@
                 "path": "/assistant/prefs",
                 "side_effect": "read",
                 "assistant": false,
-                "description": "Personal FAB prefs (fab_off, hidden_paths). Superadmin+llm.manage also gets app_base_url, oauth_base, mcp_url (edit base_url on /settings)"
+                "description": "Personal prefs (fab_off, hidden_paths, egress_all = external models allowed in all own chats). Superadmin+llm.manage also gets app_base_url, oauth_base, mcp_url (edit base_url on /settings)"
             },
             {
                 "id": "assistant.prefs.save",
@@ -84,7 +120,7 @@
                 "path": "/assistant/prefs",
                 "side_effect": "write",
                 "assistant": false,
-                "description": "Save FAB prefs (fab_off, unhide[]); OAuth issuer is app.base_url on /settings (not editable here)"
+                "description": "Save personal prefs (fab_off, unhide[], egress_all=0|1, omitted = unchanged); OAuth issuer is app.base_url on /settings (not editable here)"
             }
         ]
     },
@@ -144,16 +180,19 @@
             "core.menu.items",
             "core.settings.sections",
             "core.settings.save",
-            "core.layout.gate"
+            "core.layout.gate",
+            "bots.voice.transcription_result"
         ],
         "publish": [
             "bots.send",
+            "assistant.block.render",
             "assistant.write.preview",
             "assistant.write.preflight",
             "assistant.system.hints",
             "agent.tool.executed",
             "assistant.tools.catalog",
-            "assistant.tool.guard"
+            "assistant.tool.guard",
+            "assistant.tools.model"
         ]
     },
     "catalog": {
@@ -187,5 +226,47 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "separate-chats",
+            "version": "1.1.0",
+            "date": "2026-12-26",
+            "path": "/assistant",
+            "title": "assistant.change.separate_chats.title",
+            "benefit": "assistant.change.separate_chats.benefit"
+        },
+        {
+            "id": "bot-chats",
+            "version": "1.2.0",
+            "date": "2026-12-26",
+            "path": "/assistant",
+            "title": "assistant.change.bot_chats.title",
+            "benefit": "assistant.change.bot_chats.benefit"
+        },
+        {
+            "id": "edit-question",
+            "version": "1.3.0",
+            "date": "2026-12-26",
+            "path": "/assistant",
+            "title": "assistant.change.edit_question.title",
+            "benefit": "assistant.change.edit_question.benefit"
+        },
+        {
+            "id": "chat-menu",
+            "version": "1.4.0",
+            "date": "2026-12-26",
+            "path": "/assistant",
+            "title": "assistant.change.chat_menu.title",
+            "benefit": "assistant.change.chat_menu.benefit"
+        },
+        {
+            "id": "bot-history",
+            "version": "1.6.0",
+            "date": "2026-12-26",
+            "path": "/assistant",
+            "title": "assistant.change.bot_history.title",
+            "benefit": "assistant.change.bot_history.benefit"
+        }
+    ]
 }

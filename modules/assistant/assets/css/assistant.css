@@ -219,6 +219,18 @@ body.app-shell:has(.assistant-shell) .app-footer {
   background: color-mix(in srgb, var(--bg1, var(--bg-elev)) 80%, transparent);
 }
 
+.assistant-chat__msg:has(> .assistant-chat__block) {
+  width: 100%;
+}
+
+.assistant-chat__block {
+  margin-top: 0.5rem;
+  padding: 0.8rem 1rem 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-input);
+}
+
 .assistant-fb {
   position: relative;
   margin-top: 0.35rem;
@@ -238,6 +250,73 @@ body.app-shell:has(.assistant-shell) .app-footer {
 .assistant-fb__toggle:hover {
   color: var(--text, #111);
   background: color-mix(in srgb, var(--line, #e5e7eb) 60%, transparent);
+}
+.assistant-fb__facts {
+  border: 0;
+  background: none;
+  padding: 0.15rem 0.4rem;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.assistant-fb__facts:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.assistant-facts {
+  width: min(30rem, 92vw);
+  max-height: 85vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(var(--bg1), var(--bg1)), Canvas;
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+.assistant-facts[open] {
+  animation: assistant-facts-in 0.18s ease-out;
+}
+.assistant-facts::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(3px);
+}
+.assistant-facts__box {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.3rem;
+}
+.assistant-facts h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.assistant-facts blockquote {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  max-height: 40vh;
+  overflow: auto;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--accent, #2f6fdd);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--line, #e5e7eb) 35%, transparent);
+  font-size: 0.95rem;
+}
+.assistant-facts p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.assistant-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+@keyframes assistant-facts-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-facts[open] { animation: none; }
 }
 .assistant-fb__menu {
   position: absolute;
@@ -958,3 +1037,10 @@ body.app-shell:has(.assistant-shell) .app-footer {
     flex-wrap: wrap;
   }
 }
+
+.assistant-chat__usage { margin-top: 0.3rem; padding: 0 0.35rem; color: var(--muted); font-size: 0.75rem; }
+
+.assistant-mic, .assistant-mic-cancel { flex-shrink: 0; min-height: 2.85rem; padding: 0 0.85rem; display: inline-flex; align-items: center; }
+.assistant-mic-cancel[hidden], .assistant-mic[hidden] { display: none; }
+.assistant-mic[data-state="on"] { background: var(--danger); border-color: var(--danger); color: #fff; }
+.assistant-mic[data-state="busy"] { opacity: 0.6; cursor: wait; }

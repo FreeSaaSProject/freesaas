@@ -118,4 +118,12 @@ return [
     'projects.tickets.err.unavailable' => '工单不可用。',
     'projects.tickets.err.not_ticket' => '#{id} 不是可访问的工单。',
     'activity.entity.project' => '项目',
+    'projects.badge.personal' => '个人',
+    'projects.field.personal' => '个人项目',
+    'projects.field.personal_hint' => '仅您可见，主管也无法访问。创建后不可更改。',
+    'projects.field.instructions' => '给助手的指令',
+    'projects.field.instructions_hint' => '助手会在该项目的所有聊天中遵循这些指令。',
+    'projects.field.memory_isolated' => '项目记忆独立：其他聊天看不到它，项目内的聊天也看不到其余记忆',
+    'projects.change.personal_projects.title' => '项目：个人项目',
+    'projects.change.personal_projects.benefit' => '个人项目仅所有者可见，主管也无法打开。可在项目中设置助手指令和独立记忆。',
 ];

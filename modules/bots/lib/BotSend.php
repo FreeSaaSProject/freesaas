@@ -83,4 +83,27 @@ final class BotSend
         }
         return BotSendsRepository::enqueue($opts);
     }
+
+    /**
+     * Takes the buttons off a message sent through the queue; the text stays. One attempt: afterwards the row
+     * has no buttons either. A row sent to both messengers keeps only the Max message id.
+     */
+    public static function dropButtons(int $sendId): bool
+    {
+        $row = BotSendsRepository::find($sendId);
+        $mid = trim((string)($row['PLATFORM_MSG_ID'] ?? ''));
+        if ($row === null || $mid === '') {
+            return false;
+        }
+        $audience = BotSendsRepository::sourceToAudience((int)$row['BOT_SOURCE']);
+        $platform = strpos($mid, 'mid.') === 0 ? 'max' : 'telegram';
+        $userId = (int)$row['ID_USER'];
+        $chatId = BotSendsRepository::normalizePlatform((string)($row['PLATFORM'] ?? '')) !== ''
+            ? trim((string)$row['CHAT_ID'])
+            : (string)($audience === 'client' ? BotIdentity::clientTargets($userId) : BotIdentity::staffTargets($userId))[$platform];
+        $res = BotClient::clearMessageKeyboard($platform, BotDrain::token(trim((string)($row['BOT_CODE'] ?? '')), $audience, $platform), $chatId, $mid);
+        BotSendsRepository::forgetButtons($sendId);
+
+        return $res['ok'];
+    }
 }

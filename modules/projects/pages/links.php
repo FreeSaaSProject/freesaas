@@ -8,7 +8,7 @@ $hasViewAll = Auth::can('projects.view_all');
 $project = ProjectsRepository::find($projectId);
 if ($project === null) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
+        AgentHttp::error(t('projects.err.not_found'), 404, ['code' => 'not_found']);
         return;
     }
     flash_set('error', t('projects.err.not_found'));
@@ -18,7 +18,7 @@ if ($project === null) {
 
 if (!ProjectsRepository::canUserAccess($project, $viewerId, $hasViewAll)) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(403, 'forbidden', t('projects.err.forbidden'));
+        AgentHttp::error(t('projects.err.forbidden'), 403, ['code' => 'forbidden']);
         return;
     }
     flash_set('error', t('projects.err.forbidden'));
@@ -48,7 +48,7 @@ $note = trim((string)($in['note'] ?? ''));
 $types = ProjectLinksRegistry::types(true);
 if ($entityType === '' || !isset($types[$entityType]) || $entityId <= 0) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'link_invalid', t('projects.err.link_invalid'));
+        AgentHttp::error(t('projects.err.link_invalid'), 400, ['code' => 'link_invalid']);
         return;
     }
     flash_set('error', t('projects.err.link_invalid'));
@@ -59,7 +59,7 @@ if ($entityType === '' || !isset($types[$entityType]) || $entityId <= 0) {
 $attachErr = ProjectLinksRegistry::validateAttach($entityType, $entityId, $types);
 if ($attachErr !== null) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'link_invalid', $attachErr);
+        AgentHttp::error($attachErr, 400, ['code' => 'link_invalid']);
         return;
     }
     flash_set('error', $attachErr);
@@ -82,7 +82,7 @@ try {
     flash_set('ok', t('projects.flash.link_attached'));
 } catch (Throwable $e) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(400, 'link_failed', $e->getMessage());
+        AgentHttp::error($e->getMessage(), 400, ['code' => 'link_failed']);
         return;
     }
     flash_set('error', $e->getMessage());

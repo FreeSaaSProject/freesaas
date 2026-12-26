@@ -14,8 +14,8 @@ if [[ -z "$TARGET" ]]; then
 fi
 
 case "$TARGET" in
-  demoru|ru) ROOT="/Users/ilyakleshnin/Sites/demoru.freesaas.hm"; LOCALE=ru ;;
-  demoen|en) ROOT="/Users/ilyakleshnin/Sites/demoen.freesaas.hm"; LOCALE=en ;;
+  demoru|ru) ROOT="${DEMO_SITES_DIR:-$HOME/Sites}/demoru.freesaas.hm"; LOCALE=ru ;;
+  demoen|en) ROOT="${DEMO_SITES_DIR:-$HOME/Sites}/demoen.freesaas.hm"; LOCALE=en ;;
   *)
     ROOT="$TARGET"
     LOCALE=""

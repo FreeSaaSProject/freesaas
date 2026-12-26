@@ -87,6 +87,26 @@ Without suppression: the same two reports ship as `client_retention_cohorts_full
 
 Limits (this is suppression, not anonymisation): differencing between overlapping reports, tiny cohorts joined with outside knowledge, and quasi-identifiers (rare service × date) can still single someone out; a person's presence in a group is not hidden. Pseudonymised or identified data stay personal data. The risk assessment belongs to the instance owner with a security specialist and a lawyer (see `docs/security/known-limitations.md`). Check: `php bin/check-sec-analytics.php`.
 
+## Quick chart (`bi.chart.build`, `POST /bi/chart`)
+
+One chart without a saved recipe; the assistant uses it to answer with a picture. `BiChart::build()` takes numbers from
+
+- a dataset: `dataset` + `x` (`day|week|month|quarter|year` or a field), optional `value`+`agg` (no `value` = row count), `split` (series), `where[]`, `date_from`/`date_to`, `limit` (the rest is summed as «Other»). Needs `bi.manage`: datasets have no per-row access rules;
+- or `labels` + `series[{name, values}]` that another tool returned (any staff user). This is the only way for data that must not become a dataset, such as the personal diary of `wellness`.
+
+Own numbers (`labels` + `series`) carry `source`: `tool`, `web` (+ `source_url`) or `knowledge` (default); for the last two the origin is written under the chart.
+
+Nothing is stored in `base_bi_family_defs`. The answer carries `rows`/`totals` for the model and `ui_block` for the page (see `docs/agents/assistant.md`). Units are passed as `units`, because `format` selects the JSON answer.
+
+A dataset tells quick charts what to leave out and how to name values:
+
+```php
+'chart' => ['where' => [['field' => 'linked_id', 'op' => '=', 'value' => 0]], 'note' => 'Excluded by default: transfers'],
+'fields' => [['id' => 'direction', 'col' => 'DIRECTION', 'type' => 'int', 'values' => [1 => 'ledger.bi.income', -1 => 'ledger.bi.expense']]],
+```
+
+A condition of the caller on the same field replaces the default one. Datasets with a `period_field` are listed in the assistant prompt, so keep field lists short.
+
 ## Agent workflow (build → edit → run → share)
 
 Two ways to deploy recipes:
@@ -123,7 +143,7 @@ curl -sS "${H[@]}" -X POST 'https://example/agent/bi/run' \
 # Year grain (optional): "grain":"year" — bounds = full calendar year; month ignored for filters.
 ```
 
-Period helpers in recipes: query `"period": false` skips auto date filter; `having` values `{"period":"start"}` / `{"period":"end"}` inject run bounds (for first-in-period). Select `{"bucket":"month","field":"dtstart","as":"month_start"}` aggregates by month without loading raw rows. Queries/derive/sections may set `"when":{"grain":"month"|"year"}` to match `ReportParams.grain`.
+Period helpers in recipes: query `"period": false` skips auto date filter; `having` values `{"period":"start"}` / `{"period":"end"}` inject run bounds (for first-in-period). Select `{"bucket":"month","field":"dtstart","as":"month_start"}` (also `day|week|quarter|year`) aggregates by period without loading raw rows. Queries/derive/sections may set `"when":{"grain":"month"|"year"}` to match `ReportParams.grain`.
 
 Percent of base: metrics/table/chart may set `"pct_of": "unique_patients"` (same frame/row) or metrics `"pct_of": {"from":"patients","field":"unique_patients"}`. UI shows `611 54%`. Chart series keep absolute points and add tooltip `%`; set `"as_pct": true` to plot 0–100 on that axis.
 

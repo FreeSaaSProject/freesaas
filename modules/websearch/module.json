@@ -1,0 +1,158 @@
+{
+    "id": "websearch",
+    "name": "websearch.module.name",
+    "description": "websearch.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "requires": {
+        "core": ">=1.1.24"
+    },
+    "optionalRequires": {
+        "assistant": ">=1.5.0",
+        "security": ">=0.1.0"
+    },
+    "provides": [
+        "websearch.search"
+    ],
+    "migrations": "migrations/",
+    "permissions": [
+        {
+            "id": "websearch.use",
+            "label": "websearch.perm.use"
+        }
+    ],
+    "menu": [
+        {
+            "title": "websearch.menu.settings",
+            "path": "/websearch/settings",
+            "group": "llm.menu.group",
+            "permission": "websearch.use",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings",
+            "num": 60,
+            "icon": "🌐"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/websearch/search",
+            "/websearch/open",
+            "/websearch/settings"
+        ]
+    },
+    "jobs": [],
+    "configSchema": [],
+    "data": {
+        "tables": {
+            "base_web_pages": {
+                "*": "personal"
+            }
+        },
+        "keys": {
+            "yandex_key": "secret",
+            "brave_key": "secret"
+        }
+    },
+    "tables": [
+        "base_web_pages"
+    ],
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "assistant.system.hints"
+        ],
+        "publish": []
+    },
+    "agent": {
+        "docs": "docs/agents/websearch.md",
+        "ops": [
+            {
+                "id": "websearch.search",
+                "method": "POST",
+                "path": "/websearch/search",
+                "permission": "websearch.use",
+                "side_effect": "read",
+                "description": "Search the internet. Returns titles, addresses and short snippets; open the best pages with websearch.open before relying on details. The query leaves the system: never put names, phones, amounts or anything else from FreeSaaS data into it.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "q": {
+                            "type": "string",
+                            "description": "short search query, in the language where the answer is most likely"
+                        },
+                        "lang": {
+                            "type": "string",
+                            "description": "ru, en, …"
+                        },
+                        "limit": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "q"
+                    ]
+                }
+            },
+            {
+                "id": "websearch.open",
+                "method": "POST",
+                "path": "/websearch/open",
+                "permission": "websearch.use",
+                "side_effect": "read",
+                "description": "Read a public web page or PDF as text. Only addresses given by the user, found by websearch.search or linked from an opened page. Long pages come in parts: pass next_offset as offset.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "url": {
+                            "type": "string"
+                        },
+                        "offset": {
+                            "type": "integer"
+                        },
+                        "find": {
+                            "type": "string",
+                            "description": "words to look for: a long page is opened at the closest part"
+                        },
+                        "links": {
+                            "type": "boolean",
+                            "description": "also return links of the page"
+                        }
+                    },
+                    "required": [
+                        "url"
+                    ]
+                }
+            },
+            {
+                "id": "websearch.settings.get",
+                "method": "GET",
+                "path": "/websearch/settings",
+                "permission": "websearch.use",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "read",
+                "description": "Web search settings: which providers have a key (never the key itself) and the state of the worker."
+            },
+            {
+                "id": "websearch.settings.save",
+                "method": "POST",
+                "path": "/websearch/settings",
+                "permission": "websearch.use",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Save web search settings. Body: yandex_folder, yandex_key, brave_key (empty keeps the stored key), clear_yandex=1 / clear_brave=1."
+            }
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "platform"
+        ],
+        "maturity": "alpha",
+        "tags": [],
+        "screenshots": []
+    },
+    "setup": {
+        "steps": []
+    }
+}

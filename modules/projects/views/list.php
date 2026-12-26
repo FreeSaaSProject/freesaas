@@ -74,7 +74,7 @@ declare(strict_types=1);
                     ?>
                     <tr>
                         <td>
-                            <a href="/projects/<?= $pid ?>"><strong><?= e((string)$p['NAME']) ?></strong></a>
+                            <a href="/projects/<?= $pid ?>"><strong><?= e((string)$p['NAME']) ?></strong></a><?php if (ProjectsRepository::isPersonal($p)): ?> <span class="projects-badge"><?= te('projects.badge.personal') ?></span><?php endif; ?>
                             <?php if (!empty($aliases)): ?>
                                 <div class="projects-aliases projects-aliases--sub">
                                     <?php foreach ($aliases as $al): ?>
@@ -83,7 +83,7 @@ declare(strict_types=1);
                                 </div>
                             <?php endif; ?>
                         </td>
-                        <td><code><?= e((string)$p['CODE']) ?></code></td>
+                        <td><?php if (!ProjectsRepository::isPersonal($p)): ?><code><?= e((string)$p['CODE']) ?></code><?php endif; ?></td>
                         <td><span class="projects-badge projects-badge--<?= e((string)$p['STATUS']) ?>"><?= te('projects.status.' . (string)$p['STATUS']) ?></span></td>
                         <td><?= $mgrId > 0 ? UsersRepository::badgeHtml($mgrId, true, true) : '<span class="muted">—</span>' ?></td>
                         <td><?= (int)($p['ACTIVE_MEMBERS_COUNT'] ?? 0) ?></td>

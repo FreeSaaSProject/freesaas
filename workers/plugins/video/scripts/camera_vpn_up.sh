@@ -6,7 +6,7 @@ set -euo pipefail
 
 ENV_FILE="${VPN_ENV_FILE:-$HOME/video-tunnel/vpn.env}"
 VPN_NAME="${VPN_NAME:-VPN VT}"
-CAMERA_HOST="${CAMERA_HOST:-192.168.123.91}"
+CAMERA_HOST="${CAMERA_HOST:-}"
 ALLOW_FULL_TUNNEL="${ALLOW_FULL_TUNNEL:-0}"
 LAN_GW_FALLBACK="${LAN_GW_FALLBACK:-192.168.1.1}"
 
@@ -19,7 +19,10 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 VPN_NAME="${VPN_NAME:-VPN VT}"
-CAMERA_HOST="${CAMERA_HOST:-192.168.123.91}"
+if [[ -z "$CAMERA_HOST" ]]; then
+  echo "Set CAMERA_HOST (camera address behind the VPN) in $ENV_FILE" >&2
+  exit 1
+fi
 
 default_if() {
   route -n get default 2>/dev/null | awk '/interface:/{print $2; exit}' || true
@@ -159,7 +162,7 @@ ping -c 1 -W 2000 "$CAMERA_HOST" >/dev/null 2>&1 && echo "camera ping ok" || ech
 PUB="$(curl -sS --max-time 5 https://api.ipify.org 2>/dev/null || true)"
 if [[ -n "$PUB" ]]; then
   echo "public ip: $PUB"
-  if [[ "$PUB" == "212.32.194.105" ]]; then
-    fail_out "public IP still therms ($PUB) — full tunnel" 2
+  if [[ -n "${VPN_PUBLIC_IP:-}" && "$PUB" == "$VPN_PUBLIC_IP" ]]; then
+    fail_out "public IP is the VPN exit ($PUB) — full tunnel" 2
   fi
 fi

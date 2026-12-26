@@ -2,7 +2,7 @@
     "id": "llm",
     "name": "llm.module.name",
     "description": "llm.module.description",
-    "version": "1.0.16",
+    "version": "1.3.0",
     "recommended": true,
     "recommend_reason": "llm.module.recommend_reason",
     "type": "product",
@@ -33,6 +33,7 @@
             "/llm/tokens",
             "/llm/tokens/new",
             "/llm/tokens/{id}",
+            "/llm/usage",
             "/llm/chat",
             "/llm/oauth",
             "/llm/oauth/new",
@@ -52,7 +53,8 @@
             "/agent/llm/status",
             "/agent/llm/tokens",
             "/agent/llm/tokens/delete",
-            "/agent/llm/ping"
+            "/agent/llm/ping",
+            "/agent/llm/usage"
         ]
     },
     "agent": {
@@ -71,6 +73,23 @@
                 "path": "/llm/tokens/new",
                 "permission": "llm.manage",
                 "description": "Create profile; also POST /llm/tokens/{id}"
+            },
+            {
+                "id": "llm.usage.get",
+                "method": "GET",
+                "path": "/llm/usage",
+                "permission": "llm.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Tokens and USD spent on LLM requests for a month (month=YYYY-MM) by model, user, module and day; limits, spent so far, model prices and models without a price"
+            },
+            {
+                "id": "llm.usage.save",
+                "method": "POST",
+                "path": "/llm/usage",
+                "permission": "llm.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Spending limits and model prices in USD; body: limit_day, limit_month, limit_user_day, limit_user_month (0 = no limit), prices[] {model, in, cached, out per 1M tokens, peak multiplier, peak_hours UTC like '1-5 01:00-04:00, 06:00-10:00'}; absent keys keep their value, a row with empty in and out removes the price"
             },
             {
                 "id": "llm.chat",
@@ -103,7 +122,7 @@
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
                 "assistant": false,
-                "description": "Narrow what OAuth/MCP agents may do; body: action=access_save, deny_superadmin=1, classes[] (personal|health|biometric|financial|secret), modules (comma list), ops (comma list of op ids or prefixes ending in a dot), refresh_reuse=off|log|revoke"
+                "description": "Narrow what OAuth/MCP agents may do, or (scope=model) what the in-app assistant offers to external models; body: action=access_save, scope=oauth|model (default oauth), deny_superadmin=1, classes[] (personal|health|biometric|financial|secret), modules (comma list), ops (comma list of op ids or prefixes ending in a dot), refresh_reuse=off|log|revoke"
             },
             {
                 "id": "llm.oauth.agents.save",
@@ -131,6 +150,16 @@
         {
             "group": "llm.menu.group",
             "kind": "settings",
+            "num": 45,
+            "path": "/llm/usage",
+            "icon": "💳",
+            "title": "llm.menu.usage",
+            "permission": "llm.manage",
+            "capability": "SUPERADMIN_ACCESS"
+        },
+        {
+            "group": "llm.menu.group",
+            "kind": "settings",
             "num": 50,
             "path": "/llm/oauth",
             "icon": "🔗",
@@ -148,13 +177,17 @@
             "base_oauth_tokens": {
                 "access_token_hash": "secret",
                 "refresh_token_hash": "secret"
+            },
+            "base_llm_usage": {
+                "ID_USER": "personal"
             }
         }
     },
     "tables": [
         "base_oauth_clients",
         "base_oauth_codes",
-        "base_oauth_tokens"
+        "base_oauth_tokens",
+        "base_llm_usage"
     ],
     "migrators": [],
     "hooks": {
@@ -163,7 +196,8 @@
             "security.access.collect",
             "core.auth.epoch_bumped",
             "assistant.tools.catalog",
-            "assistant.tool.guard"
+            "assistant.tool.guard",
+            "assistant.tools.model"
         ],
         "publish": [
             "llm.request.guard",
@@ -205,5 +239,31 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "own-data",
+            "version": "1.3.0",
+            "date": "2026-12-26",
+            "path": "/llm/oauth?tab=access",
+            "title": "llm.change.own_data.title",
+            "benefit": "llm.change.own_data.benefit"
+        },
+        {
+            "id": "model-access",
+            "version": "1.1.0",
+            "date": "2026-12-26",
+            "path": "/llm/oauth?tab=access",
+            "title": "llm.change.model_access.title",
+            "benefit": "llm.change.model_access.benefit"
+        },
+        {
+            "id": "usage",
+            "version": "1.2.0",
+            "date": "2026-12-26",
+            "path": "/llm/usage",
+            "title": "llm.change.usage.title",
+            "benefit": "llm.change.usage.benefit"
+        }
+    ]
 }

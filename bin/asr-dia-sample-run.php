@@ -8,7 +8,7 @@ declare(strict_types=1);
  *   php bin/asr-dia-sample-run.php
  *   php bin/asr-dia-sample-run.php --ids=291273,291407,291361 --model=large-v3
  *   php bin/asr-dia-sample-run.php --ids=291273 --model=podlodka-turbo
- *   php bin/asr-dia-sample-run.php --gateway=https://192.168.1.215:18443
+ *   php bin/asr-dia-sample-run.php --gateway=https://EDGE_HOST:18443   (default: address of the edge host in the database)
  */
 
 require dirname(__DIR__) . '/app/bootstrap.php';
@@ -18,7 +18,7 @@ require_once base_path('modules/audio_diarize/lib/SpeakerService.php');
 
 $ids = [];
 $model = 'large-v3';
-$gateway = 'https://192.168.1.215:18443';
+$gateway = '';
 $applySpeakers = true;
 $applyTranscription = false;
 foreach (array_slice($argv, 1) as $arg) {

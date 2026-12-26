@@ -118,4 +118,12 @@ return [
     'projects.tickets.err.unavailable' => 'Tickets are unavailable.',
     'projects.tickets.err.not_ticket' => '#{id} is not an accessible ticket.',
     'activity.entity.project' => 'Project',
+    'projects.badge.personal' => 'personal',
+    'projects.field.personal' => 'Personal project',
+    'projects.field.personal_hint' => 'Visible to you only, not even to the director. This cannot be changed after creation.',
+    'projects.field.instructions' => 'Instructions for the assistant',
+    'projects.field.instructions_hint' => 'The assistant follows them in every chat of this project.',
+    'projects.field.memory_isolated' => 'Separate project memory: other chats do not see it, and project chats do not see the rest',
+    'projects.change.personal_projects.title' => 'Projects: personal projects',
+    'projects.change.personal_projects.benefit' => 'A personal project is visible to its owner only, not even to the director. It can hold instructions for the assistant and a separate memory.',
 ];

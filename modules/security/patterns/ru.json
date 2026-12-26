@@ -48,7 +48,8 @@
         {"id": "allergy", "class": "health", "regex": "аллерги", "flags": "i", "weight": "weak"},
         {"id": "icd", "class": "health", "regex": "\\bмкб\\b", "flags": "i", "weight": "weak"},
         {"id": "patient", "class": "health", "regex": "пациент", "flags": "i", "weight": "weak"},
-        {"id": "medcard", "class": "health", "regex": "медкарт|медицинск\\S*\\s+карт", "flags": "i", "weight": "weak"}
+        {"id": "medcard", "class": "health", "regex": "медкарт|медицинск\\S*\\s+карт", "flags": "i", "weight": "weak"},
+        {"id": "password_ru", "class": "secret", "regex": "(?:парол[ья]|токен)[\"']?\\s*[:=]\\s*[\"']?[^\\s\"',;]{4,}", "flags": "i", "mask": "[secret]"}
     ],
     "terms": []
 }

@@ -95,7 +95,7 @@ The allowlist lives in module `llm` (it owns the OAuth server and `/llm/oauth`);
 
 ## What a connected agent may do
 
-An OAuth/MCP bearer inherits all rights of the staff user, including the `SUPERADMIN_ACCESS` bypass. Module `llm` narrows the tool catalog for bearer calls only (`OAuthOpScope`; tab «Access & protection» on `/llm/oauth`): `[llm] oauth_superadmin_ops=deny`, `oauth_deny_classes` (modules whose `module.json` → `data` declares the class; `core` is exempt), `oauth_deny_modules`, `oauth_deny_ops` (id or prefix ending in a dot). The filter hangs on two generic assistant hooks, `assistant.tools.catalog` (list) and `assistant.tool.guard` (call), so list and call cannot disagree. Refresh-token replay: `[llm] oauth_refresh_reuse=off|log|revoke` (default `log`; grace 10 s; `base_oauth_tokens.ROTATED_AT`). Agent op: `llm.oauth.access.save`; `llm.oauth.clients` returns `access`.
+An OAuth/MCP bearer inherits all rights of the staff user, including the `SUPERADMIN_ACCESS` bypass. Module `llm` narrows the tool catalog for bearer calls only (`OAuthOpScope`; tab «Access & protection» on `/llm/oauth`): `[llm] oauth_superadmin_ops=deny`, `oauth_deny_classes` (modules whose `module.json` → `data` declares the class; `core` is exempt), `oauth_deny_modules`, `oauth_deny_ops` (id or prefix ending in a dot). The filter hangs on two generic assistant hooks, `assistant.tools.catalog` (list) and `assistant.tool.guard` (call), so list and call cannot disagree. The same keys with the prefix `model_` (`model_deny_classes`, …; `scope=model`, second block of the tab) narrow the in-app assistant while its profile points to an external model (`LlmConfig::isExternal`, which asks `AiEgress::isLocalDestination`): hook `assistant.tools.model` filters what the model is offered. Refresh-token replay: `[llm] oauth_refresh_reuse=off|log|revoke` (default `log`; grace 10 s; `base_oauth_tokens.ROTATED_AT`). Agent op: `llm.oauth.access.save`; `llm.oauth.clients` returns `access`.
 
 ## Secrets at rest
 
@@ -133,6 +133,8 @@ Every product module declares which of its columns hold personal data, so nobody
   "ignore": ["base_clients.created_at"]
 }
 ```
+
+Optional: `"classes": ["financial"]` marks the module as a whole (used to close its tools to external models), `"owner_only": true` says every row belongs to and is visible to its author only.
 
 Classes: `personal`, `health`, `biometric`, `financial`, `secret`. Generic key names (`id`, `name`, `title`, …) are never classified by key alone. `php bin/freesaas.php module validate <id>` warns about suspicious columns of owned tables that are neither classified nor ignored; `php bin/check-data-classes.php` checks all modules (must report 0 unclassified). The map is shown on `/security/data`.
 

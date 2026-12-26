@@ -109,7 +109,7 @@ final class AssistantPageContext
     {
         $module = trim((string)($ctx['module'] ?? ''));
         $path = (string)($ctx['path'] ?? '');
-        $allow = ['core.help.search', 'core.help.get', 'core.help'];
+        $allow = ['core.help.search', 'core.help.get', 'core.help', 'bi.chart.build', 'websearch.search', 'websearch.open', 'factcheck.check'];
         // Product modules: whole prefix. core is huge — prefer path domain (news/users/…)
         // plus path-prefix matching below, not every core.* op.
         if ($module !== '' && $module !== 'assistant' && $module !== 'core') {

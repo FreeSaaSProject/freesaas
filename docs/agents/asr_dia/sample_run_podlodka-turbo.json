@@ -1,7 +1,7 @@
 {
     "ok": true,
     "model": "podlodka-turbo",
-    "gateway": "https:\/\/192.168.1.215:18443",
+    "gateway": "https:\/\/EDGE_HOST:18443",
     "ids": [
         291361,
         291362,

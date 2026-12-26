@@ -18,7 +18,7 @@ final class SecurityListeners
             'outbound_guard_integrations', 'outbound_allow_private', 'agent_allow_delete',
             'session_idle_minutes', 'session_remember_days', 'trusted_proxies', 'demo_readonly', 'secrets_encrypt',
         ],
-        'llm' => ['profile_fallback', 'oauth_dcr_enabled', 'oauth_dcr_max', 'oauth_agents_allowed', 'oauth_refresh_reuse', 'oauth_superadmin_ops', 'oauth_deny_classes', 'oauth_deny_modules', 'oauth_deny_ops'],
+        'llm' => ['profile_fallback', 'oauth_dcr_enabled', 'oauth_dcr_max', 'oauth_agents_allowed', 'oauth_refresh_reuse', 'oauth_superadmin_ops', 'oauth_deny_classes', 'oauth_deny_modules', 'oauth_deny_ops', 'model_superadmin_ops', 'model_deny_classes', 'model_deny_modules', 'model_deny_ops'],
         'mail' => ['sends_scope_strict'],
         'backups' => ['encrypt', 'ftp_ssl', 'verify_on_restore'],
         'security' => [

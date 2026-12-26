@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if (AgentHttp::wantsJson()) {
-            AgentHttp::error(400, 'validation_error', $error);
+            AgentHttp::error($error, 400, ['code' => 'validation_error']);
             return;
         }
     }

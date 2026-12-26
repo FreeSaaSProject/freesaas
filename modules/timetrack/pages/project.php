@@ -6,7 +6,7 @@ $viewerId = Auth::userId();
 $project = ProjectsRepository::find($pid);
 if ($project === null || !ProjectsRepository::canUserAccess($project, $viewerId, Auth::can('projects.view_all'))) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(404, 'not_found', t('projects.err.not_found'));
+        AgentHttp::error(t('projects.err.not_found'), 404, ['code' => 'not_found']);
         return;
     }
     flash_set('error', t('projects.err.not_found'));

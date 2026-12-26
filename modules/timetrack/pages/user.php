@@ -8,7 +8,7 @@ if ($targetUserId <= 0) {
 }
 if ($targetUserId !== $viewerId && !Auth::can('timetrack.view_all') && !Auth::can('timetrack.view_project')) {
     if (AgentHttp::wantsJson()) {
-        AgentHttp::error(403, 'forbidden', t('timetrack.err.forbidden'));
+        AgentHttp::error(t('timetrack.err.forbidden'), 403, ['code' => 'forbidden']);
         return;
     }
     flash_set('error', t('timetrack.err.forbidden'));

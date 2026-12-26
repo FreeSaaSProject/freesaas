@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/AssistantPrefs.php';
 require_once __DIR__ . '/lib/AssistantPageContext.php';
 require_once __DIR__ . '/lib/PendingActionsRepository.php';
 require_once __DIR__ . '/lib/AssistantDialog.php';
+require_once __DIR__ . '/lib/AssistantChats.php';
 require_once __DIR__ . '/lib/AssistantAccess.php';
 require_once __DIR__ . '/lib/AssistantLinks.php';
 require_once __DIR__ . '/lib/AssistantTools.php';
@@ -21,11 +22,13 @@ require_once __DIR__ . '/lib/AssistantEvalCases.php';
 require_once __DIR__ . '/lib/AssistantEvalFixtures.php';
 require_once __DIR__ . '/lib/AssistantEvalStore.php';
 require_once __DIR__ . '/lib/AssistantFeedbackStore.php';
+require_once __DIR__ . '/lib/AssistantVoice.php';
+require_once __DIR__ . '/lib/AssistantBotChats.php';
 require_once __DIR__ . '/lib/AssistantBotPlugin.php';
 
 Assets::register('assistant', [
-    'css' => ['assistant.css'],
-    'js' => ['assistant.js', 'eval.js'],
+    'css' => ['assistant.css', 'chats.css'],
+    'js' => ['markdown.js', 'assistant.js', 'eval.js', 'chats.js', 'voice.js'],
 ]);
 
 // Assistant chat is base for every signed-in staff user — no module permission gate.
@@ -37,6 +40,14 @@ $pages = [
     '/assistant/chat' => [
         'methods' => ['POST'],
         'file' => 'chat.php',
+    ],
+    '/assistant/chats' => [
+        'methods' => ['GET', 'POST'],
+        'file' => 'chats.php',
+    ],
+    '/assistant/voice' => [
+        'methods' => ['GET', 'POST'],
+        'file' => 'voice.php',
     ],
     '/assistant/confirm' => [
         'methods' => ['POST'],
@@ -85,6 +96,7 @@ EventBus::on('bots.ready', static function ($payload) {
     return $payload;
 });
 AssistantBotPlugin::register();
+EventBus::on('bots.voice.transcription_result', [AssistantBotPlugin::class, 'onVoice']);
 
 // Rail chat title = configured persona name (default Max).
 EventBus::on('core.menu.items', static function ($payload) {
@@ -157,7 +169,7 @@ EventBus::on('core.layout.gate', static function ($payload) {
     }
 
     Assets::need('assistant');
-    $history = AssistantDialog::tableReady() ? AssistantDialog::getHistory($uid) : [];
+    $history = AssistantDialog::tableReady() ? AssistantDialog::uiHistory($uid) : [];
     $openPending = class_exists('AssistantUiActions', false)
         ? AssistantUiActions::pendingPayloadsForUser($uid)
         : [];
@@ -189,7 +201,7 @@ EventBus::on('core.layout.gate', static function ($payload) {
         'open_ui_actions' => $openUiActions,
         'menu_labels' => $menuLabels,
         'admin_base' => AssistantLinks::base(),
-        'i18n' => [
+        'i18n' => AssistantDialog::usageLabels() + [
             'send' => t('assistant.chat.send'),
             'thinking' => t('assistant.chat.thinking'),
             'you' => t('assistant.chat.you'),
@@ -215,6 +227,14 @@ EventBus::on('core.layout.gate', static function ($payload) {
             'hide_done' => t('assistant.fab.hide_done'),
             'fb_rate' => t('assistant.feedback.rate'),
             'fb_good' => t('assistant.feedback.good'),
+            'check_facts' => class_exists('FactCheck', false) && Auth::can('factcheck.use') ? t('assistant.chat.check_facts') : '',
+            'check_facts_ask' => t('assistant.chat.check_facts_ask'),
+            'check_facts_title' => t('assistant.chat.check_facts_title'),
+            'check_facts_hint' => t('assistant.chat.check_facts_hint'),
+            'check_facts_go' => t('assistant.chat.check_facts_go'),
+            'check_facts_cancel' => t('assistant.chat.check_facts_cancel'),
+            'copy' => t('assistant.chats.js.copy'),
+            'sources' => t('assistant.chats.js.sources'),
             'fb_bad' => t('assistant.feedback.bad'),
             'fb_thanks' => t('assistant.feedback.thanks'),
             'fb_need_reason' => t('assistant.feedback.err.need_reason'),

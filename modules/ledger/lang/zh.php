@@ -310,4 +310,6 @@ return [
   'ledger.change.moves_split_refund.title' => '账务：拆分流水与退款',
   'ledger.change.moves_split_refund.benefit' => '一笔流水可按类型拆分，退款与原操作关联。',
     'activity.entity.move' => '资金流水',
+    'ledger.bi.income' => '收入',
+    'ledger.bi.expense' => '支出',
 ];

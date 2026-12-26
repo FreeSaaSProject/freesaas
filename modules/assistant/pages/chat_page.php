@@ -14,7 +14,52 @@ if (class_exists('AssistantTools', false)) {
 
 $history = [];
 if (class_exists('AssistantDialog', false) && Auth::userId() > 0) {
-    $history = AssistantDialog::getHistory(Auth::userId());
+    $history = AssistantDialog::uiHistory(Auth::userId());
+}
+
+// Separate chats (module memory): /assistant = new chat, ?chat=, ?project=, ?dialog=1 = the shared dialog.
+$chats = null;
+if (AssistantChats::enabled()) {
+    $store = AssistantChats::store();
+    $chatId = (int)($_GET['chat'] ?? 0);
+    $projectId = (int)($_GET['project'] ?? 0);
+    $chat = $chatId > 0 ? $store->chat($chatId) : null;
+    $project = $chat === null && $projectId > 0 ? $store->project($projectId) : null;
+    if (($chatId > 0 && $chat === null) || ($chatId < 1 && $projectId > 0 && $project === null)) {
+        // A foreign chat and a missing one look the same.
+        http_response_code(404);
+        View::render('error', ['title' => t('core.common.not_found'), 'message' => t('assistant.chats.err.not_found')], 'layout');
+        return;
+    }
+    $inProject = (int)($chat['project_id'] ?? $project['id'] ?? 0);
+    $js = [];
+    foreach (['retry', 'allow', 'allow_all', 'error', 'nothing', 'edit', 'version', 'version_prev', 'version_next', 'delete_chat', 'delete_project', 'new_project', 'rename', 'pin', 'unpin', 'move', 'move_out', 'egress_on', 'egress_off', 'archive', 'unarchived', 'delete', 'back'] as $k) {
+        $js[$k] = t('assistant.chats.js.' . $k);
+    }
+    $js += ['send' => t('assistant.chat.send'), 'cancel' => t('assistant.chats.form.cancel'), 'edit_project' => t('assistant.chats.project.edit')];
+    $chats = [
+        'side' => AssistantChats::side($inProject, !empty($_GET['archived']), !empty($_GET['all'])),
+        'chat' => $chat,
+        'project' => $project,
+        'chat_id' => $chat !== null ? $chatId : 0,
+        'project_id' => $inProject,
+        'dialog' => $chat === null && $project === null && !empty($_GET['dialog']),
+        'profiles' => AssistantChats::profiles(),
+        'collapsed' => ($_COOKIE['achats_side'] ?? '') === '0',
+        'js' => $js,
+    ];
+    if (!$chats['dialog']) {
+        $history = $chat !== null ? AssistantChats::uiHistory($chatId) : [];
+    }
+}
+
+$voice = null;
+if (AssistantVoice::enabled()) {
+    // The whole admin denies the microphone; this page needs it for voice questions.
+    header('Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()');
+    foreach (['record', 'stop', 'recording', 'allow_mic', 'recognizing', 'denied', 'slow', 'failed'] as $k) {
+        $voice[$k] = t('assistant.voice.js.' . $k);
+    }
 }
 
 $seedQ = isset($_GET['q']) ? trim((string)$_GET['q']) : '';
@@ -49,12 +94,17 @@ View::render('chat', [
     'title' => $an('assistant.chat.title'),
     'tools' => $tools,
     'history' => $history,
+    'chats' => $chats,
+    'voice' => $voice,
     'seed_q' => $seedQ,
     'admin_base' => class_exists('AssistantLinks', false) ? AssistantLinks::base() : '',
     'menu_labels' => $menuLabels,
     'main_flush' => true,
-    'i18n' => [
+    'i18n' => AssistantDialog::usageLabels() + [
         'send' => t('assistant.chat.send'),
+        'copy' => t('assistant.chats.js.copy'),
+        'copied' => t('assistant.chats.js.copied'),
+        'sources' => t('assistant.chats.js.sources'),
         'thinking' => t('assistant.chat.thinking'),
         'you' => t('assistant.chat.you'),
         'assistant' => $an('assistant.chat.assistant'),
@@ -77,6 +127,12 @@ View::render('chat', [
         'tool_forbidden' => t('assistant.tool.forbidden'),
         'fb_rate' => t('assistant.feedback.rate'),
         'fb_good' => t('assistant.feedback.good'),
+        'check_facts' => class_exists('FactCheck', false) && Auth::can('factcheck.use') ? t('assistant.chat.check_facts') : '',
+        'check_facts_ask' => t('assistant.chat.check_facts_ask'),
+        'check_facts_title' => t('assistant.chat.check_facts_title'),
+        'check_facts_hint' => t('assistant.chat.check_facts_hint'),
+        'check_facts_go' => t('assistant.chat.check_facts_go'),
+        'check_facts_cancel' => t('assistant.chat.check_facts_cancel'),
         'fb_bad' => t('assistant.feedback.bad'),
         'fb_thanks' => t('assistant.feedback.thanks'),
         'fb_need_reason' => t('assistant.feedback.err.need_reason'),

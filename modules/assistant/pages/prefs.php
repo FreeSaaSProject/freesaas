@@ -27,6 +27,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             AssistantPrefs::unhidePaths($userId, $paths);
         }
+        if (isset($_POST['egress_all']) && AssistantChats::enabled()) {
+            AssistantChats::setEgressAll(!empty($_POST['egress_all']));
+        }
+        if (isset($_POST['own_data']) && class_exists('OAuthOpScope', false) && OAuthOpScope::ownOptInAllowed()) {
+            OAuthOpScope::setOwnAllowed(!empty($_POST['own_data']));
+        }
         $message = t('core.common.saved');
         if ($wantsJson) {
             $payload = [
@@ -52,6 +58,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
+$egressAll = AssistantChats::enabled() ? AssistantChats::egressAll() : null;
+$ownModules = class_exists('OAuthOpScope', false) && OAuthOpScope::ownOptInAllowed() ? OAuthOpScope::ownModules() : [];
+$ownData = $ownModules !== [] ? OAuthOpScope::ownAllowed() : null;
 $fabOff = AssistantPrefs::isFabOff($userId);
 $hidden = AssistantPrefs::listHiddenPaths($userId);
 $appBaseUrl = $canSeeOauthBase ? rtrim(trim((string)Config::get('app', 'base_url', '')), '/') : '';
@@ -63,6 +72,8 @@ if ($wantsJson) {
         'ok' => true,
         'fab_off' => $fabOff,
         'hidden_paths' => $hidden,
+        'egress_all' => $egressAll,
+        'own_data' => $ownData,
     ];
     if ($canSeeOauthBase) {
         $payload['app_base_url'] = $appBaseUrl;
@@ -77,6 +88,9 @@ View::render('prefs', [
     'title' => t('assistant.prefs.title'),
     'message' => $message,
     'error' => $error,
+    'egress_all' => $egressAll,
+    'own_data' => $ownData,
+    'own_modules' => $ownModules,
     'fab_off' => $fabOff,
     'hidden_paths' => $hidden,
     'can_see_oauth_base' => $canSeeOauthBase,
