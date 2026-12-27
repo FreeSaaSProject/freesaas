@@ -277,7 +277,7 @@ return [
     'core.splash.welcome' => 'Welcome',
     'core.splash.by_freesaas' => 'by FreeSaaS',
     'core.splash.skip' => 'Skip',
-    'core.splash.ask_label' => 'Message for Max',
+    'core.splash.ask_label' => 'Message for the assistant',
     'core.splash.ask_send' => 'Send',
     'core.home.widgets_aria' => 'Dashboard widgets',
     'core.home.widget_default' => 'Widget',

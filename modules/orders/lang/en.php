@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // Added to the order comment when a field changes.
+    'orders.audit.status' => 'Status: {from} → {to}',
+    'orders.audit.staff' => 'Specialist: #{from} → #{to}',
+    'orders.audit.date' => 'Date: {from} → {to}',
+    'orders.audit.price_base' => 'Base price: {from} → {to}',
+    'orders.audit.price_real' => 'Actual price: {from} → {to}',
     'orders.module.name' => 'Orders',
     'orders.menu.group' => 'Orders',
     'orders.menu.list' => 'Website orders',

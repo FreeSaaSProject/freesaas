@@ -105,6 +105,8 @@ return array (
   'banks.csr.generate_legend' => '生成密钥 + CSR',
   'banks.csr.generate_hint' => 'RSA 2048，SHA-256，法人 INN（OID 1.2.643.100.4）。下载文件名由组织名称转写为拉丁字母。',
   'banks.csr.org' => '组织（O）',
+  'banks.descr.inn' => 'INN {inn}',
+  'banks.descr.bic' => 'BIC {bic}',
   'banks.csr.inn' => 'INN（10 或 12 位数字）',
   'banks.csr.cn' => 'Common Name（CN）',
   'banks.csr.cn_placeholder' => '留空则默认使用 O',

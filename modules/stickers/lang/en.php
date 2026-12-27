@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    'stickers.act.number' => 'R-{id}',
+    'stickers.move.number' => 'P-{id}',
     'stickers.module.name' => 'Stickers',
     'stickers.menu.receipts' => 'Receipt acts',
     'stickers.menu.ins' => 'Stickers',

@@ -6,6 +6,33 @@ declare(strict_types=1);
  */
 final class MediaImage
 {
+    /** JPEG thumbnail of an image that is stored as is; '' when it cannot be decoded. The caller removes the file. */
+    public static function thumbnail(string $path, string $mime): string
+    {
+        $info = @getimagesize($path);
+        if (!is_array($info) || !function_exists('imagecreatefromjpeg')) {
+            return '';
+        }
+        // About 5 bytes per pixel in GD: a huge picture stays without a thumbnail instead of exhausting memory.
+        $limit = trim((string)ini_get('memory_limit'));
+        $bytes = (int)$limit * (['k' => 1024, 'm' => 1048576, 'g' => 1073741824][strtolower(substr($limit, -1))] ?? 1);
+        $free = $bytes > 0 ? $bytes - memory_get_usage(true) - 16777216 : 536870912;
+        if ($info[0] * $info[1] * 5 > min($free, 536870912)) {
+            return '';
+        }
+        $src = @self::load($path, $mime);
+        $out = $src !== null ? tempnam(sys_get_temp_dir(), 'fsmt') : false;
+        if ($src === null || $out === false) {
+            return '';
+        }
+        $ok = imagejpeg(self::scaleToEdge($src, imagesx($src), imagesy($src), MediaConfig::thumbEdgePx()), $out, 80);
+        if (!$ok) {
+            @unlink($out);
+        }
+
+        return $ok ? $out : '';
+    }
+
     /**
      * @return array{path:string,thumb:string,mime:string,bytes:int,width:int,height:int,work_dir:string,original_name:string}
      */

@@ -136,7 +136,7 @@ final class StudyRunner
         if ($payload === null) {
             $pdo->prepare(
                 'UPDATE base_records_llm_study_results SET STATUS = 4, ERROR_TEXT = ?, DT_PROCESSED = ? WHERE ID = ?'
-            )->execute(['Нет транскрипции или только мусор', $now, $resultId]);
+            )->execute([t('audio_llm.err.no_transcript'), $now, $resultId]);
             StudiesRepository::refreshCounters($studyId);
             return true;
         }

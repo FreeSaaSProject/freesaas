@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    // Words in the names of budget articles (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'planner.words.insurance' => '社保|保险',
+    'planner.words.materials' => '耗材|材料',
     'planner.module.name' => '交互式规划',
     'planner.module.description' => '在一个页面上用滑块、锁定和目标反推，把漏斗、收款和资金连在一起。',
     'planner.module.summary' => '在启用预算之后使用：用线索、回头客、客单价、收款和资金这些假设来编制月度计划。草稿在应用之前不会改动预算。需要 core、ledger 和 budget。可选用询盘、疗程、卡券、排班和分店。',

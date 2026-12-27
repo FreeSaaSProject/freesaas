@@ -2,10 +2,10 @@
     "id": "ai_employees_bot",
     "name": "ai_employees_bot.module.name",
     "description": "ai_employees_bot.module.description",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "type": "product",
     "requires": {
-        "core": ">=1.0.0",
+        "core": ">=1.1.45",
         "ai_employees": ">=0.4.0",
         "bots": ">=1.0.16"
     },

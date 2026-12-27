@@ -366,22 +366,22 @@ EventBus::on('calendar.day.stats', static function ($payload) {
                     $bitAmounts[] = $n;
                 };
                 if ((float)$p['salary_fix'] > 0) {
-                    $pushBit('Ф', (float)$p['salary_fix']);
+                    $pushBit(t('procedures.stats.pay_fix'), (float)$p['salary_fix']);
                 }
                 if ((float)$p['salary'] > 0) {
                     $pushBit('', (float)$p['salary']);
                 }
                 if ((float)$p['salary_terminal'] > 0) {
-                    $pushBit('Т', (float)$p['salary_terminal']);
+                    $pushBit(t('procedures.stats.pay_terminal'), (float)$p['salary_terminal']);
                 }
                 if ((float)$p['salary_sales'] > 0) {
-                    $pushBit('П', (float)$p['salary_sales']);
+                    $pushBit(t('procedures.stats.pay_sales'), (float)$p['salary_sales']);
                 }
                 if ((float)($p['salary_audio'] ?? 0) > 0) {
-                    $pushBit('А', (float)($p['salary_audio'] ?? 0));
+                    $pushBit(t('procedures.stats.pay_audio'), (float)($p['salary_audio'] ?? 0));
                 }
                 if ((float)($p['salary_scripts'] ?? 0) > 0) {
-                    $pushBit('С', (float)($p['salary_scripts'] ?? 0));
+                    $pushBit(t('procedures.stats.pay_scripts'), (float)($p['salary_scripts'] ?? 0));
                 }
                 if ($bits) {
                     $bitsText = implode('+', $bits);

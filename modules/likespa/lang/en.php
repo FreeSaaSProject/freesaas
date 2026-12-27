@@ -18,6 +18,7 @@ return [
     'likespa.menu.staff_debts' => 'Staff debts',
     'likespa.menu.term_scans' => 'Terminal scans',
     'likespa.module.description' => 'LikeSpa ops: terminal scans, promoter bonus, flyer discounts, procedure restores, staff debts, staff public profile',
+    'likespa.restores.candidate_staff' => 'Specialist: {operator} Admin: {admin}',
     'likespa.module.name' => 'LikeSpa',
     'likespa.module.summary' => 'Spa instance pack. CMS (articles/promos/redirects/SEO) lives in the sites module. Soft-deps: audio_reports, procedures, payments, terminals, comments.',
     'likespa.perm.edit' => 'LikeSpa: edit',

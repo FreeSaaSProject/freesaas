@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words without a meaning of their own in a talk (I18n::words, not shown on screen): a|b|c.
+    'audio_script_coach.words.stop' => 'всего|будет|этот|эта|это|тут|там|как|что|или|для|меня|вас|ваш|сегодня|просто|можно|нужно|давай|сейчас|тогда|очень|только|ещё|еще|уже|здесь|когда|после|перед|через|мастер|релакс|добрый|утро|вечер|день|зовут',
     'audio_script_coach.module.name' => 'Дообучение скриптов',
     'audio_script_coach.module.description' => 'Исследование смены сотрудника и предложения по обогащению словарей, чтобы скрипты ловили новые формулировки.',
     'audio_script_coach.module.summary' => 'Включать с audio_dicts. LLM мягкая зависимость: без него факты/окна работают, предложения ключей — только с настроенным llm. Кнопка у суперadmin на ®. Мягкий преемник audio_phrases для обогащения.',

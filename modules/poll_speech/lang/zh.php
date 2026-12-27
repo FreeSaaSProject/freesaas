@@ -2,6 +2,18 @@
 declare(strict_types=1);
 
 return [
+    // Words people say (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending, `word=score`.
+    'poll_speech.words.ask' => '打分|评分|1到10|一到十',
+    'poll_speech.words.to_ten' => '到10|到十',
+    'poll_speech.words.strong' => '十分=10|九分=9|八分=8|七分=7|六分=6|五分=5|四分=4|三分=3|两分=2|一分=1|满分=10',
+    'poll_speech.words.praise' => '非常好=10|完美=10',
+    'poll_speech.words.numbers' => '十=10|九=9|八=8|七=7|六=6|五=5|四=4|三=3|二=2|一=1',
+    'poll_speech.words.distinctive' => '满分|非常好|完美',
+    'poll_speech.words.score' => '评分',
+    'poll_speech.words.unit' => '分钟|小时|元|点',
+    'poll_speech.words.minutes' => '分钟',
+    'poll_speech.words.before' => '差',
+    'poll_speech.words.ten_to' => '差十分',
     'poll_speech.module.name' => '语音问卷',
     'poll_speech.module.description' => '口头反馈：「已询问评价」标记，以及根据语音分析关键词填写问卷。',
     'poll_speech.module.summary' => '请与 poll_invites 和 audio_dicts 一同启用。日历按钮 + 在 Re-® 之后依据评分词典自动填写。Alpha。',

@@ -77,7 +77,7 @@ $ledgerOn = !empty($ledgerOn);
     <td class="st-dps">
       <?php if ($moves !== []): ?>
         <?php foreach ($moves as $m): ?>
-          <a href="/ledger/moves/<?= (int)$m['id'] ?>/edit">П-<?= (int)$m['id'] ?></a>
+          <a href="/ledger/moves/<?= (int)$m['id'] ?>/edit"><?= te('stickers.move.number', ['id' => (int)$m['id']]) ?></a>
           <span class="muted"><?= e((string)$m['summ']) ?></span><br>
         <?php endforeach; ?>
       <?php elseif ($ledgerOn): ?>

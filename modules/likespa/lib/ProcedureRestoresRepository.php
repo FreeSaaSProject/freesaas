@@ -228,8 +228,10 @@ final class ProcedureRestoresRepository
             $label = 'ID: ' . $id
                 . ' ' . date('d.m.Y H:i', (int)($row['dtstart'] ?? 0))
                 . ' ' . trim((string)($row['product_name'] ?? ''))
-                . ' С: ' . trim((string)($row['operator_name'] ?? ''))
-                . ' А: ' . trim((string)($row['admin_name'] ?? ''))
+                . ' ' . t('likespa.restores.candidate_staff', [
+                    'operator' => trim((string)($row['operator_name'] ?? '')),
+                    'admin' => trim((string)($row['admin_name'] ?? '')),
+                ])
                 . ' ' . t('likespa.restores.candidate_price', ['sum' => (string)(int)($row['summ_default'] ?? 0)])
                 . ' ' . t('likespa.restores.candidate_payee', ['name' => self::staffLabel($payee)]);
             $out[] = [

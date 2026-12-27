@@ -3,6 +3,7 @@ declare(strict_types=1);
 /** @var array<string,mixed>|null $chat */
 /** @var array<string,mixed>|null $project */
 /** @var list<array<string,mixed>> $profiles */
+/** @var list<array<string,mixed>> $files files of the project */
 $cur = (string)($chat['profile'] ?? '');
 $title = $chat !== null
     ? ((string)$chat['title'] !== '' ? (string)$chat['title'] : t('assistant.chats.chat.untitled'))
@@ -30,4 +31,10 @@ $title = $chat !== null
     <h2><?= $project !== null ? te('assistant.chats.project.hello', ['name' => (string)$project['name']]) : te('assistant.chats.hello.title') ?></h2>
     <p><?= $project !== null ? te('assistant.chats.project.empty') : te('assistant.chats.hello.text') ?></p>
   </div>
+  <?php if ($files !== []): ?>
+    <details class="achats-pfiles" open>
+      <summary><?= te('assistant.chats.project.files') ?>: <?= count($files) ?></summary>
+      <?= View::capture('_files', ['files' => $files], 'assistant') ?>
+    </details>
+  <?php endif; ?>
 <?php endif; ?>

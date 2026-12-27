@@ -152,7 +152,7 @@ final class SberUlClient
                 'external_account_id' => $number,
                 'account_number' => $number,
                 'currency' => (string)($a['currency'] ?? 'RUB'),
-                'remote_name' => (string)($a['name'] ?? ('БИК ' . ($a['bic'] ?? ''))),
+                'remote_name' => (string)($a['name'] ?? t('banks.descr.bic', ['bic' => (string)($a['bic'] ?? '')])),
                 'meta' => $a,
             ];
         }

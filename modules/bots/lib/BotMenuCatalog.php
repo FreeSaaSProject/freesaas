@@ -21,10 +21,10 @@ final class BotMenuCatalog
     {
         return [
             [
-                'id' => 'chat_with_max',
-                'label_key' => 'bots.catalog.staff.chat_with_max',
+                'id' => 'assistant',
+                'label_key' => 'bots.catalog.staff.assistant',
                 'module' => 'assistant',
-                'aliases' => ['assistant', 'chat_with_max'],
+                'aliases' => ['assistant'],
                 'kind' => 'cabinet',
             ],
             [

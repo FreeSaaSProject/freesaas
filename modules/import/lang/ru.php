@@ -2,6 +2,24 @@
 declare(strict_types=1);
 
 return [
+    // Column titles of people's spreadsheets (I18n::words, not shown on screen): a|b|c.
+    'import.words.external_id' => 'код|ид',
+    'import.words.name' => 'фио|название|клиент|услуга',
+    'import.words.phone' => 'телефон|мобильный',
+    'import.words.email' => 'почта',
+    'import.words.birthday' => 'др|дата рождения',
+    'import.words.notes' => 'комментарий|заметки',
+    'import.words.login' => 'логин',
+    'import.words.price' => 'цена|стоимость',
+    'import.words.summ' => 'сумма',
+    'import.words.dtstart' => 'начало|дата',
+    'import.words.dtend' => 'конец',
+    'import.words.account_id' => 'счет|счёт',
+    'import.words.type_id' => 'тип',
+    'import.words.descr' => 'назначение|описание',
+    'import.words.client_external_id' => 'клиент_id',
+    'import.words.staff_external_id' => 'сотрудник',
+    'import.words.service_external_id' => 'услуга_id',
     'import.module.name' => 'Хаб импорта',
     'import.module.description' => 'Единый apply для POS/файлов и каноническая id-map для мостов.',
     'import.module.summary' => 'Включайте для JSON-ингеста МИС/POS (/agent/pos/ingest), CSV/XLSX и общей id-map (фасады yclients/clientics/bitrix/amocrm). Soft-requires: clients/catalog/procedures/ledger.',

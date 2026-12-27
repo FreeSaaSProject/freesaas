@@ -69,6 +69,35 @@ final class MediaStore
         return ['storage_path' => $relMaster, 'thumb_path' => $relThumb];
     }
 
+    /** Keeps the file byte for byte. The stored name never carries an executable extension. @return array{storage_path:string,thumb_path:string} */
+    public function putOriginal(string $ownerTable, string $path, string $ext, string $thumb = ''): array
+    {
+        $relDir = (preg_replace('/[^a-z0-9_]/', '', strtolower($ownerTable)) ?? '') . '/' . date('Y') . '/' . date('m');
+        $base = bin2hex(random_bytes(12));
+        $out = ['storage_path' => $relDir . '/' . $base . '.' . $ext, 'thumb_path' => $thumb !== '' ? $relDir . '/' . $base . '_t.jpg' : ''];
+        foreach ([[$path, $out['storage_path']], [$thumb, $out['thumb_path']]] as [$from, $rel]) {
+            if ($rel === '') {
+                continue;
+            }
+            if ($this->mode === 'ftp' && $this->ftp !== null) {
+                $this->ftp->connect();
+                $this->ftp->mkdirs($relDir);
+                $this->ftp->put($from, $rel, -1, 300);
+                continue;
+            }
+            $abs = MediaConfig::storageRoot() . '/' . $rel;
+            if (!is_dir(dirname($abs)) && !@mkdir(dirname($abs), 0750, true) && !is_dir(dirname($abs))) {
+                throw new RuntimeException(t('media.err.storage_mkdir'));
+            }
+            if (!@copy($from, $abs)) {
+                throw new RuntimeException(t('media.err.storage_write'));
+            }
+            @chmod($abs, 0640);
+        }
+
+        return $out;
+    }
+
     public function deletePaths(string $storagePath, string $thumbPath = ''): void
     {
         $storagePath = ltrim(str_replace('\\', '/', $storagePath), '/');

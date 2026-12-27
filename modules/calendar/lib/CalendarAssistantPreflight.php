@@ -174,8 +174,8 @@ final class CalendarAssistantPreflight
             if (preg_match_all('/[A-Za-zА-Яа-яЁё]{2,5}/u', $chunk, $m)) {
                 foreach ($m[0] as $tok) {
                     $u = self::upper($tok);
-                    // Skip common Russian filler words that look like acronyms.
-                    if (in_array($u, ['С', 'НА', 'ДО', 'ОТ', 'ИЗ', 'ПО', 'БЛОК', 'СМЕН', 'СМЕНУ', 'СМЕНЫ', 'ПОСТАВЬ', 'УБЕРИ'], true)) {
+                    // Skip common filler words that look like acronyms.
+                    if (preg_match('/^' . I18n::wordsRe('calendar.words.filler') . '$/iu', $u) === 1) {
                         continue;
                     }
                     if (!in_array($u, $out, true)) {

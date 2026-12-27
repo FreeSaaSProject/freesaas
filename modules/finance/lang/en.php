@@ -2,6 +2,16 @@
 declare(strict_types=1);
 
 return [
+    // Letter before the row number of a report section.
+    'finance.row.odds' => 'C',
+    'finance.row.opiu' => 'P',
+    'finance.row.balance' => 'B',
+    'finance.row.funds' => 'F',
+    'finance.row.accounts' => 'A',
+    'finance.row.kanal' => 'R',
+    'finance.row.direction' => 'D',
+    'finance.row.revenue' => 'R',
+    'finance.row.contribution' => 'C',
     'finance.module.name' => 'Financial reports',
     'finance.module.description' => 'Balance / cash-flow / P&L style reports from ledger moves (no inflation schedule).',
     'finance.module.summary' => 'Enable for managerial finance reports (balance, ODDS/P&L views) built from ledger account moves. Requires ledger. Soft-depends on funds for FUND_MATRIX rows. Read-only reporting — does not replace ledger or banks.',

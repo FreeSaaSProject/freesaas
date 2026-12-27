@@ -589,7 +589,7 @@ final class FitFoodBotPlugin
         $isMed = false;
         $name = $text;
         $level = 0;
-        if (preg_match('/^(?:л|lek|med|medicine|лекарство)\s*[:\-]?\s*(.+)$/iu', $text, $m)) {
+        if (preg_match('/^' . I18n::wordsRe('wellness.words.medicine') . '\s*[:：\-]?\s*(.+)$/iu', $text, $m)) {
             $isMed = true;
             $name = trim($m[1]);
         } elseif (preg_match('/^(.+?)\s+(\d)$/u', $text, $m2)) {
@@ -994,13 +994,13 @@ final class FitFoodBotPlugin
             foreach ($meal['items'] as $row) {
                 $time = date('H:i', (int)($row['dt'] ?? 0));
                 $name = e((string)($row['food_name'] ?? ''));
-                $w = round((float)($row['weight'] ?? 0));
+                $w = te('wellness.unit.grams', ['n' => (string)round((float)($row['weight'] ?? 0))]);
                 $kcal = (int)($row['ccals'] ?? 0);
                 if ($numbered) {
-                    $lines[] = $n . ': ' . $time . ' — ' . $name . ' (' . $w . 'г, ' . $kcal . ')';
+                    $lines[] = $n . ': ' . $time . ' — ' . $name . ' (' . $w . ', ' . $kcal . ')';
                     $n++;
                 } else {
-                    $lines[] = $time . ' — ' . $name . ' (' . $w . 'г)';
+                    $lines[] = $time . ' — ' . $name . ' (' . $w . ')';
                 }
             }
         }
@@ -1082,7 +1082,7 @@ final class FitFoodBotPlugin
     private static function processEditWeight(array $ctx, int $uid, string $text, array $data): void
     {
         $raw = trim($text);
-        $raw = preg_replace('/\s*(?:г|гр|грамм(?:а|ов)?)\s*$/iu', '', $raw);
+        $raw = preg_replace('/\s*' . I18n::wordsRe('wellness.words.gram') . '\s*$/iu', '', $raw);
         $weight = (float)str_replace(',', '.', (string)$raw);
         $map = self::normalizeLogMap($data['log_map'] ?? null);
         $n = (int)($data['edit_n'] ?? 0);
@@ -1230,14 +1230,14 @@ final class FitFoodBotPlugin
         if ($src === '') {
             return [];
         }
-        $parts = preg_split('/\s*(?:,|;|\s+и\s+)\s*/iu', $src, -1, PREG_SPLIT_NO_EMPTY);
+        $parts = preg_split('/\s*(?:[,;，；]|\s+' . I18n::wordsRe('wellness.words.and') . '\s+)\s*/iu', $src, -1, PREG_SPLIT_NO_EMPTY);
         if (!is_array($parts) || $parts === []) {
             $parts = [$src];
         }
         $out = [];
         foreach ($parts as $partRaw) {
             $part = trim((string)$partRaw);
-            if (preg_match('/^(\d+)\s+(\d+(?:[.,]\d+)?)\s*(?:г|гр|грамм(?:а|ов)?)?$/iu', $part, $m)) {
+            if (preg_match('/^(\d+)\s+(\d+(?:[.,]\d+)?)\s*' . I18n::wordsRe('wellness.words.gram') . '?$/iu', $part, $m)) {
                 $w = (float)str_replace(',', '.', (string)$m[2]);
                 if ((int)$m[1] > 0 && $w > 0) {
                     $out[] = ['n' => (int)$m[1], 'weight' => $w];
@@ -1281,7 +1281,7 @@ final class FitFoodBotPlugin
         if ($src === '') {
             return [];
         }
-        $parts = preg_split('/\s*(?:,|;|\s+и\s+)\s*/iu', $src, -1, PREG_SPLIT_NO_EMPTY);
+        $parts = preg_split('/\s*(?:[,;，；]|\s+' . I18n::wordsRe('wellness.words.and') . '\s+)\s*/iu', $src, -1, PREG_SPLIT_NO_EMPTY);
         if (!is_array($parts) || $parts === []) {
             $parts = [$src];
         }
@@ -1302,8 +1302,10 @@ final class FitFoodBotPlugin
         if ($part === '') {
             return null;
         }
-        $part = preg_replace('/^(добав(ь|ить|ьте)\s+|впиши(те)?\s+|занеси(те)?\s+)/iu', '', $part);
-        $part = preg_replace('/^и\s+/iu', '', (string)$part);
+        $gram = I18n::wordsRe('wellness.words.gram');
+        $add = I18n::wordsRe('wellness.words.add');
+        $part = preg_replace('/^' . $add . '\s+/iu', '', $part);
+        $part = preg_replace('/^' . I18n::wordsRe('wellness.words.and') . '\s+/iu', '', (string)$part);
         $part = trim((string)$part, " \t\n\r\0\x0B,.;:-");
         if ($part === '') {
             return null;
@@ -1311,10 +1313,10 @@ final class FitFoodBotPlugin
 
         $name = '';
         $weight = 0.0;
-        if (preg_match('/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(?:грамм(?:а|ов)?|гр|г)\b/iu', $part, $m1)) {
+        if (preg_match('/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*' . $gram . '/iu', $part, $m1)) {
             $name = trim((string)$m1[1]);
             $weight = (float)str_replace(',', '.', (string)$m1[2]);
-        } elseif (preg_match('/^(\d+(?:[.,]\d+)?)\s*(?:грамм(?:а|ов)?|гр|г)\s+(.+)$/iu', $part, $m2)) {
+        } elseif (preg_match('/^(\d+(?:[.,]\d+)?)\s*' . $gram . '\s+(.+)$/iu', $part, $m2)) {
             $weight = (float)str_replace(',', '.', (string)$m2[1]);
             $name = trim((string)$m2[2]);
         } elseif (preg_match('/^(\d+(?:[.,]\d+)?)\s+(.+)$/iu', $part, $m4)
@@ -1331,7 +1333,7 @@ final class FitFoodBotPlugin
         if ($name === '' || $weight <= 0) {
             return null;
         }
-        if (preg_match('/^(добав(ь|ить|ьте)?|впиши(те)?|занеси(те)?)$/iu', $name)) {
+        if (preg_match('/^' . $add . '$/iu', $name)) {
             return null;
         }
         return ['food_query' => $name, 'weight_grams' => $weight];

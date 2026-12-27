@@ -72,7 +72,7 @@
         <input name="weights_path" value="<?= e((string)($model['WEIGHTS_PATH'] ?? '')) ?>" placeholder="yolo11n.pt or /path/best.pt">
       </label>
       <label class="video-field"><?= te('video.models.classes') ?>
-        <textarea name="classes" rows="5" placeholder="staff|сотрудник #e6194b&#10;guest|гость #3cb44b"><?php
+        <textarea name="classes" rows="5" placeholder="<?= te('video.models.classes_ph') ?>"><?php
           if ($model) {
               foreach (VideoModelsRepository::classesOf($model) as $cl) {
                   $line = (string)$cl['name'];

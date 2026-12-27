@@ -193,7 +193,7 @@
           if (!isComplete(d)) {
             ev.preventDefault();
             el.focus();
-            el.setCustomValidity(el.getAttribute('data-phone-invalid') || 'Укажите телефон: +7 и 10 цифр');
+            el.setCustomValidity(el.getAttribute('data-phone-invalid') || '+7 XXX XXX-XX-XX');
             el.reportValidity();
             return;
           }

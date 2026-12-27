@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'vacations.remind.sample_acronym' => 'ABC',
     'vacations.module.name' => 'Vacations',
     'vacations.menu.list' => 'Vacations',
     'vacations.perm.view' => 'Vacations (view)',

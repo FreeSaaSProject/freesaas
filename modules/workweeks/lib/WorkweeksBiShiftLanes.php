@@ -128,7 +128,7 @@ final class WorkweeksBiShiftLanes
             if ($priceCol === 1 || $priceCol === 2) {
                 $label = $map[$priceCol] ?? $label;
             }
-            $label .= ' (½ смены)';
+            $label .= ' (' . t('workweeks.bi.half_shift') . ')';
         }
         return $label;
     }

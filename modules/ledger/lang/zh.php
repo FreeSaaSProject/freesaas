@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'ledger.move.from_payment' => '由付款 #{id} 自动生成的流水',
     'ledger.module.name' => '账户账本',
     'ledger.assistant.tool_title' => '财务',
     'ledger.assistant.area.accounts' => '账户',

@@ -24,7 +24,7 @@ declare(strict_types=1);
     · <?= te('stickers.col.left') ?>: <strong><?= e((string)StickerInsRepository::remaining($row)) ?></strong>
     · PIN <code><?= e((string)$row['pin']) ?></code>
     · <?= te('stickers.col.stock') ?> #<?= (int)$row['id_stock'] ?>
-    · <?= te('stickers.col.act') ?> <a href="/stickers/receipts/<?= (int)$row['id_act'] ?>/edit">П-<?= (int)$row['id_act'] ?></a>
+    · <?= te('stickers.col.act') ?> <a href="/stickers/receipts/<?= (int)$row['id_act'] ?>/edit"><?= te('stickers.act.number', ['id' => (int)$row['id_act']]) ?></a>
   </p>
   <p class="muted"><?= te('stickers.writeoff.dest_explain') ?></p>
   <form method="post" class="form-grid form-wide">

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'clients.words.code' => '验证码',
     'clients.module.name' => '客户',
     'clients.menu.group' => '客户',
     'clients.menu.base' => '客户库',

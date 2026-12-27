@@ -86,7 +86,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if ($wantsJson) {
-            AgentHttp::error($error, stripos($error, 'empty') !== false || stripos($error, 'пуст') !== false ? 409 : 400);
+            AgentHttp::error($error, I18n::isText($error, 'backups.err.db_not_empty') ? 409 : 400);
             return;
         }
     }

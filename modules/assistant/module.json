@@ -2,12 +2,12 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.6.0",
+    "version": "1.7.3",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
     "requires": {
-        "core": ">=1.1.44",
+        "core": ">=1.1.45",
         "llm": ">=1.3.0"
     },
     "optionalRequires": {
@@ -17,7 +17,7 @@
         "audio_reports": ">=1.0.0",
         "terminals": ">=1.0.0",
         "updates": ">=1.0.0",
-        "memory": ">=0.2.0",
+        "memory": ">=0.5.0",
         "asr": ">=1.0.0"
     },
     "provides": [
@@ -30,6 +30,8 @@
             "/assistant",
             "/assistant/chat",
             "/assistant/chats",
+            "/assistant/import",
+            "/assistant/memory",
             "/assistant/voice",
             "/assistant/confirm",
             "/assistant/clear",
@@ -107,6 +109,38 @@
                 "description": "Rate an assistant reply; body: rating=good|bad, reasons[], comment, messages[] (context). Stored under var/assistant/feedback/"
             },
             {
+                "id": "assistant.import.get",
+                "method": "GET",
+                "path": "/assistant/import",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "ChatGPT archive import of the current user: active upload/overview, finished imports, imported chats by project"
+            },
+            {
+                "id": "assistant.import.run",
+                "method": "POST",
+                "path": "/assistant/import",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "action=upload (name,size,modified) → id,offset,part; part (?action=part&import_id&offset, raw body); save|job_start (import_id, names[], profile[]); job_tick|job_cancel (job_id); discard (import_id); egress (project_id, allowed) = external models may read imported chats"
+            },
+            {
+                "id": "assistant.memory.get",
+                "method": "GET",
+                "path": "/assistant/memory",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "Facts about the current user with quotes. ?tab=proposed|active|old"
+            },
+            {
+                "id": "assistant.memory.save",
+                "method": "POST",
+                "path": "/assistant/memory",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "action=decide (ids, status=active|rejected|proposed); both (id) = not a contradiction, accept both; save (id, statement, topic); delete (ids); egress (allowed); paste (text, date); estimate (chats, profile); job_start (notes=1 or chats, profile, trial); job_tick|job_cancel (job_id). ids and chats are comma-separated"
+            },
+            {
                 "id": "assistant.prefs.get",
                 "method": "GET",
                 "path": "/assistant/prefs",
@@ -144,6 +178,26 @@
         {
             "group": "llm.menu.group",
             "kind": "settings",
+            "num": 16,
+            "path": "/assistant/memory",
+            "icon": "🧠",
+            "title": "assistant.memory.title",
+            "permission": "memory.use",
+            "when_config": "modules.memory"
+        },
+        {
+            "group": "llm.menu.group",
+            "kind": "settings",
+            "num": 17,
+            "path": "/assistant/import",
+            "icon": "📥",
+            "title": "assistant.import.title",
+            "permission": "memory.use",
+            "when_config": "modules.memory"
+        },
+        {
+            "group": "llm.menu.group",
+            "kind": "settings",
             "num": 20,
             "path": "/assistant/eval",
             "icon": "🧪",
@@ -168,7 +222,7 @@
         "assistant": {
             "name": {
                 "type": "string",
-                "default": "Макс"
+                "default": ""
             }
         }
     },
@@ -181,13 +235,15 @@
             "core.settings.sections",
             "core.settings.save",
             "core.layout.gate",
-            "bots.voice.transcription_result"
+            "bots.voice.transcription_result",
+            "projects.card.sections"
         ],
         "publish": [
             "bots.send",
             "assistant.block.render",
             "assistant.write.preview",
             "assistant.write.preflight",
+            "assistant.confirm.report",
             "assistant.system.hints",
             "agent.tool.executed",
             "assistant.tools.catalog",
@@ -228,6 +284,22 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "chatgpt-import",
+            "version": "1.7.0",
+            "date": "2026-12-27",
+            "path": "/assistant/import",
+            "title": "assistant.change.import.title",
+            "benefit": "assistant.change.import.benefit"
+        },
+        {
+            "id": "memory-facts",
+            "version": "1.7.0",
+            "date": "2026-12-27",
+            "path": "/assistant/memory",
+            "title": "assistant.change.memory.title",
+            "benefit": "assistant.change.memory.benefit"
+        },
         {
             "id": "separate-chats",
             "version": "1.1.0",

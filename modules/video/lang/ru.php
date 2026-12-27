@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'video.models.classes_ph' => "staff|сотрудник #e6194b\nguest|гость #3cb44b",
     'video.module.name' => 'Видеоаналитика',
     'video.module.description' => 'Контроль присутствия на постах по камерам: задания, расписание, опциональная эскалация, разметка, edge-worker.',
     'video.module.summary' => 'Общий контроль присутствия на постах/зонах (класс персонала настраивается). Soft bots/notify/bi; workweeks нужен для дежурных.',

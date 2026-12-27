@@ -2,7 +2,7 @@
     "id": "suppliers",
     "name": "suppliers.module.name",
     "description": "suppliers.module.description",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -41,7 +41,7 @@
                 "method": "GET",
                 "path": "/suppliers",
                 "permission": "suppliers.view",
-                "description": "List suppliers; filters: q, enabled. Try q in Cyrillic and Latin (озон/ozon/OZON)."
+                "description": "List suppliers; filters: q, enabled. Names may be stored in Cyrillic or Latin: if q finds nothing, try the other script."
             },
             {
                 "id": "suppliers.get",

@@ -43,15 +43,11 @@ final class AssistantPending
         if ($lower === '' || (function_exists('mb_strlen') ? mb_strlen($lower) : strlen($lower)) > 40) {
             return null;
         }
-        // RU stems: perfective vs imperfective "confirm" — regex below; avoid a false longer stem.
-        if (preg_match(
-            '/^(confirm|ok|ок|готово|делай|оформляй|записывай|согласен'
-            . '|подтвер(дить|ди|ждаю|ждает|жаем|жаете|дите))$/iu',
-            $lower
-        )) {
+        // Only the whole phrase counts: «yes, confirm the first one» is a message for the model.
+        if (preg_match('/^(?:' . I18n::wordsRe('assistant.words.confirm') . '|' . I18n::wordsRe('assistant.words.go') . ')$/iu', $lower)) {
             return 'confirm';
         }
-        if (preg_match('/^(cancel|отмена|отменить|отменяю|не надо)$/iu', $lower)) {
+        if (preg_match('/^' . I18n::wordsRe('assistant.words.cancel') . '$/iu', $lower)) {
             return 'cancel';
         }
         return null;
@@ -61,7 +57,7 @@ final class AssistantPending
     private static function isSoftDoConfirmPhrase(string $text): bool
     {
         $lower = self::normalizeConfirmPhrase($text);
-        return (bool)preg_match('/^(делай|оформляй|записывай|готово|ок|ok|согласен)$/iu', $lower);
+        return (bool)preg_match('/^' . I18n::wordsRe('assistant.words.go') . '$/iu', $lower);
     }
 
     /**
@@ -185,7 +181,7 @@ final class AssistantPending
                 }
                 continue;
             }
-            $one = self::resolvePending($token, $action, $userId);
+            $one = self::resolvePending($token, $action, $userId) + self::about($row);
             $results[] = $one;
             if (!empty($one['ok'])) {
                 $done++;
@@ -632,18 +628,24 @@ final class AssistantPending
                 ? t('assistant.confirm.cancelled_n', ['n' => (string)$done])
                 : t('assistant.confirm.cancelled');
         }
-        if ($done > 1) {
-            $text = t('assistant.confirm.done_n', ['n' => (string)$done]);
-        } elseif ($done === 1) {
-            $text = self::formatConfirmDone($batch['result'] ?? null);
+        // A single resolvePending() result has the same fields as one item of a batch.
+        $results = !empty($batch['results']) ? array_values((array)$batch['results']) : [$batch];
+        if (array_filter(array_column($results, 'op_id')) !== []) {
+            $text = self::report($results);
         } else {
-            $text = t('assistant.chat.error');
-        }
-        if ($failed > 0) {
-            $text .= "\n" . t('assistant.confirm.failed_n', ['n' => (string)$failed]);
-            $err = trim((string)($batch['last_error'] ?? $batch['error'] ?? ''));
-            if ($err !== '') {
-                $text .= ': ' . $err;
+            if ($done > 1) {
+                $text = t('assistant.confirm.done_n', ['n' => (string)$done]);
+            } elseif ($done === 1) {
+                $text = self::formatConfirmDone($batch['result'] ?? null);
+            } else {
+                $text = t('assistant.chat.error');
+            }
+            if ($failed > 0) {
+                $text .= "\n" . t('assistant.confirm.failed_n', ['n' => (string)$failed]);
+                $err = trim((string)($batch['last_error'] ?? $batch['error'] ?? ''));
+                if ($err !== '') {
+                    $text .= ': ' . $err;
+                }
             }
         }
         $skipped = (int)($batch['skipped'] ?? 0);
@@ -871,7 +873,7 @@ final class AssistantPending
                 'result' => null,
                 'error' => $inv['error'],
                 'execution_failed' => true,
-            ];
+            ] + self::about($claimed, $args);
         }
         PendingActionsRepository::finalizeExecution($token, 'confirmed', $inv['data']);
         return [
@@ -879,7 +881,55 @@ final class AssistantPending
             'action' => 'confirm',
             'result' => $inv['data'],
             'error' => '',
+        ] + self::about($claimed, $args);
+    }
+
+    /** What the confirmed action was, for the report. @param array<string,mixed> $row @param array<string,mixed>|null $args */
+    private static function about(array $row, ?array $args = null): array
+    {
+        return [
+            'op_id' => (string)($row['OP_ID'] ?? ''),
+            'args' => $args ?? PendingActionsRepository::decodeArgs($row),
+            'headline' => trim((string)strtok((string)($row['SUMMARY'] ?? ''), "\n")),
         ];
+    }
+
+    /**
+     * One line per action and what the owning module adds below (hook `assistant.confirm.report`:
+     * items[] get `text`, footer[] = paragraphs, for example the total of the day). Written from the
+     * stored records, not by a model.
+     *
+     * @param list<array<string,mixed>> $results
+     */
+    private static function report(array $results): string
+    {
+        $items = [];
+        foreach ($results as $r) {
+            $items[] = [
+                'op_id' => (string)($r['op_id'] ?? ''),
+                'args' => (array)($r['args'] ?? []),
+                'ok' => !empty($r['ok']),
+                'result' => (array)($r['result'] ?? []),
+                'error' => trim((string)($r['error'] ?? '')),
+                'text' => '',
+            ];
+        }
+        $rep = EventBus::emit('assistant.confirm.report', ['items' => $items, 'footer' => []]);
+        $rep = is_array($rep) ? $rep : [];
+        $lines = [];
+        foreach ($results as $i => $r) {
+            $text = trim((string)($rep['items'][$i]['text'] ?? ''));
+            if ($text === '') {
+                $text = trim((string)($r['headline'] ?? '')) ?: AssistantHarness::humanOpTitle((string)($r['op_id'] ?? ''));
+                $id = (int)($r['result']['id'] ?? $r['result']['row']['id'] ?? 0);
+                $text .= $id > 0 && strpos($text, '#') === false ? ' · #' . $id : '';
+            }
+            $lines[] = !empty($r['ok'])
+                ? t('assistant.confirm.done_item', ['text' => $text])
+                : t('assistant.confirm.failed_item', ['text' => $text, 'error' => trim((string)($r['error'] ?? '')) ?: t('assistant.chat.error')]);
+        }
+
+        return implode("\n\n", array_merge([implode("\n", $lines)], array_map('strval', (array)($rep['footer'] ?? []))));
     }
 
 }

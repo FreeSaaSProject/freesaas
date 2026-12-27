@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Menu titles that mean the cabinet (I18n::words, not shown on screen): a|b|c, lower case.
+    'client_portal.words.nav' => 'кабинет|вход|войти|личный кабинет',
     'client_portal.module.name' => 'Кабинет клиента',
     'client_portal.module.description' => 'Личный кабинет на витрине: вход, профиль и секции из других модулей через EventBus.',
     'client_portal.module.summary' => 'Включите для входа клиента (/cabinet) на storefront-хосте. Секции бонусов, сертификатов, курсов и т.д. подхватываются, если соответствующие модули включены. Видимость секций — в настройках кабинета.',

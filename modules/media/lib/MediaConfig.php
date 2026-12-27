@@ -9,7 +9,7 @@ final class MediaConfig
     /** @return list<string> */
     public static function ownerTables(): array
     {
-        return MediaOwners::tables();
+        return array_values(array_filter(MediaOwners::tables(), static fn(string $t): bool => !MediaOwners::isOwnerOnly($t)));
     }
 
     /** @return list<string> */

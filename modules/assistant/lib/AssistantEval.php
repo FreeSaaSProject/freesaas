@@ -399,11 +399,7 @@ final class AssistantEval
         if ($t === '') {
             return false;
         }
-        return (bool)preg_match(
-            '/фамили|уточн|не\s+получается\s+определ|однозначно\s+определ|их\s+ID|их\s+id'
-            . '|surname|last\s*name|clarif|cannot\s+uniquely|not\s+uniquely|their\s+ID|staff\s+id/iu',
-            $t
-        );
+        return (bool)preg_match('/' . I18n::wordsRe('assistant.words.clarify') . '/iu', $t);
     }
 
     /**

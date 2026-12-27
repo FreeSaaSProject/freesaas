@@ -274,6 +274,7 @@ $extraChecks = [
     'day_payroll' => 'check-day-payroll.php',
     'assistant_confirm' => 'check-assistant-confirm.php',
     'assistant_relations' => 'check-assistant-relations.php',
+    'words' => 'check-words.php',
     'eventbus' => 'check-eventbus.php',
     'funds_agent' => 'check-funds-agent.php',
     'funds_delete' => 'check-funds-delete.php',

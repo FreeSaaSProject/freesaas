@@ -2,6 +2,10 @@
 declare(strict_types=1);
 
 return [
+    // Saved as the description of a contract payout.
+    'payments.contract.descr' => 'Contract ID: {object} Offer ID: {offer} Initial amount: {price} Overdue cut: {cut}{over}',
+    'payments.contract.time' => ' [Left: {left} d] [Used: {used}/{total} d: {percent}]',
+    'payments.contract.cut' => ' /pay cut: {n}',
     'payments.module.name' => 'Settlements',
     'payments.menu.list' => 'Settlements',
     'payments.menu.settings' => 'Payroll settings',

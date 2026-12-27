@@ -18,7 +18,7 @@ Related product docs: [video.md](video.md), [video-label.md](video-label.md), [a
 | `agent_host` | Hermes bridge: status probe + push tasks / employee provision via gateway (§ 12b, opt-in) — [ai-employees.md](ai-employees.md) | Mac |
 | `timetrack_cursor` | Cursor hooks + title poller → `POST /agent/timetrack/ingest` (opt-in) — [timetrack.md](timetrack.md) | Mac |
 | `egisz` | EGISZ / N3 IEMK SOAP via PHP after OpenVPN split-tunnel (opt-in; omit or `worker_enabled=0` to disable) — [egisz.md](egisz.md) | Mac / VPS |
-| `llm` | stub — leave disabled | — |
+| `llm` | Embeddings for `memory` (push only, answers in the same request; own `ollama serve` on 127.0.0.1:11435; key scope `llm.jobs`) — [README](../../workers/plugins/llm/README.md) | Mac |
 
 Enable only plugins the host needs (`host.local.json` → `enabled_plugins`); unused heavy ones still hold RAM.
 
@@ -42,7 +42,7 @@ workers/
     agent_host/              # Hermes status + push tasks / provision (opt-in)
     timetrack_cursor/        # Cursor hooks + titles → timetrack ingest (opt-in, Mac)
     egisz/                   # N3 SOAP after OpenVPN (opt-in)
-    llm/                     # stub only — do not enable yet
+    llm/                     # embeddings for memory (opt-in, Mac)
   bin/freesaas-workers       # Unix
   bin/freesaas-workers.cmd   # Windows
   var/run/  var/log/         # pidfiles + captured stdout
@@ -316,7 +316,7 @@ Always start with: `status <plugin>` + `logs <plugin> --tail 80`.
 
 ---
 
-## 8. Adding a plugin (e.g. future local LLM)
+## 8. Adding a plugin
 
 1. `workers/plugins/<id>/` with `plugin.json`, `worker.py` (own process), `requirements.txt`, `configs/example.json`.
 2. Optional `dashboard.py`: `snapshot(ctx)`, `render_html(snap, ctx)`, `handle_action(name, payload, ctx)`.
@@ -325,7 +325,7 @@ Always start with: `status <plugin>` + `logs <plugin> --tail 80`.
 5. Add `<id>` to `host.local.json` → `enabled_plugins`.
 6. Document a section in this file.
 
-`plugins/llm/` is a stub illustrating the contract — leave disabled until implemented.
+`plugins/llm/` is a small complete example: push only, one operation, tests without a real model.
 
 ---
 
@@ -464,7 +464,7 @@ Dashboard widget: FreeSaaS link (connected / tools / latency), gateway state, mo
 
 ## 13. Follow-ups
 
-- Working local-LLM plugin
+- Answers of a local chat model through the plugin `llm` (today only embeddings)
 - Single shared worker token across plugins
 - Mac volume adapter for `audioloader`; Whisper/YOLO plugins on Windows
 

@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-26T13:46:10+00:00",
+    "generated_at": "2026-12-27T16:33:30+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -166,7 +166,7 @@
         },
         {
             "id": "ai_employees",
-            "version": "0.4.35",
+            "version": "0.4.36",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -181,7 +181,7 @@
                 "ru": "Включайте, когда цифровые сотрудники (ИИ-агенты) работают в компании. Модуль хранит состояние сотрудника; исполнение задач делает внешний runtime по токену среды."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "llm": ">=1.0.10",
                 "assistant": ">=1.0.20"
             },
@@ -202,7 +202,7 @@
         },
         {
             "id": "ai_employees_bot",
-            "version": "0.3.2",
+            "version": "0.3.3",
             "type": "product",
             "name": {
                 "en": "Digital employees bot",
@@ -217,7 +217,7 @@
                 "ru": "Включайте, чтобы руководители следили за цифровыми сотрудниками и ставили им задачи из личного чата мессенджера (входящие с одобрением/отклонением, «дать задачу», аварийная остановка, пуши и ежедневный дайджест). Жёстко требует ai_employees и bots; выделенного бота можно закрепить за назначением «ai_employees» на /bots/settings или использовать staff-бота."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "ai_employees": ">=0.4.0",
                 "bots": ">=1.0.16"
             },
@@ -349,22 +349,22 @@
         },
         {
             "id": "assistant",
-            "version": "1.6.0",
+            "version": "1.7.3",
             "type": "product",
             "name": {
                 "en": "Assistant",
                 "ru": "Ассистент"
             },
             "description": {
-                "en": "In-cabin AI assistant (chat for every staff user). Persona name is set under System settings (default Макс). Token settings live in the llm module.",
-                "ru": "AI-ассистент в кабинете (чат для всех сотрудников). Имя задаётся в настройках системы (по умолчанию Макс). Настройки токенов — в модуле llm."
+                "en": "In-cabin AI assistant (chat for every staff user). Persona name is set under System settings. Token settings live in the llm module.",
+                "ru": "AI-ассистент в кабинете (чат для всех сотрудников). Имя задаётся в настройках системы. Настройки токенов — в модуле llm."
             },
             "summary": {
                 "en": "Base feature: assistant chat is available to every signed-in staff user. Requires llm. Soft bots/procedures/staff_reports/audio_reports/terminals/updates for tools. llm.manage gates token/OAuth settings only. Rename the persona under /settings.",
                 "ru": "Базовая функция: чат ассистента доступен всем вошедшим сотрудникам. Требует llm. Мягко bots/procedures/staff_reports/audio_reports/terminals/updates для tools. Права llm.manage — только настройки токенов/OAuth. Имя персоны — на /settings."
             },
             "requires": {
-                "core": ">=1.1.44",
+                "core": ">=1.1.45",
                 "llm": ">=1.3.0"
             },
             "optionalRequires": {
@@ -374,7 +374,7 @@
                 "audio_reports": ">=1.0.0",
                 "terminals": ">=1.0.0",
                 "updates": ">=1.0.0",
-                "memory": ">=0.2.0",
+                "memory": ">=0.5.0",
                 "asr": ">=1.0.0"
             },
             "catalog": {
@@ -390,7 +390,7 @@
         },
         {
             "id": "assistant_groups",
-            "version": "1.0.27",
+            "version": "1.0.28",
             "type": "product",
             "name": {
                 "en": "Assistant in groups",
@@ -405,7 +405,7 @@
                 "ru": "Включите, когда нужен ассистент в рабочей Max-группе. Нужны bots + assistant, бот-админ с read_all_messages и write, привязка сотрудников в base_bot_links."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "assistant": ">=1.0.0",
                 "bots": ">=1.0.0"
             },
@@ -431,7 +431,7 @@
         },
         {
             "id": "audio",
-            "version": "1.3.5",
+            "version": "1.3.6",
             "type": "product",
             "name": {
                 "en": "Audio analytics",
@@ -446,7 +446,7 @@
                 "ru": "Включайте для записей в кабинете. Мягко workweeks/clients/audio_dicts. Нужен audio_dicts, pipeline, reports. Основа cabin audio-стека (не ASR для ботов — модуль asr)."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.45"
             },
             "optionalRequires": {
                 "workweeks": ">=1.0.0",
@@ -509,7 +509,7 @@
         },
         {
             "id": "audio_dicts",
-            "version": "1.0.38",
+            "version": "1.0.39",
             "type": "product",
             "name": {
                 "en": "Audio dictionaries",
@@ -545,7 +545,7 @@
         },
         {
             "id": "audio_llm",
-            "version": "0.1.22",
+            "version": "0.1.23",
             "type": "product",
             "name": {
                 "en": "Audio LLM studies",
@@ -560,7 +560,7 @@
                 "ru": "Включайте для AI-разбора записей. Требует llm + audio + audio_dicts. Мягко staff_reports/comments/procedures/contracts. После ключей llm и словарей audio."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "llm": ">=1.0.0",
                 "audio": ">=1.0.0",
                 "audio_dicts": ">=1.0.0"
@@ -623,7 +623,7 @@
         },
         {
             "id": "audio_pipeline",
-            "version": "1.3.17",
+            "version": "1.3.18",
             "type": "product",
             "name": {
                 "en": "Audio pipeline",
@@ -661,7 +661,7 @@
         },
         {
             "id": "audio_reports",
-            "version": "1.1.5",
+            "version": "1.1.6",
             "type": "product",
             "name": {
                 "en": "Audio reports",
@@ -676,7 +676,7 @@
                 "ru": "Включайте для календаря прослушивания и сводок. Требует audio + audio_dicts + workweeks. Мягко procedures/pipeline. Мягко — spa instance pack и staff_reports."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "audio": ">=1.0.0",
                 "audio_dicts": ">=1.0.0",
                 "workweeks": ">=1.0.0"
@@ -699,7 +699,7 @@
         },
         {
             "id": "audio_script_coach",
-            "version": "0.2.5",
+            "version": "0.2.6",
             "type": "product",
             "name": {
                 "en": "Script coach",
@@ -714,7 +714,7 @@
                 "ru": "Включать с audio_dicts. LLM мягкая зависимость: без него факты/окна работают, предложения ключей — только с настроенным llm. Кнопка у суперadmin на ®. Мягкий преемник audio_phrases для обогащения."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "audio": ">=1.0.0",
                 "audio_dicts": ">=1.0.0"
             },
@@ -739,7 +739,7 @@
         },
         {
             "id": "backups",
-            "version": "0.4.23",
+            "version": "0.4.24",
             "type": "product",
             "name": {
                 "en": "Backups",
@@ -754,7 +754,7 @@
                 "ru": "Включайте для автоматических копий на удалённую площадку. Настройте FTP, состав, шифрование и уведомления. Мягко зависит от bots; FTP можно взять из audio."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.45"
             },
             "optionalRequires": {
                 "bots": ">=1.0.0",
@@ -778,7 +778,7 @@
         },
         {
             "id": "banks",
-            "version": "0.1.42",
+            "version": "0.1.43",
             "type": "product",
             "name": {
                 "en": "Banks",
@@ -1031,7 +1031,7 @@
         },
         {
             "id": "banks_sber_ul",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "bank",
             "name": {
                 "en": "Sber (business)",
@@ -1171,7 +1171,7 @@
         },
         {
             "id": "bi",
-            "version": "1.4.1",
+            "version": "1.4.2",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -1282,7 +1282,7 @@
         },
         {
             "id": "booking",
-            "version": "1.0.12",
+            "version": "1.0.13",
             "type": "product",
             "name": {
                 "en": "Booking",
@@ -1326,7 +1326,7 @@
         },
         {
             "id": "bots",
-            "version": "1.1.25",
+            "version": "1.1.26",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -1493,7 +1493,7 @@
         },
         {
             "id": "calendar",
-            "version": "1.1.2",
+            "version": "1.1.3",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -1508,7 +1508,7 @@
                 "ru": "Включайте для операционного дня. Требует clients, catalog, procedures, orders, workweeks. Мягко cabinets/tables. Мягко — bonuses/clientics. Центр смены — после workweeks + procedures."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "clients": ">=1.0.0",
                 "catalog": ">=1.0.0",
                 "procedures": ">=1.0.0",
@@ -1655,7 +1655,7 @@
         },
         {
             "id": "client_portal",
-            "version": "0.1.9",
+            "version": "0.1.10",
             "type": "product",
             "name": {
                 "en": "Client portal",
@@ -1670,7 +1670,7 @@
                 "ru": "Включите для входа клиента (/cabinet) на storefront-хосте. Секции бонусов, сертификатов, курсов и т.д. подхватываются, если соответствующие модули включены. Видимость секций — в настройках кабинета."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "clients": ">=1.0.0"
             },
             "optionalRequires": {
@@ -1738,7 +1738,7 @@
         },
         {
             "id": "clients",
-            "version": "1.1.13",
+            "version": "1.1.14",
             "type": "product",
             "name": {
                 "en": "Clients",
@@ -1753,7 +1753,7 @@
                 "ru": "Включайте для базы клиентов и статусов. Мягко — bots для messenger-связок. Нужен clientics, yclients, bonuses, calendar, orders, procedures и др. Базовый CRM-блок — включайте рано."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.45"
             },
             "optionalRequires": {
                 "bots": ">=1.0.0",
@@ -1772,7 +1772,7 @@
         },
         {
             "id": "comments",
-            "version": "1.0.14",
+            "version": "1.0.15",
             "type": "product",
             "name": {
                 "en": "Comments",
@@ -1877,7 +1877,7 @@
         },
         {
             "id": "crm",
-            "version": "0.9.5",
+            "version": "0.9.6",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -1920,7 +1920,7 @@
         },
         {
             "id": "demo",
-            "version": "1.1.17",
+            "version": "1.1.18",
             "type": "product",
             "name": {
                 "en": "Demo stand",
@@ -2137,7 +2137,7 @@
         },
         {
             "id": "finance",
-            "version": "1.1.17",
+            "version": "1.1.18",
             "type": "product",
             "name": {
                 "en": "Financial reports",
@@ -2290,7 +2290,7 @@
         },
         {
             "id": "import",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Import hub",
@@ -2305,7 +2305,7 @@
                 "ru": "Включайте для JSON-ингеста МИС/POS (/agent/pos/ingest), CSV/XLSX и общей id-map (фасады yclients/clientics/bitrix/amocrm). Soft-requires: clients/catalog/procedures/ledger."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.45"
             },
             "optionalRequires": {
                 "clients": ">=1.0.0",
@@ -2402,7 +2402,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.27",
+            "version": "1.1.28",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -2443,7 +2443,7 @@
         },
         {
             "id": "likespa",
-            "version": "1.0.14",
+            "version": "1.0.15",
             "type": "product",
             "name": {
                 "en": "LikeSpa",
@@ -2487,7 +2487,7 @@
         },
         {
             "id": "liquid_assets",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Liquid assets",
@@ -2526,7 +2526,7 @@
         },
         {
             "id": "llm",
-            "version": "1.3.0",
+            "version": "1.3.1",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -2559,7 +2559,7 @@
         },
         {
             "id": "mail",
-            "version": "0.2.20",
+            "version": "0.2.21",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -2574,7 +2574,7 @@
                 "ru": "Включите для SMTP, черновиков и IMAP. Цифровые сотрудники необязательны: при ai_employees черновики можно согласовывать, а входящие будят карточку. Настройки — /mail/settings."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -2631,7 +2631,7 @@
         },
         {
             "id": "media",
-            "version": "0.1.7",
+            "version": "0.2.0",
             "type": "product",
             "name": {
                 "en": "Media",
@@ -2671,7 +2671,7 @@
         },
         {
             "id": "memory",
-            "version": "0.2.1",
+            "version": "0.5.0",
             "type": "product",
             "name": {
                 "en": "Memory and chats",
@@ -2691,7 +2691,9 @@
                 "projects": ">=0.2.0"
             },
             "optionalRequires": {
-                "assistant": ">=1.0.0"
+                "assistant": ">=1.0.0",
+                "media": ">=0.2.0",
+                "security": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2699,6 +2701,9 @@
                 ],
                 "maturity": "alpha",
                 "tags": []
+            },
+            "agent": {
+                "docs": "docs/agents/assistant.md"
             }
         },
         {
@@ -2927,7 +2932,7 @@
         },
         {
             "id": "orders",
-            "version": "1.0.11",
+            "version": "1.0.12",
             "type": "product",
             "name": {
                 "en": "Orders",
@@ -2967,7 +2972,7 @@
         },
         {
             "id": "payments",
-            "version": "1.0.24",
+            "version": "1.0.25",
             "type": "product",
             "name": {
                 "en": "Settlements",
@@ -2982,7 +2987,7 @@
                 "ru": "Включайте для выплат специалистам и документов расчётов. Мягко — ledger (авто-ДПС), spa instance pack, procents (авто % МЕСЯЦ или поденные начисления). С contracts — CTA оплаты."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.45"
             },
             "optionalRequires": {
                 "ledger": ">=1.0.0",
@@ -3010,7 +3015,7 @@
         },
         {
             "id": "planner",
-            "version": "0.3.1",
+            "version": "0.3.2",
             "type": "product",
             "name": {
                 "en": "Interactive planning",
@@ -3025,7 +3030,7 @@
                 "ru": "Включайте после бюджета, когда план месяца нужно собрать из допущений: лиды, повторные клиенты, чек, касса и фонды. Черновик не меняет бюджет, пока сценарий не применён. Нужны core, ledger и budget. Мягко использует заявки, процедуры, сертификаты, смены и филиалы."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "ledger": ">=1.1.0",
                 "budget": ">=0.2.6"
             },
@@ -3093,7 +3098,7 @@
         },
         {
             "id": "poll_speech",
-            "version": "0.1.25",
+            "version": "0.1.26",
             "type": "product",
             "name": {
                 "en": "Speech polls",
@@ -3108,7 +3113,7 @@
                 "ru": "Включайте вместе с poll_invites и audio_dicts. Кнопка на календаре + заполнение после Re-® по словарю оценок. Alpha."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "polls": ">=0.1.0",
                 "poll_invites": ">=0.1.0"
             },
@@ -3134,7 +3139,7 @@
         },
         {
             "id": "polls",
-            "version": "0.1.12",
+            "version": "0.1.13",
             "type": "product",
             "name": {
                 "en": "Polls",
@@ -3149,7 +3154,7 @@
                 "ru": "Включайте для определений опросов. Мягко procedures/catalog. Нужен poll_invites. /polls/settings — хаб настроек (oral poll и др.). Универсальный; для заполнения — с poll_invites."
             },
             "requires": {
-                "core": ">=1.0.0"
+                "core": ">=1.1.45"
             },
             "optionalRequires": {
                 "procedures": ">=1.0.0",
@@ -3172,7 +3177,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.51",
+            "version": "1.0.52",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -3187,7 +3192,7 @@
                 "ru": "Включайте для типов и журнала процедур. Требует clients + catalog. Мягко tables/bots. Нужен calendar, rates, procents, bonuses, staff_reports. Базовый spa-домен — до calendar/rates."
             },
             "requires": {
-                "core": ">=1.0.0",
+                "core": ">=1.1.45",
                 "clients": ">=1.0.0",
                 "catalog": ">=1.0.0"
             },
@@ -3339,7 +3344,7 @@
         },
         {
             "id": "rates",
-            "version": "1.2.4",
+            "version": "1.2.5",
             "type": "product",
             "name": {
                 "en": "Specialist rates",
@@ -3374,7 +3379,7 @@
         },
         {
             "id": "recons",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "Reconciliations board",
@@ -3766,7 +3771,7 @@
         },
         {
             "id": "stickers",
-            "version": "1.0.13",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "Stickers",
@@ -3843,7 +3848,7 @@
         },
         {
             "id": "suppliers",
-            "version": "1.0.4",
+            "version": "1.0.5",
             "type": "product",
             "name": {
                 "en": "Suppliers",
@@ -3907,7 +3912,7 @@
         },
         {
             "id": "terminals",
-            "version": "1.0.37",
+            "version": "1.0.38",
             "type": "product",
             "name": {
                 "en": "Terminals & therms",
@@ -4096,7 +4101,7 @@
         },
         {
             "id": "vacations",
-            "version": "1.1.3",
+            "version": "1.1.4",
             "type": "product",
             "name": {
                 "en": "Vacations",
@@ -4132,7 +4137,7 @@
         },
         {
             "id": "video",
-            "version": "0.6.3",
+            "version": "0.6.4",
             "type": "product",
             "name": {
                 "en": "Video analytics",
@@ -4174,7 +4179,7 @@
         },
         {
             "id": "video_label",
-            "version": "0.1.13",
+            "version": "0.1.14",
             "type": "product",
             "name": {
                 "en": "Video labeling",
@@ -4279,7 +4284,7 @@
         },
         {
             "id": "wellness",
-            "version": "1.0.4",
+            "version": "1.1.0",
             "type": "product",
             "name": {
                 "en": "Health & fitness",
@@ -4294,7 +4299,7 @@
                 "ru": "Включайте, чтобы дать сотрудникам личный дневник здоровья внутри корпоративной системы. Данные строго личные: каждый видит только свои записи, обхода для SUPERADMIN_ACCESS нет, поэтому личные данные остаются личными. Функции: дневник еды с КБЖУ и остатком дневной нормы по своим фитнес-целям (с учётом сожжённого на тренировках); свои таблицы продуктов и рецепты с пересчётом на порцию; тренировки; вес; дневник самочувствия со справочниками состояний и лекарств; рецепты врачей; месячный календарь-обзор. Быстрое добавление прямо из дневника, ввод еды через бота «Еда и спорт» (мягко bots, голосом — asr) и через ассистента. Требует только core."
             },
             "requires": {
-                "core": ">=1.1.24"
+                "core": ">=1.1.45"
             },
             "optionalRequires": {
                 "asr": ">=1.0.0",
@@ -4313,7 +4318,7 @@
         },
         {
             "id": "workweeks",
-            "version": "1.0.17",
+            "version": "1.0.18",
             "type": "product",
             "name": {
                 "en": "Shifts",

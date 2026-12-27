@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.27",
+    "version": "1.1.28",
     "type": "product",
     "description": "ledger.module.description",
     "catalog": {
@@ -204,7 +204,7 @@
                 "method": "GET",
                 "path": "/ledger/moves",
                 "permission": "ledger.view",
-                "description": "List account moves (newest first). Use q to search purpose/descr (e.g. курица). Also: account_id, type_id, type_ids (comma list), direction (1 income / -1 expense), date_from, date_to (YYYY-MM-DD), year, month, supplier_id, promise (1/2/3), unconfirmed (1=unconfirmed, 2=confirmed), bank_review (1/2/3)."
+                "description": "List account moves (newest first). Use q to search purpose/descr (a word as the user wrote it, do not translate). Also: account_id, type_id, type_ids (comma list), direction (1 income / -1 expense), date_from, date_to (YYYY-MM-DD), year, month, supplier_id, promise (1/2/3), unconfirmed (1=unconfirmed, 2=confirmed), bank_review (1/2/3)."
             },
             {
                 "id": "ledger.moves.recon",
@@ -269,7 +269,7 @@
                 "method": "POST",
                 "path": "/ledger/moves/new",
                 "permission": "ledger.edit",
-                "description": "Create account move (ДПС). Call when account_id, type_id, summ are known; UI will ask user to Confirm. Update via POST /ledger/moves/{id}/edit.",
+                "description": "Create account move (DPS, cash-flow move). Call when account_id, type_id, summ are known; UI will ask user to Confirm. Update via POST /ledger/moves/{id}/edit.",
                 "parameters": {
                     "type": "object",
                     "properties": {

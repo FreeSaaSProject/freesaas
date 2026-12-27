@@ -518,6 +518,84 @@ final class I18n
     }
 
     /**
+     * Words people say or type, kept in the module dictionaries as `a|b|c` under `<module>.words.<name>`.
+     * Read from every locale: people write in their own language, not in the language of the screen.
+     *
+     * @return list<string>
+     */
+    public static function words(string $key, ?string $locale = null): array
+    {
+        static $files = [];
+        $module = explode('.', $key, 2)[0];
+        $out = [];
+        foreach ($locale !== null ? [$locale] : self::supported() as $loc) {
+            $file = base_path('modules/' . $module . '/lang/' . $loc . '.php');
+            $files[$file] ??= is_file($file) ? (array)include $file : [];
+            foreach (explode('|', (string)($files[$file][$key] ?? '')) as $w) {
+                $w = trim($w);
+                if ($w !== '') {
+                    $out[$w] = $w;
+                }
+            }
+        }
+
+        return array_values($out);
+    }
+
+    /**
+     * The same words as a regex group (use with /iu). `word` is a whole word, `stem*` takes any ending,
+     * a space is any space, «е» also means «ё». No words: a group that never matches.
+     */
+    public static function wordsRe(string $key, ?string $locale = null): string
+    {
+        $out = [];
+        foreach (self::words($key, $locale) as $w) {
+            $stem = substr($w, -1) === '*';
+            $re = strtr(preg_quote($stem ? substr($w, 0, -1) : $w, '/'), [' ' => '\s+', 'е' => '[её]', 'ё' => '[её]']);
+            // Chinese is written without spaces: the end of a word cannot be checked there.
+            $out[] = $re . ($stem ? '\p{L}*' : (preg_match('/\p{Han}$/u', $w) === 1 ? '' : '(?!\p{L})'));
+        }
+
+        return $out === [] ? '(?!)' : '(?:' . implode('|', $out) . ')';
+    }
+
+    /**
+     * The text is the message of this key, whatever was put into its {placeholders}.
+     * `$anyLocale`: saved texts keep the language they were written in, so look in every dictionary.
+     */
+    public static function isText(string $text, string $key, bool $anyLocale = false): bool
+    {
+        foreach ($anyLocale ? self::texts($key) : [self::t($key)] as $sample) {
+            $re = preg_replace('/\\\\\{\w+\\\\\}/', '.*', preg_quote(trim($sample), '/'));
+            if (preg_match('/^' . $re . '$/su', trim($text)) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The message of a module key in every locale (module dictionaries only).
+     *
+     * @return list<string>
+     */
+    public static function texts(string $key): array
+    {
+        $module = explode('.', $key, 2)[0];
+        $out = [];
+        foreach (self::supported() as $loc) {
+            $file = base_path('modules/' . $module . '/lang/' . $loc . '.php');
+            $text = is_file($file) ? (string)(((array)include $file)[$key] ?? '') : '';
+            if ($text !== '') {
+                $out[] = $text;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Format unix timestamp for UI.
      * @param 'date'|'datetime'|'daymonth' $style
      */

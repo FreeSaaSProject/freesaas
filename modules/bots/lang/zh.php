@@ -83,7 +83,7 @@ return [
     'bots.catalog.status.missing' => '无模块',
     'bots.catalog.kind.cabinet' => '按钮',
     'bots.catalog.kind.outbound' => '队列',
-    'bots.catalog.staff.chat_with_max' => '💬 问 Max',
+    'bots.catalog.staff.assistant' => '💬 问助手',
     'bots.catalog.staff.account_moves' => '📒 账户流水',
     'bots.catalog.staff.audio_reports' => '📊 音频分析 / 报告',
     'bots.catalog.staff.moderation' => '🧠 音频审核',

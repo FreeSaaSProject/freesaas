@@ -1,1 +1,1 @@
-# Reserved — add runtime deps when the LLM worker is implemented.
+# Standard library only; the model runs in a separate ollama process (README.md).

@@ -2,6 +2,16 @@
 declare(strict_types=1);
 
 return [
+    // Letter before the row number of a report section.
+    'finance.row.odds' => 'Д',
+    'finance.row.opiu' => 'П',
+    'finance.row.balance' => 'Б',
+    'finance.row.funds' => 'Ф',
+    'finance.row.accounts' => 'С',
+    'finance.row.kanal' => 'К',
+    'finance.row.direction' => 'С',
+    'finance.row.revenue' => 'В',
+    'finance.row.contribution' => 'К',
     'finance.module.name' => 'Финансовая отчётность',
     'finance.module.description' => 'Отчёты баланс / ОДДС / ОПиУ по движениям ledger (без графика инфляции).',
     'finance.module.summary' => 'Включайте для управленческих фин.отчётов (баланс, ОДДС/ОПиУ) на основе ДПС ledger. Требует ledger. Мягко зависит от funds для строк FUND_MATRIX. Только отчётность — не заменяет ledger или banks.',

@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // Added to the order comment when a field changes.
+    'orders.audit.status' => 'Изм.ст-с: {from} → {to}',
+    'orders.audit.staff' => 'Изм.спец: #{from} → #{to}',
+    'orders.audit.date' => 'Изм.даты: {from} → {to}',
+    'orders.audit.price_base' => 'Изм.базов.цена: {from} → {to}',
+    'orders.audit.price_real' => 'Изм.реал.цена: {from} → {to}',
     'orders.module.name' => 'Заказы',
     'orders.menu.group' => 'Заказы',
     'orders.menu.list' => 'Заказы с сайта',

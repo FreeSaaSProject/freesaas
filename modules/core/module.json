@@ -2,7 +2,7 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.44",
+    "version": "1.1.45",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
@@ -460,13 +460,13 @@
                 "method": "GET",
                 "path": "/users",
                 "permission": "core.users",
-                "description": "List staff users; filters: q, enabled, status_id. q=МСА/ДВМ (uppercase 2–5 letters) matches ФИО initials (acronym field)",
+                "description": "List staff users; filters: q, enabled, status_id. q of 2–5 uppercase letters matches the initials of the full name (acronym field); keep the script the user typed",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "q": {
                             "type": "string",
-                            "description": "Name/login/mail/tel substring, or uppercase acronym (МСА)"
+                            "description": "Name/login/mail/tel substring, or uppercase initials of the full name"
                         },
                         "enabled": {
                             "type": "string",

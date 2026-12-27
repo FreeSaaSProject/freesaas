@@ -22,7 +22,7 @@ final class MediaAcl
         if (!Auth::check()) {
             return false;
         }
-        if (Auth::capability('SUPERADMIN_ACCESS')) {
+        if (Auth::capability('SUPERADMIN_ACCESS') && !MediaOwners::isOwnerOnly($ownerTable)) {
             return true;
         }
         $payload = EventBus::emit('media.owner.acl', [

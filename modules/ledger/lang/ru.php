@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'ledger.move.from_payment' => 'Авто-ДПС из платежа #{id}',
     'ledger.module.name' => 'Движения по счетам',
     'ledger.assistant.tool_title' => 'Финансы',
     'ledger.assistant.area.accounts' => 'Счета',

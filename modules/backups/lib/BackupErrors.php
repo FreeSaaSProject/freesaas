@@ -27,9 +27,8 @@ final class BackupErrors
             || strpos($m, 'write error (disk full') !== false
             || preg_match('/\b\d+\s*mi?b\b.*\bfree\b/', $m)
             || preg_match('/\bfree\b.*\b\d+\s*mi?b\b/', $m)
-            || strpos($m, 'var/backups') !== false && (strpos($m, 'free') !== false || strpos($m, 'свобод') !== false)
-            || (strpos($m, 'свобод') !== false && (strpos($m, 'мест') !== false || strpos($m, 'миб') !== false))
-            || (strpos($m, '可用空间') !== false || strpos($m, '空间不足') !== false)
+            || strpos($m, 'var/backups') !== false && strpos($m, 'free') !== false
+            || preg_match('/' . I18n::wordsRe('backups.err.disk_space') . '/iu', $msg)
         ) {
             return self::CAPACITY_LOCAL;
         }

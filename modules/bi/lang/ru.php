@@ -2,6 +2,14 @@
 declare(strict_types=1);
 
 return [
+    // Weekday after a date: 0 is Sunday.
+    'bi.weekday.0' => 'ВС',
+    'bi.weekday.1' => 'Пн',
+    'bi.weekday.2' => 'Вт',
+    'bi.weekday.3' => 'Ср',
+    'bi.weekday.4' => 'Чт',
+    'bi.weekday.5' => 'Пт',
+    'bi.weekday.6' => 'Сб',
     'bi.module.name' => 'БизнесАналитика',
     'bi.module.description' => 'Операционные отчёты БизнесАналитики на JSON-рецептах со live-ссылками',
     'bi.module.summary' => 'Движок BI на JSON-рецептах с шарингом. Датасеты, доменные derive и shipped-рецепты приносят включённые модули через EventBus.',

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'polls.words.other' => 'другое|другой|другая|другие|другого|иное|иной|иная|свой вариант|своё мнение|свой ответ',
     'polls.module.name' => 'Опросы',
     'polls.menu.group' => 'Опросы',
     'polls.menu.list' => 'Определения опросов',

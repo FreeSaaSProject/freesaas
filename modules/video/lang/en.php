@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'video.models.classes_ph' => "staff|employee #e6194b\nguest|guest #3cb44b",
     'video.module.name' => 'Video analytics',
     'video.module.description' => 'Post presence monitoring by cameras: jobs, schedule, optional cascade alerts, labeling, edge worker.',
     'video.module.summary' => 'General post/zone presence control (staff class configurable). Soft bots/notify/bi; workweeks required for duty attribution.',

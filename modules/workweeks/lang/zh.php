@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    'workweeks.nazop.col_none_short' => '无',
+    'workweeks.nazop.birthday_short' => '生日',
+    'workweeks.bi.half_shift' => '半班',
     'workweeks.module.name' => '排班',
     'workweeks.menu.list' => '排班',
     'workweeks.menu.day' => '排班',

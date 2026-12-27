@@ -2,7 +2,7 @@
     "id": "audio_dicts",
     "name": "audio_dicts.module.name",
     "description": "audio_dicts.module.description",
-    "version": "1.0.38",
+    "version": "1.0.39",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -336,7 +336,7 @@
                     "properties": {
                         "name": {
                             "type": "string",
-                            "description": "Phrase as spoken, e.g. «по QR-коду»"
+                            "description": "Phrase as spoken, in the language of the recordings, e.g. 'by QR code'"
                         },
                         "id_dictonary": {
                             "type": "integer",

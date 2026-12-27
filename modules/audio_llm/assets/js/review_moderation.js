@@ -25,7 +25,8 @@
     return esc;
   }
 
-  function formatReportHtml(text) {
+  /** verdicts: first lines a report may start with, in every language (audio_llm.words.verdict). */
+  function formatReportHtml(text, verdicts) {
     var raw = String(text || '').replace(/\r\n/g, '\n').trim();
     if (!raw) return '';
     var blocks = raw.split(/\n{2,}/);
@@ -73,7 +74,8 @@
         return inlineMd(ln);
       }).join('<br>');
       para = para.replace(/(?:<br>)*<blockquote/g, '<blockquote').replace(/<\/blockquote>(?:<br>)*/g, '</blockquote>');
-      if (/^(ЕСТЬ СОБЫТИЯ|ЗНАЧИМЫХ СОБЫТИЙ НЕТ|THERE ARE EVENTS|NO SIGNIFICANT EVENTS)/i.test(block.replace(/\*+/g, ''))) {
+      var plain = block.replace(/\*+/g, '').toLowerCase();
+      if ((verdicts || []).some(function (v) { return plain.indexOf(String(v).toLowerCase()) === 0; })) {
         html.push('<p class="arm-verdict">' + para + '</p>');
       } else {
         html.push('<div class="arm-block">' + para + '</div>');

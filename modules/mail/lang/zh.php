@@ -2,6 +2,9 @@
 declare(strict_types=1);
 return array (
   'mail.cron.sends_drain' => '清空待发邮件队列',
+  // Words of mail subjects (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+  'mail.words.bounce' => '退信|无法投递|投递失败',
+  'mail.words.reply' => '回复|答复|转发',
   'mail.module.name' => '邮件',
   'mail.module.description' => 'SMTP 出站队列、草稿（可选 AI 审批）、IMAP 收件、供其他模块使用的 mail.send。',
   'mail.module.summary' => '启用后可通过 SMTP 发信、管理草稿与 IMAP。数字员工可选：开启 ai_employees 后草稿可走审批，入站邮件可唤醒关联卡片。在 /mail/settings 配置。',

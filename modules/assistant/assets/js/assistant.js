@@ -957,6 +957,64 @@
     wrap.appendChild(box);
   }
 
+  /** Files of an imported message; one absent from the export is only named. */
+  function attachFiles(wrap, files) {
+    if (!Array.isArray(files) || !files.length) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.className = 'achats-files';
+    files.forEach(function (f) {
+      var a = document.createElement(f.url ? 'a' : 'span');
+      a.title = f.name;
+      if (f.url) {
+        a.href = f.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.setAttribute('data-nav-no-ret', '');
+      }
+      if (f.thumb) {
+        var img = document.createElement('img');
+        img.src = f.thumb;
+        img.alt = f.name;
+        img.loading = 'lazy';
+        a.appendChild(img);
+      } else {
+        a.textContent = f.name;
+        if (!f.url) {
+          var why = document.createElement('small');
+          why.textContent = ' ' + t('no_file', 'not in the archive');
+          a.appendChild(why);
+        }
+      }
+      box.appendChild(a);
+    });
+    var body = wrap.querySelector('.assistant-chat__body');
+    body.before(box);
+    body.hidden = !body.textContent.trim();
+  }
+
+  /** Reasoning of the model before its answer, folded. */
+  function attachThoughts(wrap, text) {
+    if (!text) {
+      return;
+    }
+    var box = document.createElement('details');
+    box.className = 'achats-src achats-thoughts';
+    var sum = document.createElement('summary');
+    sum.textContent = t('thoughts', 'Reasoning');
+    var body = document.createElement('div');
+    if (window.AssistantMarkdown) {
+      body.className = 'is-md';
+      body.innerHTML = window.AssistantMarkdown(text, linkifyHtml, t('copy', 'Copy'));
+    } else {
+      body.textContent = text;
+    }
+    box.appendChild(sum);
+    box.appendChild(body);
+    wrap.querySelector('.assistant-chat__body').before(box);
+  }
+
   /** Charts and other blocks of an answer. Their module's script is loaded once, only when a block needs it. */
   function attachBlocks(wrap, blocks) {
     if (!Array.isArray(blocks) || !blocks.length) {
@@ -1035,12 +1093,12 @@
     }
     log.innerHTML = '';
     (list || []).forEach(function (m, idx) {
-      if (!m || !m.content) {
+      if (!m || (!m.content && !m.files)) {
         return;
       }
       var node = appendMsg(
         whoLabel(m.role),
-        m.content,
+        m.content || '',
         null,
         null,
         m.role === 'user' ? 'user' : 'assistant',
@@ -1049,6 +1107,8 @@
       if (m.id) {
         node.id = 'm' + m.id;
       }
+      attachFiles(node, m.files);
+      attachThoughts(node, m.thoughts);
       attachUsage(node, m.usage);
       attachBlocks(node, m.blocks);
       attachSources(node, m.sources);

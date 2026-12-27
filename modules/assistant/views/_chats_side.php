@@ -13,9 +13,6 @@ $row = static function (array $c) use ($chat_id, $name): string {
 };
 $today = strtotime('today');
 $bucket = static function (array $c) use ($today): string {
-    if (!empty($c['pinned'])) {
-        return t('assistant.chats.side.pinned');
-    }
     foreach (['today' => 0, 'yesterday' => 1, 'week' => 7, 'month' => 30] as $k => $days) {
         if ((int)$c['dt_update'] >= $today - $days * 86400) {
             return t('assistant.chats.side.' . $k);
@@ -37,6 +34,10 @@ $archived = (bool)$side['archived'];
   <nav class="achats-lists" id="achats-lists">
     <?php if (!$archived): ?>
       <a class="achats-link<?= $dialog ? ' is-active' : '' ?>" href="/assistant?dialog=1" title="<?= te('assistant.chats.side.shared_hint') ?>" data-nav-no-ret><?= te('assistant.chats.side.shared') ?></a>
+      <?php if ($side['pinned'] !== []): ?>
+        <div class="achats-cap"><?= te('assistant.chats.side.pinned') ?></div>
+        <?php foreach ($side['pinned'] as $c): ?><?= $row($c) ?><?php endforeach; ?>
+      <?php endif; ?>
       <div class="achats-cap"><?= te('assistant.chats.side.projects') ?>
         <button type="button" class="achats-icon" data-act="project-new" title="<?= te('assistant.chats.js.new_project') ?>" aria-label="<?= te('assistant.chats.js.new_project') ?>">＋</button>
       </div>
@@ -71,6 +72,7 @@ $archived = (bool)$side['archived'];
     <a class="achats-link achats-more" href="/assistant<?= $archived ? '' : '?archived=1' ?>" data-nav-no-ret><?= $archived ? te('assistant.chats.side.back') : te('assistant.chats.side.archive') ?></a>
   </nav>
   <a class="achats-link achats-more" href="/assistant/prefs"><?= te('assistant.chats.side.settings') ?></a>
+  <div class="achats-resize" id="achats-resize" role="separator" aria-orientation="vertical" tabindex="0" title="<?= te('assistant.chats.side.resize') ?>" aria-label="<?= te('assistant.chats.side.resize') ?>"></div>
 </aside>
 <dialog class="achats-ctx" id="achats-ctx" role="menu" aria-label="<?= te('assistant.chats.head.actions') ?>"></dialog>
 <dialog class="achats-dialog" id="achats-dialog">

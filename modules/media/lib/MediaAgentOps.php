@@ -55,7 +55,7 @@ final class MediaAgentOps
         $ownerTable = MediaOwners::normalizeTable((string)($_GET['owner_table'] ?? ''));
         $ownerId = (int)($_GET['owner_id'] ?? 0);
         $kind = MediaOwners::normalizeKind((string)($_GET['kind'] ?? ''));
-        if (!MediaOwners::isRegistered($ownerTable)) {
+        if (!MediaOwners::isRegistered($ownerTable) || MediaOwners::isOwnerOnly($ownerTable)) {
             return ['ok' => false, 'error' => t('media.err.bad_owner'), 'http' => 400];
         }
         if (!MediaOwners::isLibrary($ownerTable) && $ownerId < 1) {
@@ -141,7 +141,7 @@ final class MediaAgentOps
         $in = AgentOps::requestInput();
         $id = (int)($in['id'] ?? 0);
         $row = MediaAttachmentsRepository::find($id);
-        if ($row === null) {
+        if ($row === null || (int)($row['visibility'] ?? 0) === MediaAttachmentsRepository::OWNER_ONLY) {
             return ['ok' => false, 'error' => t('media.err.not_found'), 'http' => 404];
         }
         $patch = [];

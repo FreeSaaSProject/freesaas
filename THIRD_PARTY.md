@@ -49,6 +49,7 @@ first-party storefront theme.
 | **speech-swift** + **Nemotron-3-Diarization** (+ shared CAM++ / whisper.cpp) | `workers/plugins/asr_dia/` | speech-swift **Apache-2.0**; Nemotron weights **NVIDIA OpenMDW 1.1**; CAM++ as above; whisper.cpp typically MIT | Optional Apple Silicon **ASR-DIA** plugin (dia-first → ASR → CAM++). Binaries/models installed on the edge host only — see `workers/plugins/asr_dia/THIRD_PARTY.md` and `docs/agents/asr_dia.md`. FreeSaaS commercial license does **not** replace OpenMDW / CC-BY notices for those weights. |
 | onnxruntime, numpy, requests (asr_dia pip) | `workers/plugins/asr_dia/requirements.txt` | Apache-2.0 / BSD / MIT (typical) | Edge host only; same families already listed for diarize/whisper. |
 | certifi, trafilatura, pypdf, playwright | `workers/plugins/web/requirements.txt` | MPL-2.0 / Apache-2.0 / BSD-3-Clause / Apache-2.0 | Internet search and page reading for `websearch` (`docs/agents/websearch.md`). Not in PHP zip; the operator installs them, and the Playwright browser, on the edge host. |
+| **Ollama** + **Qwen3-Embedding-0.6B** | `workers/plugins/llm/` | Ollama **MIT**; model weights **Apache-2.0** | Optional embeddings for `memory` (`docs/agents/workers.md`). The plugin itself uses the Python standard library only. Not in PHP zip; the operator installs both on the edge host. |
 
 ## Intentionally not shipped
 

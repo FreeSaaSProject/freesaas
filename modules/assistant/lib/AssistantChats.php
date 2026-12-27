@@ -14,7 +14,8 @@ final class AssistantChats
 
     public static function enabled(): bool
     {
-        return class_exists('MemStore', false) && Auth::userId() > 0 && Auth::can('memory.use');
+        // MemFacts came last (memory 0.5.0): an older module lacks the import and the facts used by the pages.
+        return class_exists('MemFacts', false) && Auth::userId() > 0 && Auth::can('memory.use');
     }
 
     public static function store(): MemStore
@@ -99,7 +100,9 @@ final class AssistantChats
     {
         $out = [];
         $chars = 0;
-        foreach (array_reverse(AssistantDialog::normalizeMessages(self::store()->messages($chatId))) as $m) {
+        // Reasoning, tool calls and hidden context of an imported chat are kept for reading, not for the model.
+        $rows = array_filter(self::store()->messages($chatId), static fn (array $m): bool => !empty($m['indexable']));
+        foreach (array_reverse(AssistantDialog::normalizeMessages($rows)) as $m) {
             $chars += mb_strlen($m['content'], 'UTF-8');
             if ($out !== [] && $chars > self::HISTORY_CHARS) {
                 break;
@@ -123,11 +126,30 @@ final class AssistantChats
                 $versions[(int)$m['parent_id']][] = (int)$m['id'];
             }
         }
+        $files = (new MemFiles(MemScope::current()))->ofChat($chatId);
+        $thoughts = [];
         foreach ($all as $m) {
-            if (empty($m['active']) || !in_array($m['role'], ['user', 'assistant'], true) || trim((string)$m['content']) === '') {
+            $text = trim((string)$m['content']);
+            if (empty($m['active']) || !in_array($m['role'], ['user', 'assistant'], true) || $text === '') {
                 continue;
             }
-            $row = ['id' => (int)$m['id'], 'role' => $m['role'], 'content' => (string)$m['content']];
+            if (in_array($m['kind'], ['thoughts', 'reasoning_recap'], true)) {
+                $thoughts[] = $text;
+                continue;
+            }
+            $own = $files[(int)$m['id']] ?? [];
+            if (empty($m['indexable']) && $own === [] && $m['kind'] !== MemStore::NOTE) {
+                continue; // tool calls and hidden context of an imported chat
+            }
+            $row = ['id' => (int)$m['id'], 'role' => $m['role'], 'content' => $text];
+            if ($own !== []) {
+                $row['files'] = $own;
+                $row['content'] = trim((string)preg_replace('/^\[file: [^\]\n]*\]$/mu', '', $text));
+            }
+            if ($m['role'] === 'assistant' && $thoughts !== []) {
+                $row['thoughts'] = implode("\n\n", $thoughts);
+            }
+            $thoughts = [];
             if ($m['role'] === 'user' && count($versions[(int)$m['parent_id']]) > 1) {
                 $row['versions'] = $versions[(int)$m['parent_id']];
             }
@@ -198,7 +220,8 @@ final class AssistantChats
             if ($external && empty($chat['egress_allowed'])) {
                 return ['ok' => false, 'need_egress' => true, 'text' => '', 'error' => t('assistant.chats.err.egress'), 'pending_actions' => [], 'tool_trace' => [], 'profile' => null];
             }
-            $recall = (new MemContext(MemScope::current()))->build($chat, (string)(end($history)['content'] ?? ''), $external);
+            $own = array_values(array_map(static fn(array $m): string => (string)$m['content'], array_filter($history, static fn(array $m): bool => $m['role'] === 'user')));
+            $recall = (new MemContext(MemScope::current()))->build($chat, (string)(end($history)['content'] ?? ''), $external, array_slice($own, 0, -1));
             $opts['system_extra'] = $recall['text'];
             if (!$external) {
                 // A small local model is slow and drowns in the full catalog: start with help and let it unlock tools.
@@ -233,7 +256,8 @@ final class AssistantChats
             $reply = t('assistant.chat.thinking');
         }
         if ($out['pending_actions'] === [] && preg_match(
-            '/нажм\w*.{0,48}(confirm|подтверд)|(press|click).{0,40}confirm|кнопк\w*.{0,24}(confirm|подтверд)|ожида\w*.{0,24}подтверд/iu',
+            '/(?:' . I18n::wordsRe('assistant.words.press') . '.{0,48}|' . I18n::wordsRe('assistant.words.button') . '.{0,24})'
+            . I18n::wordsRe('assistant.words.press_what') . '/iu',
             $reply
         )) {
             // The model told the user to press Confirm without queueing a write.
@@ -264,11 +288,37 @@ final class AssistantChats
 
         return [
             'projects' => $projects,
-            'chats' => $store->chats(($archived ? ['archived' => true] : ['project_id' => 0]) + ['limit' => $limit]),
+            // Pinned chats of every project; inside its folder such a chat stays as well.
+            'pinned' => $archived ? [] : $store->chats(['pinned' => true, 'limit' => 100]),
+            'chats' => $store->chats(($archived ? ['archived' => true] : ['project_id' => 0, 'pinned' => false]) + ['limit' => $limit]),
             'archived' => $archived,
             'more' => !$all,
             'limit' => $limit,
         ];
+    }
+
+    /** `projects.card.sections`: chats of the viewer in this project. Other people's chats are never counted or named. @param mixed $payload @return mixed */
+    public static function projectCard($payload, ?MemStore $store = null)
+    {
+        $id = (int)($payload['project']['ID'] ?? 0);
+        $store = $store ?? (self::enabled() ? self::store() : null);
+        if ($id < 1 || $store === null || $store->project($id) === null) {
+            return $payload;
+        }
+        $total = 0;
+        foreach ($store->projects() as $p) {
+            $total = $p['id'] === $id ? $p['chats'] : $total;
+        }
+        $chats = $store->chats(['project_id' => $id, 'limit' => 10]);
+        $payload['sections'][] = [
+            'id' => 'assistant',
+            'title' => t('assistant.chats.card.title', ['name' => AssistantConfig::displayName(), 'n' => max($total, count($chats))]),
+            'html' => View::capture('_project_card', ['project_id' => $id, 'chats' => $chats], 'assistant'),
+        ];
+        // Titles of personal chats stay on the page: this answer is also read by outside agents.
+        $payload['json_sections']['assistant'] = ['chats' => max($total, count($chats)), 'href' => '/assistant?project=' . $id];
+
+        return $payload;
     }
 
     /** The owner searching own history by hand: isolated projects are included, isolation limits the model only. @return list<array<string,string>> */

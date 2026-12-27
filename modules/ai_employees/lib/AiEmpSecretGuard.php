@@ -17,7 +17,7 @@ final class AiEmpSecretGuard
         '/\bxox[baprs]-[A-Za-z0-9-]{10,}/',
         '/\bfsae_[a-f0-9]{24,}/',
         '/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/',
-        '/(?:password|passwd|пароль|pwd|secret|api[_\- ]?key|token|апи[_ -]?ключ)\s*[:=]\s*\S{4,}/iu',
+        '/(?:password|passwd|pwd|secret|api[_\- ]?key|token)\s*[:=]\s*\S{4,}/iu',
     ];
 
     /**
@@ -30,7 +30,8 @@ final class AiEmpSecretGuard
             if (!is_string($text) || $text === '') {
                 continue;
             }
-            foreach (self::PATTERNS as $re) {
+            $named = '/' . I18n::wordsRe('ai_employees.words.secret') . '\s*[:：=]\s*\S{4,}/iu';
+            foreach ([...self::PATTERNS, $named] as $re) {
                 if (preg_match($re, $text) === 1) {
                     throw new AiEmpException('secret_detected', 422);
                 }

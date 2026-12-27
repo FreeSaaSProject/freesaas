@@ -305,7 +305,7 @@ final class AiEmpBotPlugin
      */
     private static function onText(array $ctx, int $uid, array $state, string $text): array
     {
-        if (in_array(mb_strtolower($text, 'UTF-8'), ['/cancel', 'cancel', 'отмена'], true)) {
+        if (preg_match('/^\/?' . I18n::wordsRe('ai_employees_bot.words.cancel') . '$/iu', $text) === 1) {
             self::clearState($ctx);
             return AiEmpBotScreens::home('', $uid);
         }
@@ -425,7 +425,7 @@ final class AiEmpBotPlugin
      */
     private static function parseTaskCommand(string $text): ?array
     {
-        if (preg_match('/^(?:прими\s+задачу|take\s+task)(?:\s*[:\-–—]?\s*|\s+)(.+)$/isu', trim($text), $m) !== 1) {
+        if (preg_match('/^' . I18n::wordsRe('ai_employees_bot.words.take_task') . '\s*[:：\-–—]?\s*(.+)$/isu', trim($text), $m) !== 1) {
             return null;
         }
         $rest = trim($m[1]);

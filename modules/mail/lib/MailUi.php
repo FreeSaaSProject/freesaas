@@ -172,7 +172,7 @@ final class MailUi
         $prev = null;
         while ($s !== $prev) {
             $prev = $s;
-            $s = preg_replace('/^(re|fw|fwd|sv|aw|ответ|пересл)\s*:\s*/iu', '', $s) ?? $s;
+            $s = preg_replace('/^' . I18n::wordsRe('mail.words.reply') . '\s*[:：]\s*/iu', '', $s) ?? $s;
             $s = trim($s);
         }
         return mb_strtolower($s);

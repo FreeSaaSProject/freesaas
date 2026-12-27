@@ -108,7 +108,7 @@ $nextDay = date('Y-m-d', strtotime($date . ' +1 day') ?: time());
             </td>
             <td><?= e(WellnessUi::formatDt((int)$u['dt'])) ?></td>
             <td><?= e((string)$u['food_name']) ?></td>
-            <td><?= e((string)$u['weight']) ?>г</td>
+            <td><?= te('wellness.unit.grams', ['n' => (string)$u['weight']]) ?></td>
             <td><?= (int)$u['ccals'] ?></td>
             <td><?= e((string)$u['proteins']) ?></td>
             <td><?= e((string)$u['fats']) ?></td>
@@ -119,7 +119,7 @@ $nextDay = date('Y-m-d', strtotime($date . ' +1 day') ?: time());
           <td colspan="<?= (int)$labelSpan ?>" class="wellness-meal-total-label">
             <?= te('wellness.meal.subtotal', ['name' => (string)$meal['label']]) ?>
           </td>
-          <td><?= e((string)$meal['totals']['weight']) ?>г</td>
+          <td><?= te('wellness.unit.grams', ['n' => (string)$meal['totals']['weight']]) ?></td>
           <td><?= (int)$meal['totals']['ccals'] ?></td>
           <td><?= e((string)$meal['totals']['proteins']) ?></td>
           <td><?= e((string)$meal['totals']['fats']) ?></td>
@@ -130,7 +130,7 @@ $nextDay = date('Y-m-d', strtotime($date . ' +1 day') ?: time());
         <td colspan="<?= (int)$labelSpan ?>" class="wellness-meal-total-label">
           <?= te('wellness.food_diary.totals') ?>
         </td>
-        <td><?= e((string)$totals['weight']) ?>г</td>
+        <td><?= te('wellness.unit.grams', ['n' => (string)$totals['weight']]) ?></td>
         <td><?= (int)$totals['ccals'] ?></td>
         <td><?= e((string)$totals['proteins']) ?></td>
         <td><?= e((string)$totals['fats']) ?></td>

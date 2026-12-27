@@ -213,7 +213,7 @@ final class VacationsGroupNotify
     {
         $userId = (int)($row['user_id'] ?? 0);
         $name = '';
-        $acronym = 'ВТС';
+        $acronym = t('vacations.remind.sample_acronym');
         if ($userId > 0 && class_exists('UsersRepository', false)) {
             $acronym = UsersRepository::acronymsList([$userId]);
             $name = UsersRepository::nameById($userId);
@@ -221,7 +221,6 @@ final class VacationsGroupNotify
                 $acronym = $name !== '' ? $name : ('#' . $userId);
             }
         } elseif ($test) {
-            $acronym = 'ВТС';
             $name = 'Test';
         }
 

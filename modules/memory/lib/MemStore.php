@@ -4,10 +4,16 @@ declare(strict_types=1);
 /** Chats, messages and their search index. Every statement is bound to the scope owner. */
 final class MemStore
 {
+    /** KIND of messages with a special meaning: lines of a group chat without authors, and texts kept as a source for facts. */
+    public const GROUP = 'group';
+    public const NOTE = 'note';
+
     private int $uid;
+    private MemScope $scope;
 
     public function __construct(MemScope $scope)
     {
+        $this->scope = $scope;
         $this->uid = $scope->ownerId();
     }
 
@@ -95,14 +101,17 @@ final class MemStore
         return $id;
     }
 
-    /** Removes the folder only: its chats return to the common list. */
+    /** Removes the folder and its own files: its chats return to the common list. */
     public function deleteProject(int $id): void
     {
+        $files = new MemFiles($this->scope);
+        $ids = $files->idsOf(MemFiles::PROJECT, $id);
         self::tx(function () use ($id): void {
             ProjectsRepository::deletePersonal($id, $this->uid);
             $this->run('UPDATE base_mem_chats SET PROJECT_ID = 0 WHERE PROJECT_ID = ? AND OWNER_USER_ID = ?', [$id, $this->uid]);
             $this->run('UPDATE base_mem_claims SET PROJECT_ID = 0 WHERE PROJECT_ID = ? AND OWNER_USER_ID = ?', [$id, $this->uid]);
         });
+        $files->delete($ids);
     }
 
     // ---- chats ----------------------------------------------------------------------------
@@ -118,6 +127,10 @@ final class MemStore
         if (isset($f['project_id'])) {
             $w .= ' AND PROJECT_ID = ?';
             $a[] = (int)$f['project_id'];
+        }
+        if (isset($f['pinned'])) {
+            $w .= ' AND PINNED = ?';
+            $a[] = $f['pinned'] ? 1 : 0;
         }
         if (trim((string)($f['q'] ?? '')) !== '') {
             $w .= ' AND TITLE LIKE ?';
@@ -210,7 +223,29 @@ final class MemStore
     /** Permission for external models in every chat written here. Imported archives keep their own per-chat permission. */
     public function allowEgressAll(bool $allowed): void
     {
-        $this->run("UPDATE base_mem_chats SET EGRESS_ALLOWED = ? WHERE OWNER_USER_ID = ? AND SOURCE = 'freesaas'", [$allowed ? 1 : 0, $this->uid]);
+        $this->run("UPDATE base_mem_chats SET EGRESS_ALLOWED = ? WHERE OWNER_USER_ID = ? AND SOURCE <> 'chatgpt'", [$allowed ? 1 : 0, $this->uid]);
+    }
+
+    /** Permission for external models in imported chats: all of them or one project. @return int changed chats */
+    public function allowEgressImported(bool $allowed, int $projectId = 0): int
+    {
+        $this->assertProject($projectId);
+
+        return $this->run(
+            "UPDATE base_mem_chats SET EGRESS_ALLOWED = ? WHERE OWNER_USER_ID = ? AND SOURCE = 'chatgpt'" . ($projectId > 0 ? ' AND PROJECT_ID = ' . $projectId : ''),
+            [$allowed ? 1 : 0, $this->uid]
+        )->rowCount();
+    }
+
+    /** Imported chats by project. @return array<int,array{chats:int,open:int}> */
+    public function importedByProject(): array
+    {
+        $out = [];
+        foreach ($this->run("SELECT PROJECT_ID, COUNT(*) n, SUM(EGRESS_ALLOWED) o FROM base_mem_chats WHERE OWNER_USER_ID = ? AND SOURCE = 'chatgpt' GROUP BY PROJECT_ID", [$this->uid])->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $out[(int)$r['PROJECT_ID']] = ['chats' => (int)$r['n'], 'open' => (int)$r['o']];
+        }
+
+        return $out;
     }
 
     private function assertProject(int $projectId): void
@@ -224,6 +259,8 @@ final class MemStore
     public function deleteChat(int $id): void
     {
         $this->requireChat($id);
+        $files = new MemFiles($this->scope);
+        $ids = $files->idsOfChat($id);
         self::tx(function () use ($id): void {
             $claims = $this->run(
                 'SELECT DISTINCT e.CLAIM_ID FROM base_mem_evidence e JOIN base_mem_messages m ON m.ID = e.MESSAGE_ID WHERE m.CHAT_ID = ? AND e.OWNER_USER_ID = ?',
@@ -240,6 +277,7 @@ final class MemStore
             }
             $this->run('DELETE FROM base_mem_chats WHERE ID = ? AND OWNER_USER_ID = ?', [$id, $this->uid]);
         });
+        $files->delete($ids);
     }
 
     // ---- messages -------------------------------------------------------------------------
@@ -248,10 +286,23 @@ final class MemStore
     public function messages(int $chatId, bool $allBranches = false): array
     {
         return $this->run(
-            'SELECT ID id, PARENT_ID parent_id, EXT_ID ext_id, ROLE role, KIND kind, CONTENT content, MODEL model, USAGE_JSON usage_json, BLOCKS_JSON blocks_json, ACTIVE active, INDEXABLE indexable, DT dt
+            'SELECT ID id, PARENT_ID parent_id, EXT_ID ext_id, ROLE role, KIND kind, CONTENT content, MODEL model, USAGE_JSON usage_json, BLOCKS_JSON blocks_json, ACTIVE active, INDEXABLE indexable, SRC_HASH src_hash, DT dt
              FROM base_mem_messages WHERE CHAT_ID = ? AND OWNER_USER_ID = ?' . ($allBranches ? '' : ' AND ACTIVE = 1') . ' ORDER BY ID',
             [$chatId, $this->uid]
         )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** Searchable messages of the current branch next to one of them, without it. @return list<array<string,mixed>> */
+    public function near(int $chatId, int $messageId, int $window): array
+    {
+        $sql = "SELECT ID message_id, CHAT_ID chat_id, ROLE role, CONTENT body, DT dt FROM base_mem_messages
+                WHERE CHAT_ID = ? AND OWNER_USER_ID = ? AND ACTIVE = 1 AND INDEXABLE = 1 AND ROLE IN ('user','assistant') AND ID ";
+        $out = [];
+        foreach (['< ? ORDER BY ID DESC', '> ? ORDER BY ID'] as $side) {
+            $out = array_merge($out, $this->run($sql . $side . ' LIMIT ' . max(1, $window), [$chatId, $this->uid, $messageId])->fetchAll(PDO::FETCH_ASSOC));
+        }
+
+        return $out;
     }
 
     /** @return array<string,mixed>|null */
@@ -419,6 +470,15 @@ final class MemStore
         }
 
         return $n;
+    }
+
+    /** How much the owner has, for the import result. @return array<string,int> */
+    public function sizes(): array
+    {
+        return $this->stats() + [
+            'text' => (int)$this->run('SELECT SUM(LENGTH(CONTENT)) FROM base_mem_messages WHERE OWNER_USER_ID = ?', [$this->uid])->fetchColumn(),
+            'terms' => (int)$this->run('SELECT COUNT(*) FROM base_mem_terms WHERE OWNER_USER_ID = ?', [$this->uid])->fetchColumn(),
+        ];
     }
 
     /** @return array{chats:int,messages:int,chunks:int,vectors:int,claims:int} */

@@ -172,15 +172,15 @@ if ($overrideTotal > 0) {
 }
 
 $sections = [
-    ['title' => t('finance.balance.section.odds'), 'prefix' => 'Д', 'meta' => 'odds', 'matrix' => $odds],
-    ['title' => $opiuTitle, 'prefix' => 'П', 'meta' => 'opiu', 'matrix' => $opiu, 'drill' => true],
-    ['title' => t('finance.balance.section.balance'), 'prefix' => 'Б', 'meta' => 'balance', 'matrix' => $balance],
+    ['title' => t('finance.balance.section.odds'), 'prefix' => t('finance.row.odds'), 'meta' => 'odds', 'matrix' => $odds],
+    ['title' => $opiuTitle, 'prefix' => t('finance.row.opiu'), 'meta' => 'opiu', 'matrix' => $opiu, 'drill' => true],
+    ['title' => t('finance.balance.section.balance'), 'prefix' => t('finance.row.balance'), 'meta' => 'balance', 'matrix' => $balance],
 ];
 if ($funds !== null) {
-    $sections[] = ['title' => t('finance.balance.section.funds'), 'prefix' => 'Ф', 'meta' => 'funds', 'matrix' => $funds];
+    $sections[] = ['title' => t('finance.balance.section.funds'), 'prefix' => t('finance.row.funds'), 'meta' => 'funds', 'matrix' => $funds];
 }
-$sections[] = ['title' => t('finance.balance.section.accounts'), 'prefix' => 'C', 'meta' => 'accounts', 'matrix' => $accounts];
-$sections[] = ['title' => t('finance.balance.section.kanal'), 'prefix' => 'К', 'meta' => 'kanal', 'matrix' => $kanal];
+$sections[] = ['title' => t('finance.balance.section.accounts'), 'prefix' => t('finance.row.accounts'), 'meta' => 'accounts', 'matrix' => $accounts];
+$sections[] = ['title' => t('finance.balance.section.kanal'), 'prefix' => t('finance.row.kanal'), 'meta' => 'kanal', 'matrix' => $kanal];
 
 $prevYear = $year > 0 ? $year - 1 : 0;
 $nextYear = $year > 0 ? $year + 1 : 0;

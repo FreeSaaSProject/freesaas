@@ -1,22 +1,17 @@
 {
   "id": "llm",
-  "title": "Local LLM (stub)",
-  "version": "0.0.0",
+  "title": "Local models (memory search)",
+  "version": "0.1.0",
   "entrypoint": "worker.py",
   "requirements": "requirements.txt",
   "status_file": "logs/status.json",
   "depends_binaries": [],
-  "models": [
-    {
-      "id": "example-gguf",
-      "path": "models/example.gguf",
-      "url": "",
-      "optional": true,
-      "comment": "Future: point url at a GGUF/MLX weight. Not enabled in host.example.json."
-    }
-  ],
-  "widgets": ["stub"],
+  "models": [],
+  "widgets": [],
   "actions": [],
+  "service": "llm",
+  "local_api_port": 18483,
+  "capabilities": ["embed"],
   "log_sources": {},
-  "comment": "Stub only — do not add to enabled_plugins until a real worker exists."
+  "comment": "Embeddings for the FreeSaaS module memory behind the host gateway (/v1/llm/jobs, answered in the same request). Runs its own ollama serve on 127.0.0.1:11435. Holds no FreeSaaS token, stores no texts. Opt-in: see README.md, then add \"llm\" to host.local.json enabled_plugins and the scope llm.jobs to the client."
 }

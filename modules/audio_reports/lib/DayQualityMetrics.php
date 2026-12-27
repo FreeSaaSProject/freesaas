@@ -255,7 +255,7 @@ final class DayQualityMetrics
             $threshold = (float)($gate['threshold'] ?? 0);
             $label = trim((string)($gate['label'] ?? ''));
             // Legacy misleading label for volume ratio — prefer catalog i18n.
-            if ($metric === 'proc_ratio' && ($label === 'Покрытие' || strcasecmp($label, 'Coverage') === 0)) {
+            if ($metric === 'proc_ratio' && in_array(mb_strtolower($label), I18n::words('audio_reports.words.coverage'), true)) {
                 $label = '';
             }
             if ($label === '' && $metric !== '') {

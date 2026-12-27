@@ -2,6 +2,9 @@
 declare(strict_types=1);
 return array (
   'mail.cron.sends_drain' => 'Drain outbound email queue',
+  // Words of mail subjects (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+  'mail.words.bounce' => 'delivery status notification|undelivered mail|undeliverable|mail delivery failed|delivery failure|returned mail|failure notice|delivery has failed',
+  'mail.words.reply' => 're|fw|fwd|sv|aw',
   'mail.module.name' => 'Email',
   'mail.module.description' => 'SMTP outbound queue, drafts (optional AI approval), IMAP inbox, mail.send for other modules.',
   'mail.module.summary' => 'Enable to send email via SMTP, manage drafts and IMAP mailboxes. Digital employees are optional: with ai_employees on, drafts can go through outreach approval and inbound mail wakes the linked card. Configure SMTP and IMAP in /mail/settings.',

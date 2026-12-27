@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'video_label.col.classes_ph' => "staff|employee #e6194b\nguest|guest #3cb44b",
     'video_label.module.name' => 'Video labeling',
     'video_label.module.description' => 'YOLO image labeling with Label Assist and hover-peek for low-confidence boxes',
     'video_label.module.summary' => 'Requires video module for storage and infer/train jobs. Port of LabelForge workspace to the web.',

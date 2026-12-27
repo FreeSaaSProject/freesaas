@@ -1788,8 +1788,7 @@ final class AgentOps
         try {
             return BackupRestore::deploy($opts);
         } catch (Throwable $e) {
-            $code = (stripos($e->getMessage(), 'not empty') !== false
-                || stripos($e->getMessage(), 'не пуст') !== false) ? 409 : 400;
+            $code = I18n::isText($e->getMessage(), 'backups.err.db_not_empty') ? 409 : 400;
             return [
                 'ok' => false,
                 'error' => $e->getMessage(),

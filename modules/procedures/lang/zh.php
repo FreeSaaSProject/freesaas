@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // One letter before an amount in the day pay line.
+    'procedures.stats.pay_fix' => '固',
+    'procedures.stats.pay_terminal' => '终',
+    'procedures.stats.pay_sales' => '销',
+    'procedures.stats.pay_audio' => '音',
+    'procedures.stats.pay_scripts' => '话',
     'procedures.module.name' => '理疗项目',
     'procedures.menu.group' => '理疗项目',
     'procedures.menu.list' => '理疗项目',

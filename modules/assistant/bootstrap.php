@@ -28,7 +28,7 @@ require_once __DIR__ . '/lib/AssistantBotPlugin.php';
 
 Assets::register('assistant', [
     'css' => ['assistant.css', 'chats.css'],
-    'js' => ['markdown.js', 'assistant.js', 'eval.js', 'chats.js', 'voice.js'],
+    'js' => ['markdown.js', 'assistant.js', 'eval.js', 'chats.js', 'voice.js', 'import.js', 'memory.js'],
 ]);
 
 // Assistant chat is base for every signed-in staff user — no module permission gate.
@@ -44,6 +44,14 @@ $pages = [
     '/assistant/chats' => [
         'methods' => ['GET', 'POST'],
         'file' => 'chats.php',
+    ],
+    '/assistant/import' => [
+        'methods' => ['GET', 'POST'],
+        'file' => 'import.php',
+    ],
+    '/assistant/memory' => [
+        'methods' => ['GET', 'POST'],
+        'file' => 'memory.php',
     ],
     '/assistant/voice' => [
         'methods' => ['GET', 'POST'],
@@ -97,8 +105,9 @@ EventBus::on('bots.ready', static function ($payload) {
 });
 AssistantBotPlugin::register();
 EventBus::on('bots.voice.transcription_result', [AssistantBotPlugin::class, 'onVoice']);
+EventBus::on('projects.card.sections', [AssistantChats::class, 'projectCard']);
 
-// Rail chat title = configured persona name (default Max).
+// Rail chat title = configured persona name.
 EventBus::on('core.menu.items', static function ($payload) {
     if (!is_array($payload) || !isset($payload['items']) || !is_array($payload['items'])) {
         return $payload;

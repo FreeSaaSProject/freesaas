@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Error text of the speech recognition client (I18n::words, not shown on screen).
+    'audio.words.empty_answer' => 'пустой ответ',
     'audio.module.name' => 'Аудиоаналитика',
     'audio.menu.group' => 'Аудиоаналитика',
     'audio.menu.list' => 'Записи',

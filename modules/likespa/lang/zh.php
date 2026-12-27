@@ -18,6 +18,7 @@ return [
     'likespa.menu.staff_debts' => '员工欠款',
     'likespa.menu.term_scans' => '终端扫描',
     'likespa.module.description' => 'LikeSpa 运营：终端扫描、推广员奖金、传单折扣、流程恢复、员工欠款、员工公开资料',
+    'likespa.restores.candidate_staff' => '专员：{operator} 管理员：{admin}',
     'likespa.module.name' => 'LikeSpa',
     'likespa.module.summary' => '水疗实例包。CMS（文章/促销/重定向/SEO）位于 sites 模块。软依赖：audio_reports、procedures、payments、terminals、comments。',
     'likespa.perm.edit' => 'LikeSpa：编辑',

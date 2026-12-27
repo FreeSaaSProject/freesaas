@@ -2,6 +2,24 @@
 declare(strict_types=1);
 
 return [
+    // Column titles of people's spreadsheets (I18n::words, not shown on screen): a|b|c.
+    'import.words.external_id' => '编号|编码',
+    'import.words.name' => '姓名|名称|客户|服务',
+    'import.words.phone' => '电话|手机',
+    'import.words.email' => '邮箱',
+    'import.words.birthday' => '生日|出生日期',
+    'import.words.notes' => '备注',
+    'import.words.login' => '登录名',
+    'import.words.price' => '价格',
+    'import.words.summ' => '金额',
+    'import.words.dtstart' => '开始|日期',
+    'import.words.dtend' => '结束',
+    'import.words.account_id' => '账户',
+    'import.words.type_id' => '类型',
+    'import.words.descr' => '用途|说明',
+    'import.words.client_external_id' => '客户编号',
+    'import.words.staff_external_id' => '员工',
+    'import.words.service_external_id' => '服务编号',
     'import.module.name' => '导入中心',
     'import.module.description' => '统一的 POS/表格导入应用层与桥接用规范外部 ID 映射。',
     'import.module.summary' => '用于 MIS/POS JSON 接入（/agent/pos/ingest）、CSV/XLSX 表格导入，以及 yclients/clientics/bitrix/amocrm 共用的 ID 映射。实体写入软依赖 clients/catalog/procedures/ledger。',

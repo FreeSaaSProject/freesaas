@@ -64,7 +64,7 @@ final class LedgerBiContrib
         if (Database::tableExists('base_account_moves')) {
             $list[] = BiDatasetCatalog::define(
                 'account_moves',
-                'Account moves (ДПС)',
+                'Account moves (DPS)',
                 'base_account_moves',
                 'ledger',
                 [

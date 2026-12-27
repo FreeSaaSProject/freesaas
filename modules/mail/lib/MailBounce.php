@@ -20,7 +20,7 @@ final class MailBounce
     public static function looksLikeBounce(array $msg): bool
     {
         $from = strtolower(trim((string)($msg['from_addr'] ?? '')));
-        $subject = strtolower(trim((string)($msg['subject'] ?? '')));
+        $subject = (string)($msg['subject'] ?? '');
         $body = strtolower((string)($msg['body_text'] ?? '') . "\n" . (string)($msg['body_html'] ?? ''));
         $ctype = strtolower((string)(($msg['meta']['content_type'] ?? '') ?: ''));
 
@@ -32,22 +32,8 @@ final class MailBounce
         if (str_contains($ctype, 'multipart/report') || str_contains($ctype, 'delivery-status')) {
             return true;
         }
-        $subjHints = [
-            'delivery status notification',
-            'undelivered mail',
-            'undeliverable',
-            'mail delivery failed',
-            'delivery failure',
-            'returned mail',
-            'failure notice',
-            'delivery has failed',
-            'не доставлено',
-            'недоставлен',
-        ];
-        foreach ($subjHints as $h) {
-            if (str_contains($subject, $h)) {
-                return true;
-            }
+        if (preg_match('/' . I18n::wordsRe('mail.words.bounce') . '/iu', $subject) === 1) {
+            return true;
         }
         if (str_contains($body, 'diagnostic-code:')
             || str_contains($body, 'action: failed')

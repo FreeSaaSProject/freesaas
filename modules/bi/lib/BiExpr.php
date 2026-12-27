@@ -6,9 +6,6 @@ declare(strict_types=1);
  */
 final class BiExpr
 {
-    /** @var list<string> */
-    private const WEEKDAY_RU = ['ВС', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-
     /**
      * @param mixed $expr
      * @param array<string,mixed> $row
@@ -207,8 +204,7 @@ final class BiExpr
                     if ($ts <= 0) {
                         return '';
                     }
-                    $w = (int)date('w', $ts);
-                    return date('d.m.Y', $ts) . ' [' . (self::WEEKDAY_RU[$w] ?? '') . ']';
+                    return date('d.m.Y', $ts) . ' [' . t('bi.weekday.' . date('w', $ts)) . ']';
                 case 'add':
                 case 'sub':
                 case 'mul':

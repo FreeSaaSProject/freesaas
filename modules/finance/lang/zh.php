@@ -2,6 +2,16 @@
 declare(strict_types=1);
 
 return [
+    // Letter before the row number of a report section.
+    'finance.row.odds' => 'C',
+    'finance.row.opiu' => 'P',
+    'finance.row.balance' => 'B',
+    'finance.row.funds' => 'F',
+    'finance.row.accounts' => 'A',
+    'finance.row.kanal' => 'R',
+    'finance.row.direction' => 'D',
+    'finance.row.revenue' => 'R',
+    'finance.row.contribution' => 'C',
     'finance.module.name' => '财务报表',
     'finance.module.description' => '基于账本流水的资产负债 / 现金流 / 损益类报表（不含通胀计划）。',
     'finance.module.summary' => '用于启用基于账本账户流水的管理财务报表（资产负债表、ODDS/P&L 视图）。需要 ledger。FUND_MATRIX 行软依赖 funds。仅用于只读报表，不替代 ledger 或 banks。',

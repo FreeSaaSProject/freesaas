@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // Words people and models write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'assistant_groups.words.press' => 'нажмите',
+    'assistant_groups.words.confirm' => 'подтвердить',
+    'assistant_groups.words.draft_ready' => 'черновик готов',
+    'assistant_groups.words.cancel' => 'отмена|отменить|оставить|как есть|без изменений',
+    'assistant_groups.words.will' => 'будет',
     'assistant_groups.module.name' => 'Ассистент в группах',
     'assistant_groups.module.description' => 'Max-группы: упоминание бота → черновик задания → подтверждение менеджером с правом.',
     'assistant_groups.module.summary' => 'Включите, когда нужен ассистент в рабочей Max-группе. Нужны bots + assistant, бот-админ с read_all_messages и write, привязка сотрудников в base_bot_links.',

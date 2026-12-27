@@ -2,6 +2,18 @@
 declare(strict_types=1);
 
 return [
+    // Words people say (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending, `word=score`.
+    'poll_speech.words.ask' => 'оценк*|оценоч*|от 1 до 10|от 1 до десяти|от одного до 10|от одного до десяти|балльн*|по 10-бальн*|по 10 бальн*|по 10бальн*|шкал*',
+    'poll_speech.words.to_ten' => 'до 10|до десяти',
+    'poll_speech.words.strong' => 'десяточка=10|десятка=10|на десятку=10|девяточка=9|девятка=9|восьмёрка=8|восьмерка=8|семёрка=7|семерка=7|шестёрка=6|шестерка=6|пятёрка=5|пятерка=5|четвёрка=4|четверка=4|тройка=3|двойка=2|единица=1|максимальную=10|максимальная=10',
+    'poll_speech.words.praise' => 'отлично=10|прекрасно=10|супер=10',
+    'poll_speech.words.numbers' => 'десять=10|девять=9|восемь=8|семь=7|шесть=6|пять=5|четыре=4|три=3|два=2|один=1',
+    'poll_speech.words.distinctive' => 'отлично|прекрасно|супер|максимальную|максимальная|на десятку|десяточка|десятка',
+    'poll_speech.words.score' => 'оценка',
+    'poll_speech.words.unit' => 'мин*|руб*|час*',
+    'poll_speech.words.minutes' => 'минут*',
+    'poll_speech.words.before' => 'без',
+    'poll_speech.words.ten_to' => 'без десяти',
     'poll_speech.module.name' => 'Голосовые опросы',
     'poll_speech.module.description' => 'Устная обратная связь: отметка «собран отзыв» и заполнение опросов из ключей речевой аналитики.',
     'poll_speech.module.summary' => 'Включайте вместе с poll_invites и audio_dicts. Кнопка на календаре + заполнение после Re-® по словарю оценок. Alpha.',

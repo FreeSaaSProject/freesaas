@@ -2,7 +2,7 @@
     "id": "recons",
     "name": "recons.module.name",
     "description": "recons.module.description",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "type": "product",
     "catalog": {
         "categories": [
@@ -57,7 +57,7 @@
                         },
                         "show_zeros": {
                             "type": "string",
-                            "description": "Set to 1 to include idle zero accounts (balance 0 and no ДПС in last 3 months)"
+                            "description": "Set to 1 to include idle zero accounts (balance 0 and no account moves in last 3 months)"
                         }
                     }
                 }

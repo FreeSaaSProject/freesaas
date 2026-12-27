@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    'workweeks.nazop.col_none_short' => '–',
+    'workweeks.nazop.birthday_short' => 'BD',
+    'workweeks.bi.half_shift' => '½ shift',
     'workweeks.module.name' => 'Shifts',
     'workweeks.menu.list' => 'Shifts',
     'workweeks.menu.day' => 'Shifts',

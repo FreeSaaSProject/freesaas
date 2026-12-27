@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'ai_employees_bot.words.cancel' => 'cancel',
+    'ai_employees_bot.words.take_task' => 'take task',
     'ai_employees_bot.module.name' => 'Digital employees bot',
     'ai_employees_bot.module.description' => 'Manage digital employees from a Max/Telegram bot: what they are doing, tasks, approvals, questions and alerts.',
     'ai_employees_bot.module.summary' => 'Enable to let managers watch and direct digital employees from a messenger DM (inbox with approve/reject, give a task, emergency stop, pushes and a daily digest). Hard-requires ai_employees and bots; pin a dedicated bot to the «ai_employees» purpose on /bots/settings or use the staff bot.',

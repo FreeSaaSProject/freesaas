@@ -2,7 +2,7 @@
     "id": "rates",
     "name": "rates.module.name",
     "description": "rates.module.description",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -81,7 +81,7 @@
                 "method": "GET",
                 "path": "/rates/skill",
                 "permission": "rates.edit",
-                "description": "Find procedure types + catalog products by name. Query: q=средиземноморский. Returns types[] and products[] (with type_id). Prefer product good_id when one product matches."
+                "description": "Find procedure types + catalog products by name. Query: q=part of the name as the user wrote it (do not translate). Returns types[] and products[] (with type_id). Prefer product good_id when one product matches."
             },
             {
                 "id": "rates.skill.diagnose",
@@ -96,7 +96,7 @@
                 "path": "/rates/skill",
                 "permission": "rates.edit",
                 "side_effect": "write",
-                "description": "Enable skill (галочка записи): set % (explicit or suggest from own/peer), clear ban_booking/online, clear ban_procs for good_id. Body: action=grant|enable|on, operator_id, type_id|good_id, optional percent, dry_run=1"
+                "description": "Enable skill (the booking checkbox of the specialist): set % (explicit or suggest from own/peer), clear ban_booking/online, clear ban_procs for good_id. Body: action=grant|enable|on, operator_id, type_id|good_id, optional percent, dry_run=1"
             },
             {
                 "id": "rates.skill.revoke",

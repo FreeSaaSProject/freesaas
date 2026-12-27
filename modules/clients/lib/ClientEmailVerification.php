@@ -244,11 +244,11 @@ final class ClientEmailVerification
         if ($t === '') {
             return null;
         }
-        // Exact 6 digits, or "code: ABC123" / "код 123456"
+        // Exact 6 digits, or "code: 123456" in any language of the dictionaries
         if (preg_match('/^\d{' . self::CODE_LEN . '}$/', $t)) {
             return $t;
         }
-        if (preg_match('/(?:^|\b)(?:code|код)[:\s]+([0-9]{' . self::CODE_LEN . '})\b/iu', $t, $m)) {
+        if (preg_match('/\b' . I18n::wordsRe('clients.words.code') . '[:：\s]+([0-9]{' . self::CODE_LEN . '})\b/iu', $t, $m)) {
             return $m[1];
         }
         if (preg_match('/\b([0-9]{' . self::CODE_LEN . '})\b/', $t, $m) && strlen($t) <= 24) {

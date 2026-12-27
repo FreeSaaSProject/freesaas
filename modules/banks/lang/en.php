@@ -105,6 +105,8 @@ return array (
   'banks.csr.generate_legend' => 'Generate key + CSR',
   'banks.csr.generate_hint' => 'RSA 2048, SHA-256, legal-entity INN (OID 1.2.643.100.4). Download filename is latinized from the organization name.',
   'banks.csr.org' => 'Organization (O)',
+  'banks.descr.inn' => 'INN {inn}',
+  'banks.descr.bic' => 'BIC {bic}',
   'banks.csr.inn' => 'INN (10 or 12 digits)',
   'banks.csr.cn' => 'Common Name (CN)',
   'banks.csr.cn_placeholder' => 'Defaults to O if empty',

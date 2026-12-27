@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'ai_employees_bot.words.cancel' => '取消',
+    'ai_employees_bot.words.take_task' => '接受任务',
     'ai_employees_bot.module.name' => '数字员工机器人',
     'ai_employees_bot.module.description' => '通过 Max/Telegram 机器人管理数字员工：当前工作、任务、审批、问题和提醒。',
     'ai_employees_bot.module.summary' => '启用后，经理可在即时通讯私聊中查看并指挥数字员工（收件箱批准/拒绝、分配任务、紧急停止、推送和每日摘要）。强依赖 ai_employees 和 bots；请在 /bots/settings 将专用机器人绑定到「ai_employees」用途，或使用员工机器人。',

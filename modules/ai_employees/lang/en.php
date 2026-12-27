@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'ai_employees.words.secret' => 'password|passphrase',
     'ai_employees.module.name' => 'Digital employees',
     'ai_employees.module.description' => 'Digital employee cards: persona, instructions, memory, skills, knowledge base, goals, tasks, approvals.',
     'ai_employees.module.summary' => 'Enable when digital employees (AI agents) work for the company. The module stores the employee state; an external runtime executes duties with a runtime token.',

@@ -17,6 +17,7 @@ return [
     'likespa.menu.staff_debts' => 'Долги персонала',
     'likespa.menu.term_scans' => 'Сканы терминала',
     'likespa.module.description' => 'LikeSpa: сканы терминалов, бонус промоутера, скидки флаера, восстановления процедур, долги персонала, публичный профиль сотрудника',
+    'likespa.restores.candidate_staff' => 'С: {operator} А: {admin}',
     'likespa.module.name' => 'LikeSpa',
     'likespa.module.summary' => 'Пакет инстанса спа. CMS (статьи/промо/редиректы/SEO) — в модуле sites. Мягкие зависимости: audio_reports, procedures, payments, terminals, comments.',
     'likespa.perm.edit' => 'LikeSpa: редактирование',

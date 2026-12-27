@@ -2,7 +2,7 @@
     "id": "workweeks",
     "name": "workweeks.module.name",
     "description": "workweeks.module.description",
-    "version": "1.0.17",
+    "version": "1.0.18",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -141,7 +141,7 @@
                 "method": "GET",
                 "path": "/workweeks/day/{date}",
                 "permission": "workweeks.view",
-                "description": "Shifts on one calendar day (YYYY-MM-DD). Each shift has operator_name + operator_acronym (МСА/ДВМ). CALL first to resolve who works; swap/replace/assign from this roster before asking the user"
+                "description": "Shifts on one calendar day (YYYY-MM-DD). Each shift has operator_name + operator_acronym (uppercase initials of the full name; staff often call people by it). CALL first to resolve who works; swap/replace/assign from this roster before asking the user"
             },
             {
                 "id": "workweeks.settings.get",

@@ -590,19 +590,8 @@ final class CoachVerdicts
         if ($stop !== null) {
             return $stop;
         }
-        $words = [
-            'всего', 'будет', 'этот', 'эта', 'это', 'тут', 'там', 'как', 'что',
-            'или', 'для', 'меня', 'вас', 'ваш', 'ваш', 'сегодня', 'просто',
-            'можно', 'нужно', 'давай', 'сейчас', 'тогда', 'очень', 'только',
-            'ещё', 'еще', 'уже', 'здесь', 'когда', 'после', 'перед', 'через',
-            'мастер', 'релакс', 'добрый', 'утро', 'вечер', 'день', 'зовут',
-        ];
-        $stop = [];
-        foreach ($words as $w) {
-            $stop[$w] = true;
-        }
 
-        return $stop;
+        return $stop = array_fill_keys(I18n::words('audio_script_coach.words.stop'), true);
     }
 
     private static function trimCandidate(string $text, int $maxWords): string

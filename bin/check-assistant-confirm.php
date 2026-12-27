@@ -25,6 +25,21 @@ if (!ModuleManager::isEnabled('assistant')
     exit(0);
 }
 
+foreach (['✅ Сохранил на 17:13 и проверил в базе.', 'Готово. Добавлено: 451 ккал.', 'Я добавила задачу на завтра.', 'I\'ve added the milk.', '✅ Saved: 70 kcal.', '已保存牛奶记录。'] as $text) {
+    $assert(AssistantHarness::claimsWrite($text), 'said as done: ' . $text);
+}
+foreach (['Пока не сохранил: нужен вес.', 'Вы добавили молоко в 10:49.', 'За день 635 ккал из 1650.', 'Сделка создана 5 мая.', 'The deal was created in May.', '今天共 635 千卡。'] as $text) {
+    $assert(!AssistantHarness::claimsWrite($text), 'not a claim: ' . $text);
+}
+
+$item = static fn (bool $ok, string $what, string $error = ''): array => ['ok' => $ok, 'op_id' => 'test.noop', 'args' => [], 'headline' => $what, 'result' => $ok ? ['id' => 7] : null, 'error' => $error];
+$text = AssistantHarness::formatConfirmBatchDone(['action' => 'confirm', 'done' => 1, 'failed' => 1, 'results' => [$item(true, 'First'), $item(false, 'Second', 'no such record')]]);
+$assert(strpos($text, 'First · #7') !== false && strpos($text, 'Second') !== false && strpos($text, 'no such record') !== false, 'report names what was done and what was not');
+$assert(strpos(AssistantHarness::formatConfirmBatchDone($item(true, 'Only') + ['action' => 'confirm']), 'Only · #7') !== false, 'report of a single action');
+if (class_exists('WellnessConfirmReport', false)) {
+    $assert(WellnessConfirmReport::bar(0.658) === '🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜' && WellnessConfirmReport::bar(1.0) === str_repeat('🟩', 10) && WellnessConfirmReport::bar(1.05) === str_repeat('🟩', 10) . '🟥', 'day bar');
+}
+
 $ownerId = 900001;
 $otherId = 900002;
 $created = PendingActionsRepository::create(

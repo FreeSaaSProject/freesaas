@@ -397,6 +397,10 @@ final class ModuleValidator
                             $errors[] = 'agent.ops duplicate id: ' . $op['id'];
                         }
                         $seenIds[$op['id']] = true;
+                        // Ops are read by models of any vendor and language: English only, no phrases of one locale.
+                        if (preg_match('/[\p{Cyrillic}\p{Han}]/u', (string)json_encode($row, JSON_UNESCAPED_UNICODE)) === 1) {
+                            $errors[] = 'agent.ops text must be in English: ' . $op['id'];
+                        }
                         if ($declared !== [] && !isset($declared[$op['path']])) {
                             $warnings[] = 'agent.ops path missing from routes.pages: ' . $op['path'];
                         }

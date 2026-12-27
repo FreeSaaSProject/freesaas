@@ -10,7 +10,8 @@ declare(strict_types=1);
  *   allow_public:bool,
  *   replace_kinds:list<string>,
  *   upload_permission:string,
- *   library:bool
+ *   library:bool,
+ *   owner_only:bool
  * }
  */
 final class MediaOwners
@@ -27,8 +28,9 @@ final class MediaOwners
      *   allow_public?:bool,
      *   replace_kinds?:list<string>,
      *   upload_permission?:string,
-     *   library?:bool
-     * } $def
+     *   library?:bool,
+     *   owner_only?:bool
+     * } $def owner_only: no SUPERADMIN_ACCESS bypass and no trace on /media; access is decided by `media.owner.acl` alone
      */
     public static function register(string $ownerTable, array $def = []): void
     {
@@ -65,6 +67,7 @@ final class MediaOwners
             'replace_kinds' => array_values(array_unique($replace)),
             'upload_permission' => trim((string)($def['upload_permission'] ?? '')),
             'library' => !empty($def['library']) || $ownerTable === self::LIBRARY,
+            'owner_only' => !empty($def['owner_only']),
         ];
     }
 
@@ -111,6 +114,11 @@ final class MediaOwners
         return $def !== null && !empty($def['library']);
     }
 
+    public static function isOwnerOnly(string $ownerTable): bool
+    {
+        return !empty(self::get($ownerTable)['owner_only']);
+    }
+
     public static function defaultVisibility(string $ownerTable): string
     {
         $def = self::get($ownerTable);
@@ -151,6 +159,7 @@ final class MediaOwners
                 'replace_kinds' => $def['replace_kinds'],
                 'upload_permission' => $def['upload_permission'],
                 'library' => $def['library'],
+                'owner_only' => $def['owner_only'],
             ];
         }
         return $out;

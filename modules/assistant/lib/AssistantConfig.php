@@ -3,18 +3,16 @@ declare(strict_types=1);
 
 /**
  * Ini-backed assistant settings ([assistant] in cfg/modules/assistant.ini).
- * Display name is the persona the harness and UI use; default Макс.
+ * Display name is the persona the harness and UI use; the owner chooses it, otherwise a neutral word.
  */
 final class AssistantConfig
 {
-    public const DEFAULT_NAME = 'Макс';
-
     public const NAME_MAX_LEN = 40;
 
     public static function displayName(): string
     {
-        $name = self::normalizeName((string)Config::get('assistant', 'name', self::DEFAULT_NAME));
-        return $name !== '' ? $name : self::DEFAULT_NAME;
+        $name = self::normalizeName((string)Config::get('assistant', 'name', ''));
+        return $name !== '' ? $name : t('assistant.default_name');
     }
 
     /** First grapheme/letter for the compact FAB button. */
@@ -51,8 +49,7 @@ final class AssistantConfig
         $raw = array_key_exists('assistant_name', $post)
             ? (string)$post['assistant_name']
             : (string)($post['name'] ?? '');
-        $name = self::normalizeName($raw);
-        Config::set('assistant', 'name', $name !== '' ? $name : self::DEFAULT_NAME);
+        Config::set('assistant', 'name', self::normalizeName($raw));
     }
 
     public static function normalizeName(string $raw): string

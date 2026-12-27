@@ -309,16 +309,14 @@ final class ProceduresAssignPreflight
             $notOn = t('booking.err.not_on_shift');
             if ($msg === $notOn || stripos($msg, 'not_on_shift') !== false) {
                 $code = 'not_on_shift';
-            } elseif (stripos($msg, 'shift_end') !== false
-                || stripos($msg, 'slot_past_shift') !== false
-                || (stripos($msg, 'смен') !== false && stripos($msg, 'конц') !== false)
-            ) {
+            } elseif (I18n::isText($msg, 'booking.err.slot_past_shift_end') || I18n::isText($msg, 'booking.err.slot_past_work_end')) {
                 $code = 'slot_past_shift_end';
-            } elseif (stripos($msg, 'занят') !== false
-                || stripos($msg, 'busy') !== false
-                || stripos($msg, 'перенес') !== false
-            ) {
-                $code = 'busy';
+            } else {
+                foreach (['procedure', 'event', 'order', 'unknown'] as $what) {
+                    if (I18n::isText($msg, 'booking.err.slot_busy_' . $what)) {
+                        $code = 'busy';
+                    }
+                }
             }
             return [
                 'ok' => false,

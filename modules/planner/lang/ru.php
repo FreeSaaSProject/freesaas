@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    // Words in the names of budget articles (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'planner.words.insurance' => 'взнос*|страх*',
+    'planner.words.materials' => 'материал*',
     'planner.module.name' => 'Интерактивное планирование',
     'planner.module.description' => 'Одна страница, где воронка, касса и фонды связаны ползунками, замками и подбором от цели.',
     'planner.module.summary' => 'Включайте после бюджета, когда план месяца нужно собрать из допущений: лиды, повторные клиенты, чек, касса и фонды. Черновик не меняет бюджет, пока сценарий не применён. Нужны core, ledger и budget. Мягко использует заявки, процедуры, сертификаты, смены и филиалы.',

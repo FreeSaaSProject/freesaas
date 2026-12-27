@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 final class MediaAttachmentsRepository
 {
+    /** VISIBILITY of a row no list shows: 0 = private, 1 = public, 2 = owner only. */
+    public const OWNER_ONLY = 2;
+
     public const OWNER_PROCEDURES = 'base_procedures';
 
     private static function selectColumns(): string
@@ -30,8 +33,9 @@ final class MediaAttachmentsRepository
      *   q?:string,
      *   visibility?:int|null,
      *   limit?:int,
-     *   offset?:int
-     * } $opts
+     *   offset?:int,
+     *   owner_only?:bool
+     * } $opts owner_only: include private rows, the caller has checked MediaAcl for this owner
      * @return array{items:list<array<string,mixed>>,total:int}
      */
     public static function list(array $opts = []): array
@@ -41,6 +45,9 @@ final class MediaAttachmentsRepository
         }
         $where = ['1=1'];
         $params = [];
+        if (empty($opts['owner_only']) && Database::columnExists('base_media_attachments', 'VISIBILITY')) {
+            $where[] = 'a.VISIBILITY < ' . self::OWNER_ONLY;
+        }
         $ownerTable = trim((string)($opts['owner_table'] ?? ''));
         if ($ownerTable !== '') {
             $where[] = 'a.OWNER_TABLE = ?';
@@ -142,6 +149,18 @@ final class MediaAttachmentsRepository
         return $row ?: null;
     }
 
+    /** Stored original with this content of the same author. @return array<string,mixed>|null */
+    public static function findOriginal(int $authorId, string $sha256): ?array
+    {
+        $st = Database::pdo()->prepare(
+            "SELECT STORAGE_PATH storage_path, THUMB_PATH thumb_path, MIME mime, BYTES bytes, WIDTH width, HEIGHT height, SHA256 sha256
+             FROM base_media_attachments WHERE ID_AUTHOR = ? AND SHA256 = ? AND STORAGE_PATH <> '' LIMIT 1"
+        );
+        $st->execute([$authorId, $sha256]);
+
+        return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     /**
      * @param array<string,mixed> $data
      */
@@ -162,7 +181,7 @@ final class MediaAttachmentsRepository
                 (string)$data['owner_table'],
                 max(0, (int)$data['owner_id']),
                 (string)$data['kind'],
-                !empty($data['visibility']) ? 1 : 0,
+                max(0, min(self::OWNER_ONLY, (int)($data['visibility'] ?? 0))),
                 $data['public_token'] !== null && $data['public_token'] !== ''
                     ? (string)$data['public_token']
                     : null,
@@ -198,7 +217,12 @@ final class MediaAttachmentsRepository
                 isset($data['meta_json']) ? (string)$data['meta_json'] : null,
             ]);
         }
-        return (int)Database::pdo()->lastInsertId();
+        $id = (int)Database::pdo()->lastInsertId();
+        if (($data['sha256'] ?? '') !== '') {
+            Database::pdo()->prepare('UPDATE base_media_attachments SET SHA256 = ? WHERE ID = ?')->execute([(string)$data['sha256'], $id]);
+        }
+
+        return $id;
     }
 
     /**
@@ -235,7 +259,8 @@ final class MediaAttachmentsRepository
         return self::deleteByIds($ids);
     }
 
-    public static function deleteByIds(array $ids): int
+    /** @param bool $ownerOnly also rows closed to administrators, for the module that owns them */
+    public static function deleteByIds(array $ids, bool $ownerOnly = false): int
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static function (int $id): bool {
             return $id > 0;
@@ -245,15 +270,18 @@ final class MediaAttachmentsRepository
         }
         $store = MediaStore::make();
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $st = Database::pdo()->prepare(
-            "SELECT ID, STORAGE_PATH, THUMB_PATH FROM base_media_attachments WHERE ID IN ($placeholders)"
-        );
+        $guard = $ownerOnly || !Database::columnExists('base_media_attachments', 'VISIBILITY') ? '' : ' AND VISIBILITY < ' . self::OWNER_ONLY;
+        $st = Database::pdo()->prepare("SELECT * FROM base_media_attachments WHERE ID IN ($placeholders)" . $guard);
         $st->execute($ids);
-        while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
-            $store->deletePaths((string)$row['STORAGE_PATH'], (string)$row['THUMB_PATH']);
-        }
-        $del = Database::pdo()->prepare("DELETE FROM base_media_attachments WHERE ID IN ($placeholders)");
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+        $del = Database::pdo()->prepare("DELETE FROM base_media_attachments WHERE ID IN ($placeholders)" . $guard);
         $del->execute($ids);
+        // One stored original may serve several rows.
+        foreach ($rows as $row) {
+            if (($row['SHA256'] ?? '') === '' || self::findOriginal((int)$row['ID_AUTHOR'], (string)$row['SHA256']) === null) {
+                $store->deletePaths((string)$row['STORAGE_PATH'], (string)$row['THUMB_PATH']);
+            }
+        }
         return $del->rowCount();
     }
 

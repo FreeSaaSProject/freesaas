@@ -296,7 +296,7 @@ final class TerminalBooking
 
         $notice = (string)($input['notice'] ?? '');
         if ($disable1c && $notice === '') {
-            $notice = 'Отключено от 1С администратором!';
+            $notice = t('terminals.booking.disabled_1c');
         }
 
         $createPayload = [

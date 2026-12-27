@@ -137,30 +137,12 @@ final class ImportTabular
      */
     public static function autoMap(string $schema, array $headers): array
     {
-        $aliases = [
-            'external_id' => ['external_id', 'ext_id', 'id', 'код', 'ид'],
-            'name' => ['name', 'фио', 'название', 'client', 'клиент', 'услуга'],
-            'phone' => ['phone', 'tel', 'телефон', 'мобильный'],
-            'email' => ['email', 'mail', 'e-mail', 'почта'],
-            'birthday' => ['birthday', 'birth', 'др', 'дата рождения'],
-            'notes' => ['notes', 'comment', 'комментарий', 'заметки'],
-            'login' => ['login', 'логин'],
-            'price' => ['price', 'цена', 'стоимость'],
-            'summ' => ['summ', 'sum', 'amount', 'сумма'],
-            'dtstart' => ['dtstart', 'start', 'начало', 'дата', 'datetime'],
-            'dtend' => ['dtend', 'end', 'конец'],
-            'account_id' => ['account_id', 'account', 'счет', 'счёт'],
-            'type_id' => ['type_id', 'type', 'тип'],
-            'descr' => ['descr', 'description', 'назначение', 'описание'],
-            'client_external_id' => ['client_external_id', 'client_id', 'клиент_id'],
-            'staff_external_id' => ['staff_external_id', 'staff_id', 'сотрудник'],
-            'service_external_id' => ['service_external_id', 'service_id', 'услуга_id'],
-        ];
         $map = [];
         $fields = self::fieldsForSchema($schema);
         $used = [];
         foreach ($fields as $field) {
-            $cands = $aliases[$field] ?? [$field];
+            // Column titles of people's spreadsheets: `import.words.<field>` of every dictionary.
+            $cands = [$field, ...I18n::words('import.words.' . $field)];
             foreach ($headers as $h) {
                 $hl = mb_strtolower(trim($h));
                 if ($hl === '' || isset($used[$hl])) {

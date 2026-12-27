@@ -82,9 +82,9 @@ final class PlannerFormulas
             // Locks of results: only the members of a relation can be held. Profit is held while payouts are moved.
             'result_locks' => ['ads' => false, 'clients_new' => false, 'profit' => true],
             'fund_links' => [
-                ['kind' => 'fot', 'match' => '/взнос|страх|insur|social|contribution|社保|保险|^INS/iu', 'hold' => 'payroll'],
+                ['kind' => 'fot', 'match' => '/' . I18n::wordsRe('planner.words.insurance') . '|^INS/iu', 'hold' => 'payroll'],
                 ['kind' => 'fot', 'behavior' => 'var', 'hold' => 'services'],
-                ['behavior' => 'var', 'match' => '/материал|suppl|consumab|耗材|材料/iu', 'hold' => 'visits'],
+                ['behavior' => 'var', 'match' => '/' . I18n::wordsRe('planner.words.materials') . '/iu', 'hold' => 'visits'],
                 ['behavior' => 'fixed', 'hold' => 'amount'],
                 ['hold' => 'cash'],
             ],

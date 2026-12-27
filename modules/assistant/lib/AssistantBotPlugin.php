@@ -148,7 +148,7 @@ final class AssistantBotPlugin
             if (isset($m[2])) {
                 $result = AssistantHarness::resolvePending($m[2], $action, $uid);
                 $done = !empty($result['ok']);
-                $text = $action === 'confirm' ? AssistantHarness::formatConfirmDone($result['result'] ?? null) : t('assistant.confirm.cancelled');
+                $text = AssistantHarness::formatConfirmBatchDone($result);
             } else {
                 $result = AssistantHarness::resolvePendingBatch($tokens, $action, $uid);
                 $done = !empty($result['ok']) || (int)($result['done'] ?? 0) > 0;

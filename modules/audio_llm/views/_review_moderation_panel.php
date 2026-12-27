@@ -16,6 +16,7 @@ $i18n = [
     'error' => t('audio_llm.moderation.error'),
     'network' => t('audio_llm.moderation.network'),
     'meta' => t('audio_llm.moderation.meta'),
+    'verdicts' => I18n::words('audio_llm.words.verdict'),
 ];
 ?>
 <section class="box audio-review-moderation"
@@ -97,7 +98,7 @@ $i18n = [
         if (status) status.textContent = meta || (i18n.done || 'OK');
         if (result && window.AudioReviewModeration && typeof window.AudioReviewModeration.formatReportHtml === 'function') {
           result.hidden = false;
-          result.innerHTML = window.AudioReviewModeration.formatReportHtml(res.text || '');
+          result.innerHTML = window.AudioReviewModeration.formatReportHtml(res.text || '', i18n.verdicts);
         } else if (result) {
           result.hidden = false;
           result.textContent = res.text || '';

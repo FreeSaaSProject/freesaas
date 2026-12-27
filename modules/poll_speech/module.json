@@ -2,10 +2,10 @@
     "id": "poll_speech",
     "name": "poll_speech.module.name",
     "description": "poll_speech.module.description",
-    "version": "0.1.25",
+    "version": "0.1.26",
     "type": "product",
     "requires": {
-        "core": ">=1.0.0",
+        "core": ">=1.1.45",
         "polls": ">=0.1.0",
         "poll_invites": ">=0.1.0"
     },

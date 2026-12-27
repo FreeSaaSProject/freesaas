@@ -26,6 +26,7 @@ $opts = [
     'owner_id' => $ownerId,
     'limit' => 200,
     'offset' => 0,
+    'owner_only' => true, // access is checked above
 ];
 if ($kind !== '') {
     $opts['kind'] = $kind;

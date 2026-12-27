@@ -1854,7 +1854,7 @@ final class LedgerMovesRepository
         } elseif (method_exists(self::class, 'descrForList')) {
             $payDescr = self::descrForList($payDescr);
         }
-        $descr = 'Авто-ДПС из платежа #' . $paymentId;
+        $descr = t('ledger.move.from_payment', ['id' => $paymentId]);
         if ($payDescr !== '') {
             $descr .= ': ' . mb_strimwidth($payDescr, 0, 120, '…');
         }

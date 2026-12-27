@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'ai_employees.words.secret' => '密码|密钥',
     'ai_employees.module.name' => '数字员工',
     'ai_employees.module.description' => '数字员工卡片：人设、指令、记忆、技能、知识库、目标、任务、审批。',
     'ai_employees.module.summary' => '当数字员工（AI 智能体）为公司工作时启用。模块保存员工状态；外部运行时使用 runtime 令牌执行职责。',

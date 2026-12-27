@@ -25,7 +25,7 @@ return [
     'demo.cron.version_check' => '演示：更新后重新填充',
     'demo.module_off.title' => '本演示中未启用',
     'demo.module_off.body' => '此部分在演示中未启用。完整版 FreeSaaS 提供该功能——详见 freesaas.ru。',
-    'demo.tip.title' => '在完整系统中，Max 可以：',
+    'demo.tip.title' => '在完整系统中，助手可以：',
     'demo.tip.how' => '工作原理',
     'demo.tip.disabled_note' => '本演示中 AI 助手不可用——仅供浏览。',
     'demo.tip.calendar.p1' => '明天下午谁有空？',

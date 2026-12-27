@@ -176,7 +176,7 @@ final class FitRecipeSync
         if (!Database::tableExists('base_fit_foods') || !Database::columnExists('base_fit_foods', 'ID_SOURCE_RECIPE')) {
             return 0;
         }
-        $name = 'Рецепт: ' . ($recipeName !== '' ? $recipeName : ('#' . $recipeId));
+        $name = t('wellness.recipe.food_name', ['name' => $recipeName !== '' ? $recipeName : ('#' . $recipeId)]);
         $name = mb_substr($name, 0, 255);
         $target = 0;
         if ($existingFoodId > 0) {

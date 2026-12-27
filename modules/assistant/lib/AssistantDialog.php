@@ -96,6 +96,9 @@ final class AssistantDialog
                 continue;
             }
             $row = ['role' => $role, 'content' => $content];
+            if ((int)($m['dt'] ?? 0) > 0) {
+                $row['dt'] = (int)$m['dt'];
+            }
             if ($role === 'assistant' && is_array($m['usage'] ?? null)) {
                 $row['usage'] = self::usageBrief($m['usage']);
             }

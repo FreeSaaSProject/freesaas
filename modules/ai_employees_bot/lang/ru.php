@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'ai_employees_bot.words.cancel' => 'отмена',
+    'ai_employees_bot.words.take_task' => 'прими задачу',
     'ai_employees_bot.module.name' => 'Бот цифровых сотрудников',
     'ai_employees_bot.module.description' => 'Управление цифровыми сотрудниками из бота Max/Telegram: чем заняты, задачи, согласования, вопросы и уведомления.',
     'ai_employees_bot.module.summary' => 'Включайте, чтобы руководители следили за цифровыми сотрудниками и ставили им задачи из личного чата мессенджера (входящие с одобрением/отклонением, «дать задачу», аварийная остановка, пуши и ежедневный дайджест). Жёстко требует ai_employees и bots; выделенного бота можно закрепить за назначением «ai_employees» на /bots/settings или использовать staff-бота.',

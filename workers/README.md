@@ -31,6 +31,6 @@ Or: `./workers/bin/freesaas-workers doctor`
 | `agent_host` | Hermes bridge: status probe + push tasks / provision (opt-in) — [workers.md](../docs/agents/workers.md) § 12b | Mac |
 | `timetrack_cursor` | Cursor hooks + title poller → `/agent/timetrack/ingest` — [timetrack.md](../docs/agents/timetrack.md) | Mac |
 | `egisz` | EGISZ / N3 IEMK SOAP after OpenVPN (opt-in, disableable) — [egisz.md](../docs/agents/egisz.md) | Mac / VPS |
-| `llm` | Local LLM stub — leave disabled | — |
+| `llm` | Embeddings for `memory` (search by meaning in personal chats), own Ollama — [README](plugins/llm/README.md) | Mac |
 
 Enable only what the host needs in `host.local.json` → `enabled_plugins` (heavy plugins hold RAM). Full install, gateway push, notify, and per-plugin setup live in the runbook above.

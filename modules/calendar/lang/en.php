@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Short words that are not initials of staff (I18n::words, not shown on screen): a|b|c.
+    'calendar.words.filler' => 'to|on|at|from|block|shift',
     'calendar.module.name' => 'Calendar',
     'calendar.menu.group' => 'Calendar',
     'calendar.menu.week' => 'Calendar',

@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // Words people and models write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'assistant_groups.words.press' => '请点击|请按',
+    'assistant_groups.words.confirm' => '确认',
+    'assistant_groups.words.draft_ready' => '草稿已就绪|草稿已准备好',
+    'assistant_groups.words.cancel' => '取消|保持不变|跳过',
+    'assistant_groups.words.will' => '将变为',
     'assistant_groups.module.name' => '群组助手',
     'assistant_groups.module.description' => 'Max 群组：@机器人 → 起草写入操作 → 经理凭权限确认。',
     'assistant_groups.module.summary' => '希望助手在 Max 员工群组中工作时启用。需要 bots + assistant、拥有 read_all_messages 和 write 权限的机器人管理员，以及已在 base_bot_links 中绑定的员工。',

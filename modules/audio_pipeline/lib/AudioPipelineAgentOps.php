@@ -31,7 +31,7 @@ final class AudioPipelineAgentOps
                 'query' => ['id', 'datas_limit'],
             ]],
             ['GET', '/agent/audio_pipeline/instances', 'audio_pipeline.instances_list', [self::class, 'instancesList'], [
-                'description' => 'Key instances (вхождения) for admin+date; optional record=, key=',
+                'description' => 'Key instances (occurrences in the text) for admin+date; optional record=, key=',
                 'query' => ['admin', 'date', 'record', 'key', 'limit', 'offset'],
             ]],
             ['POST', '/agent/audio_pipeline/day-reparse', 'audio_pipeline.day_reparse', [self::class, 'dayReparse'], [

@@ -2,7 +2,7 @@
     "id": "media",
     "name": "media.module.name",
     "description": "media.module.description",
-    "version": "0.1.7",
+    "version": "0.2.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -58,6 +58,17 @@
             "icon": "⚙️"
         }
     ],
+    "data": {
+        "tables": {
+            "base_media_attachments": {
+                "ORIGINAL_NAME": "personal",
+                "META_JSON": "personal"
+            }
+        },
+        "ignore": [
+            "base_media_attachments.PUBLIC_TOKEN"
+        ]
+    },
     "tables": [
         "base_media_attachments",
         "base_media_requirements"

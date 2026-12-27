@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // One letter before an amount in the day pay line.
+    'procedures.stats.pay_fix' => 'F',
+    'procedures.stats.pay_terminal' => 'T',
+    'procedures.stats.pay_sales' => 'S',
+    'procedures.stats.pay_audio' => 'A',
+    'procedures.stats.pay_scripts' => 'C',
     'procedures.module.name' => 'Treatments',
     'procedures.menu.group' => 'Treatments',
     'procedures.menu.list' => 'Treatments',

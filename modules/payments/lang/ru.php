@@ -2,6 +2,10 @@
 declare(strict_types=1);
 
 return [
+    // Saved as the description of a contract payout.
+    'payments.contract.descr' => 'Конт-ID: {object} Оффер-ID: {offer} Исх.Сумма: {price} Расх. на overDL: {cut}{over}',
+    'payments.contract.time' => '[Ост.:{left} д] [Использовано: {used}/{total} д: {percent}]',
+    'payments.contract.cut' => ' /сокр. возн.:{n}',
     'payments.module.name' => 'Взаиморасчёты',
     'payments.menu.list' => 'Взаиморасчёты',
     'payments.menu.settings' => 'Настройки зарплаты',

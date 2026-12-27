@@ -1,6 +1,6 @@
 {
   "id": "default",
   "name": "Default",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "regions": ["header", "footer", "home", "shop", "product", "cart", "page", "promo", "error", "cabinet", "cabinet_login", "cabinet_forgot", "cabinet_reset"]
 }

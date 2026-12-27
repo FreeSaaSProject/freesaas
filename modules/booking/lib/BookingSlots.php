@@ -109,7 +109,8 @@ final class BookingSlots
     }
 
     /**
-     * Cap chill the same way as check() (legacy oper caps).
+     * Cap chill the same way as check() (legacy oper caps: 10 min when net < 1 h, else 20 min).
+     * [booking] keep_full_break=1 keeps the break set on the product (time_sec − time_net).
      *
      * @return array{total_time:int,total_net:int,time_chill:int}
      */
@@ -122,7 +123,9 @@ final class BookingSlots
         }
         $timeChill = $totalTime - $totalNetTime;
         $timeChillNew = $timeChill;
-        if ($timeChill > 1200) {
+        if (BookingConfig::keepFullBreak()) {
+            $timeChillNew = $timeChill;
+        } elseif ($timeChill > 1200) {
             $timeChillNew = 1200;
         } elseif ($totalNetTime < 3600 && $timeChill > 600) {
             $timeChillNew = 600;

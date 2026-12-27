@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words without a meaning of their own in a talk (I18n::words, not shown on screen): a|b|c.
+    'audio_script_coach.words.stop' => 'this|that|what|the|for|you|your|just|very|only|now|then|here|there|when|after|before|will|good|morning|evening|day|today|name',
     'audio_script_coach.module.name' => 'Script coach',
     'audio_script_coach.module.description' => 'Investigate a staff day and propose dictionary enrichments so scripts fire on new phrasing.',
     'audio_script_coach.module.summary' => 'Enable with audio_dicts. LLM is soft: without it, facts/windows still run; proposals need llm configured. Superadmin on day-report. Soft successor to audio_phrases for enrichment.',

@@ -2,6 +2,14 @@
 declare(strict_types=1);
 
 return [
+    // Weekday after a date: 0 is Sunday.
+    'bi.weekday.0' => 'Sun',
+    'bi.weekday.1' => 'Mon',
+    'bi.weekday.2' => 'Tue',
+    'bi.weekday.3' => 'Wed',
+    'bi.weekday.4' => 'Thu',
+    'bi.weekday.5' => 'Fri',
+    'bi.weekday.6' => 'Sat',
     'bi.module.name' => 'BI reports',
     'bi.module.description' => 'JSON-recipe operational BI reports with live share links',
     'bi.module.summary' => 'JSON-recipe BI engine with shares. Datasets, domain derive steps and shipped recipes are contributed by enabled product modules via EventBus.',

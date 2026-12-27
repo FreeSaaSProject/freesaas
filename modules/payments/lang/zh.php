@@ -2,6 +2,10 @@
 declare(strict_types=1);
 
 return [
+    // Saved as the description of a contract payout.
+    'payments.contract.descr' => '合同 ID：{object} 报价 ID：{offer} 初始金额：{price} 逾期扣减：{cut}{over}',
+    'payments.contract.time' => ' [剩余：{left} 天] [已用：{used}/{total} 天：{percent}]',
+    'payments.contract.cut' => ' /酬劳扣减：{n}',
     'payments.module.name' => '结算',
     'payments.menu.list' => '结算',
     'payments.menu.settings' => '薪酬设置',

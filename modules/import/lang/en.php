@@ -2,6 +2,24 @@
 declare(strict_types=1);
 
 return [
+    // Column titles of people's spreadsheets (I18n::words, not shown on screen): a|b|c.
+    'import.words.external_id' => 'ext_id|id',
+    'import.words.name' => 'client',
+    'import.words.phone' => 'tel',
+    'import.words.email' => 'mail|e-mail',
+    'import.words.birthday' => 'birth',
+    'import.words.notes' => 'comment',
+    'import.words.login' => 'login',
+    'import.words.price' => 'price',
+    'import.words.summ' => 'sum|amount',
+    'import.words.dtstart' => 'start|datetime',
+    'import.words.dtend' => 'end',
+    'import.words.account_id' => 'account',
+    'import.words.type_id' => 'type',
+    'import.words.descr' => 'description',
+    'import.words.client_external_id' => 'client_id',
+    'import.words.staff_external_id' => 'staff_id',
+    'import.words.service_external_id' => 'service_id',
     'import.module.name' => 'Import hub',
     'import.module.description' => 'Unified POS/tabular import apply layer and canonical external id map for bridges.',
     'import.module.summary' => 'Enable for MIS/POS JSON ingest (/agent/pos/ingest), CSV/XLSX tabular import, and a shared id map used by yclients/clientics/bitrix/amocrm facades. Soft-requires clients/catalog/procedures/ledger for entity apply.',

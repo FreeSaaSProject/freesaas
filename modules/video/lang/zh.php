@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'video.models.classes_ph' => "staff|员工 #e6194b\nguest|客人 #3cb44b",
     'video.module.name' => '视频分析',
     'video.module.description' => '按岗位摄像头在岗监控：任务、排班、可选升级告警、标注、边缘 worker。',
     'video.module.summary' => '通用岗位/区域在岗控制（人员类别可配置）。软依赖 bots/notify/bi；duty 需要 workweeks。',

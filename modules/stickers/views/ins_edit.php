@@ -23,7 +23,7 @@ $stocks = is_array($stocks ?? null) ? $stocks : [];
     <?php if ($act !== null): ?>
       <div class="sticker-act-fixed">
         <span class="muted"><?= te('stickers.col.act') ?>:</span>
-        <a href="/stickers/receipts/<?= (int)$act['id'] ?>/edit">П-<?= (int)$act['id'] ?></a>
+        <a href="/stickers/receipts/<?= (int)$act['id'] ?>/edit"><?= te('stickers.act.number', ['id' => (int)$act['id']]) ?></a>
         <?php if (trim((string)($act['descr'] ?? '')) !== ''): ?> — <?= e((string)$act['descr']) ?><?php endif; ?>
         <span class="muted">· <?= e($stocks[(int)$act['id_stock']] ?? ('#' . (int)$act['id_stock'])) ?></span>
         <input type="hidden" name="id_act" value="<?= (int)$act['id'] ?>">
@@ -34,7 +34,7 @@ $stocks = is_array($stocks ?? null) ? $stocks : [];
         <option value="">—</option>
         <?php foreach ($acts as $a): ?>
           <option value="<?= (int)$a['id'] ?>"<?= (int)($row['id_act'] ?? 0) === (int)$a['id'] ? ' selected' : '' ?>>
-            П-<?= (int)$a['id'] ?> — <?= e((string)$a['descr']) ?>
+            <?= te('stickers.act.number', ['id' => (int)$a['id']]) ?> — <?= e((string)$a['descr']) ?>
           </option>
         <?php endforeach; ?>
       </select>

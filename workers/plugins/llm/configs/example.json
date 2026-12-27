@@ -1,0 +1,7 @@
+{
+  "ollama_bin": "ollama/ollama",
+  "ollama_port": 11435,
+  "models_dir": "models",
+  "embed_models": ["qwen3-embedding:0.6b"],
+  "keep_alive": "30m"
+}

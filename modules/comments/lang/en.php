@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'comments.status_only_text' => '[update]',
     'comments.module.name' => 'Comments',
     'comments.title' => 'Comments ({n})',
     'comments.jump' => 'Comments',

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'vacations.remind.sample_acronym' => 'ВТС',
     'vacations.module.name' => 'Отпуска',
     'vacations.menu.list' => 'Отпуска',
     'vacations.perm.view' => 'Отпуска (просмотр)',

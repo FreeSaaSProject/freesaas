@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Short words that are not initials of staff (I18n::words, not shown on screen): a|b|c. Initials are never in Chinese.
+    'calendar.words.filler' => '',
     'calendar.module.name' => '日历',
     'calendar.menu.group' => '日历',
     'calendar.menu.week' => '日历',

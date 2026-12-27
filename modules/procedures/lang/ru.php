@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // One letter before an amount in the day pay line.
+    'procedures.stats.pay_fix' => 'Ф',
+    'procedures.stats.pay_terminal' => 'Т',
+    'procedures.stats.pay_sales' => 'П',
+    'procedures.stats.pay_audio' => 'А',
+    'procedures.stats.pay_scripts' => 'С',
     'procedures.module.name' => 'Процедуры',
     'procedures.menu.group' => 'Процедуры',
     'procedures.menu.list' => 'Процедуры',

@@ -2,6 +2,18 @@
 declare(strict_types=1);
 
 return [
+    // Words people say (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending, `word=score`.
+    'poll_speech.words.ask' => 'from 1 to 10|from one to ten|out of 10|out of ten|on a scale',
+    'poll_speech.words.to_ten' => 'to 10|to ten|out of 10|out of ten',
+    'poll_speech.words.strong' => 'top marks=10|full marks=10',
+    'poll_speech.words.praise' => 'excellent=10|perfect=10|superb=10',
+    'poll_speech.words.numbers' => 'ten=10|nine=9|eight=8|seven=7|six=6|five=5|four=4|three=3|two=2|one=1',
+    'poll_speech.words.distinctive' => 'top marks|full marks|excellent|perfect|superb',
+    'poll_speech.words.score' => 'score',
+    'poll_speech.words.unit' => 'min*|hour*|dollar*|euro*',
+    'poll_speech.words.minutes' => 'minute*',
+    'poll_speech.words.before' => 'ten to|five to',
+    'poll_speech.words.ten_to' => 'ten to',
     'poll_speech.module.name' => 'Speech polls',
     'poll_speech.module.description' => 'Oral feedback: “review asked” mark and filling polls from speech-analytics keys.',
     'poll_speech.module.summary' => 'Enable with poll_invites and audio_dicts. Calendar button + fill after Re-® from a score dictionary. Alpha.',

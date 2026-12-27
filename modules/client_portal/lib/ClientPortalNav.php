@@ -85,12 +85,7 @@ final class ClientPortalNav
         }
         $label = mb_strtolower(trim((string)($item['label'] ?? '')), 'UTF-8');
         $label = preg_replace('/\s+/u', ' ', $label) ?? $label;
-        foreach (['кабинет', 'вход', 'войти', 'личный кабинет', 'cabinet', 'sign in', 'login', 'account'] as $needle) {
-            if ($label === $needle) {
-                return true;
-            }
-        }
-        return false;
+        return in_array($label, I18n::words('client_portal.words.nav'), true);
     }
 
     public static function pathIsPortal(string $path): bool

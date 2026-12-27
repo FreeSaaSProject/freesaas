@@ -53,18 +53,20 @@ if (count($tokens) === 1) {
     $result['results'] = [$result];
 }
 
+$chatId = (int)($bodyIn['chat_id'] ?? 0);
+$chat = $chatId > 0 && AssistantChats::enabled() ? AssistantChats::store()->chat($chatId) : null;
+
 if (empty($result['ok']) && (int)($result['done'] ?? 0) < 1) {
-    AgentHttp::error(
-        ($result['error'] ?? '') !== '' ? (string)$result['error'] : t('assistant.chat.error'),
-        400,
-        ['action' => $result['action'] ?? $action]
-    );
+    $error = ($result['error'] ?? '') !== '' ? (string)$result['error'] : t('assistant.chat.error');
+    if (array_filter(array_column($result['results'], 'execution_failed')) !== []) {
+        // The action was tried: the chat keeps what exactly was not done.
+        $error = AssistantHarness::formatConfirmBatchDone($result);
+        AssistantChats::say($chat, 'assistant', $error);
+    }
+    AgentHttp::error($error, 400, ['action' => $result['action'] ?? $action]);
 }
 
 $message = AssistantHarness::formatConfirmBatchDone($result);
-
-$chatId = (int)($bodyIn['chat_id'] ?? 0);
-$chat = $chatId > 0 && AssistantChats::enabled() ? AssistantChats::store()->chat($chatId) : null;
 AssistantChats::say($chat, 'assistant', $message);
 
 $emitAction = (string)($result['action'] ?? $action);

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Menu titles that mean the cabinet (I18n::words, not shown on screen): a|b|c, lower case.
+    'client_portal.words.nav' => 'cabinet|sign in|login|account',
     'client_portal.module.name' => 'Client portal',
     'client_portal.module.description' => 'Storefront personal cabinet for clients: login, profile, and EventBus sections from other modules.',
     'client_portal.module.summary' => 'Enable for a client login (/cabinet) on the storefront host. Soft-deps pull bonuses, certificates, courses, etc. when those modules are on. Configure which sections appear under Client portal settings.',

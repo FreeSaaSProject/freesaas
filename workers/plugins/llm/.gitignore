@@ -1,0 +1,4 @@
+ollama/
+models/
+logs/
+configs/local.json

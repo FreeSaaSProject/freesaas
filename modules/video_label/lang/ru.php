@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'video_label.col.classes_ph' => "staff|сотрудник #e6194b\nguest|гость #3cb44b",
     'video_label.module.name' => 'Разметка видео',
     'video_label.module.description' => 'Разметка изображений YOLO с Label Assist и hover-peek для low-conf боксов',
     'video_label.module.summary' => 'Требует модуль video для хранилища и infer/train jobs. Веб-порт workspace LabelForge.',

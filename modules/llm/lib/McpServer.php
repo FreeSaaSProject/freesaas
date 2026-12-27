@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * MCP Streamable HTTP transport for ChatGPT Custom MCP plugins.
+ * MCP Streamable HTTP transport for outside assistants.
  *
  * @see https://modelcontextprotocol.io/specification/2025-03-26/basic/transports
  * @see https://developers.openai.com/api/docs/guides/custom-mcp-server
@@ -192,7 +192,7 @@ final class McpServer
         $tools = [];
         foreach ($ops as $op) {
             if (($op['side_effect'] ?? 'read') === 'write' && !OAuthServer::hasScope($scope, OAuthServer::SCOPE_WRITE)) {
-                // Still list write tools anonymously so ChatGPT can show them; call will require ops.write.
+                // Still list write tools anonymously so the client can show them; call will require ops.write.
                 if ($ctx !== null) {
                     continue;
                 }
@@ -368,7 +368,7 @@ final class McpServer
         $yesterday = date('Y-m-d', strtotime('-1 day') ?: time());
         $name = class_exists('AssistantConfig', false)
             ? AssistantConfig::displayName()
-            : 'Макс';
+            : 'FreeSaaS';
         $base = t('assistant.system_prompt', [
             'name' => $name,
             'company_part' => '',
@@ -378,7 +378,7 @@ final class McpServer
         }
         $extra = " Today is {$today}. Yesterday is {$yesterday}."
             . ' Prefer tools over guesses. Write tools need ops.write scope;'
-            . ' ChatGPT will ask the user to confirm write actions.';
+            . ' Your client asks the user to confirm write actions.';
         if (self::requestProfile() === 'finance') {
             $extra .= ' Profile=finance: use only finance/BI/ops tools from the narrowed catalog.';
         }

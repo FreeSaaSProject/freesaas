@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // Added to the order comment when a field changes.
+    'orders.audit.status' => '状态：{from} → {to}',
+    'orders.audit.staff' => '专员：#{from} → #{to}',
+    'orders.audit.date' => '日期：{from} → {to}',
+    'orders.audit.price_base' => '基础价：{from} → {to}',
+    'orders.audit.price_real' => '实际价：{from} → {to}',
     'orders.module.name' => '订单',
     'orders.menu.group' => '订单',
     'orders.menu.list' => '网站订单',

@@ -9,8 +9,8 @@ declare(strict_types=1);
  */
 $pct = (float)($pct ?? 0);
 $w = max(0, min(100, (int)floor($pct)));
-$labelShort = (string)($labelShort ?? 'в');
-$labelLong = (string)($labelLong ?? 'выр');
+$labelShort = (string)($labelShort ?? t('procedures.stats.bar_short'));
+$labelLong = (string)($labelLong ?? t('procedures.stats.bar_long'));
 $word = $pct > 48 ? $labelLong : $labelShort;
 $stops = [];
 if ($pct > 0) {

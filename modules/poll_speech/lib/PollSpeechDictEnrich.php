@@ -166,33 +166,23 @@ final class PollSpeechDictEnrich
         $out = [];
         $plain = preg_replace('/\[\d{1,2}:\d{2}(?:->\d{1,2}:\d{2})?\]\s*/u', "\n", $transcription) ?? $transcription;
         $lines = preg_split('/\R+/u', $plain) ?: [];
-        // Ask for a numeric rating (not generic «как вам»).
-        $askRe = '/оценк|оценоч|от\s*(1|одного)\s*до\s*(10|десяти)|балльн|по\s*10-?бальн|шкал/iu';
-        // Strong answer forms first (avoid «без десяти семь» clock talk).
-        $strongWord = [
-            'десяточка' => 10, 'десятка' => 10, 'на десятку' => 10,
-            'девяточка' => 9, 'девятка' => 9,
-            'восьмёрка' => 8, 'восьмерка' => 8,
-            'семёрка' => 7, 'семерка' => 7,
-            'шестёрка' => 6, 'шестерка' => 6,
-            'пятёрка' => 5, 'пятерка' => 5,
-            'четвёрка' => 4, 'четверка' => 4,
-            'тройка' => 3, 'двойка' => 2, 'единица' => 1,
-            'максимальную' => 10, 'максимальная' => 10,
-        ];
-        $softWord = [
-            'отлично' => 10, 'прекрасно' => 10, 'супер' => 10,
-            'десять' => 10, 'девять' => 9, 'восемь' => 8, 'семь' => 7,
-            'шесть' => 6, 'пять' => 5, 'четыре' => 4, 'три' => 3, 'два' => 2, 'один' => 1,
-        ];
 
         $n = count($lines);
         for ($i = 0; $i < $n; $i++) {
             $line = trim((string)$lines[$i]);
-            if ($line === '' || !preg_match($askRe, $line)) {
+            // Ask for a numeric rating (not a generic «how was it»); the answer is read in the language of the question.
+            $locale = '';
+            foreach ($line !== '' ? I18n::supported() : [] as $loc) {
+                if (preg_match('/' . I18n::wordsRe('poll_speech.words.ask', $loc) . '/iu', $line)) {
+                    $locale = $loc;
+                    break;
+                }
+            }
+            if ($locale === '') {
                 continue;
             }
-            // Only guest replies AFTER the ask line (ask itself has «от 1 до 10»).
+            $re = static fn (string $key): string => I18n::wordsRe('poll_speech.words.' . $key, $locale);
+            // Only guest replies AFTER the ask line (ask itself has «from 1 to 10»).
             $reply = [];
             for ($j = $i + 1; $j <= min($n - 1, $i + 4); $j++) {
                 $t = trim((string)$lines[$j]);
@@ -200,11 +190,10 @@ final class PollSpeechDictEnrich
                     $reply[] = $t;
                 }
             }
-            // Same-line answer after ask (rare): keep text after last «до 10/десяти».
-            $same = $line;
-            if (preg_match('/до\s*(10|десяти)\s*[.?!]?\s*(.+)$/iu', $line, $sm)) {
-                $tail = trim((string)($sm[2] ?? ''));
-                if ($tail !== '' && !preg_match($askRe, $tail)) {
+            // Same-line answer after ask (rare): keep text after «to 10».
+            if (preg_match('/' . $re('to_ten') . '\s*[.?!]?\s*(.+)$/iu', $line, $sm)) {
+                $tail = trim($sm[1]);
+                if ($tail !== '' && !preg_match('/' . $re('ask') . '/iu', $tail)) {
                     array_unshift($reply, $tail);
                 }
             }
@@ -216,64 +205,65 @@ final class PollSpeechDictEnrich
             $snippet = mb_substr(trim($line . ' → ' . $blob), 0, 180);
 
             $hit = null;
-            foreach ($strongWord as $word => $score) {
+            // Strong answer forms first (avoid «ten to seven» clock talk).
+            foreach (self::scored('strong', $locale) as $word => $score) {
                 if (preg_match('/' . preg_quote($word, '/') . '/iu', $blob)) {
-                    $hit = ['score' => $score, 'phrase' => self::wordPhrase($word, $score), 'snippet' => $snippet];
+                    $hit = ['score' => $score, 'phrase' => self::phrase($word, $locale), 'snippet' => $snippet];
                     break;
                 }
             }
-            if ($hit === null && preg_match('/(?:^|[^\d])(10|[1-9])(?!\d)(?!\s*мин)/u', $blob, $m)) {
+            $numbers = self::scored('numbers', $locale);
+            if ($hit === null && preg_match('/(?:^|[^\d])(10|[1-9])(?!\d)(?!\s*' . $re('unit') . ')/iu', $blob, $m)) {
                 // Ignore lone digits that are clearly time/price context.
-                if (!preg_match('/\b(10|[1-9])\s*(мин|руб|час)/iu', $blob)
-                    && !preg_match('/без\s+десяти/iu', $blob)
+                if (!preg_match('/\b(10|[1-9])\s*' . $re('unit') . '/iu', $blob)
+                    && !preg_match('/' . $re('ten_to') . '/iu', $blob)
                 ) {
                     $score = (int)$m[1];
-                    $hit = ['score' => $score, 'phrase' => self::digitPhrase($score), 'snippet' => $snippet];
+                    $word = array_search($score, $numbers, true);
+                    $hit = ['score' => $score, 'phrase' => self::phrase($word !== false ? (string)$word : (string)$score, $locale), 'snippet' => $snippet];
                 }
             }
             if ($hit === null) {
-                foreach ($softWord as $word => $score) {
-                    if (!preg_match('/\b' . preg_quote($word, '/') . '\b/iu', $blob)) {
+                foreach (self::scored('praise', $locale) + $numbers as $word => $score) {
+                    $w = preg_quote((string)$word, '/');
+                    if (!preg_match('/\b' . $w . '\b/iu', $blob)
+                        || preg_match('/\b' . $w . '\s+' . $re('minutes') . '/iu', $blob)
+                        || preg_match('/' . $re('before') . '\s+' . $w . '/iu', $blob)
+                    ) {
                         continue;
                     }
-                    if (preg_match('/\b' . preg_quote($word, '/') . '\s+минут/iu', $blob)) {
-                        continue;
-                    }
-                    if (preg_match('/без\s+' . preg_quote($word, '/') . '/iu', $blob)) {
-                        continue;
-                    }
-                    $hit = ['score' => $score, 'phrase' => self::wordPhrase($word, $score), 'snippet' => $snippet];
+                    $hit = ['score' => $score, 'phrase' => self::phrase((string)$word, $locale), 'snippet' => $snippet];
                     break;
                 }
             }
             if ($hit !== null) {
                 $out[] = $hit;
             }
-            unset($same);
         }
         return $out;
     }
 
-    private static function digitPhrase(int $score): string
+    /**
+     * `word=score` lists of the dictionary.
+     *
+     * @return array<string,int>
+     */
+    private static function scored(string $key, string $locale): array
     {
-        // Distinctive keys for bare digits after ask (stem still needs context keys).
-        $words = [
-            1 => 'один', 2 => 'два', 3 => 'три', 4 => 'четыре', 5 => 'пять',
-            6 => 'шесть', 7 => 'семь', 8 => 'восемь', 9 => 'девять', 10 => 'десять',
-        ];
-        $w = $words[$score] ?? (string)$score;
-        return 'оценка ' . $w;
+        $out = [];
+        foreach (I18n::words('poll_speech.words.' . $key, $locale) as $pair) {
+            [$word, $score] = explode('=', $pair, 2) + [1 => '0'];
+            $out[$word] = (int)$score;
+        }
+        return $out;
     }
 
-    private static function wordPhrase(string $word, int $score): string
+    /** Key for the recognition dictionary: a bare number needs context («score eight»), a distinctive word does not. */
+    private static function phrase(string $word, string $locale): string
     {
-        $word = mb_strtolower(trim($word));
-        if (in_array($word, ['отлично', 'прекрасно', 'супер', 'хорошо', 'нормально', 'плохо', 'ужасно'], true)) {
+        if (in_array($word, I18n::words('poll_speech.words.distinctive', $locale), true)) {
             return $word;
         }
-        if (in_array($word, ['максимальную', 'максимальная', 'на десятку', 'десяточка', 'десятка'], true)) {
-            return $word;
-        }
-        return 'оценка ' . $word;
+        return trim((I18n::words('poll_speech.words.score', $locale)[0] ?? '') . ' ' . $word);
     }
 }

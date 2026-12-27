@@ -2,7 +2,7 @@
     "id": "bi",
     "name": "bi.module.name",
     "description": "bi.module.description",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "recommend_reason": "bi.module.recommend_reason",
     "recommend_when": [
         "ledger"
@@ -551,7 +551,7 @@
                             "items": {
                                 "type": "integer"
                             },
-                            "description": "base_admin_statuses IDs (должности); union with staff_user_ids"
+                            "description": "base_admin_statuses IDs (staff positions); union with staff_user_ids"
                         }
                     },
                     "required": [

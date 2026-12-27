@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'polls.words.other' => '其他|其它|自己的答案',
     'polls.module.name' => '问卷',
     'polls.menu.group' => '问卷',
     'polls.menu.list' => '问卷定义',

@@ -18,6 +18,7 @@ require_once __DIR__ . '/lib/WellnessQuickAdd.php';
 require_once __DIR__ . '/lib/FitRecipesRepository.php';
 require_once __DIR__ . '/lib/FitRecipeSync.php';
 require_once __DIR__ . '/lib/FitFoodBotPlugin.php';
+require_once __DIR__ . '/lib/WellnessConfirmReport.php';
 
 Assets::register('wellness', [
     'css' => ['wellness.css'],
@@ -39,6 +40,8 @@ EventBus::on('assistant.system.hints', static function ($payload) {
     $payload['hints'] = $hints;
     return $payload;
 });
+
+EventBus::on('assistant.confirm.report', [WellnessConfirmReport::class, 'onReport']);
 
 ModuleManager::registerMenuGroup('wellness.menu.group', 650, '/wellness', '🌿');
 

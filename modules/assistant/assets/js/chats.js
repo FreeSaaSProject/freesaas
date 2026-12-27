@@ -200,6 +200,44 @@
     document.cookie = 'achats_side=' + (off ? '0' : '1') + '; path=/assistant; max-age=31536000; samesite=lax';
   }
 
+  // ——— Width of the panel: drag the border, arrows on the keyboard, double click = the usual width ———
+  var grip = $('achats-resize');
+  var setWidth = function (px, keep) {
+    var w = px ? Math.round(Math.max(200, Math.min(px, 900, innerWidth * 0.6))) : 0;
+    if (w) root.style.setProperty('--achats-w', w + 'px'); else root.style.removeProperty('--achats-w');
+    if (keep) document.cookie = 'achats_width=' + w + '; path=/assistant; max-age=' + (w ? 31536000 : 0) + '; samesite=lax';
+  };
+  // With the main menu collapsed the panel is wider than the variable by its extra padding.
+  var extra = function () { return document.body.classList.contains('rail-collapsed') ? 2 * parseFloat(getComputedStyle(document.documentElement).fontSize) : 0; };
+  var widthNow = function () { return $('achats-side').offsetWidth - extra(); };
+  grip.addEventListener('pointerdown', function (ev) {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    var from = ev.clientX;
+    var was = widthNow();
+    var moved = false;
+    var move = function (e) { moved = true; setWidth(was + e.clientX - from); };
+    var end = function () {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', end);
+      grip.removeEventListener('pointercancel', end);
+      root.classList.remove('is-resizing');
+      if (moved) setWidth(widthNow(), true);
+    };
+    grip.setPointerCapture(ev.pointerId);
+    root.classList.add('is-resizing');
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+  });
+  grip.addEventListener('dblclick', function () { setWidth(0, true); });
+  grip.addEventListener('keydown', function (ev) {
+    var step = { ArrowLeft: -20, ArrowRight: 20 }[ev.key];
+    if (!step) return;
+    ev.preventDefault();
+    setWidth(widthNow() + step, true);
+  });
+
   // ——— Chat menu: right click on a chat, "⋯" in the list and in the header ———
   var ctx = $('achats-ctx');
   function save(c, patch) {

@@ -270,7 +270,7 @@ $colCount = 2 + count($cols) + 1;
       <button type="button" class="finance-dir-toggle" aria-expanded="false"
               aria-controls="<?= e($detailId) ?>" data-finance-dir-toggle
               title="<?= te('finance.directions.expand') ?>">▸</button>
-      С<?= (int)$sn ?>
+      <?= te('finance.row.direction') ?><?= (int)$sn ?>
     </td>
     <td class="sticky-label"><?= e((string)$row['name']) ?></td>
     <td class="num"><?= e($fmt($rev)) ?></td>
@@ -403,12 +403,12 @@ $colCount = 2 + count($cols) + 1;
     <td class="rownum"></td>
     <td class="sticky-label" colspan="<?= (int)($colCount - 1) ?>"><?= te('finance.directions.section.revenue_periods') ?></td>
   </tr>
-  <?php $renderPeriodMatrix($revenue, $cols, $showZeros, 'В'); ?>
+  <?php $renderPeriodMatrix($revenue, $cols, $showZeros, t('finance.row.revenue')); ?>
   <tr class="section-title">
     <td class="rownum"></td>
     <td class="sticky-label" colspan="<?= (int)($colCount - 1) ?>"><?= te('finance.directions.section.contribution_periods') ?></td>
   </tr>
-  <?php $renderPeriodMatrix($contribution, $cols, $showZeros, 'К'); ?>
+  <?php $renderPeriodMatrix($contribution, $cols, $showZeros, t('finance.row.contribution')); ?>
 </tbody>
 </table>
 </div>

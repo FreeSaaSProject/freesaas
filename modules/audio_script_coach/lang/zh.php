@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words without a meaning of their own in a talk (I18n::words, not shown on screen): a|b|c.
+    'audio_script_coach.words.stop' => '这个|那个|什么|今天|现在|然后|可以|您好|你好',
     'audio_script_coach.module.name' => '话术教练',
     'audio_script_coach.module.description' => '调查员工的某一天,并提出词典扩充建议,让话术能识别新的说法。',
     'audio_script_coach.module.summary' => '需与 audio_dicts 一同启用。LLM 为可选:没有它时事实/窗口分析仍可运行;提出建议需要配置 llm。日报中仅超级管理员可用。是 audio_phrases 扩充功能的柔性继任者。',

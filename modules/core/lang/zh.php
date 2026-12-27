@@ -277,7 +277,7 @@ return [
     'core.splash.welcome' => '欢迎',
     'core.splash.by_freesaas' => '由 FreeSaaS 提供',
     'core.splash.skip' => '跳过',
-    'core.splash.ask_label' => '给 Max 的消息',
+    'core.splash.ask_label' => '给助手的消息',
     'core.splash.ask_send' => '发送',
     'core.home.widgets_aria' => '仪表盘小组件',
     'core.home.widget_default' => '小组件',

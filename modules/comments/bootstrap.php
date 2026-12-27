@@ -290,7 +290,7 @@ EventBus::on('core.news_item.handle_post', static function ($payload) {
                 throw new InvalidArgumentException(t('comments.err.text_required'));
             }
             if (trim($text) === '') {
-                $text = '[обновление]';
+                $text = t('comments.status_only_text');
             }
             $extra['STATUS_UPDATE'] = $statusUp ? 1 : 0;
             $newCid = CommentsRepository::add($id, $uid, $text, $extra);

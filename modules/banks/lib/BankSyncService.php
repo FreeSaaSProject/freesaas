@@ -780,7 +780,7 @@ final class BankSyncService
         $cp = trim((string)($tx['counterparty_name'] ?? ''));
         $inn = trim((string)($tx['counterparty_inn'] ?? ''));
         if ($cp !== '') {
-            $parts[] = $cp . ($inn !== '' ? ' (ИНН ' . $inn . ')' : '');
+            $parts[] = $cp . ($inn !== '' ? ' (' . t('banks.descr.inn', ['inn' => $inn]) . ')' : '');
         }
         $purpose = trim((string)($tx['purpose'] ?? ''));
         if ($purpose !== '') {

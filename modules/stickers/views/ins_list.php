@@ -203,7 +203,7 @@ $avgUnit = ((int)$total > 0) ? round((float)$sums['unit_price_sum'] / (int)$tota
     <td class="st-id">
       <?php if ($canEdit): ?><a href="/stickers/ins/<?= (int)$r['id'] ?>/edit"><?= (int)$r['id'] ?></a><?php else: ?><?= (int)$r['id'] ?><?php endif; ?>
       <div class="muted"><code><?= e((string)$r['pin']) ?></code></div>
-      <div class="muted"><a href="/stickers/receipts/<?= (int)$r['id_act'] ?>/edit">П-<?= (int)$r['id_act'] ?></a></div>
+      <div class="muted"><a href="/stickers/receipts/<?= (int)$r['id_act'] ?>/edit"><?= te('stickers.act.number', ['id' => (int)$r['id_act']]) ?></a></div>
     </td>
     <td class="st-good">
       <b><?= e($products[(int)$r['id_good']] ?? ('#' . (int)$r['id_good'])) ?></b>

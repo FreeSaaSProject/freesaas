@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'video_label.col.classes_ph' => "staff|员工 #e6194b\nguest|客人 #3cb44b",
     'video_label.module.name' => '视频标注',
     'video_label.module.description' => 'YOLO 图像标注，支持 Label Assist 以及低置信度框的悬停预览',
     'video_label.module.summary' => '需要 video 模块用于存储及推理/训练任务。LabelForge 工作区的网页版移植。',

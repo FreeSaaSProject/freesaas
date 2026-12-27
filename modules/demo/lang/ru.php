@@ -25,7 +25,7 @@ return [
     'demo.cron.version_check' => 'Демо: пересев после обновления',
     'demo.module_off.title' => 'Блок не включён в демо',
     'demo.module_off.body' => 'Этот блок пока не включён в демо. На полном FreeSaaS он доступен — смотрите freesaas.ru.',
-    'demo.tip.title' => 'В полной системе Макс умеет:',
+    'demo.tip.title' => 'В полной системе ассистент умеет:',
     'demo.tip.how' => 'Как это работает',
     'demo.tip.disabled_note' => 'В этом стенде ИИ-ассистент недоступен — только просмотр.',
     'demo.tip.calendar.p1' => 'Кто свободен завтра после обеда?',

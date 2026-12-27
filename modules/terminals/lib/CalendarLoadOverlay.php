@@ -115,7 +115,7 @@ final class CalendarLoadOverlay
             }
             $b2b = self::b2bCountForHour($tickets, $hourTs, $now);
             if ($b2b > self::B2B_THRESHOLD) {
-                $parts[] = '<span class="calendar-tl-b2b">Г' . $b2b . '</span>';
+                $parts[] = '<span class="calendar-tl-b2b">' . te('terminals.calendar.b2b_short', ['n' => $b2b]) . '</span>';
                 $titles[] = t('terminals.calendar.b2b_title', ['n' => $b2b]);
             }
             if ($parts === []) {

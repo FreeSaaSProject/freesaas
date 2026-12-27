@@ -426,11 +426,7 @@ final class StudiesRepository
             return true;
         }
         $lower = mb_strtolower($t, 'UTF-8');
-        $deny = [
-            'нет', '—', '-', 'n/a', 'na', 'пусто', 'не найдено', 'отсутствует', 'null',
-            'none', 'no', 'ничего', 'не обнаружено', 'не выявлено',
-        ];
-        if (in_array($lower, $deny, true)) {
+        if (in_array($lower, ['—', '-', 'null', ...I18n::words('audio_llm.words.empty')], true)) {
             return false;
         }
         return mb_strlen($lower, 'UTF-8') > 2;

@@ -24,7 +24,7 @@ $chats = is_array($chats ?? null) ? $chats : null;
 $separate = $chats !== null && !$chats['dialog'];
 ?>
 <?php if ($chats !== null): ?>
-<div class="achats<?= $separate ? '' : ' achats--dialog' ?><?= $chats['collapsed'] ? ' is-collapsed' : '' ?>" id="achats" data-chat="<?= (int)$chats['chat_id'] ?>" data-project="<?= (int)$chats['project_id'] ?>" data-separate="<?= $separate ? 1 : 0 ?>" data-i18n="<?= e((string)json_encode($chats['js'], JSON_UNESCAPED_UNICODE)) ?>">
+<div class="achats<?= $separate ? '' : ' achats--dialog' ?><?= $chats['collapsed'] ? ' is-collapsed' : '' ?>" id="achats"<?= $chats['width'] > 0 ? ' style="--achats-w: ' . (int)$chats['width'] . 'px"' : '' ?> data-chat="<?= (int)$chats['chat_id'] ?>" data-project="<?= (int)$chats['project_id'] ?>" data-separate="<?= $separate ? 1 : 0 ?>" data-i18n="<?= e((string)json_encode($chats['js'], JSON_UNESCAPED_UNICODE)) ?>">
 <?= View::capture('_chats_side', $chats, 'assistant') ?>
 <?php endif; ?>
 <div class="assistant-shell">

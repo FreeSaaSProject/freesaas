@@ -277,7 +277,7 @@ return [
     'core.splash.welcome' => 'Добро пожаловать',
     'core.splash.by_freesaas' => 'by FreeSaaS',
     'core.splash.skip' => 'Пропустить',
-    'core.splash.ask_label' => 'Сообщение Максу',
+    'core.splash.ask_label' => 'Сообщение ассистенту',
     'core.splash.ask_send' => 'Отправить',
     'core.home.widgets_aria' => 'Виджеты рабочего стола',
     'core.home.widget_default' => 'Виджет',

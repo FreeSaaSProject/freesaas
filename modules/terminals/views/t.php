@@ -280,7 +280,7 @@ $tPostFormClose = static function (): void {
             <a class="btn" href="/t/?<?= e(http_build_query($baseQ + array_filter([
                 'category' => $categoryId > 0 ? (string)$categoryId : null,
                 'forceLimit' => '1',
-            ]))) ?>">Ф?</a>
+            ]))) ?>"><?= te('terminals.t.force_limit_btn') ?></a>
         </h1>
         <?php if (!empty($guest['force_limit'])): ?>
             <div class="force-warn">

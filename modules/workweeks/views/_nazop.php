@@ -159,7 +159,7 @@ if (class_exists('UsersRepository', false)) {
         <tr>
           <th>#</th>
           <th><?= te('workweeks.nazop.col_day') ?></th>
-          <th title="<?= te('workweeks.nazop.col_none') ?>">н</th>
+          <th title="<?= te('workweeks.nazop.col_none') ?>"><?= te('workweeks.nazop.col_none_short') ?></th>
           <?php foreach ($operators as $op): ?>
             <?php
             $opIsBday = isset($bdayOpIds[(int)$op['id']]);
@@ -170,7 +170,7 @@ if (class_exists('UsersRepository', false)) {
             ?>
             <th class="nazop-op-h<?= $opIsBday ? ' is-bday' : '' ?>"
                 title="<?= e($opTitle) ?>"
-                style="background:<?= e($op['bg']) ?>;color:<?= e($op['fg']) ?>;"><?= e($op['acronym']) ?><?= $opIsBday ? '·ДР' : '' ?></th>
+                style="background:<?= e($op['bg']) ?>;color:<?= e($op['fg']) ?>;"><?= e($op['acronym']) ?><?= $opIsBday ? '·' . te('workweeks.nazop.birthday_short') : '' ?></th>
           <?php endforeach; ?>
           <th><?= te('workweeks.col.mas_max') ?></th>
         </tr>

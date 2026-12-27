@@ -64,6 +64,9 @@ final class MediaUpload
         if (!MediaOwners::isValidKind($ownerTable, $kind)) {
             throw new InvalidArgumentException(t('media.err.bad_kind'));
         }
+        if (MediaOwners::isOwnerOnly($ownerTable)) {
+            throw new RuntimeException(t('media.err.forbidden')); // see original()
+        }
         if (MediaOwners::isLibrary($ownerTable)) {
             $ownerId = 0;
         } elseif ($ownerId < 1) {
@@ -125,6 +128,55 @@ final class MediaUpload
             'kind' => $kind,
         ]);
         return $row;
+    }
+
+    /** Extensions of stored originals; anything else is kept as .bin and only ever downloaded. */
+    private const ORIGINAL_EXT = [
+        'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif', 'application/pdf' => 'pdf',
+        'text/plain' => 'txt', 'audio/mpeg' => 'mp3', 'audio/x-wav' => 'wav', 'audio/wav' => 'wav', 'audio/ogg' => 'ogg',
+        'video/mp4' => 'mp4', 'video/webm' => 'webm', 'application/zip' => 'zip',
+    ];
+
+    /**
+     * Attaches any file unchanged to an `owner_only` owner, images get a thumbnail. The same content of the same
+     * author is stored once. $path '' = the file itself is lost, only its name is kept.
+     *
+     * @param array<string,mixed> $meta
+     */
+    public static function original(string $ownerTable, int $ownerId, string $kind, string $path, string $name, int $authorId, array $meta = []): int
+    {
+        if (!MediaOwners::isOwnerOnly($ownerTable) || !MediaOwners::isValidKind($ownerTable, $kind) || $ownerId < 1 || $authorId < 1) {
+            throw new InvalidArgumentException(t('media.err.bad_owner'));
+        }
+        $row = ['storage_path' => '', 'thumb_path' => '', 'mime' => '', 'bytes' => 0, 'width' => 0, 'height' => 0, 'sha256' => ''];
+        if ($path !== '') {
+            $sha = (string)hash_file('sha256', $path);
+            $row = MediaAttachmentsRepository::findOriginal($authorId, $sha);
+            if ($row === null) {
+                $mime = substr(strtolower((string)((new finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream')), 0, 127);
+                $size = strpos($mime, 'image/') === 0 ? @getimagesize($path) : false;
+                $thumb = is_array($size) ? MediaImage::thumbnail($path, $mime) : '';
+                try {
+                    $row = MediaStore::make()->putOriginal($ownerTable, $path, self::ORIGINAL_EXT[$mime] ?? 'bin', $thumb)
+                        + ['mime' => $mime, 'bytes' => (int)filesize($path), 'width' => (int)($size[0] ?? 0), 'height' => (int)($size[1] ?? 0), 'sha256' => $sha];
+                } finally {
+                    if ($thumb !== '') {
+                        @unlink($thumb);
+                    }
+                }
+            }
+        }
+
+        return MediaAttachmentsRepository::create([
+            'id_author' => $authorId,
+            'owner_table' => MediaOwners::normalizeTable($ownerTable),
+            'owner_id' => $ownerId,
+            'kind' => $kind,
+            'visibility' => MediaAttachmentsRepository::OWNER_ONLY,
+            'public_token' => null,
+            'original_name' => $name,
+            'meta_json' => $meta !== [] ? (string)json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) : null,
+        ] + $row);
     }
 
     private static function resolveVisibility(string $ownerTable, string $requested): string

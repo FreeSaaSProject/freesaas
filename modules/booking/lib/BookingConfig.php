@@ -56,6 +56,12 @@ final class BookingConfig
         return max(0, min(50, (int)$raw));
     }
 
+    /** Keep the whole product break (time_sec − time_net) instead of the 10/20 min caps. Ini only, off by default. */
+    public static function keepFullBreak(): bool
+    {
+        return trim((string)Config::get('booking', 'keep_full_break', '0')) === '1';
+    }
+
     /** Show “New booking” on calendar day/week chrome. */
     public static function showCalendarCta(): bool
     {

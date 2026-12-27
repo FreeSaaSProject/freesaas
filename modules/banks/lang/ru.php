@@ -105,6 +105,8 @@ return array (
   'banks.csr.generate_legend' => 'Сгенерировать ключ + CSR',
   'banks.csr.generate_hint' => 'RSA 2048, SHA-256, ИНН ЮЛ (OID 1.2.643.100.4). Имя файла для портала — латиницей по организации.',
   'banks.csr.org' => 'Организация (O)',
+  'banks.descr.inn' => 'ИНН {inn}',
+  'banks.descr.bic' => 'БИК {bic}',
   'banks.csr.inn' => 'ИНН (10 или 12 цифр)',
   'banks.csr.cn' => 'Common Name (CN)',
   'banks.csr.cn_placeholder' => 'Как O, если пусто',

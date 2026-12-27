@@ -2,6 +2,12 @@
 declare(strict_types=1);
 
 return [
+    // Words people and models write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'assistant_groups.words.press' => 'press',
+    'assistant_groups.words.confirm' => 'confirm',
+    'assistant_groups.words.draft_ready' => 'draft ready',
+    'assistant_groups.words.cancel' => 'leave|cancel|abort|skip',
+    'assistant_groups.words.will' => 'will',
     'assistant_groups.module.name' => 'Assistant in groups',
     'assistant_groups.module.description' => 'Max groups: mention the bot → draft write → manager confirm with permission.',
     'assistant_groups.module.summary' => 'Enable when the assistant should work in a Max staff group. Needs bots + assistant, bot admin with read_all_messages and write, staff linked in base_bot_links.',

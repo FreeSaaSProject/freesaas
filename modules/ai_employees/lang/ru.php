@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Words people write (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'ai_employees.words.secret' => 'пароль|апи ключ|апи-ключ|апи_ключ|апиключ',
     'ai_employees.module.name' => 'Цифровые сотрудники',
     'ai_employees.module.description' => 'Карточки цифровых сотрудников: личность, инструкция, память, навыки, база знаний, цели, задачи, согласования.',
     'ai_employees.module.summary' => 'Включайте, когда цифровые сотрудники (ИИ-агенты) работают в компании. Модуль хранит состояние сотрудника; исполнение задач делает внешний runtime по токену среды.',

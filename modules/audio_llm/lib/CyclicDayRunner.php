@@ -109,7 +109,7 @@ final class CyclicDayRunner
                         $title,
                         false,
                         $amountNeg,
-                        'нет аудиозаписей',
+                        t('audio_llm.cyclic.no_records'),
                         $workingDays
                     );
                     if ($cid > 0) {
@@ -123,7 +123,7 @@ final class CyclicDayRunner
                 $recordIds = $windowRecordIds;
                 if ($studyId <= 0) {
                     $createRes = StudiesRepository::create(
-                        $title . ' / проц №' . $procedureId,
+                        t('audio_llm.cyclic.study_title', ['id' => $procedureId, 'title' => $title]),
                         'record_ids',
                         ['record_ids_raw' => implode(',', $recordIds)],
                         $prompt,
@@ -221,11 +221,14 @@ final class CyclicDayRunner
         $markerLegacy = CyclicHelpers::contractMarkerLegacy($parentId, $procedureId);
         $contractText = trim($title);
         if ($contractText === '') {
-            $contractText = 'Проверка процедуры';
+            $contractText = t('audio_llm.cyclic.default_title');
         }
-        $contractText .= '. проц №' . $procedureId . '. Результат: ' . ($foundOk ? 'ДА' : 'НЕТ') . '.';
+        $contractText .= '. ' . t('audio_llm.cyclic.result', [
+            'id' => $procedureId,
+            'verdict' => t($foundOk ? 'audio_llm.cyclic.verdict_yes' : 'audio_llm.cyclic.verdict_no'),
+        ]);
         if ($amount !== 0) {
-            $contractText .= ' Сумма: ' . $amount . ' р.';
+            $contractText .= ' ' . t('audio_llm.cyclic.amount', ['sum' => $amount]);
         }
         if ($evidence !== '') {
             $contractText .= ' «' . $evidence . '»';
@@ -301,17 +304,18 @@ final class CyclicDayRunner
         }
         $idsCsv = implode(',', $safeIds);
         $procLink = $procedureId > 0
-            ? '<a href="/procedures/' . $procedureId . '/edit" target="_blank">процедура №' . $procedureId . '</a>'
-            : 'процедура не указана';
+            ? '<a href="/procedures/' . $procedureId . '/edit" target="_blank">' . te('audio_llm.cyclic.link_procedure', ['id' => $procedureId]) . '</a>'
+            : te('audio_llm.cyclic.no_procedure');
         $recordsLink = $idsCsv !== ''
-            ? '<a href="/audio?ids=' . rawurlencode($idsCsv) . '" target="_blank">записи (' . count($safeIds) . ')</a>'
-            : 'записи не найдены';
+            ? '<a href="/audio?ids=' . rawurlencode($idsCsv) . '" target="_blank">' . te('audio_llm.cyclic.link_records', ['n' => count($safeIds)]) . '</a>'
+            : te('audio_llm.cyclic.records_not_found');
         $studyLink = $studyId > 0
-            ? '<a href="/audio/llm-studies/' . $studyId . '" target="_blank">исследование №' . $studyId . '</a>'
-            : 'исследование не проводилось';
-        $text = $marker . "\n"
-            . 'Для руководителя: ' . $procLink . ', ' . $recordsLink . ', ' . $studyLink . '. '
-            . 'Цикл №' . $parentId . '.';
+            ? '<a href="/audio/llm-studies/' . $studyId . '" target="_blank">' . te('audio_llm.cyclic.link_study', ['id' => $studyId]) . '</a>'
+            : te('audio_llm.cyclic.no_study');
+        $text = $marker . "\n" . t('audio_llm.cyclic.for_manager', [
+            'links' => $procLink . ', ' . $recordsLink . ', ' . $studyLink,
+            'id' => $parentId,
+        ]);
 
         $existingId = self::findCommentByMarkers($ticketId, [$marker]);
         $extra = ['DISABLED' => 1, 'PID' => $contractCommentId, 'touch_readers' => 'none'];

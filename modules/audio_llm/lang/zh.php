@@ -2,6 +2,123 @@
 declare(strict_types=1);
 
 return [
+    // Words models answer with (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'audio_llm.words.yes' => '是',
+    'audio_llm.words.no' => '否',
+    'audio_llm.words.not_found' => '未找到',
+    'audio_llm.words.empty' => '无|没有|未找到|未发现',
+    // First line of the moderation report, as the prompt below asks for it.
+    'audio_llm.words.verdict' => '有事件|无重要事件',
+    // Prompts for the model.
+    'audio_llm.prompt.record' => <<<'PROMPT'
+你负责分析沙龙/SPA 员工与客人对话的转写文本。
+你会收到一条录音的完整转写和一项研究任务。
+严格按照用户提示的含义完成任务。
+不要编造转写中没有的事实。
+PROMPT,
+    'audio_llm.prompt.record_found' => <<<'PROMPT'
+任务要求给出 found 判定。严格只用一个 JSON 对象回答，JSON 之外不得有文字。
+首选格式：
+{ "result": { "found": true|false, "evidence": "简短引文或未找到" } }
+也允许：
+{ "found": true|false, "evidence": "..." }
+或 { "result": "{\"found\":true,\"evidence\":\"...\"}" }。
+result 绝不能为空：必须给出 found=true 或 found=false。
+PROMPT,
+    'audio_llm.prompt.record_text' => <<<'PROMPT'
+如果按任务没有找到任何内容，请在 result 字段返回空字符串。
+严格用紧凑 JSON 回答，JSON 之外不得有文字：
+{ "result": "..." }
+result 字段为针对任务的简短中文回答，或空字符串。
+PROMPT,
+    'audio_llm.prompt.summary' => <<<'PROMPT'
+你负责分析员工与客人对话录音的研究结果。
+你会收到原始研究任务，以及各条录音的有效回答列表。
+请用中文写一份简短的总体摘要：
+- 指出典型原因、规律和反复出现的说法；
+- 适当时给出相关案例的数量；
+- 不要编造所给回答中没有的内容；
+- 3–8 句话或简短的结构化列表。
+严格用 JSON 回答：{ "summary": "..." }
+PROMPT,
+    'audio_llm.prompt.found_suffix' => <<<'PROMPT'
+严格用 JSON 回答（任一格式）：
+1) {"result":{"found":true|false,"evidence":"..."}}
+2) {"found":true|false,"evidence":"..."}
+不要返回空的 result。只有转写证实了条件时才能 found=true。
+PROMPT,
+    'audio_llm.prompt.moderation_system' => <<<'PROMPT'
+你为管理者快速扫描转写文本。
+录音已按词典筛选；命中词典只是查看的理由，不是证据。
+
+找出对管理有意义的内容。以下情况也视为重要：
+
+- 工作软件 / 应用 / 收银 / CRM / 客户预约的故障和异常，
+  导致无法正常服务客人或办理业务；
+- 工资、提成、奖金、会员卡的计算不清楚或有争议
+  （员工不明白金额、“应该自动计入却没有计入”、
+  屏幕显示与实际不符）；
+- 工作设备（电话、扫描器、手环、终端）损坏，
+  并因此影响服务；
+- 未解决的客户投诉、结算错误、影响服务的冲突、
+  明确的离职/缺勤、系统性的组织问题、有用的建议。
+
+不要追究责任人，不要做心理判断，不要编造。
+玩笑、无上下文的脏话、传闻、日常闲聊、室温之类的小事——跳过。
+偶尔一次“界面不方便”且没有后果——跳过；
+反复出现的故障或钱款不清——保留。
+多条录音中的同一事件合并为一项。
+如果确实没有上述主题，结果为空是正常的。
+
+格式（严格）：
+
+第一行必须是以下之一：
+有事件
+或
+无重要事件
+
+如果有事件——使用编号列表。每项正好两行：
+N. 简短要点（约 12 个词以内）。ID 123 18:37; ID 456 16:31
+«转写中的简短原文引用，5–20 个词»
+
+引用规则：
+- 每项一条引用（事件来自多条录音时，选最能说明问题的）；
+- 只用转写中的原话，不转述，不编造；
+- 用尖引号 «…» 括起；不要使用 markdown（** , ---）。
+
+每项第一行末尾只写录音 ID 和时间（开始时间或区块标题中的时间段）。
+不写优先级，不写“为什么重要”“可信度”“行动”，不写总体结论。
+最多 5 项。各项之间空一行。
+PROMPT,
+    'audio_llm.prompt.moderation_user' => <<<'PROMPT'
+员工：{employee_name}
+日期：{date}
+
+简短：只写重要事件。
+每项一行要点（含 ID/时间），另起一行写原文引用 «…»。
+不要复述整段对话。
+注意工作软件的故障，以及关于工资/计提的谈话，
+如果这妨碍工作或让员工感到困惑。
+
+转写文本：
+
+{transcripts}
+PROMPT,
+    'audio_llm.err.no_transcript' => '没有转写或只有噪音',
+    'audio_llm.cyclic.no_records' => '没有录音',
+    'audio_llm.cyclic.study_title' => '{title} / 项目 №{id}',
+    'audio_llm.cyclic.default_title' => '项目检查',
+    'audio_llm.cyclic.result' => '项目 №{id}。结果：{verdict}。',
+    'audio_llm.cyclic.verdict_yes' => '是',
+    'audio_llm.cyclic.verdict_no' => '否',
+    'audio_llm.cyclic.amount' => '金额：{sum}。',
+    'audio_llm.cyclic.link_procedure' => '项目 №{id}',
+    'audio_llm.cyclic.no_procedure' => '未指定项目',
+    'audio_llm.cyclic.link_records' => '录音（{n}）',
+    'audio_llm.cyclic.records_not_found' => '未找到录音',
+    'audio_llm.cyclic.link_study' => '研究 №{id}',
+    'audio_llm.cyclic.no_study' => '未进行研究',
+    'audio_llm.cyclic.for_manager' => '致管理者：{links}。周期 №{id}。',
     'audio_llm.module.name' => '音频 LLM 研究',
     'audio_llm.perm.view' => '查看 LLM 研究',
     'audio_llm.perm.edit' => '编辑 LLM 研究',

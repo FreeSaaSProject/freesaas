@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'ledger.move.from_payment' => 'Automatic move from payment #{id}',
     'ledger.module.name' => 'Account ledger',
     'ledger.assistant.tool_title' => 'Finance',
     'ledger.assistant.area.accounts' => 'Accounts',

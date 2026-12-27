@@ -2,6 +2,17 @@
 declare(strict_types=1);
 
 return [
+    // Short note about a bond.
+    'liquid_assets.bond.nominal' => 'nominal {cur}',
+    'liquid_assets.bond.settle' => 'settled in {cur}',
+    'liquid_assets.bond.replaced' => 'replacement bond',
+    'liquid_assets.bond.maturity' => 'matures {date}',
+    'liquid_assets.bond.amortization' => 'amortizing',
+    'liquid_assets.bond.floating' => 'floating coupon',
+    'liquid_assets.bond.risk_low' => 'low risk',
+    'liquid_assets.bond.risk_mid' => 'medium risk',
+    'liquid_assets.bond.risk_high' => 'high risk',
+    'liquid_assets.bond.offer' => 'call {date}',
     'liquid_assets.module.name' => 'Liquid assets',
     'liquid_assets.module.description' => 'Personal assets tracking: deposits, current accounts and a T-Invest broker portfolio in one monthly report. For personal use, not for corporate use.',
     'liquid_assets.module.summary' => 'Enable when the system is deployed for personal use and you want all liquid assets in one view. Not intended for corporate use: the report and broker accounts are shared by everyone with the module permissions (no per-user data separation; tokens are masked in the UI). Features: monthly report with month navigation — deposits (terms from a [депо:…] tag in moves of «…ДЕПО» accounts: opening sum, income, rate, term), current account balances, broker portfolio and total; month flows (income, non-investment and investment spending, internal transfers excluded); portfolio import via API from T-Bank only (T-Invest Open API, token per account) into monthly snapshots with positions; with funds — revaluation of the linked fund (REVAL/DEVAL) and change history. Past months are viewed from saved snapshots: the API returns only the current portfolio. Requires ledger; soft funds.',

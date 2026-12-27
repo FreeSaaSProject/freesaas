@@ -396,7 +396,7 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
                 $id = (int)$r['id'];
                 $sub = array_filter([
-                    trim((string)($r['inn'] ?? '')) !== '' ? ('ИНН ' . $r['inn']) : '',
+                    trim((string)($r['inn'] ?? '')) !== '' ? (t('crm.complete.short.inn') . ' ' . $r['inn']) : '',
                     (string)($r['phone'] ?? ''),
                     (string)($r['email'] ?? ''),
                 ]);
@@ -422,7 +422,7 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
                 $id = (int)$r['id'];
                 $sub = array_filter([
-                    trim((string)($r['inn'] ?? '')) !== '' ? ('ИНН ' . $r['inn']) : '',
+                    trim((string)($r['inn'] ?? '')) !== '' ? (t('crm.complete.short.inn') . ' ' . $r['inn']) : '',
                     (string)($r['phone'] ?? ''),
                 ]);
                 $out[] = [

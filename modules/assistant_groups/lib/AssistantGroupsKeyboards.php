@@ -112,7 +112,8 @@ final class AssistantGroupsKeyboards
             }
         }
         return (bool)preg_match(
-            '/(press Confirm|нажмите\s*[«"]?Подтвердить|Draft ready|Черновик готов)/iu',
+            '/' . I18n::wordsRe('assistant_groups.words.press') . '\s*[«"“]?' . I18n::wordsRe('assistant_groups.words.confirm')
+            . '|' . I18n::wordsRe('assistant_groups.words.draft_ready') . '/iu',
             $text
         );
     }
@@ -120,7 +121,7 @@ final class AssistantGroupsKeyboards
     public static function isCancelLikeOption(string $label): bool
     {
         return (bool)preg_match(
-            '/\b(отмен|оставить|как есть|leave|cancel|abort|skip|без изменен)\b/iu',
+            '/(?<![\p{Latin}\p{Cyrillic}])' . I18n::wordsRe('assistant_groups.words.cancel') . '/iu',
             $label
         );
     }
@@ -209,7 +210,7 @@ final class AssistantGroupsKeyboards
         foreach ($parts as $line) {
             $esc = htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             if ($line !== '' && (strpos($line, '→') !== false
-                || preg_match('/^(Будет|Will)\s*:/u', $line) === 1)
+                || preg_match('/^' . I18n::wordsRe('assistant_groups.words.will') . '\s*[:：]/iu', $line) === 1)
             ) {
                 $esc = '<b>' . $esc . '</b>';
             }

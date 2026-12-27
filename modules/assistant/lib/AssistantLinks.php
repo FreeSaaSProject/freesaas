@@ -534,7 +534,7 @@ final class AssistantLinks
             }
             $id = (string)($row['id'] ?? '');
             $plugin = (string)($row['plugin_id'] ?? '');
-            if ($id === 'chat_with_max' || $plugin === 'assistant') {
+            if ($id === 'assistant' || $plugin === 'assistant') {
                 continue;
             }
             $label = trim((string)($row['label'] ?? ''));
@@ -568,7 +568,7 @@ final class AssistantLinks
             }
             $id = (string)($row['id'] ?? '');
             $plugin = (string)($row['plugin_id'] ?? '');
-            if ($id === 'chat_with_max' || $plugin === 'assistant') {
+            if ($id === 'assistant' || $plugin === 'assistant') {
                 continue;
             }
             return trim((string)($row['label'] ?? ''));

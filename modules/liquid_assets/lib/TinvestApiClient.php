@@ -358,16 +358,17 @@ final class TinvestApiClient
             $bondType = isset($b['bondType']) ? $b['bondType'] : (isset($b['bond_type']) ? $b['bond_type'] : '');
             $isReplaced = (stripos((string)$bondType, 'REPLACED') !== false);
             if ($nomCur !== '') {
+                $nominal = t('liquid_assets.bond.nominal', ['cur' => $nomCur]);
                 if ($settleCur !== '' && $settleCur !== $nomCur) {
-                    $parts[] = 'ном.' . $nomCur . '/расч.' . $settleCur;
+                    $parts[] = $nominal . '/' . t('liquid_assets.bond.settle', ['cur' => $settleCur]);
                 } else {
-                    $parts[] = 'ном.' . $nomCur;
+                    $parts[] = $nominal;
                 }
             } elseif ($settleCur !== '') {
-                $parts[] = 'расч.' . $settleCur;
+                $parts[] = t('liquid_assets.bond.settle', ['cur' => $settleCur]);
             }
             if ($isReplaced) {
-                $parts[] = 'ЗО';
+                $parts[] = t('liquid_assets.bond.replaced');
             }
             $mat = '';
             if (!empty($b['maturityDate'])) {
@@ -376,7 +377,7 @@ final class TinvestApiClient
                 $mat = self::tsToDate($b['maturity_date']);
             }
             if ($mat !== '') {
-                $parts[] = 'погаш. ' . $mat;
+                $parts[] = t('liquid_assets.bond.maturity', ['date' => $mat]);
             }
             $call = '';
             if (!empty($b['callDate'])) {
@@ -385,19 +386,19 @@ final class TinvestApiClient
                 $call = self::tsToDate($b['call_date']);
             }
             if (!empty($b['amortizationFlag']) || !empty($b['amortization_flag'])) {
-                $parts[] = 'аморт.';
+                $parts[] = t('liquid_assets.bond.amortization');
             }
             if (!empty($b['floatingCouponFlag']) || !empty($b['floating_coupon_flag'])) {
-                $parts[] = 'плав.куп.';
+                $parts[] = t('liquid_assets.bond.floating');
             }
             $risk = isset($b['riskLevel']) ? $b['riskLevel'] : (isset($b['risk_level']) ? $b['risk_level'] : '');
             $riskMap = [
-                'RISK_LEVEL_LOW' => 'риск низк.',
-                'RISK_LEVEL_MODERATE' => 'риск ср.',
-                'RISK_LEVEL_HIGH' => 'риск выс.',
-                '1' => 'риск низк.',
-                '2' => 'риск ср.',
-                '3' => 'риск выс.',
+                'RISK_LEVEL_LOW' => t('liquid_assets.bond.risk_low'),
+                'RISK_LEVEL_MODERATE' => t('liquid_assets.bond.risk_mid'),
+                'RISK_LEVEL_HIGH' => t('liquid_assets.bond.risk_high'),
+                '1' => t('liquid_assets.bond.risk_low'),
+                '2' => t('liquid_assets.bond.risk_mid'),
+                '3' => t('liquid_assets.bond.risk_high'),
             ];
             $rk = strtoupper((string)$risk);
             if (isset($riskMap[$rk])) {
@@ -442,7 +443,7 @@ final class TinvestApiClient
                 $offerDate = $call;
             }
             if ($offerDate !== '') {
-                $parts[] = 'оферта ' . $offerDate;
+                $parts[] = t('liquid_assets.bond.offer', ['date' => $offerDate]);
             }
         }
         $note = implode(' · ', $parts);

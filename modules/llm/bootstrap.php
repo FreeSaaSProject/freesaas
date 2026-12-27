@@ -21,7 +21,7 @@ Assets::register('llm', ['css' => ['llm.css']]);
 LlmAgentOps::register();
 
 $llmHome = ModuleManager::isEnabled('assistant') ? '/assistant' : '/llm/tokens';
-// First rail section — Max is a base staff surface (ahead of Desktop).
+// First rail section — the assistant is a base staff surface (ahead of Desktop).
 ModuleManager::registerMenuGroup('llm.menu.group', 50, $llmHome, '✨');
 
 $pages = [

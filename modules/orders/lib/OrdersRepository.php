@@ -320,18 +320,18 @@ final class OrdersRepository
         $comment = (string)($data['comment'] ?? $prev['comment'] ?? '');
         $audit = [];
         if ($status !== (string)($prev['status'] ?? '')) {
-            $audit[] = 'Изм.ст-с: ' . (string)($prev['status'] ?? '') . ' → ' . $status;
+            $audit[] = t('orders.audit.status', ['from' => (string)($prev['status'] ?? ''), 'to' => $status]);
         }
         $newCosm = max(0, (int)($data['id_cosmetolog'] ?? $prev['id_cosmetolog'] ?? 0));
         if ($newCosm !== (int)($prev['id_cosmetolog'] ?? 0)) {
-            $audit[] = 'Изм.спец: #' . (int)($prev['id_cosmetolog'] ?? 0) . ' → #' . $newCosm;
+            $audit[] = t('orders.audit.staff', ['from' => (int)($prev['id_cosmetolog'] ?? 0), 'to' => $newCosm]);
         }
         $dtEvent = max(0, (int)($data['dt_event'] ?? $prev['dt_event'] ?? 0));
         if ($dtEvent !== (int)($prev['dt_event'] ?? 0)) {
-            $audit[] = 'Изм.даты: '
-                . ((int)($prev['dt_event'] ?? 0) > 0 ? date('d.m.Y H:i', (int)$prev['dt_event']) : '—')
-                . ' → '
-                . ($dtEvent > 0 ? date('d.m.Y H:i', $dtEvent) : '—');
+            $audit[] = t('orders.audit.date', [
+                'from' => (int)($prev['dt_event'] ?? 0) > 0 ? date('d.m.Y H:i', (int)$prev['dt_event']) : '—',
+                'to' => $dtEvent > 0 ? date('d.m.Y H:i', $dtEvent) : '—',
+            ]);
         }
 
         $cartLines = null;
@@ -369,10 +369,10 @@ final class OrdersRepository
             }
         }
         if ($summ !== round((float)($prev['summ'] ?? 0), 2)) {
-            $audit[] = 'Изм.базов.цена: ' . (string)($prev['summ'] ?? 0) . ' → ' . $summ;
+            $audit[] = t('orders.audit.price_base', ['from' => (string)($prev['summ'] ?? 0), 'to' => $summ]);
         }
         if ($summReal !== round((float)($prev['summ_real'] ?? 0), 2)) {
-            $audit[] = 'Изм.реал.цена: ' . (string)($prev['summ_real'] ?? 0) . ' → ' . $summReal;
+            $audit[] = t('orders.audit.price_real', ['from' => (string)($prev['summ_real'] ?? 0), 'to' => $summReal]);
         }
         if ($audit !== []) {
             $comment = trim($comment . ' ' . implode('; ', $audit));
@@ -1474,7 +1474,7 @@ final class OrdersRepository
                 continue;
             }
             $comment = trim((string)($row['comment'] ?? ''));
-            $audit = 'Изм.ст-с: ' . $prev . ' → ' . $status;
+            $audit = t('orders.audit.status', ['from' => $prev, 'to' => $status]);
             $comment = trim($comment . ' ' . $audit);
             $st->execute([$status, $comment, $now, $id]);
             $done++;

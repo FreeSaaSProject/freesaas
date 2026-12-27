@@ -192,6 +192,10 @@
                 "assistant.clear",
                 "assistant.confirm",
                 "assistant.feedback",
+                "assistant.import.get",
+                "assistant.import.run",
+                "assistant.memory.get",
+                "assistant.memory.save",
                 "assistant.prefs.get",
                 "assistant.prefs.save",
                 "assistant.voice.send",
@@ -1558,7 +1562,11 @@
             "uncovered_actions": []
         },
         "memory": {
-            "ops": [],
+            "ops": [
+                "memory.history.find",
+                "memory.history.news",
+                "memory.history.save"
+            ],
             "uncovered_routes": [],
             "uncovered_actions": []
         },

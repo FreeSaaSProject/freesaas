@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'comments.status_only_text' => '[更新]',
     'comments.module.name' => '评论',
     'comments.title' => '评论（{n}）',
     'comments.jump' => '评论',

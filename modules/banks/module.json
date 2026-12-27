@@ -1,7 +1,7 @@
 {
     "id": "banks",
     "name": "banks.module.name",
-    "version": "0.1.42",
+    "version": "0.1.43",
     "type": "product",
     "description": "banks.module.description",
     "catalog": {

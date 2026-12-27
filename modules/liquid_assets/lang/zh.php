@@ -2,6 +2,17 @@
 declare(strict_types=1);
 
 return [
+    // Short note about a bond.
+    'liquid_assets.bond.nominal' => '面值 {cur}',
+    'liquid_assets.bond.settle' => '结算 {cur}',
+    'liquid_assets.bond.replaced' => '替代债券',
+    'liquid_assets.bond.maturity' => '到期 {date}',
+    'liquid_assets.bond.amortization' => '分期还本',
+    'liquid_assets.bond.floating' => '浮动票息',
+    'liquid_assets.bond.risk_low' => '低风险',
+    'liquid_assets.bond.risk_mid' => '中风险',
+    'liquid_assets.bond.risk_high' => '高风险',
+    'liquid_assets.bond.offer' => '赎回 {date}',
     'liquid_assets.module.name' => '流动资产',
     'liquid_assets.module.description' => '个人资产跟踪：定期存款、活期账户和 T-Invest 券商投资组合合并为一份月度报表。仅供个人使用，不适用于企业。',
     'liquid_assets.module.summary' => '系统为个人使用部署、且希望在一个视图中查看全部流动资产时启用。不适用于企业：拥有该模块权限的所有人共享报表和券商账户（无按用户的数据隔离；令牌在界面中已隐去）。功能：可按月切换的月度报表——存款（期限取自「…ДЕПО」账户流水中的 [депо:…] 标签：开户金额、收益、利率、期限）、活期账户余额、券商投资组合及合计；当月资金流（收入、非投资支出和投资支出，不含内部转账）；仅通过 API 从 T-Bank 导入投资组合（T-Invest Open API，每个账户一个令牌），按月保存快照及持仓；启用 funds 时——关联资金的重估（REVAL/DEVAL）及变更历史。历史月份基于已保存的快照查看：API 只返回当前投资组合。依赖 ledger；funds 为可选依赖。',

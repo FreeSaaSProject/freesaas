@@ -491,7 +491,10 @@ final class PaymentsRepository
                 $sameDir = (int)$row['direction'] === $direction;
                 $sameSum = abs((float)$row['sum'] - $sum) < 0.005;
                 $sameUser = (int)$row['user_id'] === $userId;
-                $sameDescr = (string)$row['descr'] === $descr;
+                // Written in another language: same payment, do not rewrite it because of the locale.
+                $sameDescr = (string)$row['descr'] === $descr
+                    || (!I18n::isText((string)$row['descr'], 'payments.contract.descr')
+                        && I18n::isText((string)$row['descr'], 'payments.contract.descr', true));
                 if ($sameDir && $sameSum && $sameUser && $sameDescr) {
                     return $existingId;
                 }
@@ -578,11 +581,13 @@ final class PaymentsRepository
         $sum = (float)$calc['sum'];
         $sumDeadLine = (float)$calc['deadline_cut'];
         $overTimeText = (string)$calc['over_text'];
-        $descr = 'Конт-ID: ' . (int)($c['ID_OBJECT'] ?? 0)
-            . ' Оффер-ID: ' . $commentId
-            . ' Исх.Сумма: ' . $price
-            . ' Расх. на overDL: ' . $sumDeadLine
-            . $overTimeText;
+        $descr = t('payments.contract.descr', [
+            'object' => (int)($c['ID_OBJECT'] ?? 0),
+            'offer' => $commentId,
+            'price' => $price,
+            'cut' => $sumDeadLine,
+            'over' => $overTimeText,
+        ]);
         return [
             'user_id' => (int)$c['ID_USER'],
             'direction' => 1,
@@ -631,17 +636,19 @@ final class PaymentsRepository
             if ($penaltyOn) {
                 if ($procentUsed > 200) {
                     // show_contracts: full cut; edit_payment wrongly left factor=1
-                    $procentLabel .= ' /сокр. возн.:100';
+                    $procentLabel .= t('payments.contract.cut', ['n' => 100]);
                     $procentOfPaymentDeadLine = 0.0;
                 } elseif ($procentUsed > 100) {
                     $procentOfPaymentDeadLine = 1.0 - round(($procentUsed - 100) / 100, 2);
-                    $procentLabel .= ' /сокр. возн.:' . ($procentUsed - 100);
+                    $procentLabel .= t('payments.contract.cut', ['n' => $procentUsed - 100]);
                 }
             }
-            $overTimeText = '[Ост.:' . round($timeRemain / 86400, 1)
-                . ' д] [Использовано: ' . round($timeUsed / 86400, 1)
-                . '/' . round($timeTotal / 86400, 1)
-                . ' д: ' . $procentLabel . ']';
+            $overTimeText = t('payments.contract.time', [
+                'left' => round($timeRemain / 86400, 1),
+                'used' => round($timeUsed / 86400, 1),
+                'total' => round($timeTotal / 86400, 1),
+                'percent' => $procentLabel,
+            ]);
             if ($penaltyOn) {
                 $sumDeadLine = (float)round($sumCalculation * (1.0 - $procentOfPaymentDeadLine));
                 if ($sumDeadLine > 0) {

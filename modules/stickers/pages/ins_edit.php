@@ -120,7 +120,7 @@ $title = $isNew ? t('stickers.ins.edit_new') : t('stickers.ins.edit', ['id' => $
 $crumbs = $actFixed
     ? [
         ['label' => t('stickers.menu.receipts'), 'href' => '/stickers/receipts'],
-        ['label' => 'П-' . $currentActId, 'href' => $backUrl],
+        ['label' => t('stickers.act.number', ['id' => $currentActId]), 'href' => $backUrl],
         ['label' => $title, 'current' => true],
     ]
     : [

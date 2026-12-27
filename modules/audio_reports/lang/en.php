@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Old saved label of the volume metric (I18n::words, not shown on screen).
+    'audio_reports.words.coverage' => 'coverage',
     'audio_reports.module.name' => 'Audio reports',
     'audio_reports.menu.calendar' => 'Records calendar',
     'audio_reports.menu.collections' => 'Script collections',

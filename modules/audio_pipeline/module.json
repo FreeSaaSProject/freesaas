@@ -2,7 +2,7 @@
     "id": "audio_pipeline",
     "name": "audio_pipeline.module.name",
     "description": "audio_pipeline.module.description",
-    "version": "1.3.17",
+    "version": "1.3.18",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",
@@ -97,7 +97,7 @@
                 "path": "/agent/audio_pipeline/instances",
                 "permission": "public",
                 "assistant": false,
-                "description": "Agent-token: key instances (вхождения) for admin+date; optional record=, key=; includes by_key"
+                "description": "Agent-token: key instances (occurrences in the text) for admin+date; optional record=, key=; includes by_key"
             },
             {
                 "id": "audio_pipeline.day_reparse",

@@ -68,7 +68,7 @@
       <p class="field-help"><?= te('video.models.weights_path.help') ?></p>
       <label><?= te('video.models.weights_file') ?> <input type="file" name="weights_file" accept=".pt"></label>
       <label><?= te('video.models.classes') ?>
-        <textarea name="classes" rows="3" placeholder="guest|гость #e6194b&#10;admin|сотрудник #3cb44b"></textarea>
+        <textarea name="classes" rows="3" placeholder="<?= te('video.models.classes_ph') ?>"></textarea>
       </label>
       <p class="field-help"><?= te('video.models.classes.help') ?></p>
       <label><?= te('video.models.notes') ?> <input name="notes"></label>

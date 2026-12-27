@@ -2,6 +2,14 @@
 declare(strict_types=1);
 
 return [
+    // Weekday after a date: 0 is Sunday.
+    'bi.weekday.0' => '周日',
+    'bi.weekday.1' => '周一',
+    'bi.weekday.2' => '周二',
+    'bi.weekday.3' => '周三',
+    'bi.weekday.4' => '周四',
+    'bi.weekday.5' => '周五',
+    'bi.weekday.6' => '周六',
     'bi.module.name' => 'BI 报表',
     'bi.module.description' => '基于 JSON 配方的运营 BI 报表，支持实时分享链接',
     'bi.module.summary' => '支持分享的 JSON 配方 BI 引擎。数据集、领域派生步骤和内置配方由已启用的产品模块通过 EventBus 提供。',

@@ -146,7 +146,7 @@ final class TranscriptGarbage
             'failed to read',
             'whisper-server',
             'whisper server',
-            'пустой ответ',
+            ...I18n::words('audio.words.empty_answer'),
             'ffmpeg',
             'ffprobe',
             'runtimeerror',

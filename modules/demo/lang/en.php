@@ -25,7 +25,7 @@ return [
     'demo.cron.version_check' => 'Demo: reseed after update',
     'demo.module_off.title' => 'Not enabled in this demo',
     'demo.module_off.body' => 'This block is not enabled in the demo. On full FreeSaaS it is available — see freesaas.ru.',
-    'demo.tip.title' => 'In the full system Max can:',
+    'demo.tip.title' => 'In the full system the assistant can:',
     'demo.tip.how' => 'How it works',
     'demo.tip.disabled_note' => 'AI assistant is unavailable in this demo — browse only.',
     'demo.tip.calendar.p1' => 'Who is free tomorrow afternoon?',

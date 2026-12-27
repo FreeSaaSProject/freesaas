@@ -14,6 +14,9 @@ final class AssistantHarness
     /** Extra LLM turns when the final reply invents admin URLs outside the tool catalog. */
     public const MAX_LINK_REPAIRS = 1;
 
+    /** Extra LLM turns when the reply says "saved" while nothing was queued. */
+    public const MAX_CLAIM_REPAIRS = 2;
+
     /** @var array{profile:?string,user_text:string}|null */
     private static ?array $turn = null;
 
@@ -74,6 +77,42 @@ final class AssistantHarness
         $usage['ms'] = (int)round((microtime(true) - $t0) * 1000);
 
         return $out + ['usage' => $usage, 'blocks' => $blocks];
+    }
+
+    /** The text says that something was saved, changed or sent. Every write waits for Confirm, so without a queued one this is never true. */
+    public static function claimsWrite(string $text): bool
+    {
+        $text = str_replace('’', "'", $text);
+        foreach (self::claimPatterns() as $re) {
+            if (preg_match($re, $text) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Built from the words of every dictionary (`assistant.claim.*`, separated by |): the reply is in the
+     * language of the user, not of the screen.
+     *
+     * @return list<string>
+     */
+    private static function claimPatterns(): array
+    {
+        static $out = null;
+        if ($out !== null) {
+            return $out;
+        }
+        $out = [];
+        foreach (I18n::supported() as $locale) {
+            $any = static fn (string $key): string => I18n::wordsRe('assistant.claim.' . $key, $locale);
+            $did = (I18n::words('assistant.claim.who', $locale) !== [] ? $any('who') . '\s*' : '') . $any('did');
+            $out[] = '/(?<!\p{L})(?:' . $any('not') . '\s*' . $did . '(*SKIP)(*FAIL)|' . $did . ')/iu';
+            $out[] = '/(?:^|[.!:\n✅]\s*)[*_\s]*' . $any('done') . '/iu';
+        }
+
+        return $out;
     }
 
     /**
@@ -216,16 +255,23 @@ final class AssistantHarness
             if ($content === '' && $role === 'user') {
                 continue;
             }
-            $norm[] = ['role' => $role, 'content' => $content];
+            // A chat may last for months: without dates "today" of an old question looks like the present one.
+            $stamp = $role === 'user' && (int)($m['dt'] ?? 0) > 0 ? '[' . date('Y-m-d H:i', (int)$m['dt']) . '] ' : '';
+            $norm[] = ['role' => $role, 'content' => $stamp . $content];
         }
         if (count($norm) < 2) {
             return self::fail(t('assistant.chat.empty'));
+        }
+        if (count($norm) > 2) {
+            // Next to the question: at the top of a long talk the same words are outweighed by hundreds of old replies.
+            array_splice($norm, -1, 0, [['role' => 'system', 'content' => t('assistant.system_prompt.earlier', ['now' => date('Y-m-d H:i')])]]);
         }
 
         $pending = [];
         $trace = [];
         $profile = null;
         $linkRepairs = 0;
+        $claimRepairs = 0;
         $llmOpts = [
             'timeout' => (int)($opts['timeout'] ?? 90),
             'profile' => isset($opts['profile']) ? (string)$opts['profile'] : null,
@@ -261,6 +307,19 @@ final class AssistantHarness
             }
 
             if ($toolCalls === []) {
+                if ($pending === [] && self::claimsWrite($text)) {
+                    // A chat full of "saved" replies is a pattern to copy; the tool calls behind them are not in it.
+                    $trace[] = ['op_id' => '_claim_repair', 'label' => 'claim_repair', 'status' => 'ok', 'args' => []];
+                    if ($claimRepairs < self::MAX_CLAIM_REPAIRS) {
+                        $claimRepairs++;
+                        $norm[] = ['role' => 'assistant', 'content' => $text];
+                        $norm[] = ['role' => 'user', 'content' => t('assistant.harness.claim_repair')];
+                        continue;
+                    }
+                    $used = array_filter($trace, static fn (array $x): bool => $x['op_id'][0] !== '_');
+                    // Without a single tool the numbers in the reply are made up as well.
+                    $text = t('assistant.harness.claim_notice') . ($used !== [] ? "\n\n" . $text : '');
+                }
                 if ($text !== ''
                     && $linkRepairs < self::MAX_LINK_REPAIRS
                     && class_exists('AssistantLinks', false)
@@ -1141,7 +1200,7 @@ final class AssistantHarness
             : '';
         $name = class_exists('AssistantConfig', false)
             ? AssistantConfig::displayName()
-            : 'Макс';
+            : t('assistant.default_name');
         $system = t('assistant.system_prompt', [
             'name' => $name,
             'company_part' => $companyPart,

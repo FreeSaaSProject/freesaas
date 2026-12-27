@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'vacations.remind.sample_acronym' => 'ABC',
     'vacations.module.name' => '休假',
     'vacations.menu.list' => '休假',
     'vacations.perm.view' => '休假（查看）',

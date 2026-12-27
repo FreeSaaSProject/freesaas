@@ -35,4 +35,4 @@ All routes support JSON via `AgentHttp` and are automatically exposed on `/llm/m
 
 ## Extension hooks
 
-- `EventBus::emit('projects.card.sections', ['project' => $project, 'viewer_id' => $viewerId, 'sections' => [], 'json_sections' => []])` — used by `timetrack` and future modules to attach summary blocks to the project card.
+- `EventBus::emit('projects.card.sections', ['project' => $project, 'viewer_id' => $viewerId, 'sections' => [], 'json_sections' => []])` — used by `timetrack`, `assistant` (own chats of the viewer, needs `memory`; the JSON answer has only their number and a link) and future modules to attach summary blocks to the project card.

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 return [
+    // Menu titles that mean the cabinet (I18n::words, not shown on screen): a|b|c, lower case.
+    'client_portal.words.nav' => '个人中心|登录',
     'client_portal.module.name' => '客户门户',
     'client_portal.module.description' => '面向客户的店面个人中心：登录、个人资料，以及来自其他模块的 EventBus 板块。',
     'client_portal.module.summary' => '启用后可在店面域名上提供客户登录（/cabinet）。当相关模块启用时，软依赖会引入奖励、礼品卡、课程等板块。在「客户门户设置」中配置显示哪些板块。',

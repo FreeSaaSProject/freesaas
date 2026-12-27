@@ -2,6 +2,9 @@
 declare(strict_types=1);
 return array (
   'mail.cron.sends_drain' => 'Слив очереди исходящей почты',
+  // Words of mail subjects (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+  'mail.words.bounce' => 'не доставлено|недоставлен*',
+  'mail.words.reply' => 'ответ|пересл',
   'mail.module.name' => 'Почта',
   'mail.module.description' => 'Очередь SMTP, черновики (опциональное согласование AI), IMAP-входящие, mail.send для других модулей.',
   'mail.module.summary' => 'Включите для SMTP, черновиков и IMAP. Цифровые сотрудники необязательны: при ai_employees черновики можно согласовывать, а входящие будят карточку. Настройки — /mail/settings.',

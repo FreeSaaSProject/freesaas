@@ -10,6 +10,12 @@ if ($row === null) {
     return;
 }
 if (!MediaAcl::canAccessAttachment($row)) {
+    if ((int)($row['visibility'] ?? 0) === MediaAttachmentsRepository::OWNER_ONLY) {
+        // Same answer as for a missing file: existence is not disclosed.
+        http_response_code(404);
+        echo t('media.err.not_found', ['id' => $id]);
+        return;
+    }
     http_response_code(403);
     echo t('media.err.forbidden');
     return;
@@ -36,15 +42,42 @@ try {
     return;
 }
 
-$mime = (string)($row['mime'] ?? 'image/jpeg');
-if ($mime === '') {
-    $mime = 'image/jpeg';
-}
-header('Content-Type: ' . $mime);
+$thumb = $thumb && (string)($row['thumb_path'] ?? '') !== '';
+$mime = $thumb ? 'image/jpeg' : ((string)($row['mime'] ?? '') ?: 'image/jpeg');
+// Only types a browser cannot execute open in place; HTML, SVG and the rest are downloaded.
+$inline = preg_match('~^(image/(jpeg|jpg|png|webp|gif)|application/pdf|text/plain|audio/[\w.+-]+|video/[\w.+-]+)$~', $mime) === 1;
+$name = (string)($row['original_name'] ?? '');
+$name = trim(substr((string)strrchr('/' . $name, '/'), 1)) ?: 'file-' . $id;
+header('Content-Type: ' . ($inline ? $mime . ($mime === 'text/plain' ? '; charset=utf-8' : '') : 'application/octet-stream'));
+header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . "; filename*=UTF-8''" . rawurlencode($name));
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, max-age=300');
-header('Content-Length: ' . (string)filesize($path));
-readfile($path);
+$size = (int)filesize($path);
+$from = 0;
+$to = $size - 1;
+if (preg_match('/^bytes=(\d*)-(\d*)$/', (string)($_SERVER['HTTP_RANGE'] ?? ''), $m) && $m[1] . $m[2] !== '' && $size > 0) {
+    // Players ask for parts of audio and video.
+    $from = $m[1] === '' ? max(0, $size - (int)$m[2]) : (int)$m[1];
+    $to = $m[1] === '' || $m[2] === '' ? $to : min($to, (int)$m[2]);
+    if ($from > $to) {
+        http_response_code(416);
+        header('Content-Range: bytes */' . $size);
+        exit;
+    }
+    http_response_code(206);
+    header("Content-Range: bytes {$from}-{$to}/{$size}");
+}
+header('Accept-Ranges: bytes');
+header('Content-Length: ' . ($to - $from + 1));
+$h = fopen($path, 'rb');
+if ($h !== false) {
+    fseek($h, $from);
+    for ($left = $to - $from + 1; $left > 0 && !feof($h); $left -= strlen($part)) {
+        $part = (string)fread($h, min(1 << 18, $left));
+        echo $part;
+    }
+    fclose($h);
+}
 if ($store->isTempMaterialized($path) && is_file($path)) {
     @unlink($path);
 }

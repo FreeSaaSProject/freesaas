@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 return [
+    // Words in the names of budget articles (I18n::words, not shown on screen): a|b|c, `stem*` takes any ending.
+    'planner.words.insurance' => 'insur*|social*|contribution*',
+    'planner.words.materials' => 'suppl*|consumab*',
     'planner.module.name' => 'Interactive planning',
     'planner.module.description' => 'One page where the funnel, cash and funds are tied together with sliders, locks and goal seeking.',
     'planner.module.summary' => 'Enable after budget when a month plan should be built from assumptions: leads, repeat clients, average check, cash and funds. A draft does not change the budget until a scenario is applied. Requires core, ledger and budget. Soft-uses inquiries, procedures, certificates, shifts and branches.',

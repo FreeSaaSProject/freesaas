@@ -36,7 +36,7 @@ This is **not** platform [`/agent/*`](remote-api.md) (`AgentOps` + `app.agent_to
 | `method` | yes | `GET` / `POST` / … |
 | `path` | yes | Must match a registered route (`routes.pages` / bootstrap) |
 | `permission` | recommended | Same permission key as the HTML route |
-| `description` | recommended | One-line agent hint (English) |
+| `description` | recommended | One-line agent hint. English only, also inside `parameters`: no sample phrases or names in Russian or Chinese (`module validate` fails). Models match the user's words in any language |
 | `side_effect` | optional | `read` or `write`. Default: GET→read, POST/PUT/PATCH/DELETE→write. Used by the [assistant harness](assistant.md): writes need user confirmation. |
 | `parameters` | optional | JSON Schema object for LLM tool arguments (`type`/`properties`/`required`) |
 | `assistant` | optional | Default `true`. Set `false` to hide the op from the in-system assistant tool catalog (e.g. recursive chat). |
