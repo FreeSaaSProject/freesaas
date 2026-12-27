@@ -2,7 +2,7 @@
     "id": "memory",
     "name": "memory.module.name",
     "description": "memory.module.description",
-    "version": "0.7.0",
+    "version": "0.7.1",
     "type": "product",
     "requires": {
         "core": ">=1.1.46",

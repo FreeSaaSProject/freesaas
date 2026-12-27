@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-27T20:54:00+00:00",
+    "generated_at": "2026-12-27T21:01:35+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2290,7 +2290,7 @@
         },
         {
             "id": "import",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "product",
             "name": {
                 "en": "Import hub",
@@ -2671,7 +2671,7 @@
         },
         {
             "id": "memory",
-            "version": "0.7.0",
+            "version": "0.7.1",
             "type": "product",
             "name": {
                 "en": "Memory and chats",

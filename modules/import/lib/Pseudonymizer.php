@@ -62,7 +62,8 @@ final class Pseudonymizer
     /** @return list<string> */
     public static function keyIds(): array
     {
-        return array_keys(self::keyring()['keys']);
+        // An id of digits only becomes an integer key of a PHP array.
+        return array_map('strval', array_keys(self::keyring()['keys']));
     }
 
     /** Create the first key when the ring is empty; returns the current key id. */

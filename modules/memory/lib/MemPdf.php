@@ -30,7 +30,34 @@ final class MemPdf
 
     public static function ready(): bool
     {
-        return self::gs() !== '' || class_exists('Imagick', false);
+        return self::gs() !== '' || self::imagickReads();
+    }
+
+    /** Imagick calls Ghostscript itself and may be forbidden to touch PDF: only a real attempt with an empty page tells. */
+    private static function imagickReads(): bool
+    {
+        static $can = null;
+        if ($can !== null) {
+            return $can;
+        }
+        $can = false;
+        if (!class_exists('Imagick', false)) {
+            return $can;
+        }
+        $path = (string)tempnam(sys_get_temp_dir(), 'fspdf');
+        try {
+            file_put_contents($path, "%PDF-1.4\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n"
+                . "3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]>>\nendobj\ntrailer<</Root 1 0 R/Size 4>>\n%%EOF");
+            $im = new Imagick();
+            $im->pingImage('pdf:' . $path);
+            $can = $im->getNumberImages() === 1;
+        } catch (Throwable $e) {
+            $can = false;
+        } finally {
+            @unlink($path);
+        }
+
+        return $can;
     }
 
     /**
