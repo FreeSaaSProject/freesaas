@@ -9,9 +9,15 @@ declare(strict_types=1);
 /** @var string $code_challenge */
 /** @var string $code_challenge_method */
 /** @var string $scope_raw */
+/** @var string $peer domain of another FreeSaaS, '' for other clients */
 ?>
 <section class="auth-card">
   <h1><?= te('llm.oauth.authorize.title') ?></h1>
+  <?php if ($peer !== ''): ?>
+    <p class="muted"><?= te('llm.oauth.authorize.peer') ?></p>
+    <h2><?= e($peer) ?></h2>
+    <p class="muted"><?= te('llm.oauth.authorize.peer_hint') ?></p>
+  <?php endif; ?>
   <p class="lede"><?= te('llm.oauth.authorize.lede', [
       'app' => (string)($client['name'] ?? ''),
       'user' => Auth::displayName(),

@@ -38,7 +38,7 @@ final class LlmConfig
     }
 
     /**
-     * @return array<string,array{id:string,label:string,api_base:string,model_chat:string,enabled:bool,api_key_masked:string,has_key:bool,is_default:bool}>
+     * @return array<string,array{id:string,label:string,api_base:string,model_chat:string,enabled:bool,vision:bool,api_key_masked:string,has_key:bool,is_default:bool}>
      */
     public static function listForUi(): array
     {
@@ -52,6 +52,7 @@ final class LlmConfig
                 'api_base' => (string)($p['api_base'] ?? self::DEFAULT_API_BASE),
                 'model_chat' => (string)($p['model_chat'] ?? self::DEFAULT_MODEL),
                 'enabled' => !empty($p['enabled']),
+                'vision' => !empty($p['vision']),
                 'api_key_masked' => self::maskKey($key),
                 'has_key' => $key !== '',
                 'is_default' => $id === $data['default_profile'],
@@ -64,7 +65,7 @@ final class LlmConfig
     /**
      * Resolved profile for API calls, or null if missing/disabled/no key.
      *
-     * @return array{id:string,label:string,api_key:string,api_base:string,model_chat:string}|null
+     * @return array{id:string,label:string,api_key:string,api_base:string,model_chat:string,vision:bool}|null
      */
     public static function resolve(?string $profileId = null): ?array
     {
@@ -106,7 +107,14 @@ final class LlmConfig
             'api_key' => $key,
             'api_base' => $base,
             'model_chat' => $model,
+            'vision' => !empty($p['vision']),
         ];
+    }
+
+    /** Does the model a call would really use accept pictures (marked by hand in the profile)? */
+    public static function seesImages(?string $profileId = null): bool
+    {
+        return !empty(self::resolve($profileId)['vision']);
     }
 
     /** `[llm] profile_fallback` — absent or 1 = legacy fallback to another enabled profile; 0 = strict. */
@@ -183,6 +191,7 @@ final class LlmConfig
             'api_base' => (string)($input['api_base'] ?? self::DEFAULT_API_BASE),
             'model_chat' => (string)($input['model_chat'] ?? self::DEFAULT_MODEL),
             'enabled' => !empty($input['enabled']),
+            'vision' => !empty($input['vision'] ?? $existing['vision'] ?? false),
         ]);
         if (!empty($input['set_default']) || $data['default_profile'] === '' || !isset($data['profiles'][$data['default_profile']])) {
             $data['default_profile'] = $id;
@@ -287,6 +296,7 @@ final class LlmConfig
             'api_base' => $base,
             'model_chat' => $model,
             'enabled' => !isset($row['enabled']) ? true : !empty($row['enabled']),
+            'vision' => !empty($row['vision']),
         ];
     }
 }

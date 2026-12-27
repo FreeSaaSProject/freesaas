@@ -355,6 +355,48 @@ final class SafeHttp
     }
 
     /**
+     * POST with the same rules as get(): https, public address, pinned DNS, size cap; redirects are never followed.
+     * The body comes back for any HTTP code, ok = 2xx.
+     *
+     * @param list<string> $headers
+     * @return array{ok:bool,body:string,http:int,error:string} http 0 = the answer did not arrive
+     */
+    public static function post(string $url, string $body, array $headers = [], int $maxBytes = self::DEFAULT_MAX_BYTES, int $timeout = 30): array
+    {
+        $v = self::validateOutboundUrl($url);
+        if (!$v['ok']) {
+            return ['ok' => false, 'body' => '', 'http' => 0, 'error' => $v['error']];
+        }
+        $out = '';
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $body,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_CONNECTTIMEOUT => min(8, $timeout),
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_ENCODING => '',
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_RESOLVE => [self::resolvePin($v['host'], (int)$v['port'], $v['ip'])],
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$out, $maxBytes): int {
+                $out .= $chunk;
+
+                return strlen($out) > $maxBytes ? 0 : strlen($chunk);
+            },
+        ]);
+        $ok = curl_exec($ch);
+        $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if ($ok === false) {
+            return ['ok' => false, 'body' => '', 'http' => 0, 'error' => strlen($out) > $maxBytes ? 'response too large' : (curl_error($ch) ?: 'curl failed')];
+        }
+
+        return ['ok' => $http >= 200 && $http < 300, 'body' => $out, 'http' => $http, 'error' => $http >= 200 && $http < 300 ? '' : 'http ' . $http];
+    }
+
+    /**
      * Download to file with streaming size cap and SSRF checks (redirects re-validated).
      *
      * @return array{ok:bool,path:string,bytes:int,error:string,final_url:string}

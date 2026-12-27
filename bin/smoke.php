@@ -318,6 +318,8 @@ $extraChecks = [
     'memory' => 'check-memory.php',
     'llm_usage' => 'check-llm-usage.php',
     'assistant_bot' => 'check-assistant-bot.php',
+    'mcp_peer' => 'check-mcp-peer.php',
+    'stickers_receipt' => 'check-stickers-receipt.php',
     'bi_chart' => 'check-bi-chart.php',
     'factcheck' => 'check-factcheck.php',
 ];

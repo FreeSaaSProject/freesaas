@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** What a chat gets from long-term memory: project instructions, confirmed facts and fragments of earlier chats, as text for the system prompt. */
+/** What a chat gets from long-term memory: project instructions, overviews of the memory, facts close to the question and fragments of earlier chats, as text for the system prompt. */
 final class MemContext
 {
     private const FRAGMENTS = 8;
@@ -205,9 +205,13 @@ final class MemContext
     /** @param array<string,mixed> $chat @param list<array<string,mixed>> $found */
     private function text(array $chat, array $found, string $facts): string
     {
-        $s = 'This is a personal chat of the user, any topic is fine and tools are optional. Use Markdown when it helps. '
+        $s = 'This is a personal chat of the user: any topic is fine, and here you are a companion, not only an operator. The rule of 1-4 sentences does not apply: '
+            . 'a short remark gets a short answer, a talk or a hard question gets a full one. General knowledge and the memory below are sources too; figures and records of the system come only from tools. '
+            . 'Before answering, connect the message with what you know: what was going on, what has changed since, what it means for the user. Do not list the memory for its own sake. '
+            . 'When a tool can look up, count or do what is asked, call it at once instead of offering it; plain talk needs no tools. '
+            . 'Write in the tone of the user. Make answers pleasant to look at: Markdown, a few fitting emoji, a table for several rows of numbers, a chart when a chart tool is available and numbers are compared over time or by parts. '
             . 'Every message here is saved automatically, and relevant fragments of earlier chats are given to you when they are found: '
-            . 'never say that you cannot remember or save something, just confirm briefly.';
+            . 'never say that you cannot remember. What matters gets into your long-term memory by itself every night; when the user asks to remember something for good, call memory.fact.save.';
         $p = (int)$chat['project_id'] > 0 ? $this->store->project((int)$chat['project_id']) : null;
         if ($p !== null) {
             $s .= "\n\nProject: " . $p['name'];

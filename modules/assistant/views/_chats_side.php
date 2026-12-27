@@ -52,6 +52,7 @@ $archived = (bool)$side['archived'];
               <a class="achats-icon" href="/projects/<?= $pid ?>" title="<?= te('assistant.chats.project.edit') ?>" aria-label="<?= te('assistant.chats.project.edit') ?>">✎</a>
             <?php endif; ?>
             <small><?= (int)$p['chats'] ?></small></summary>
+          <a class="achats-link achats-more" href="/assistant/memory?p=<?= $pid ?>"><?= te('assistant.memory.project_link') ?></a>
           <?php foreach ($p['items'] as $c): ?><?= $row($c) ?><?php endforeach; ?>
           <?php if ($p['items'] === []): ?><p class="achats-hint"><?= te('assistant.chats.project.no_chats') ?></p><?php endif; ?>
           <?php if ((int)$p['chats'] > count($p['items']) && $pid !== $project_id): ?><a class="achats-link achats-more" href="/assistant?project=<?= $pid ?>" data-act="project-all" data-nav-no-ret><?= te('assistant.chats.side.all') ?></a><?php endif; ?>

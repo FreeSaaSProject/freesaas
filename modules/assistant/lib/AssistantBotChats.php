@@ -33,11 +33,11 @@ final class AssistantBotChats
         UserPrefsRepository::setJson(Auth::userId(), self::PREF, ['chat' => $chatId, 'project' => $projectId]);
     }
 
-    /** The chat for this message; starts one when needed. @return array<string,mixed>|null null = the shared dialog */
-    public static function open(string $message): ?array
+    /** The chat for this message; starts one when needed. @param bool $separate never the shared dialog @return array<string,mixed>|null null = the shared dialog */
+    public static function open(string $message, bool $separate = false): ?array
     {
         $p = self::place();
-        if ($p === null || $p['dialog']) {
+        if ($p === null || ($p['dialog'] && !$separate)) {
             return null;
         }
         if ($p['chat'] !== null) {
@@ -202,7 +202,7 @@ final class AssistantBotChats
 
     public static function hint(): string
     {
-        return t(AssistantVoice::enabled() ? 'assistant.bot.hint_voice' : 'assistant.bot.hint');
+        return t('assistant.bot.hint' . (AssistantVoice::enabled() ? '_voice' : '') . (AssistantChats::enabled() && MemFileReader::ready() ? '_files' : ''));
     }
 
     /** Messages of the current place, oldest first; dt is unknown in the shared dialog. @return list<array{role:string,content:string,dt:int}> */

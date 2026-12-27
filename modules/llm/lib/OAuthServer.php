@@ -528,6 +528,10 @@ final class OAuthServer
         if ($clientId === '') {
             return null;
         }
+        // A card of another FreeSaaS is read by the consent page only (McpPeer::client), never for an anonymous request.
+        if (McpPeer::isCard($clientId)) {
+            return OAuthClientsRepository::findByClientId($clientId);
+        }
         // Always refresh CIMD from document / fallback (redirect allowlists evolve).
         if (preg_match('#^https://#i', $clientId)) {
             $cimd = self::resolveCimdClient($clientId);
@@ -732,6 +736,8 @@ final class OAuthServer
             'code_challenge_methods_supported' => ['S256'],
             'token_endpoint_auth_methods_supported' => ['none', 'client_secret_post', 'client_secret_basic'],
             'client_id_metadata_document_supported' => true,
+            // Another FreeSaaS may connect by its card (McpPeer).
+            'freesaas_card_supported' => true,
             'authorization_response_iss_parameter_supported' => true,
             'scopes_supported' => [self::SCOPE_READ, self::SCOPE_WRITE],
         ];

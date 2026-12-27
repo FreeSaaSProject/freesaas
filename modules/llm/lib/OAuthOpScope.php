@@ -138,7 +138,8 @@ final class OAuthOpScope
     public static function denyReason(array $op, string $scope = 'oauth'): string
     {
         $id = strtolower((string)($op['id'] ?? ''));
-        $module = strtolower((string)($op['module'] ?? ''));
+        // A tool of a connected FreeSaaS is judged as the module of the same name here.
+        $module = strtolower((string)($op['data_module'] ?? $op['module'] ?? ''));
         if (self::superadminDenied($scope) && trim((string)($op['capability'] ?? '')) === 'SUPERADMIN_ACCESS') {
             return 'superadmin_op';
         }

@@ -42,6 +42,7 @@ EventBus::on('assistant.system.hints', static function ($payload) {
 });
 
 EventBus::on('assistant.confirm.report', [WellnessConfirmReport::class, 'onReport']);
+EventBus::on('assistant.block.render', [WellnessConfirmReport::class, 'onBlock']);
 
 ModuleManager::registerMenuGroup('wellness.menu.group', 650, '/wellness', '🌿');
 

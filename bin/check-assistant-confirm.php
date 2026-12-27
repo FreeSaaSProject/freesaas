@@ -36,6 +36,15 @@ $item = static fn (bool $ok, string $what, string $error = ''): array => ['ok' =
 $text = AssistantHarness::formatConfirmBatchDone(['action' => 'confirm', 'done' => 1, 'failed' => 1, 'results' => [$item(true, 'First'), $item(false, 'Second', 'no such record')]]);
 $assert(strpos($text, 'First · #7') !== false && strpos($text, 'Second') !== false && strpos($text, 'no such record') !== false, 'report names what was done and what was not');
 $assert(strpos(AssistantHarness::formatConfirmBatchDone($item(true, 'Only') + ['action' => 'confirm']), 'Only · #7') !== false, 'report of a single action');
+$footer = static function ($p) {
+    $p['footer'][] = ['text' => 'total as text', 'block' => ['kind' => 'check.card', 'data' => [], 'args' => []]];
+
+    return $p;
+};
+EventBus::on('assistant.confirm.report', $footer);
+$blocks = [];
+$drawn = AssistantHarness::formatConfirmBatchDone($item(true, 'Only') + ['action' => 'confirm'], $blocks);
+$assert(count($blocks) === 1 && strpos($drawn, 'total as text') === false && strpos(AssistantHarness::formatConfirmBatchDone($item(true, 'Only') + ['action' => 'confirm']), 'total as text') !== false, 'a card replaces its paragraph on a page, a bot gets the text');
 if (class_exists('WellnessConfirmReport', false)) {
     $assert(WellnessConfirmReport::bar(0.658) === '🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜' && WellnessConfirmReport::bar(1.0) === str_repeat('🟩', 10) && WellnessConfirmReport::bar(1.05) === str_repeat('🟩', 10) . '🟥', 'day bar');
 }

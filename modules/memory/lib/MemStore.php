@@ -7,6 +7,8 @@ final class MemStore
     /** KIND of messages with a special meaning: lines of a group chat without authors, and texts kept as a source for facts. */
     public const GROUP = 'group';
     public const NOTE = 'note';
+    /** Size of the USAGE_JSON column. */
+    public const USAGE_BYTES = 255;
 
     private int $uid;
     private MemScope $scope;
@@ -73,6 +75,20 @@ final class MemStore
         return $p !== null && ProjectsRepository::canUserAccess($p, $this->uid, false) ? self::projectRow($p) : null;
     }
 
+    /** A project named by a person or a model. @return int 0 = no name given */
+    public function projectByName(string $name): int
+    {
+        if (trim($name) === '') {
+            return 0;
+        }
+        foreach ($this->projects() as $p) {
+            if (MemSync::plain((string)$p['name']) === MemSync::plain($name)) {
+                return (int)$p['id'];
+            }
+        }
+        throw new InvalidArgumentException(t('memory.sync.err.project', ['name' => $name]));
+    }
+
     /** @param array<string,mixed> $p @return array<string,mixed> */
     private static function projectRow(array $p): array
     {
@@ -97,6 +113,9 @@ final class MemStore
             throw new InvalidArgumentException(t('memory.err.not_found'));
         }
         ProjectsRepository::update($id, $data, $this->uid);
+        if ($isolated) {
+            (new MemFacts($this->scope))->enclose();
+        }
 
         return $id;
     }
@@ -109,7 +128,9 @@ final class MemStore
         self::tx(function () use ($id): void {
             ProjectsRepository::deletePersonal($id, $this->uid);
             $this->run('UPDATE base_mem_chats SET PROJECT_ID = 0 WHERE PROJECT_ID = ? AND OWNER_USER_ID = ?', [$id, $this->uid]);
-            $this->run('UPDATE base_mem_claims SET PROJECT_ID = 0 WHERE PROJECT_ID = ? AND OWNER_USER_ID = ?', [$id, $this->uid]);
+            // The next refresh finds a new place for its facts.
+            $this->run("UPDATE base_mem_claims SET PROJECT_ID = 0, PLACE = '' WHERE PROJECT_ID = ? AND OWNER_USER_ID = ?", [$id, $this->uid]);
+            $this->run('DELETE FROM base_mem_overviews WHERE PROJECT_ID = ? AND OWNER_USER_ID = ?', [$id, $this->uid]);
         });
         $files->delete($ids);
     }
@@ -355,6 +376,22 @@ final class MemStore
 
             return $id;
         });
+    }
+
+    /** Groups of tools used by the latest answers of a chat (`tools` in USAGE_JSON). @return list<string> */
+    public function usedTools(int $chatId, int $answers = 8): array
+    {
+        $out = [];
+        foreach ($this->run(
+            "SELECT USAGE_JSON FROM base_mem_messages WHERE CHAT_ID = ? AND OWNER_USER_ID = ? AND ROLE = 'assistant' AND ACTIVE = 1 AND USAGE_JSON <> '' ORDER BY ID DESC LIMIT " . max(1, $answers),
+            [$chatId, $this->uid]
+        )->fetchAll(PDO::FETCH_COLUMN) as $json) {
+            foreach ((array)(((array)json_decode((string)$json, true))['tools'] ?? []) as $t) {
+                $out[(string)$t] = true;
+            }
+        }
+
+        return array_keys($out);
     }
 
     /** Marks the path root..leaf as current; other branches stay stored but leave default search. */

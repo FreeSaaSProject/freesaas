@@ -2,7 +2,7 @@
     "id": "stickers",
     "name": "stickers.module.name",
     "description": "stickers.module.description",
-    "version": "1.0.14",
+    "version": "1.1.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -87,7 +87,69 @@
                 "method": "POST",
                 "path": "/stickers/receipts/new",
                 "permission": "stickers.edit",
-                "description": "Create receipt act: descr required; id_stock optional (staff default warehouse); id_supplier optional. Prefer one call with lines[{id_good|good_q,qty,price}] (price = total/qty per sticker)"
+                "description": "Create receipt act with its stock lines in one call, also from a photo or PDF of an invoice. Checked before Confirm: products exist, whole quantities, lines add up to doc_total",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "descr": {
+                            "type": "string",
+                            "description": "What was received, date of the paper"
+                        },
+                        "doc_no": {
+                            "type": "string",
+                            "description": "Invoice number as printed; kept in the description"
+                        },
+                        "doc_total": {
+                            "type": "number",
+                            "description": "Total printed on the invoice, compared with the lines"
+                        },
+                        "id_supplier": {
+                            "type": "integer"
+                        },
+                        "id_stock": {
+                            "type": "integer",
+                            "description": "Warehouse; default warehouse of the staff user when omitted"
+                        },
+                        "lines": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "id_good": {
+                                        "type": "integer",
+                                        "description": "Product id from catalog.browse"
+                                    },
+                                    "good_q": {
+                                        "type": "string",
+                                        "description": "Product name when the id is unknown"
+                                    },
+                                    "qty": {
+                                        "type": "integer",
+                                        "description": "Whole packs or pieces, one sticker for each"
+                                    },
+                                    "sum": {
+                                        "type": "number",
+                                        "description": "Sum of the line with VAT; the price is worked out from it"
+                                    },
+                                    "price": {
+                                        "type": "number",
+                                        "description": "Price of one pack when there is no sum"
+                                    },
+                                    "qty_qtyu_rate": {
+                                        "type": "number",
+                                        "description": "How many usage units one pack holds, default 1"
+                                    }
+                                },
+                                "required": [
+                                    "qty"
+                                ]
+                            }
+                        }
+                    },
+                    "required": [
+                        "descr"
+                    ]
+                }
             },
             {
                 "id": "stickers.receipts.update",
@@ -415,6 +477,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "invoice",
+            "version": "1.1.0",
+            "date": "2026-12-28",
+            "path": "/stickers/receipts",
+            "title": "stickers.change.invoice.title",
+            "benefit": "stickers.change.invoice.benefit"
+        },
         {
             "id": "norms-writeoff",
             "version": "1.0.12",

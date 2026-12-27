@@ -27,6 +27,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         'model_chat' => (string)($_POST['model_chat'] ?? LlmConfig::DEFAULT_MODEL),
         'api_key' => (string)($_POST['api_key'] ?? ''),
         'enabled' => !empty($_POST['enabled']),
+        'vision' => !empty($_POST['vision']),
         'set_default' => !empty($_POST['set_default']),
     ];
     $res = LlmConfig::saveProfile($id, $input, $isNew);
@@ -46,6 +47,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         'api_base' => $input['api_base'],
         'model_chat' => $input['model_chat'],
         'enabled' => $input['enabled'],
+        'vision' => $input['vision'],
         'api_key_masked' => LlmConfig::maskKey(''),
         'has_key' => false,
         'is_default' => $input['set_default'],

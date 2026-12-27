@@ -135,6 +135,8 @@ return [
     'llm.tokens.api_key_hint' => '留空则保留当前密钥。',
     'llm.tokens.api_key_new' => 'API 密钥（新配置必填）',
     'llm.tokens.enabled' => '已启用',
+    'llm.tokens.vision' => '能看图片',
+    'llm.tokens.vision_hint' => '如果模型支持图片输入，请勾选：这样就可以在聊天中给它看照片和扫描件。不支持的模型会返回错误。',
     'llm.tokens.set_default' => '用作默认配置',
     'llm.tokens.save' => '保存',
     'llm.tokens.delete' => '删除',
@@ -237,4 +239,9 @@ return [
     'llm.access.own_hint' => '适用于每人只能看到自己数据的模块，例如健康日记。用户在助手设置中自行开启。关于他人的记录（如病历）仍然关闭。',
     'llm.change.own_data.title' => '向外部模型开放自己的记录',
     'llm.change.own_data.benefit' => '每人自行决定外部模型能否查看其健康日记。财务数据禁令现在会关闭全部账务及其报表。',
+    'llm.agents.profile.freesaas' => '其他 FreeSaaS 实例',
+    'llm.oauth.authorize.peer' => '另一个 FreeSaaS 正在连接本实例：',
+    'llm.oauth.authorize.peer_hint' => '请核对域名，只允许您认识的实例。它将获得您本人的权限，可在 OAuth 页面撤销。',
+    'llm.change.peers.title' => '连接另一个 FreeSaaS',
+    'llm.change.peers.benefit' => '只需输入地址并点击“允许”，即可连接另一个 FreeSaaS，无需密钥和设置。',
 ];

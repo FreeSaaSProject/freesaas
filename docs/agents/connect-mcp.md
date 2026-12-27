@@ -33,6 +33,16 @@ Director staff account (can consent OAuth). Optional: create OAuth client under 
 3. Call read tools, e.g. `core__modules__list`, `core__doctor`, `core__health__detail`.
 4. Platform **enable/migrate/bootstrap** still use CLI or `/agent/*` + `X-FreeSaaS-Agent-Token` — not MCP.
 
+## FreeSaaS to FreeSaaS
+
+One installation works with another without keys or manual clients. In the first one a staff user opens **Assistant → Settings → Other installations** (`/assistant/connections`), enters the address of the second one, signs in there and presses «Allow».
+
+- Every installation with `llm` publishes its card at `/.well-known/freesaas-client.json`; the address of the card is the `client_id`. The other side reads the card only when a signed-in user opens the consent page (rate limited, through `SafeHttp`). A card speaks for its own domain only: the name shown is built from the domain, return addresses on other domains are dropped (`McpPeer::acceptedRedirects`).
+- The director can forbid or revoke such clients: row «Other FreeSaaS» on `/llm/oauth` (profile `freesaas`). Rights are those of the account that pressed «Allow».
+- Support is announced in the OAuth metadata (`freesaas_card_supported`) and in `initialize` (`capabilities.experimental.freesaas`). With a Bearer token three more JSON-RPC methods are answered: `freesaas/info` (company, user, modules with the number of tools), `freesaas/hints` (`tools: [id]` → rules of the modules), `freesaas/preview` (`tool`, `arguments` → `headline`, `lines`, `blocked`).
+- A write may carry `_meta["freesaas/key"]`: the same key is executed once (`base_llm_mcp_writes`, 7 days), a repeat returns the first result, an unfinished one answers `in_progress`.
+- Both sides need this version. Client side: [assistant.md](assistant.md#other-installations). Check: `php bin/check-mcp-peer.php`.
+
 ## Yandex Alice connector (manual client flow)
 
 Alice connects to the staff MCP (`/llm/mcp`) over OAuth 2.1, but its plugin form does **not** do DCR (RFC 7591) / CIMD: it asks for a pre-created client. So the agent must create the client on the server **before** the user opens the form. (Other callers may still register dynamically with redirect `https://alice.yandex.ru/plugins/oauth/callback` — host is allowed for DCR — but the Alice form itself will not.) Same checklist as portable skill [`freesaas-alisa-connect`](../../.agents/skills/freesaas-alisa-connect/SKILL.md).

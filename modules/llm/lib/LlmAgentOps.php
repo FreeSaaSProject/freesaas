@@ -124,7 +124,7 @@ final class LlmAgentOps
             'model_chat' => (string)($in['model_chat'] ?? LlmConfig::DEFAULT_MODEL),
             'enabled' => $enabled,
             'set_default' => !empty($in['set_default']),
-        ], $isNew);
+        ] + (array_key_exists('vision', $in) ? ['vision' => !in_array(strtolower((string)$in['vision']), ['0', 'false', 'no', ''], true)] : []), $isNew);
         if (!$res['ok']) {
             return ['ok' => false, 'error' => $res['error'], 'http' => 400];
         }

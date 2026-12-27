@@ -46,6 +46,12 @@ if (AssistantChats::enabled()) {
         'dialog' => $chat === null && $project === null && !empty($_GET['dialog']),
         'profiles' => AssistantChats::profiles(),
         'files' => $project !== null ? (new MemFiles(MemScope::current()))->of(MemFiles::PROJECT, $projectId) : [],
+        'attach' => MemFileReader::ready() ? [
+            'max' => MemFileReader::MAX_FILES,
+            'remove' => t('assistant.chats.attach_remove'),
+            'many' => t('assistant.chats.attach_many', ['n' => (string)MemFileReader::MAX_FILES]),
+            'type' => t('assistant.chats.attach_type'),
+        ] : [],
         'collapsed' => ($_COOKIE['achats_side'] ?? '') === '0',
         'width' => max(0, min(900, (int)($_COOKIE['achats_width'] ?? 0))),
         'js' => $js,

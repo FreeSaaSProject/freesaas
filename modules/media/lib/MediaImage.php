@@ -9,6 +9,12 @@ final class MediaImage
     /** JPEG thumbnail of an image that is stored as is; '' when it cannot be decoded. The caller removes the file. */
     public static function thumbnail(string $path, string $mime): string
     {
+        return self::reduced($path, $mime, MediaConfig::thumbEdgePx(), 80);
+    }
+
+    /** JPEG copy no longer than $edge on a side, upright, on white, without metadata; '' when it cannot be decoded. The caller removes the file. */
+    public static function reduced(string $path, string $mime, int $edge, int $quality): string
+    {
         $info = @getimagesize($path);
         if (!is_array($info) || !function_exists('imagecreatefromjpeg')) {
             return '';
@@ -25,7 +31,15 @@ final class MediaImage
         if ($src === null || $out === false) {
             return '';
         }
-        $ok = imagejpeg(self::scaleToEdge($src, imagesx($src), imagesy($src), MediaConfig::thumbEdgePx()), $out, 80);
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $k = min(1, $edge / max($w, $h));
+        $dst = imagecreatetruecolor(max(1, (int)round($w * $k)), max(1, (int)round($h * $k)));
+        imagefilledrectangle($dst, 0, 0, imagesx($dst), imagesy($dst), 0xFFFFFF);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, imagesx($dst), imagesy($dst), $w, $h);
+        // Phones store the picture as the sensor saw it and only note how to turn it.
+        $turn = [3 => 180, 6 => -90, 8 => 90][$mime === 'image/jpeg' && function_exists('exif_read_data') ? (int)(@exif_read_data($path)['Orientation'] ?? 0) : 0] ?? 0;
+        $ok = imagejpeg($turn !== 0 ? (imagerotate($dst, $turn, 0xFFFFFF) ?: $dst) : $dst, $out, $quality);
         if (!$ok) {
             @unlink($out);
         }
@@ -181,6 +195,8 @@ final class MediaImage
                     return null;
                 }
                 return @imagecreatefromwebp($path) ?: null;
+            case 'image/gif':
+                return @imagecreatefromgif($path) ?: null;
             default:
                 return null;
         }

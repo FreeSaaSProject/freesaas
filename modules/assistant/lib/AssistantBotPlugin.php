@@ -41,6 +41,9 @@ final class AssistantBotPlugin
             },
             'handle_text' => static function (array $ctx) {
                 $text = trim((string)($ctx['text'] ?? ''));
+                if ($text !== '' && self::onFiles($ctx)) {
+                    return true;
+                }
                 if (!self::listening($ctx) || $text === '' || ($text[0] === '/' && strpos($text, ' ') === false)) {
                     return null;
                 }
@@ -51,6 +54,9 @@ final class AssistantBotPlugin
                 return true;
             },
             'handle_message' => static function (array $ctx) {
+                if (self::onFiles($ctx)) {
+                    return true;
+                }
                 if (!self::listening($ctx) || !AssistantVoice::enabled()) {
                     return null;
                 }
@@ -67,6 +73,42 @@ final class AssistantBotPlugin
                 return $handled;
             },
         ]);
+    }
+
+    /** Photos and PDF: with words it is a question, without them the bot asks what to do. @param array<string,mixed> $ctx @return bool false = no such files here */
+    private static function onFiles(array $ctx): bool
+    {
+        $files = AssistantBotFiles::found($ctx);
+        // A photo sent without opening the assistant is still for it, unless another module is waiting for an answer in this chat.
+        $state = $files !== [] && ($ctx['audience'] ?? '') === 'staff' ? self::state($ctx) : null;
+        $free = $state === null || ($state['module_id'] ?? '') === self::MODULE || !BotChatState::isFresh($state, self::TTL);
+        if ($files === [] || ($ctx['audience'] ?? '') !== 'staff' || !$free || (int)($ctx['user']['id'] ?? 0) < 1) {
+            return false;
+        }
+        self::asUser($ctx, static function (int $uid) use ($ctx, $files): void {
+            self::setState($ctx, 'await_input', ['user_id' => $uid] + (self::state($ctx)['data'] ?? []));
+            if (!AssistantChats::enabled() || !MemFileReader::ready()) {
+                BotClient::replyKeep($ctx, t('memory.files.err.off'));
+                return;
+            }
+            $error = AssistantBotFiles::gathered($ctx) ? '' : AssistantBotFiles::keep($ctx, $files);
+            if ($error !== '') {
+                AssistantBotFiles::drop($ctx);
+                BotClient::replyKeep($ctx, $error);
+                return;
+            }
+            $text = AssistantBotFiles::inAlbum($ctx) ? AssistantBotFiles::album($ctx) : AssistantBotFiles::caption($ctx);
+            if ($text === null) {
+                return;
+            }
+            if ($text !== '') {
+                self::ask($ctx, $uid, $text);
+                return;
+            }
+            BotClient::replyUi($ctx, t('assistant.bot.file_ask'), self::kb([[self::btn('assistant.bot.file_what', 'files'), self::btn('assistant.chats.attach_remove', 'nofiles')]]));
+        });
+
+        return true;
     }
 
     /** bots.voice.transcription_result: the text of a voice question. @param mixed $payload @return mixed */
@@ -162,6 +204,17 @@ final class AssistantBotPlugin
             self::reply($ctx, $text);
             return true;
         }
+        if ($cmd === 'files') {
+            if (AssistantBotFiles::waiting($ctx)) {
+                self::ask($ctx, $uid, '');
+            }
+            return true;
+        }
+        if ($cmd === 'nofiles') {
+            AssistantBotFiles::drop($ctx);
+            BotClient::clearUi($ctx);
+            return true;
+        }
         if ($cmd === 'allow' || $cmd === 'allow_all' || $cmd === 'retry') {
             $chat = AssistantBotChats::place()['chat'] ?? null;
             if ($chat !== null) {
@@ -191,11 +244,12 @@ final class AssistantBotPlugin
         return true;
     }
 
-    /** One question; null text repeats the last unanswered one of the current chat. @param array<string,mixed> $ctx */
+    /** One question with the files that wait for it; null text repeats the last unanswered one of the current chat. @param array<string,mixed> $ctx */
     private static function ask(array $ctx, int $uid, ?string $text): void
     {
         self::setState($ctx, 'await_input', ['user_id' => $uid]);
-        if ($text !== null) {
+        $files = $text !== null && AssistantBotFiles::waiting($ctx);
+        if ($text !== null && !$files) {
             $done = AssistantHarness::tryResolveConfirmText($text, $uid);
             if (is_array($done) && !empty($done['handled'])) {
                 $reply = !empty($done['ok']) || (int)($done['done'] ?? 0) > 0
@@ -208,7 +262,26 @@ final class AssistantBotPlugin
                 return;
             }
         }
-        $chat = $text !== null ? AssistantBotChats::open($text) : (AssistantBotChats::place()['chat'] ?? null);
+        if ($files) {
+            try {
+                $chat = AssistantBotFiles::take($ctx, static function (array $files) use ($text): ?array {
+                    $files = AssistantChats::takeFiles($files, (string)(AssistantBotChats::place()['chat']['profile'] ?? ''));
+                    $text = $text !== '' ? $text : MemFileReader::question($files);
+                    // The shared dialog keeps no files: a chat of their own is started.
+                    $chat = AssistantBotChats::open($text, true);
+                    AssistantChats::say($chat, 'user', $text, [], $files);
+
+                    return $chat;
+                });
+            } catch (InvalidArgumentException $e) {
+                self::reply($ctx, $e->getMessage());
+                return;
+            }
+            // Stored with its files: from here on it is an unanswered question of the chat.
+            $text = null;
+        } else {
+            $chat = $text !== null ? AssistantBotChats::open($text) : (AssistantBotChats::place()['chat'] ?? null);
+        }
         $history = $chat !== null ? AssistantChats::history((int)$chat['id']) : AssistantDialog::getHistory($uid);
         if ($text !== null) {
             $history[] = ['role' => 'user', 'content' => $text];

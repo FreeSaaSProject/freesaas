@@ -135,6 +135,8 @@ return [
     'llm.tokens.api_key_hint' => 'Leave blank to keep the current key.',
     'llm.tokens.api_key_new' => 'API key (required for a new profile)',
     'llm.tokens.enabled' => 'Enabled',
+    'llm.tokens.vision' => 'Sees pictures',
+    'llm.tokens.vision_hint' => 'Tick it if the model accepts images: then photos and scans can be shown to it in a chat. A model that cannot do it answers with an error.',
     'llm.tokens.set_default' => 'Use as default profile',
     'llm.tokens.save' => 'Save',
     'llm.tokens.delete' => 'Delete',
@@ -237,4 +239,9 @@ return [
     'llm.access.own_hint' => 'Applies to modules where everyone sees only their own data, such as the wellness diary. Each user turns it on in the assistant settings. Records about other people, such as medical cards, stay closed.',
     'llm.change.own_data.title' => 'Own records for external models',
     'llm.change.own_data.benefit' => 'Everyone decides whether an external model sees their wellness diary. The ban on financial data now closes all accounting and its reports.',
+    'llm.agents.profile.freesaas' => 'Other FreeSaaS installations',
+    'llm.oauth.authorize.peer' => 'Another FreeSaaS is connecting to this one:',
+    'llm.oauth.authorize.peer_hint' => 'Check the domain: allow only installations you know. It gets your own rights; the access can be revoked in the OAuth section.',
+    'llm.change.peers.title' => 'Connecting another FreeSaaS',
+    'llm.change.peers.benefit' => 'Another FreeSaaS connects by its address and the «Allow» button, without keys or settings.',
 ];

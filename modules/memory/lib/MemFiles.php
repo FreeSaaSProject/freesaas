@@ -70,6 +70,28 @@ final class MemFiles
         return true;
     }
 
+    /** A file the owner sends with a message. @return int attachment id */
+    public function add(int $messageId, string $path, string $name, bool $image): int
+    {
+        return MediaUpload::original(self::MESSAGE, $messageId, $image ? 'image' : 'file', $path, $name, $this->uid);
+    }
+
+    /** One more owner for a stored file. @return int attachment id */
+    public function duplicate(int $id, int $messageId): int
+    {
+        $st = Database::pdo()->prepare(
+            'SELECT KIND kind, STORAGE_PATH storage_path, THUMB_PATH thumb_path, MIME mime, BYTES bytes, WIDTH width, HEIGHT height, SHA256 sha256, ORIGINAL_NAME original_name
+             FROM base_media_attachments WHERE ID = ? AND ID_AUTHOR = ? AND VISIBILITY = 2'
+        );
+        $st->execute([$id, $this->uid]);
+        $r = $st->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($r)) {
+            throw new InvalidArgumentException(t('memory.err.not_found'));
+        }
+
+        return MediaAttachmentsRepository::create($r + ['id_author' => $this->uid, 'owner_table' => self::MESSAGE, 'owner_id' => $messageId, 'visibility' => MediaAttachmentsRepository::OWNER_ONLY, 'public_token' => null]);
+    }
+
     /** @return array<string,true> source ids already attached; without a table, anywhere */
     public function extIds(string $table = '', int $ownerId = 0): array
     {
@@ -168,6 +190,9 @@ final class MemFiles
     {
         foreach (array_chunk($ids, 200) as $part) {
             MediaAttachmentsRepository::deleteByIds($part, true);
+            if (Database::tableExists('base_mem_files')) {
+                Database::pdo()->prepare('DELETE FROM base_mem_files WHERE OWNER_USER_ID = ? AND ATTACHMENT_ID IN (' . implode(',', array_map('intval', $part)) . ')')->execute([$this->uid]);
+            }
         }
     }
 

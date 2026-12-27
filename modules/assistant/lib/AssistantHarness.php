@@ -17,6 +17,9 @@ final class AssistantHarness
     /** Extra LLM turns when the reply says "saved" while nothing was queued. */
     public const MAX_CLAIM_REPAIRS = 2;
 
+    /** The model puts it in front of an answer that only retells what happened before (see `assistant.harness.claim_repair`). */
+    private const RETOLD = '[[past]]';
+
     /** @var array{profile:?string,user_text:string}|null */
     private static ?array $turn = null;
 
@@ -37,6 +40,7 @@ final class AssistantHarness
      *   profile?:string,timeout?:int,temperature?:float,max_tokens?:int,user_id?:int,
      *   ops?:list<array<string,mixed>>,
      *   full_ops?:list<array<string,mixed>>,
+     *   tool_index?:bool,
      *   page_context?:array<string,mixed>,
      *   tool_stubs?:array<string,callable|array>,
      *   on_progress?:callable,
@@ -48,6 +52,7 @@ final class AssistantHarness
      * } $opts on_progress receives {phase,op_id,description,side_effect,args,status?};
      *          ops = prebuilt tool catalog (eval personas / page-chat); does not touch AssistantDialog.
      *          full_ops = full user catalog for meta unlock (page-chat); enables assistant.tools.* meta.
+     *          tool_index = with full_ops: names of all tools go into the prompt, descriptions are loaded on demand.
      *          page_context = compact screen JSON appended to the system prompt.
      *          tool_stubs = op_id → payload array or (opId, args) => payload (eval fixtures).
      *          group_mode + confirm_mode=capability → pending confirmable by any staff with op permission.
@@ -163,6 +168,8 @@ final class AssistantHarness
         if ($catalogEnabled) {
             $ops = AssistantTools::withMetaCatalog($ops);
         }
+        // The model sees the names of all tools at once and loads descriptions of the needed ones.
+        $index = $catalogEnabled && !empty($opts['tool_index']) ? AssistantTools::index($fullOps) : '';
         $byFn = AssistantTools::indexByFunctionName($ops);
         $tools = AssistantTools::toLlmTools($ops);
         $onProgress = isset($opts['on_progress']) && is_callable($opts['on_progress'])
@@ -173,13 +180,15 @@ final class AssistantHarness
             : [];
 
         $groupMode = !empty($opts['group_mode']);
-        $system = self::buildSystemPrompt($ops, $groupMode);
+        $system = self::buildSystemPrompt($index !== '' ? $fullOps : $ops, $groupMode);
         if (isset($opts['page_context']) && is_array($opts['page_context']) && $opts['page_context'] !== []
             && class_exists('AssistantPageContext', false)
         ) {
             $system .= AssistantPageContext::promptBlock($opts['page_context']);
         }
-        if ($catalogEnabled) {
+        if ($index !== '') {
+            $system .= "\n" . t('assistant.system_prompt.tool_index') . "\n" . $index;
+        } elseif ($catalogEnabled) {
             $hint = t('assistant.system_prompt.tool_catalog');
             if ($hint !== '' && $hint !== 'assistant.system_prompt.tool_catalog') {
                 $system .= "\n" . $hint;
@@ -206,10 +215,14 @@ final class AssistantHarness
         // Follow-up reads must not reach past a catalog narrowed for this model.
         $useProvidedOps = $narrowed || (isset($opts['ops']) && is_array($opts['ops']));
         $readUnrestricted = !empty($opts['read_unrestricted']);
-        $invokeRead = static function (string $readOpId, array $readArgs) use ($useProvidedOps, &$ops, $readUnrestricted): array {
-            $call = static function () use ($useProvidedOps, &$ops, $readOpId, $readArgs): array {
+        // Everything this turn may use: with the index, also what has not been loaded yet.
+        $known = static function () use ($index, $fullOps, &$ops): array {
+            return $index !== '' ? $fullOps : $ops;
+        };
+        $invokeRead = static function (string $readOpId, array $readArgs) use ($useProvidedOps, $known, $readUnrestricted): array {
+            $call = static function () use ($useProvidedOps, $known, $readOpId, $readArgs): array {
                 return $useProvidedOps
-                    ? AssistantTools::invokeFromOps($readOpId, $readArgs, $ops)
+                    ? AssistantTools::invokeFromOps($readOpId, $readArgs, $known())
                     : AssistantTools::invoke($readOpId, $readArgs);
             };
             return $readUnrestricted ? AgentHttp::withUnrestrictedRead($call) : $call();
@@ -257,7 +270,7 @@ final class AssistantHarness
             }
             // A chat may last for months: without dates "today" of an old question looks like the present one.
             $stamp = $role === 'user' && (int)($m['dt'] ?? 0) > 0 ? '[' . date('Y-m-d H:i', (int)$m['dt']) . '] ' : '';
-            $norm[] = ['role' => $role, 'content' => $stamp . $content];
+            $norm[] = ['role' => $role, 'content' => !empty($m['parts']) && is_array($m['parts']) ? AssistantChats::withFiles($stamp . $content, $m['parts']) : $stamp . $content];
         }
         if (count($norm) < 2) {
             return self::fail(t('assistant.chat.empty'));
@@ -272,6 +285,8 @@ final class AssistantHarness
         $profile = null;
         $linkRepairs = 0;
         $claimRepairs = 0;
+        $asked = end($messages);
+        $isQuestion = is_array($asked) && is_string($asked['content'] ?? null) && preg_match('/[?？]/u', $asked['content']) === 1;
         $llmOpts = [
             'timeout' => (int)($opts['timeout'] ?? 90),
             'profile' => isset($opts['profile']) ? (string)$opts['profile'] : null,
@@ -282,6 +297,12 @@ final class AssistantHarness
         }
 
         for ($i = 0; $i < self::MAX_ITERATIONS; $i++) {
+            $last = $i === self::MAX_ITERATIONS - 1;
+            if ($last) {
+                // Better an answer from what has been found than an error after a minute of searching.
+                $norm[] = ['role' => 'user', 'content' => t('assistant.harness.last_step')];
+                $llmOpts['tool_choice'] = 'none';
+            }
             $res = LlmClient::chatWithTools($norm, $tools, $llmOpts);
             $profile = $res['profile'];
             $usage = LlmUsage::add($usage, $res['usage'] ?? []);
@@ -307,26 +328,29 @@ final class AssistantHarness
             }
 
             if ($toolCalls === []) {
-                if ($pending === [] && self::claimsWrite($text)) {
+                $retold = strpos($text, self::RETOLD) !== false;
+                $text = trim(str_replace(self::RETOLD, '', $text));
+                // Taken on trust only as an answer to a question: "write it down" is never answered with a story.
+                if ($pending === [] && !(($retold || $last) && $isQuestion) && self::claimsWrite($text)) {
                     // A chat full of "saved" replies is a pattern to copy; the tool calls behind them are not in it.
                     $trace[] = ['op_id' => '_claim_repair', 'label' => 'claim_repair', 'status' => 'ok', 'args' => []];
-                    if ($claimRepairs < self::MAX_CLAIM_REPAIRS) {
+                    if ($claimRepairs < self::MAX_CLAIM_REPAIRS && !$last) {
                         $claimRepairs++;
                         $norm[] = ['role' => 'assistant', 'content' => $text];
-                        $norm[] = ['role' => 'user', 'content' => t('assistant.harness.claim_repair')];
+                        $norm[] = ['role' => 'user', 'content' => t('assistant.harness.claim_repair', ['mark' => self::RETOLD])];
                         continue;
                     }
                     $used = array_filter($trace, static fn (array $x): bool => $x['op_id'][0] !== '_');
                     // Without a single tool the numbers in the reply are made up as well.
                     $text = t('assistant.harness.claim_notice') . ($used !== [] ? "\n\n" . $text : '');
                 }
-                if ($text !== ''
+                if ($text !== '' && !$last
                     && $linkRepairs < self::MAX_LINK_REPAIRS
                     && class_exists('AssistantLinks', false)
                 ) {
-                    $bad = AssistantLinks::findUnauthorizedHrefs($text, $ops);
+                    $bad = AssistantLinks::findUnauthorizedHrefs($text, $known());
                     if ($bad !== []) {
-                        $allowed = AssistantLinks::allowedLinkHints($ops, $norm);
+                        $allowed = AssistantLinks::allowedLinkHints($known(), $norm);
                         $norm[] = ['role' => 'assistant', 'content' => $text];
                         $norm[] = [
                             'role' => 'user',
@@ -355,7 +379,7 @@ final class AssistantHarness
                         continue;
                     }
                 }
-                return self::okResult($text, $norm, $pending, $trace, $profile, $ops);
+                return self::okResult($text, $norm, $pending, $trace, $profile, $known());
             }
 
             $assistantMsg = [
@@ -366,6 +390,7 @@ final class AssistantHarness
             $norm[] = $assistantMsg;
             $needsFollowup = false;
             $pendingAtRoundStart = count($pending);
+            $opened = [];
 
             foreach ($toolCalls as $tc) {
                 if (!is_array($tc)) {
@@ -384,10 +409,20 @@ final class AssistantHarness
                 if ($op === null) {
                     $opId = AssistantTools::functionNameToOpId($fnName);
                     $payload = ['ok' => false, 'error' => 'Unknown or forbidden tool: ' . $fnName];
+                    $late = $index !== '' ? (AssistantTools::indexByFunctionName($fullOps)[$fnName] ?? null) : null;
+                    if ($late !== null) {
+                        // Called by its name from the index: the arguments were a guess, so it is loaded and asked for again.
+                        $ops[] = $late;
+                        $byFn = AssistantTools::indexByFunctionName($ops);
+                        $tools = AssistantTools::toLlmTools($ops);
+                        $payload['error'] = 'This tool was not loaded and has not run. It is loaded now: CALL it again with the parameters from its description.';
+                        $hints = AssistantConnections::hints([$late]);
+                        $payload += $hints !== '' ? ['rules' => $hints] : [];
+                    }
                     $trace[] = [
                         'op_id' => $opId,
                         'label' => self::humanOpTitle($opId),
-                        'status' => 'forbidden',
+                        'status' => $late !== null ? 'loaded' : 'forbidden',
                         'args' => $args,
                     ];
                     self::emitProgress($onProgress, [
@@ -543,13 +578,13 @@ final class AssistantHarness
                     }
                     $preview = self::writePreview($opId, $args, $desc);
                     $catalogIds = [];
-                    foreach ($ops as $o) {
+                    foreach ($known() as $o) {
                         $catalogIds[(string)($o['id'] ?? '')] = true;
                     }
                     $userText = '';
-                    for ($ui = count($norm) - 1; $ui >= 0; $ui--) {
-                        if (($norm[$ui]['role'] ?? '') === 'user') {
-                            $userText = trim((string)($norm[$ui]['content'] ?? ''));
+                    foreach (array_reverse($messages) as $um) {
+                        if (is_array($um) && ($um['role'] ?? '') === 'user') {
+                            $userText = trim((string)($um['content'] ?? ''));
                             break;
                         }
                     }
@@ -730,6 +765,11 @@ final class AssistantHarness
                     }
                     unset($payload['ui_block']);
                 }
+                if (is_array($payload['model_files'] ?? null)) {
+                    // Pictures cannot travel inside a tool result: they follow all results of this round.
+                    $opened = array_merge($opened, $payload['model_files']);
+                    unset($payload['model_files']);
+                }
                 $status = $inv['ok'] ? 'ok' : 'error';
                 $trace[] = [
                     'op_id' => $opId,
@@ -753,6 +793,10 @@ final class AssistantHarness
                 ];
             }
 
+            if ($opened !== []) {
+                $norm[] = ['role' => 'user', 'content' => AssistantChats::withFiles('', array_merge(['[contents of the files opened by the tools above]'], $opened))];
+            }
+
             // Related rows found — one more round so the model can add plan steps.
             if ($needsFollowup && $followupRounds < 2) {
                 $followupRounds++;
@@ -773,13 +817,13 @@ final class AssistantHarness
                     $pending,
                     $trace,
                     $profile,
-                    $ops
+                    $known()
                 );
             }
         }
 
         if ($pending !== []) {
-            return self::okResult(self::pendingReplyFallback($pending), $norm, $pending, $trace, $profile, $ops);
+            return self::okResult(self::pendingReplyFallback($pending), $norm, $pending, $trace, $profile, $known());
         }
 
         return [
@@ -852,6 +896,10 @@ final class AssistantHarness
         $opId = trim($opId);
         if ($opId === '') {
             return '';
+        }
+        $there = AssistantConnections::of($opId);
+        if ($there !== null) {
+            return $there['title'] . ': ' . self::humanOpTitle(explode('.', $opId, 2)[1] ?? '');
         }
         $parts = explode('.', $opId);
         $mod = (string)($parts[0] ?? '');
@@ -1033,9 +1081,10 @@ final class AssistantHarness
         return AssistantPending::requirementLabel($requirement);
     }
 
-    public static function formatConfirmBatchDone(array $batch): string
+    /** @param list<array<string,mixed>>|null $blocks */
+    public static function formatConfirmBatchDone(array $batch, ?array &$blocks = null): string
     {
-        return AssistantPending::formatConfirmBatchDone($batch);
+        return AssistantPending::formatConfirmBatchDone($batch, $blocks);
     }
 
     /**

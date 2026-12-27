@@ -14,8 +14,8 @@ final class AssistantChats
 
     public static function enabled(): bool
     {
-        // MemFacts came last (memory 0.5.0): an older module lacks the import and the facts used by the pages.
-        return class_exists('MemFacts', false) && Auth::userId() > 0 && Auth::can('memory.use');
+        // MemFileReader came last (memory 0.7.0): an older module lacks what the pages use.
+        return class_exists('MemFileReader', false) && Auth::userId() > 0 && Auth::can('memory.use');
     }
 
     public static function store(): MemStore
@@ -58,13 +58,13 @@ final class AssistantChats
         ], JSON_UNESCAPED_UNICODE);
     }
 
-    /** Ready model profiles with their destination. @return list<array{id:string,label:string,external:bool,is_default:bool}> */
+    /** Ready model profiles with their destination. @return list<array{id:string,label:string,external:bool,is_default:bool,vision:bool}> */
     public static function profiles(): array
     {
         $out = [];
         foreach (LlmConfig::listForUi() as $p) {
             if ($p['enabled'] && $p['has_key']) {
-                $out[] = ['id' => $p['id'], 'label' => $p['label'], 'external' => LlmConfig::isExternalUrl($p['api_base']), 'is_default' => $p['is_default']];
+                $out[] = ['id' => $p['id'], 'label' => $p['label'], 'external' => LlmConfig::isExternalUrl($p['api_base']), 'is_default' => $p['is_default'], 'vision' => $p['vision']];
             }
         }
 
@@ -141,7 +141,7 @@ final class AssistantChats
             if (empty($m['indexable']) && $own === [] && $m['kind'] !== MemStore::NOTE) {
                 continue; // tool calls and hidden context of an imported chat
             }
-            $row = ['id' => (int)$m['id'], 'role' => $m['role'], 'content' => $text];
+            $row = ['id' => (int)$m['id'], 'role' => $m['role'], 'content' => $text, 'dt' => (int)$m['dt']];
             if ($own !== []) {
                 $row['files'] = $own;
                 $row['content'] = trim((string)preg_replace('/^\[file: [^\]\n]*\]$/mu', '', $text));
@@ -185,17 +185,46 @@ final class AssistantChats
             throw new InvalidArgumentException(t('assistant.chats.err.not_found'));
         }
 
-        return $store->addMessage($chatId, 'user', $text, '', (int)$m['parent_id']);
+        $id = $store->addMessage($chatId, 'user', $text, '', (int)$m['parent_id']);
+        (new MemFileReader(MemScope::current()))->copy($messageId, $id);
+
+        return $id;
     }
 
-    /** Adds a message to the chat or, without one, to the shared dialog. @param array<string,mixed>|null $chat */
-    public static function say(?array $chat, string $role, string $text): int
+    /**
+     * Files sent with a question, read and checked before anything is stored.
+     *
+     * @param list<array{path:string,name:string}> $files
+     * @return list<array<string,mixed>> for say()
+     */
+    public static function takeFiles(array $files, string $profile): array
+    {
+        return MemFileReader::check($files, LlmConfig::seesImages($profile));
+    }
+
+    /** Message of the harness with pictures and documents in it. @param list<string|array{file:int,page:int}> $parts @return list<array<string,mixed>> */
+    public static function withFiles(string $text, array $parts): array
+    {
+        return (new MemFileReader(MemScope::current()))->content($text, $parts);
+    }
+
+    /**
+     * Adds a message to the chat or, without one, to the shared dialog, which keeps no files.
+     *
+     * @param array<string,mixed>|null $chat
+     * @param list<array<string,mixed>> $blocks
+     * @param list<array<string,mixed>> $files result of takeFiles()
+     */
+    public static function say(?array $chat, string $role, string $text, array $blocks = [], array $files = []): int
     {
         if ($chat !== null) {
-            return self::store()->addMessage((int)$chat['id'], $role, $text);
+            $id = self::store()->addMessage((int)$chat['id'], $role, $text, '', null, [], $blocks);
+            (new MemFileReader(MemScope::current()))->save($id, $files);
+
+            return $id;
         }
         $uid = Auth::userId();
-        AssistantDialog::saveHistory($uid, array_merge(AssistantDialog::getHistory($uid), [['role' => $role, 'content' => $text]]));
+        AssistantDialog::saveHistory($uid, array_merge(AssistantDialog::getHistory($uid), [['role' => $role, 'content' => $text, 'blocks' => $blocks]]));
 
         return 0;
     }
@@ -223,15 +252,21 @@ final class AssistantChats
             $own = array_values(array_map(static fn(array $m): string => (string)$m['content'], array_filter($history, static fn(array $m): bool => $m['role'] === 'user')));
             $recall = (new MemContext(MemScope::current()))->build($chat, (string)(end($history)['content'] ?? ''), $external, array_slice($own, 0, -1));
             $opts['system_extra'] = $recall['text'];
+            $history = (new MemFileReader(MemScope::current()))->attach($history, LlmConfig::seesImages($opts['profile']));
+            // Descriptions of all tools are many times longer than the talk itself: start with a few and what this chat
+            // has used lately, the rest is loaded by the model. A small local model does not even get the index.
+            $allOps = array_merge(AssistantTools::availableOps(), AssistantConnections::ops());
+            $opts['system_extra'] .= "\n" . AssistantConnections::prompt((int)$chat['project_id']);
+            $few = AssistantPageContext::filterOpsForPage(['module' => 'assistant', 'path' => '/assistant'], $allOps);
+            if ($few !== []) {
+                $used = AssistantEval::filterOps($allOps, self::store()->usedTools((int)$chat['id']));
+                $opts['ops'] = array_values(array_column(array_merge($few, $used), null, 'id'));
+                $opts['system_extra'] .= "\n" . AssistantConnections::hints($used);
+                $opts['full_ops'] = $allOps;
+                $opts['tool_index'] = $external;
+            }
             if (!$external) {
-                // A small local model is slow and drowns in the full catalog: start with help and let it unlock tools.
                 $opts['timeout'] = max(300, $opts['timeout']);
-                $allOps = AssistantTools::availableOps();
-                $few = AssistantPageContext::filterOpsForPage(['module' => 'assistant', 'path' => '/assistant'], $allOps);
-                if ($few !== []) {
-                    $opts['ops'] = $few;
-                    $opts['full_ops'] = $allOps;
-                }
             }
         }
         $opts['system_extra'] = trim(($opts['system_extra'] ?? '') . "\n" . AssistantDialog::blocksForModel($history));
@@ -255,7 +290,8 @@ final class AssistantChats
         if ($reply === '') {
             $reply = t('assistant.chat.thinking');
         }
-        if ($out['pending_actions'] === [] && preg_match(
+        // The harness has already said it in its own words and kept the answer.
+        if ($out['pending_actions'] === [] && strpos($reply, t('assistant.harness.claim_notice')) !== 0 && preg_match(
             '/(?:' . I18n::wordsRe('assistant.words.press') . '.{0,48}|' . I18n::wordsRe('assistant.words.button') . '.{0,24})'
             . I18n::wordsRe('assistant.words.press_what') . '/iu',
             $reply
@@ -267,7 +303,12 @@ final class AssistantChats
         $out['usage'] = AssistantDialog::usageBrief(['ms' => (int)round((microtime(true) - $t0) * 1000)] + $out['usage']);
         if ($chat !== null) {
             $store = self::store();
-            $mid = $store->addMessage((int)$chat['id'], 'assistant', $reply, $out['usage']['model'], null, array_diff_key($out['usage'], ['model' => 1]), $out['blocks']);
+            $kept = array_diff_key($out['usage'], ['model' => 1]);
+            $tools = AssistantTools::usedGroups($out['tool_trace']);
+            while ($tools !== [] && strlen((string)json_encode($kept + ['tools' => $tools])) > MemStore::USAGE_BYTES) {
+                array_pop($tools);
+            }
+            $mid = $store->addMessage((int)$chat['id'], 'assistant', $reply, $out['usage']['model'], null, $kept + ($tools !== [] ? ['tools' => $tools] : []), $out['blocks']);
             $store->logContext((int)$chat['id'], $mid, $recall['method'], $recall['found'], (int)ceil(mb_strlen($recall['text'], 'UTF-8') / 3), $recall['ms']);
         } else {
             AssistantDialog::saveHistory($uid, array_merge($history, [['role' => 'assistant', 'content' => $reply, 'usage' => $out['usage'], 'blocks' => $out['blocks']]]));

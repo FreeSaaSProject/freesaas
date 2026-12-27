@@ -333,6 +333,7 @@ $allowed = [
     '/.well-known/oauth-authorization-server' => ['methods' => ['GET', 'OPTIONS'], 'why' => 'OAuth metadata'],
     '/.well-known/openid-configuration' => ['methods' => ['GET', 'OPTIONS'], 'why' => 'OIDC metadata'],
     '/.well-known/oauth-protected-resource' => ['methods' => ['GET', 'OPTIONS'], 'why' => 'OAuth resource metadata'],
+    '/.well-known/freesaas-client.json' => ['methods' => ['GET', 'OPTIONS'], 'why' => 'card of this installation for another FreeSaaS'],
     '/.well-known/oauth-protected-resource/llm/mcp' => ['methods' => ['GET', 'OPTIONS'], 'why' => 'MCP resource metadata'],
 
     // Public client MCP (client_mcp); anonymous by design, 404/503 unless enabled for the request host

@@ -9,6 +9,8 @@ require_once __DIR__ . '/lib/AssistantDialog.php';
 require_once __DIR__ . '/lib/AssistantChats.php';
 require_once __DIR__ . '/lib/AssistantAccess.php';
 require_once __DIR__ . '/lib/AssistantLinks.php';
+require_once __DIR__ . '/lib/McpClient.php';
+require_once __DIR__ . '/lib/AssistantConnections.php';
 require_once __DIR__ . '/lib/AssistantTools.php';
 require_once __DIR__ . '/lib/AssistantRelations.php';
 require_once __DIR__ . '/lib/AssistantWritePreflight.php';
@@ -24,11 +26,12 @@ require_once __DIR__ . '/lib/AssistantEvalStore.php';
 require_once __DIR__ . '/lib/AssistantFeedbackStore.php';
 require_once __DIR__ . '/lib/AssistantVoice.php';
 require_once __DIR__ . '/lib/AssistantBotChats.php';
+require_once __DIR__ . '/lib/AssistantBotFiles.php';
 require_once __DIR__ . '/lib/AssistantBotPlugin.php';
 
 Assets::register('assistant', [
     'css' => ['assistant.css', 'chats.css'],
-    'js' => ['markdown.js', 'assistant.js', 'eval.js', 'chats.js', 'voice.js', 'import.js', 'memory.js'],
+    'js' => ['markdown.js', 'assistant.js', 'eval.js', 'chats.js', 'attach.js', 'voice.js', 'import.js', 'memory.js'],
 ]);
 
 // Assistant chat is base for every signed-in staff user — no module permission gate.
@@ -52,6 +55,14 @@ $pages = [
     '/assistant/memory' => [
         'methods' => ['GET', 'POST'],
         'file' => 'memory.php',
+    ],
+    '/assistant/connections' => [
+        'methods' => ['GET', 'POST'],
+        'file' => 'connections.php',
+    ],
+    '/assistant/connections/callback' => [
+        'methods' => ['GET'],
+        'file' => 'connections_callback.php',
     ],
     '/assistant/voice' => [
         'methods' => ['GET', 'POST'],
@@ -105,6 +116,14 @@ EventBus::on('bots.ready', static function ($payload) {
 });
 AssistantBotPlugin::register();
 EventBus::on('bots.voice.transcription_result', [AssistantBotPlugin::class, 'onVoice']);
+EventBus::on('assistant.write.preview', [AssistantConnections::class, 'onPreview']);
+EventBus::on('assistant.write.preflight', [AssistantConnections::class, 'onPreflight']);
+Cron::register('assistant.connections', [
+    'module' => 'assistant',
+    'label' => 'assistant.cron.connections',
+    'daily_at' => '04:20',
+    'handler' => static fn(): array => AssistantConnections::cron(),
+]);
 EventBus::on('projects.card.sections', [AssistantChats::class, 'projectCard']);
 
 // Rail chat title = configured persona name.

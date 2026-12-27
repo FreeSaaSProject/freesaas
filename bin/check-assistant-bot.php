@@ -57,6 +57,18 @@ try {
     $as($A, static fn() => AssistantBotChats::screen('new:' . $pid));
     $new = $as($A, static fn() => AssistantBotChats::open('Первый вопрос'));
     $ok((int)$new['project_id'] === $pid && (int)$place($A)['chat']['id'] === (int)$new['id'], 'a new chat starts in the chosen project and stays chosen');
+    // Tools on demand: names of all of them in the prompt, descriptions of those the chat has used.
+    $ops = $as($A, static fn() => AssistantTools::availableOps());
+    $index = $as($A, static fn() => AssistantTools::index($ops));
+    $ok($ops !== [] && strpos($index, 'core (') !== false && mb_strlen($index) * 5 < mb_strlen((string)json_encode(AssistantTools::toLlmTools($ops))), 'the index of tools is many times shorter than their descriptions');
+    $ok(preg_match('/^core \(.+\): \d+$/mu', $as($A, static fn() => AssistantTools::index($ops, 100))) === 1, 'a long index is cut to modules with counts');
+    $groups = AssistantTools::usedGroups([['op_id' => 'wellness.food_diary.create', 'status' => 'pending'], ['op_id' => 'wellness.food_diary.list', 'status' => 'ok'],
+        ['op_id' => 'assistant.tools.unlock', 'status' => 'ok'], ['op_id' => '_claim_repair', 'status' => 'ok'], ['op_id' => 'bi.report.run', 'status' => 'error']]);
+    $ok($groups === ['wellness.food_diary'], 'only real tools that worked are remembered');
+    $food = $as($A, static fn() => AssistantChats::store()->createChat('Еда'));
+    $as($A, static fn() => AssistantChats::store()->addMessage($food, 'assistant', 'Записано', 'm', null, ['ms' => 5, 'tools' => $groups]));
+    $ok($as($A, static fn() => AssistantChats::store()->usedTools($food)) === $groups && $as($B, static fn() => AssistantChats::store()->usedTools($food)) === [], 'the next turn of the same chat loads them again, another user gets nothing');
+
     $sent = static fn(int $u, int $id): bool => (bool)$as($u, static fn() => AssistantChats::store()->chat($id))['egress_allowed'];
     $as($A, static fn() => AssistantChats::setEgressAll(false));
     $foreign = $as($B, static fn(): int => AssistantChats::store()->createChat('Чужой чат'));
@@ -128,6 +140,34 @@ try {
     $ok($place($A)['dialog'] === false && $place($A)['chat'] === null, 'a chat deleted on the site becomes a new one, not the shared dialog');
     $as($A, static fn() => AssistantBotChats::screen('dialog'));
     $ok($place($A)['dialog'] === true && $as($A, static fn() => AssistantBotChats::screen('nope:1')) === null, 'back to the shared dialog; unknown commands are not a menu');
+
+    $tg = static fn(array $raw): array => ['platform' => 'telegram', 'bot' => 'staff', 'chat_id' => 'check-files', 'user' => ['id' => $A], 'raw' => $raw];
+    $mx = static fn(array $list, string $text = ''): array => ['platform' => 'max', 'bot' => 'staff', 'chat_id' => 'check-files', 'text' => $text, 'user' => ['id' => $A], 'raw' => ['body' => ['attachments' => $list]]];
+    $refs = static fn(array $c): string => implode(',', array_column(AssistantBotFiles::found($c), 'ref'));
+    $ok($refs($tg(['photo' => [['file_id' => 's'], ['file_id' => 'big']], 'caption' => 'c'])) === 'big'
+        && $refs($tg(['document' => ['file_id' => 'p', 'mime_type' => 'application/pdf']])) === 'p'
+        && $refs($tg(['voice' => ['file_id' => 'v']])) === '' && $refs($tg(['document' => ['file_id' => 'z', 'mime_type' => 'application/zip']])) === '',
+        'Telegram: the largest photo and PDF are taken, voice and archives are not');
+    $ok($refs($mx([['type' => 'image', 'payload' => ['url' => 'u1']], ['type' => 'image', 'payload' => ['url' => 'u2']]])) === 'u1,u2'
+        && $refs($mx([['type' => 'file', 'filename' => 'a.PDF', 'payload' => ['url' => 'u3']]])) === 'u3'
+        && $refs($mx([['type' => 'file', 'filename' => 'a.mp3', 'payload' => ['url' => 'u4']], ['type' => 'audio', 'payload' => ['url' => 'u5']]])) === '',
+        'Max: an album is one message, sound files stay with the voice module');
+    $ok(AssistantBotFiles::caption($tg(['caption' => ' c '])) === 'c' && AssistantBotFiles::caption($mx([], 'x')) === 'x', 'a caption is the question');
+    $c = $tg(['message_id' => 1]);
+    $dir = (new ReflectionMethod('AssistantBotFiles', 'dir'))->invoke(null, $c);
+    @mkdir($dir, 0700, true);
+    file_put_contents($dir . '/2.bin', 'b');
+    file_put_contents($dir . '/1.bin', 'a');
+    file_put_contents($dir . '/1.name', 'one');
+    $ok(AssistantBotFiles::waiting($c) && !AssistantBotFiles::waiting(['user' => ['id' => $B]] + $c), 'files wait for the one who sent them');
+    $took = AssistantBotFiles::take($c, static fn(array $f): array => array_map(static fn(array $x): string => basename($x['path']) . $x['name'], $f));
+    $ok($took === ['1.binone', '2.bin'] && !AssistantBotFiles::waiting($c) && glob($dir . '*') === [], 'one question takes them in order and leaves nothing');
+    @mkdir($dir, 0700, true);
+    file_put_contents($dir . '/caption', 'album');
+    file_put_contents($dir . '/last', '12');
+    $album = static fn(int $id): ?string => AssistantBotFiles::album($tg(['message_id' => $id, 'media_group_id' => 'g', 'fs_album_gathered' => 1]));
+    $ok($album(11) === null && $album(12) === 'album' && $album(12) === null, 'an album is asked about once, after its last photo');
+    AssistantBotFiles::drop($c);
 
     if (class_exists('VoiceTranscribeQueue', false)) {
         $job = static function (int $u, string $platform, string $consumer) use (&$jobs): string {

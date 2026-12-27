@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-27T16:33:30+00:00",
+    "generated_at": "2026-12-27T20:54:00+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -349,7 +349,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.7.3",
+            "version": "1.10.0",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -364,8 +364,8 @@
                 "ru": "Базовая функция: чат ассистента доступен всем вошедшим сотрудникам. Требует llm. Мягко bots/procedures/staff_reports/audio_reports/terminals/updates для tools. Права llm.manage — только настройки токенов/OAuth. Имя персоны — на /settings."
             },
             "requires": {
-                "core": ">=1.1.45",
-                "llm": ">=1.3.0"
+                "core": ">=1.1.46",
+                "llm": ">=1.4.0"
             },
             "optionalRequires": {
                 "bots": ">=1.1.25",
@@ -374,7 +374,7 @@
                 "audio_reports": ">=1.0.0",
                 "terminals": ">=1.0.0",
                 "updates": ">=1.0.0",
-                "memory": ">=0.5.0",
+                "memory": ">=0.7.0",
                 "asr": ">=1.0.0"
             },
             "catalog": {
@@ -2526,7 +2526,7 @@
         },
         {
             "id": "llm",
-            "version": "1.3.1",
+            "version": "1.4.0",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -2631,7 +2631,7 @@
         },
         {
             "id": "media",
-            "version": "0.2.0",
+            "version": "0.2.1",
             "type": "product",
             "name": {
                 "en": "Media",
@@ -2671,7 +2671,7 @@
         },
         {
             "id": "memory",
-            "version": "0.5.0",
+            "version": "0.7.0",
             "type": "product",
             "name": {
                 "en": "Memory and chats",
@@ -2686,13 +2686,13 @@
                 "ru": "Эксперимент: личная память каждого пользователя, импорт ChatGPT, поиск по истории. Нужен модуль llm."
             },
             "requires": {
-                "core": ">=1.1.24",
-                "llm": ">=1.3.0",
+                "core": ">=1.1.46",
+                "llm": ">=1.4.0",
                 "projects": ">=0.2.0"
             },
             "optionalRequires": {
                 "assistant": ">=1.0.0",
-                "media": ">=0.2.0",
+                "media": ">=0.2.1",
                 "security": ">=0.1.0"
             },
             "catalog": {
@@ -3771,7 +3771,7 @@
         },
         {
             "id": "stickers",
-            "version": "1.0.14",
+            "version": "1.1.0",
             "type": "product",
             "name": {
                 "en": "Stickers",
@@ -4284,7 +4284,7 @@
         },
         {
             "id": "wellness",
-            "version": "1.1.0",
+            "version": "1.3.0",
             "type": "product",
             "name": {
                 "en": "Health & fitness",

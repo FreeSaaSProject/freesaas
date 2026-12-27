@@ -50,7 +50,15 @@ $separate = $chats !== null && !$chats['dialog'];
        data-menu-labels="<?= e($menuLabelsJson) ?>"
        data-i18n="<?= e(json_encode($i18n, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}') ?>">
     <div class="assistant-chat__log" id="assistant-chat-log" aria-live="polite"></div>
+    <?php if ($separate): ?><div class="achats-drop" aria-hidden="true"><?= te('assistant.chats.attach_drop') ?></div><?php endif; ?>
     <form class="assistant-chat__form" id="assistant-chat-form">
+      <?php if ($separate && !empty($chats['attach'])): ?>
+      <div class="achats-attached" id="assistant-chat-attached" hidden></div>
+      <input type="file" id="assistant-chat-files" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple hidden>
+      <button type="button" class="btn-secondary achats-clip" id="assistant-chat-attach" data-max="<?= (int)$chats['attach']['max'] ?>" data-i18n="<?= e((string)json_encode($chats['attach'], JSON_UNESCAPED_UNICODE)) ?>" title="<?= te('assistant.chats.attach') ?>" aria-label="<?= te('assistant.chats.attach') ?>">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2L10 17.4a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>
+      </button>
+      <?php endif; ?>
       <label class="sr-only" for="assistant-chat-input"><?= te('assistant.chat.placeholder') ?></label>
       <textarea id="assistant-chat-input" name="message" rows="1"
                 placeholder="<?= te('assistant.chat.placeholder') ?>" required></textarea>

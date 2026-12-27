@@ -45,6 +45,8 @@ final class OAuthAgentPolicy
             'pi' => ['name' => 'pi', 'hosts' => ['pi.dev'], 'cimd' => ['https://pi.dev/oauth/client.json'], 'native' => []],
             'hermes' => ['name' => 'Hermes Agent', 'hosts' => ['nousresearch.github.io'], 'cimd' => ['https://nousresearch.github.io/hermes-agent/docs/oauth/client-metadata.json'], 'native' => []],
             'alice' => ['name' => 'Yandex Alice', 'hosts' => ['alice.yandex.ru'], 'cimd' => [], 'native' => []],
+            // Another FreeSaaS, recognised by the card on its own domain (McpPeer).
+            McpPeer::PROFILE => ['name' => '', 'hosts' => [], 'cimd' => [], 'native' => []],
             // Any other program on the same machine as the user (callback on 127.0.0.1 / localhost).
             self::LOCAL => ['name' => '', 'hosts' => [], 'cimd' => [], 'native' => []],
         ];
@@ -56,11 +58,14 @@ final class OAuthAgentPolicy
         return array_keys(self::profiles());
     }
 
-    /** Display name; the loopback profile is the only translated one. */
+    /** Display name; profiles without a brand are translated. */
     public static function profileName(string $id): string
     {
         if ($id === self::LOCAL) {
             return t('llm.agents.profile.local_app');
+        }
+        if ($id === McpPeer::PROFILE) {
+            return t('llm.agents.profile.freesaas');
         }
         if ($id === self::MANUAL) {
             return t('llm.agents.profile.manual');
@@ -163,6 +168,9 @@ final class OAuthAgentPolicy
             if (in_array($clientId, $p['cimd'], true)) {
                 return $id;
             }
+        }
+        if (McpPeer::isCard($clientId)) {
+            return McpPeer::PROFILE;
         }
         if (preg_match('#^https://#i', $clientId)) {
             $host = parse_url($clientId, PHP_URL_HOST);

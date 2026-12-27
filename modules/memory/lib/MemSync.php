@@ -145,17 +145,7 @@ final class MemSync
     /** A chat the export does not know yet. */
     public function create(string $title, string $project): int
     {
-        $pid = 0;
-        if (trim($project) !== '') {
-            foreach ($this->store->projects() as $p) {
-                if (self::plain((string)$p['name']) === self::plain($project)) {
-                    $pid = (int)$p['id'];
-                }
-            }
-            if ($pid < 1) {
-                throw new InvalidArgumentException(t('memory.sync.err.project', ['name' => $project]));
-            }
-        }
+        $pid = $this->store->projectByName($project);
         if (trim($title) === '') {
             throw new InvalidArgumentException(t('memory.sync.err.title'));
         }
@@ -313,7 +303,7 @@ final class MemSync
     }
 
     /** Letters and digits only: markup, emoji and punctuation change when a text is retyped. */
-    private static function plain(string $text): string
+    public static function plain(string $text): string
     {
         return trim((string)preg_replace('/[^\p{L}\p{N}]+/u', ' ', str_replace('ё', 'е', mb_strtolower($text, 'UTF-8'))));
     }

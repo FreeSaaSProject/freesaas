@@ -29,6 +29,18 @@ final class UserPrefsRepository
         $st->execute([$userId, $key, $value, time()]);
     }
 
+    /** Users with this setting, for background work done for each of them. @return array<int,string> value by user id */
+    public static function users(string $key): array
+    {
+        if ($key === '' || !Database::tableExists('base_user_prefs')) {
+            return [];
+        }
+        $st = Database::pdo()->prepare('SELECT user_id, pref_value FROM base_user_prefs WHERE pref_key = ? ORDER BY user_id');
+        $st->execute([$key]);
+
+        return $st->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
     public static function delete(int $userId, string $key): void
     {
         if ($userId < 1 || $key === '' || !Database::tableExists('base_user_prefs')) {

@@ -213,7 +213,7 @@ final class Acts2InRepository
         if ($idStock < 1) {
             throw new InvalidArgumentException(t('stickers.err.stock_required'));
         }
-        $descr = trim((string)($post['descr'] ?? ''));
+        $descr = self::descrWithNumber($post);
         if ($descr === '') {
             throw new InvalidArgumentException(t('stickers.err.descr_required'));
         }
@@ -246,10 +246,25 @@ final class Acts2InRepository
         $out = [];
         foreach ($raw as $line) {
             if (is_array($line)) {
+                // A line of an invoice gives its sum: the price per piece is divided here, not by the caller.
+                $qty = (float)str_replace(',', '.', (string)($line['qty'] ?? '1'));
+                $sum = (float)str_replace([' ', ','], ['', '.'], (string)($line['sum'] ?? '0'));
+                if ($sum > 0 && $qty > 0) {
+                    $line['price'] = $sum / $qty;
+                }
                 $out[] = $line;
             }
         }
         return $out;
+    }
+
+    /** Description of an act; the number of the paper is put in, so that the same invoice is recognised later. @param array<string,mixed> $post */
+    public static function descrWithNumber(array $post): string
+    {
+        $descr = trim((string)($post['descr'] ?? ''));
+        $number = trim((string)($post['doc_no'] ?? ''));
+
+        return $number === '' || mb_stripos($descr, $number, 0, 'UTF-8') !== false ? $descr : mb_substr($descr, 0, 200) . ' № ' . mb_substr($number, 0, 50);
     }
 
     /** @param array<string,mixed> $data */

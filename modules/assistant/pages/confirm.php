@@ -66,8 +66,9 @@ if (empty($result['ok']) && (int)($result['done'] ?? 0) < 1) {
     AgentHttp::error($error, 400, ['action' => $result['action'] ?? $action]);
 }
 
-$message = AssistantHarness::formatConfirmBatchDone($result);
-AssistantChats::say($chat, 'assistant', $message);
+$blocks = [];
+$message = AssistantHarness::formatConfirmBatchDone($result, $blocks);
+AssistantChats::say($chat, 'assistant', $message, $blocks);
 
 $emitAction = (string)($result['action'] ?? $action);
 $uiActions = [];

@@ -1087,6 +1087,20 @@
     wrap.querySelector('.assistant-chat__body').after(line);
   }
 
+  /** Date and time next to the name, by the clock of the reader. */
+  function attachTime(wrap, dt) {
+    if (!dt) {
+      return;
+    }
+    var d = new Date(dt * 1000);
+    var el = document.createElement('time');
+    el.dateTime = d.toISOString();
+    el.textContent = d.toLocaleString(document.documentElement.lang || undefined, {
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+    wrap.querySelector('.assistant-chat__who').append(' ', el);
+  }
+
   function renderHistory(list) {
     if (!log) {
       return;
@@ -1107,6 +1121,7 @@
       if (m.id) {
         node.id = 'm' + m.id;
       }
+      attachTime(node, m.dt);
       attachFiles(node, m.files);
       attachThoughts(node, m.thoughts);
       attachUsage(node, m.usage);
@@ -1244,12 +1259,15 @@
   /** retry = answer the stored question again; extra = more request fields (chats.js: edit_id). */
   function sendMessage(text, retry, extra) {
     text = String(text || '').trim();
-    if ((!text && !retry) || root.assistantBusy()) {
+    var canAttach = !retry && !extra && typeof root.assistantFiles === 'function';
+    if ((!text && !retry && !(canAttach && root.assistantFiles().length)) || root.assistantBusy()) {
       return;
     }
+    var files = canAttach ? root.assistantFiles(true) : [];
     var mine = null;
-    if (text) {
+    if (text || files.length) {
       mine = appendMsg(t('you', 'You'), text, null, null, 'user');
+      attachFiles(mine, files);
       history.push({ role: 'user', content: text });
     }
     if (input && !extra) {
@@ -1268,14 +1286,38 @@
     if (typeof root.assistantExtra === 'function') {
       Object.assign(payload, root.assistantExtra(), extra);
     }
+    var headers = { Accept: 'application/json' };
+    var body = null;
+    if (files.length) {
+      body = new FormData();
+      Object.keys(payload).forEach(function (k) {
+        body.append(k, payload[k]);
+      });
+      files.forEach(function (f) {
+        body.append('files[]', f.file, f.name);
+      });
+    } else {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(payload);
+    }
+    // The question did not reach the chat: nothing typed or attached may be lost.
+    var giveBack = function () {
+      if (!files.length) {
+        return;
+      }
+      root.assistantReturnFiles(files);
+      input.value = input.value || text;
+      autosizeInput();
+      if (mine) {
+        mine.remove();
+      }
+      history.pop();
+    };
     fetch(chatUrl, {
       method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
+      headers: headers,
       credentials: 'same-origin',
-      body: JSON.stringify(payload),
+      body: body,
     })
       .then(function (r) {
         return r.json().then(function (j) {
@@ -1314,6 +1356,8 @@
             mine.id = 'm' + res.json.question_id;
             root.assistantMessages = (root.assistantMessages || []).concat({ id: res.json.question_id, role: 'user', content: text });
             root.dispatchEvent(new CustomEvent('assistant:render'));
+          } else {
+            giveBack();
           }
           history.push({ role: 'assistant', content: err });
           appendMsg(
@@ -1359,6 +1403,7 @@
         if (thinking && thinking.parentNode) {
           thinking.parentNode.removeChild(thinking);
         }
+        giveBack();
         appendMsg(t('assistant', 'Assistant'), t('error', 'Error'), null, null, 'assistant');
       });
   }

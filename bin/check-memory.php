@@ -28,13 +28,14 @@ $throws = static function (callable $f): bool {
 };
 $pdo = Database::pdo();
 [$A, $B] = [4000000001, 4000000002];
-$tables = ['chats', 'messages', 'chunks', 'terms', 'vectors', 'claims', 'evidence', 'context_log', 'imports'];
+$tables = ['chats', 'messages', 'chunks', 'terms', 'vectors', 'claims', 'evidence', 'overviews', 'context_log', 'imports', 'files'];
 $dir = sys_get_temp_dir() . '/memcheck' . getmypid();
 $clean = static function () use ($pdo, $A, $B, $tables, $dir): void {
     if (MemFiles::ready()) {
         MediaAttachmentsRepository::deleteByIds(array_map('intval', $pdo->query("SELECT ID FROM base_media_attachments WHERE ID_AUTHOR IN ({$A}, {$B})")->fetchAll(PDO::FETCH_COLUMN)), true);
     }
     array_map('unlink', array_merge(glob(base_path("var/memory/import/{$A}-*")) ?: [], glob(base_path("var/memory/import/{$B}-*")) ?: []));
+    array_map('unlink', array_merge(glob(base_path("var/memory/view/{$A}-*")) ?: [], glob(base_path("var/memory/view/{$B}-*")) ?: []));
     foreach ($tables as $t) {
         $pdo->exec("DELETE FROM base_mem_{$t} WHERE OWNER_USER_ID IN ({$A}, {$B})");
     }
@@ -323,6 +324,64 @@ $makeZip($dir . '/noconv.zip', []);
 $x = [];
 $ok((new MemImporter($sa))->scan($dir . '/noconv.zip', $x, INF) && $x['overview']['chats'] === 0, 'an archive without chats is not an error of the program');
 
+// ---- files of a question ---------------------------------------------------------------------------
+if (MemFileReader::ready()) {
+    $fr = new MemFileReader($sa);
+    $photo = $dir . '/photo.jpg';
+    $im = imagecreatetruecolor(3000, 1500);
+    imagejpeg($im, $photo);
+    // Orientation 6: the phone was held upright.
+    file_put_contents($photo, "\xFF\xD8\xFF\xE1\x00\x22Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0" . substr((string)file_get_contents($photo), 2));
+    $ok($throws(static fn() => MemFileReader::check([['path' => $photo, 'name' => 'a.jpg']], false)), 'a model that sees no pictures is told before sending');
+    $ok($throws(static fn() => MemFileReader::check(array_fill(0, 5, ['path' => $photo, 'name' => 'a.jpg']), true)), 'no more than four files');
+    file_put_contents($dir . '/x.txt', '<?php echo 1;');
+    $ok($throws(static fn() => MemFileReader::check([['path' => $dir . '/x.txt', 'name' => 'x.jpg']], true)), 'the type is taken from the contents, not from the name');
+    $fc = $stA->createChat('файлы');
+    $q1 = $stA->addMessage($fc, 'user', 'что это');
+    $fr->save($q1, MemFileReader::check([['path' => $photo, 'name' => "../фото\n[1].jpg"]], true));
+    $hist = [['id' => $q1, 'role' => 'user', 'content' => 'что это']];
+    $parts = $fr->attach($hist, true)[0]['parts'];
+    $url = (string)($fr->content('что это', $parts)[1]['image_url']['url'] ?? '');
+    $jpg = (string)base64_decode(substr($url, 23));
+    $size = getimagesizefromstring($jpg);
+    $ok($size !== false && $size[0] === 1024 && $size[1] === 2048 && strpos($jpg, 'Exif') === false, 'the picture is reduced, turned upright and has no metadata');
+    $ok(count($fr->attach($hist, false)[0]['parts']) === 1, 'a model that sees no pictures gets only their description');
+    $fid = (new MemFiles($sa))->idsOfChat($fc)[0];
+    $ok($throws(static fn() => (new MemFileReader($sb))->open($fid, 1)), 'a file of another person cannot be opened');
+    $q2 = $stA->addMessage($fc, 'user', 'что это на фото', '', 0);
+    $fr->copy($q1, $q2);
+    $ok(count($fr->attach([['id' => $q2, 'role' => 'user', 'content' => 'x']], true)[0]['parts']) === 2, 'a changed question keeps its files');
+    if (MemPdf::ready()) {
+        // Three pages: text, nothing (as a scan), text.
+        $obj = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R 4 0 R 5 0 R]/Count 3>>'];
+        foreach ([6, 7, 8] as $c) {
+            $obj[] = "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F 9 0 R>>>>/Contents {$c} 0 R>>";
+        }
+        foreach ([1, 0, 3] as $n) {
+            $body2 = $n > 0 ? "BT /F 12 Tf 40 700 Td (Invoice zebrafish{$n} for the delivery of massage oil in canisters, total amount 2900 rubles) Tj ET" : '';
+            $obj[] = '<</Length ' . strlen($body2) . ">>\nstream\n{$body2}\nendstream";
+        }
+        $obj[] = '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>';
+        $raw = "%PDF-1.4\n";
+        foreach ($obj as $i => $o2) {
+            $raw .= ($i + 1) . " 0 obj\n{$o2}\nendobj\n";
+        }
+        file_put_contents($dir . '/d.pdf', $raw . "trailer<</Root 1 0 R/Size 10>>\n%%EOF");
+        $q3 = $stA->addMessage($fc, 'user', 'документ');
+        $fr->save($q3, MemFileReader::check([['path' => $dir . '/d.pdf', 'name' => 'd.pdf']], false));
+        $doc = [['id' => $q3, 'role' => 'user', 'content' => 'документ']];
+        $p1 = $fr->attach($doc, true)[0]['parts'];
+        $ok(count(array_filter($p1, 'is_array')) === 1 && strpos((string)$p1[0], 'pages 1-3') !== false && strpos(implode('', array_filter($p1, 'is_string')), 'zebrafish3') !== false, 'a document: text pages as text, a scanned page as a picture');
+        $p2 = $fr->attach($doc, false)[0]['parts'];
+        $ok(strpos((string)$p2[0], 'You have not read pages 2') !== false, 'the model knows which pages it has not seen');
+        $ok($hit((new MemSearch($sa))->search('zebrafish3'), $fc), 'the text of a document is found by the search');
+        file_put_contents($dir . '/bad.pdf', '%PDF-1.4 nothing');
+        $ok($throws(static fn() => MemFileReader::check([['path' => $dir . '/bad.pdf', 'name' => 'bad.pdf']], true)), 'a damaged PDF is refused with an explanation');
+    }
+    $stA->deleteChat($fc);
+    $ok((int)$pdo->query("SELECT COUNT(*) FROM base_mem_files WHERE OWNER_USER_ID = {$A}")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM base_media_attachments WHERE ID = {$fid}")->fetchColumn() === 0, 'files go with their chat');
+}
+
 // ---- conversation sent by an outside assistant ----------------------------------------------------
 $say = static fn(string $role, string $text): array => ['role' => $role, 'text' => $text];
 $q = [
@@ -393,43 +452,103 @@ $stA->deleteChat($t2);
 // ---- facts ------------------------------------------------------------------------------------
 $fa = new MemFacts($sa);
 $fb = new MemFacts($sb);
+$pdo->exec("UPDATE base_mem_chats SET FACTS_MESSAGE_ID = 4000000000 WHERE OWNER_USER_ID = {$A}");
 $note = $fa->paste("Живёт в Твери.\n\nЛюбит зелёный чай.", strtotime('2026-01-05'));
 $noteMsg = (int)$stA->messages($note)[0]['id'];
-$ok(MemFactsJob::notes($sa) !== [] && in_array($note, MemFactsJob::notes($sa), true) && !in_array($note, array_column(MemFactsJob::chats($sa), 'id'), true)
-    && !in_array($note, array_column((new MemSearch($sa))->search('зелёный чай'), 'chat_id'), false), 'a pasted summary waits for reading and stays out of search');
-$add = static function (MemFacts $f, string $text, int $project = 0, int $dt = 1700000000) use ($noteMsg): int {
-    $f->propose(['statement' => $text, 'topic' => 'food', 'source' => 'note', 'project_id' => $project, 'message_id' => $noteMsg, 'quote' => 'Любит зелёный чай', 'dt' => $dt]);
+$ok(MemFactsJob::unread($sa, true) === $note && !in_array($note, array_column(MemFactsJob::chats($sa), 'id'), true)
+    && !in_array($note, array_column((new MemSearch($sa))->search('зелёный чай'), 'chat_id'), false), 'a pasted summary is read first and stays out of search');
+$pdo->exec("UPDATE base_mem_chats SET FACTS_MESSAGE_ID = 4000000000, EGRESS_ALLOWED = 0 WHERE OWNER_USER_ID = {$A}");
+$ok(MemFactsJob::unread($sa, false) === 0, 'nothing is read twice');
+$fresh = $stA->createChat('Новое');
+$stA->addMessage($fresh, 'user', 'Переехал в Самару');
+$ok(MemFactsJob::unread($sa, false) === $fresh && MemFactsJob::unread($sa, true) === 0, 'a chat closed for external models is not read by them');
+$stA->updateChat($fresh, ['egress_allowed' => true]);
+$ok(MemFactsJob::unread($sa, true) === $fresh, 'an open one is');
+$stA->deleteChat($fresh);
+$facts = static fn(MemFacts $f): array => array_column(array_merge($f->find(['limit' => 200])['facts'], $f->find(['limit' => 200, 'old' => true])['facts']), null, 'id');
+$add = static function (MemFacts $f, string $text, int $project = 0, int $dt = 1700000000, string $source = 'note') use ($noteMsg, $facts): int {
+    $f->propose(['statement' => $text, 'topic' => 'food', 'source' => $source, 'project_id' => $project, 'message_id' => $noteMsg, 'quote' => 'Любит зелёный чай', 'dt' => $dt]);
 
-    return (int)(array_column($f->list(MemFacts::STATUSES), 'id', 'statement')[$text] ?? 0);
+    return (int)(array_column($facts($f), 'id', 'statement')[$text] ?? 0);
 };
 $tea = $add($fa, 'Любит зелёный чай.');
 $ok($tea > 0 && $add($fa, 'Любит чай, зелёный') === 0 && $fa->counts()['proposed'] === 1, 'the same words are one fact');
-$ok(strpos($fa->forContext(0, 'чай', false), 'зелёный чай') === false, 'a proposal is not told to the assistant');
-$fa->decide([$tea], 'active');
-$ok(strpos($fa->forContext(0, 'чай', false), 'зелёный чай') !== false && $fa->forContext(0, 'чай', true) === '', 'an accepted fact is told, but not to an external model');
-$fa->decide([$tea], 'rejected');
-$ok($add($fa, 'Любит зелёный чай.') === $tea && $fa->counts()['rejected'] === 1 && $fa->counts()['proposed'] === 0, 'a refused fact does not come back');
-[$k1, $k2] = [$add($fa, 'Норма 1650 ккал'), $add($fa, 'Норма 1350 ккал')];
+$ok(strpos($fa->forContext(0, 'какой чай', false), 'зелёный чай') !== false && $fa->forContext(0, 'чай', true) === '', 'a fact is used without a confirmation, but not by an external model until it is allowed');
+$fa->exclude([$tea]);
+$ok($add($fa, 'Любит зелёный чай.') === $tea && $fa->counts()['rejected'] === 1 && $fa->counts()['proposed'] === 0 && strpos($fa->forContext(0, 'чай', false), 'зелёный') === false, 'an excluded fact does not come back');
+$k1 = $add($fa, 'Норма 1650 ккал');
+$k2 = $add($fa, 'Норма 1350 ккал', 0, 1800000000, 'chat');
+$row = static fn(int $id): array => $facts($fa)[$id];
+$ok(MemFacts::outdates($row($k2), $row($k1)) && !MemFacts::outdates($row($k1), $row($k2)), 'the later fact is the current one');
+$fa->restore([$k1]);
+$ok(!MemFacts::outdates(['dt' => time() - 60] + $row($k2), $row($k1)) && MemFacts::outdates(['dt' => time() + 60] + $row($k2), $row($k1)) && !MemFacts::outdates(['dt' => time() + 60, 'source' => 'note'] + $row($k2), $row($k1))
+    && MemFacts::outdates($row($k1), $row($k2)), 'the word of the owner gives way only to later own words');
+$k3 = $add($fa, 'Норма калорий 1650 в сутки');
+$ok($fa->merge($k3, $k1) === $k3 && $row($k1)['status'] === 'active' && $row($k3)['status'] === 'superseded', 'a fact of the owner survives merging');
 $fa->conflict($k1, $k2);
-$ok($throws(static fn() => $fa->decide([$k1, $k2], 'active')), 'both sides of a contradiction cannot be accepted together');
-$fa->decide([$k2], 'active');
-$st = array_column($fa->list(MemFacts::STATUSES), null, 'id');
-$ok($st[$k2]['status'] === 'active' && $st[$k1]['status'] === 'superseded' && (int)$st[$k1]['superseded_by'] === $k2 && (int)$st[$k2]['conflict_id'] === 0, 'accepting one side replaces the other');
-$k3 = $add($fa, 'Норма калорий 1350 в сутки');
-$ok($fa->merge($k3, $k2) === $k3 && array_column($fa->list(['active']), 'id') === [$k2], 'an accepted fact survives merging');
-[$b1, $b2] = [$add($fa, 'Двое детей'), $add($fa, 'Дочери три года')];
-$fa->conflict($b1, $b2);
-$fa->acceptBoth($b1);
-$st = array_column($fa->list(['active']), 'conflict_id', 'id');
-$ok(($st[$b1] ?? 1) == 0 && ($st[$b2] ?? 1) == 0, 'a wrong contradiction is removed and both facts stay');
+$fa->exclude([$k2]);
+$ok((int)$row($k1)['conflict_id'] === 0, 'an excluded fact contradicts nothing');
+$pid = $stA->saveProject(0, 'Ремонт', '', false);
 $closed = $stA->saveProject(0, 'Закрытый', '', true);
+for ($i = 1; $i <= 7; $i++) {
+    $fa->place($add($fa, "Плитка для комнаты {$i} уже куплена", $pid), 'project', $pid, 3);
+}
+$loose = $add($fa, 'Зовут кота Барсик', $pid);
+$fa->place($loose, 'general', 0, 4);
+$ok((int)$row($loose)['project_id'] === 0 && $fa->byProject()[$pid] === 7, 'a general fact leaves the folder of its chat');
+$ok(count($fa->find(['q' => 'плитку'])['facts']) === 7 && count($fa->find(['q' => 'кот Барсик'])['facts']) === 1 && $fa->find(['q' => '100%'])['facts'] === [], 'facts are found in any form of the word');
+$p1 = $fa->find(['project' => $pid, 'limit' => 5]);
+$ok(count($p1['facts']) === 5 && $p1['more'] && !$fa->find(['project' => $pid, 'limit' => 5, 'offset' => 5])['more'], 'the list comes in pages');
+$ok(count($fa->quotes($loose)) === 1 && $throws(static fn() => $fb->quotes($loose)), 'quotes are read for one fact of the owner');
+
+// ---- overviews --------------------------------------------------------------------------------
+$oa = new MemOverview($sa);
+$fake = static fn(array $lines): callable => static fn(string $system, string $text): array => ['lines' => $lines];
+$same = static fn(string $s): string => $s;
+$ok($oa->stale() === $pid, 'a project is built before the common overview');
+$ok(!$oa->build($pid, $fake([['s' => 'state', 'text' => 'Плитка куплена', 'f' => [1, 2]], ['s' => 'people', 'text' => 'Без фактов', 'f' => [99]]]), $same, 'm') && $oa->current($pid) === null, 'the draft is kept until the second call');
+$ok($oa->build($pid, $fake([['n' => [1], 'text' => 'Плитка куплена', 'p' => 5], ['n' => [1], 'text' => 'Плитки 480 метров', 'p' => 5], ['n' => [7], 'text' => 'Нет такой строки', 'p' => 5]]), $same, 'm')
+    && array_column($oa->current($pid)['lines'], 'text') === ['Плитка куплена'], 'lines without facts and invented numbers are dropped');
+$ok($oa->stale() === 0, 'then the common one');
+$oa->build(0, $fake([['s' => 'who', 'text' => 'Есть кот Барсик', 'f' => [1]], ['s' => 'help', 'text' => 'Норма 1650 ккал', 'f' => [2]]]), $same, 'm');
+$oa->build(0, $fake([['n' => [1], 'text' => 'Есть кот Барсик', 'p' => 4], ['n' => [2], 'text' => 'Норма 1650 ккал', 'p' => 5]]), $same, 'm');
+$ok($oa->stale() === null, 'nothing new: no model is needed');
+$ctx = $fa->forContext($pid, 'привет', false);
+$ok(strpos($ctx, 'Барсик') !== false && strpos($ctx, 'Плитка куплена') !== false && strpos($fa->forContext(0, 'привет', false), 'Плитка') === false, 'a project sees both overviews, an ordinary chat only the common one');
+$cat = array_values(array_filter($oa->current(0)['lines'], static fn(array $l): bool => strpos($l['text'], 'Барсик') !== false))[0]['f'];
+$fa->exclude($cat);
+$ok(strpos($fa->forContext(0, 'кот', false), 'Барсик') === false && $oa->stale() === 0, 'an excluded fact leaves the overview at once');
+$fa->restore($cat);
+$pdo->exec("UPDATE base_mem_overviews SET DT = DT - 100 WHERE OWNER_USER_ID = {$A}");
+$fa->save($cat[0], 'Зовут кота Мурзик', 'family');
+$ctx = $fa->forContext(0, 'привет', false);
+$ok(strpos($ctx, 'Мурзик') !== false && strpos($ctx, 'Барсик') === false, 'a corrected fact is used at once');
+$own = $fa->save(0, 'Пьёт кофе без сахара', 'food', $pid);
+$ok(strpos($fa->forContext($pid, 'привет', false), 'без сахара') !== false && (int)$row($own)['project_id'] === $pid && $throws(static fn() => $fa->save(0, 'x', 'food', 999999999)), 'a remembered fact is used before the next refresh');
 $secret = $add($fa, 'Секретный рецепт пирога', $closed);
-$fa->decide([$secret], 'active');
-$ok(strpos($fa->forContext(0, 'рецепт пирога', false), 'пирога') === false && strpos($fa->forContext($closed, 'рецепт', false), 'пирога') !== false && strpos($fa->forContext($closed, 'норма', false), 'ккал') === false, 'facts of a separate project stay inside it');
-$ok($fb->list(MemFacts::STATUSES) === [] && $throws(static fn() => $fb->decide([$k2], 'rejected')) && $throws(static fn() => $fb->save($k2, 'чужое', 'food')) && $throws(static fn() => $fb->delete([$k2])) && $throws(static fn() => $fb->replace($k2, $k2)), 'facts of another owner cannot be read or changed');
-$ok($throws(static fn() => MemFactsJob::start($sb, [$note], 'local')), 'chats of another owner cannot be sent to a model');
+$fa->place($secret, 'project', $closed, 5);
+$ok(strpos($fa->forContext(0, 'рецепт пирога', false), 'пирога') === false && strpos($fa->forContext($closed, 'рецепт', false), 'пирога') !== false && strpos($fa->forContext($closed, 'норма ккал', false), 'ккал') === false, 'facts of a separate project stay inside it');
+$oa->build($closed, $fake([]), $same, 'm');
+$ok(array_column($oa->current($closed)['lines'], 'text') === ['Секретный рецепт пирога'], 'a few facts are shown without a model');
+$old = $oa->versions(0);
+$ok($oa->version($old[0]['id'])['lines'] !== [] && $throws(static fn() => (new MemOverview($sb))->version($old[0]['id'])) && (new MemOverview($sb))->current(0) === null, 'overviews of another owner are closed');
+$room = MemOverview::fit(array_map(static fn(int $i): array => ['n' => [$i], 'text' => "Строка номер {$i}", 'p' => 4], range(1, 5)), array_fill(0, 5, ['s' => 'now', 'f' => [1], 'pid' => 43]), 'general', [43 => 2], []);
+$ok(count($room) === 2 && MemOverview::room(0.2) === 3 && MemOverview::room(0.05) === 1 && MemOverview::room(0.01) === 0, 'a project takes no more lines than its share');
+$long = MemOverview::fit(array_map(static fn(int $i): array => ['n' => [1], 'text' => str_repeat('слово ', 60), 'p' => 4], range(1, 40)), [['s' => 'who', 'f' => [1], 'pid' => 0]], 'general', [], []);
+$ok(array_sum(array_map(static fn(array $l): int => mb_strlen($l['text']) + 3, $long)) <= 3000, 'the size of an overview is a hard limit');
+$mix = array_merge(array_fill(0, 20, ['s' => 'now', 'f' => [1], 'pid' => 0]), [['s' => 'health', 'f' => [2], 'pid' => 0]]);
+$long = MemOverview::fit(array_map(static fn(int $i): array => ['n' => [$i], 'text' => str_repeat('слово ', 40), 'p' => $i > 20 ? 3 : 5], range(1, 21)), $mix, 'general', [], []);
+$ok(count($long) > 10 && end($long)['s'] === 'health', 'one section does not push the others out');
+$stA->saveProject($pid, 'Ремонт', '', true);
+$ok(strpos($fa->forContext(0, 'плитка', false), 'Плитка') === false, 'a project that became separate leaves the common memory');
+$ok($facts($fb) === [] && $throws(static fn() => $fb->exclude([$k1])) && $throws(static fn() => $fb->save($k1, 'чужое', 'food')) && $throws(static fn() => $fb->delete([$k1])) && $throws(static fn() => $fb->replace($k1, $k1)), 'facts of another owner cannot be read or changed');
+$ok($throws(static fn() => MemFactsJob::again($sb, [$note])) && $throws(static fn() => MemRefresh::start($sb, [$note], 'no-such-model')), 'chats of another owner cannot be sent to a model');
+$ok(MemRefresh::nightly(12)['processed'] === 0, 'the night refresh does nothing by day');
+$stA->deleteProject($pid);
+$ok($oa->current($pid) === null && !isset($fa->byProject()[$pid]), 'the overview goes away with its project');
+$fa->delete(array_keys(array_filter($facts($fa), static fn(array $f): bool => $f['source'] === 'manual')));
 $stA->deleteChat($note);
-$ok($fa->counts() === array_fill_keys(MemFacts::STATUSES, 0) || $fa->list(MemFacts::STATUSES) === [], 'facts without any source left go away with the chat');
+$ok($facts($fa) === [], 'facts without any source left go away with the chat');
 
 echo $failed === 0 ? "All checks passed\n" : "{$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

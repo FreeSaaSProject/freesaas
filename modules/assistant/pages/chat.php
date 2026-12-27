@@ -27,8 +27,16 @@ $message = trim((string)($bodyIn['message'] ?? ''));
 // A separate chat (chat_id, 0 = new) keeps its own history; without it this is the shared dialog.
 $chat = null;
 $editId = 0;
+$files = [];
 if (isset($bodyIn['chat_id']) && AssistantChats::enabled()) {
     try {
+        if (isset($_FILES['files'])) {
+            // Refused files must not leave an empty chat behind: they are read before it is created.
+            $profile = (string)($bodyIn['profile'] ?? '');
+            $known = (int)$bodyIn['chat_id'];
+            $files = AssistantChats::takeFiles(MemFileReader::uploaded($_FILES['files']), $profile !== '' || $known < 1 ? $profile : (string)AssistantChats::store()->requireChat($known)['profile']);
+            $message = $message !== '' ? $message : MemFileReader::question($files);
+        }
         $chat = AssistantChats::open($bodyIn, $message);
         if ($message !== '' && (int)($bodyIn['chat_id'] ?? 0) > 0 && (int)($bodyIn['edit_id'] ?? 0) > 0) {
             // A changed question: stored as a new version, everything after the old one leaves the conversation.
@@ -46,15 +54,16 @@ $chatOut = $chat !== null ? ['chat_id' => $chatId, 'chat_title' => (string)$chat
 if ($editId > 0) {
     $chatOut['question_id'] = $editId;
 } elseif ($message !== '') {
-    $textConfirm = AssistantHarness::tryResolveConfirmText($message, $userId);
+    $textConfirm = $files === [] ? AssistantHarness::tryResolveConfirmText($message, $userId) : null;
     if (is_array($textConfirm) && !empty($textConfirm['handled'])) {
+        $blocks = [];
         if (!empty($textConfirm['ok']) || (int)($textConfirm['done'] ?? 0) > 0) {
-            $reply = AssistantHarness::formatConfirmBatchDone($textConfirm);
+            $reply = AssistantHarness::formatConfirmBatchDone($textConfirm, $blocks);
         } else {
             $reply = (string)($textConfirm['error'] ?? t('assistant.chat.error'));
         }
         AssistantChats::say($chat, 'user', $message);
-        AssistantChats::say($chat, 'assistant', $reply);
+        AssistantChats::say($chat, 'assistant', $reply, $blocks);
         AgentHttp::emit($chatOut + [
             'ok' => !empty($textConfirm['ok']),
             'text' => $reply,
@@ -70,7 +79,8 @@ if ($editId > 0) {
     }
     $history[] = ['role' => 'user', 'content' => $message];
     if ($chat !== null) {
-        $chatOut['question_id'] = AssistantChats::say($chat, 'user', $message);
+        $chatOut['question_id'] = AssistantChats::say($chat, 'user', $message, [], $files);
+        $history = AssistantChats::history($chatId);
     }
 } elseif ($chat !== null && $history !== [] && end($history)['role'] === 'user') {
     // Retry: the question is already stored, only the answer is missing.

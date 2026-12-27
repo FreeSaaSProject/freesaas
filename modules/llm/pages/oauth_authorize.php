@@ -36,7 +36,27 @@ if ($responseType !== 'code') {
     $errorRedirect('unsupported_response_type', 'Only response_type=code is supported');
 }
 
-$client = OAuthServer::resolveClient($clientId);
+$needLogin = static function () use ($clientId, $redirectUri, $scope, $state, $challenge, $challengeMethod): void {
+    if (Auth::check()) {
+        return;
+    }
+    redirect('/login?ret=' . rawurlencode('/oauth/authorize?' . http_build_query([
+        'response_type' => 'code',
+        'client_id' => $clientId,
+        'redirect_uri' => $redirectUri,
+        'scope' => $scope,
+        'state' => $state,
+        'code_challenge' => $challenge,
+        'code_challenge_method' => $challengeMethod,
+    ])));
+};
+
+$peer = McpPeer::isCard($clientId);
+if ($peer) {
+    // Another FreeSaaS: its card is read for a signed-in person only.
+    $needLogin();
+}
+$client = $peer && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' ? McpPeer::client($clientId) : OAuthServer::resolveClient($clientId);
 if ($client === null || empty($client['enabled']) || !OAuthAgentPolicy::gate($client, 'authorize')) {
     http_response_code(400);
     echo e(t('llm.oauth.err.client'));
@@ -50,18 +70,7 @@ if ($redirectUri === '' || !OAuthServer::redirectUriAllowed($redirectUri, $regis
     exit;
 }
 
-if (!Auth::check()) {
-    $return = '/oauth/authorize?' . http_build_query([
-        'response_type' => 'code',
-        'client_id' => $clientId,
-        'redirect_uri' => $redirectUri,
-        'scope' => $scope,
-        'state' => $state,
-        'code_challenge' => $challenge,
-        'code_challenge_method' => $challengeMethod,
-    ]);
-    redirect('/login?ret=' . rawurlencode($return));
-}
+$needLogin();
 
 $grantedScope = OAuthServer::intersectScopes($scope, (string)$client['scopes']);
 
@@ -110,6 +119,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 View::render('oauth_authorize', [
     'title' => t('llm.oauth.authorize.title'),
     'client' => $client,
+    'peer' => $peer ? McpPeer::host($clientId) : '',
     'scope' => $grantedScope,
     'redirect_uri' => $redirectUri,
     'state' => $state,

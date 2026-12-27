@@ -135,6 +135,7 @@ final class McpServer
                 'protocolVersion' => self::PROTOCOL,
                 'capabilities' => [
                     'tools' => new stdClass(),
+                    'experimental' => ['freesaas' => ['info' => true, 'hints' => true, 'preview' => true, 'key' => McpPeer::KEY]],
                 ],
                 'serverInfo' => [
                     'name' => 'freesaas-llm',
@@ -155,13 +156,24 @@ final class McpServer
             self::jsonRpcResult($id, ['tools' => $tools]);
         }
 
+        if (strncmp($rpcMethod, 'freesaas/', 9) === 0) {
+            $ctx = BearerAuth::resolve();
+            if ($ctx === null) {
+                self::unauthorized($id);
+            }
+            $result = BearerAuth::runAsContext($ctx, static fn(): ?array => McpPeer::call($rpcMethod, $params));
+            if ($result !== null) {
+                self::jsonRpcResult($id, $result);
+            }
+        }
+
         if ($rpcMethod === 'tools/call') {
             $ctx = BearerAuth::resolve();
             if ($ctx === null) {
                 self::unauthorized($id);
             }
             BearerAuth::runAsContext($ctx, static function () use ($id, $params, $ctx) {
-                self::handleToolsCall($id, $params, (string)$ctx['scope']);
+                self::handleToolsCall($id, $params, $ctx);
             });
         }
 
@@ -265,9 +277,11 @@ final class McpServer
     /**
      * @param mixed $id
      * @param array<string,mixed> $params
+     * @param array{user_id:int,client_id:string,scope:string} $ctx
      */
-    private static function handleToolsCall($id, array $params, string $scope): void
+    private static function handleToolsCall($id, array $params, array $ctx): void
     {
+        $scope = (string)$ctx['scope'];
         $name = (string)($params['name'] ?? '');
         $args = $params['arguments'] ?? [];
         if (!is_array($args)) {
@@ -313,7 +327,9 @@ final class McpServer
             ]);
         }
 
-        $inv = AssistantTools::invoke((string)$op['id'], $args);
+        $call = static fn(): array => AssistantTools::invoke((string)$op['id'], $args);
+        $key = $params['_meta'][McpPeer::KEY] ?? '';
+        $inv = $op['side_effect'] === 'write' && is_string($key) ? McpPeer::once($ctx, $key, (string)$op['id'], $args, $call) : $call();
         // Prefer full page JSON (detail/stages/…) on failure; do not strip to error alone.
         if ($inv['ok']) {
             $payload = is_array($inv['data'] ?? null) ? $inv['data'] : ['ok' => true];

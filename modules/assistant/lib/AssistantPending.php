@@ -617,8 +617,12 @@ final class AssistantPending
         return $requirement;
     }
 
-    /** Human reply after single or batch confirm. */
-    public static function formatConfirmBatchDone(array $batch): string
+    /**
+     * Human reply after single or batch confirm.
+     *
+     * @param list<array<string,mixed>>|null $blocks for a screen that can draw: cards of the modules come here and their paragraphs leave the text
+     */
+    public static function formatConfirmBatchDone(array $batch, ?array &$blocks = null): string
     {
         $action = (string)($batch['action'] ?? 'confirm');
         $done = (int)($batch['done'] ?? 0);
@@ -631,7 +635,7 @@ final class AssistantPending
         // A single resolvePending() result has the same fields as one item of a batch.
         $results = !empty($batch['results']) ? array_values((array)$batch['results']) : [$batch];
         if (array_filter(array_column($results, 'op_id')) !== []) {
-            $text = self::report($results);
+            $text = self::report($results, $blocks);
         } else {
             if ($done > 1) {
                 $text = t('assistant.confirm.done_n', ['n' => (string)$done]);
@@ -840,7 +844,7 @@ final class AssistantPending
             $args = PendingActionsRepository::rewritePlanPlaceholders($args, $planId, $planStep);
         }
         // Execute as the confirmer (already Auth::runAs in bot/UI callers).
-        $inv = AssistantTools::invoke($opId, $args);
+        $inv = AssistantConnections::withKey($token, static fn(): array => AssistantTools::invoke($opId, $args));
         if (!$inv['ok'] && $confirmMode === 'capability') {
             // Op may be missing from confirmer catalog edge-case: dispatch raw meta from AgentHttp.
             $opMeta = null;
@@ -896,12 +900,13 @@ final class AssistantPending
 
     /**
      * One line per action and what the owning module adds below (hook `assistant.confirm.report`:
-     * items[] get `text`, footer[] = paragraphs, for example the total of the day). Written from the
-     * stored records, not by a model.
+     * items[] get `text`, footer[] = paragraphs, for example the total of the day; a paragraph may be
+     * {text, block} where the block {kind, data, args} is drawn instead of the text on a screen).
+     * Written from the stored records, not by a model.
      *
-     * @param list<array<string,mixed>> $results
+     * @param list<array<string,mixed>> $results @param list<array<string,mixed>>|null $blocks
      */
-    private static function report(array $results): string
+    private static function report(array $results, ?array &$blocks): string
     {
         $items = [];
         foreach ($results as $r) {
@@ -929,7 +934,16 @@ final class AssistantPending
                 : t('assistant.confirm.failed_item', ['text' => $text, 'error' => trim((string)($r['error'] ?? '')) ?: t('assistant.chat.error')]);
         }
 
-        return implode("\n\n", array_merge([implode("\n", $lines)], array_map('strval', (array)($rep['footer'] ?? []))));
+        $out = [implode("\n", $lines)];
+        foreach ((array)($rep['footer'] ?? []) as $p) {
+            if ($blocks !== null && is_array($p) && is_array($p['block'] ?? null)) {
+                $blocks[] = $p['block'];
+            } else {
+                $out[] = is_array($p) ? (string)($p['text'] ?? '') : (string)$p;
+            }
+        }
+
+        return implode("\n\n", $out);
     }
 
 }

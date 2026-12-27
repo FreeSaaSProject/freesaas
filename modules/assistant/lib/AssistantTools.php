@@ -23,6 +23,9 @@ final class AssistantTools
         'acquisition', 'norms', 'catalog', 'core',
     ];
 
+    /** More descriptions than this at once would crowd out the talk. */
+    private const MAX_UNLOCK = 120;
+
     public static function availableOps(): array
     {
         $out = [];
@@ -200,6 +203,7 @@ final class AssistantTools
                 break;
             }
         }
+        $opMeta = $opMeta ?? AssistantConnections::find($opId);
         if ($opMeta === null) {
             return ['ok' => false, 'data' => null, 'error' => 'Tool not permitted or unknown: ' . $opId];
         }
@@ -227,7 +231,8 @@ final class AssistantTools
         }
         $t0 = microtime(true);
         try {
-            $res = self::dispatchOp($opMeta, self::normalizeArgs($opId, $args));
+            $args = self::normalizeArgs($opId, $args);
+            $res = isset($opMeta['remote']) ? AssistantConnections::call($opMeta, $args) : self::dispatchOp($opMeta, $args);
         } catch (Throwable $e) {
             $res = ['ok' => false, 'data' => null, 'error' => t('assistant.err.invoke') . ': ' . $e->getMessage()];
         }
@@ -713,7 +718,11 @@ final class AssistantTools
                 $have[(string)$op['id']] = true;
             }
         }
+        if (count($extra) > self::MAX_UNLOCK) {
+            return ['ok' => false, 'data' => ['matched' => count($extra)], 'error' => 'Too many tools at once: name the module or exact ids, assistant.tools.list(module=…, q=…) helps to find them'];
+        }
         $added = [];
+        $new = [];
         foreach ($extra as $op) {
             if (!is_array($op)) {
                 continue;
@@ -725,8 +734,10 @@ final class AssistantTools
             $activeOps[] = $op;
             $have[$id] = true;
             $added[] = $id;
+            $new[] = $op;
         }
         sort($added);
+        $hints = AssistantConnections::hints($new);
         return [
             'ok' => true,
             'data' => [
@@ -740,10 +751,59 @@ final class AssistantTools
                 'hint' => $added === []
                     ? 'Those tools were already active — CALL them now'
                     : 'Tools unlocked for this turn — CALL them now (do not ask the user to open another screen)',
-            ],
+            ] + ($hints !== '' ? ['rules' => $hints] : []),
             'error' => '',
             'unlocked' => $added,
         ];
+    }
+
+    /**
+     * Names of all tools for the prompt, one line per module: `wellness (title): food_diary.create, food_diary.list`.
+     * A big installation gets only modules with counts; names are then listed by assistant.tools.list.
+     *
+     * @param list<array<string,mixed>> $ops
+     */
+    public static function index(array $ops, int $maxChars = 12000): string
+    {
+        $names = [];
+        foreach ($ops as $op) {
+            // Tools of connected installations are described by AssistantConnections::prompt().
+            if (empty($op['meta']) && !isset($op['remote'])) {
+                [$prefix, $name] = explode('.', (string)$op['id'], 2) + [1 => ''];
+                $names[$prefix][] = $name !== '' ? $name : $prefix;
+            }
+        }
+        ksort($names);
+        $full = [];
+        $short = [];
+        foreach ($names as $prefix => $list) {
+            $title = t((string)(ModuleManager::get($prefix)['name'] ?? $prefix));
+            sort($list);
+            $full[] = "{$prefix} ({$title}): " . implode(', ', $list);
+            $short[] = "{$prefix} ({$title}): " . count($list);
+        }
+        $text = implode("\n", $full);
+
+        return mb_strlen($text, 'UTF-8') <= $maxChars ? $text : implode("\n", $short);
+    }
+
+    /**
+     * Rules for assistant.tools.unlock that load again what a turn has used: `wellness.food_diary` covers its reads and writes.
+     *
+     * @param list<array<string,mixed>> $trace tool_trace of the harness
+     * @return list<string>
+     */
+    public static function usedGroups(array $trace): array
+    {
+        $out = [];
+        foreach ($trace as $x) {
+            $id = (string)($x['op_id'] ?? '');
+            if ($id !== '' && $id[0] !== '_' && !self::isMetaOpId($id) && in_array($x['status'] ?? '', ['ok', 'pending'], true)) {
+                $out[implode('.', array_slice(explode('.', $id), 0, AssistantConnections::of($id) !== null ? 3 : 2))] = true;
+            }
+        }
+
+        return array_slice(array_keys($out), 0, 4);
     }
 
     /**

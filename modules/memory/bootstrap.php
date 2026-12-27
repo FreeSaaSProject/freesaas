@@ -16,11 +16,16 @@ require_once __DIR__ . '/lib/MemImportRuns.php';
 require_once __DIR__ . '/lib/MemImportJob.php';
 require_once __DIR__ . '/lib/MemFacts.php';
 require_once __DIR__ . '/lib/MemFactsJob.php';
+require_once __DIR__ . '/lib/MemOverview.php';
+require_once __DIR__ . '/lib/MemRefresh.php';
 require_once __DIR__ . '/lib/MemContext.php';
+require_once __DIR__ . '/lib/MemPdf.php';
+require_once __DIR__ . '/lib/MemFileReader.php';
 
 MemFiles::register();
 MemImportJob::register();
-MemFactsJob::register();
+MemRefresh::register();
+MemFileReader::register();
 
 foreach (['/memory/history' => ['GET', 'POST'], '/memory/history/news' => ['GET']] as $path => $methods) {
     ModuleManager::registerRoute($path, [
@@ -32,6 +37,32 @@ foreach (['/memory/history' => ['GET', 'POST'], '/memory/history/news' => ['GET'
         },
     ]);
 }
+ModuleManager::registerRoute('/memory/facts', [
+    'module' => 'memory',
+    'methods' => ['POST'],
+    'permission' => 'memory.use',
+    'handler' => static function (): void {
+        require base_path('modules/memory/pages/fact.php');
+    },
+]);
+ModuleManager::registerRoute('/memory/files', [
+    'module' => 'memory',
+    'methods' => ['GET'],
+    'permission' => 'memory.use',
+    'handler' => static function (): void {
+        require base_path('modules/memory/pages/file.php');
+    },
+]);
+EventBus::on('assistant.write.preview', static function ($payload) {
+    if (is_array($payload) && ($payload['op_id'] ?? '') === 'memory.fact.save') {
+        $project = trim((string)($payload['args']['project'] ?? ''));
+        $payload['headline'] = t('memory.preview.fact');
+        $payload['lines'] = [(string)($payload['args']['statement'] ?? ''), $project !== '' ? t('memory.preview.project', ['name' => $project]) : t('memory.preview.general')];
+        $payload['handled'] = true;
+    }
+
+    return $payload;
+});
 // Saving a conversation is for assistants outside; the own one already writes its chats here.
 EventBus::on('assistant.tools.model', static function ($payload) {
     if (is_array($payload) && is_array($payload['ops'] ?? null)) {

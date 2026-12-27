@@ -2,7 +2,7 @@
     "id": "llm",
     "name": "llm.module.name",
     "description": "llm.module.description",
-    "version": "1.3.1",
+    "version": "1.4.0",
     "recommended": true,
     "recommend_reason": "llm.module.recommend_reason",
     "type": "product",
@@ -50,6 +50,7 @@
             "/.well-known/openid-configuration",
             "/.well-known/oauth-protected-resource",
             "/.well-known/oauth-protected-resource/llm/mcp",
+            "/.well-known/freesaas-client.json",
             "/agent/llm/status",
             "/agent/llm/tokens",
             "/agent/llm/tokens/delete",
@@ -72,7 +73,7 @@
                 "method": "POST",
                 "path": "/llm/tokens/new",
                 "permission": "llm.manage",
-                "description": "Create profile; also POST /llm/tokens/{id}"
+                "description": "Create profile; also POST /llm/tokens/{id}. Body: id, label, api_base, model_chat, api_key, enabled, vision (1 = the model accepts pictures), set_default"
             },
             {
                 "id": "llm.usage.get",
@@ -180,14 +181,16 @@
             },
             "base_llm_usage": {
                 "ID_USER": "personal"
-            }
+            },
+            "base_llm_mcp_writes": {"ID_USER": "personal", "RESULT_JSON": "personal"}
         }
     },
     "tables": [
         "base_oauth_clients",
         "base_oauth_codes",
         "base_oauth_tokens",
-        "base_llm_usage"
+        "base_llm_usage",
+        "base_llm_mcp_writes"
     ],
     "migrators": [],
     "hooks": {
@@ -241,6 +244,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "peers",
+            "version": "1.4.0",
+            "date": "2026-12-28",
+            "path": "/llm/oauth?tab=connections",
+            "title": "llm.change.peers.title",
+            "benefit": "llm.change.peers.benefit"
+        },
         {
             "id": "own-data",
             "version": "1.3.0",

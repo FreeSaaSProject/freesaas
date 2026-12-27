@@ -194,6 +194,12 @@ body.app-shell:has(.assistant-shell) .app-footer {
   padding: 0 0.35rem;
 }
 
+.assistant-chat__who time {
+  margin-left: 0.35rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 .assistant-chat__msg--user .assistant-chat__who {
   text-align: right;
 }

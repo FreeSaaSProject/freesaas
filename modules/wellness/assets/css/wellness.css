@@ -291,3 +291,16 @@
     font-size: 0.7rem;
   }
 }
+
+/* Total of the day in a chat of the assistant */
+.wellness-day { max-width: 26rem; padding: 0.2rem 0; }
+.wellness-day > a { font-weight: 600; color: inherit; text-decoration: none; }
+.wellness-day > a:hover { text-decoration: underline; }
+.wellness-day__row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; margin-top: 0.6rem; font-size: 0.9rem; }
+.wellness-day__row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.wellness-day__row i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 / var(--w) 100% var(--bg2); }
+.wellness-day__row.is-main { font-size: 1.05rem; }
+.wellness-day__row.is-main i { height: 10px; border-radius: 5px; }
+.wellness-day__row.is-over b { color: var(--danger); }
+.wellness-day__row.is-over i { background-image: linear-gradient(var(--danger), var(--danger)); }
+.wellness-day p { margin: 0.8rem 0 0; font-size: 0.9rem; color: var(--muted); }

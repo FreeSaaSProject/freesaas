@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/OAuthTokensRepository.php';
 require_once __DIR__ . '/lib/OAuthAgentPolicy.php';
 require_once __DIR__ . '/lib/OAuthOpScope.php';
 require_once __DIR__ . '/lib/BearerAuth.php';
+require_once __DIR__ . '/lib/McpPeer.php';
 require_once __DIR__ . '/lib/McpServer.php';
 require_once __DIR__ . '/lib/OpenApiBuilder.php';
 require_once __DIR__ . '/lib/LlmAgentOps.php';
@@ -156,6 +157,7 @@ $oauthMeta = [
     '/.well-known/openid-configuration',
     '/.well-known/oauth-protected-resource',
     '/.well-known/oauth-protected-resource/llm/mcp',
+    McpPeer::CARD_PATH,
 ];
 foreach ($oauthMeta as $metaPath) {
     ModuleManager::registerRoute($metaPath, [

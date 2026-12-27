@@ -2,13 +2,13 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.7.3",
+    "version": "1.10.0",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
     "requires": {
-        "core": ">=1.1.45",
-        "llm": ">=1.3.0"
+        "core": ">=1.1.46",
+        "llm": ">=1.4.0"
     },
     "optionalRequires": {
         "bots": ">=1.1.25",
@@ -17,7 +17,7 @@
         "audio_reports": ">=1.0.0",
         "terminals": ">=1.0.0",
         "updates": ">=1.0.0",
-        "memory": ">=0.5.0",
+        "memory": ">=0.7.0",
         "asr": ">=1.0.0"
     },
     "provides": [
@@ -32,6 +32,8 @@
             "/assistant/chats",
             "/assistant/import",
             "/assistant/memory",
+            "/assistant/connections",
+            "/assistant/connections/callback",
             "/assistant/voice",
             "/assistant/confirm",
             "/assistant/clear",
@@ -130,7 +132,7 @@
                 "path": "/assistant/memory",
                 "side_effect": "read",
                 "assistant": false,
-                "description": "Facts about the current user with quotes. ?tab=proposed|active|old"
+                "description": "What is remembered about the current user. ?p=project id (0 = about the user): overview with fact ids, counters, last refresh. Parts: part=facts (ids | q, project, old, offset; pages of 50), part=quotes&id, part=version&id, part=chats"
             },
             {
                 "id": "assistant.memory.save",
@@ -138,7 +140,7 @@
                 "path": "/assistant/memory",
                 "side_effect": "write",
                 "assistant": false,
-                "description": "action=decide (ids, status=active|rejected|proposed); both (id) = not a contradiction, accept both; save (id, statement, topic); delete (ids); egress (allowed); paste (text, date); estimate (chats, profile); job_start (notes=1 or chats, profile, trial); job_tick|job_cancel (job_id). ids and chats are comma-separated"
+                "description": "action=save (id or 0, statement, topic, project: 0 = about the user); exclude|restore|delete (ids); egress (allowed); night (on, profile); paste (text, date); estimate (chats, profile); job_start (profile, optional chats to read again); job_tick|job_cancel (job_id). ids and chats are comma-separated"
             },
             {
                 "id": "assistant.prefs.get",
@@ -155,6 +157,22 @@
                 "side_effect": "write",
                 "assistant": false,
                 "description": "Save personal prefs (fab_off, unhide[], egress_all=0|1, omitted = unchanged); OAuth issuer is app.base_url on /settings (not editable here)"
+            },
+            {
+                "id": "assistant.connections.get",
+                "method": "GET",
+                "path": "/assistant/connections",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "Other FreeSaaS installations connected by the current user: code, host, title, state, projects, modules (no tokens)"
+            },
+            {
+                "id": "assistant.connections.save",
+                "method": "POST",
+                "path": "/assistant/connections",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Connections of the current user: action=connect (address; returns open = consent page for the browser), save (id, title, projects[]), refresh (id), delete (id)"
             }
         ]
     },
@@ -186,6 +204,14 @@
             "when_config": "modules.memory"
         },
         {
+            "path": "/assistant/connections",
+            "title": "assistant.connections.title",
+            "icon": "🔗",
+            "group": "llm.menu.group",
+            "kind": "settings",
+            "num": 18
+        },
+        {
             "group": "llm.menu.group",
             "kind": "settings",
             "num": 17,
@@ -210,12 +236,26 @@
             "base_assistant_pending": {
                 "token": "secret",
                 "group_chat_id": "personal"
+            },
+            "base_assistant_connections": {
+                "ID_USER": "personal",
+                "HOST": "personal",
+                "ACCESS_TOKEN": "secret",
+                "REFRESH_TOKEN": "secret",
+                "INFO_JSON": "personal"
             }
+        },
+        "sealed": {
+            "base_assistant_connections": [
+                "ACCESS_TOKEN",
+                "REFRESH_TOKEN"
+            ]
         }
     },
     "tables": [
         "base_assistant_pending",
-        "base_assistant_dialog"
+        "base_assistant_dialog",
+        "base_assistant_connections"
     ],
     "migrators": [],
     "configSchema": {
@@ -284,6 +324,22 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "connections",
+            "version": "1.10.0",
+            "date": "2026-12-28",
+            "path": "/assistant/connections",
+            "title": "assistant.change.connections.title",
+            "benefit": "assistant.change.connections.benefit"
+        },
+        {
+            "id": "bot-files",
+            "version": "1.9.0",
+            "date": "2026-12-27",
+            "path": "/assistant",
+            "title": "assistant.change.bot_files.title",
+            "benefit": "assistant.change.bot_files.benefit"
+        },
         {
             "id": "chatgpt-import",
             "version": "1.7.0",

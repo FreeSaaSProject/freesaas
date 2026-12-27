@@ -203,6 +203,7 @@
             ],
             "uncovered_routes": [
                 "/assistant",
+                "/assistant/connections/callback",
                 "/assistant/eval",
                 "/assistant/fab/hide"
             ],
@@ -1465,6 +1466,7 @@
                 "llm.usage.save"
             ],
             "uncovered_routes": [
+                "/.well-known/freesaas-client.json",
                 "/.well-known/oauth-authorization-server",
                 "/.well-known/oauth-protected-resource",
                 "/.well-known/oauth-protected-resource/llm/mcp",

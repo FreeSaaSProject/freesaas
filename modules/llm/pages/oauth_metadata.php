@@ -18,5 +18,9 @@ if (strpos($path, '/.well-known/oauth-protected-resource') === 0) {
     OAuthServer::emitJson(OAuthServer::protectedResourceMetadata());
 }
 
+if ($path === McpPeer::CARD_PATH) {
+    OAuthServer::emitJson(McpPeer::card());
+}
+
 // authorization-server + openid-configuration alias
 OAuthServer::emitJson(OAuthServer::authorizationServerMetadata());

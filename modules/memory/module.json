@@ -2,16 +2,16 @@
     "id": "memory",
     "name": "memory.module.name",
     "description": "memory.module.description",
-    "version": "0.5.0",
+    "version": "0.7.0",
     "type": "product",
     "requires": {
-        "core": ">=1.1.24",
-        "llm": ">=1.3.0",
+        "core": ">=1.1.46",
+        "llm": ">=1.4.0",
         "projects": ">=0.2.0"
     },
     "optionalRequires": {
         "assistant": ">=1.0.0",
-        "media": ">=0.2.0",
+        "media": ">=0.2.1",
         "security": ">=0.1.0"
     },
     "provides": [],
@@ -25,7 +25,9 @@
     "routes": {
         "pages": [
             "/memory/history",
-            "/memory/history/news"
+            "/memory/history/news",
+            "/memory/facts",
+            "/memory/files"
         ]
     },
     "jobs": [],
@@ -59,6 +61,12 @@
             },
             "base_mem_imports": {
                 "*": "personal"
+            },
+            "base_mem_overviews": {
+                "*": "personal"
+            },
+            "base_mem_files": {
+                "*": "personal"
             }
         }
     },
@@ -70,6 +78,8 @@
         "base_mem_vectors",
         "base_mem_claims",
         "base_mem_evidence",
+        "base_mem_overviews",
+        "base_mem_files",
         "base_mem_context_log",
         "base_mem_imports"
     ],
@@ -77,13 +87,80 @@
     "hooks": {
         "subscribe": [
             "media.owner.acl",
-            "assistant.tools.model"
+            "assistant.tools.model",
+            "assistant.write.preview"
         ],
         "publish": []
     },
     "agent": {
         "docs": "docs/agents/assistant.md",
         "ops": [
+            {
+                "id": "memory.file.view",
+                "method": "GET",
+                "path": "/memory/files",
+                "permission": "memory.use",
+                "side_effect": "read",
+                "description": "Open a picture or a PDF the user sent earlier in a chat: lines like [file 123: name] in the talk or in recalled fragments. Returns the picture itself, or the pages of the document from page `from` on. Use when the question needs what the short description does not say, or the next pages of a long document.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Number from [file 123: name]"
+                        },
+                        "from": {
+                            "type": "integer",
+                            "description": "First page of a document, default 1"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
+                }
+            },
+            {
+                "id": "memory.fact.save",
+                "method": "POST",
+                "path": "/memory/facts",
+                "permission": "memory.use",
+                "side_effect": "write",
+                "description": "Remember a fact about the user for good. Call only when the user asks to remember something or corrects what you remember ('remember that', 'you got it wrong, it is now', in any language). One fact per call. Tasks, meetings and diary entries belong to their own tools, not here.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "statement": {
+                            "type": "string",
+                            "description": "One short self-contained sentence in the language of the user, names and numbers kept: 'Drinks coffee without sugar'"
+                        },
+                        "topic": {
+                            "type": "string",
+                            "enum": [
+                                "person",
+                                "family",
+                                "home",
+                                "work",
+                                "projects",
+                                "clients",
+                                "tech",
+                                "health",
+                                "food",
+                                "leisure",
+                                "preferences",
+                                "plans",
+                                "other"
+                            ]
+                        },
+                        "project": {
+                            "type": "string",
+                            "description": "Name of the project when the fact matters inside this project only; empty = about the user in general"
+                        }
+                    },
+                    "required": [
+                        "statement"
+                    ]
+                }
+            },
             {
                 "id": "memory.history.find",
                 "method": "GET",
@@ -210,6 +287,22 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "files",
+            "version": "0.7.0",
+            "date": "2026-12-27",
+            "path": "/assistant",
+            "title": "memory.change.files.title",
+            "benefit": "memory.change.files.benefit"
+        },
+        {
+            "id": "overviews",
+            "version": "0.6.0",
+            "date": "2026-12-27",
+            "path": "/assistant/memory",
+            "title": "memory.change.overview.title",
+            "benefit": "memory.change.overview.benefit"
+        },
         {
             "id": "load-news",
             "version": "0.5.0",

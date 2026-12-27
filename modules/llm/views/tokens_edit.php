@@ -36,6 +36,8 @@ $row = is_array($row ?? null) ? $row : [];
     <?php endif; ?>
   </label>
   <label class="check"><input type="checkbox" name="enabled" value="1"<?= !empty($row['enabled']) ? ' checked' : '' ?>> <?= te('llm.tokens.enabled') ?></label>
+  <label class="check"><input type="checkbox" name="vision" value="1"<?= !empty($row['vision']) ? ' checked' : '' ?>> <?= te('llm.tokens.vision') ?></label>
+  <p class="muted"><?= te('llm.tokens.vision_hint') ?></p>
   <label class="check"><input type="checkbox" name="set_default" value="1"<?= !empty($row['is_default']) ? ' checked' : '' ?>> <?= te('llm.tokens.set_default') ?></label>
 
   <p class="page-actions">
