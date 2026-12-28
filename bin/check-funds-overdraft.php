@@ -137,15 +137,19 @@ try {
             'name' => 'zz ovd chk', 'enabled' => 1,
         ]));
         $created['accounts'][] = $accountId;
+        $folder = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
+            'name' => 'zz ovd folder', 'direction' => 0, 'odds_type' => 1, 'enabled' => 1,
+        ]));
+        $created['types'][] = $folder;
         $expType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz ovd expense', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz ovd expense', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $plainType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz ovd unmapped', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz ovd unmapped', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         // fund_enabled: the DPS form accepts a manual fund_movement_id for this type.
         $linkType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz ovd linkable', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'fund_enabled' => 1,
+            'name' => 'zz ovd linkable', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'fund_enabled' => 1, 'pid' => $folder,
         ]));
         $created['types'][] = $expType;
         $created['types'][] = $plainType;

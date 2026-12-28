@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $wantsJson = AgentHttp::wantsJson();
 $id = (int)Router::param('id');
-BanksIntegrationRepository::ensureAlfaUlSlots();
+BanksIntegrationRepository::ensureSlots();
 $int = BanksIntegrationRepository::find($id, true);
 if (!$int) {
     if ($wantsJson) {
@@ -96,7 +96,7 @@ $intFullHint = BanksIntegrationRepository::find($id, true);
 $mtls = BanksCertStorage::statusForIntegration($id);
 $meta = is_array($int['meta'] ?? null) ? $int['meta'] : [];
 $probe = is_array($meta['scope_probe'] ?? null) ? $meta['scope_probe'] : null;
-$redirectUri = BanksConfig::oauthRedirectUri('alfa_ul');
+$redirectUri = BanksConfig::oauthRedirectUri((string)($int['provider'] ?? ''));
 $related = [];
 foreach (BankConnectionsRepository::listAll() as $c) {
     if ((int)($c['integration_id'] ?? 0) === $id) {

@@ -9,6 +9,7 @@ require_once __DIR__ . '/lib/BanksIntegrationRepository.php';
 require_once __DIR__ . '/lib/BankAccountLinksRepository.php';
 require_once __DIR__ . '/lib/BankTxMapRepository.php';
 require_once __DIR__ . '/lib/BankProviders.php';
+require_once __DIR__ . '/lib/BanksUi.php';
 require_once __DIR__ . '/lib/BankStatementFormats.php';
 require_once __DIR__ . '/lib/BankOAuth.php';
 require_once __DIR__ . '/lib/BankClassifyService.php';
@@ -18,7 +19,6 @@ require_once __DIR__ . '/lib/BankBadges.php';
 // OAuth/file adapters live in type=bank plugins (banks_tochka, banks_1c_file, …).
 require_once __DIR__ . '/lib/BankLedgerSyncUi.php';
 require_once __DIR__ . '/lib/BanksCertStorage.php';
-require_once __DIR__ . '/lib/BanksAlfaCsr.php';
 require_once __DIR__ . '/lib/BanksEgressIp.php';
 require_once __DIR__ . '/lib/BanksSetupWizard.php';
 require_once __DIR__ . '/lib/BanksAgentOps.php';
@@ -128,14 +128,22 @@ Cron::register('banks.sync', [
 
 Health::register('banks.default_move_type', 'banks', static function (): array {
     $id = BanksConfig::defaultMoveTypeId();
-    if ($id > 0) {
-        return ['status' => 'ok', 'message' => 'default_move_type_id=' . $id];
+    if ($id < 1) {
+        return [
+            'status' => 'degraded',
+            'message' => 'banks.default_move_type_id not set — sync will pick an expense report leaf or fail',
+            'meta' => ['hint' => 'cfg/modules/banks.ini'],
+        ];
     }
-    return [
-        'status' => 'degraded',
-        'message' => 'banks.default_move_type_id not set — sync will pick first enabled type or fail',
-        'meta' => ['hint' => 'cfg/modules/banks.ini'],
-    ];
+    $type = class_exists('AccountMoveTypesRepository', false) ? AccountMoveTypesRepository::find($id) : null;
+    if ($type === null || !AccountMoveTypesRepository::isReportLeaf($type) || (int)($type['direction'] ?? 0) !== -1) {
+        return [
+            'status' => 'degraded',
+            'message' => 'banks.default_move_type_id=' . $id . ' is not an expense report leaf',
+            'meta' => ['hint' => 'cfg/modules/banks.ini'],
+        ];
+    }
+    return ['status' => 'ok', 'message' => 'default_move_type_id=' . $id];
 }, 'Banks default ledger move type');
 
 Health::register('banks.worker_token', 'banks', static function (): array {

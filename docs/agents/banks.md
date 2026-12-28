@@ -10,6 +10,7 @@ Provider ids in DB stay stable for OAuth (`tochka`, `alfa_ul`, …). Legacy file
 php bin/freesaas.php module enable banks --format=json
 cp modules/banks/config.example.ini cfg/modules/banks.ini
 # default_move_type_id + worker_token on /banks hub; per-bank keys via setup wizard
+# default_move_type_id must be the unclassified expense article (parent Expense, direction -1), not a folder or Transfers — see ledger-chart.md
 # Live Tochka/Alfa UL: also enable banks_tochka + banks_alfa_ul (migrator may auto-enable)
 php bin/freesaas.php module enable banks_tochka --format=json
 php bin/freesaas.php module enable banks_alfa_ul --format=json

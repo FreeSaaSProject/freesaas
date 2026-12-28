@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-27T21:22:57+00:00",
+    "generated_at": "2026-12-28T08:52:40+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -130,7 +130,7 @@
         },
         {
             "id": "advisor",
-            "version": "0.3.1",
+            "version": "0.3.2",
             "type": "product",
             "name": {
                 "en": "Recommendations & health",
@@ -778,7 +778,7 @@
         },
         {
             "id": "banks",
-            "version": "0.1.43",
+            "version": "0.1.46",
             "type": "product",
             "name": {
                 "en": "Banks",
@@ -856,7 +856,7 @@
         },
         {
             "id": "banks_alfa_fl",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "bank",
             "name": {
                 "en": "Alfa (personal)",
@@ -873,7 +873,7 @@
             "requires": {
                 "core": ">=1.0.0",
                 "ledger": ">=1.0.0",
-                "banks": ">=0.1.39"
+                "banks": ">=0.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -891,7 +891,7 @@
         },
         {
             "id": "banks_alfa_ul",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "bank",
             "name": {
                 "en": "Alfa (business)",
@@ -908,7 +908,7 @@
             "requires": {
                 "core": ">=1.0.0",
                 "ledger": ">=1.0.0",
-                "banks": ">=0.1.39"
+                "banks": ">=0.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -996,7 +996,7 @@
         },
         {
             "id": "banks_sber_fl",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "bank",
             "name": {
                 "en": "Sber (personal)",
@@ -1013,7 +1013,7 @@
             "requires": {
                 "core": ">=1.0.0",
                 "ledger": ">=1.0.0",
-                "banks": ">=0.1.39"
+                "banks": ">=0.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -1031,7 +1031,7 @@
         },
         {
             "id": "banks_sber_ul",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "bank",
             "name": {
                 "en": "Sber (business)",
@@ -1048,7 +1048,7 @@
             "requires": {
                 "core": ">=1.0.0",
                 "ledger": ">=1.0.0",
-                "banks": ">=0.1.39"
+                "banks": ">=0.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -1066,7 +1066,7 @@
         },
         {
             "id": "banks_tbank_fl",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "bank",
             "name": {
                 "en": "T-Bank (personal)",
@@ -1083,7 +1083,7 @@
             "requires": {
                 "core": ">=1.0.0",
                 "ledger": ">=1.0.0",
-                "banks": ">=0.1.39"
+                "banks": ">=0.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -1101,7 +1101,7 @@
         },
         {
             "id": "banks_tbank_ul",
-            "version": "0.1.1",
+            "version": "0.1.3",
             "type": "bank",
             "name": {
                 "en": "T-Bank (business)",
@@ -1118,7 +1118,7 @@
             "requires": {
                 "core": ">=1.0.0",
                 "ledger": ">=1.0.0",
-                "banks": ">=0.1.39"
+                "banks": ">=0.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -1136,7 +1136,7 @@
         },
         {
             "id": "banks_tochka",
-            "version": "0.1.1",
+            "version": "0.1.3",
             "type": "bank",
             "name": {
                 "en": "Tochka",
@@ -1153,7 +1153,7 @@
             "requires": {
                 "core": ">=1.0.0",
                 "ledger": ">=1.0.0",
-                "banks": ">=0.1.39"
+                "banks": ">=0.1.45"
             },
             "optionalRequires": [],
             "catalog": {
@@ -1920,7 +1920,7 @@
         },
         {
             "id": "demo",
-            "version": "1.1.18",
+            "version": "1.1.19",
             "type": "product",
             "name": {
                 "en": "Demo stand",
@@ -2137,7 +2137,7 @@
         },
         {
             "id": "finance",
-            "version": "1.1.18",
+            "version": "1.1.19",
             "type": "product",
             "name": {
                 "en": "Financial reports",
@@ -2402,7 +2402,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.28",
+            "version": "1.1.29",
             "type": "product",
             "name": {
                 "en": "Account ledger",

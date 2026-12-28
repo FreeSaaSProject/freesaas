@@ -52,8 +52,8 @@ curl -sS -b jar.txt -o directions.xlsx 'https://example/finance/directions?year=
 
 | Topic | Cash | Accrual |
 |-------|------|---------|
-| Operating revenue | DPS income types (odds_type=1) | Procedures by `DTSTART` (+ soft cert spend → type 0 until mapped). Website `base_orders` are not accrual revenue (`cashComplete` = pipeline; conversion writes procedures) |
-| Costs | DPS by `DT` | DPS with spread when `ACCRUAL_MONTHS>1`, else `DT` |
+| Operating revenue | Cash DPS income leaves with a parent, direction `+1`, `odds_type=1`, `EXCLUDE_PL=0`, not an asset sale. Roots and direction `0` never become report lines. Classes `2` and `3` stay out of the operating total. Chart skeleton: [ledger-chart.md](ledger-chart.md) | Procedures by `DTSTART` (+ soft cert spend → type 0 until mapped). Website `base_orders` are not accrual revenue (`cashComplete` = pipeline; conversion writes procedures). Non-operating cash inflows of class `2`/`3` are not added back into accrual revenue |
+| Costs | Cash DPS expense leaves with a parent and direction `-1`, class `1`, `EXCLUDE_PL=0` | DPS with spread when `ACCRUAL_MONTHS>1`, else `DT` |
 | Refunds | In ODDS and cash P&L (net); flag is for pairing/UI | Accrual costs: refund lines skipped in spread; operating revenue from procedures |
 | Direction | optional `ID_PROCEDURE_TYPE` | same id = procedure_type. Untagged DPS (variable + fixed) and untagged materials are spread to typed directions by revenue share; empty «shared» row is omitted |
 | Payroll on `/finance/directions` | Accrued = operator `content` % (skip staff `IS_HIDDEN` / equipment) + admin `content_terminal` %; + `IS_PAYROLL_BURDEN` cash tax pro-rata; cash `FOT_KIND` excluded from direct DPS (gap in `meta.payroll`). Yearly buckets (`year=0`) expand to months internally so accrued/burden still compute | Same builder (procedure DTSTART axis) |

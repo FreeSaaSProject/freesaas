@@ -165,7 +165,7 @@ try {
     ];
     $moveOk = Config::moduleEnabled('ledger') && class_exists('LedgerMovesRepository', false) && Database::tableExists('base_accounts');
     $acct = $moveOk ? (int)$pdo->query('SELECT id FROM base_accounts ORDER BY id LIMIT 1')->fetchColumn() : 0;
-    $mtype = $moveOk ? (int)$pdo->query('SELECT ID FROM base_account_move_types ORDER BY ID LIMIT 1')->fetchColumn() : 0;
+    $mtype = $moveOk && class_exists('AccountMoveTypesRepository', false) ? AccountMoveTypesRepository::firstReportLeafId() : 0;
     $withMove = [];
     if ($acct > 0 && $mtype > 0) {
         $withMove = ['cash_moves' => [['external_id' => 'ZZEXTCASH1', 'account_id' => $acct, 'type_id' => $mtype, 'summ' => 100, 'dt' => $now, 'descr' => 'ZZNOTE Zzfam paid']]];

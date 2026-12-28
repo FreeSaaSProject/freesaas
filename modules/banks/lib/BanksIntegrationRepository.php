@@ -197,34 +197,53 @@ final class BanksIntegrationRepository
     public static function credsFrom(array $integration): array
     {
         $sandbox = self::isSandbox($integration);
+        $provider = strtolower(trim((string)($integration['provider'] ?? '')));
         $redirect = trim((string)($integration['redirect_uri'] ?? ''));
-        if ($redirect === '') {
-            $redirect = BanksConfig::oauthRedirectUri('alfa_ul');
+        if ($redirect === '' && $provider !== '') {
+            $redirect = BanksConfig::oauthRedirectUri($provider);
+        }
+        $base = [
+            'client_id' => '',
+            'client_secret' => '',
+            'redirect_uri' => $redirect,
+            'scope' => '',
+            'auth_base' => '',
+            'token_url' => '',
+            'api_base' => '',
+            'sandbox' => $sandbox,
+        ];
+        if ($provider !== '') {
+            try {
+                $base = BanksConfig::providerCreds($provider);
+            } catch (Throwable $e) {
+                // Plugin may fill hosts via banks.integration.creds.
+            }
         }
         $scope = trim((string)($integration['scope'] ?? ''));
         if ($scope === '') {
-            $scope = 'openid customer transactions profile email';
+            $scope = trim((string)($base['scope'] ?? ''));
         }
-        if ($sandbox) {
-            $authBase = 'https://id-sandbox.alfabank.ru';
-            $tokenUrl = 'https://sandbox.alfabank.ru/oidc/token';
-            $apiBase = 'https://sandbox.alfabank.ru';
-        } else {
-            $authBase = 'https://id.alfabank.ru';
-            $tokenUrl = 'https://baas.alfabank.ru/oidc/token';
-            $apiBase = 'https://baas.alfabank.ru';
-        }
-        return [
+        $creds = [
             'client_id' => trim((string)($integration['client_id'] ?? '')),
             'client_secret' => trim((string)($integration['client_secret'] ?? '')),
-            'redirect_uri' => $redirect,
+            'redirect_uri' => $redirect !== '' ? $redirect : trim((string)($base['redirect_uri'] ?? '')),
             'scope' => $scope,
-            'auth_base' => $authBase,
-            'token_url' => $tokenUrl,
-            'api_base' => $apiBase,
+            'auth_base' => trim((string)($base['auth_base'] ?? '')),
+            'token_url' => trim((string)($base['token_url'] ?? '')),
+            'api_base' => trim((string)($base['api_base'] ?? '')),
             'sandbox' => $sandbox,
             'api_key' => trim((string)($integration['api_key'] ?? '')),
         ];
+        if (class_exists('EventBus', false)) {
+            $payload = EventBus::emit('banks.integration.creds', [
+                'integration' => $integration,
+                'creds' => $creds,
+            ]);
+            if (is_array($payload['creds'] ?? null)) {
+                $creds = $payload['creds'];
+            }
+        }
+        return $creds;
     }
 
     /**
@@ -261,90 +280,14 @@ final class BanksIntegrationRepository
         return $c['client_id'] !== '' && $c['client_secret'] !== '' && $c['redirect_uri'] !== '';
     }
 
-    /**
-     * One-shot: create sandbox/prod rows from legacy banks.ini Alfa UL keys.
-     *
-     * @return array{created:list<int>,skipped:bool}
-     */
-    public static function migrateFromIniIfNeeded(): array
-    {
-        if (!self::ready()) {
-            return ['created' => [], 'skipped' => true];
-        }
-        $existing = self::listByProvider('alfa_ul');
-        if ($existing !== []) {
-            return ['created' => [], 'skipped' => true];
-        }
-        $clientId = trim((string)BanksConfig::get('alfa_ul_client_id', ''));
-        $secret = trim((string)BanksConfig::get('alfa_ul_client_secret', ''));
-        $apiKey = trim((string)BanksConfig::get('alfa_ul_api_key', ''));
-        $scope = trim((string)BanksConfig::get('alfa_ul_scope', 'openid customer transactions profile email'));
-        $redirect = trim((string)BanksConfig::get('alfa_ul_redirect_uri', ''));
-        if ($redirect === '') {
-            $redirect = BanksConfig::oauthRedirectUri('alfa_ul');
-        }
-        $sandboxFlag = (int)BanksConfig::get('alfa_ul_sandbox', 0) === 1;
-        if ($clientId === '' && $apiKey === '') {
-            // Still create empty draft slots so UI has both envs.
-            $created = [];
-            foreach ([self::ENV_SANDBOX, self::ENV_PROD] as $env) {
-                $created[] = self::create([
-                    'provider' => 'alfa_ul',
-                    'env' => $env,
-                    'label' => BanksConfig::providerLabel('alfa_ul') . ' ' . $env,
-                    'status' => 'draft',
-                    'scope' => $scope,
-                    'redirect_uri' => $redirect,
-                ]);
-            }
-            return ['created' => $created, 'skipped' => false];
-        }
-        $env = $sandboxFlag ? self::ENV_SANDBOX : self::ENV_PROD;
-        $id = self::create([
-            'provider' => 'alfa_ul',
-            'env' => $env,
-            'label' => BanksConfig::providerLabel('alfa_ul') . ' ' . $env . ' (from ini)',
-            'status' => 'active',
-            'client_id' => $clientId,
-            'client_secret' => $secret !== '' ? $secret : null,
-            'api_key' => $apiKey !== '' ? $apiKey : null,
-            'scope' => $scope,
-            'redirect_uri' => $redirect,
-            'mtls_cert' => trim((string)BanksConfig::get('alfa_ul_mtls_cert', '')),
-            'mtls_key' => trim((string)BanksConfig::get('alfa_ul_mtls_key', '')),
-            'mtls_ca' => trim((string)BanksConfig::get('alfa_ul_mtls_ca', '')),
-            'mtls_pass' => trim((string)BanksConfig::get('alfa_ul_mtls_pass', '')),
-        ]);
-        $other = $env === self::ENV_SANDBOX ? self::ENV_PROD : self::ENV_SANDBOX;
-        $otherId = self::create([
-            'provider' => 'alfa_ul',
-            'env' => $other,
-            'label' => BanksConfig::providerLabel('alfa_ul') . ' ' . $other,
-            'status' => 'draft',
-            'scope' => $scope,
-            'redirect_uri' => $redirect,
-        ]);
-        return ['created' => [$id, $otherId], 'skipped' => false];
-    }
-
-    /** Ensure sandbox+prod draft rows exist for Alfa UL. */
-    public static function ensureAlfaUlSlots(): void
+    /** Ask plugins to ensure their sandbox/prod integration rows exist. */
+    public static function ensureSlots(): void
     {
         if (!self::ready()) {
             return;
         }
-        self::migrateFromIniIfNeeded();
-        foreach ([self::ENV_SANDBOX, self::ENV_PROD] as $env) {
-            if (self::findByProviderEnv('alfa_ul', $env) === null) {
-                self::create([
-                    'provider' => 'alfa_ul',
-                    'env' => $env,
-                    'label' => BanksConfig::providerLabel('alfa_ul') . ' ' . $env,
-                    'status' => 'draft',
-                    'scope' => 'openid customer transactions profile email',
-                    'redirect_uri' => BanksConfig::oauthRedirectUri('alfa_ul'),
-                ]);
-            }
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('banks.integrations.ensure', []);
         }
     }
 

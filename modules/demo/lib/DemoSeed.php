@@ -1464,34 +1464,34 @@ final class DemoSeed
             ], $extra)));
         };
 
-        // Finance ODDS loads only leaf types (PID > 0). Parents = chart folders.
-        $pOp = $mkType((string)($L['group_op'] ?? 'Operations'), 0, 1, 1);
-        $pInv = $mkType((string)($L['group_inv'] ?? 'Investments'), 0, 2, 2);
-        $pFin = $mkType((string)($L['group_fin'] ?? 'Financing'), 0, 3, 3);
+        // Finance ODDS loads only leaf types (PID > 0). Roots = Income / Expense; Transfers is the paired type.
+        $pIn = $mkType((string)($L['group_in'] ?? 'Income'), 0, 1, 1);
+        $pOut = $mkType((string)($L['group_out'] ?? 'Expense'), 0, 1, 2);
 
-        // odds_type: 1=operations, 2=investments, 3=financing
-        $tRev = $mkType((string)($L['type_rev'] ?? 'Revenue'), 1, 1, 10, ['pid' => $pOp]);
-        $tRetail = $mkType((string)($L['type_retail'] ?? 'Retail'), 1, 1, 11, ['pid' => $pOp]);
-        $tSalary = $mkType((string)($L['type_salary'] ?? 'Payroll'), -1, 1, 20, ['pid' => $pOp]);
-        $tRent = $mkType((string)($L['type_rent'] ?? 'Rent'), -1, 1, 21, ['pid' => $pOp]);
-        $tSupply = $mkType((string)($L['type_supply'] ?? 'Supplies'), -1, 1, 22, ['pid' => $pOp]);
-        $tUtil = $mkType((string)($L['type_util'] ?? 'Utilities'), -1, 1, 23, ['pid' => $pOp]);
-        $tAds = $mkType((string)($L['type_ads'] ?? 'Marketing'), -1, 1, 24, ['pid' => $pOp]);
+        // odds_type: 1=operations, 2=investments, 3=financing. Class 2/3 stay under Income or Expense by cash direction.
+        $tRev = $mkType((string)($L['type_rev'] ?? 'Revenue'), 1, 1, 10, ['pid' => $pIn]);
+        $tRetail = $mkType((string)($L['type_retail'] ?? 'Retail'), 1, 1, 11, ['pid' => $pIn]);
+        $tSalary = $mkType((string)($L['type_salary'] ?? 'Payroll'), -1, 1, 20, ['pid' => $pOut]);
+        $tRent = $mkType((string)($L['type_rent'] ?? 'Rent'), -1, 1, 21, ['pid' => $pOut]);
+        $tSupply = $mkType((string)($L['type_supply'] ?? 'Supplies'), -1, 1, 22, ['pid' => $pOut]);
+        $tUtil = $mkType((string)($L['type_util'] ?? 'Utilities'), -1, 1, 23, ['pid' => $pOut]);
+        $tAds = $mkType((string)($L['type_ads'] ?? 'Marketing'), -1, 1, 24, ['pid' => $pOut]);
         $tEquip = $mkType((string)($L['type_equip'] ?? 'Equipment'), -1, 2, 30, [
-            'pid' => $pInv, 'fund_enabled' => 1,
+            'pid' => $pOut, 'fund_enabled' => 1, 'exclude_pl' => 1,
         ]);
-        $tAssetSale = $mkType((string)($L['type_asset_sale'] ?? 'Asset sale'), 1, 2, 31, ['pid' => $pInv]);
-        // exclude_pl: financing must not enter P&L revenue/costs (else ebi double-counts → balance delta).
+        $tAssetSale = $mkType((string)($L['type_asset_sale'] ?? 'Asset sale'), 1, 2, 31, [
+            'pid' => $pIn, 'exclude_pl' => 1, 'is_asset_sale' => 1,
+        ]);
         $tOwner = $mkType((string)($L['type_owner'] ?? 'Owner capital'), 1, 3, 40, [
-            'pid' => $pFin, 'exclude_pl' => 1,
+            'pid' => $pIn, 'exclude_pl' => 1,
         ]);
         $tLoanIn = $mkType((string)($L['type_loan_in'] ?? 'Loan received'), 1, 3, 41, [
-            'pid' => $pFin, 'exclude_pl' => 1,
+            'pid' => $pIn, 'exclude_pl' => 1,
         ]);
         $tLoanOut = $mkType((string)($L['type_loan_out'] ?? 'Loan repayment'), -1, 3, 42, [
-            'pid' => $pFin, 'exclude_pl' => 1,
+            'pid' => $pOut, 'exclude_pl' => 1,
         ]);
-        // Transfers stay roots (direction 0); ODDS ignores them via linked_id / exclude_pl.
+        // Transfers stay roots; ODDS ignores them via linked_id.
         $tLoanLink = $mkType((string)($L['type_loan_link'] ?? 'Loan draw / repay'), 0, 3, 43, [
             'linked_enabled' => 1,
             'exclude_pl' => 1,
@@ -1500,7 +1500,7 @@ final class DemoSeed
             'linked_enabled' => 1,
             'exclude_pl' => 1,
         ]);
-        $out['types'] = 17;
+        $out['types'] = 16;
 
         $capuseId = (int)($funds['capuse'] ?? 0);
         $post = static function (
@@ -2793,9 +2793,8 @@ final class DemoSeed
                     'acquiring' => 'Card acquiring',
                     'petty' => 'Petty cash',
                     'credit' => 'Credit line',
-                    'group_op' => 'Operations',
-                    'group_inv' => 'Investments',
-                    'group_fin' => 'Financing',
+                    'group_in' => 'Income',
+                    'group_out' => 'Expense',
                     'type_rev' => 'Service revenue',
                     'type_retail' => 'Retail / add-ons',
                     'type_salary' => 'Payroll',
@@ -3038,9 +3037,8 @@ final class DemoSeed
                 'acquiring' => 'Эквайринг',
                 'petty' => 'Подотчёт',
                 'credit' => 'Кредитная линия',
-                'group_op' => 'Операции',
-                'group_inv' => 'Инвестиции',
-                'group_fin' => 'Финансы',
+                'group_in' => 'Доход',
+                'group_out' => 'Расход',
                 'type_rev' => 'Выручка услуг',
                 'type_retail' => 'Розница / допы',
                 'type_salary' => 'Зарплата',

@@ -48,7 +48,7 @@ Operation-first guides (not project history). Platform standard: [`../agent-nati
 | [bonuses.md](bonuses.md) | Client loyalty ledger + event apply (JSON) |
 | [ledger.md](ledger.md) | Company accounts / DPS (cash-flow moves) / recon / promised payments (JSON) |
 | [recons.md](recons.md) | Day board of account reconciliations (`recons`) |
-| [ledger-chart.md](ledger-chart.md) | Agent-led chart seeding (interview, FOT + act_in, no hardcoded tree) |
+| [ledger-chart.md](ledger-chart.md) | Agent-led chart seeding (three-root skeleton, FOT + act_in, no hardcoded article names) |
 | [bots.md](bots.md) | Telegram/Max transport, queue, webhooks, BotPlugins; `/agent/bots/*` repair |
 | [mail.md](mail.md) | SMTP email transport, queue, `mail.send`; `/agent/mail/*` |
 | [notify.md](notify.md) | Rules, confirmations, journal; `/agent/notify/*` |

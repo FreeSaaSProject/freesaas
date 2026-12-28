@@ -1280,7 +1280,7 @@ final class ClinicDemoPlan
     {
         return [
             'bank' => 'Банк', 'cash' => 'Касса',
-            'folder_ops' => 'Операционная деятельность', 'folder_inv' => 'Инвестиционная деятельность', 'folder_fin' => 'Финансирование',
+            'folder_in' => 'Доход', 'folder_out' => 'Расход', 'folder_ops' => 'Операционная деятельность', 'folder_inv' => 'Инвестиционная деятельность', 'folder_fin' => 'Финансирование',
             'revenue' => 'Выручка от услуг',
             'revenue_lab' => 'Выручка лаборатории', 'revenue_dent' => 'Выручка стоматологии',
             'fund_lab' => 'Лаборатория', 'fund_dent' => 'Стоматология',
@@ -1313,7 +1313,7 @@ final class ClinicDemoPlan
     {
         return [
             'bank' => 'Bank', 'cash' => 'Cash desk',
-            'folder_ops' => 'Operating activity', 'folder_inv' => 'Investing activity', 'folder_fin' => 'Financing',
+            'folder_in' => 'Income', 'folder_out' => 'Expense', 'folder_ops' => 'Operating activity', 'folder_inv' => 'Investing activity', 'folder_fin' => 'Financing',
             'revenue' => 'Service revenue',
             'revenue_lab' => 'Laboratory revenue', 'revenue_dent' => 'Dentistry revenue',
             'fund_lab' => 'Laboratory', 'fund_dent' => 'Dentistry',

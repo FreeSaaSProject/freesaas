@@ -18,7 +18,13 @@ final class BankProviders
      *   label_key:string,
      *   kind:string,
      *   unverified?:bool,
-     *   client_class?:string
+     *   client_class?:string,
+     *   settings_keys?:list<string>,
+     *   secret_keys?:list<string>,
+     *   checkbox_keys?:list<string>,
+     *   portal_links?:list<array{url:string,label_key:string}>,
+     *   creds?:callable,
+     *   configured?:callable
      * } $meta
      */
     public static function register(string $id, array $meta): void
@@ -31,6 +37,37 @@ final class BankProviders
         if ($kind !== 'file' && $kind !== 'oauth') {
             $kind = 'oauth';
         }
+        $settings = [];
+        foreach ($meta['settings_keys'] ?? [] as $key) {
+            $key = strtolower(trim((string)$key));
+            if ($key !== '') {
+                $settings[] = $key;
+            }
+        }
+        $secrets = [];
+        foreach ($meta['secret_keys'] ?? [] as $key) {
+            $key = strtolower(trim((string)$key));
+            if ($key !== '') {
+                $secrets[] = $key;
+            }
+        }
+        $boxes = [];
+        foreach ($meta['checkbox_keys'] ?? [] as $key) {
+            $key = strtolower(trim((string)$key));
+            if ($key !== '') {
+                $boxes[] = $key;
+            }
+        }
+        $portals = [];
+        foreach ($meta['portal_links'] ?? [] as $link) {
+            if (!is_array($link) || empty($link['url']) || empty($link['label_key'])) {
+                continue;
+            }
+            $portals[] = [
+                'url' => (string)$link['url'],
+                'label_key' => (string)$link['label_key'],
+            ];
+        }
         self::$providers[$id] = [
             'id' => $id,
             'module' => (string)$meta['module'],
@@ -38,6 +75,12 @@ final class BankProviders
             'kind' => $kind,
             'unverified' => !empty($meta['unverified']),
             'client_class' => (string)($meta['client_class'] ?? ''),
+            'settings_keys' => array_values(array_unique($settings)),
+            'secret_keys' => array_values(array_unique($secrets)),
+            'checkbox_keys' => array_values(array_unique($boxes)),
+            'portal_links' => $portals,
+            'creds' => $meta['creds'] ?? null,
+            'configured' => $meta['configured'] ?? null,
         ];
     }
 
@@ -109,6 +152,91 @@ final class BankProviders
         $key = (string)$m['label_key'];
         $t = t($key);
         return $t !== $key ? $t : $id;
+    }
+
+    /** Module id that owns this provider, or '' . */
+    public static function moduleId(string $id): string
+    {
+        $m = self::meta($id);
+        return $m !== null ? (string)$m['module'] : '';
+    }
+
+    /** @return list<string> */
+    public static function settingsKeys(): array
+    {
+        $out = [];
+        foreach (self::ids() as $id) {
+            $m = self::meta($id);
+            if ($m === null) {
+                continue;
+            }
+            foreach ($m['settings_keys'] ?? [] as $key) {
+                $out[] = (string)$key;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
+    /** @return list<string> */
+    public static function secretKeys(): array
+    {
+        $out = [];
+        foreach (self::ids() as $id) {
+            $m = self::meta($id);
+            if ($m === null) {
+                continue;
+            }
+            foreach ($m['secret_keys'] ?? [] as $key) {
+                $out[] = (string)$key;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
+    /** @return list<string> */
+    public static function checkboxKeys(): array
+    {
+        $out = [];
+        foreach (self::ids() as $id) {
+            $m = self::meta($id);
+            if ($m === null) {
+                continue;
+            }
+            foreach ($m['checkbox_keys'] ?? [] as $key) {
+                $out[] = (string)$key;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * @return list<array{url:string,label_key:string}>
+     */
+    public static function portalLinks(string $id): array
+    {
+        $m = self::meta($id);
+        if ($m === null) {
+            return [];
+        }
+        $links = $m['portal_links'] ?? [];
+        return is_array($links) ? $links : [];
+    }
+
+    /**
+     * Owning plugin module for an ini key (`tochka_client_id` → banks_tochka).
+     */
+    public static function moduleForKey(string $key): string
+    {
+        $k = strtolower(trim($key));
+        if ($k === '') {
+            return '';
+        }
+        foreach (self::ids() as $id) {
+            if ($k === $id || str_starts_with($k, $id . '_')) {
+                return self::moduleId($id);
+            }
+        }
+        return '';
     }
 
     /**

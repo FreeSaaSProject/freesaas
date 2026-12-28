@@ -906,6 +906,12 @@ final class LedgerMovesRepository
         if (!$type) {
             throw new InvalidArgumentException(t('ledger.moves.err.type'));
         }
+        $keepLegacyType = $existing !== null && (int)($existing['type_id'] ?? 0) === $typeId;
+        if (!$keepLegacyType) {
+            AccountMoveTypesRepository::assertOrdinaryPosting($type);
+        } elseif (!empty($type['linked_enabled']) && self::isTransferMove($existing)) {
+            throw new InvalidArgumentException(t('ledger.moves.err.use_transfer_form'));
+        }
         $sum = money_parse((string)($post['summ'] ?? '0'));
         if ($sum <= 0) {
             throw new InvalidArgumentException(t('ledger.moves.err.sum'));
@@ -981,6 +987,14 @@ final class LedgerMovesRepository
                 $typeId = (int)$splits[0]['type_id'];
                 $type = AccountMoveTypesRepository::find($typeId) ?: $type;
             }
+        }
+        $finalTypeId = (int)($type['id'] ?? $typeId);
+        $typeUnchanged = $existing !== null && (int)($existing['type_id'] ?? 0) === $finalTypeId;
+        if (!$typeUnchanged) {
+            AccountMoveTypesRepository::assertOrdinaryPosting(is_array($type) ? $type : null);
+        }
+        if ($splits !== []) {
+            self::assertSplitTypes($splits, $existing);
         }
 
         $isRefund = !empty($post['is_refund']) ? 1 : 0;
@@ -1195,11 +1209,58 @@ final class LedgerMovesRepository
         return $out;
     }
 
-    /** @param array<string,mixed> $data */
+    /**
+     * Ordinary create must use a report leaf. Paired-transfer legs keep a linked type
+     * (the first leg is inserted before the link id exists).
+     *
+     * @param array<string,mixed> $data
+     */
+    private static function assertCreateType(array $data): void
+    {
+        $type = AccountMoveTypesRepository::find((int)($data['type_id'] ?? 0));
+        if ($type === null) {
+            throw new InvalidArgumentException(t('ledger.moves.err.type'));
+        }
+        if (empty($type['linked_enabled'])) {
+            AccountMoveTypesRepository::assertOrdinaryPosting($type);
+        }
+        $splits = is_array($data['splits'] ?? null) ? $data['splits'] : [];
+        if ($splits !== []) {
+            self::assertSplitTypes($splits, null);
+        }
+    }
+
+    /**
+     * @param list<array<string,mixed>> $splits
+     * @param array<string,mixed>|null $existing
+     */
+    private static function assertSplitTypes(array $splits, ?array $existing): void
+    {
+        $kept = [];
+        if ($existing !== null) {
+            $kept[(int)($existing['type_id'] ?? 0)] = true;
+            foreach (is_array($existing['splits'] ?? null) ? $existing['splits'] : [] as $old) {
+                $kept[(int)($old['type_id'] ?? 0)] = true;
+            }
+        }
+        foreach ($splits as $sp) {
+            $tid = (int)($sp['type_id'] ?? 0);
+            $type = AccountMoveTypesRepository::find($tid);
+            if ($type === null) {
+                throw new InvalidArgumentException(t('ledger.moves.err.type'));
+            }
+            if (!empty($kept[$tid]) && !AccountMoveTypesRepository::isReportLeaf($type)) {
+                continue;
+            }
+            AccountMoveTypesRepository::assertOrdinaryPosting($type);
+        }
+    }
+
     public static function create(array $data): int
     {
         $accountId = (int)($data['account_id'] ?? 0);
         $dt = (int)($data['dt'] ?? 0);
+        self::assertCreateType($data);
         LedgerAccountAcl::assertCanWrite($accountId);
         PeriodLockGuard::assertWritable($accountId, $dt);
         $pdo = Database::pdo();
@@ -1454,6 +1515,14 @@ final class LedgerMovesRepository
         if ($before === null || (int)($before['deleted'] ?? 0) > 0) {
             throw new InvalidArgumentException(t('ledger.moves.err.not_found', ['id' => $id]));
         }
+        $newTypeId = (int)($data['type_id'] ?? $before['type_id']);
+        if ($newTypeId !== (int)($before['type_id'] ?? 0)) {
+            AccountMoveTypesRepository::assertOrdinaryPosting(AccountMoveTypesRepository::find($newTypeId));
+        }
+        $splits = is_array($data['splits'] ?? null) ? $data['splits'] : [];
+        if (array_key_exists('splits', $data)) {
+            self::assertSplitTypes($splits, $before);
+        }
         $newAccount = (int)($data['account_id'] ?? $before['account_id']);
         $newDt = (int)($data['dt'] ?? $before['dt']);
         LedgerAccountAcl::assertCanWrite((int)$before['account_id']);
@@ -1490,7 +1559,6 @@ final class LedgerMovesRepository
                 $stSrc->execute([(int)($data['source_id'] ?? 0), $id]);
             }
             self::persistRm01Flags($id, $data);
-            $splits = is_array($data['splits'] ?? null) ? $data['splits'] : [];
             // Only touch splits when the key was provided (agents may omit).
             if (array_key_exists('splits', $data)) {
                 AccountMoveSplitsRepository::replaceForMove($id, (float)$data['summ'], $splits);
@@ -1844,8 +1912,8 @@ final class LedgerMovesRepository
             throw new RuntimeException('Type has no default account: #' . (int)$type['id']);
         }
         $dir = (int)($type['direction'] ?? -1);
-        if ($dir === 0) {
-            $dir = -1;
+        if ($dir !== -1 && $dir !== 1) {
+            throw new RuntimeException(t('ledger.moves.err.type_not_report'));
         }
         $dt = (int)($payment['dt'] ?? time());
         $payDescr = (string)($payment['descr'] ?? '');
@@ -2018,6 +2086,12 @@ final class LedgerMovesRepository
         if (!empty($type['linked_enabled'])) {
             foreach ($ids as $id) {
                 $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.bulk.err.type_transfer')];
+            }
+            return ['done' => 0, 'skipped' => $skipped];
+        }
+        if (!AccountMoveTypesRepository::isReportLeaf($type)) {
+            foreach ($ids as $id) {
+                $skipped[] = ['id' => $id, 'reason' => t('ledger.moves.err.type_not_report')];
             }
             return ['done' => 0, 'skipped' => $skipped];
         }

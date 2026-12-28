@@ -624,8 +624,12 @@ try {
         $before = BudgetIncomeFacts::collectMonth($factYm, BudgetBranch::ALL)['metrics']['income_cash']['amount'];
         $accountId = LedgerAccountsRepository::create(LedgerAccountsRepository::dataFromPost(['name' => 'zz budget income chk', 'enabled' => 1]));
         $created['accounts'][] = $accountId;
+        $folder = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
+            'name' => 'zz bud income folder', 'direction' => 0, 'odds_type' => 1, 'enabled' => 1,
+        ]));
+        $created['types'][] = $folder;
         $type = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz bud income chk', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz bud income chk', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $created['types'][] = $type;
         foreach ([['1000', 0], ['500', 1]] as [$sum, $unconfirmed]) {

@@ -225,29 +225,28 @@ final class ClinicDemoMoney
     {
         $L = ClinicDemoPlan::moneyLabels();
         $dt = ClinicDemoPlan::ledgerOpenTs();
-        // Reports read only leaf types (PID > 0); groups are folders with PID = 0.
-        $folderOps = $this->ensureFolder((string)($L['folder_ops'] ?? 'Operating'), 10);
-        $folderFin = $this->ensureFolder((string)($L['folder_fin'] ?? 'Financing'), 80);
+        // Reports read only leaf types (PID > 0). Income / Expense are folders; Transfers is a paired root.
+        $folderIn = $this->ensureFolder((string)($L['folder_in'] ?? 'Income'), 10);
+        $folderOut = $this->ensureFolder((string)($L['folder_out'] ?? 'Expense'), 20);
         $spec = [
-            'revenue' => [(string)($L['revenue'] ?? 'Revenue'), +1, 1, 0, $accounts['bank'], 10, 0, 0, $folderOps],
-            'revenue_lab' => [(string)($L['revenue_lab'] ?? 'Laboratory revenue'), +1, 1, 0, $accounts['bank'], 11, 0, 0, $folderOps],
-            'revenue_dent' => [(string)($L['revenue_dent'] ?? 'Dentistry revenue'), +1, 1, 0, $accounts['bank'], 12, 0, 0, $folderOps],
-            'rent' => [(string)($L['rent'] ?? 'Rent'), -1, 1, 0, $accounts['bank'], 20, 0, 0, $folderOps],
-            'ads' => [(string)($L['ads'] ?? 'Ads'), -1, 1, 0, $accounts['bank'], 30, 0, 0, $folderOps],
-            'supplies' => [(string)($L['supplies'] ?? 'Supplies'), -1, 1, 0, $accounts['bank'], 40, 0, 0, $folderOps],
-            'equipment' => [(string)($L['equipment'] ?? 'Equipment'), -1, 1, 0, $accounts['bank'], 50, 0, 0, $folderOps],
+            'revenue' => [(string)($L['revenue'] ?? 'Revenue'), +1, 1, 0, $accounts['bank'], 10, 0, 0, $folderIn],
+            'revenue_lab' => [(string)($L['revenue_lab'] ?? 'Laboratory revenue'), +1, 1, 0, $accounts['bank'], 11, 0, 0, $folderIn],
+            'revenue_dent' => [(string)($L['revenue_dent'] ?? 'Dentistry revenue'), +1, 1, 0, $accounts['bank'], 12, 0, 0, $folderIn],
+            'rent' => [(string)($L['rent'] ?? 'Rent'), -1, 1, 0, $accounts['bank'], 20, 0, 0, $folderOut],
+            'ads' => [(string)($L['ads'] ?? 'Ads'), -1, 1, 0, $accounts['bank'], 30, 0, 0, $folderOut],
+            'supplies' => [(string)($L['supplies'] ?? 'Supplies'), -1, 1, 0, $accounts['bank'], 40, 0, 0, $folderOut],
+            'equipment' => [(string)($L['equipment'] ?? 'Equipment'), -1, 1, 0, $accounts['bank'], 50, 0, 0, $folderOut],
             // Legacy catch-all (kept for old rows); new payroll goes to salary_doc / salary_aup.
-            'salary' => [(string)($L['salary'] ?? 'Payroll bank'), -1, 1, 0, $accounts['bank'], 60, 0, 1, $folderOps],
-            'salary_cash' => [(string)($L['salary_cash'] ?? 'Payroll cash'), -1, 1, 0, $accounts['cash'], 61, 2, 1, $folderOps],
-            'salary_doc' => [(string)($L['salary_doc'] ?? 'Payroll doctors'), -1, 1, 0, $accounts['bank'], 62, 1, 1, $folderOps],
-            'salary_aup' => [(string)($L['salary_aup'] ?? 'Payroll admin'), -1, 1, 0, $accounts['bank'], 63, 0, 1, $folderOps],
-            'it' => [(string)($L['it'] ?? 'IT'), -1, 1, 0, $accounts['bank'], 68, 0, 0, $folderOps],
-            'hr' => [(string)($L['hr'] ?? 'HR'), -1, 1, 0, $accounts['bank'], 69, 0, 0, $folderOps],
-            'other' => [(string)($L['other'] ?? 'Other'), -1, 1, 0, $accounts['bank'], 70, 0, 0, $folderOps],
-            // Owner draw lives under financing folder (not operating opex), but is a spend.
-            'owner_draw' => [(string)($L['owner_draw'] ?? 'Owner draw'), -1, 3, 0, $accounts['bank'], 85, 0, 0, $folderFin],
-            'capital' => [(string)($L['capital'] ?? 'Capital'), +1, 3, 1, $accounts['bank'], 80, 0, 0, $folderFin],
-            'transfer' => [(string)($L['transfer'] ?? 'Transfer'), -1, 3, 1, $accounts['bank'], 90, 0, 0, $folderFin],
+            'salary' => [(string)($L['salary'] ?? 'Payroll bank'), -1, 1, 0, $accounts['bank'], 60, 0, 1, $folderOut],
+            'salary_cash' => [(string)($L['salary_cash'] ?? 'Payroll cash'), -1, 1, 0, $accounts['cash'], 61, 2, 1, $folderOut],
+            'salary_doc' => [(string)($L['salary_doc'] ?? 'Payroll doctors'), -1, 1, 0, $accounts['bank'], 62, 1, 1, $folderOut],
+            'salary_aup' => [(string)($L['salary_aup'] ?? 'Payroll admin'), -1, 1, 0, $accounts['bank'], 63, 0, 1, $folderOut],
+            'it' => [(string)($L['it'] ?? 'IT'), -1, 1, 0, $accounts['bank'], 68, 0, 0, $folderOut],
+            'hr' => [(string)($L['hr'] ?? 'HR'), -1, 1, 0, $accounts['bank'], 69, 0, 0, $folderOut],
+            'other' => [(string)($L['other'] ?? 'Other'), -1, 1, 0, $accounts['bank'], 70, 0, 0, $folderOut],
+            'owner_draw' => [(string)($L['owner_draw'] ?? 'Owner draw'), -1, 3, 1, $accounts['bank'], 85, 0, 0, $folderOut],
+            'capital' => [(string)($L['capital'] ?? 'Capital'), +1, 3, 1, $accounts['bank'], 80, 0, 0, $folderIn],
+            'transfer' => [(string)($L['transfer'] ?? 'Transfer'), 0, 1, 1, $accounts['bank'], 90, 0, 0, 0],
         ];
         $out = [];
         foreach ($spec as $key => $row) {

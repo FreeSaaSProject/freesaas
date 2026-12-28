@@ -7,6 +7,23 @@ final class BankOAuth
     private const STATE_KEY = 'banks_oauth_state';
 
     /**
+     * Merge fields into the current OAuth session (consent_id, integration_id).
+     *
+     * @param array<string,mixed> $patch
+     */
+    public static function stampSession(array $patch): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
+        $cur = $_SESSION[self::STATE_KEY] ?? [];
+        if (!is_array($cur)) {
+            $cur = [];
+        }
+        $_SESSION[self::STATE_KEY] = array_merge($cur, $patch);
+    }
+
+    /**
      * @return array{url:string,consent_id:string,state:string,provider:string,sandbox_connection_id?:int,integration_id?:int}
      */
     public static function start(string $provider, int $integrationId = 0): array
@@ -17,115 +34,30 @@ final class BankOAuth
         }
         BanksEgressIp::assertUsableOrThrow();
 
-        if ($p === 'alfa_ul' && $integrationId > 0) {
-            return self::startAlfaUlIntegration($integrationId);
-        }
-
-        if (!BanksConfig::providerConfigured($p) && !($p === 'alfa_ul' && AlfaUlClient::apiKey() !== '')) {
-            // Alfa with integrations: allow if any integration configured
-            if ($p === 'alfa_ul' && BanksIntegrationRepository::ready()) {
-                BanksIntegrationRepository::ensureAlfaUlSlots();
-                $any = false;
-                foreach (BanksIntegrationRepository::listByProvider('alfa_ul') as $int) {
-                    $full = BanksIntegrationRepository::find((int)$int['id'], true);
-                    if ($full && BanksIntegrationRepository::isConfigured($full)) {
-                        $any = true;
-                        break;
-                    }
-                }
-                if (!$any && !BanksConfig::providerConfigured($p)) {
-                    throw new RuntimeException(t('banks.err.not_configured'));
-                }
-            } elseif (!BanksConfig::providerConfigured($p)) {
-                throw new RuntimeException(t('banks.err.not_configured'));
-            }
+        if (!BanksConfig::providerConfigured($p) && $integrationId < 1) {
+            throw new RuntimeException(t('banks.err.not_configured'));
         }
 
         $state = bin2hex(random_bytes(16));
         if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION[self::STATE_KEY] = ['provider' => $p, 'state' => $state, 'at' => time(), 'integration_id' => 0];
-        }
-
-        if ($p === 'tochka' && BanksConfig::providerCreds('tochka')['sandbox']) {
-            $id = BankConnectionsRepository::create([
-                'provider' => 'tochka',
-                'status' => 'active',
-                'access_token' => 'sandbox.jwt.token',
-                'refresh_token' => '',
-                'expires_at' => time() + 86400 * 365,
-                'consent_id' => 'sandbox',
-                'label' => BanksConfig::providerLabel('tochka') . ' sandbox',
-                'user_id' => Auth::userId(),
-            ]);
-            return [
-                'url' => '/banks/connections/' . $id,
-                'consent_id' => 'sandbox',
-                'state' => $state,
+            $_SESSION[self::STATE_KEY] = [
                 'provider' => $p,
-                'sandbox_connection_id' => $id,
+                'state' => $state,
+                'at' => time(),
+                'integration_id' => $integrationId,
             ];
         }
 
-        if ($p === 'tbank_ul') {
-            $static = trim((string)BanksConfig::get('tbank_ul_access_token', ''));
-            if ($static !== '') {
-                $id = BankConnectionsRepository::create([
-                    'provider' => 'tbank_ul',
-                    'status' => 'active',
-                    'access_token' => $static,
-                    'refresh_token' => '',
-                    'expires_at' => time() + 86400 * 90,
-                    'consent_id' => 'self_service',
-                    'label' => BanksConfig::providerLabel('tbank_ul') . ' token',
-                    'user_id' => Auth::userId(),
-                ]);
-                return [
-                    'url' => '/banks/connections/' . $id,
-                    'consent_id' => 'self_service',
-                    'state' => $state,
-                    'provider' => $p,
-                    'sandbox_connection_id' => $id,
-                ];
-            }
-        }
-
-        // Legacy Alfa without integration id: prefer prod integration if present
-        if ($p === 'alfa_ul') {
-            BanksIntegrationRepository::ensureAlfaUlSlots();
-            $prod = BanksIntegrationRepository::findByProviderEnv('alfa_ul', 'prod', true);
-            $sand = BanksIntegrationRepository::findByProviderEnv('alfa_ul', 'sandbox', true);
-            $pick = null;
-            if ($prod && BanksIntegrationRepository::isConfigured($prod)) {
-                $pick = $prod;
-            } elseif ($sand && BanksIntegrationRepository::isConfigured($sand)) {
-                $pick = $sand;
-            }
-            if ($pick) {
-                return self::startAlfaUlIntegration((int)$pick['id']);
-            }
-            AlfaUlClient::useIntegration(0);
-            $apiKey = AlfaUlClient::apiKey();
-            if ($apiKey !== '') {
-                $sandbox = !empty(BanksConfig::providerCreds('alfa_ul')['sandbox']);
-                $id = BankConnectionsRepository::create([
-                    'provider' => 'alfa_ul',
-                    'status' => 'active',
-                    'access_token' => $apiKey,
-                    'refresh_token' => '',
-                    'expires_at' => time() + 86400 * 365,
-                    'consent_id' => $sandbox ? 'api_key_sandbox' : 'api_key',
-                    'label' => BanksConfig::providerLabel('alfa_ul')
-                        . ($sandbox ? ' ApiKey sandbox' : ' ApiKey'),
-                    'user_id' => Auth::userId(),
-                    'meta' => ['auth' => 'api_key', 'sandbox' => $sandbox ? 1 : 0],
-                ]);
-                return [
-                    'url' => '/banks/connections/' . $id,
-                    'consent_id' => 'api_key',
-                    'state' => $state,
-                    'provider' => $p,
-                    'sandbox_connection_id' => $id,
-                ];
+        if (class_exists('EventBus', false)) {
+            $hook = EventBus::emit('banks.oauth.start', [
+                'provider' => $p,
+                'integration_id' => $integrationId,
+                'state' => $state,
+                'handled' => false,
+                'result' => null,
+            ]);
+            if (!empty($hook['handled']) && is_array($hook['result'] ?? null)) {
+                return $hook['result'];
             }
         }
 
@@ -138,70 +70,6 @@ final class BankOAuth
             'consent_id' => $begun['consent_id'],
             'state' => $state,
             'provider' => $p,
-        ];
-    }
-
-    /**
-     * @return array{url:string,consent_id:string,state:string,provider:string,sandbox_connection_id?:int,integration_id:int}
-     */
-    private static function startAlfaUlIntegration(int $integrationId): array
-    {
-        $int = BanksIntegrationRepository::find($integrationId, true);
-        if (!$int || (string)($int['provider'] ?? '') !== 'alfa_ul') {
-            throw new RuntimeException(t('banks.err.not_configured'));
-        }
-        if (!BanksIntegrationRepository::isConfigured($int)) {
-            throw new RuntimeException(t('banks.err.not_configured'));
-        }
-        AlfaUlClient::useIntegration($integrationId);
-        $sandbox = BanksIntegrationRepository::isSandbox($int);
-        $state = bin2hex(random_bytes(16));
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION[self::STATE_KEY] = [
-                'provider' => 'alfa_ul',
-                'state' => $state,
-                'at' => time(),
-                'integration_id' => $integrationId,
-            ];
-        }
-        $apiKey = trim((string)($int['api_key'] ?? ''));
-        if ($apiKey !== '') {
-            $id = BankConnectionsRepository::create([
-                'provider' => 'alfa_ul',
-                'integration_id' => $integrationId,
-                'status' => 'active',
-                'access_token' => $apiKey,
-                'refresh_token' => '',
-                'expires_at' => time() + 86400 * 365,
-                'consent_id' => $sandbox ? 'api_key_sandbox' : 'api_key',
-                'label' => (string)($int['label'] ?? '') !== ''
-                    ? (string)$int['label']
-                    : (BanksConfig::providerLabel('alfa_ul') . ($sandbox ? ' ApiKey sandbox' : ' ApiKey')),
-                'user_id' => Auth::userId(),
-                'meta' => ['auth' => 'api_key', 'sandbox' => $sandbox ? 1 : 0, 'integration_id' => $integrationId],
-            ]);
-            if ($sandbox) {
-                self::runScopeProbeOnConnection($id, $integrationId);
-            }
-            return [
-                'url' => '/banks/connections/' . $id,
-                'consent_id' => 'api_key',
-                'state' => $state,
-                'provider' => 'alfa_ul',
-                'sandbox_connection_id' => $id,
-                'integration_id' => $integrationId,
-            ];
-        }
-        $begun = AlfaUlClient::beginAuthorize($state);
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION[self::STATE_KEY]['consent_id'] = $begun['consent_id'];
-        }
-        return [
-            'url' => $begun['url'],
-            'consent_id' => $begun['consent_id'],
-            'state' => $state,
-            'provider' => 'alfa_ul',
-            'integration_id' => $integrationId,
         ];
     }
 
@@ -226,8 +94,11 @@ final class BankOAuth
             throw new RuntimeException(t('banks.err.oauth_code'));
         }
         $integrationId = (int)($sess['integration_id'] ?? 0);
-        if ($p === 'alfa_ul' && $integrationId > 0) {
-            AlfaUlClient::useIntegration($integrationId);
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('banks.oauth.before_exchange', [
+                'provider' => $p,
+                'integration_id' => $integrationId,
+            ]);
         }
         $tokens = self::client($p)::exchangeCode($code);
         $label = BanksConfig::providerLabel($p);
@@ -251,8 +122,13 @@ final class BankOAuth
             'user_id' => Auth::userId(),
             'meta' => ['integration_id' => $integrationId, 'sandbox' => $sandbox ? 1 : 0],
         ]);
-        if ($p === 'alfa_ul' && $sandbox && $integrationId > 0) {
-            self::runScopeProbeOnConnection($id, $integrationId);
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('banks.oauth.after_connect', [
+                'provider' => $p,
+                'connection_id' => $id,
+                'integration_id' => $integrationId,
+                'sandbox' => $sandbox,
+            ]);
         }
         return ['connection_id' => $id];
     }
@@ -266,17 +142,25 @@ final class BankOAuth
         }
         $provider = (string)$conn['provider'];
         $integrationId = (int)($conn['integration_id'] ?? 0);
-        if ($provider === 'alfa_ul' && $integrationId > 0) {
-            AlfaUlClient::useIntegration($integrationId);
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('banks.oauth.before_exchange', [
+                'provider' => $provider,
+                'integration_id' => $integrationId,
+            ]);
         }
         $access = (string)($conn['access_token'] ?? '');
         $expires = (int)($conn['expires_at'] ?? 0);
         $refresh = (string)($conn['refresh_token'] ?? '');
-        if ($provider === 'tochka' && BanksConfig::providerCreds('tochka')['sandbox']) {
-            return 'sandbox.jwt.token';
-        }
-        if ($provider === 'alfa_ul' && AlfaUlClient::isApiKeyToken($access)) {
-            return $access;
+        if (class_exists('EventBus', false)) {
+            $tok = EventBus::emit('banks.oauth.access_token', [
+                'provider' => $provider,
+                'connection' => $conn,
+                'access_token' => $access,
+                'handled' => false,
+            ]);
+            if (!empty($tok['handled']) && trim((string)($tok['access_token'] ?? '')) !== '') {
+                return (string)$tok['access_token'];
+            }
         }
         if ($access !== '' && ($expires === 0 || $expires > time() + 30)) {
             return $access;
@@ -328,7 +212,7 @@ final class BankOAuth
     }
 
     /**
-     * Run sandbox scope probes and store results on the integration META.
+     * Plugin-owned sandbox scope probes (if the provider implements them).
      *
      * @return list<array{scope:string,ok:bool,http:int,path:string,error:string}>
      */
@@ -342,32 +226,21 @@ final class BankOAuth
         if ($iid < 1) {
             throw new RuntimeException(t('banks.err.not_configured'));
         }
-        AlfaUlClient::useIntegration($iid);
-        $token = self::accessToken($connectionId);
-        $int = BanksIntegrationRepository::find($iid, true);
-        $scopeStr = (string)($int['scope'] ?? '');
-        $only = null;
-        if ($scopeStr !== '') {
-            $only = preg_split('/\s+/', $scopeStr) ?: [];
-            // Always include catalog scopes that appear in token request
-            $catalog = [];
-            foreach (AlfaUlClient::scopeProbeCatalog() as $item) {
-                $catalog[] = $item['scope'];
-            }
-            $only = array_values(array_unique(array_merge($catalog, $only)));
+        if (!class_exists('EventBus', false)) {
+            throw new RuntimeException(t('banks.probe.unsupported'));
         }
-        $results = AlfaUlClient::probeScopes($token, $only);
-        $meta = is_array($int['meta'] ?? null) ? $int['meta'] : [];
-        $meta['scope_probe'] = [
-            'at' => time(),
+        $payload = EventBus::emit('banks.oauth.scope_probe', [
             'connection_id' => $connectionId,
-            'results' => $results,
-        ];
-        BanksIntegrationRepository::update($iid, [
-            'meta' => $meta,
-            'status' => 'active',
+            'integration_id' => $iid,
+            'provider' => (string)($conn['provider'] ?? ''),
+            'handled' => false,
+            'results' => [],
         ]);
-        return $results;
+        if (empty($payload['handled'])) {
+            throw new RuntimeException(t('banks.probe.unsupported'));
+        }
+        $results = $payload['results'] ?? [];
+        return is_array($results) ? $results : [];
     }
 
     /** @return class-string */
@@ -380,20 +253,6 @@ final class BankOAuth
             if ($cls !== '' && class_exists($cls, false)) {
                 return $cls;
             }
-        }
-        // Legacy shim while plugins boot / one-release bridge.
-        $legacy = [
-            'tochka' => 'TochkaClient',
-            'alfa_ul' => 'AlfaUlClient',
-            'alfa_fl' => 'AlfaFlClient',
-            'tbank_ul' => 'TbankUlClient',
-            'tbank_fl' => 'TbankFlClient',
-            'sber_ul' => 'SberUlClient',
-            'sber_fl' => 'SberFlClient',
-        ];
-        $cls = $legacy[$p] ?? '';
-        if ($cls !== '' && class_exists($cls, false)) {
-            return $cls;
         }
         throw new InvalidArgumentException(t('banks.err.provider'));
     }

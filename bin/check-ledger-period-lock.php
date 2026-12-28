@@ -92,8 +92,12 @@ try {
         $created['accounts'][] = $accountA;
         $created['accounts'][] = $accountB;
 
+        $folder = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
+            'name' => 'zz plock folder', 'direction' => 0, 'odds_type' => 1, 'enabled' => 1,
+        ]));
+        $created['types'][] = $folder;
         $typeIn = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz plock in', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz plock in', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $typeXfer = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
             'name' => 'zz plock xfer', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1,

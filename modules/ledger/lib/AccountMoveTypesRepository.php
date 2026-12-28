@@ -248,7 +248,7 @@ final class AccountMoveTypesRepository
             : ', 0 AS fot_kind';
         $out = [];
         $rows = Database::pdo()->query(
-            'SELECT ID AS id, NAME AS name, ID_ACCOUNT AS account_id, DIRECTION AS direction,
+            'SELECT ID AS id, NAME AS name, PID AS pid, ID_ACCOUNT AS account_id, DIRECTION AS direction,
                     ID_TYPE AS odds_type,
                     ID_PAYMENT_ENABLED AS payment_enabled' . $fotCol . ',
                     ID_USER_PAYMENT_ENABLED AS user_payment_enabled,
@@ -264,6 +264,7 @@ final class AccountMoveTypesRepository
             $id = (int)$r['id'];
             $out[$id] = [
                 'name' => (string)$r['name'],
+                'pid' => (int)$r['pid'],
                 'account_id' => (int)$r['account_id'],
                 'direction' => (int)$r['direction'],
                 'odds_type' => (int)$r['odds_type'],
@@ -277,6 +278,81 @@ final class AccountMoveTypesRepository
             ];
         }
         return self::extendMeta($out);
+    }
+
+    /**
+     * Ordinary cash-flow / P&L article: child type, direction +1 or -1, not a paired transfer.
+     *
+     * @param array<string,mixed>|null $type
+     */
+    public static function isReportLeaf(?array $type): bool
+    {
+        if ($type === null) {
+            return false;
+        }
+        if (!empty($type['linked_enabled'])) {
+            return false;
+        }
+        $pid = (int)($type['pid'] ?? 0);
+        $dir = (int)($type['direction'] ?? 0);
+        return $pid > 0 && ($dir === 1 || $dir === -1);
+    }
+
+    /**
+     * Enabled report leaves for ordinary move posting. Does not replace leafMeta().
+     *
+     * @return array<int, array<string,mixed>>
+     */
+    public static function postingMeta(): array
+    {
+        $out = [];
+        foreach (self::leafMeta() as $id => $row) {
+            if (self::isReportLeaf($row)) {
+                $out[(int)$id] = $row;
+            }
+        }
+        return $out;
+    }
+
+    /** @return array<int,string> */
+    public static function postingNames(): array
+    {
+        $out = [];
+        foreach (self::postingMeta() as $id => $row) {
+            $out[(int)$id] = (string)$row['name'];
+        }
+        return $out;
+    }
+
+    /**
+     * First enabled report leaf, optionally limited to one cash direction.
+     * Used by checks that must not post onto a root folder.
+     */
+    public static function firstReportLeafId(int $direction = 0): int
+    {
+        foreach (self::postingMeta() as $id => $row) {
+            if ($direction !== 0 && (int)($row['direction'] ?? 0) !== $direction) {
+                continue;
+            }
+            return (int)$id;
+        }
+        return 0;
+    }
+
+    /**
+     * @param array<string,mixed>|null $type
+     */
+    public static function assertOrdinaryPosting(?array $type): void
+    {
+        if ($type === null) {
+            throw new InvalidArgumentException(t('ledger.moves.err.type'));
+        }
+        if (!empty($type['linked_enabled'])) {
+            throw new InvalidArgumentException(t('ledger.moves.err.use_transfer_form'));
+        }
+        if (!self::isReportLeaf($type)) {
+            throw new InvalidArgumentException(t('ledger.moves.err.type_not_report'));
+        }
     }
 
     /**
@@ -416,6 +492,12 @@ final class AccountMoveTypesRepository
         if (!in_array($direction, [-1, 0, 1], true)) {
             $direction = 0;
         }
+        $pid = max(0, (int)($post['pid'] ?? 0));
+        $linked = !empty($post['linked_enabled']);
+        // A child that is not a transfer type is a working article: reports ignore direction 0.
+        if ($pid > 0 && !$linked && !in_array($direction, [-1, 1], true)) {
+            throw new InvalidArgumentException(t('ledger.types.err.direction_leaf'));
+        }
         $odds = (int)($post['odds_type'] ?? 1);
         if (!in_array($odds, [1, 2, 3], true)) {
             $odds = 1;
@@ -423,7 +505,7 @@ final class AccountMoveTypesRepository
         return [
             'name' => $name,
             'descr' => trim((string)($post['descr'] ?? '')),
-            'pid' => max(0, (int)($post['pid'] ?? 0)),
+            'pid' => $pid,
             'enabled' => !empty($post['enabled']) ? 1 : 0,
             'account_id' => max(0, (int)($post['account_id'] ?? 0)),
             'num' => (int)($post['num'] ?? 0),

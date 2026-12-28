@@ -16,47 +16,43 @@ final class BanksAgentOps
             'description' => 'Save banks.ini fields (same keys as /banks/settings). Secrets: omit to keep.',
             'body' => [
                 'default_move_type_id', 'auto_sync_enabled', 'auto_sync_lookback_days', 'worker_token',
-                'alfa_ul_sandbox', 'alfa_ul_client_id', 'alfa_ul_client_secret', 'alfa_ul_api_key',
-                'alfa_ul_redirect_uri', 'alfa_ul_scope', 'alfa_ul_mtls_pass',
-                'alfa_fl_client_id', 'alfa_fl_client_secret', 'alfa_fl_redirect_uri', 'alfa_fl_scope',
-                'alfa_fl_reuse_ul_app',
             ],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/banks/certs', 'banks.certs.upload', [self::class, 'certsUpload'], [
-            'description' => 'Upload mTLS file. Body: provider=alfa_ul, kind=cert|key|ca, content_base64, optional filename',
+            'description' => 'Upload mTLS file. Body: provider, kind=cert|key|ca, content_base64, optional filename',
             'body' => ['provider', 'kind', 'content_base64', 'filename'],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/banks/probe', 'banks.probe', [self::class, 'probe'], [
-            'description' => 'Probe Alfa UL client_id/secret via sandbox/prod token endpoint (no user login). Optional body: provider=alfa_ul',
+            'description' => 'Probe provider client credentials via the plugin (no user login). Body: provider',
             'body' => ['provider'],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/banks/csr', 'banks.csr.generate', [self::class, 'csrGenerate'], [
-            'description' => 'Generate Alfa UL prod TLS private key + CSR (org, inn required; optional cn, email, force). Download via session GET /banks/settings/csr?action=download',
+            'description' => 'Generate plugin TLS private key + CSR (org, inn required; optional cn, email, force). Download via session GET /banks/settings/csr?action=download',
             'body' => ['organization', 'inn', 'common_name', 'email', 'force'],
         ]);
         AgentOps::registerModuleOp('GET', '/agent/banks/csr', 'banks.csr.status', [self::class, 'csrStatus'], [
-            'description' => 'Alfa UL CSR file status (no private key contents)',
+            'description' => 'Plugin CSR file status (no private key contents)',
         ]);
         AgentOps::registerModuleOp('GET', '/agent/banks/setup', 'banks.setup.get', [self::class, 'setupGet'], [
-            'description' => 'Setup wizard snapshot. Query provider=alfa_ul|… Omit provider for all. Each step has ask_user, agent_can, browser URLs.',
+            'description' => 'Setup wizard snapshot. Query provider= optional. Each step has ask_user, agent_can, browser URLs.',
         ]);
         AgentOps::registerModuleOp('POST', '/agent/banks/setup', 'banks.setup.action', [self::class, 'setupAction'], [
             'description' => 'Wizard action: mark_done|skip|save (partial settings)|csr_generate. Body: provider, action, step_id, plus fields for save/csr.',
             'body' => ['provider', 'action', 'step_id', 'organization', 'inn', 'force'],
         ]);
         AgentOps::registerModuleOp('GET', '/agent/banks/integrations', 'banks.integrations.list', [self::class, 'integrationsList'], [
-            'description' => 'List Alfa UL integrations (sandbox+prod). Secrets masked.',
+            'description' => 'List plugin integrations (sandbox+prod when the plugin uses them). Secrets masked.',
         ]);
         AgentOps::registerModuleOp('POST', '/agent/banks/integrations', 'banks.integrations.save', [self::class, 'integrationsSave'], [
-            'description' => 'Create/update integration. Body: id?, env=sandbox|prod, client_id, client_secret, api_key, scope, label; certs via /agent/banks/certs with integration_id',
-            'body' => ['id', 'env', 'label', 'client_id', 'client_secret', 'api_key', 'scope', 'redirect_uri', 'status'],
+            'description' => 'Create/update integration. Body: id?, provider?, env=sandbox|prod, client_id, client_secret, api_key, scope, label; certs via /agent/banks/certs with integration_id',
+            'body' => ['id', 'provider', 'env', 'label', 'client_id', 'client_secret', 'api_key', 'scope', 'redirect_uri', 'status'],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/banks/integrations/connect', 'banks.integrations.connect', [self::class, 'integrationsConnect'], [
-            'description' => 'Connect integration (ApiKey creates connection + sandbox scope probe). Body: integration_id',
+            'description' => 'Connect integration. Body: integration_id',
             'body' => ['integration_id'],
         ]);
         AgentOps::registerModuleOp('POST', '/agent/banks/integrations/probe-scopes', 'banks.integrations.probe_scopes', [self::class, 'integrationsProbeScopes'], [
-            'description' => 'Probe customer+transactions on sandbox connection. Body: integration_id or connection_id',
+            'description' => 'Run plugin sandbox scope probe. Body: integration_id or connection_id',
             'body' => ['integration_id', 'connection_id'],
         ]);
 
@@ -85,6 +81,27 @@ final class BanksAgentOps
     }
 
     /** @return array<string,mixed> */
+    private static function mtlsAll(): array
+    {
+        $out = [];
+        foreach (BanksConfig::oauthProviders() as $p) {
+            $out[$p] = BanksCertStorage::statusForProvider($p);
+        }
+        return $out;
+    }
+
+    /** @return array<string,mixed> */
+    private static function extraStatus(): array
+    {
+        return EventBus::emit('banks.status.extra', [
+            'mtls' => self::mtlsAll(),
+            'csr' => [],
+            'warnings' => [],
+            'integrations' => [],
+        ]);
+    }
+
+    /** @return array<string,mixed> */
     public static function status(): array
     {
         $providers = [];
@@ -102,20 +119,9 @@ final class BanksAgentOps
                 'mtls' => BanksCertStorage::statusForProvider($p),
             ];
         }
+        $extra = self::extraStatus();
         $issues = [];
-        $warnings = [];
-        if ((int)Config::get('banks', 'alfa_ul_sandbox', 0) === 1) {
-            $mtls = BanksCertStorage::statusForProvider('alfa_ul');
-            if (empty($mtls['cert']['readable']) || empty($mtls['key']['readable'])) {
-                $warnings[] = [
-                    'code' => 'alfa_ul_mtls_from_email',
-                    'message' => 'Sandbox mTLS: upload cert+key from Alfa email test_cert.zip (not cabinet API Key). Then POST /agent/banks/probe',
-                ];
-            }
-        }
-        if (!BanksConfig::providerConfigured('alfa_ul') && empty($connected['alfa_ul'])) {
-            // not an issue — just not set up
-        }
+        $warnings = is_array($extra['warnings'] ?? null) ? $extra['warnings'] : [];
         return [
             'ok' => $issues === [],
             'auto_sync_enabled' => BanksConfig::autoSyncEnabled(),
@@ -126,13 +132,7 @@ final class BanksAgentOps
             'egress_ip' => BanksEgressIp::detect(),
             'setup' => BanksSetupWizard::allSnapshots(),
             'setup_ui' => '/banks/setup/{provider}',
-            'integrations' => (static function (): array {
-                if (!BanksIntegrationRepository::ready()) {
-                    return [];
-                }
-                BanksIntegrationRepository::ensureAlfaUlSlots();
-                return BanksIntegrationRepository::listByProvider('alfa_ul');
-            })(),
+            'integrations' => is_array($extra['integrations'] ?? null) ? $extra['integrations'] : [],
             'issues' => $issues,
             'warnings' => $warnings,
             'http' => 200,
@@ -142,10 +142,22 @@ final class BanksAgentOps
     /** @return array<string,mixed> */
     public static function integrationsList(): array
     {
-        BanksIntegrationRepository::ensureAlfaUlSlots();
+        BanksIntegrationRepository::ensureSlots();
+        $in = AgentOps::requestInput();
+        $provider = BanksConfig::normalizeProvider((string)($in['provider'] ?? $_GET['provider'] ?? ''));
+        $rows = [];
+        if ($provider !== '') {
+            $rows = BanksIntegrationRepository::listByProvider($provider);
+        } else {
+            foreach (BanksConfig::oauthProviders() as $p) {
+                foreach (BanksIntegrationRepository::listByProvider($p) as $row) {
+                    $rows[] = $row;
+                }
+            }
+        }
         return [
             'ok' => true,
-            'integrations' => BanksIntegrationRepository::listByProvider('alfa_ul'),
+            'integrations' => $rows,
             'ui' => '/banks/integrations/{id}',
             'http' => 200,
         ];
@@ -155,25 +167,29 @@ final class BanksAgentOps
     public static function integrationsSave(): array
     {
         try {
-            BanksIntegrationRepository::ensureAlfaUlSlots();
+            BanksIntegrationRepository::ensureSlots();
             $in = AgentOps::requestInput();
             $id = (int)($in['id'] ?? 0);
+            $provider = BanksConfig::normalizeProvider((string)($in['provider'] ?? ''));
             $env = BanksIntegrationRepository::normalizeEnv((string)($in['env'] ?? 'prod'));
             if ($id < 1) {
-                $existing = BanksIntegrationRepository::findByProviderEnv('alfa_ul', $env, true);
+                if ($provider === '') {
+                    return ['ok' => false, 'error' => 'provider or id required', 'http' => 400];
+                }
+                $existing = BanksIntegrationRepository::findByProviderEnv($provider, $env, true);
                 if ($existing) {
                     $id = (int)$existing['id'];
                 } else {
                     $id = BanksIntegrationRepository::create([
-                        'provider' => 'alfa_ul',
+                        'provider' => $provider,
                         'env' => $env,
-                        'label' => (string)($in['label'] ?? ('Alfa UL ' . $env)),
+                        'label' => (string)($in['label'] ?? (BanksConfig::providerLabel($provider) . ' ' . $env)),
                         'status' => (string)($in['status'] ?? 'draft'),
                         'client_id' => (string)($in['client_id'] ?? ''),
                         'client_secret' => (string)($in['client_secret'] ?? ''),
                         'api_key' => (string)($in['api_key'] ?? ''),
-                        'scope' => (string)($in['scope'] ?? 'openid customer transactions profile email'),
-                        'redirect_uri' => (string)($in['redirect_uri'] ?? BanksConfig::oauthRedirectUri('alfa_ul')),
+                        'scope' => (string)($in['scope'] ?? ''),
+                        'redirect_uri' => (string)($in['redirect_uri'] ?? BanksConfig::oauthRedirectUri($provider)),
                     ]);
                 }
             }
@@ -194,7 +210,6 @@ final class BanksAgentOps
             if ($patch !== []) {
                 BanksIntegrationRepository::update($id, $patch);
             }
-            // Optional base64 certs on same call
             foreach (['cert', 'key', 'ca'] as $kind) {
                 $b64 = trim((string)($in['mtls_' . $kind . '_base64'] ?? $in[$kind . '_base64'] ?? ''));
                 if ($b64 === '') {
@@ -227,7 +242,11 @@ final class BanksAgentOps
             if ($id < 1) {
                 return ['ok' => false, 'error' => 'integration_id required', 'http' => 400];
             }
-            $started = BankOAuth::start('alfa_ul', $id);
+            $int = BanksIntegrationRepository::find($id, true);
+            if (!$int) {
+                return ['ok' => false, 'error' => 'integration not found', 'http' => 404];
+            }
+            $started = BankOAuth::start((string)($int['provider'] ?? ''), $id);
             $out = [
                 'ok' => true,
                 'started' => $started,
@@ -279,7 +298,6 @@ final class BanksAgentOps
     /** @return array<string,mixed> */
     public static function setupGet(): array
     {
-        // Agent wizard mutates bank credentials: director-level capability, same as the UI twin.
         if (!Auth::capability('SUPERADMIN_ACCESS')) {
             return ['ok' => false, 'error' => 'superadmin required', 'http' => 403];
         }
@@ -315,7 +333,7 @@ final class BanksAgentOps
             'ask_user_now' => is_array($current) ? (string)($current['ask_user'] ?? '') : '',
             'agent_can_now' => is_array($current) ? ($current['agent_can'] ?? []) : [],
             'browser_now' => is_array($current) ? ($current['browser'] ?? []) : [],
-            'redirect_uri' => BanksConfig::oauthRedirectUri($provider),
+            'redirect_uri' => BanksConfig::effectiveRedirectUri($provider),
             'ui' => '/banks/setup/' . $provider,
             'agent_can_ops' => [
                 'read_egress' => 'GET /agent/banks/status → egress_ip (or this response setup.egress)',
@@ -342,7 +360,6 @@ final class BanksAgentOps
     /** @return array<string,mixed> */
     public static function setupAction(): array
     {
-        // Agent wizard mutates bank credentials: director-level capability, same as the UI twin.
         if (!Auth::capability('SUPERADMIN_ACCESS')) {
             return ['ok' => false, 'error' => 'superadmin required', 'http' => 403];
         }
@@ -373,13 +390,20 @@ final class BanksAgentOps
                     BanksSetupWizard::markDone($provider, $stepId);
                 }
             } elseif ($action === 'csr_generate') {
-                BanksAlfaCsr::generate([
-                    'organization' => (string)($in['organization'] ?? $in['org'] ?? ''),
-                    'inn' => (string)($in['inn'] ?? ''),
-                    'common_name' => (string)($in['common_name'] ?? $in['cn'] ?? ''),
-                    'email' => (string)($in['email'] ?? ''),
-                    'force' => !empty($in['force']),
+                $hook = EventBus::emit('banks.csr.generate', [
+                    'provider' => $provider,
+                    'input' => [
+                        'organization' => (string)($in['organization'] ?? $in['org'] ?? ''),
+                        'inn' => (string)($in['inn'] ?? ''),
+                        'common_name' => (string)($in['common_name'] ?? $in['cn'] ?? ''),
+                        'email' => (string)($in['email'] ?? ''),
+                        'force' => !empty($in['force']),
+                    ],
+                    'handled' => false,
                 ]);
+                if (empty($hook['handled'])) {
+                    return ['ok' => false, 'error' => t('banks.csr.unsupported'), 'http' => 400];
+                }
                 BanksSetupWizard::markDone($provider, $stepId !== '' ? $stepId : 'prod_csr');
             } else {
                 return ['ok' => false, 'error' => 'action must be mark_done|skip|save|csr_generate', 'http' => 400];
@@ -399,17 +423,22 @@ final class BanksAgentOps
     public static function probe(): array
     {
         $in = AgentOps::requestInput();
-        $provider = BanksConfig::normalizeProvider((string)($in['provider'] ?? 'alfa_ul'));
-        if ($provider !== 'alfa_ul') {
-            return ['ok' => false, 'error' => 'probe supported for alfa_ul only', 'http' => 400];
-        }
+        $provider = BanksConfig::normalizeProvider((string)($in['provider'] ?? ''));
         try {
             BanksEgressIp::assertUsableOrThrow();
         } catch (Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage(), 'http' => 400];
         }
-        $result = AlfaUlClient::probeCredentials();
-        $result['provider'] = 'alfa_ul';
+        $hook = EventBus::emit('banks.probe', [
+            'provider' => $provider,
+            'handled' => false,
+            'result' => null,
+        ]);
+        if (empty($hook['handled']) || !is_array($hook['result'] ?? null)) {
+            return ['ok' => false, 'error' => t('banks.probe.unsupported'), 'http' => 400];
+        }
+        $result = $hook['result'];
+        $result['provider'] = (string)($hook['provider'] ?? $provider);
         $result['http'] = !empty($result['credentials_ok']) ? 200 : 400;
         return $result;
     }
@@ -417,15 +446,18 @@ final class BanksAgentOps
     /** @return array<string,mixed> */
     public static function settingsGet(): array
     {
+        $extra = self::extraStatus();
+        $redirects = [];
+        foreach (BanksConfig::oauthProviders() as $p) {
+            $redirects[$p] = BanksConfig::oauthRedirectUri($p);
+        }
         return [
             'ok' => true,
             'settings' => BanksConfig::formValues(),
-            'mtls' => [
-                'alfa_ul' => BanksCertStorage::statusForProvider('alfa_ul'),
-            ],
+            'mtls' => is_array($extra['mtls'] ?? null) ? $extra['mtls'] : self::mtlsAll(),
             'egress_ip' => BanksEgressIp::detect(),
-            'csr' => ['alfa_ul' => BanksAlfaCsr::csrStatus()],
-            'redirect_uri_alfa_ul' => BanksConfig::oauthRedirectUri('alfa_ul'),
+            'csr' => is_array($extra['csr'] ?? null) ? $extra['csr'] : [],
+            'redirect_uris' => $redirects,
             'http' => 200,
         ];
     }
@@ -435,11 +467,12 @@ final class BanksAgentOps
     {
         try {
             BanksConfig::saveFromPost(AgentOps::requestInput(), true);
+            $extra = self::extraStatus();
             return [
                 'ok' => true,
                 'settings' => BanksConfig::formValues(),
-                'mtls' => ['alfa_ul' => BanksCertStorage::statusForProvider('alfa_ul')],
-                'csr' => ['alfa_ul' => BanksAlfaCsr::csrStatus()],
+                'mtls' => is_array($extra['mtls'] ?? null) ? $extra['mtls'] : self::mtlsAll(),
+                'csr' => is_array($extra['csr'] ?? null) ? $extra['csr'] : [],
                 'egress_ip' => BanksEgressIp::detect(),
                 'http' => 200,
             ];
@@ -451,9 +484,14 @@ final class BanksAgentOps
     /** @return array<string,mixed> */
     public static function csrStatus(): array
     {
+        $hook = EventBus::emit('banks.csr.status', [
+            'provider' => '',
+            'handled' => false,
+            'csr' => null,
+        ]);
         return [
             'ok' => true,
-            'csr' => BanksAlfaCsr::csrStatus(),
+            'csr' => $hook['csr'] ?? null,
             'download_hint' => 'Session: GET /banks/settings/csr?action=download',
             'http' => 200,
         ];
@@ -464,18 +502,27 @@ final class BanksAgentOps
     {
         try {
             $in = AgentOps::requestInput();
-            $generated = BanksAlfaCsr::generate([
-                'organization' => (string)($in['organization'] ?? $in['org'] ?? ''),
-                'inn' => (string)($in['inn'] ?? ''),
-                'common_name' => (string)($in['common_name'] ?? $in['cn'] ?? ''),
-                'email' => (string)($in['email'] ?? ''),
-                'client_id' => (string)($in['client_id'] ?? ''),
-                'force' => !empty($in['force']),
+            $hook = EventBus::emit('banks.csr.generate', [
+                'provider' => BanksConfig::normalizeProvider((string)($in['provider'] ?? '')),
+                'input' => [
+                    'organization' => (string)($in['organization'] ?? $in['org'] ?? ''),
+                    'inn' => (string)($in['inn'] ?? ''),
+                    'common_name' => (string)($in['common_name'] ?? $in['cn'] ?? ''),
+                    'email' => (string)($in['email'] ?? ''),
+                    'client_id' => (string)($in['client_id'] ?? ''),
+                    'force' => !empty($in['force']),
+                ],
+                'handled' => false,
+                'generated' => null,
+                'csr' => null,
             ]);
+            if (empty($hook['handled'])) {
+                return ['ok' => false, 'error' => t('banks.csr.unsupported'), 'http' => 400];
+            }
             return [
                 'ok' => true,
-                'generated' => $generated,
-                'csr' => BanksAlfaCsr::csrStatus(),
+                'generated' => $hook['generated'] ?? null,
+                'csr' => $hook['csr'] ?? null,
                 'download_hint' => 'Session: GET /banks/settings/csr?action=download',
                 'http' => 200,
             ];
@@ -488,7 +535,7 @@ final class BanksAgentOps
     public static function certsUpload(): array
     {
         $in = AgentOps::requestInput();
-        $provider = trim((string)($in['provider'] ?? 'alfa_ul'));
+        $provider = trim((string)($in['provider'] ?? ''));
         $kind = trim((string)($in['kind'] ?? ''));
         $b64 = (string)($in['content_base64'] ?? $in['content'] ?? '');
         $filename = trim((string)($in['filename'] ?? ''));
@@ -509,6 +556,9 @@ final class BanksAgentOps
                     'mtls' => BanksCertStorage::statusForIntegration($integrationId),
                     'http' => 200,
                 ];
+            }
+            if ($provider === '') {
+                return ['ok' => false, 'error' => 'provider required', 'http' => 400];
             }
             if ($b64 === '' && !empty($_FILES['file'])) {
                 $saved = BanksCertStorage::saveUpload($provider, $kind, $_FILES['file']);

@@ -11,35 +11,48 @@ $resolveTab = static function () : string {
     );
 };
 
+$mtlsAll = static function (): array {
+    $out = [];
+    foreach (BanksConfig::oauthProviders() as $p) {
+        $out[$p] = BanksCertStorage::statusForProvider($p);
+    }
+    return $out;
+};
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     try {
         $post = $_POST;
         $tab = $resolveTab();
-        // Session/JSON agent: optional base64 cert fields on same save (alfa_ul tab / full agent).
-        if ($tab === 'alfa_ul' || $wantsJson) {
+        $certProviders = $wantsJson || $tab === 'common'
+            ? BanksConfig::oauthProviders()
+            : [$tab];
+        foreach ($certProviders as $certProvider) {
+            $certProvider = BanksConfig::normalizeProvider((string)$certProvider);
+            if ($certProvider === '') {
+                continue;
+            }
             foreach (['cert', 'key', 'ca'] as $kind) {
-                $b64Key = 'alfa_ul_mtls_' . $kind . '_base64';
+                $b64Key = $certProvider . '_mtls_' . $kind . '_base64';
                 if (trim((string)($post[$b64Key] ?? '')) === '') {
                     continue;
                 }
                 BanksCertStorage::saveBase64(
-                    'alfa_ul',
+                    $certProvider,
                     $kind,
                     (string)$post[$b64Key],
-                    (string)($post['alfa_ul_mtls_' . $kind . '_filename'] ?? ($kind . '.pem'))
+                    (string)($post[$certProvider . '_mtls_' . $kind . '_filename'] ?? ($kind . '.pem'))
                 );
-                unset($post[$b64Key], $post['alfa_ul_mtls_' . $kind . '_filename']);
+                unset($post[$b64Key], $post[$certProvider . '_mtls_' . $kind . '_filename']);
             }
             foreach (['cert', 'key', 'ca'] as $kind) {
-                $field = 'alfa_ul_mtls_' . $kind . '_file';
+                $field = $certProvider . '_mtls_' . $kind . '_file';
                 if (!empty($_FILES[$field]) && is_array($_FILES[$field])
                     && (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-                    BanksCertStorage::saveUpload('alfa_ul', $kind, $_FILES[$field]);
+                    BanksCertStorage::saveUpload($certProvider, $kind, $_FILES[$field]);
                 }
             }
         }
         if ($wantsJson) {
-            // Agent / full JSON body: partial keys only (existing behaviour).
             BanksConfig::saveFromPost($post, true);
         } else {
             BanksConfig::saveFromPost($post, false, $tab);
@@ -48,7 +61,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             AgentHttp::emit([
                 'ok' => true,
                 'settings' => BanksConfig::formValues(),
-                'mtls' => ['alfa_ul' => BanksCertStorage::statusForProvider('alfa_ul')],
+                'mtls' => $mtlsAll(),
                 'egress_ip' => BanksEgressIp::detect(),
                 'tab' => $tab,
             ]);
@@ -90,8 +103,6 @@ foreach (BanksConfig::oauthProviders() as $p) {
         'connected' => !empty($connectedProviders[$p]),
     ];
 }
-$mtlsAlfa = BanksCertStorage::statusForProvider('alfa_ul');
-$csrAlfa = BanksAlfaCsr::csrStatus();
 $egressIp = BanksEgressIp::detect();
 $flash = flash_take();
 if ($flash && $message === '' && $error === '') {
@@ -115,16 +126,27 @@ foreach ($providers as $p) {
 }
 
 if ($wantsJson) {
+    $extra = EventBus::emit('banks.status.extra', [
+        'mtls' => $mtlsAll(),
+        'csr' => [],
+        'warnings' => [],
+    ]);
     AgentHttp::emit([
         'ok' => true,
         'settings' => $cfg,
         'providers' => $providers,
         'tabs' => array_map(static fn (array $t): string => (string)$t['id'], $tabs),
         'tab' => $activeTab,
-        'mtls' => ['alfa_ul' => $mtlsAlfa],
-        'csr' => ['alfa_ul' => $csrAlfa],
+        'mtls' => is_array($extra['mtls'] ?? null) ? $extra['mtls'] : $mtlsAll(),
+        'csr' => is_array($extra['csr'] ?? null) ? $extra['csr'] : [],
         'egress_ip' => $egressIp,
-        'redirect_uri_alfa_ul' => BanksConfig::oauthRedirectUri('alfa_ul'),
+        'redirect_uris' => (static function (): array {
+            $out = [];
+            foreach (BanksConfig::oauthProviders() as $p) {
+                $out[$p] = BanksConfig::oauthRedirectUri($p);
+            }
+            return $out;
+        })(),
     ]);
     return;
 }
@@ -142,7 +164,5 @@ View::render('settings', [
     'providers' => $providers,
     'tabs' => $tabs,
     'activeTab' => $activeTab,
-    'mtlsAlfa' => $mtlsAlfa,
-    'csrAlfa' => $csrAlfa,
     'egressIp' => $egressIp,
 ], 'layout', 'banks');

@@ -153,18 +153,8 @@ final class OpiuEngine
                 continue;
             }
             $accruedIn = (float)($procRev['total'][$n] ?? 0.0);
-            // Non-operating income still in opiu from types (odds_type 2/3 already in compose).
-            // Recompute: revenue = procedure + non-op inflows that were not zeroed.
+            // Classes 2 and 3 stay out of operating revenue (cash compose already skips them).
             $extraIn = 0.0;
-            foreach ($typesIns as $tid => $td) {
-                if ((int)$td['odds_type'] === 1) {
-                    continue;
-                }
-                if (!empty($td['exclude_pl']) || !empty($td['is_asset_sale']) || !empty($td['is_equity_cap'])) {
-                    continue;
-                }
-                $extraIn += (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
-            }
             $bf = $bonusByN[(int)$n] ?? null;
             $bonusNet = 0.0;
             if (is_array($bf)) {
@@ -632,17 +622,14 @@ final class OpiuEngine
             $opiu['period'][$n] = $periodLabels[$n];
             $moneyIn = 0.0;
             foreach ($typesIns as $tid => $td) {
-                if (!empty($td['is_asset_sale'])) {
-                    continue;
-                }
-                if (!empty($td['exclude_pl'])) {
+                if (!self::countsInOperating($td, true)) {
                     continue;
                 }
                 $moneyIn += (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
             }
             $moneyOut = 0.0;
             foreach ($typesOuts as $tid => $td) {
-                if (!empty($td['exclude_pl'])) {
+                if (!self::countsInOperating($td, false)) {
                     continue;
                 }
                 $moneyOut += (float)($oddsOpiu['t_' . $tid][$n] ?? 0.0);
@@ -698,6 +685,26 @@ final class OpiuEngine
             $opiu['opiu_e'][$n] = (float)$opiu['ebi'][$n] + $divs;
         }
         return $opiu;
+    }
+
+    /**
+     * Operating P&L includes class 1 only. Investing and financing stay on cash flow
+     * (and financing lines) even when EXCLUDE_PL is off.
+     *
+     * @param array<string,mixed> $td
+     */
+    private static function countsInOperating(array $td, bool $income): bool
+    {
+        if ((int)($td['odds_type'] ?? 1) !== 1) {
+            return false;
+        }
+        if (!empty($td['exclude_pl'])) {
+            return false;
+        }
+        if ($income && !empty($td['is_asset_sale'])) {
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -1127,7 +1134,7 @@ final class OpiuEngine
                 }
                 $tid = (int)$line['type_id'];
                 $td = $typesOuts[$tid] ?? null;
-                if ($td && !empty($td['exclude_pl'])) {
+                if ($td && !self::countsInOperating($td, false)) {
                     continue;
                 }
                 // Cash FOT payouts + employer tax burden: not DPS-direct on directions —
@@ -1249,7 +1256,8 @@ final class OpiuEngine
             : ', 0 AS IS_PAYROLL_BURDEN';
         $sql = 'SELECT m.ID, m.DT, m.SUMM, m.DIRECTION, m.DESCR, m.ID_TYPE, m.ID_PROCEDURE_TYPE,
                        COALESCE(t.NAME, \'\') AS TYPE_NAME,
-                       COALESCE(t.EXCLUDE_PL, 0) AS EXCLUDE_PL'
+                       COALESCE(t.EXCLUDE_PL, 0) AS EXCLUDE_PL,
+                       COALESCE(t.ID_TYPE, 1) AS ODDS_TYPE'
             . $fotCol . $burdenCol . '
                 FROM base_account_moves m
                 LEFT JOIN base_account_move_types t ON t.ID = m.ID_TYPE
@@ -1265,7 +1273,7 @@ final class OpiuEngine
         $st->execute($params);
         $out = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
-            if ((int)($r['EXCLUDE_PL'] ?? 0) > 0) {
+            if ((int)($r['EXCLUDE_PL'] ?? 0) > 0 || (int)($r['ODDS_TYPE'] ?? 1) !== 1) {
                 continue;
             }
             if ((int)($r['FOT_KIND'] ?? 0) > 0 || (int)($r['IS_PAYROLL_BURDEN'] ?? 0) > 0) {

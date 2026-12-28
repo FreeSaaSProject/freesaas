@@ -49,7 +49,7 @@ No token in ini yet? Upload `var/setup.key` and use `X-FreeSaaS-Setup-Key` — f
 | Goal | Doc |
 |------|-----|
 | Enable modules | `php bin/freesaas.php module enable <id> --format=json` — [remote-api.md](remote-api.md) |
-| Ledger chart empty after enable | Interview + seed — [ledger-chart.md](ledger-chart.md) |
+| Ledger chart empty after enable | Interview + seed the three-root skeleton — [ledger-chart.md](ledger-chart.md). Health `ledger.chart_report` / `ledger.transfer_type` |
 | Product CRM tools / MCP | [agent-surfaces.md](agent-surfaces.md), [connect-mcp.md](connect-mcp.md) |
 | BI reports (JSON recipes) | [bi.md](bi.md) — list → legend → validate/save → run |
 | Video / YOLO Mac worker | [video.md](video.md), [workers.md](workers.md) — `/agent/video/*` then Mac host |

@@ -61,11 +61,15 @@ try {
             'name' => 'zz funding chk', 'enabled' => 1,
         ]));
         $created['accounts'][] = $accountId;
+        $folder = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
+            'name' => 'zz fchk folder', 'direction' => 0, 'odds_type' => 1, 'enabled' => 1,
+        ]));
+        $created['types'][] = $folder;
         $inType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz fchk income', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz fchk income', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $outType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz fchk expense', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz fchk expense', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $created['types'][] = $inType;
         $created['types'][] = $outType;
@@ -165,7 +169,7 @@ try {
 
         // 8. Past expense, saved before the type was mapped, is posted once
         $lateType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz fchk late', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz fchk late', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $created['types'][] = $lateType;
         $mkDps($lateType, -1, '40', $dtOut);

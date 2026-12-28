@@ -102,11 +102,15 @@ try {
             'name' => 'zz funds chk', 'enabled' => 1,
         ]));
         $created['accounts'][] = $accountId;
+        $folder = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
+            'name' => 'zz chk folder', 'direction' => 0, 'odds_type' => 1, 'enabled' => 1,
+        ]));
+        $created['types'][] = $folder;
         $investType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz chk invest', 'direction' => -1, 'odds_type' => 2, 'enabled' => 1,
+            'name' => 'zz chk invest', 'direction' => -1, 'odds_type' => 2, 'enabled' => 1, 'pid' => $folder,
         ]));
         $plainType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz chk plain', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'exclude_pl' => 1,
+            'name' => 'zz chk plain', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'exclude_pl' => 1, 'pid' => $folder,
         ]));
         $created['types'][] = $investType;
         $created['types'][] = $plainType;

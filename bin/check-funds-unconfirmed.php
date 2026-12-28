@@ -86,11 +86,15 @@ try {
             'name' => 'zz unconf chk', 'enabled' => 1,
         ]));
         $created['accounts'][] = $accountId;
+        $folder = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
+            'name' => 'zz unconf folder', 'direction' => 0, 'odds_type' => 1, 'enabled' => 1,
+        ]));
+        $created['types'][] = $folder;
         $inType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz unconf income', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz unconf income', 'direction' => 1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $outType = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-            'name' => 'zz unconf expense', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1,
+            'name' => 'zz unconf expense', 'direction' => -1, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
         ]));
         $created['types'][] = $inType;
         $created['types'][] = $outType;

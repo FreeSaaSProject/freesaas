@@ -33,14 +33,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $message = t('banks.setup.marked_done');
         } elseif ($action === 'save_common' || $action === 'save_step') {
             $post = $_POST;
-            // Map wizard fields into BanksConfig keys for this provider (+ common when posted).
             $tab = $provider;
             if (!empty($_FILES)) {
                 foreach (['cert', 'key', 'ca'] as $kind) {
-                    $field = 'alfa_ul_mtls_' . $kind . '_file';
+                    $field = $provider . '_mtls_' . $kind . '_file';
                     if (!empty($_FILES[$field]) && is_array($_FILES[$field])
                         && (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-                        BanksCertStorage::saveUpload('alfa_ul', $kind, $_FILES[$field]);
+                        BanksCertStorage::saveUpload($provider, $kind, $_FILES[$field]);
                     }
                 }
             }
@@ -54,17 +53,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             $message = t('core.common.saved');
         } elseif ($action === 'csr_generate') {
-            BanksAlfaCsr::generate([
-                'organization' => (string)($_POST['organization'] ?? ''),
-                'inn' => (string)($_POST['inn'] ?? ''),
-                'common_name' => (string)($_POST['common_name'] ?? ''),
-                'email' => (string)($_POST['email'] ?? ''),
-                'force' => !empty($_POST['force']),
+            $hook = EventBus::emit('banks.csr.generate', [
+                'provider' => $provider,
+                'input' => [
+                    'organization' => (string)($_POST['organization'] ?? ''),
+                    'inn' => (string)($_POST['inn'] ?? ''),
+                    'common_name' => (string)($_POST['common_name'] ?? ''),
+                    'email' => (string)($_POST['email'] ?? ''),
+                    'force' => !empty($_POST['force']),
+                ],
+                'handled' => false,
+                'generated' => null,
+                'csr' => null,
             ]);
+            if (empty($hook['handled'])) {
+                throw new RuntimeException(t('banks.csr.unsupported'));
+            }
             BanksSetupWizard::markDone($provider, 'prod_csr');
+            $csr = is_array($hook['csr'] ?? null) ? $hook['csr'] : [];
             $message = t('banks.csr.generated', [
                 'file' => 'CSR',
-                'subject' => (string)(BanksAlfaCsr::csrStatus()['subject'] ?? ''),
+                'subject' => (string)($csr['subject'] ?? ''),
             ]);
         }
         if ($wantsJson) {
@@ -98,8 +107,13 @@ if (isset($_GET['saved']) && $error === '' && $message === '') {
 }
 
 $cfg = BanksConfig::formValues();
-$mtlsAlfa = BanksCertStorage::statusForProvider('alfa_ul');
-$csrAlfa = BanksAlfaCsr::csrStatus();
+$mtls = BanksCertStorage::statusForProvider($provider);
+$csrHook = EventBus::emit('banks.csr.status', [
+    'provider' => $provider,
+    'handled' => false,
+    'csr' => null,
+]);
+$csr = is_array($csrHook['csr'] ?? null) ? $csrHook['csr'] : null;
 $egress = $snap['egress'];
 $moveTypes = AccountMoveTypesRepository::names(true);
 
@@ -110,10 +124,10 @@ if ($wantsJson) {
         'setup' => $snap,
         'active_step' => $activeStep,
         'settings' => $cfg,
-        'mtls' => ['alfa_ul' => $mtlsAlfa],
-        'csr' => ['alfa_ul' => $csrAlfa],
+        'mtls' => [$provider => $mtls],
+        'csr' => $csr !== null ? [$provider => $csr] : [],
         'egress_ip' => $egress,
-        'redirect_uri' => BanksConfig::oauthRedirectUri($provider),
+        'redirect_uri' => BanksConfig::effectiveRedirectUri($provider),
     ]);
     return;
 }
@@ -131,8 +145,8 @@ View::render('setup', [
     'snap' => $snap,
     'activeStep' => $activeStep,
     'cfg' => $cfg,
-    'mtlsAlfa' => $mtlsAlfa,
-    'csrAlfa' => $csrAlfa,
+    'mtls' => $mtls,
+    'csr' => $csr,
     'egress' => $egress,
     'moveTypes' => $moveTypes,
     'canConnect' => Auth::can('banks.connect'),

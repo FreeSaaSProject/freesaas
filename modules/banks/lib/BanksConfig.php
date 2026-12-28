@@ -5,39 +5,21 @@ declare(strict_types=1);
 final class BanksConfig
 {
     /**
-     * Legacy OAuth ids (fallback before plugins register). Prefer {@see oauthProviders()}.
+     * Legacy OAuth ids. Empty: live ids come from enabled type=bank plugins.
      *
      * @var list<string>
      */
-    public const PROVIDERS = [
-        'tochka',
-        'alfa_ul',
-        'alfa_fl',
-        'tbank_ul',
-        'tbank_fl',
-        'sber_ul',
-        'sber_fl',
-    ];
+    public const PROVIDERS = [];
 
     /**
-     * Legacy file ids after remap (card_csv / bank_csv). Prefer {@see fileProviders()}.
+     * Legacy file ids after remap. Empty: live ids come from enabled file plugins.
      *
      * @var list<string>
      */
-    public const FILE_PROVIDERS = [
-        '1c_client_bank',
-        'bank_csv',
-        'card_csv',
-    ];
+    public const FILE_PROVIDERS = [];
 
     /** @var list<string> */
-    public const UNVERIFIED_PROVIDERS = [
-        'alfa_fl',
-        'tbank_ul',
-        'tbank_fl',
-        'sber_ul',
-        'sber_fl',
-    ];
+    public const UNVERIFIED_PROVIDERS = [];
 
     /** Old → new file provider ids (tx_map / connections migrator). */
     public const FILE_PROVIDER_REMAP = [
@@ -63,23 +45,32 @@ final class BanksConfig
         return Config::get('banks', $key, $default);
     }
 
+    /**
+     * Write a cfg key. Plugin keys go to the plugin ini once that file exists;
+     * otherwise they stay in banks.ini, which get() still reads.
+     *
+     * @param mixed $value
+     */
+    public static function set(string $key, $value): void
+    {
+        Config::set(self::writeSectionForKey($key), $key, $value);
+    }
+
+    /** Section that owns writes of this key: plugin ini if it already has keys, else banks. */
+    public static function writeSectionForKey(string $key): string
+    {
+        $plugin = self::pluginSectionForKey($key);
+        if ($plugin !== '' && Config::section($plugin) !== []) {
+            return $plugin;
+        }
+        return 'banks';
+    }
+
     /** Map ini key prefix → plugin module id (empty = hub-only). */
     public static function pluginSectionForKey(string $key): string
     {
-        $k = strtolower(trim($key));
-        $map = [
-            'tochka_' => 'banks_tochka',
-            'alfa_ul_' => 'banks_alfa_ul',
-            'alfa_fl_' => 'banks_alfa_fl',
-            'tbank_ul_' => 'banks_tbank_ul',
-            'tbank_fl_' => 'banks_tbank_fl',
-            'sber_ul_' => 'banks_sber_ul',
-            'sber_fl_' => 'banks_sber_fl',
-        ];
-        foreach ($map as $prefix => $mod) {
-            if (str_starts_with($k, $prefix)) {
-                return $mod;
-            }
+        if (class_exists('BankProviders', false)) {
+            return BankProviders::moduleForKey($key);
         }
         return '';
     }
@@ -181,97 +172,47 @@ final class BanksConfig
         if ($p === '') {
             throw new InvalidArgumentException(t('banks.err.provider'));
         }
-
-        if ($p === 'tochka') {
-            $creds = [
-                'client_id' => trim((string)self::get('tochka_client_id', '')),
-                'client_secret' => trim((string)self::get('tochka_client_secret', '')),
-                'redirect_uri' => trim((string)self::get('tochka_redirect_uri', '')),
-                'scope' => trim((string)self::get('tochka_scope', 'accounts balances customers statements')),
-                'auth_base' => rtrim(trim((string)self::get('tochka_auth_base', 'https://enter.tochka.com')), '/'),
-                'token_url' => rtrim(trim((string)self::get('tochka_auth_base', 'https://enter.tochka.com')), '/') . '/connect/token',
-                'api_base' => rtrim(trim((string)self::get('tochka_api_base', 'https://enter.tochka.com/uapi')), '/'),
-                'sandbox' => (int)self::get('tochka_sandbox', 0) === 1,
-            ];
-            return self::withAutoRedirect($p, $creds);
-        }
-
-        if ($p === 'alfa_ul' || $p === 'alfa_fl') {
-            $prefix = $p;
-            $sandbox = ($p === 'alfa_ul' && (int)self::get('alfa_ul_sandbox', 0) === 1)
-                || ($p === 'alfa_fl' && (int)self::get('alfa_fl_sandbox', 0) === 1);
-            $defaultScope = $p === 'alfa_fl'
-                ? 'openid accounts operations-history'
-                : 'openid customer transactions profile email';
-            if ($sandbox) {
-                $authBase = 'https://id-sandbox.alfabank.ru';
-                $tokenUrl = 'https://sandbox.alfabank.ru/oidc/token';
-                $apiBase = 'https://sandbox.alfabank.ru';
-            } else {
-                $authBase = rtrim(trim((string)self::get($prefix . '_auth_base', 'https://id.alfabank.ru')), '/')
-                    ?: 'https://id.alfabank.ru';
-                $tokenUrl = trim((string)self::get($prefix . '_token_url', 'https://baas.alfabank.ru/oidc/token'))
-                    ?: 'https://baas.alfabank.ru/oidc/token';
-                $apiBase = rtrim(trim((string)self::get($prefix . '_api_base', 'https://baas.alfabank.ru')), '/')
-                    ?: 'https://baas.alfabank.ru';
+        if (class_exists('BankProviders', false)) {
+            $meta = BankProviders::meta($p);
+            $fn = is_array($meta) ? ($meta['creds'] ?? null) : null;
+            if (is_callable($fn)) {
+                $creds = $fn();
+                if (is_array($creds)) {
+                    return self::withAutoRedirect($p, [
+                        'client_id' => trim((string)($creds['client_id'] ?? '')),
+                        'client_secret' => trim((string)($creds['client_secret'] ?? '')),
+                        'redirect_uri' => trim((string)($creds['redirect_uri'] ?? '')),
+                        'scope' => trim((string)($creds['scope'] ?? '')),
+                        'auth_base' => rtrim(trim((string)($creds['auth_base'] ?? '')), '/'),
+                        'token_url' => trim((string)($creds['token_url'] ?? '')),
+                        'api_base' => rtrim(trim((string)($creds['api_base'] ?? '')), '/'),
+                        'sandbox' => !empty($creds['sandbox']),
+                    ]);
+                }
             }
-            return self::withAutoRedirect($p, [
-                'client_id' => trim((string)self::get($prefix . '_client_id', '')),
-                'client_secret' => trim((string)self::get($prefix . '_client_secret', '')),
-                'redirect_uri' => trim((string)self::get($prefix . '_redirect_uri', '')),
-                'scope' => trim((string)self::get($prefix . '_scope', $defaultScope)),
-                'auth_base' => $authBase,
-                'token_url' => $tokenUrl,
-                'api_base' => $apiBase,
-                'sandbox' => $sandbox,
-            ]);
         }
+        return self::genericOauthCreds($p);
+    }
 
-        if ($p === 'tbank_ul' || $p === 'tbank_fl') {
-            $prefix = $p;
-            $defaultScope = $p === 'tbank_fl'
-                ? 'opensme/individual/accounts/debit/get'
-                : 'opensme/inn/0/kpp/0/bank-accounts/get opensme/inn/0/kpp/0/bank-statements/get';
-            return self::withAutoRedirect($p, [
-                'client_id' => trim((string)self::get($prefix . '_client_id', '')),
-                'client_secret' => trim((string)self::get($prefix . '_client_secret', '')),
-                'redirect_uri' => trim((string)self::get($prefix . '_redirect_uri', '')),
-                'scope' => trim((string)self::get($prefix . '_scope', $defaultScope)),
-                'auth_base' => rtrim(trim((string)self::get($prefix . '_auth_base', 'https://id.tbank.ru')), '/'),
-                'token_url' => trim((string)self::get($prefix . '_token_url', 'https://id.tbank.ru/auth/token')),
-                'api_base' => rtrim(trim((string)self::get($prefix . '_api_base', 'https://business.tbank.ru/openapi')), '/'),
-                'sandbox' => false,
-            ]);
-        }
-
-        if ($p === 'sber_ul') {
-            return self::withAutoRedirect($p, [
-                'client_id' => trim((string)self::get('sber_ul_client_id', '')),
-                'client_secret' => trim((string)self::get('sber_ul_client_secret', '')),
-                'redirect_uri' => trim((string)self::get('sber_ul_redirect_uri', '')),
-                'scope' => trim((string)self::get(
-                    'sber_ul_scope',
-                    'openid GET_STATEMENT_ACCOUNT GET_CLIENT_ACCOUNTS'
-                )),
-                'auth_base' => rtrim(trim((string)self::get('sber_ul_auth_base', 'https://sbi.sberbank.ru:9443')), '/'),
-                'token_url' => trim((string)self::get(
-                    'sber_ul_token_url',
-                    'https://fintech.sberbank.ru:9443/ic/sso/api/v2/oauth/token'
-                )),
-                'api_base' => rtrim(trim((string)self::get('sber_ul_api_base', 'https://fintech.sberbank.ru:9443')), '/'),
-                'sandbox' => false,
-            ]);
-        }
-
+    /**
+     * Default OAuth creds from `{provider}_*` ini keys.
+     *
+     * @param array{scope?:string,auth_base?:string,token_url?:string,api_base?:string} $defaults
+     * @return array{client_id:string,client_secret:string,redirect_uri:string,scope:string,auth_base:string,token_url:string,api_base:string,sandbox:bool}
+     */
+    public static function genericOauthCreds(string $provider, array $defaults = []): array
+    {
+        $p = strtolower(trim($provider));
+        $sandboxKey = $p . '_sandbox';
         return self::withAutoRedirect($p, [
-            'client_id' => trim((string)self::get('sber_fl_client_id', '')),
-            'client_secret' => trim((string)self::get('sber_fl_client_secret', '')),
-            'redirect_uri' => trim((string)self::get('sber_fl_redirect_uri', '')),
-            'scope' => trim((string)self::get('sber_fl_scope', 'openid obru_accounts_pe')),
-            'auth_base' => rtrim(trim((string)self::get('sber_fl_auth_base', '')), '/'),
-            'token_url' => trim((string)self::get('sber_fl_token_url', '')),
-            'api_base' => rtrim(trim((string)self::get('sber_fl_api_base', '')), '/'),
-            'sandbox' => false,
+            'client_id' => trim((string)self::get($p . '_client_id', '')),
+            'client_secret' => trim((string)self::get($p . '_client_secret', '')),
+            'redirect_uri' => trim((string)self::get($p . '_redirect_uri', '')),
+            'scope' => trim((string)self::get($p . '_scope', (string)($defaults['scope'] ?? ''))),
+            'auth_base' => rtrim(trim((string)self::get($p . '_auth_base', (string)($defaults['auth_base'] ?? ''))), '/'),
+            'token_url' => trim((string)self::get($p . '_token_url', (string)($defaults['token_url'] ?? ''))),
+            'api_base' => rtrim(trim((string)self::get($p . '_api_base', (string)($defaults['api_base'] ?? ''))), '/'),
+            'sandbox' => (int)self::get($sandboxKey, 0) === 1,
         ]);
     }
 
@@ -279,7 +220,7 @@ final class BanksConfig
      * @param array{client_id:string,client_secret:string,redirect_uri:string,scope:string,auth_base:string,token_url:string,api_base:string,sandbox:bool} $creds
      * @return array{client_id:string,client_secret:string,redirect_uri:string,scope:string,auth_base:string,token_url:string,api_base:string,sandbox:bool}
      */
-    private static function withAutoRedirect(string $provider, array $creds): array
+    public static function withAutoRedirect(string $provider, array $creds): array
     {
         if (trim($creds['redirect_uri']) === '') {
             $creds['redirect_uri'] = self::oauthRedirectUri($provider);
@@ -351,31 +292,28 @@ final class BanksConfig
         if (self::isFileProvider($p)) {
             return true;
         }
-        if ($p === 'tochka' && (int)self::get('tochka_sandbox', 0) === 1) {
-            return true;
-        }
-        if ($p === 'alfa_ul') {
-            if (trim((string)self::get('alfa_ul_api_key', '')) !== '') {
-                return true;
-            }
-            if ((int)self::get('alfa_ul_sandbox', 0) === 1) {
-                $c = self::providerCreds($p);
-                return $c['client_id'] !== '' && $c['client_secret'] !== '' && $c['redirect_uri'] !== '';
+        $configured = false;
+        if (class_exists('BankProviders', false)) {
+            $meta = BankProviders::meta($p);
+            $fn = is_array($meta) ? ($meta['configured'] ?? null) : null;
+            if (is_callable($fn)) {
+                $configured = (bool)$fn();
             }
         }
-        if ($p === 'tbank_ul' && trim((string)self::get('tbank_ul_access_token', '')) !== '') {
-            return true;
+        if (!$configured) {
+            $c = self::providerCreds($p);
+            $configured = $c['client_id'] !== '' && $c['client_secret'] !== '' && $c['redirect_uri'] !== '';
         }
-        $c = self::providerCreds($p);
-        if ($p === 'sber_fl') {
-            return $c['client_id'] !== ''
-                && $c['client_secret'] !== ''
-                && $c['redirect_uri'] !== ''
-                && $c['auth_base'] !== ''
-                && $c['api_base'] !== ''
-                && $c['token_url'] !== '';
+        if (class_exists('EventBus', false)) {
+            $payload = EventBus::emit('banks.provider.configured', [
+                'provider' => $p,
+                'configured' => $configured,
+            ]);
+            if (!empty($payload['configured'])) {
+                $configured = true;
+            }
         }
-        return $c['client_id'] !== '' && $c['client_secret'] !== '' && $c['redirect_uri'] !== '';
+        return $configured;
     }
 
     public static function normalizeProvider(string $provider): string
@@ -385,9 +323,6 @@ final class BanksConfig
             return '';
         }
         if (class_exists('BankProviders', false) && BankProviders::has($p)) {
-            return $p;
-        }
-        if (in_array($p, self::PROVIDERS, true) || in_array($p, self::FILE_PROVIDERS, true)) {
             return $p;
         }
         // Registered formats count as providers for file-link.
@@ -433,7 +368,7 @@ final class BanksConfig
                 return empty($m['unverified']);
             }
         }
-        return !in_array($p, self::UNVERIFIED_PROVIDERS, true);
+        return true;
     }
 
     /**
@@ -443,35 +378,10 @@ final class BanksConfig
     public static function portalLinks(string $provider): array
     {
         $p = self::normalizeProvider($provider);
-        $map = [
-            'tochka' => [
-                ['url' => 'https://id.tochka.com/cabinet/oauth-apps/new', 'label_key' => 'banks.portal.tochka_oauth_new'],
-                ['url' => 'https://id.tochka.com/cabinet/oauth-apps', 'label_key' => 'banks.portal.tochka_oauth_list'],
-                ['url' => 'https://developers.tochka.com/docs/tochka-api/', 'label_key' => 'banks.portal.tochka_docs'],
-            ],
-            'alfa_ul' => [
-                ['url' => 'https://developers.alfabank.ru/', 'label_key' => 'banks.portal.alfa_dev'],
-                ['url' => 'https://alfabank.ru/sme/alfaapi/', 'label_key' => 'banks.portal.alfa_api'],
-            ],
-            'tbank_ul' => [
-                ['url' => 'https://business.tbank.ru/', 'label_key' => 'banks.portal.tbank_cabinet'],
-                ['url' => 'https://developer.tinkoff.ru/docs/intro/manuals/self-service-auth', 'label_key' => 'banks.portal.tbank_token'],
-                ['url' => 'https://developer.tinkoff.ru/tapi/', 'label_key' => 'banks.portal.tbank_docs'],
-            ],
-            'tbank_fl' => [
-                ['url' => 'https://developer.tinkoff.ru/docs/intro/partner/tid', 'label_key' => 'banks.portal.tbank_tid'],
-                ['url' => 'https://developer.tinkoff.ru/tapi/', 'label_key' => 'banks.portal.tbank_docs'],
-            ],
-            'sber_ul' => [
-                ['url' => 'https://developers.sber.ru/portal/products/sber-api', 'label_key' => 'banks.portal.sber_api'],
-                ['url' => 'https://developers.sber.ru/docs/ru/sber-api/start/oauth', 'label_key' => 'banks.portal.sber_oauth'],
-            ],
-            'sber_fl' => [
-                ['url' => 'https://developers.sber.ru/docs/ru/sberid/service/overview', 'label_key' => 'banks.portal.sber_id'],
-                ['url' => 'https://developers.sber.ru/portal/products/sber-api', 'label_key' => 'banks.portal.sber_api'],
-            ],
-        ];
-        return $map[$p] ?? [];
+        if ($p === '' || !class_exists('BankProviders', false)) {
+            return [];
+        }
+        return BankProviders::portalLinks($p);
     }
 
     /** HTML list of external portal links for a provider. */
@@ -564,65 +474,30 @@ final class BanksConfig
     /** Keys editable on /banks/settings (secrets kept if post empty). */
     public static function settingsKeys(): array
     {
-        return [
+        $hub = [
             'default_move_type_id',
             'file_skip_purpose_regex',
             'classify_rules_json',
             'auto_sync_enabled',
             'auto_sync_lookback_days',
             'worker_token',
-            'tochka_sandbox',
-            'tochka_client_id',
-            'tochka_client_secret',
-            'tochka_redirect_uri',
-            'alfa_ul_sandbox',
-            'alfa_ul_client_id',
-            'alfa_ul_client_secret',
-            'alfa_ul_api_key',
-            'alfa_ul_redirect_uri',
-            'alfa_ul_scope',
-            // mTLS file paths are set only via BanksCertStorage upload (not blanked from form).
-            'alfa_ul_mtls_pass',
-            'alfa_fl_sandbox',
-            'alfa_fl_client_id',
-            'alfa_fl_client_secret',
-            'alfa_fl_redirect_uri',
-            'alfa_fl_scope',
-            'tbank_ul_access_token',
-            'tbank_ul_client_id',
-            'tbank_ul_client_secret',
-            'tbank_ul_redirect_uri',
-            'tbank_fl_client_id',
-            'tbank_fl_client_secret',
-            'tbank_fl_redirect_uri',
-            'sber_ul_client_id',
-            'sber_ul_client_secret',
-            'sber_ul_redirect_uri',
-            'sber_fl_client_id',
-            'sber_fl_client_secret',
-            'sber_fl_redirect_uri',
-            'sber_fl_auth_base',
-            'sber_fl_token_url',
-            'sber_fl_api_base',
         ];
+        $plugin = class_exists('BankProviders', false) ? BankProviders::settingsKeys() : [];
+        return array_values(array_unique(array_merge($hub, $plugin)));
     }
 
     /** @return list<string> secret keys — empty post keeps previous */
     public static function secretKeys(): array
     {
-        return [
-            'worker_token',
-            'tochka_client_secret',
-            'alfa_ul_client_secret',
-            'alfa_ul_api_key',
-            'alfa_ul_mtls_pass',
-            'alfa_fl_client_secret',
-            'tbank_ul_access_token',
-            'tbank_ul_client_secret',
-            'tbank_fl_client_secret',
-            'sber_ul_client_secret',
-            'sber_fl_client_secret',
-        ];
+        $plugin = class_exists('BankProviders', false) ? BankProviders::secretKeys() : [];
+        return array_values(array_unique(array_merge(['worker_token'], $plugin)));
+    }
+
+    /** @return list<string> */
+    public static function checkboxKeys(): array
+    {
+        $plugin = class_exists('BankProviders', false) ? BankProviders::checkboxKeys() : [];
+        return array_values(array_unique(array_merge(['auto_sync_enabled'], $plugin)));
     }
 
     /** @return array<string,string> */
@@ -650,7 +525,7 @@ final class BanksConfig
                     : $raw;
                 continue;
             }
-            if ($key === 'tochka_sandbox' || $key === 'alfa_ul_sandbox' || $key === 'alfa_fl_sandbox') {
+            if (in_array($key, self::checkboxKeys(), true) && $key !== 'auto_sync_enabled') {
                 $out[$key] = (int)self::get($key, 0) === 1 ? '1' : '0';
                 continue;
             }
@@ -664,8 +539,14 @@ final class BanksConfig
             }
         }
         // Expose mTLS paths for agents (read-only; write via cert upload).
-        foreach (['alfa_ul_mtls_cert', 'alfa_ul_mtls_key', 'alfa_ul_mtls_ca'] as $mk) {
-            $out[$mk] = (string)self::get($mk, '');
+        foreach (self::oauthProviders() as $p) {
+            foreach (['cert', 'key', 'ca'] as $kind) {
+                $mk = $p . '_mtls_' . $kind;
+                $path = (string)self::get($mk, '');
+                if ($path !== '') {
+                    $out[$mk] = $path;
+                }
+            }
         }
         // Prefill empty redirect URIs from current instance host (HTTPS on prod).
         foreach (self::oauthProviders() as $p) {
@@ -731,49 +612,14 @@ final class BanksConfig
      * @param string|null $tab When set (UI tab save), only that tab's keys are written;
      *                         checkboxes in the tab treat missing as off.
      */
-    /**
-     * Copy partner app client_id/secret from Alfa UL into alfa_fl (same selfservice app).
-     * Does not change UL scopes; sets FL scope to PP defaults if empty.
-     */
-    public static function reuseAlfaUlAppForFl(): void
-    {
-        $clientId = trim((string)self::get('alfa_ul_client_id', ''));
-        $secret = trim((string)self::get('alfa_ul_client_secret', ''));
-        if ($clientId === '' || $secret === '') {
-            // Fall back to prod integration row
-            if (class_exists('BanksIntegrationRepository', false) && BanksIntegrationRepository::ready()) {
-                $prod = BanksIntegrationRepository::findByProviderEnv('alfa_ul', 'prod', true);
-                if ($prod) {
-                    if ($clientId === '') {
-                        $clientId = trim((string)($prod['client_id'] ?? ''));
-                    }
-                    if ($secret === '') {
-                        $secret = trim((string)($prod['client_secret'] ?? ''));
-                    }
-                }
-            }
-        }
-        if ($clientId === '') {
-            throw new RuntimeException('alfa_ul client_id empty — cannot reuse for alfa_fl');
-        }
-        Config::set('banks', 'alfa_fl_client_id', $clientId);
-        if ($secret !== '') {
-            Config::set('banks', 'alfa_fl_client_secret', $secret);
-        }
-        $scope = trim((string)self::get('alfa_fl_scope', ''));
-        if ($scope === '' || $scope === 'openid obru_accounts_pe') {
-            Config::set('banks', 'alfa_fl_scope', 'openid accounts operations-history');
-        }
-        $redir = trim((string)self::get('alfa_fl_redirect_uri', ''));
-        if ($redir === '') {
-            Config::set('banks', 'alfa_fl_redirect_uri', self::oauthRedirectUri('alfa_fl'));
-        }
-    }
-
     public static function saveFromPost(array $post, bool $partial = false, ?string $tab = null): void
     {
-        if (!empty($post['alfa_fl_reuse_ul_app']) || !empty($post['reuse_ul_app'])) {
-            self::reuseAlfaUlAppForFl();
+        if (class_exists('EventBus', false)) {
+            EventBus::emit('banks.settings.save', [
+                'post' => $post,
+                'tab' => $tab,
+                'partial' => $partial,
+            ]);
         }
         $keys = self::settingsKeys();
         if ($tab !== null && $tab !== '') {
@@ -787,16 +633,16 @@ final class BanksConfig
             if (in_array($key, self::secretKeys(), true)) {
                 $incoming = trim((string)($post[$key] ?? ''));
                 if ($incoming !== '') {
-                    Config::set('banks', $key, $incoming);
+                    self::set($key, $incoming);
                 }
                 continue;
             }
-            if ($key === 'tochka_sandbox' || $key === 'alfa_ul_sandbox' || $key === 'alfa_fl_sandbox' || $key === 'auto_sync_enabled') {
-                Config::set('banks', $key, !empty($post[$key]) ? '1' : '0');
+            if (in_array($key, self::checkboxKeys(), true)) {
+                self::set($key, !empty($post[$key]) ? '1' : '0');
                 continue;
             }
             if ($key === 'default_move_type_id') {
-                Config::set('banks', $key, (string)max(0, (int)($post[$key] ?? 0)));
+                self::set($key, (string)max(0, (int)($post[$key] ?? 0)));
                 continue;
             }
             if ($key === 'file_skip_purpose_regex') {
@@ -812,13 +658,13 @@ final class BanksConfig
                         throw new InvalidArgumentException(t('banks.import.err.bad_regex'));
                     }
                 }
-                Config::set('banks', $key, $raw);
+                self::set($key, $raw);
                 continue;
             }
             if ($key === 'classify_rules_json') {
                 $raw = trim((string)($post[$key] ?? ''));
                 if ($raw === '') {
-                    Config::set('banks', $key, '');
+                    self::set($key, '');
                     continue;
                 }
                 $decoded = json_decode($raw, true);
@@ -829,11 +675,11 @@ final class BanksConfig
                 if ($decoded !== [] && array_keys($decoded) !== range(0, count($decoded) - 1)) {
                     $decoded = array_values($decoded);
                 }
-                Config::set('banks', $key, json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                self::set($key, json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
                 continue;
             }
             if ($key === 'auto_sync_lookback_days') {
-                Config::set('banks', $key, (string)max(1, min(90, (int)($post[$key] ?? 2))));
+                self::set($key, (string)max(1, min(90, (int)($post[$key] ?? 2))));
                 continue;
             }
             $val = trim((string)($post[$key] ?? ''));
@@ -848,7 +694,7 @@ final class BanksConfig
                 $provider = substr($key, 0, -13);
                 $val = self::oauthRedirectUri($provider);
             }
-            Config::set('banks', $key, $val);
+            self::set($key, $val);
         }
     }
 

@@ -21,7 +21,7 @@ final class BankClassifyService
             return $typed;
         }
         $typed = self::viaHistoryCache($tx);
-        if ($typed > 0) {
+        if ($typed > 0 && AccountMoveTypesRepository::isReportLeaf(AccountMoveTypesRepository::find($typed))) {
             return $typed;
         }
 
@@ -32,10 +32,8 @@ final class BankClassifyService
             }
         }
         if ($default < 1) {
-            // Fall back to first enabled type if any
-            $names = AccountMoveTypesRepository::names(true);
-            $ids = array_keys($names);
-            return $ids !== [] ? (int)$ids[0] : 0;
+            $fallback = AccountMoveTypesRepository::firstReportLeafId(-1);
+            return $fallback > 0 ? $fallback : 0;
         }
         return $default;
     }
@@ -164,7 +162,7 @@ final class BankClassifyService
     private static function viaLlm(array $tx): int
     {
         try {
-            $types = AccountMoveTypesRepository::names(true);
+            $types = AccountMoveTypesRepository::postingNames();
             if ($types === []) {
                 return 0;
             }

@@ -14,7 +14,7 @@ Mark payroll move types on `/account-move-types` via **FOT role** (`FOT_KIND`: b
 
 **P&L direction (`ID_PROCEDURE_TYPE` = `procedure_type`):** set per move on `/ledger/moves/{id}/edit`, bulk **Set P&L direction** on `/ledger/moves`, or default on the move type (`procedure_type_id` + optional `apply_procedure_type_to_moves=1` to overwrite all DPS of that type). New moves inherit the type default when procedure_type is empty.
 
-**No built-in chart seed.** After enable, if accounts/types are empty (or FOT/act-in missing for soft deps), the agent must interview the operator and create a structure — see **[ledger-chart.md](ledger-chart.md)** (variants, flags, anti-patterns). Do not hardcode brand-specific type names into modules.
+**No built-in chart seed.** After enable, if accounts/types are empty (or FOT/act-in missing for soft deps), the agent must interview the operator and create a structure — see **[ledger-chart.md](ledger-chart.md)**. The skeleton is mandatory: roots Income, Expense, and Transfers (`linked_enabled` on Transfers); every working article sits under Income or Expense with direction `+1` or `-1`. Reports ignore folder names and skip roots and direction `0`. Do not hardcode brand-specific type names into modules. Health: `ledger.chart_report`, `ledger.transfer_type`, `ledger.fot_types`.
 
 Stickers receipt list: bulk **Create DPS…** picks a move type with `ID_ACT_IN_ENABLED` (needs `ledger.edit`); there are no fixed “consumables/tea/…” actions.
 

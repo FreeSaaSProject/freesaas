@@ -205,14 +205,30 @@ if (isset($_GET['saved']) && $message === '') {
     $message = t('core.common.saved');
 }
 
-$typeMeta = AccountMoveTypesRepository::leafMeta();
+$allTypeMeta = AccountMoveTypesRepository::leafMeta();
+$typeMeta = AccountMoveTypesRepository::postingMeta();
 $type = null;
 $typeId = (int)($row['type_id'] ?? 0);
 if ($typeId > 0) {
-    $type = AccountMoveTypesRepository::find($typeId) ?: ($typeMeta[$typeId] ?? null);
+    $type = AccountMoveTypesRepository::find($typeId) ?: ($allTypeMeta[$typeId] ?? null);
+    // Keep a historical non-report type visible while editing; a type change must pick a report leaf.
+    if (!$isNew && $type && !isset($typeMeta[$typeId])) {
+        $typeMeta[$typeId] = $allTypeMeta[$typeId] ?? $type;
+    }
+}
+if (!$isNew && is_array($row['splits'] ?? null)) {
+    foreach ($row['splits'] as $sp) {
+        $splitTypeId = (int)($sp['type_id'] ?? 0);
+        if ($splitTypeId > 0 && !isset($typeMeta[$splitTypeId])) {
+            $splitType = $allTypeMeta[$splitTypeId] ?? AccountMoveTypesRepository::find($splitTypeId);
+            if ($splitType) {
+                $typeMeta[$splitTypeId] = $splitType;
+            }
+        }
+    }
 }
 $transferTypes = [];
-foreach ($typeMeta as $tid => $meta) {
+foreach ($allTypeMeta as $tid => $meta) {
     if (!empty($meta['linked_enabled'])) {
         $transferTypes[(int)$tid] = (string)$meta['name'];
     }

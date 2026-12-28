@@ -1,7 +1,7 @@
 {
     "id": "banks",
     "name": "banks.module.name",
-    "version": "0.1.43",
+    "version": "0.1.46",
     "type": "product",
     "description": "banks.module.description",
     "catalog": {
@@ -122,7 +122,7 @@
                 "path": "/banks/settings",
                 "permission": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Save bank provider credentials into cfg/modules/banks.ini. Optional multipart files alfa_ul_mtls_{cert,key,ca}_file or JSON base64 fields alfa_ul_mtls_*_base64 (+ *_filename)."
+                "description": "Save bank provider credentials into cfg/modules/banks.ini. Optional multipart files {provider}_mtls_{cert,key,ca}_file or JSON base64 fields {provider}_mtls_*_base64 (+ *_filename)."
             },
             {
                 "id": "banks.agent.setup.get",
@@ -148,13 +148,13 @@
                 "path": "/banks/settings/probe",
                 "permission": "SUPERADMIN_ACCESS",
                 "side_effect": "read",
-                "description": "Probe Alfa UL client_id/secret against token URL (dummy code). Session twin of /agent/banks/probe.",
+                "description": "Probe provider credentials via the owning bank plugin. Session twin of /agent/banks/probe.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "provider": {
                             "type": "string",
-                            "default": "alfa_ul"
+                            "description": "OAuth provider id from an enabled bank plugin"
                         }
                     }
                 }
@@ -165,7 +165,7 @@
                 "path": "/banks/settings/csr",
                 "permission": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Generate Alfa UL prod TLS key+CSR (organization, inn). Download: GET /banks/settings/csr?action=download. Twin: POST /agent/banks/csr.",
+                "description": "Generate plugin TLS key+CSR (organization, inn). Download: GET /banks/settings/csr?action=download. Twin: POST /agent/banks/csr.",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -206,7 +206,7 @@
                     "properties": {
                         "provider": {
                             "type": "string",
-                            "default": "alfa_ul"
+                            "description": "OAuth provider id from an enabled bank plugin"
                         },
                         "kind": {
                             "type": "string",
@@ -239,20 +239,13 @@
                 "path": "/banks/oauth/{provider}/start",
                 "permission": "banks.connect",
                 "side_effect": "write",
-                "description": "Start OAuth (or T-Bank self-service token) for provider=tochka|alfa_ul|tbank_ul|tbank_fl|sber_ul|sber_fl; HTML redirects, JSON returns authorize_url",
+                "description": "Start OAuth (or a plugin token-connect shortcut) for an enabled oauth provider; HTML redirects, JSON returns authorize_url",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "provider": {
                             "type": "string",
-                            "enum": [
-                                "tochka",
-                                "alfa_ul",
-                                "tbank_ul",
-                                "tbank_fl",
-                                "sber_ul",
-                                "sber_fl"
-                            ]
+                            "description": "OAuth provider id from an enabled bank plugin"
                         }
                     }
                 }
@@ -467,7 +460,22 @@
             "banks.setup.steps",
             "banks.setup.auto_complete",
             "banks.hub.panels",
-            "banks.provider.configured"
+            "banks.provider.configured",
+            "banks.settings.form",
+            "banks.setup.panel",
+            "banks.oauth.start",
+            "banks.oauth.before_exchange",
+            "banks.oauth.after_connect",
+            "banks.oauth.access_token",
+            "banks.oauth.scope_probe",
+            "banks.probe",
+            "banks.csr.status",
+            "banks.csr.generate",
+            "banks.csr.download",
+            "banks.status.extra",
+            "banks.integrations.ensure",
+            "banks.integration.creds",
+            "banks.settings.save"
         ],
         "subscribe": [
             "ledger.accounts.badges",
@@ -535,5 +543,23 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "default-move-type",
+            "version": "0.1.46",
+            "date": "2026-12-28",
+            "path": "/banks",
+            "title": "banks.change.default_move_type.title",
+            "benefit": "banks.change.default_move_type.benefit"
+        },
+        {
+            "id": "setup-redirect",
+            "version": "0.1.45",
+            "date": "2026-12-28",
+            "path": "/banks",
+            "title": "banks.change.setup_redirect.title",
+            "benefit": "banks.change.setup_redirect.benefit"
+        }
+    ]
 }

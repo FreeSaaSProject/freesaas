@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.28",
+    "version": "1.1.29",
     "type": "product",
     "description": "ledger.module.description",
     "catalog": {
@@ -128,7 +128,7 @@
                 "method": "POST",
                 "path": "/account-move-types/new",
                 "permission": "ledger.types",
-                "description": "Create move type; update via POST /account-move-types/{id}/edit. JSON updates are partial: omitted fields keep current values, so send only what changes (e.g. fund_enabled=1).",
+                "description": "Create move type; update via POST /account-move-types/{id}/edit. JSON updates are partial: omitted fields keep current values, so send only what changes (e.g. fund_enabled=1). JSON create is not partial: omitted direction is stored as 0. A working article needs a parent and direction 1 or -1; direction 0 is only for a root folder or a transfer type. Chart skeleton: docs/agents/ledger-chart.md.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -142,7 +142,7 @@
                         },
                         "direction": {
                             "type": "integer",
-                            "description": "-1 expense, 1 income, 0 both"
+                            "description": "-1 expense, 1 income, 0 unset. Create without direction stores 0. Working articles must be 1 or -1; 0 is allowed on a root folder or a paired-transfer type."
                         },
                         "odds_type": {
                             "type": "integer",
@@ -547,6 +547,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "chart-report",
+            "version": "1.1.29",
+            "date": "2026-12-28",
+            "path": "/ledger/moves",
+            "title": "ledger.change.chart_report.title",
+            "benefit": "ledger.change.chart_report.benefit"
+        },
         {
             "id": "period-lock",
             "version": "1.1.23",

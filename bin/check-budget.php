@@ -163,9 +163,13 @@ try {
             'name' => 'zz budget chk', 'enabled' => 1,
         ]));
         $created['accounts'][] = $accountId;
-        $mkType = static function (string $name, int $direction) use (&$created): int {
+        $folder = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
+            'name' => 'zz bud folder', 'direction' => 0, 'odds_type' => 1, 'enabled' => 1,
+        ]));
+        $created['types'][] = $folder;
+        $mkType = static function (string $name, int $direction) use (&$created, $folder): int {
             $id = AccountMoveTypesRepository::create(AccountMoveTypesRepository::dataFromPost([
-                'name' => $name, 'direction' => $direction, 'odds_type' => 1, 'enabled' => 1,
+                'name' => $name, 'direction' => $direction, 'odds_type' => 1, 'enabled' => 1, 'pid' => $folder,
             ]));
             $created['types'][] = $id; // registered at once: cleanup removes it even if a later step fails
             return $id;

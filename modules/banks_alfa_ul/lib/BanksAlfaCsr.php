@@ -90,7 +90,7 @@ final class BanksAlfaCsr
         // Prefer OpenSSL CLI with explicit INN OID when available (matches Alfa docs).
         $cli = self::generateViaCli($org, $inn, $cn, $email, $clientId, $keyPath, $csrPath);
         if ($cli !== null) {
-            Config::set('banks', self::PROVIDER . '_mtls_key', $keyPath);
+            BanksConfig::set(self::PROVIDER . '_mtls_key', $keyPath);
             return $cli;
         }
 
@@ -101,7 +101,7 @@ final class BanksAlfaCsr
         }
         @chmod($keyPath, 0600);
         @chmod($csrPath, 0600);
-        Config::set('banks', self::PROVIDER . '_mtls_key', $keyPath);
+        BanksConfig::set(self::PROVIDER . '_mtls_key', $keyPath);
 
         return [
             'ok' => true,

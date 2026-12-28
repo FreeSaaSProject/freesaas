@@ -30,7 +30,7 @@ $isSandbox = $env === 'sandbox';
     <div class="page-actions">
       <a class="btn-secondary" href="/banks"><?= te('banks.setup.back_hub') ?></a>
       <?php if ($canConnect): ?>
-        <a class="btn-primary" href="/banks/oauth/alfa_ul/start?integration_id=<?= $id ?>"><?= te('banks.list.connect') ?></a>
+        <a class="btn-primary" href="/banks/oauth/<?= e((string)($int['provider'] ?? '')) ?>/start?integration_id=<?= $id ?>"><?= te('banks.list.connect') ?></a>
       <?php endif; ?>
     </div>
   </div>
@@ -49,13 +49,12 @@ $isSandbox = $env === 'sandbox';
     <input type="password" name="client_secret" value="" autocomplete="new-password"
            placeholder="<?= e((string)($int['client_secret_masked'] ?? te('banks.settings.secret_keep'))) ?>">
   </label>
-  <label><?= te('banks.settings.alfa_ul_api_key') ?>
+  <label><?= te('banks.int.api_key') ?>
     <input type="password" name="api_key" value="" autocomplete="new-password"
            placeholder="<?= e((string)($int['api_key_masked'] ?? te('banks.settings.secret_keep'))) ?>">
   </label>
   <label><?= te('banks.settings.scope') ?>
-    <input name="scope" value="<?= e((string)($int['scope'] ?? 'openid customer transactions profile email')) ?>">
-    <span class="muted"><?= te('banks.settings.alfa_ul_scope_hint') ?></span>
+    <input name="scope" value="<?= e((string)($int['scope'] ?? '')) ?>">
   </label>
   <label><?= te('banks.settings.redirect_uri') ?>
     <input name="redirect_uri" value="<?= e((string)(($int['redirect_uri'] ?? '') !== '' ? $int['redirect_uri'] : $redirectUri)) ?>"

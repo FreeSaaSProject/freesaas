@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $wantsJson = AgentHttp::wantsJson();
-$provider = trim((string)($_POST['provider'] ?? $_GET['provider'] ?? 'alfa_ul'));
+$provider = trim((string)($_POST['provider'] ?? $_GET['provider'] ?? ''));
 $kind = trim((string)($_POST['kind'] ?? ''));
 
 try {
@@ -34,4 +34,5 @@ try {
     flash_set('error', $e->getMessage());
 }
 
-redirect('/banks/settings?tab=alfa_ul');
+$back = BanksConfig::normalizeProvider($provider);
+redirect('/banks/settings?tab=' . rawurlencode($back !== '' ? $back : 'common'));

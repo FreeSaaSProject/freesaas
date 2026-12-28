@@ -112,7 +112,7 @@ BulkActions::register('ledger_moves', 'set_type', [
             'type' => 'select',
             'label' => 'ledger.moves.bulk.type',
             'options' => static function (): array {
-                return AccountMoveTypesRepository::leafNames();
+                return AccountMoveTypesRepository::postingNames();
             },
         ],
     ],
@@ -290,6 +290,110 @@ Health::register('ledger.fot_types', 'ledger', static function (): array {
     }
     return ['status' => 'ok', 'message' => 'FOT_KIND bank+cash types present'];
 }, 'Ledger FOT_KIND on move types');
+
+Health::register('ledger.chart_report', 'ledger', static function (): array {
+    if (!Database::tableExists('base_account_move_types')) {
+        return ['status' => 'degraded', 'message' => 'base_account_move_types missing — run ledger migrations'];
+    }
+    $pdo = Database::pdo();
+    $typeCount = (int)$pdo->query('SELECT COUNT(*) FROM base_account_move_types')->fetchColumn();
+    if ($typeCount < 1) {
+        return [
+            'status' => 'degraded',
+            'message' => 'chart empty — seed Income, Expense, Transfers and report leaves (docs/agents/ledger-chart.md)',
+        ];
+    }
+    $linkedSql = Database::columnExists('base_account_move_types', 'ID_MOVEMENT_LINKED_ENABLED')
+        ? 'ID_MOVEMENT_LINKED_ENABLED'
+        : '0';
+    $income = (int)$pdo->query(
+        "SELECT COUNT(*) FROM base_account_move_types
+         WHERE ENABLED > 0 AND PID > 0 AND DIRECTION = 1 AND {$linkedSql} = 0"
+    )->fetchColumn();
+    $expense = (int)$pdo->query(
+        "SELECT COUNT(*) FROM base_account_move_types
+         WHERE ENABLED > 0 AND PID > 0 AND DIRECTION = -1 AND {$linkedSql} = 0"
+    )->fetchColumn();
+    $badTypes = $pdo->query(
+        "SELECT t.ID, t.NAME FROM base_account_move_types t
+         WHERE t.ENABLED > 0 AND {$linkedSql} = 0
+           AND (t.PID = 0 OR t.DIRECTION NOT IN (1, -1))
+           AND NOT EXISTS (SELECT 1 FROM base_account_move_types c WHERE c.PID = t.ID)
+         ORDER BY t.ID ASC LIMIT 8"
+    )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    // Roots that already have children are folders, even when DIRECTION is 0.
+    $badTypes = array_values(array_filter($badTypes, static function (array $row) use ($pdo): bool {
+        $id = (int)$row['ID'];
+        $st = $pdo->prepare('SELECT PID, DIRECTION FROM base_account_move_types WHERE ID = ?');
+        $st->execute([$id]);
+        $t = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+        $pid = (int)($t['PID'] ?? 0);
+        $dir = (int)($t['DIRECTION'] ?? 0);
+        if ($pid === 0 && ($dir === 0 || $dir === 1 || $dir === -1)) {
+            $kids = $pdo->prepare('SELECT 1 FROM base_account_move_types WHERE PID = ? LIMIT 1');
+            $kids->execute([$id]);
+            if ($kids->fetchColumn()) {
+                return false;
+            }
+            // Empty root folder is allowed; a root with no children and a posting direction is a flat leaf.
+            return $dir !== 0;
+        }
+        return true;
+    }));
+    $orphanMoves = 0;
+    if (Database::tableExists('base_account_moves')) {
+        $orphanMoves = (int)$pdo->query(
+            "SELECT COUNT(*) FROM base_account_moves m
+             INNER JOIN base_account_move_types t ON t.ID = m.ID_TYPE
+             WHERE m.DELETED = 0 AND m.ID_MOVEMENT_LINKED = 0
+               AND (t.PID = 0 OR t.DIRECTION NOT IN (1, -1))"
+        )->fetchColumn();
+    }
+    $problems = [];
+    if ($income < 1) {
+        $problems[] = 'no enabled income leaf';
+    }
+    if ($expense < 1) {
+        $problems[] = 'no enabled expense leaf';
+    }
+    if ($badTypes !== []) {
+        $problems[] = 'flat or undirected types: ' . implode(', ', array_map(
+            static fn (array $r): string => '#' . (int)$r['ID'],
+            $badTypes
+        ));
+    }
+    if ($orphanMoves > 0) {
+        $problems[] = $orphanMoves . ' moves on types reports skip';
+    }
+    if ($problems !== []) {
+        return [
+            'status' => 'degraded',
+            'message' => implode('; ', $problems),
+            'meta' => ['income_leaves' => $income, 'expense_leaves' => $expense, 'orphan_moves' => $orphanMoves],
+        ];
+    }
+    return ['status' => 'ok', 'message' => 'report leaves present, income=' . $income . ' expense=' . $expense];
+}, 'Ledger chart visible to cash-flow and P&L');
+
+Health::register('ledger.transfer_type', 'ledger', static function (): array {
+    if (!Database::tableExists('base_accounts') || !Database::tableExists('base_account_move_types')) {
+        return ['status' => 'ok', 'message' => 'ledger tables missing'];
+    }
+    $accounts = (int)Database::pdo()->query('SELECT COUNT(*) FROM base_accounts WHERE ENABLED > 0')->fetchColumn();
+    if ($accounts < 2) {
+        return ['status' => 'ok', 'message' => 'fewer than two enabled accounts'];
+    }
+    if (!Database::columnExists('base_account_move_types', 'ID_MOVEMENT_LINKED_ENABLED')) {
+        return ['status' => 'degraded', 'message' => 'transfer flag column missing — run ledger migrations'];
+    }
+    $linked = (int)Database::pdo()->query(
+        'SELECT COUNT(*) FROM base_account_move_types WHERE ENABLED > 0 AND ID_MOVEMENT_LINKED_ENABLED > 0'
+    )->fetchColumn();
+    if ($linked < 1) {
+        return ['status' => 'degraded', 'message' => 'no enabled paired-transfer type'];
+    }
+    return ['status' => 'ok', 'message' => 'paired-transfer types=' . $linked];
+}, 'Ledger paired-transfer type');
 
 EventBus::on('core.entity_link', static function ($p) {
     if (!is_array($p) || !empty($p['path'])) {

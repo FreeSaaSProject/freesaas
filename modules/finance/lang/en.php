@@ -231,6 +231,8 @@ return [
     'finance.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'finance.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'finance.setup.choice.open' => 'Open module',
+  'finance.change.opiu_classes.title' => 'P&L: investing and financing stay out of operating profit',
+  'finance.change.opiu_classes.benefit' => 'Investing and financing articles no longer enter operating revenue and costs, even when the exclude-from-profit flag is off.',
   'finance.change.opiu_drill.title' => 'P&L: drill-down to operations and by direction',
   'finance.change.opiu_drill.benefit' => 'Any report line opens down to operations and profit is shown per direction.',
 ];

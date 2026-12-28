@@ -355,7 +355,9 @@ try {
 
     // --- ledger -----------------------------------------------------------------------------------------
     $acct = Database::tableExists('base_accounts') ? (int)$pdo->query('SELECT id FROM base_accounts ORDER BY id LIMIT 1')->fetchColumn() : 0;
-    $mtype = Database::tableExists('base_account_move_types') ? (int)$pdo->query('SELECT ID FROM base_account_move_types ORDER BY ID LIMIT 1')->fetchColumn() : 0;
+    $mtype = Database::tableExists('base_account_move_types') && class_exists('AccountMoveTypesRepository', false)
+        ? AccountMoveTypesRepository::firstReportLeafId()
+        : 0;
     if ($acct > 0 && $mtype > 0 && Config::moduleEnabled('ledger') && class_exists('LedgerMovesRepository', false)) {
         OnecConnectionsRepository::save($idA, ['ledger_account_id' => $acct, 'ledger_type_in' => $mtype, 'ledger_type_out' => $mtype, 'ledger_type_refund' => $mtype]);
         $res3 = OnecSync::run($idA, ['max_pages' => 50, 'by' => 'test']);

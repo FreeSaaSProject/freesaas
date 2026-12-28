@@ -108,7 +108,7 @@ final class BanksCertStorage
         }
         @chmod($path, 0600);
         $key = self::configKey($p, $kind);
-        Config::set('banks', $key, $path);
+        BanksConfig::set($key, $path);
         return ['path' => $path, 'config_key' => $key, 'bytes' => strlen($bytes)];
     }
 
@@ -209,7 +209,7 @@ final class BanksCertStorage
         $out = [];
         foreach (self::KINDS as $kind) {
             $key = $p . '_mtls_' . $kind;
-            $path = trim((string)Config::get('banks', $key, ''));
+            $path = trim((string)BanksConfig::get($key, ''));
             $exists = $path !== '' && is_file($path);
             $out[$kind] = [
                 'path' => $path,
