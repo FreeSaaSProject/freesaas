@@ -2,7 +2,7 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.10.0",
+    "version": "1.11.0",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
@@ -324,6 +324,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "cards",
+            "version": "1.11.0",
+            "date": "2026-12-28",
+            "path": "/assistant",
+            "title": "assistant.change.cards.title",
+            "benefit": "assistant.change.cards.benefit"
+        },
         {
             "id": "connections",
             "version": "1.10.0",

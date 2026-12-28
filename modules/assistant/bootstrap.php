@@ -30,8 +30,8 @@ require_once __DIR__ . '/lib/AssistantBotFiles.php';
 require_once __DIR__ . '/lib/AssistantBotPlugin.php';
 
 Assets::register('assistant', [
-    'css' => ['assistant.css', 'chats.css'],
-    'js' => ['markdown.js', 'assistant.js', 'eval.js', 'chats.js', 'attach.js', 'voice.js', 'import.js', 'memory.js'],
+    'css' => ['assistant.css', 'chats.css', 'cards.css'],
+    'js' => ['markdown.js', 'cards.js', 'assistant.js', 'eval.js', 'chats.js', 'attach.js', 'voice.js', 'import.js', 'memory.js'],
 ]);
 
 // Assistant chat is base for every signed-in staff user — no module permission gate.

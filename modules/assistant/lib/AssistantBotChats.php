@@ -75,7 +75,7 @@ final class AssistantBotChats
     /** Text of a person or a model for a bot message: safe HTML with the simple Markdown a messenger can show. */
     public static function html(string $s): string
     {
-        $safe = self::esc($s);
+        $safe = self::esc(self::withoutCards($s));
         $out = (string)preg_replace(
             ['/^```\w*\s*$/mu', '/`([^`\n]+)`/u', '/\[([^\]\n]+)\]\((https?:\/\/[^\s()"]+)\)/u'],
             ['', '<code>$1</code>', '<a href="$2">$1</a>'],
@@ -86,6 +86,30 @@ final class AssistantBotChats
 
         // A longer text is cut into several messages, a cut inside a tag would break it.
         return mb_strlen($out, 'UTF-8') > BotClient::MESSAGE_MAX - 500 ? $safe : $out;
+    }
+
+    /** A messenger cannot draw cards (assets/js/cards.js): only their text is left. */
+    private static function withoutCards(string $s): string
+    {
+        if (!preg_match('/<(?:card|box|row|grid|svg|list|title|text|caption|WritingBlock|Cite|MemoryCite|FileCite|Link|Entity)[\s>]|\{@body\s|\{#(?:each|if)\s/', $s)) {
+            return $s;
+        }
+        $out = '';
+        // Fenced code stays as it is.
+        foreach (preg_split('/(^```.*?^```[^\n]*$)/msu', $s, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$s] as $i => $part) {
+            if ($i % 2 === 0) {
+                $part = (string)preg_replace('/\{(?:[^{}]++|(?R))*+\}/u', '', $part);
+                $part = (string)preg_replace('#<svg\b.*?</svg>#su', '', $part);
+                $part = (string)preg_replace('#</(?:card|box|row|grid|grid-item|title|text|caption|label|list-item|table-row)>#u', "\n", $part);
+                $part = (string)preg_replace('#</?[A-Za-z][\w-]*(?:\s+[\w-]+(?:=(?:"[^"]*"|[^\s<>"]*))?)*\s*/?>#u', ' ', $part);
+                // Expressions are gone, so **{guests}** would stay as empty bold marks.
+                $part = (string)preg_replace('/\*\*\s*\*\*/u', '', $part);
+                $part = (string)preg_replace(['/[ \t]+/u', '/ ?\n\s*\n\s*/u', '/\n +/u'], [' ', "\n\n", "\n"], $part);
+            }
+            $out .= $part;
+        }
+
+        return trim($out);
     }
 
     private static function clip(string $s, int $max): string

@@ -524,6 +524,17 @@ return [
     'assistant.change.bot_history.title' => 'Ассистент: история чата в боте',
     'assistant.change.bot_history.benefit' => 'В боте можно посмотреть прошлые сообщения чата, активный проект и чат выделены жирным. Кнопки остаются только под последним ответом. Проверка фактов на сайте сначала показывает, что будет проверено.',
     'assistant.system_prompt.blocks' => 'Уже показано в этом разговоре (параметры вызова; для «то же, но…» вызови инструмент снова с изменёнными):',
+    'assistant.system_prompt.cards' => 'Когда карточка понятнее текста (схема, сравнение, шаги, итог из нескольких чисел, калькулятор с ползунками), вставь её прямо в ответ разметкой, не в блоке кода. Простой вопрос — обычный текст; больше двух карточек в ответе не нужно. То, что уже показал tool (отчёт, график), карточкой не повторяй; числа бери только из данных разговора, допущения подписывай.
+Теги: card, box (background="surface-secondary" padding={3} radius="lg"), row (justify="between"), grid columns={2} + grid-item, title size="lg|xl|2xl", text size="sm" color="secondary|success|warning|danger", caption, label, badge color="success", icon name="check-circle", divider, spacer, list marker="number" + list-item, svg viewBox="…" (rect, line, path, circle, text). Управление: slider, input inputType="number", checkbox checked={…}, select / segmented-control options={[{label,value}]}, button onClick={()=>sendMessage("…")} (кнопка подставляет текст в поле ввода). Внутри работает **жирный** и списки. Переменные объявляй перед карточкой: {@body const …}; повтор {#each items as x,i}…{/each}, условие {#if …}…{:else}…{/if}. В выражениях только арифметика, Math, toLocaleString, toFixed и методы массивов. Пример:
+{@body const [guests,setGuests]=useState(100)}
+<card>
+  <title>Выручка от билетов</title>
+  <row justify="between"><label>Гостей в день</label>**{guests}**</row>
+  <slider min={0} max={500} step={10} value={guests} onChange={setGuests}/>
+  <divider/>
+  <title size="2xl">{(guests*1500).toLocaleString("ru-RU")} ₽</title>
+  <caption>При среднем билете 1500 ₽ — допущение</caption>
+</card>',
     'assistant.bot.chart' => 'График: {url}',
     'assistant.prefs.sec.own' => 'Мои личные данные',
     'assistant.prefs.own' => 'Разрешить внешним моделям мои записи: {modules}',
@@ -647,6 +658,8 @@ return [
     'assistant.connections.prompt.project' => 'Этот чат относится к проекту инстанса {codes}: рабочие данные по умолчанию бери и меняй там.',
     'assistant.connections.hints' => 'Правила модулей инстанса {code} (ids в них без кода, для вызова добавляй «{code}.»):',
     'assistant.cron.connections' => 'Обновление списков инструментов других инстансов',
+    'assistant.change.cards.title' => 'Карточки, схемы и калькуляторы в ответах',
+    'assistant.change.cards.benefit' => 'Ассистент показывает сравнения, схемы и итоги наглядными карточками. В калькуляторах можно двигать ползунки и сразу видеть новый результат. Карточки в старых перенесённых чатах тоже ожили.',
     'assistant.change.connections.title' => 'Ассистент: другие инстансы',
     'assistant.change.connections.benefit' => 'Подключите другой FreeSaaS по адресу, и ассистент сможет работать с его данными из того же чата.',
 ];

@@ -524,6 +524,17 @@ If a screen is missing from that list — say it is unavailable (no URL). Rewrit
     'assistant.change.bot_history.title' => 'Assistant: chat history in the bot',
     'assistant.change.bot_history.benefit' => 'The bot shows earlier messages of the chat, the active project and chat are in bold. Only the last answer keeps its buttons. The fact check on the site first shows what will be checked.',
     'assistant.system_prompt.blocks' => 'Already shown in this conversation (call arguments; for "the same but…" call the tool again with changes):',
+    'assistant.system_prompt.cards' => 'When a card is clearer than text (a diagram, a comparison, steps, a result of several numbers, a calculator with sliders), put it straight into the answer as markup, not in a code block. A simple question gets plain text; more than two cards per answer are not needed. Do not repeat in a card what a tool has already shown (a report, a chart); take numbers only from the data of the conversation and label assumptions.
+Tags: card, box (background="surface-secondary" padding={3} radius="lg"), row (justify="between"), grid columns={2} + grid-item, title size="lg|xl|2xl", text size="sm" color="secondary|success|warning|danger", caption, label, badge color="success", icon name="check-circle", divider, spacer, list marker="number" + list-item, svg viewBox="…" (rect, line, path, circle, text). Controls: slider, input inputType="number", checkbox checked={…}, select / segmented-control options={[{label,value}]}, button onClick={()=>sendMessage("…")} (a button puts the text into the input field). **Bold** and lists work inside. Declare variables before the card: {@body const …}; repeat with {#each items as x,i}…{/each}, condition {#if …}…{:else}…{/if}. Expressions may use only arithmetic, Math, toLocaleString, toFixed and array methods. Example:
+{@body const [guests,setGuests]=useState(100)}
+<card>
+  <title>Ticket revenue</title>
+  <row justify="between"><label>Guests per day</label>**{guests}**</row>
+  <slider min={0} max={500} step={10} value={guests} onChange={setGuests}/>
+  <divider/>
+  <title size="2xl">{(guests*1500).toLocaleString("ru-RU")} ₽</title>
+  <caption>Assuming an average ticket of 1500 ₽</caption>
+</card>',
     'assistant.bot.chart' => 'Chart: {url}',
     'assistant.prefs.sec.own' => 'My personal data',
     'assistant.prefs.own' => 'Let external models use my records: {modules}',
@@ -647,6 +658,8 @@ If a screen is missing from that list — say it is unavailable (no URL). Rewrit
     'assistant.connections.prompt.project' => 'This chat belongs to a project of the installation {codes}: read and change working data there by default.',
     'assistant.connections.hints' => 'Rules of the modules of the installation {code} (ids there have no code, add “{code}.” to call them):',
     'assistant.cron.connections' => 'Refresh of the tool lists of other installations',
+    'assistant.change.cards.title' => 'Cards, diagrams and calculators in answers',
+    'assistant.change.cards.benefit' => 'The assistant shows comparisons, diagrams and results as clear cards. In calculators you can move the sliders and see the new result at once. Cards in older imported chats work too.',
     'assistant.change.connections.title' => 'Assistant: other installations',
     'assistant.change.connections.benefit' => 'Connect another FreeSaaS by its address, and the assistant can work with its data from the same chat.',
 ];

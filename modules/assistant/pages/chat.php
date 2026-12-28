@@ -127,6 +127,7 @@ if ($chat !== null && session_status() === PHP_SESSION_ACTIVE) {
     session_write_close();
 }
 
+$opts['cards'] = true;
 $result = AssistantChats::answer($chat, $history, $opts);
 if (!$result['ok']) {
     $extra = ['tool_trace' => $result['tool_trace'], 'profile' => $result['profile']];

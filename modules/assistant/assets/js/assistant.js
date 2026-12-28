@@ -898,7 +898,9 @@
     var body = document.createElement('div');
     body.className = 'assistant-chat__body';
     if (side === 'assistant' && window.AssistantMarkdown) {
-      body.innerHTML = window.AssistantMarkdown(text || '', linkifyHtml, t('copy', 'Copy'));
+      if (!window.AssistantCards || !window.AssistantCards.mount(body, text || '', linkifyHtml, t('copy', 'Copy'))) {
+        body.innerHTML = window.AssistantMarkdown(text || '', linkifyHtml, t('copy', 'Copy'));
+      }
       body.classList.add('is-md');
     } else {
       body.innerHTML = linkifyHtml(text || '');
@@ -1481,6 +1483,12 @@
   renderHistory(history);
 
   input.addEventListener('input', autosizeInput);
+  // A button of a card only fills the field in: a person reads the text and sends it.
+  log.addEventListener('assistant:draft', function (e) {
+    input.value = e.detail.text;
+    autosizeInput();
+    input.focus();
+  });
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();

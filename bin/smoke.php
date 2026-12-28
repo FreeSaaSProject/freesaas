@@ -338,6 +338,23 @@ foreach ($extraChecks as $sec => $script) {
     }
 }
 
+// Cards of an assistant answer are drawn in the browser; the check needs node.
+$node = [];
+$nodeCode = 1;
+exec('command -v node', $node, $nodeCode);
+if ($nodeCode !== 0 || ($node[0] ?? '') === '') {
+    $sections['assistant_cards'] = ['ok' => true, 'exit' => 0, 'output' => 'SKIP node not found'];
+} else {
+    $cardLines = [];
+    $cardCode = 0;
+    exec(escapeshellarg($node[0]) . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/check-assistant-cards.js') . ' 2>&1', $cardLines, $cardCode);
+    $sections['assistant_cards'] = ['ok' => $cardCode === 0, 'exit' => $cardCode];
+    if ($cardCode !== 0) {
+        $failed = true;
+        $sections['assistant_cards']['output'] = implode("\n", $cardLines);
+    }
+}
+
 $out = ['ok' => !$failed, 'sections' => $sections];
 if (in_array('--format=json', $argv, true) || in_array('--json', $argv, true)) {
     Cli::setJson(true);

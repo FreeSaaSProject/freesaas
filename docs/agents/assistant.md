@@ -66,6 +66,17 @@ A read tool may return `ui_block: {kind, data, args}` next to its data. The harn
 
 The only block today is `bi.chart` from `bi.chart.build` ([bi.md](bi.md)). It stays in the short tool set of page chats and local models.
 
+## Cards in an answer
+
+A model may put a card straight into the text of an answer: diagram, comparison, steps, calculator with sliders. `assets/js/cards.js` draws it in the browser from the stored text, so old and imported messages need no migration. The prompt with the format is `assistant.system_prompt.cards`, added only when `opts.cards` is set (page chats; bots and groups do not get it, and `AssistantBotChats::html()` leaves only the text of a card).
+
+- **Tags:** `card`, `box`, `col`, `row`, `grid` + `grid-item`, `title`, `text`, `caption`, `label`, `badge`, `icon` (Lucide names from `assets/vendor/lucide/icons.svg`), `divider`, `spacer`, `list` + `list-item`, `table` + `table-row` + `table-cell`, `svg` with shapes. Markdown works between and inside tags; fenced code is never drawn.
+- **Controls:** `slider`, `input`, `textarea`, `checkbox`, `select`, `segmented-control`, `radio-group` + `radio`, `button`, `pressable`, `form`. State: `{@body const [x,setX]=useState(5)}`, derived values `{@body const y=x*2}`, `{#each list as x,i}`, `{#if}` / `{:else}`. State lives until the page is reloaded.
+- **Safety:** no `eval`; expressions go through a small parser that knows only arithmetic, literals, arrow functions and listed `Math` / string / number / array methods. Tags and attributes are allow-listed, every value is escaped, links are `http(s)` or same-site, work per redraw is limited. A button can fill the input field (`sendMessage("…")`, a person sends it), open a link or copy text, and only on a click. What cannot be read is shown as text.
+- **Check:** `node bin/check-assistant-cards.js`.
+
+Figures of the system still come from tools and server blocks; a card is for explanation and what-if.
+
 ## Eval (regression suite)
 
 Universal cases (no tenant-specific staff ids): tool-allowlist personas + graders for link/prompt bugs (`/finance` vs `/finance/balance`, `/bi/shares` vs `/bi/run`, no finance links without the tool) and shift-name resolution (`live.workweeks_resolve_names`: must CALL `workweeks.day`/`list` before asking surname/ID). Live shift cases use **fixture packs** under `modules/assistant/eval/fixtures/`: `workweeks_resolve_names.json` (one Dasha / one Tanya) and `workweeks_resolve_names_two_tanyas.json` (full day roster, two Tanyas). Writes are stubbed pending and do not touch the DB. Add `fixture` on a case + JSON under `eval/fixtures/` for more packs. When `link_repair` actually fired, the UI marks the card yellow (**repaired**) vs green clean pass.

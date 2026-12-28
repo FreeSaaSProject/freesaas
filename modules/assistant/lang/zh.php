@@ -524,6 +524,17 @@ return [
     'assistant.change.bot_history.title' => '助手：机器人中的聊天历史',
     'assistant.change.bot_history.benefit' => '可在机器人中查看聊天的历史消息，当前项目和聊天以粗体显示。只有最后一条回答保留按钮。网站上的事实核查会先显示将要核查的内容。',
     'assistant.system_prompt.blocks' => '本次对话中已展示（调用参数；如用户要求“同样的但……”，请修改参数后再次调用工具）：',
+    'assistant.system_prompt.cards' => '当卡片比文字更清楚时（示意图、对比、步骤、多项数字的结果、带滑块的计算器），直接在回答中写出卡片标记，不要放进代码块。简单问题用普通文字回答；每个回答不超过两张卡片。工具已经展示的内容（报表、图表）不要用卡片重复；数字只取自对话中的数据，假设要注明。
+标签：card, box (background="surface-secondary" padding={3} radius="lg"), row (justify="between"), grid columns={2} + grid-item, title size="lg|xl|2xl", text size="sm" color="secondary|success|warning|danger", caption, label, badge color="success", icon name="check-circle", divider, spacer, list marker="number" + list-item, svg viewBox="…" (rect, line, path, circle, text)。控件：slider, input inputType="number", checkbox checked={…}, select / segmented-control options={[{label,value}]}, button onClick={()=>sendMessage("…")}（按钮会把文字填入输入框）。卡片内可用 **粗体** 和列表。变量在卡片之前声明：{@body const …}；循环 {#each items as x,i}…{/each}，条件 {#if …}…{:else}…{/if}。表达式只能使用算术、Math、toLocaleString、toFixed 和数组方法。示例：
+{@body const [guests,setGuests]=useState(100)}
+<card>
+  <title>门票收入</title>
+  <row justify="between"><label>每日客人数</label>**{guests}**</row>
+  <slider min={0} max={500} step={10} value={guests} onChange={setGuests}/>
+  <divider/>
+  <title size="2xl">{(guests*1500).toLocaleString("ru-RU")} ₽</title>
+  <caption>假设平均票价为 1500 ₽</caption>
+</card>',
     'assistant.bot.chart' => '图表：{url}',
     'assistant.prefs.sec.own' => '我的个人数据',
     'assistant.prefs.own' => '允许外部模型使用我的记录：{modules}',
@@ -647,6 +658,8 @@ return [
     'assistant.connections.prompt.project' => '本聊天属于实例 {codes} 的项目：默认在该实例中读取和修改业务数据。',
     'assistant.connections.hints' => '实例 {code} 的模块规则（其中的 id 不带代码，调用时请加上“{code}.”）：',
     'assistant.cron.connections' => '刷新其他实例的工具列表',
+    'assistant.change.cards.title' => '回答中的卡片、示意图和计算器',
+    'assistant.change.cards.benefit' => '助手用清晰的卡片展示对比、示意图和结果。在计算器中移动滑块即可立即看到新结果。以前导入的对话中的卡片也可以使用了。',
     'assistant.change.connections.title' => '助手：其他实例',
     'assistant.change.connections.benefit' => '输入地址即可连接另一个 FreeSaaS，助手便能在同一聊天中处理其数据。',
 ];

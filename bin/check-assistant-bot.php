@@ -114,6 +114,11 @@ try {
     $ok(strpos($here['text'], '<b>Секретный чат</b>') !== false && strpos($data($here), 'assistant:hist') !== false && strpos($data($here), 'assistant:home') !== false, 'the entry screen names the chat and offers its history');
     $as($A, static fn() => AssistantBotChats::go((int)$new['id']));
     $ok(AssistantBotChats::html("# Итог **да**\n**a < b** и [сайт](https://x.ru/?a=1&b=2) `c`") === "<b>Итог да</b>\n<b>a &lt; b</b> и <a href=\"https://x.ru/?a=1&amp;b=2\">сайт</a> <code>c</code>", 'Markdown of an answer becomes safe markup');
+    $card = AssistantBotChats::html("{@body const [g,setG]=useState(100)}\n<card>\n  <title>Выручка</title>\n  <row><label>Гостей</label>**{g}**</row>\n  <caption>допущение</caption>\n</card>\nСм. [сайт](https://x.ru/a).");
+    $ok(strpos($card, '<card') === false && strpos($card, '{@body') === false && strpos($card, '****') === false
+        && strpos($card, 'Выручка') !== false && strpos($card, 'Гостей') !== false && strpos($card, 'допущение') !== false
+        && strpos($card, '<a href="https://x.ru/a">сайт</a>') !== false, 'a card in the bot keeps its words and drops the markup');
+    $ok(AssistantBotChats::html("Обычный текст {не карточка} и 2 < 3") === 'Обычный текст {не карточка} и 2 &lt; 3', 'text that is not a card is left alone');
     $long = AssistantBotChats::html(str_repeat('**слово** ', 600));
     $ok(strpos($long, '<b>') === false, 'a text of several messages carries no tags to cut');
 

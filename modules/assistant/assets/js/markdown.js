@@ -90,6 +90,11 @@
     copyLabel = copy || 'Copy';
     return md(String(text));
   };
+  /** One line without paragraphs, for cards.js. */
+  window.AssistantMarkdown.inline = function (text, linkifier) {
+    linkify = linkifier;
+    return inline(String(text));
+  };
 
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('.assistant-code [data-copy]') : null;

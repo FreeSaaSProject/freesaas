@@ -202,6 +202,9 @@ final class AssistantHarness
                 $closed
             ))]);
         }
+        if (!empty($opts['cards'])) {
+            $system .= "\n" . t('assistant.system_prompt.cards');
+        }
         $systemExtra = trim((string)($opts['system_extra'] ?? ''));
         if ($systemExtra !== '') {
             $system .= "\n" . $systemExtra;
