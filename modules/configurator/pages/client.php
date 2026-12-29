@@ -53,13 +53,17 @@ if ($wantsJson) {
     return;
 }
 
+$state = ConfiguratorStore::get($dealId);
+$lede = ($state === null || $state['items'] === [])
+    ? t('configurator.link.lede_empty')
+    : t('configurator.link.lede');
 $attrs = ConfiguratorWidget::clientAttrs($token);
 if (ConfiguratorHosts::currentEnabled() && class_exists('SitesFront', false)) {
     ConfiguratorWidget::request($attrs);
     SitesFront::renderPage([
         'id' => 0,
         'name' => t('configurator.link.title'),
-        'content' => ConfiguratorWidget::pageBody(t('configurator.link.lede')),
+        'content' => ConfiguratorWidget::pageBody($lede),
         'link' => '/configurator/d/' . $token,
         'link_rw' => '/configurator/d/' . $token,
         'parent_to' => 0,
@@ -78,6 +82,6 @@ if (ConfiguratorHosts::currentEnabled() && class_exists('SitesFront', false)) {
 View::render('public', [
     'title' => t('configurator.link.title'),
     'mode' => 'widget',
-    'lede' => t('configurator.link.lede'),
+    'lede' => $lede,
     'slot' => ConfiguratorWidget::slot($attrs),
 ], 'layout_auth', 'configurator');

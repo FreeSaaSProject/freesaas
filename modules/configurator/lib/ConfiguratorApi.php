@@ -10,7 +10,7 @@ final class ConfiguratorApi
         'industry_lede', 'industry_free', 'features_lede', 'options_lede', 'options_empty',
         'integrations_lede', 'integrations_empty', 'result_lede', 'result_empty',
         'back', 'next', 'included_by', 'auto', 'count', 'reset', 'reset_confirm', 'for_parent',
-        'other_label', 'other_hint', 'name', 'phone', 'email', 'comment', 'consent', 'consent_link',
+        'other_label', 'other_hint', 'name', 'phone', 'email', 'comment', 'optional',
         'send', 'save', 'sent_title', 'sent_text', 'saved', 'err_contact', 'err_consent', 'err_send',
         'no_request',
     ];
@@ -44,6 +44,9 @@ final class ConfiguratorApi
             $i18n[$k] = t('configurator.widget.' . $k);
         }
 
+        // Only the site form asks for consent; the client link and the manager screen do not.
+        $form = $mode === 'site' && ConfiguratorHosts::currentEnabled() ? ConfiguratorHosts::formOptions() : null;
+
         return [
             'ok' => true,
             'mode' => $mode,
@@ -53,7 +56,7 @@ final class ConfiguratorApi
             'groups' => $groups,
             'queues' => $queues,
             'i18n' => $i18n,
-            'consent_url' => ConfiguratorHosts::consentUrl(),
+            'form' => $form,
             // The staff preview on the admin host shows the steps but takes no requests.
             'can_request' => self::canRequest() && ConfiguratorHosts::currentEnabled(),
             'csrf' => Csrf::token(),

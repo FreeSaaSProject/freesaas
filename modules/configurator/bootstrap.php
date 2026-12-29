@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/ConfiguratorPlan.php';
 require_once __DIR__ . '/lib/ConfiguratorStore.php';
 require_once __DIR__ . '/lib/ConfiguratorHosts.php';
 require_once __DIR__ . '/lib/ConfiguratorLink.php';
+require_once __DIR__ . '/lib/ConfiguratorShare.php';
 require_once __DIR__ . '/lib/ConfiguratorThrottle.php';
 require_once __DIR__ . '/lib/ConfiguratorWidget.php';
 require_once __DIR__ . '/lib/ConfiguratorApi.php';

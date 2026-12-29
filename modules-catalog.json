@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-29T06:47:01+00:00",
+    "generated_at": "2026-12-29T12:57:38+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -2426,7 +2426,7 @@
         },
         {
             "id": "configurator",
-            "version": "0.1.0",
+            "version": "0.3.0",
             "type": "product",
             "name": {
                 "en": "Needs configurator",
@@ -3186,7 +3186,7 @@
         },
         {
             "id": "intake",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Webhook intake",

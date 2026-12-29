@@ -55,7 +55,7 @@
     this.data = null;
     this.byId = {};
     this.state = { industry: '', items: {}, other: '', step: 'industry', touched: false };
-    this.form = { name: '', phone: '', email: '', comment: '', consent: false, website: '' };
+    this.form = { name: '', phone: '', email: '', comment: '', consent: false, marketing: false, website: '' };
     this.busy = false;
     this.error = '';
     this.done = '';
@@ -85,6 +85,7 @@
           if (Object.keys(self.state.items).length) { self.state.step = 'features'; }
         } else if (self.cfg.mode === 'site') {
           self.restoreDraft();
+          self.industryFromUrl();
         }
         self.render();
       })
@@ -113,6 +114,14 @@
       this.state.touched = !!d.touched;
       if (STEPS.indexOf(d.step) >= 0) { this.state.step = d.step; }
     } catch (e) { /* private mode: no draft */ }
+  };
+
+  /* ?industry=clinic opens the preset of that industry; a draft with picks is kept as it is. */
+  Widget.prototype.industryFromUrl = function () {
+    var id = new URLSearchParams(window.location.search).get('industry') || '';
+    var known = this.data.industries.some(function (i) { return i.id === id; });
+    if (!known || Object.keys(this.state.items).length) { return; }
+    this.pickIndustry(id);
   };
 
   Widget.prototype.saveDraft = function () {
@@ -340,6 +349,17 @@
     return h('label', { class: 'cfgr-field' }, [h('span', { text: label }), input]);
   };
 
+  /* Checkbox with the text of the site and a link to the full wording; never pre-checked. */
+  Widget.prototype.consent = function (key, text, link, url) {
+    var self = this;
+    var box = h('input', { type: 'checkbox', name: 'cfgr-' + key, onchange: function (ev) { self.form[key] = ev.target.checked; } });
+    box.checked = this.form[key];
+    return h('label', { class: 'cfgr-consent' }, [box, h('span', {}, [
+      text + ' ',
+      url && link ? h('a', { href: url, target: '_blank', rel: 'noopener', text: link }) : null
+    ])]);
+  };
+
   Widget.prototype.stepResult = function (res) {
     var self = this, mode = this.cfg.mode;
     var other = h('textarea', {
@@ -365,8 +385,7 @@
       out.push(h('p', { class: 'cfgr-muted', text: this.t('no_request') }));
       return out;
     }
-    var consent = h('input', { type: 'checkbox', onchange: function (ev) { self.form.consent = ev.target.checked; } });
-    consent.checked = this.form.consent;
+    var opt = this.data.form || {};
     var hp = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', oninput: function (ev) { self.form.website = ev.target.value; } });
     out.push(h('form', { class: 'cfgr-form', onsubmit: function (ev) { ev.preventDefault(); self.submit(); } }, [
       h('div', { class: 'cfgr-form-row' }, [
@@ -376,10 +395,8 @@
       ]),
       this.field('comment', 'textarea', this.t('comment')),
       h('div', { class: 'cfgr-hp', 'aria-hidden': 'true' }, [hp]),
-      h('label', { class: 'cfgr-consent' }, [consent, h('span', {}, [
-        this.t('consent') + ' ',
-        this.data.consent_url ? h('a', { href: this.data.consent_url, target: '_blank', rel: 'noopener', text: this.t('consent_link') }) : null
-      ])]),
+      this.consent('consent', opt.consent_text, opt.consent_link, opt.consent_url),
+      opt.marketing ? this.consent('marketing', opt.marketing.text + ' (' + this.t('optional') + ')', opt.marketing.link, opt.marketing.url) : null,
       h('div', { class: 'cfgr-actions' }, [h('button', {
         type: 'submit', class: 'cfgr-btn cfgr-btn-primary btn-primary', disabled: this.busy || null, text: this.t('send')
       })])
@@ -397,7 +414,9 @@
       if (!this.form.phone.trim() && !this.form.email.trim()) { this.error = this.t('err_contact'); this.render(); return; }
       if (!this.form.consent) { this.error = this.t('err_consent'); this.render(); return; }
       body.name = this.form.name; body.phone = this.form.phone; body.email = this.form.email;
-      body.comment = this.form.comment; body.consent = '1'; body.website = this.form.website;
+      body.comment = this.form.comment; body.consent = '1';
+      if (this.form.marketing) { body.consent_marketing = '1'; }
+      body.website = this.form.website;
       body.utm = this.utm();
     } else if (mode === 'manager') {
       body.action = 'save';
@@ -445,8 +464,14 @@
     var self = this, step = this.state.step, res = this.resolve();
     var root = h('div', { class: 'cfgr cfgr-mode-' + this.cfg.mode });
     if (this.sent) {
+      var after = this.data.form && this.data.form.after_send;
       root.appendChild(h('div', { class: 'cfgr-sent' }, [
-        h('h3', { text: this.t('sent_title') }), h('p', { text: this.t('sent_text') }), this.matrix(res)
+        h('h3', { text: this.t('sent_title') }), h('p', { text: this.t('sent_text') }),
+        after ? h('div', { class: 'cfgr-after' }, [
+          after.text ? h('p', { text: after.text }) : null,
+          h('a', { class: 'cfgr-btn cfgr-btn-primary btn-primary', href: after.url, text: after.label })
+        ]) : null,
+        this.matrix(res)
       ]));
       this.mount.textContent = '';
       this.mount.appendChild(root);

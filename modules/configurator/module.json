@@ -2,7 +2,7 @@
     "id": "configurator",
     "name": "configurator.module.name",
     "description": "configurator.module.description",
-    "version": "0.1.0",
+    "version": "0.3.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -63,7 +63,8 @@
     "migrators": [],
     "hooks": {
         "publish": [
-            "configurator.industries"
+            "configurator.industries",
+            "configurator.form.options"
         ],
         "subscribe": [
             "core.module.validate",
@@ -75,6 +76,7 @@
             "sites.page.inject"
         ],
         "contracts": {
+            "configurator.form.options": "{host_id, consent_text, consent_link, consent_url, marketing: null|{text, link, url}, after_send: null|{text, label, url}} — texts of the site request form; a site pack sets its own consent wording, switches on an optional mailing checkbox and offers a next step after sending. The answers arrive in `intake.request.accepted` as payload.consent / payload.consent_marketing; listeners return payload",
             "configurator.industries": "{items[{id,label}]} — list of industries of the first step; a pack appends its own ids (a-z 0-9 _) and may use them in `configurator.industries` / `configurator.only` of its modules; listeners return payload"
         }
     },
@@ -103,6 +105,24 @@
         ],
         "screenshots": []
     },
+    "majorChanges": [
+        {
+            "id": "form-consents",
+            "version": "0.2.0",
+            "date": "2026-12-29",
+            "path": "/configurator/settings",
+            "title": "configurator.change.form_consents.title",
+            "benefit": "configurator.change.form_consents.benefit"
+        },
+        {
+            "id": "deal-link",
+            "version": "0.3.0",
+            "date": "2026-12-29",
+            "path": "/crm/deals",
+            "title": "configurator.change.deal_link.title",
+            "benefit": "configurator.change.deal_link.benefit"
+        }
+    ],
     "agent": {
         "docs": "docs/agents/configurator.md",
         "ops": [
@@ -128,7 +148,7 @@
                 "path": "/configurator/request",
                 "public": true,
                 "side_effect": "write",
-                "description": "Site form (anonymous, storefront host with the switch on, session CSRF, per-IP limit): contact + chosen configuration. Creates an intake request with source `configurator` → client + lead; the configuration is stored on the lead. Needs phone or email and consent=1. Requires the intake module.",
+                "description": "Site form (anonymous, storefront host with the switch on, session CSRF, per-IP limit): contact + chosen configuration. Creates an intake request with source `configurator` → client + lead; the configuration is stored on the lead. Needs phone or email and consent=1; consent_marketing=1 counts only when the site offers that checkbox. Requires the intake module.",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -156,6 +176,12 @@
                         },
                         "other": {
                             "type": "string"
+                        },
+                        "consent_marketing": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
                         },
                         "consent": {
                             "type": "string",
@@ -188,7 +214,7 @@
                 "path": "/configurator/deals/{id}",
                 "permission": "configurator.view",
                 "side_effect": "read",
-                "description": "Scope of a lead / deal: stored picks (state), matrix by queue (now|next|later|no) with dependencies resolved, not_asked (options and integrations still without an answer), plan (modules to switch on per queue in dependency order with CLI commands and maturity) and the personal link for the client. The catalog of items comes in the same answer.",
+                "description": "Scope of a lead / deal: stored picks (state), matrix by queue (now|next|later|no) with dependencies resolved, not_asked (options and integrations still without an answer), plan (modules to switch on per queue in dependency order with CLI commands and maturity) and the personal link for the client. The same link and plan are on the deal card. The catalog of items comes in the same answer.",
                 "parameters": {
                     "type": "object",
                     "required": [

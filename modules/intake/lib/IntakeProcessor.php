@@ -66,6 +66,22 @@ final class IntakeProcessor
         ];
     }
 
+    /** Lead pipeline; without an enabled one — the first enabled pipeline, so that a request is not lost. */
+    private static function pipelineId(): int
+    {
+        $id = CrmPipelinesRepository::leadsPipelineId();
+        if ($id > 0) {
+            return $id;
+        }
+        foreach (CrmPipelinesRepository::listPipelines(true) as $p) {
+            if ((int)($p['id'] ?? 0) > 0) {
+                return (int)$p['id'];
+            }
+        }
+
+        return 0;
+    }
+
     /**
      * @param array<string,mixed> $source base_intake_sources row
      * @param array<string,mixed> $payload raw decoded payload (journaled as received)
@@ -91,7 +107,7 @@ final class IntakeProcessor
             }
             $clientId = self::findOrCreateClient($in, $tel);
 
-            $pipelineId = CrmPipelinesRepository::leadsPipelineId();
+            $pipelineId = self::pipelineId();
             if ($pipelineId < 1) {
                 throw new RuntimeException(t('intake.err.no_lead_pipeline'));
             }

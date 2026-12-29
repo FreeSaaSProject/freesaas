@@ -6,7 +6,7 @@ Alpha module: public webhooks turn web-form / ad leads into a **client + lead de
 
 1. Admin opens `/intake/sources` (`intake.admin`), creates a source (code → URL part) and copies the **webhook URL** and **secret**.
 2. The landing page / form backend / ad platform POSTs to the webhook.
-3. The request is journaled (`base_intake_requests`), the client is found or created, a deal is created in the first enabled `lead` pipeline (stage `NEW`, else first stage), `intake.request.accepted` is emitted.
+3. The request is journaled (`base_intake_requests`), the client is found or created, a deal is created in the first enabled `lead` pipeline, or in the first enabled pipeline of any kind when no lead pipeline is enabled (stage `NEW`, else first stage), `intake.request.accepted` is emitted.
 4. Staff review requests on `/intake` (`intake.view`); deals open in `/crm/deals/{id}`.
 
 ## `POST /intake/hook/{code}`

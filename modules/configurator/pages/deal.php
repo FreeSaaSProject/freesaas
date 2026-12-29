@@ -84,4 +84,5 @@ View::render('deal', [
     'info' => $info,
     'can_edit' => Auth::can('configurator.edit'),
     'slot' => ConfiguratorWidget::slot(ConfiguratorWidget::managerAttrs($dealId)),
+    'share' => ConfiguratorShare::forDeal($dealId, (string)$info['link']),
 ], 'layout', 'configurator');

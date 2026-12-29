@@ -35,6 +35,7 @@ if (empty($in['consent'])) {
     return;
 }
 
+$form = ConfiguratorHosts::formOptions();
 $catalog = ConfiguratorCatalog::current();
 $items = ConfiguratorEngine::cleanItems($catalog, $in['items'] ?? []);
 $industry = ConfiguratorIndustries::clean((string)($in['industry'] ?? ''));
@@ -64,6 +65,9 @@ $res = IntakeProcessor::accept($source, [
     'source' => 'configurator',
     'page' => (string)($_SERVER['HTTP_REFERER'] ?? ''),
     'utm' => is_array($in['utm'] ?? null) ? $in['utm'] : [],
+    // What the visitor agreed to; the site pack keeps its own register from here.
+    'consent' => true,
+    'consent_marketing' => $form['marketing'] !== null && !empty($in['consent_marketing']),
     'configurator' => [
         'industry' => $industry,
         'items' => $items,

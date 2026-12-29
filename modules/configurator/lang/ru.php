@@ -67,6 +67,7 @@ return [
 
     'configurator.link.title' => 'Состав вашей системы',
     'configurator.link.lede' => 'Проверьте, что мы записали верно, поправьте очереди и сохраните — менеджер увидит изменения.',
+    'configurator.link.lede_empty' => 'Отметьте, что нужно и в какую очередь. Менеджер увидит состав и план внедрения.',
     'configurator.link.dead_title' => 'Ссылка не работает',
     'configurator.link.dead' => 'Ссылка устарела или введена с ошибкой. Попросите менеджера прислать новую.',
     'configurator.link.rotated' => 'Выдана новая ссылка, прежние больше не работают.',
@@ -79,6 +80,15 @@ return [
     'configurator.panel.open' => 'Не спросили: {n} — варианты и интеграции без ответа.',
     'configurator.panel.open_edit' => 'Уточнить и посмотреть план',
     'configurator.panel.open_view' => 'Посмотреть план',
+    'configurator.panel.plan' => 'Задачи на внедрение',
+    'configurator.panel.link_lede' => 'Личная ссылка этой сделки. Клиент откроет её без входа, отметит состав и сохранит — ответы появятся здесь.',
+    'configurator.panel.share_none' => 'У контактов нет телефона и почты — скопируйте ссылку и отправьте сами.',
+    'configurator.panel.share_contact' => 'Контакт',
+    'configurator.panel.share_whatsapp' => 'WhatsApp',
+    'configurator.panel.share_telegram' => 'Telegram',
+    'configurator.panel.share_mail' => 'Почта',
+    'configurator.panel.share_subject' => 'Состав системы',
+    'configurator.panel.share_text' => 'Отметьте, что нужно вашей системе и в какую очередь: {url}',
 
     'configurator.host.field' => 'Конфигуратор потребностей на этом сайте',
     'configurator.host.hint' => 'Готовая страница откроется по адресу /configurator. На любую страницу сайта виджет ставится меткой {{configurator}} в тексте страницы.',
@@ -164,6 +174,7 @@ return [
     'configurator.widget.comment' => 'Комментарий',
     'configurator.widget.consent' => 'Согласен на обработку персональных данных.',
     'configurator.widget.consent_link' => 'Политика',
+    'configurator.widget.optional' => 'необязательно',
     'configurator.widget.send' => 'Отправить заявку',
     'configurator.widget.save' => 'Сохранить',
     'configurator.widget.sent_title' => 'Заявка отправлена',
@@ -173,4 +184,9 @@ return [
     'configurator.widget.err_consent' => 'Нужно согласие на обработку персональных данных.',
     'configurator.widget.err_send' => 'Не получилось отправить. Повторите чуть позже.',
     'configurator.widget.no_request' => 'Отправка заявок с этой страницы не настроена.',
+
+    'configurator.change.form_consents.title' => 'Своё согласие на форме',
+    'configurator.change.form_consents.benefit' => 'Сайт задаёт полный текст согласия, отдельную галочку рассылки и ссылку после отправки заявки.',
+    'configurator.change.deal_link.title' => 'Ссылка на конфигуратор из сделки',
+    'configurator.change.deal_link.benefit' => 'В карточке лида и сделки можно скопировать личную ссылку, открыть WhatsApp или почту контакта и сразу увидеть план внедрения.',
 ];

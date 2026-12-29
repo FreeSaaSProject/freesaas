@@ -62,7 +62,17 @@ Checks: `php bin/check-configurator.php` (in `bin/smoke.php` and CI) — every p
 
 A page body is sanitized, so the marker becomes a plain link `#configurator`; styles and the script arrive through `sites.page.inject` and the script mounts the widget there. The draft lives in the visitor's `localStorage` — nothing is stored on the server until the form is sent.
 
-Steps of the widget: industry → features → details (options) → integrations → summary with the request form.
+Steps of the widget: industry → features → details (options) → integrations → summary with the request form. A link `/configurator?industry=clinic` opens the preset of that industry; a visitor who already has picks keeps them.
+
+**Form texts of a site.** Without listeners the form shows one short consent checkbox with the link from `consent_url`. A site pack changes that through EventBus `configurator.form.options` (`ConfiguratorHosts::formOptions()`):
+
+| Key | Meaning |
+|-----|---------|
+| `consent_text`, `consent_link`, `consent_url` | wording of the mandatory checkbox and the link to the full text |
+| `marketing` = `{text, link, url}` | optional mailing checkbox, never pre-checked; `null` = not shown |
+| `after_send` = `{text, label, url}` | next step under «Request sent», for example a call booking page |
+
+The answers reach `intake.request.accepted` as `payload.consent` and `payload.consent_marketing`; keeping a register of consents is the job of the pack.
 
 ## Routes
 
@@ -70,7 +80,7 @@ Steps of the widget: industry → features → details (options) → integration
 |-------|--------|---------|
 | `GET /configurator` | public on a host with the switch; staff preview on the admin host (no requests are taken there) | ready page |
 | `GET /configurator/catalog.json` | same | items, industries, areas, groups, queues, widget texts, `csrf` |
-| `POST /configurator/request` | public on a host with the switch | JSON `{name, phone, email, comment, industry, items, other, consent, csrf}` → intake request |
+| `POST /configurator/request` | public on a host with the switch | JSON `{name, phone, email, comment, industry, items, other, consent, consent_marketing?, csrf}` → intake request |
 | `GET\|POST /configurator/d/{token}` | signed token | personal link of a deal: the client reads and corrects the picks |
 | `GET\|POST /configurator/deals/{id}` | `configurator.view` / `configurator.edit` (+ `crm.view`) | scope page: widget, plan, not-asked list, client link; `action=save\|rotate_link` |
 | `GET\|POST /configurator/settings` | director | `consent_url`, `rate_per_minute`; rail section «Site» (one more tab of the site settings) |
@@ -81,8 +91,8 @@ Public POSTs go through the session CSRF check (the token comes with `catalog.js
 
 - `POST /configurator/request` calls `IntakeProcessor::accept()` with the source `configurator` (created on first use) and `payload.configurator = {industry, items, other}`. The listener on `intake.request.accepted` stores it on the new lead with `origin: site` and adds a note. **Any** outside form posting to an intake webhook may send the same `configurator` object.
 - A lead is a deal in a lead pipeline, so the picks stay when the lead is converted. On a lead the panel says it is reference information marked by the customer alone; after qualification the manager goes through it with the client (`origin: manager`).
-- Deal card: panel «Rollout scope» (`crm.deal.sections`) with the queue matrix and the count of not-asked items.
-- Personal link: `/configurator/d/{dealId}-{rev}-{signature}` (HMAC over `salts.site`), nothing is stored. `rotate_link` raises `rev` and kills earlier links. Saves by the client set `origin: client` and add a note.
+- Deal card: panel «Rollout scope» (`crm.deal.sections`) is always open. It shows the queue matrix, the rollout plan by queue, and the personal link with WhatsApp / Telegram / email actions for the deal contacts. The actions open the messenger or the mail client with the link in the message; the manager sends it.
+- Personal link: `/configurator/d/{dealId}-{rev}-{signature}` (HMAC over `salts.site`), nothing is stored. An empty deal opens the configurator from the first step. `rotate_link` raises `rev` and kills earlier links. Saves by the client set `origin: client` and add a note.
 
 Stored value:
 

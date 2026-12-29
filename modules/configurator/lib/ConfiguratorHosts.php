@@ -71,7 +71,58 @@ final class ConfiguratorHosts
 
     public static function consentUrl(): string
     {
-        $url = trim((string)Config::get('configurator', 'consent_url', ''));
+        return self::cleanUrl((string)Config::get('configurator', 'consent_url', ''));
+    }
+
+    /**
+     * Texts and extras of the request form. A site pack changes them through EventBus
+     * `configurator.form.options`; without listeners the form keeps the short module texts.
+     *
+     * @return array{consent_text:string,consent_link:string,consent_url:string,
+     *   marketing:array{text:string,link:string,url:string}|null,
+     *   after_send:array{text:string,label:string,url:string}|null}
+     */
+    public static function formOptions(): array
+    {
+        $base = [
+            'consent_text' => t('configurator.widget.consent'),
+            'consent_link' => t('configurator.widget.consent_link'),
+            'consent_url' => self::consentUrl(),
+            'marketing' => null,
+            'after_send' => null,
+        ];
+        $res = EventBus::emit('configurator.form.options', $base + ['host_id' => SitesHostContext::id()]);
+        if (!is_array($res)) {
+            return $base;
+        }
+        $out = $base;
+        foreach (['consent_text', 'consent_link'] as $k) {
+            $v = trim((string)($res[$k] ?? ''));
+            $out[$k] = $v !== '' ? $v : $base[$k];
+        }
+        $out['consent_url'] = self::cleanUrl((string)($res['consent_url'] ?? ''));
+        if (is_array($res['marketing'] ?? null) && trim((string)($res['marketing']['text'] ?? '')) !== '') {
+            $out['marketing'] = [
+                'text' => trim((string)$res['marketing']['text']),
+                'link' => trim((string)($res['marketing']['link'] ?? '')),
+                'url' => self::cleanUrl((string)($res['marketing']['url'] ?? '')),
+            ];
+        }
+        if (is_array($res['after_send'] ?? null)) {
+            $url = self::cleanUrl((string)($res['after_send']['url'] ?? ''));
+            $label = trim((string)($res['after_send']['label'] ?? ''));
+            if ($url !== '' && $label !== '') {
+                $out['after_send'] = ['text' => trim((string)($res['after_send']['text'] ?? '')), 'label' => $label, 'url' => $url];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Absolute http(s) address or a path of this site; '' for anything else. */
+    private static function cleanUrl(string $url): string
+    {
+        $url = trim($url);
 
         return preg_match('#^(https?://|/)[^\s"<>]*$#i', $url) ? $url : '';
     }

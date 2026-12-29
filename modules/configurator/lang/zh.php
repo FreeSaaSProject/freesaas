@@ -67,6 +67,7 @@ return [
 
     'configurator.link.title' => '您的系统组成',
     'configurator.link.lede' => '请检查我们的记录是否正确，调整阶段并保存——经理会看到更改。',
+    'configurator.link.lede_empty' => '请勾选需要的内容和阶段。经理会看到组成和实施计划。',
     'configurator.link.dead_title' => '链接无效',
     'configurator.link.dead' => '链接已过期或输入有误。请让经理重新发送。',
     'configurator.link.rotated' => '已发放新链接，之前的链接不再有效。',
@@ -79,6 +80,15 @@ return [
     'configurator.panel.open' => '未询问：{n} 项——尚无答复的选项和集成。',
     'configurator.panel.open_edit' => '细化并查看计划',
     'configurator.panel.open_view' => '查看计划',
+    'configurator.panel.plan' => '实施任务',
+    'configurator.panel.link_lede' => '此商机的个人链接。客户无需登录即可打开、勾选组成并保存，结果会出现在这里。',
+    'configurator.panel.share_none' => '联系人没有电话和邮箱——请复制链接后自行发送。',
+    'configurator.panel.share_contact' => '联系人',
+    'configurator.panel.share_whatsapp' => 'WhatsApp',
+    'configurator.panel.share_telegram' => 'Telegram',
+    'configurator.panel.share_mail' => '邮件',
+    'configurator.panel.share_subject' => '系统组成',
+    'configurator.panel.share_text' => '请勾选您的系统需要什么以及放在哪个阶段：{url}',
 
     'configurator.host.field' => '在此网站显示需求配置器',
     'configurator.host.hint' => '现成页面地址为 /configurator。在任意网站页面的正文中加入标记 {{configurator}} 即可放置小部件。',
@@ -164,6 +174,7 @@ return [
     'configurator.widget.comment' => '备注',
     'configurator.widget.consent' => '我同意处理我的个人数据。',
     'configurator.widget.consent_link' => '政策',
+    'configurator.widget.optional' => '可选',
     'configurator.widget.send' => '提交申请',
     'configurator.widget.save' => '保存',
     'configurator.widget.sent_title' => '申请已提交',
@@ -173,4 +184,9 @@ return [
     'configurator.widget.err_consent' => '需要同意处理个人数据。',
     'configurator.widget.err_send' => '提交失败。请稍后重试。',
     'configurator.widget.no_request' => '此页面未设置申请提交。',
+
+    'configurator.change.form_consents.title' => '表单可使用自己的同意条款',
+    'configurator.change.form_consents.benefit' => '网站可设置完整的同意文本、单独的营销订阅选项，以及提交申请后显示的链接。',
+    'configurator.change.deal_link.title' => '从商机发送配置器链接',
+    'configurator.change.deal_link.benefit' => '在线索或商机卡片上可复制个人链接，打开联系人的 WhatsApp 或邮件，并直接看到实施计划。',
 ];

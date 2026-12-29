@@ -6,6 +6,7 @@ declare(strict_types=1);
  * @var array<string,mixed> $info ConfiguratorApi::deal()
  * @var bool $can_edit
  * @var string $slot trusted mount point (ConfiguratorWidget::slot)
+ * @var list<array{name:string,actions:list<array{kind:string,label:string,href:string}>}> $share
  */
 $dealId = (int)$deal['id'];
 $hasPlan = false;
@@ -86,16 +87,14 @@ foreach ($info['plan'] as $rows) {
 <?php endif; ?>
 
 <h2><?= te('configurator.deal.link') ?></h2>
-<?php if ((string)$info['link'] === ''): ?>
-  <p class="muted"><?= te('configurator.deal.link_unavailable') ?></p>
-<?php else: ?>
-  <p class="muted"><?= te('configurator.deal.link_lede') ?></p>
-  <p><input class="crm-copy-url cfgr-link-input" readonly value="<?= e((string)$info['link']) ?>" onclick="this.select()" aria-label="<?= te('configurator.deal.link') ?>"></p>
-  <?php if ($can_edit): ?>
-    <form method="post" action="/configurator/deals/<?= $dealId ?>">
-      <input type="hidden" name="action" value="rotate_link">
-      <button class="btn-sm" type="submit"><?= te('configurator.deal.link_rotate') ?></button>
-      <span class="muted"><?= te('configurator.deal.link_rotate_hint') ?></span>
-    </form>
-  <?php endif; ?>
+<?php
+$link = (string)$info['link'];
+require __DIR__ . '/_share.php';
+?>
+<?php if ($link !== '' && $can_edit): ?>
+  <form method="post" action="/configurator/deals/<?= $dealId ?>">
+    <input type="hidden" name="action" value="rotate_link">
+    <button class="btn-sm" type="submit"><?= te('configurator.deal.link_rotate') ?></button>
+    <span class="muted"><?= te('configurator.deal.link_rotate_hint') ?></span>
+  </form>
 <?php endif; ?>

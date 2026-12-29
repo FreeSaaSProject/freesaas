@@ -66,6 +66,9 @@ final class ConfiguratorHooks
         $data = ConfiguratorStore::get($dealId);
         $catalog = ConfiguratorCatalog::current();
         $resolved = $data !== null ? ConfiguratorEngine::resolve($catalog, $data['items'], $data['industry']) : null;
+        $plan = $resolved !== null ? ConfiguratorPlan::build($catalog, $resolved) : null;
+        $link = ConfiguratorLink::url($dealId);
+        $share = ConfiguratorShare::forDeal($dealId, $link);
         $isLead = (string)($payload['deal']['pipeline_kind'] ?? '') === 'lead';
         ob_start();
         require dirname(__DIR__) . '/views/_deal_panel.php';

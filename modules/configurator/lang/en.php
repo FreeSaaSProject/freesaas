@@ -67,6 +67,7 @@ return [
 
     'configurator.link.title' => 'Your system scope',
     'configurator.link.lede' => 'Check that we wrote it down right, adjust the queues and save — your manager will see the changes.',
+    'configurator.link.lede_empty' => 'Mark what you need and in which queue. Your manager will see the scope and the rollout plan.',
     'configurator.link.dead_title' => 'The link does not work',
     'configurator.link.dead' => 'The link is outdated or mistyped. Ask your manager for a new one.',
     'configurator.link.rotated' => 'A new link was issued; earlier links no longer work.',
@@ -79,6 +80,15 @@ return [
     'configurator.panel.open' => 'Not asked: {n} — options and integrations without an answer.',
     'configurator.panel.open_edit' => 'Refine and see the plan',
     'configurator.panel.open_view' => 'See the plan',
+    'configurator.panel.plan' => 'Rollout tasks',
+    'configurator.panel.link_lede' => 'Personal link of this deal. The client opens it without signing in, marks the scope and saves — the answers appear here.',
+    'configurator.panel.share_none' => 'The contacts have no phone or email — copy the link and send it yourself.',
+    'configurator.panel.share_contact' => 'Contact',
+    'configurator.panel.share_whatsapp' => 'WhatsApp',
+    'configurator.panel.share_telegram' => 'Telegram',
+    'configurator.panel.share_mail' => 'Email',
+    'configurator.panel.share_subject' => 'System scope',
+    'configurator.panel.share_text' => 'Mark what your system needs and in which queue: {url}',
 
     'configurator.host.field' => 'Needs configurator on this site',
     'configurator.host.hint' => 'A ready page opens at /configurator. On any site page the widget is placed with the marker {{configurator}} in the page text.',
@@ -164,6 +174,7 @@ return [
     'configurator.widget.comment' => 'Comment',
     'configurator.widget.consent' => 'I agree to the processing of my personal data.',
     'configurator.widget.consent_link' => 'Policy',
+    'configurator.widget.optional' => 'optional',
     'configurator.widget.send' => 'Send request',
     'configurator.widget.save' => 'Save',
     'configurator.widget.sent_title' => 'Request sent',
@@ -173,4 +184,9 @@ return [
     'configurator.widget.err_consent' => 'Consent to personal data processing is required.',
     'configurator.widget.err_send' => 'Could not send. Try again a little later.',
     'configurator.widget.no_request' => 'Sending requests from this page is not set up.',
+
+    'configurator.change.form_consents.title' => 'Your own consent on the form',
+    'configurator.change.form_consents.benefit' => 'A site sets the full consent wording, a separate mailing checkbox and a link shown after the request is sent.',
+    'configurator.change.deal_link.title' => 'Configurator link from the deal',
+    'configurator.change.deal_link.benefit' => 'On a lead or deal you can copy the personal link, open the contact in WhatsApp or email, and see the rollout plan at once.',
 ];
