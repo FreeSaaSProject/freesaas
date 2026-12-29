@@ -2,9 +2,19 @@
     "id": "courses",
     "name": "courses.module.name",
     "description": "courses.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "runtime": "both",
+    "configurator": {
+        "role": "feature",
+        "area": "sales",
+        "num": 80,
+        "title": "courses.module.offer",
+        "pitch": "courses.module.pitch",
+        "industries": {
+            "education": 1
+        }
+    },
     "catalog": {
         "categories": [
             "site",

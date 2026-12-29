@@ -86,4 +86,6 @@ return [
     'bonuses.portal.empty' => '暂无积分交易。',
     'bonuses.portal.amount' => '数量',
     'bonuses.portal.note' => '备注',
+    'bonuses.module.offer' => '积分计划',
+    'bonuses.module.pitch' => '客户到访和消费的积分累计与抵扣',
 ];

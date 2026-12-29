@@ -275,4 +275,6 @@ return [
   'ai_employees.change.manager_hierarchy.title' => 'ИИ-сотрудники: несколько руководителей и рекомендации Dry Run',
   'ai_employees.change.manager_hierarchy.benefit' => 'У сотрудника может быть несколько руководителей, изменения сначала проверяются пробным прогоном.',
     'security.event.export.ai_employee' => 'Выгрузка ИИ-сотрудника',
+    'ai_employees.module.offer' => 'Цифровые сотрудники',
+    'ai_employees.module.pitch' => 'ИИ-сотрудники с задачами, памятью и контролем руководителя',
 ];

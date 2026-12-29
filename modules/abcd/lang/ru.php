@@ -150,4 +150,6 @@ return [
     'abcd.class.C' => 'C',
     'abcd.class.D' => 'D',
     'abcd.class.none' => '—',
+    'abcd.module.offer' => 'Анализ прибыльности услуг',
+    'abcd.module.pitch' => 'Какие услуги приносят деньги, а какие только занимают время',
 ];

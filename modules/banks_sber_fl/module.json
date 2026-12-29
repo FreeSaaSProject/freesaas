@@ -1,9 +1,15 @@
 {
     "id": "banks_sber_fl",
     "name": "banks_sber_fl.module.name",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "type": "bank",
     "description": "banks_sber_fl.module.description",
+    "configurator": {
+        "role": "option",
+        "of": "banks",
+        "num": 70,
+        "title": "banks_sber_fl.module.offer"
+    },
     "catalog": {
         "categories": [
             "banks",

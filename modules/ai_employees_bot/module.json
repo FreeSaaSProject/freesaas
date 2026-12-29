@@ -2,7 +2,7 @@
     "id": "ai_employees_bot",
     "name": "ai_employees_bot.module.name",
     "description": "ai_employees_bot.module.description",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -102,6 +102,12 @@
             "ai_employees.wake"
         ],
         "publish": []
+    },
+    "configurator": {
+        "role": "option",
+        "of": "ai_employees",
+        "title": "ai_employees_bot.module.offer",
+        "pitch": "ai_employees_bot.module.pitch"
     },
     "catalog": {
         "categories": [

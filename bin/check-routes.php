@@ -414,6 +414,12 @@ $allowed = [
     // Respondent questionnaire by personal link (24-char random code; CSRF on POST)
     '/q/{code}' => ['methods' => ['GET', 'POST'], 'why' => 'poll invite public fill'],
 
+    // Needs configurator: site widget (host switch, CSRF + per-IP limit on POST) and signed deal link
+    '/configurator' => ['methods' => ['GET'], 'why' => 'configurator ready page (storefront host with the switch on; staff preview otherwise 404)'],
+    '/configurator/catalog.json' => ['methods' => ['GET'], 'why' => 'configurator customer catalog (storefront host with the switch on, or staff)'],
+    '/configurator/request' => ['methods' => ['POST'], 'why' => 'configurator site request → intake lead (CSRF, throttle, honeypot, consent)'],
+    '/configurator/d/{token}' => ['methods' => ['GET', 'POST'], 'why' => 'configurator personal deal link (HMAC-signed token; CSRF + throttle on POST)'],
+
     // Client portal (storefront personal cabinet)
     '/cabinet/login' => ['methods' => ['GET', 'POST'], 'why' => 'client portal login'],
     '/cabinet/logout' => ['methods' => ['GET', 'POST'], 'why' => 'client portal logout'],

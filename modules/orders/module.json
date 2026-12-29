@@ -2,7 +2,7 @@
     "id": "orders",
     "name": "orders.module.name",
     "description": "orders.module.description",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -290,6 +290,10 @@
             "orders.client_state",
             "activity.record"
         ]
+    },
+    "configurator": {
+        "role": "part",
+        "of": "sites"
     },
     "catalog": {
         "categories": [

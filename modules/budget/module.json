@@ -2,11 +2,21 @@
     "id": "budget",
     "name": "budget.module.name",
     "description": "budget.module.description",
-    "version": "0.2.7",
+    "version": "0.2.8",
     "recommend_reason": "budget.module.recommend_reason",
     "recommend_when": ["ledger"],
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "feature",
+        "area": "finance",
+        "num": 40,
+        "title": "budget.module.offer",
+        "pitch": "budget.module.pitch",
+        "industries": {
+            "services": 2
+        }
+    },
     "catalog": {
         "categories": [
             "finance"

@@ -176,4 +176,6 @@ return [
     'workweeks.setup.choice.open' => 'Open settings',
   'workweeks.change.shift_horizon.title' => 'Shifts: planning horizon',
   'workweeks.change.shift_horizon.benefit' => 'Set how many days ahead shifts are open for booking.',
+    'workweeks.module.offer' => 'Shift schedules',
+    'workweeks.module.pitch' => 'Who works when: shifts of specialists and front desk',
 ];

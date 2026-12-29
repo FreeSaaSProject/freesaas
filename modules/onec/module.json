@@ -1,9 +1,15 @@
 {
     "id": "onec",
     "name": "onec.module.name",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "description": "onec.module.description",
+    "configurator": {
+        "role": "integration",
+        "group": "accounting",
+        "title": "onec.module.offer",
+        "pitch": "onec.module.pitch"
+    },
     "catalog": {
         "categories": [
             "integrations",

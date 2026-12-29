@@ -6,6 +6,8 @@ $provider = (string)Router::param('provider');
 $code = trim((string)($_GET['code'] ?? ''));
 $state = trim((string)($_GET['state'] ?? ''));
 $error = trim((string)($_GET['error'] ?? ''));
+$returnPath = BankOAuth::pendingReturnPath($provider);
+$failPath = $returnPath !== '' ? $returnPath : '/banks';
 
 if ($error !== '') {
     $msg = t('banks.oauth.callback_fail') . ': ' . $error;
@@ -13,7 +15,7 @@ if ($error !== '') {
         AgentHttp::error($msg, 400);
     }
     flash_set('error', $msg);
-    redirect('/banks');
+    redirect($failPath);
 }
 
 try {
@@ -31,11 +33,12 @@ try {
         AgentHttp::emit(['ok' => true, 'connection_id' => $id]);
     }
     flash_set('ok', t('banks.oauth.callback_ok'));
-    redirect('/banks/connections/' . $id);
+    $back = (string)($done['return_path'] ?? '');
+    redirect($back !== '' ? $back : '/banks/connections/' . $id);
 } catch (Throwable $e) {
     if ($wantsJson) {
         AgentHttp::error($e->getMessage(), 400);
     }
     flash_set('error', t('banks.oauth.callback_fail') . ': ' . $e->getMessage());
-    redirect('/banks');
+    redirect($failPath);
 }

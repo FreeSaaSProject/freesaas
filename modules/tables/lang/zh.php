@@ -21,4 +21,6 @@ return [
     'tables.module.description' => '按摩床字典（base_tables）；未启用时 ID_TABLE 默认为 1。',
     'tables.module.summary' => '启用后可在项目/日历中选择按摩床。procedures、calendar、workweeks 可选使用。可选模块——水疗店可使用默认床位 id 1 运行。',
     'tables.perm.delete' => '删除按摩床',
+    'tables.module.offer' => '按摩床',
+    'tables.module.pitch' => '日程中为每次预约分配按摩床',
 ];

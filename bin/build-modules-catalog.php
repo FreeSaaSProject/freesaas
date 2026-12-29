@@ -39,7 +39,7 @@ foreach ($argv as $i => $arg) {
     }
 }
 
-$langCache = ['en' => [], 'ru' => []];
+$langCache = ['en' => [], 'ru' => [], 'zh' => []];
 $loadLang = static function (string $modId, string $locale) use ($root, &$langCache): array {
     $key = $modId . ':' . $locale;
     if (isset($langCache[$locale][$modId])) {
@@ -143,6 +143,24 @@ foreach (glob($root . '/modules/*/module.json') ?: [] as $manifestPath) {
     if ($docsRel !== '' && preg_match('#^docs/agents/[a-z0-9][a-z0-9._-]*\.md$#i', $docsRel)
         && is_file($root . '/' . $docsRel)) {
         $entry['agent'] = ['docs' => $docsRel];
+    }
+
+    // Needs configurator: how the module is offered to a customer (texts resolved, so an
+    // instance can show modules it has not installed yet).
+    if (is_array($meta['configurator'] ?? null) && is_string($meta['configurator']['role'] ?? null)) {
+        $cfgr = $meta['configurator'];
+        foreach (['title', 'pitch'] as $field) {
+            if (!is_string($cfgr[$field] ?? null) || $cfgr[$field] === '') {
+                unset($cfgr[$field]);
+                continue;
+            }
+            $texts = [];
+            foreach (['en', 'ru', 'zh'] as $locale) {
+                $texts[$locale] = (string)($loadLang($id, $locale)[$cfgr[$field]] ?? '');
+            }
+            $cfgr[$field] = $texts;
+        }
+        $entry['configurator'] = $cfgr;
     }
 
     $modules[] = $entry;

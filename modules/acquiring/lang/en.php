@@ -53,4 +53,6 @@ return [
     'acquiring.checkout.ok' => 'Payment created',
 
     'acquiring.module.recommend_reason' => 'Storefront is on: accept online payment for orders and bookings.',
+    'acquiring.module.offer' => 'Online payment',
+    'acquiring.module.pitch' => 'Card payments right on the site',
 ];

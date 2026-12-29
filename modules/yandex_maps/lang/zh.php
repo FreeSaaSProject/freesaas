@@ -54,4 +54,6 @@ return [
     'yandex_maps.settings.cron_enabled' => '通过 cron 启用定时号源导出',
     'yandex_maps.settings.saved' => '设置已保存。',
     'yandex_maps.widget.open_reviews' => 'Yandex 地图上的评价',
+    'yandex_maps.module.offer' => 'Yandex 地图',
+    'yandex_maps.module.pitch' => '商户卡片中的价目表和客户预约',
 ];

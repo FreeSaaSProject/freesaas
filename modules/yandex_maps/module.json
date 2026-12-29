@@ -2,9 +2,15 @@
     "id": "yandex_maps",
     "name": "yandex_maps.module.name",
     "description": "yandex_maps.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "both",
+    "configurator": {
+        "role": "integration",
+        "group": "maps",
+        "title": "yandex_maps.module.offer",
+        "pitch": "yandex_maps.module.pitch"
+    },
     "catalog": {
         "categories": [
             "integrations",

@@ -203,4 +203,6 @@ return [
     'audio_diarize.asr_dia.err.unavailable' => 'Таблица base_asr_dia_runs недоступна — migrate',
     'audio_diarize.asr_dia.err.empty' => 'Нет record id / дня',
     'audio_diarize.asr_dia.err.stall' => 'Нет прогресса ASR-DIA — проверьте воркер',
+    'audio_diarize.module.offer' => 'Разделение голосов',
+    'audio_diarize.module.pitch' => 'Система различает, кто говорит: сотрудник или клиент',
 ];

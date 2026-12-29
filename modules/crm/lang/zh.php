@@ -408,4 +408,6 @@ return [
     'activity.entity.deal' => '商机',
     'activity.entity.company' => '公司',
     'activity.entity.note' => 'CRM 备注',
+    'crm.module.offer' => '销售漏斗与商机',
+    'crm.module.pitch' => '线索、商机、公司和经理任务集中在一个漏斗中',
 ];

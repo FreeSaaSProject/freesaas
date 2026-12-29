@@ -275,4 +275,6 @@ return [
   'ai_employees.change.manager_hierarchy.title' => 'AI employees: multiple managers and Dry Run recommendations',
   'ai_employees.change.manager_hierarchy.benefit' => 'An employee can have several managers and changes are checked with a dry run first.',
     'security.event.export.ai_employee' => 'AI employee export',
+    'ai_employees.module.offer' => 'Digital employees',
+    'ai_employees.module.pitch' => 'AI staff with tasks, memory and manager control',
 ];

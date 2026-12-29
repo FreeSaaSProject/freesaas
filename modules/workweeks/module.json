@@ -2,7 +2,7 @@
     "id": "workweeks",
     "name": "workweeks.module.name",
     "description": "workweeks.module.description",
-    "version": "1.0.18",
+    "version": "1.0.19",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -358,6 +358,18 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "team",
+        "num": 10,
+        "title": "workweeks.module.offer",
+        "pitch": "workweeks.module.pitch",
+        "industries": {
+            "beauty": 1,
+            "clinic": 1,
+            "fitness": 1
+        }
+    },
     "catalog": {
         "categories": [
             "team"

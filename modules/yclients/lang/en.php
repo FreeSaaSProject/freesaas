@@ -81,4 +81,6 @@ return [
     'yclients.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'yclients.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'yclients.setup.choice.open' => 'Open settings',
+    'yclients.module.offer' => 'YClients',
+    'yclients.module.pitch' => 'Clients and bookings are pulled from YClients',
 ];

@@ -392,4 +392,6 @@ return [
   'video.change.presence_report.benefit' => '主管可看到谁离开了岗位，员工可对识别结果提出申诉。',
   'video.change.zone_ack.title' => '视频：员工确认区域',
   'video.change.zone_ack.benefit' => '区域需由责任人确认后关闭，而不是默默忽略。',
+    'video.module.offer' => '岗位视频监控',
+    'video.module.pitch' => '摄像头识别员工是否在岗',
 ];

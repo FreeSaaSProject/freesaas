@@ -397,7 +397,7 @@ final class UpdateCatalog
                 'ru' => trim((string)($v['ru'] ?? '')),
             ];
         };
-        return [
+        $out = [
             'id' => $id,
             'version' => (string)($row['version'] ?? '0.0.0'),
             'type' => (string)($row['type'] ?? 'product'),
@@ -410,6 +410,12 @@ final class UpdateCatalog
             'tags' => array_values(array_unique($tags)),
             'maturity' => $maturity,
         ];
+        // Customer-facing offer of the module (read by the `configurator` module, if enabled).
+        if (is_array($row['configurator'] ?? null)) {
+            $out['configurator'] = $row['configurator'];
+        }
+
+        return $out;
     }
 
     /**

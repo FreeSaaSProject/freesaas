@@ -2,7 +2,7 @@
     "id": "likespa",
     "name": "likespa.module.name",
     "description": "likespa.module.description",
-    "version": "1.0.15",
+    "version": "1.0.16",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -220,6 +220,9 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "hidden"
+    },
     "catalog": {
         "categories": [
             "site"

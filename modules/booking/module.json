@@ -2,7 +2,7 @@
     "id": "booking",
     "name": "booking.module.name",
     "description": "booking.module.description",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -173,6 +173,18 @@
             "booking.book.after",
             "booking.occupancy.collect"
         ]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "sales",
+        "num": 10,
+        "title": "booking.module.offer",
+        "pitch": "booking.module.pitch",
+        "industries": {
+            "beauty": 1,
+            "clinic": 1,
+            "fitness": 1
+        }
     },
     "catalog": {
         "categories": [

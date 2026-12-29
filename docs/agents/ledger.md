@@ -101,6 +101,7 @@ Ledger does not know about other modules; they plug in via EventBus:
 | `ledger.moves.preview` | `{id, existing, type, data{account_id,type_id,direction,summ,dt}, html[], warnings[]}` | Live, side-effect-free hints for the typed move (`GET /ledger/moves/preview`, called by the form JS on input). Subscribers append HTML chunks (escape yourself) and/or warnings; never block here (use `ledger.moves.validate` to reject) |
 | `ledger.moves.edit.sections` | `{id, row, type, html[], data{}}` | Sections under the form; `data.<module>` is returned to agents as `extensions.<module>` in `ledger.moves.get` |
 | `ledger.moves.badges` | `{ids, type_by_move, by_id}` | Chips in list / edit header |
+| `ledger.moves.counterparties` | `{moves{id: descr}, by_id{id: {name, inn}}}` | Prefill for quick counterparty creation (`ledger.moves.supplier.create`); `banks` answers from the statement |
 
 `fund_movement_id` is ledger's own column (`ID_FUND_MOVEMENT`): when the form or agent omits it, the current value is kept. Without a `funds` listener it is stored as sent.
 

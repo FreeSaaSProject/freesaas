@@ -170,4 +170,6 @@ return [
     'catalog.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'catalog.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'catalog.setup.choice.open' => 'Open module',
+    'catalog.module.offer' => 'Services and goods catalog',
+    'catalog.module.pitch' => 'Price list, categories, prices and links between items',
 ];

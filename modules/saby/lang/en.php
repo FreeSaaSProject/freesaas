@@ -68,4 +68,6 @@ return [
     'saby.cmt.completed_mark' => '[Task completed]',
 
     'saby.cron.poll_desc' => 'Poll Saby (tasks, documents to sign, ELN, messages) and update the linked ticket',
+    'saby.module.offer' => 'Saby (SBIS)',
+    'saby.module.pitch' => 'Tasks and documents to sign from Saby in one feed',
 ];

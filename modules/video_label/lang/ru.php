@@ -75,4 +75,6 @@ return [
     'video_label.setup.step.workspace_help' => 'Без проекта и классов обучение невозможно.',
     'video_label.setup.ask.workspace' => 'Без проекта и классов обучение невозможно.',
     'video_label.setup.choice.open' => 'Открыть workspace',
+    'video_label.module.offer' => 'Дообучение на своих камерах',
+    'video_label.module.pitch' => 'Разметка кадров, чтобы распознавание работало точнее',
 ];

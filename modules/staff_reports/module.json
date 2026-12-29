@@ -2,7 +2,7 @@
     "id": "staff_reports",
     "name": "staff_reports.module.name",
     "description": "staff_reports.module.description",
-    "version": "1.0.15",
+    "version": "1.0.16",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -158,6 +158,13 @@
             "staff_reports.day.before_publish",
             "staff_reports.day.after_publish"
         ]
+    },
+    "configurator": {
+        "role": "option",
+        "of": "audio",
+        "num": 20,
+        "title": "staff_reports.module.offer",
+        "pitch": "staff_reports.module.pitch"
     },
     "catalog": {
         "categories": [

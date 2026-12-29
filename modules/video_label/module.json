@@ -2,7 +2,7 @@
     "id": "video_label",
     "name": "video_label.module.name",
     "description": "video_label.module.description",
-    "version": "0.1.14",
+    "version": "0.1.15",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -234,6 +234,12 @@
     "hooks": {
         "subscribe": [],
         "publish": []
+    },
+    "configurator": {
+        "role": "option",
+        "of": "video",
+        "title": "video_label.module.offer",
+        "pitch": "video_label.module.pitch"
     },
     "catalog": {
         "categories": [

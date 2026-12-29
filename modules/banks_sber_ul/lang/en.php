@@ -8,4 +8,5 @@ return [
     'banks_sber_ul.portal.sber_oauth' => 'SberBusiness ID OAuth',
     'banks_sber_ul.setup.oauth_hint' => 'SberBusiness ID app: client_id/secret and redirect. Statement sync may later need mTLS.',
     'banks_sber_ul.setup.ask' => 'Provide SberBusiness ID client_id/secret; confirm redirect. Statement sync may later need mTLS.',
+    'banks_sber_ul.module.offer' => 'Sber: company account',
 ];

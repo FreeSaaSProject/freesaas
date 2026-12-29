@@ -2,7 +2,7 @@
     "id": "branches",
     "name": "branches.module.name",
     "description": "branches.module.description",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -194,6 +194,13 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "platform",
+        "num": 60,
+        "title": "branches.module.offer",
+        "pitch": "branches.module.pitch"
+    },
     "catalog": {
         "categories": [
             "dictionaries",

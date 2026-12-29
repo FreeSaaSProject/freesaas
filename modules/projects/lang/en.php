@@ -126,4 +126,6 @@ return [
     'projects.field.memory_isolated' => 'Separate project memory: other chats do not see it, and project chats do not see the rest',
     'projects.change.personal_projects.title' => 'Projects: personal projects',
     'projects.change.personal_projects.benefit' => 'A personal project is visible to its owner only, not even to the director. It can hold instructions for the assistant and a separate memory.',
+    'projects.module.offer' => 'Projects',
+    'projects.module.pitch' => 'Project list, members and linked tasks',
 ];

@@ -117,4 +117,6 @@ return [
     'planner.change.links.benefit' => 'A slider moves everything that depends on it: a cheaper lead brings more leads for the same ads, a higher load brings more payroll and contributions. Growth and decline show as coloured percentages.',
     'planner.change.typed.title' => 'Planning: a number can be typed past the slider',
     'planner.change.typed.benefit' => 'The field beside a slider accepts any goal, for example a million of profit. The figures are recalculated and the slider range grows.',
+    'planner.module.offer' => 'Financial planning',
+    'planner.module.pitch' => 'A business model with sliders: funnel, load, cash',
 ];

@@ -47,4 +47,6 @@ return [
     'amocrm.setup.step.config_help' => 'Скопируйте config.example.ini и задайте base_url + access_token.',
     'amocrm.setup.ask.config' => 'Открыть настройки?',
     'amocrm.setup.choice.open' => 'Открыть настройки',
+    'amocrm.module.offer' => 'amoCRM',
+    'amocrm.module.pitch' => 'Сделки и контакты в обе стороны на время перехода',
 ];

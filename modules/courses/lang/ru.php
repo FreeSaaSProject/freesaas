@@ -66,4 +66,6 @@ return [
     'courses.status.title' => 'Статус курсов',
     'courses.flash.saved' => 'Сохранено',
     'courses.flash.deleted' => 'Удалено',
+    'courses.module.offer' => 'Онлайн-курсы',
+    'courses.module.pitch' => 'Программы, уроки и доступ учеников к защищённым материалам',
 ];

@@ -322,6 +322,7 @@ $extraChecks = [
     'stickers_receipt' => 'check-stickers-receipt.php',
     'bi_chart' => 'check-bi-chart.php',
     'factcheck' => 'check-factcheck.php',
+    'configurator' => 'check-configurator.php',
 ];
 foreach ($extraChecks as $sec => $script) {
     $lines = [];

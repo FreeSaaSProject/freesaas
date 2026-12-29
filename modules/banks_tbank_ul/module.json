@@ -1,9 +1,15 @@
 {
     "id": "banks_tbank_ul",
     "name": "banks_tbank_ul.module.name",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "type": "bank",
     "description": "banks_tbank_ul.module.description",
+    "configurator": {
+        "role": "option",
+        "of": "banks",
+        "num": 30,
+        "title": "banks_tbank_ul.module.offer"
+    },
     "catalog": {
         "categories": [
             "banks",

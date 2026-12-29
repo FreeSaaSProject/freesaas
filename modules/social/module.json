@@ -2,9 +2,16 @@
     "id": "social",
     "name": "social.module.name",
     "description": "social.module.description",
-    "version": "0.1.26",
+    "version": "0.1.27",
     "type": "product",
     "runtime": "both",
+    "configurator": {
+        "role": "feature",
+        "area": "sales",
+        "num": 70,
+        "title": "social.module.offer",
+        "pitch": "social.module.pitch"
+    },
     "catalog": {
         "categories": [
             "communications",

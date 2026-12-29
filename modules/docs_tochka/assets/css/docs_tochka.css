@@ -1,0 +1,66 @@
+.docs-tochka-steps {
+  list-style: none;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 52rem;
+}
+.docs-tochka-step {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-elev);
+}
+.docs-tochka-step.is-todo { border-color: var(--accent); }
+.docs-tochka-step.is-warn { border-color: var(--warn); }
+.docs-tochka-step.is-wait { opacity: 0.7; }
+.docs-tochka-mark {
+  flex: 0 0 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.docs-tochka-step.is-done .docs-tochka-mark {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+.docs-tochka-step.is-warn .docs-tochka-mark {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--warn);
+}
+.docs-tochka-body { flex: 1; min-width: 0; }
+.docs-tochka-body h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.docs-tochka-body p { margin: 0 0 0.6rem; }
+.docs-tochka-body > :last-child { margin-bottom: 0; }
+.docs-tochka-body .form-grid { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.docs-tochka-body .page-actions {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.docs-tochka-body .page-actions + .form-hint { margin-top: 0.5rem; }
+.docs-tochka-inline { display: inline; margin: 0; }
+.docs-tochka-more { margin-top: 0.75rem; }
+.docs-tochka-more > summary { cursor: pointer; color: var(--muted); }
+.docs-tochka-more[open] > summary { margin-bottom: 0.6rem; }
+.docs-tochka-facts { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.docs-tochka-notes { margin-top: 1.5rem; padding-left: 1.1rem; }
+.docs-tochka-closing { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 0.5rem; }
+.docs-tochka-closing:empty { display: none; }

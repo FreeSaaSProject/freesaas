@@ -2,8 +2,15 @@
     "id": "funds",
     "name": "funds.module.name",
     "description": "funds.module.description",
-    "version": "1.4.8",
+    "version": "1.4.9",
     "type": "product",
+    "configurator": {
+        "role": "feature",
+        "area": "finance",
+        "num": 60,
+        "title": "funds.module.offer",
+        "pitch": "funds.module.pitch"
+    },
     "catalog": {
         "categories": [
             "finance"

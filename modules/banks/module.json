@@ -1,9 +1,19 @@
 {
     "id": "banks",
     "name": "banks.module.name",
-    "version": "0.1.46",
+    "version": "0.1.48",
     "type": "product",
     "description": "banks.module.description",
+    "configurator": {
+        "role": "feature",
+        "area": "finance",
+        "num": 20,
+        "title": "banks.module.offer",
+        "pitch": "banks.module.pitch",
+        "industries": {
+            "retail": 2
+        }
+    },
     "catalog": {
         "categories": [
             "banks",
@@ -480,6 +490,7 @@
         "subscribe": [
             "ledger.accounts.badges",
             "ledger.moves.badges",
+            "ledger.moves.counterparties",
             "ledger.moves.list.toolbar",
             "core.notices.collect",
             "mail.inbound.route"
@@ -507,6 +518,10 @@
                 "client_secret": "secret",
                 "api_key": "secret",
                 "mtls_pass": "secret"
+            },
+            "base_bank_tx_map": {
+                "counterparty_name": "personal",
+                "counterparty_inn": "personal"
             }
         },
         "sealed": {

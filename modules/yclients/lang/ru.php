@@ -81,4 +81,6 @@ return [
     'yclients.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'yclients.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'yclients.setup.choice.open' => 'Открыть настройки',
+    'yclients.module.offer' => 'YClients',
+    'yclients.module.pitch' => 'Клиенты и записи загружаются из YClients',
 ];

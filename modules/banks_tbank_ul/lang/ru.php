@@ -12,4 +12,5 @@ return [
     'banks_tbank_ul.setup.creds' => 'Ключи Т-Банк ЮЛ',
     'banks_tbank_ul.setup.creds_hint' => 'Достаточно self-service токена T-API; OAuth client_id/secret опциональны.',
     'banks_tbank_ul.setup.ask' => 'Дайте self-service access token T-API (и опционально OAuth client_id/secret).',
+    'banks_tbank_ul.module.offer' => 'Т-Банк: счёт компании',
 ];

@@ -50,4 +50,6 @@ return [
     'bitrix.setup.step.config_help' => '复制 config.example.ini，并设置 rest_url 和令牌。',
     'bitrix.setup.ask.config' => '打开设置？',
     'bitrix.setup.choice.open' => '打开设置',
+    'bitrix.module.offer' => 'Bitrix24',
+    'bitrix.module.pitch' => '迁移期间双向同步商机和联系人',
 ];

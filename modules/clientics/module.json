@@ -2,8 +2,14 @@
     "id": "clientics",
     "name": "clientics.module.name",
     "description": "clientics.module.description",
-    "version": "0.2.6",
+    "version": "0.2.7",
     "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "clientics.module.offer",
+        "pitch": "clientics.module.pitch"
+    },
     "catalog": {
         "categories": [
             "integrations",

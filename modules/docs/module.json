@@ -2,7 +2,7 @@
     "id": "docs",
     "name": "docs.module.name",
     "description": "docs.module.description",
-    "version": "0.2.19",
+    "version": "0.2.21",
     "type": "product",
     "runtime": "admin",
     "requires": {
@@ -15,7 +15,8 @@
         "catalog": ">=1.0.0",
         "audio": ">=1.0.0",
         "audio_llm": ">=0.1.0",
-        "stickers": ">=1.0.0"
+        "stickers": ">=1.0.0",
+        "crm": ">=0.1.0"
     },
     "provides": [
         "docs.engine",
@@ -135,7 +136,7 @@
                 "path": "/documents/{id}/edit",
                 "permission": "docs.edit",
                 "side_effect": "write",
-                "description": "action=save (f[field_id]) | revise | void | accept (proposal_id) | reject (proposal_id) | pull_segments | fill_gaps | share_create (expire_days, default 30) | share_revoke",
+                "description": "action=save (f[field_id], optional company_id) | revise | void | accept (proposal_id) | reject (proposal_id) | pull_segments | fill_gaps | share_create (expire_days, default 30) | share_revoke",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -157,6 +158,10 @@
                                 "share_revoke",
                                 "confirm"
                             ]
+                        },
+                        "company_id": {
+                            "type": "integer",
+                            "description": "For save/confirm: CRM company id (buyer); 0 clears. Needs crm.view"
                         },
                         "expire_days": {
                             "type": "integer",
@@ -664,6 +669,17 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "clients",
+        "num": 40,
+        "title": "docs.module.offer",
+        "pitch": "docs.module.pitch",
+        "industries": {
+            "clinic": 1,
+            "services": 1
+        }
+    },
     "catalog": {
         "categories": [
             "crm"
@@ -707,6 +723,14 @@
             "path": "/documents",
             "title": "docs.change.print_pack.title",
             "benefit": "docs.change.print_pack.benefit"
+        },
+        {
+            "id": "company-picker",
+            "version": "0.2.20",
+            "date": "2026-12-28",
+            "path": "/documents",
+            "title": "docs.change.company_picker.title",
+            "benefit": "docs.change.company_picker.benefit"
         }
     ]
 }

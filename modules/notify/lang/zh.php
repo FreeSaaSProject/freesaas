@@ -235,4 +235,6 @@ return [
     'notify.advisor.no_rules.risk' => '爽约更多、需要手动群发；你得自己发送通知。',
 
     'notify.module.recommend_reason' => '已有发送渠道（机器人或邮件）：通知规则可提醒客户到访。',
+    'notify.module.offer' => '通知与提醒',
+    'notify.module.pitch' => '规则：向谁、通知什么、发到哪里——机器人、邮件或系统内',
 ];

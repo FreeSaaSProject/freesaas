@@ -103,4 +103,6 @@ return [
     'remittances.setup.step.ready_help' => '无需密钥——如有需要，请打开列表并创建首批记录。',
     'remittances.setup.ask.ready' => '无需密钥——如有需要，请打开列表并创建首批记录。',
     'remittances.setup.choice.open' => '打开模块',
+    'remittances.module.offer' => '汇款对账',
+    'remittances.module.pitch' => '代理和收单应付多少、实际到账多少',
 ];

@@ -34,4 +34,6 @@ return [
     'resources.bulk.has_future' => 'Есть будущие аллокации',
 
     'resources.module.recommend_reason' => 'Есть онлайн-запись: ограничьте её общими ресурсами (кабинеты, аппараты).',
+    'resources.module.offer' => 'Общее оборудование',
+    'resources.module.pitch' => 'Запись учитывает аппараты и залы, которых мало',
 ];

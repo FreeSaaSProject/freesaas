@@ -483,4 +483,6 @@ return [
     'terminals.setup.choice.open' => 'Открыть настройки',
   'terminals.change.onec_map.title' => 'Терминалы: карта соответствий 1С и полная статистика',
   'terminals.change.onec_map.benefit' => 'Товары и услуги терминалов сопоставлены с 1С, статистика считается полностью.',
+    'terminals.module.offer' => 'Браслеты и терминалы',
+    'terminals.module.pitch' => 'Терминалы на входе, браслеты гостей и занятость зон',
 ];

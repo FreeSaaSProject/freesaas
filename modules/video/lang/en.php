@@ -392,4 +392,6 @@ return [
   'video.change.presence_report.benefit' => 'A manager sees who was away from a post and staff can contest a detection.',
   'video.change.zone_ack.title' => 'Video: zone acknowledgement by staff',
   'video.change.zone_ack.benefit' => 'A zone is closed by the responsible person\'s acknowledgement, not silently.',
+    'video.module.offer' => 'Video presence control',
+    'video.module.pitch' => 'Cameras see whether staff are at their posts',
 ];

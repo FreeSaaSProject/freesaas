@@ -238,4 +238,6 @@ PROMPT,
     'audio_llm.setup.step.config_help' => '打开设置并填写必填项（令牌、端点）。',
     'audio_llm.setup.ask.config' => '打开设置并填写必填项（令牌、端点）。',
     'audio_llm.setup.choice.open' => '打开设置',
+    'audio_llm.module.offer' => 'AI 对话分析',
+    'audio_llm.module.pitch' => 'AI 按您的问题评估对话',
 ];

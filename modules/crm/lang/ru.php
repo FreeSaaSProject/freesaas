@@ -408,4 +408,6 @@ return [
     'activity.entity.deal' => 'Сделка',
     'activity.entity.company' => 'Компания',
     'activity.entity.note' => 'Заметка CRM',
+    'crm.module.offer' => 'Воронка продаж и сделки',
+    'crm.module.pitch' => 'Лиды, сделки, компании и задачи менеджеров в одной воронке',
 ];

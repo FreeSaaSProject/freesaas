@@ -2,7 +2,7 @@
     "id": "audio_script_coach",
     "name": "audio_script_coach.module.name",
     "description": "audio_script_coach.module.description",
-    "version": "0.2.6",
+    "version": "0.2.7",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -103,6 +103,13 @@
         "publish": []
     },
     "bulkActions": [],
+    "configurator": {
+        "role": "option",
+        "of": "audio",
+        "num": 40,
+        "title": "audio_script_coach.module.offer",
+        "pitch": "audio_script_coach.module.pitch"
+    },
     "catalog": {
         "categories": [
             "audio"

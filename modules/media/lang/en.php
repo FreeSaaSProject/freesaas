@@ -114,4 +114,6 @@ return [
     'media.err.bad_requirement' => 'Invalid requirement',
     'media.err.not_found' => 'Attachment #{id} not found',
     'media.err.gd_required' => 'PHP GD extension required',
+    'media.module.offer' => 'Photos and files',
+    'media.module.pitch' => 'Before/after photos, attachments for clients and treatments',
 ];

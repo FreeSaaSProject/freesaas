@@ -1,0 +1,298 @@
+{
+    "id": "configurator",
+    "name": "configurator.module.name",
+    "description": "configurator.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "both",
+    "requires": {
+        "core": ">=1.1.46",
+        "clients": ">=1.0.0",
+        "crm": ">=0.9.0"
+    },
+    "optionalRequires": {
+        "sites": ">=1.1.0",
+        "intake": ">=0.1.0"
+    },
+    "provides": [
+        "configurator.catalog",
+        "configurator.scope"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "configurator.view",
+            "label": "configurator.perm.view"
+        },
+        {
+            "id": "configurator.edit",
+            "label": "configurator.perm.edit"
+        }
+    ],
+    "menu": [
+        {
+            "group": "configurator.menu.group",
+            "num": 88,
+            "path": "/configurator/settings",
+            "icon": "🧩",
+            "title": "configurator.menu.settings",
+            "permission": "configurator.view",
+            "capability": "SUPERADMIN_ACCESS",
+            "kind": "settings"
+        }
+    ],
+    "setup": {
+        "steps": []
+    },
+    "jobs": [],
+    "configSchema": [],
+    "data": {
+        "tables": {
+            "base_crm_deals": {
+                "configurator_json": "internal"
+            },
+            "base_site_hosts": {
+                "configurator": "public"
+            }
+        }
+    },
+    "tables": [],
+    "migrators": [],
+    "hooks": {
+        "publish": [
+            "configurator.industries"
+        ],
+        "subscribe": [
+            "core.module.validate",
+            "intake.request.accepted",
+            "crm.deal.sections",
+            "sites.host_edit.sections",
+            "sites.host_edit.save",
+            "sites.page.render",
+            "sites.page.inject"
+        ],
+        "contracts": {
+            "configurator.industries": "{items[{id,label}]} — list of industries of the first step; a pack appends its own ids (a-z 0-9 _) and may use them in `configurator.industries` / `configurator.only` of its modules; listeners return payload"
+        }
+    },
+    "routes": {
+        "pages": [
+            "/configurator",
+            "/configurator/catalog.json",
+            "/configurator/request",
+            "/configurator/d/{token}",
+            "/configurator/deals/{id}",
+            "/configurator/settings"
+        ]
+    },
+    "configurator": {
+        "role": "hidden"
+    },
+    "catalog": {
+        "categories": [
+            "crm",
+            "site"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "crm",
+            "embed"
+        ],
+        "screenshots": []
+    },
+    "agent": {
+        "docs": "docs/agents/configurator.md",
+        "ops": [
+            {
+                "id": "configurator.page",
+                "method": "GET",
+                "path": "/configurator",
+                "public": true,
+                "side_effect": "read",
+                "description": "Ready-made HTML page with the needs configurator on a storefront host that has the switch on (staff preview on the admin host). Agents read /configurator/catalog.json instead."
+            },
+            {
+                "id": "configurator.catalog",
+                "method": "GET",
+                "path": "/configurator/catalog.json",
+                "public": true,
+                "side_effect": "read",
+                "description": "Customer catalog built from the `configurator` block of every module: items (id, role feature|option|integration, of, group, area, title, pitch, only, preset by industry, needs = what joins automatically), industries, areas, integration groups, queues (now|next|later|no). Public on a storefront host with the switch on; staff need configurator.view."
+            },
+            {
+                "id": "configurator.request",
+                "method": "POST",
+                "path": "/configurator/request",
+                "public": true,
+                "side_effect": "write",
+                "description": "Site form (anonymous, storefront host with the switch on, session CSRF, per-IP limit): contact + chosen configuration. Creates an intake request with source `configurator` → client + lead; the configuration is stored on the lead. Needs phone or email and consent=1. Requires the intake module.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "consent"
+                    ],
+                    "properties": {
+                        "name": {
+                            "type": "string"
+                        },
+                        "phone": {
+                            "type": "string"
+                        },
+                        "email": {
+                            "type": "string"
+                        },
+                        "comment": {
+                            "type": "string"
+                        },
+                        "industry": {
+                            "type": "string"
+                        },
+                        "items": {
+                            "type": "object",
+                            "description": "item id => now|next|later|no"
+                        },
+                        "other": {
+                            "type": "string"
+                        },
+                        "consent": {
+                            "type": "string",
+                            "enum": [
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "configurator.link.get",
+                "method": "GET",
+                "path": "/configurator/d/{token}",
+                "public": true,
+                "side_effect": "read",
+                "description": "Personal link of a deal (signed token, no session): the catalog plus the configuration stored on that deal. HTML for a person, JSON with format=json."
+            },
+            {
+                "id": "configurator.link.save",
+                "method": "POST",
+                "path": "/configurator/d/{token}",
+                "public": true,
+                "side_effect": "write",
+                "description": "The client corrects the configuration of the deal behind a personal link (signed token, session CSRF, per-IP limit). Body: industry, items {id: now|next|later|no}, other. A note with the changes is added to the deal."
+            },
+            {
+                "id": "configurator.deals.get",
+                "method": "GET",
+                "path": "/configurator/deals/{id}",
+                "permission": "configurator.view",
+                "side_effect": "read",
+                "description": "Scope of a lead / deal: stored picks (state), matrix by queue (now|next|later|no) with dependencies resolved, not_asked (options and integrations still without an answer), plan (modules to switch on per queue in dependency order with CLI commands and maturity) and the personal link for the client. The catalog of items comes in the same answer.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "id"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Deal id (a lead is a deal in a lead pipeline)"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "configurator.deals.save",
+                "method": "POST",
+                "path": "/configurator/deals/{id}",
+                "permission": "configurator.edit",
+                "side_effect": "write",
+                "description": "Replace the configuration of a lead / deal (action=save). Send the full set: items {id: now|next|later|no} — only ids from the catalog with role feature, option or integration; dependencies are added by the system. Changes are noted in the deal timeline.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "id",
+                        "action",
+                        "items"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        },
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "save"
+                            ]
+                        },
+                        "industry": {
+                            "type": "string"
+                        },
+                        "items": {
+                            "type": "object",
+                            "description": "item id => now|next|later|no"
+                        },
+                        "other": {
+                            "type": "string",
+                            "description": "Free text: what the customer needs beyond the catalog"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "configurator.deals.rotate_link",
+                "method": "POST",
+                "path": "/configurator/deals/{id}",
+                "permission": "configurator.edit",
+                "side_effect": "write",
+                "description": "Issue a new personal link for the deal (action=rotate_link); every link sent before stops working.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "id",
+                        "action"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        },
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "rotate_link"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "configurator.settings.get",
+                "method": "GET",
+                "path": "/configurator/settings",
+                "permission": "configurator.view",
+                "side_effect": "read",
+                "description": "Settings of the public form (consent_url, rate_per_minute), storefront hosts with the widget switch, whether requests can be accepted (intake) and how many modules carry each configurator role."
+            },
+            {
+                "id": "configurator.settings.save",
+                "method": "POST",
+                "path": "/configurator/settings",
+                "permission": "configurator.view",
+                "side_effect": "write",
+                "description": "Save consent_url (absolute or site-relative link to the personal data policy) and rate_per_minute (requests per IP, 1–120). Director only.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "consent_url": {
+                            "type": "string"
+                        },
+                        "rate_per_minute": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}

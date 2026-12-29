@@ -137,4 +137,6 @@ return [
     'staff_reports.migrator.archive_report_tickets' => 'Перенести тикеты отчётов сотрудников в системный архив',
   'staff_reports.change.bot_push.title' => 'Отчёты сотрудников: отправка в бот',
   'staff_reports.change.bot_push.benefit' => 'Дневной отчёт приходит сотруднику в мессенджер.',
+    'staff_reports.module.offer' => 'Оценка смены сотрудника',
+    'staff_reports.module.pitch' => 'Светофор качества за день по каждому сотруднику',
 ];

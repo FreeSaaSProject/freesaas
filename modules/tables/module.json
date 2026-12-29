@@ -2,7 +2,7 @@
     "id": "tables",
     "name": "tables.module.name",
     "description": "tables.module.description",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -86,6 +86,15 @@
     "hooks": {
         "subscribe": [],
         "publish": []
+    },
+    "configurator": {
+        "role": "option",
+        "of": "calendar",
+        "title": "tables.module.offer",
+        "pitch": "tables.module.pitch",
+        "only": [
+            "beauty"
+        ]
     },
     "catalog": {
         "categories": [

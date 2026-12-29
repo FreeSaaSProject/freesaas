@@ -417,6 +417,32 @@ if ($needSuggest !== []) {
     $supplierSuggestByMove = LedgerMovesRepository::suggestSuppliersForMoves($needSuggest, 3);
 }
 
+$canCreateSupplier = $needSuggest !== [] && LedgerSupplierQuick::allowed();
+$supplierDrafts = [];
+$supplierQuickIds = [];
+if ($canCreateSupplier) {
+    $descrByMove = [];
+    $lockedTo = [];
+    foreach ($result['items'] as $it) {
+        $mid = (int)($it['id'] ?? 0);
+        if (!isset($supplierSuggestByMove[$mid]) || LedgerMovesRepository::isTransferMove($it)) {
+            continue;
+        }
+        $acc = (int)($it['account_id'] ?? 0);
+        if (!array_key_exists($acc, $lockedTo)) {
+            $lockedTo[$acc] = PeriodLockGuard::lockedToTs($acc);
+        }
+        $dt = (int)($it['dt'] ?? 0);
+        if ($lockedTo[$acc] !== null && $dt > 0 && $dt <= $lockedTo[$acc]) {
+            continue;
+        }
+        $supplierQuickIds[$mid] = true;
+        $descrByMove[$mid] = (string)($it['descr'] ?? '');
+    }
+    $supplierDrafts = LedgerSupplierQuick::drafts($descrByMove);
+    $canCreateSupplier = $supplierQuickIds !== [];
+}
+
 /** @var array<int,'ack'|'unack'> $fotAckActions */
 $fotAckActions = [];
 if (ModuleManager::isEnabled('payments')
@@ -491,6 +517,7 @@ if ($wantsJson) {
         'can_edit' => Auth::can('ledger.edit'),
         'badges' => $moveBadges,
         'supplier_suggestions' => $supplierSuggestByMove,
+        'supplier_drafts' => $supplierDrafts === [] ? new stdClass() : $supplierDrafts,
         'toolbar' => $listToolbarHtml !== '',
     ]);
     return;
@@ -553,6 +580,9 @@ View::render('moves_list', [
     'reconError' => $reconError,
     'moveBadges' => $moveBadges,
     'supplierSuggestByMove' => $supplierSuggestByMove,
+    'canCreateSupplier' => $canCreateSupplier,
+    'supplierQuickIds' => $supplierQuickIds,
+    'supplierDrafts' => $supplierDrafts,
     'fotAckActions' => $fotAckActions,
     'listToolbarHtml' => $listToolbarHtml,
     'pageFlash' => $pageFlash,

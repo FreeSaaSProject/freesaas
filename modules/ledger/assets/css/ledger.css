@@ -392,6 +392,50 @@ a.ledger-supplier-badge:hover {
   opacity: 0.85;
 }
 
+.ledger-supplier-create {
+  margin-left: 0.25rem;
+}
+
+[data-ledger-supplier-new][hidden] {
+  display: none;
+}
+
+.ledger-supplier-dialog {
+  width: min(28rem, 94vw);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text);
+  box-shadow: 0 12px 40px color-mix(in srgb, #000 22%, transparent);
+}
+
+.ledger-supplier-dialog::backdrop {
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+
+.ledger-supplier-dialog-form {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem 1.1rem 1.15rem;
+}
+
+.ledger-supplier-dialog-form h2,
+.ledger-supplier-dialog-form p {
+  margin: 0;
+}
+
+.ledger-supplier-dialog-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ledger-supplier-dialog-form input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .ledger-user-pay .user-badge {
   font-size: 0.85em;
 }

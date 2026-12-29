@@ -51,4 +51,6 @@ return [
     'stocks.setup.step.ready_help' => '无需密钥——打开列表，必要时创建第一批记录。',
     'stocks.setup.ask.ready' => '无需密钥——打开列表，必要时创建第一批记录。',
     'stocks.setup.choice.open' => '打开模块',
+    'stocks.module.offer' => '库存与耗材',
+    'stocks.module.pitch' => '各仓库物料的结存、入库和核销',
 ];

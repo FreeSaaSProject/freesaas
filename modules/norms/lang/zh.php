@@ -21,4 +21,6 @@ return [
     'norms.module.description' => '默认消耗量（base_good_defaults）；嵌入 catalog 商品编辑页。',
     'norms.module.summary' => '启用后可为商品设置默认材料定额。需要 catalog。stocks 余量逻辑可选使用。当 procedures/writeoffs 需要知道默认消耗量时很有用。',
     'norms.perm.delete' => '删除定额',
+    'norms.module.offer' => '服务耗材定额',
+    'norms.module.pitch' => '按服务定额自动核销物料',
 ];

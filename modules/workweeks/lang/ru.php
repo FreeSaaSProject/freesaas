@@ -176,4 +176,6 @@ return [
     'workweeks.setup.choice.open' => 'Открыть настройки',
   'workweeks.change.shift_horizon.title' => 'Смены: горизонт планирования',
   'workweeks.change.shift_horizon.benefit' => 'Задаётся, на сколько дней вперёд открыты смены для записи.',
+    'workweeks.module.offer' => 'Графики смен',
+    'workweeks.module.pitch' => 'Кто и когда работает: смены специалистов и администраторов',
 ];

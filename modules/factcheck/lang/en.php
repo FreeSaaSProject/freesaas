@@ -27,4 +27,6 @@ return [
     'factcheck.err.empty' => 'No checkable facts were found.',
     'factcheck.err.private' => 'The check was not started: the text seems to contain personal or payment data. Remove it and try again.',
     'factcheck.err.model' => 'The model could not judge the sources: {error}',
+    'factcheck.module.offer' => 'Fact check',
+    'factcheck.module.pitch' => 'Checks statements against independent sources',
 ];

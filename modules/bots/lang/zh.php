@@ -320,4 +320,6 @@ return [
   'bots.change.client_funnel.benefit' => '来自即时通讯的新访客会成为经邮箱验证的线索。',
   'bots.change.send_card.title' => '机器人：发出消息详情卡',
   'bots.change.send_card.benefit' => '可查看发给谁、何时发出以及未送达的原因。',
+    'bots.module.offer' => '即时通讯机器人',
+    'bots.module.pitch' => '在 Telegram 和 Max 中向客户和员工发送通知并对话',
 ];

@@ -238,4 +238,6 @@ PROMPT,
     'audio_llm.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'audio_llm.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'audio_llm.setup.choice.open' => 'Open settings',
+    'audio_llm.module.offer' => 'AI conversation review',
+    'audio_llm.module.pitch' => 'AI rates conversations against your questions',
 ];

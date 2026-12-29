@@ -483,4 +483,6 @@ return [
     'terminals.setup.choice.open' => '打开设置',
   'terminals.change.onec_map.title' => '终端：1C 映射与完整统计',
   'terminals.change.onec_map.benefit' => '终端商品与 1C 建立对应关系，统计更完整。',
+    'terminals.module.offer' => '手环与终端',
+    'terminals.module.pitch' => '入口终端、客人手环和区域占用',
 ];

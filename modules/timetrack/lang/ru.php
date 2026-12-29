@@ -123,4 +123,6 @@ return [
     'timetrack.err.forbidden' => 'Нет доступа.',
     'timetrack.err.duration_required' => 'Укажите длительность или начало и конец интервала.',
     'timetrack.err.device_id_required' => 'Укажите ID устройства.',
+    'timetrack.module.offer' => 'Учёт времени по проектам',
+    'timetrack.module.pitch' => 'Сколько времени люди и ИИ-агенты тратят на проект',
 ];

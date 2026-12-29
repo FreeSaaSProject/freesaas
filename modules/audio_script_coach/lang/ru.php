@@ -192,4 +192,6 @@ return [
     'audio_script_coach.setup.step.ready_help' => 'Секреты не нужны — откройте список и при необходимости создайте первые записи.',
     'audio_script_coach.setup.ask.ready' => 'Секреты не нужны — откройте список и при необходимости создайте первые записи.',
     'audio_script_coach.setup.choice.open' => 'Открыть модуль',
+    'audio_script_coach.module.offer' => 'Улучшение скриптов',
+    'audio_script_coach.module.pitch' => 'ИИ предлагает, чем дополнить скрипты продаж',
 ];

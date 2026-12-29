@@ -123,4 +123,6 @@ return [
     'timetrack.err.forbidden' => 'Access denied.',
     'timetrack.err.duration_required' => 'Provide duration or start and end timestamps.',
     'timetrack.err.device_id_required' => 'Device ID is required.',
+    'timetrack.module.offer' => 'Time tracking by project',
+    'timetrack.module.pitch' => 'How much time people and AI agents spend on a project',
 ];

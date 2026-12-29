@@ -2,11 +2,17 @@
     "id": "client_portal",
     "name": "client_portal.module.name",
     "description": "client_portal.module.description",
-    "version": "0.1.10",
+    "version": "0.1.11",
     "recommend_reason": "client_portal.module.recommend_reason",
     "recommend_when": ["sites"],
     "type": "product",
     "runtime": "both",
+    "configurator": {
+        "role": "option",
+        "of": "sites",
+        "title": "client_portal.module.offer",
+        "pitch": "client_portal.module.pitch"
+    },
     "catalog": {
         "categories": [
             "site",

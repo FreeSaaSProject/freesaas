@@ -192,4 +192,6 @@ return [
     'audio_script_coach.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'audio_script_coach.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'audio_script_coach.setup.choice.open' => 'Open module',
+    'audio_script_coach.module.offer' => 'Script improvement',
+    'audio_script_coach.module.pitch' => 'AI suggests what to add to your sales scripts',
 ];

@@ -219,4 +219,6 @@ return [
     'bi.chart.source.web' => '互联网数据：',
     'bi.change.own_charts.title' => '任意主题的图表',
     'bi.change.own_charts.benefit' => '助手不仅能根据系统数据绘图，还能使用查到或已知的数字绘图，图表下方会注明来源。',
+    'bi.module.offer' => '报表与仪表盘',
+    'bi.module.pitch' => '基于系统任意数据的自定义报表和图表',
 ];

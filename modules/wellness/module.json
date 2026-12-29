@@ -2,7 +2,7 @@
     "id": "wellness",
     "name": "wellness.module.name",
     "description": "wellness.module.description",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "type": "product",
     "requires": {
         "core": ">=1.1.45"
@@ -1181,6 +1181,9 @@
             "benefit": "wellness.change.report.benefit"
         }
     ],
+    "configurator": {
+        "role": "hidden"
+    },
     "catalog": {
         "categories": [
             "wellness"

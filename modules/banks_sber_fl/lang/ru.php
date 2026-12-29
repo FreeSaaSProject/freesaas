@@ -10,4 +10,5 @@ return [
     'banks_sber_fl.setup.creds' => 'Сбер ФЛ (Open Banking)',
     'banks_sber_fl.setup.creds_hint' => 'Заполните base URL после выдачи доступа партнёру, затем client_id/secret.',
     'banks_sber_fl.setup.ask' => 'Дайте base URL Сбер ФЛ (auth/token/api) и client_id/secret после выдачи партнёрского доступа.',
+    'banks_sber_fl.module.offer' => 'Сбер: личный счёт',
 ];

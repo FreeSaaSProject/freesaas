@@ -99,4 +99,6 @@ Failure: {pct}% of the time used (>40%).',
     'contracts.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'contracts.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'contracts.setup.choice.open' => 'Open settings',
+    'contracts.module.offer' => 'Staff offers and contracts',
+    'contracts.module.pitch' => 'Work terms an employee reads and signs',
 ];

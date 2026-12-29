@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.26",
+    "version": "1.1.27",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -342,6 +342,21 @@
             "bots.purposes.collect",
             "bots.ready"
         ]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "platform",
+        "num": 30,
+        "title": "bots.module.offer",
+        "pitch": "bots.module.pitch",
+        "industries": {
+            "beauty": 2,
+            "clinic": 2,
+            "fitness": 2,
+            "services": 2,
+            "retail": 2,
+            "education": 2
+        }
     },
     "catalog": {
         "categories": [

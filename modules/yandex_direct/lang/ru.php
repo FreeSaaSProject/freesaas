@@ -55,4 +55,6 @@ return [
     'yandex_direct.flash.csv_imported' => 'CSV импортирован.',
     'yandex_direct.flash.month_deleted' => 'Месяц удалён.',
     'yandex_direct.flash.error' => 'Ошибка: {err}',
+    'yandex_direct.module.offer' => 'Яндекс Директ',
+    'yandex_direct.module.pitch' => 'Расходы на рекламу по месяцам рядом с выручкой',
 ];

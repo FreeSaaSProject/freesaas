@@ -86,4 +86,6 @@ return [
     'bonuses.portal.empty' => 'No bonus transactions yet.',
     'bonuses.portal.amount' => 'Amount',
     'bonuses.portal.note' => 'Note',
+    'bonuses.module.offer' => 'Loyalty bonuses',
+    'bonuses.module.pitch' => 'Bonus accrual and redemption for visits and purchases',
 ];

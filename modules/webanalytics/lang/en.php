@@ -114,4 +114,6 @@ return [
     'webanalytics.advisor.uniques.risk' => 'Review whether this processing matches your privacy notice.',
     'webanalytics.change.click_goals.title' => 'Web analytics: click goals',
     'webanalytics.change.click_goals.benefit' => 'A click on a link marked as a goal is recorded when that goal is enabled for the site.',
+    'webanalytics.module.offer' => 'Visit statistics',
+    'webanalytics.module.pitch' => 'Site visitors and goals with no data sent outside',
 ];

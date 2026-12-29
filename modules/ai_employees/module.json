@@ -2,7 +2,7 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.36",
+    "version": "0.4.37",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -1658,6 +1658,13 @@
             "ai_employees.task.answered",
             "ai_employees.task.pushed"
         ]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "platform",
+        "num": 20,
+        "title": "ai_employees.module.offer",
+        "pitch": "ai_employees.module.pitch"
     },
     "catalog": {
         "categories": [

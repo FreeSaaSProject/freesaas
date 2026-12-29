@@ -585,6 +585,27 @@ final class DocsInstancesRepository
         ]);
     }
 
+    /** Link an editable instance to a CRM company; 0 clears the link. True when changed. */
+    public static function setCompany(int $id, int $companyId): bool
+    {
+        $row = self::find($id);
+        if ($row === null) {
+            throw new InvalidArgumentException(t('docs.err.not_found', ['id' => $id]));
+        }
+        if (in_array($row['status'], ['printed', 'void'], true)) {
+            throw new InvalidArgumentException(t('docs.err.locked'));
+        }
+        $companyId = max(0, $companyId);
+        if (!self::b2bShareReady() || (int)$row['id_company'] === $companyId) {
+            return false;
+        }
+        $unconfirm = self::confirmReady() ? ', DT_CONFIRMED = 0, ID_USER_CONFIRMED = 0' : '';
+        Database::pdo()->prepare(
+            'UPDATE base_doc_instances SET ID_COMPANY = ?, DT_UPDATE = ?, ID_ADMIN_UPDATE = ?' . $unconfirm . ' WHERE ID = ?'
+        )->execute([$companyId, time(), (int)(Auth::userId() ?? 0), $id]);
+        return true;
+    }
+
     public static function setStatus(int $id, string $status): void
     {
         if (!in_array($status, self::STATUSES, true)) {
@@ -610,6 +631,8 @@ final class DocsInstancesRepository
         self::setStatus($id, 'void');
         return self::create($def, [
             'client' => (int)$row['id_client'],
+            'company' => (int)$row['id_company'],
+            'deal' => (int)$row['id_deal'],
             'event' => (int)$row['id_event'],
             'procedure' => (int)$row['id_procedure'],
             'parent' => $id,

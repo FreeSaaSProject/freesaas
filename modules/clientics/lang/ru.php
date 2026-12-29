@@ -98,4 +98,6 @@ return [
     'clientics.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, SoT, endpoints).',
     'clientics.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, SoT, endpoints).',
     'clientics.setup.choice.open' => 'Открыть настройки',
+    'clientics.module.offer' => 'Клиентикс',
+    'clientics.module.pitch' => 'Клиенты и записи синхронизируются с Клиентикс',
 ];

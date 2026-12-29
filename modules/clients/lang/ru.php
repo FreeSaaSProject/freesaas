@@ -174,4 +174,6 @@ return [
     'clients.verify.err.bad_code' => 'Неверный код',
     'clients.cron.unverified_cleanup' => 'Перенос протухших unverified-лидов мессенджера в Junk',
     'activity.entity.client' => 'Клиент',
+    'clients.module.offer' => 'База клиентов',
+    'clients.module.pitch' => 'Карточки клиентов, история визитов, статусы и метки',
 ];

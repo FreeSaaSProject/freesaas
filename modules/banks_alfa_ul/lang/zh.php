@@ -61,4 +61,5 @@ return [
     'banks_alfa_ul.setup.ask.prod_integration' => '在 developers.alfabank.ru Prod：创建 H2H 集成；粘贴代理给出的 redirect_uri；确认。卡片出现后告知代理（即使 Blocked）。',
     'banks_alfa_ul.setup.ask.csr' => '提供法人名称和 INN（10/12 位）。代理生成 CSR；下载并附加到门户 TLS certificates。',
     'banks_alfa_ul.setup.ask.prod_cert' => 'Alfa 签发证书后：把 .cer 和生产 client_id/secret/ApiKey 交给代理；取消沙盒。',
+    'banks_alfa_ul.module.offer' => 'Alfa 银行：企业账户',
 ];

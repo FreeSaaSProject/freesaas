@@ -59,4 +59,6 @@ return [
 
     'intake.deal.title' => '线索：{who}',
     'intake.note.page' => '页面',
+    'intake.module.offer' => '来自网站和广告的申请',
+    'intake.module.pitch' => '表单和广告自动在漏斗中创建线索',
 ];

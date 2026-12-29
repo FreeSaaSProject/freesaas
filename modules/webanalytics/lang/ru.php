@@ -114,4 +114,6 @@ return [
     'webanalytics.advisor.uniques.risk' => 'Проверьте, соответствует ли эта обработка вашей политике конфиденциальности.',
     'webanalytics.change.click_goals.title' => 'Веб-аналитика: цели по клику',
     'webanalytics.change.click_goals.benefit' => 'Клик по ссылке с меткой цели записывается как цель, если она заведена для сайта.',
+    'webanalytics.module.offer' => 'Статистика посещений',
+    'webanalytics.module.pitch' => 'Посетители и цели сайта без передачи данных наружу',
 ];

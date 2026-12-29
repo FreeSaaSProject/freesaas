@@ -235,4 +235,6 @@ return [
   'finance.change.opiu_classes.benefit' => '投资类和筹资类科目不再进入经营收入与成本，即使未勾选“不计入利润”。',
   'finance.change.opiu_drill.title' => '损益表：下钻到流水并按业务方向查看',
   'finance.change.opiu_drill.benefit' => '报表每一行都可下钻到具体流水，利润可按业务方向查看。',
+    'finance.module.offer' => '财务报表',
+    'finance.module.pitch' => '损益、现金流、按业务线的资产负债',
 ];

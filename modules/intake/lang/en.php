@@ -59,4 +59,6 @@ return [
 
     'intake.deal.title' => 'Lead: {who}',
     'intake.note.page' => 'Page',
+    'intake.module.offer' => 'Requests from sites and ads',
+    'intake.module.pitch' => 'Forms and ads create leads in the pipeline on their own',
 ];

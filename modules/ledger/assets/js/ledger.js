@@ -512,7 +512,100 @@
     syncRefundSplitMutex();
   }
 
+  function initSupplierDialog() {
+    var dialog = document.querySelector('dialog[data-ledger-supplier-dialog]');
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      return;
+    }
+    var form = dialog.querySelector('form');
+    var errorBox = form.querySelector('[data-ledger-supplier-error]');
+    var source = form.querySelector('[data-ledger-supplier-source]');
+    var submit = form.querySelector('button[type="submit"]');
+    var field = function (n) { return form.querySelector('[name="' + n + '"]'); };
+    var attach = field('attach').value === '1';
+    var opener = null;
+
+    function showError(text) {
+      errorBox.textContent = text;
+      setHidden(errorBox, text === '');
+      submit.disabled = false;
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-ledger-supplier-new]') : null;
+      if (!btn) {
+        return;
+      }
+      e.preventDefault();
+      opener = btn;
+      field('move_id').value = btn.getAttribute('data-move-id') || '0';
+      field('name').value = btn.getAttribute('data-name') || '';
+      field('inn').value = btn.getAttribute('data-inn') || '';
+      var full = btn.getAttribute('data-source') || '';
+      source.textContent = full;
+      setHidden(source, full === '' || full === field('name').value);
+      showError('');
+      dialog.showModal();
+      field('name').focus();
+    });
+
+    form.querySelector('[data-ledger-supplier-cancel]').addEventListener('click', function () {
+      dialog.close();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (submit.disabled) {
+        return;
+      }
+      showError('');
+      submit.disabled = true;
+      fetch('/ledger/moves/supplier', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+        body: new FormData(form)
+      }).then(function (r) {
+        return r.json();
+      }).then(function (data) {
+        if (!data || !data.ok) {
+          showError((data && data.error) || dialog.getAttribute('data-error'));
+          return;
+        }
+        if (attach) {
+          if (window.FreesaasNav) { window.FreesaasNav.start(); }
+          window.location.reload();
+          return;
+        }
+        var sel = document.querySelector('[data-ledger-supplier-select]');
+        var id = String(data.supplier_id);
+        if (sel) {
+          var opt = Array.prototype.find.call(sel.options, function (o) { return o.value === id; });
+          if (!opt) {
+            opt = new Option(String(data.name), id);
+            sel.add(opt);
+          }
+          sel.value = id;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        var note = document.querySelector('[data-ledger-supplier-note]');
+        if (note) {
+          note.textContent = String(data.message || '');
+          setHidden(note, false);
+        }
+        if (opener && opener.getAttribute('data-name')) {
+          setHidden(opener, true);
+        }
+        submit.disabled = false;
+        dialog.close();
+      }).catch(function () {
+        showError(dialog.getAttribute('data-error'));
+      });
+    });
+  }
+
   function init() {
+    initSupplierDialog();
     initMoveForms();
     initConvertReveal();
     document.querySelectorAll('form[data-ledger-move-form]').forEach(initSplitsAndRefund);

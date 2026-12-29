@@ -174,4 +174,6 @@ return [
     'clients.verify.err.bad_code' => 'Wrong code',
     'clients.cron.unverified_cleanup' => 'Move stale unverified messenger leads to Junk',
     'activity.entity.client' => 'Client',
+    'clients.module.offer' => 'Client base',
+    'clients.module.pitch' => 'Client cards, visit history, statuses and tags',
 ];

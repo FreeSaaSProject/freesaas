@@ -104,14 +104,65 @@ final class BankTxMapRepository
         }
     }
 
-    public static function bindMove(string $provider, string $mapKey, int $moveId): void
+    /** @param array<string,mixed> $tx normalized transaction; its counterparty is stored when given */
+    public static function bindMove(string $provider, string $mapKey, int $moveId, array $tx = []): void
     {
         if ($mapKey === '' || $moveId < 1 || !self::ready()) {
+            return;
+        }
+        if ($tx !== [] && self::hasCounterparty()) {
+            Database::pdo()->prepare(
+                'UPDATE base_bank_tx_map SET ID_MOVE = ?, COUNTERPARTY_NAME = ?, COUNTERPARTY_INN = ?
+                 WHERE PROVIDER = ? AND EXTERNAL_TX_ID = ?'
+            )->execute([
+                $moveId,
+                mb_substr(trim((string)($tx['counterparty_name'] ?? '')), 0, 255),
+                mb_substr(trim((string)($tx['counterparty_inn'] ?? '')), 0, 40),
+                $provider,
+                $mapKey,
+            ]);
             return;
         }
         Database::pdo()->prepare(
             'UPDATE base_bank_tx_map SET ID_MOVE = ? WHERE PROVIDER = ? AND EXTERNAL_TX_ID = ?'
         )->execute([$moveId, $provider, $mapKey]);
+    }
+
+    public static function hasCounterparty(): bool
+    {
+        return Database::columnExists('base_bank_tx_map', 'COUNTERPARTY_NAME')
+            && Database::columnExists('base_bank_tx_map', 'COUNTERPARTY_INN');
+    }
+
+    /**
+     * Stored counterparty of bank-linked moves (empty strings for rows imported before it was kept).
+     *
+     * @param list<int> $moveIds
+     * @return array<int,array{name:string,inn:string}>
+     */
+    public static function counterpartiesByMoveIds(array $moveIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $moveIds))));
+        if ($ids === [] || !self::ready()) {
+            return [];
+        }
+        $cols = self::hasCounterparty()
+            ? 'COUNTERPARTY_NAME AS name, COUNTERPARTY_INN AS inn'
+            : "'' AS name, '' AS inn";
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $st = Database::pdo()->prepare(
+            "SELECT ID_MOVE AS move_id, $cols FROM base_bank_tx_map WHERE ID_MOVE IN ($in) ORDER BY ID ASC"
+        );
+        $st->execute($ids);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $mid = (int)$r['move_id'];
+            $row = ['name' => trim((string)$r['name']), 'inn' => trim((string)$r['inn'])];
+            if (!isset($out[$mid]) || ($out[$mid]['name'] === '' && $out[$mid]['inn'] === '')) {
+                $out[$mid] = $row;
+            }
+        }
+        return $out;
     }
 
     public static function releaseClaim(string $provider, string $mapKey): void

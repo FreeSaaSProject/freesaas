@@ -349,4 +349,6 @@ return [
     'budget.income.staff_hint_total' => '计划为每位专家一个金额；“已提供服务”和平均客单价由这些金额重算。',
 
     'budget.module.recommend_reason' => '已启用财务账本：可编制预算并对比计划与实际。',
+    'budget.module.offer' => '预算与计划对比',
+    'budget.module.pitch' => '月度收支计划，并与实际对比',
 ];

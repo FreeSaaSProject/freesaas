@@ -34,4 +34,6 @@ return [
     'resources.bulk.has_future' => 'Has future allocations',
 
     'resources.module.recommend_reason' => 'Online booking is on: limit it by shared resources (rooms, devices).',
+    'resources.module.offer' => 'Shared equipment',
+    'resources.module.pitch' => 'Booking respects scarce devices and rooms',
 ];

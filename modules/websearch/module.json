@@ -2,7 +2,7 @@
     "id": "websearch",
     "name": "websearch.module.name",
     "description": "websearch.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "admin",
     "requires": {
@@ -143,6 +143,13 @@
                 "description": "Save web search settings. Body: yandex_folder, yandex_key, brave_key (empty keeps the stored key), clear_yandex=1 / clear_brave=1."
             }
         ]
+    },
+    "configurator": {
+        "role": "option",
+        "of": "assistant",
+        "num": 20,
+        "title": "websearch.module.offer",
+        "pitch": "websearch.module.pitch"
     },
     "catalog": {
         "categories": [

@@ -126,4 +126,6 @@ return [
     'onec.advisor.lan.risk' => 'Синхронизация не достанет базу, пока не изменена одна из двух настроек.',
     'security.event.onec.sync' => 'Синхронизация 1С',
     'security.event.onec.sync_failed' => 'Сбой синхронизации 1С',
+    'onec.module.offer' => '1С',
+    'onec.module.pitch' => 'Данные из 1С загружаются в систему по расписанию',
 ];

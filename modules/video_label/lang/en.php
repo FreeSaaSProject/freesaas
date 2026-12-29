@@ -75,4 +75,6 @@ return [
     'video_label.setup.step.workspace_help' => 'Projects and classes are required before training.',
     'video_label.setup.ask.workspace' => 'Projects and classes are required before training.',
     'video_label.setup.choice.open' => 'Open workspace',
+    'video_label.module.offer' => 'Training on your cameras',
+    'video_label.module.pitch' => 'Frame labeling so that recognition works more precisely',
 ];

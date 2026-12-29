@@ -96,4 +96,6 @@ return [
     'prodoctorov.flash.service_saved' => 'Привязка услуги сохранена.',
     'prodoctorov.err.action' => 'Неизвестное действие.',
     'prodoctorov.err.sync' => 'Ошибка синхронизации: {msg}',
+    'prodoctorov.module.offer' => 'ПроДокторов',
+    'prodoctorov.module.pitch' => 'Расписание врачей и запись пациентов с площадки',
 ];

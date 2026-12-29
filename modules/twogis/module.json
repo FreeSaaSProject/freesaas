@@ -2,9 +2,15 @@
     "id": "twogis",
     "name": "twogis.module.name",
     "description": "twogis.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "both",
+    "configurator": {
+        "role": "integration",
+        "group": "maps",
+        "title": "twogis.module.offer",
+        "pitch": "twogis.module.pitch"
+    },
     "catalog": {
         "categories": [
             "integrations",

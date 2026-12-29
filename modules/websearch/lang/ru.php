@@ -44,4 +44,6 @@ return [
     'websearch.settings.offline' => 'Воркер сейчас не отвечает.',
     'websearch.settings.no_sites' => 'Поиск через браузер на воркере выключен (browser_search в configs/local.json плагина web).',
     'websearch.err.captcha' => 'Поисковик попросил капчу, на время отложен.',
+    'websearch.module.offer' => 'Поиск в интернете',
+    'websearch.module.pitch' => 'Ассистент ищет и читает страницы в интернете',
 ];

@@ -2,7 +2,7 @@
     "id": "media",
     "name": "media.module.name",
     "description": "media.module.description",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -271,6 +271,16 @@
     },
     "setup": {
         "steps": []
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "clients",
+        "num": 60,
+        "title": "media.module.offer",
+        "pitch": "media.module.pitch",
+        "industries": {
+            "clinic": 2
+        }
     },
     "catalog": {
         "categories": [

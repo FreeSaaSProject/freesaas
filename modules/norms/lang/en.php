@@ -21,4 +21,6 @@ return [
     'norms.module.description' => 'Default consumptions (base_good_defaults); embeds on catalog product edit.',
     'norms.module.summary' => 'Enable for default material norms on products. Requires catalog. Soft-used by stocks leftovers logic. Useful when procedures/writeoffs should know default consumptions.',
     'norms.perm.delete' => 'Delete norms',
+    'norms.module.offer' => 'Consumption norms',
+    'norms.module.pitch' => 'Materials are written off automatically by service norms',
 ];

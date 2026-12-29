@@ -98,4 +98,6 @@ return [
     'clientics.setup.step.config_help' => 'Open settings and enter required values (tokens, SoT, endpoints).',
     'clientics.setup.ask.config' => 'Open settings and enter required values (tokens, SoT, endpoints).',
     'clientics.setup.choice.open' => 'Open settings',
+    'clientics.module.offer' => 'Clientics',
+    'clientics.module.pitch' => 'Clients and appointments sync with Clientics',
 ];

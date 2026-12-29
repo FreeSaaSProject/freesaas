@@ -157,4 +157,6 @@ return [
     'certificates.portal.empty' => '暂无礼券。',
 
     'certificates.module.recommend_reason' => '已启用客户、目录和项目：可销售礼品券和次卡。',
+    'certificates.module.offer' => '礼券与次卡',
+    'certificates.module.pitch' => '礼品券和次卡，跟踪余额',
 ];

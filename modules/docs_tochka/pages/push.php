@@ -3,7 +3,14 @@ declare(strict_types=1);
 
 $id = (int)(Router::param('id') ?? 0);
 $wantsJson = AgentHttp::wantsJson();
-$res = DocsTochkaPush::push($id);
+try {
+    if (!$wantsJson) {
+        DocsInstanceForm::savePending($id, $_POST);
+    }
+    $res = DocsTochkaPush::push($id);
+} catch (InvalidArgumentException $e) {
+    $res = ['ok' => false, 'error' => $e->getMessage()];
+}
 
 if ($wantsJson) {
     if (!$res['ok']) {
@@ -18,13 +25,8 @@ if ($wantsJson) {
     return;
 }
 
-if (!$res['ok']) {
-    flash_set('error', (string)($res['error'] ?? t('docs_tochka.err.api')));
-} else {
-    $msg = t('docs_tochka.push.ok');
-    if (!empty($res['warning'])) {
-        $msg .= ' ' . (string)$res['warning'];
-    }
-    flash_set('ok', $msg);
+$msg = t('docs_tochka.push.ok');
+if (!empty($res['warning'])) {
+    $msg .= ' ' . (string)$res['warning'];
 }
-redirect('/documents/' . $id . '/edit');
+DocsTochkaPush::finish($id, $res, $msg);

@@ -2,7 +2,7 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.11.0",
+    "version": "1.11.1",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
@@ -290,6 +290,16 @@
             "assistant.tool.guard",
             "assistant.tools.model"
         ]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "platform",
+        "num": 10,
+        "title": "assistant.module.offer",
+        "pitch": "assistant.module.pitch",
+        "industries": {
+            "services": 2
+        }
     },
     "catalog": {
         "categories": [

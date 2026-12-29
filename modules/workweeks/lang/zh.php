@@ -176,4 +176,6 @@ return [
     'workweeks.setup.choice.open' => '打开设置',
   'workweeks.change.shift_horizon.title' => '班次：计划范围',
   'workweeks.change.shift_horizon.benefit' => '可设置班次向前开放预约的天数。',
+    'workweeks.module.offer' => '排班表',
+    'workweeks.module.pitch' => '谁在何时上班：专家和前台的班次',
 ];

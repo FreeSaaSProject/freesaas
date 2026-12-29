@@ -3,7 +3,7 @@
     "name": "client_mcp.module.name",
     "description": "client_mcp.module.description",
     "summary": "client_mcp.module.summary",
-    "version": "0.1.7",
+    "version": "0.1.8",
     "recommend_reason": "client_mcp.module.recommend_reason",
     "recommend_when": ["sites"],
     "type": "product",
@@ -100,6 +100,12 @@
             "client_mcp.payment",
             "client_mcp.booking.created"
         ]
+    },
+    "configurator": {
+        "role": "option",
+        "of": "sites",
+        "title": "client_mcp.module.offer",
+        "pitch": "client_mcp.module.pitch"
     },
     "catalog": {
         "categories": [

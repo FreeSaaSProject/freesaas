@@ -2,7 +2,7 @@
     "id": "poll_speech",
     "name": "poll_speech.module.name",
     "description": "poll_speech.module.description",
-    "version": "0.1.26",
+    "version": "0.1.27",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -201,6 +201,13 @@
             "polls.settings.save"
         ],
         "publish": []
+    },
+    "configurator": {
+        "role": "option",
+        "of": "audio",
+        "num": 60,
+        "title": "poll_speech.module.offer",
+        "pitch": "poll_speech.module.pitch"
     },
     "catalog": {
         "categories": [

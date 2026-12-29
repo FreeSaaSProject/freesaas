@@ -2,7 +2,7 @@
     "id": "polls",
     "name": "polls.module.name",
     "description": "polls.module.description",
-    "version": "0.1.13",
+    "version": "0.1.14",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -423,6 +423,18 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "clients",
+        "num": 50,
+        "title": "polls.module.offer",
+        "pitch": "polls.module.pitch",
+        "industries": {
+            "beauty": 2,
+            "clinic": 2,
+            "education": 2
+        }
+    },
     "catalog": {
         "categories": [
             "communications"

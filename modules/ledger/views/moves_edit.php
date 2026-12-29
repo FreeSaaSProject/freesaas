@@ -132,6 +132,25 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
         <?php endforeach; ?>
       </span>
     <?php endif; ?>
+    <?php if (!empty($canCreateSupplier)):
+        $draft = is_array($supplierDraft ?? null) ? $supplierDraft : ['name' => '', 'ur_name' => '', 'inn' => '', 'existing_id' => 0, 'existing_name' => ''];
+    ?>
+      <span class="ledger-prev-btns" data-ledger-supplier-quick>
+        <?php if ($draft['existing_id'] > 0): ?>
+          <?php if ($draft['existing_id'] !== (int)($row['supplier_id'] ?? 0)): ?>
+          <button type="button" class="btn-secondary" data-ledger-prev-fill="supplier_id" data-val="<?= (int)$draft['existing_id'] ?>"
+                  title="<?= te('ledger.supplier_quick.by_inn') ?>">→ <?= e($draft['existing_name']) ?></button>
+          <?php endif; ?>
+        <?php else: ?>
+          <button type="button" class="btn-secondary" data-ledger-supplier-new
+                  data-move-id="<?= $isNew ? 0 : (int)($row['id'] ?? 0) ?>" data-name="<?= e($draft['name']) ?>"
+                  data-inn="<?= e($draft['inn']) ?>" data-source="<?= e($draft['ur_name']) ?>">
+            + <?= e($draft['name'] !== '' ? t('ledger.supplier_quick.open_named', ['name' => $draft['name']]) : t('ledger.supplier_quick.open')) ?>
+          </button>
+        <?php endif; ?>
+      </span>
+      <span class="muted" data-ledger-supplier-note aria-live="polite" hidden></span>
+    <?php endif; ?>
   </label>
 
   <?php if ($stickersEnabled): ?>
@@ -416,3 +435,7 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
     'confirm' => 'ledger.moves.confirm_delete',
 ]) ?>
 <?php endif; ?>
+<?php if (!empty($canCreateSupplier)) {
+    $supplierDialogAttach = false;
+    require __DIR__ . '/_supplier_dialog.php';
+} ?>

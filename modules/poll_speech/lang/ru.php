@@ -111,4 +111,6 @@ return [
     'poll_speech.err.poll_missing' => 'Опрос #{id} не найден или не корневой',
     'poll_speech.err.key_score_map' => 'key_score_map должен быть JSON-объектом',
     'poll_speech.err.method' => 'Нужен POST',
+    'poll_speech.module.offer' => 'Устные отзывы клиентов',
+    'poll_speech.module.pitch' => 'Отзыв клиента из разговора попадает в опрос',
 ];

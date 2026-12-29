@@ -2,11 +2,17 @@
     "id": "acquiring",
     "name": "acquiring.module.name",
     "description": "acquiring.module.description",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "recommend_reason": "acquiring.module.recommend_reason",
     "recommend_when": ["sites"],
     "type": "product",
     "runtime": "both",
+    "configurator": {
+        "role": "option",
+        "of": "sites",
+        "title": "acquiring.module.offer",
+        "pitch": "acquiring.module.pitch"
+    },
     "catalog": {
         "categories": [
             "finance",

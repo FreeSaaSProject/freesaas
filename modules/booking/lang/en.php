@@ -90,4 +90,6 @@ return [
     'booking.setup.choice.open' => 'Open booking',
     'booking.bot.open' => "📅 Online booking\n\nOpen booking on the website:\n{url}",
     'booking.bot.open_fallback' => '📅 Online booking is unavailable (public site host is not set).',
+    'booking.module.offer' => 'Online booking',
+    'booking.module.pitch' => 'Free slots and client booking from the site or at the front desk',
 ];

@@ -2,9 +2,15 @@
     "id": "yandex_direct",
     "name": "yandex_direct.module.name",
     "description": "yandex_direct.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "integration",
+        "group": "ads",
+        "title": "yandex_direct.module.offer",
+        "pitch": "yandex_direct.module.pitch"
+    },
     "catalog": {
         "categories": [
             "finance",

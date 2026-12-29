@@ -87,4 +87,6 @@ return [
     'client_mcp.advisor.hosts_ok.title' => 'Public MCP is enabled on domains: {n}',
 
     'client_mcp.module.recommend_reason' => 'Storefront is on: clients\' AI agents can find services and book.',
+    'client_mcp.module.offer' => 'Booking via AI assistants',
+    'client_mcp.module.pitch' => 'ChatGPT and other client assistants book with you',
 ];

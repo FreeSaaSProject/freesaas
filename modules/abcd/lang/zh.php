@@ -150,4 +150,6 @@ return [
     'abcd.class.C' => 'C',
     'abcd.class.D' => 'D',
     'abcd.class.none' => '—',
+    'abcd.module.offer' => '服务盈利分析',
+    'abcd.module.pitch' => '哪些服务赚钱，哪些只占用时间',
 ];

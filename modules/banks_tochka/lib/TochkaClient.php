@@ -33,13 +33,7 @@ final class TochkaClient
             ['Authorization: Bearer ' . $appToken, 'Accept: application/json'],
             [
                 'Data' => [
-                    'permissions' => [
-                        'ReadAccountsBasic',
-                        'ReadAccountsDetail',
-                        'ReadBalances',
-                        'ReadStatements',
-                        'ReadCustomerData',
-                    ],
+                    'permissions' => self::requestedPermissions(),
                 ],
             ]
         );
@@ -63,6 +57,114 @@ final class TochkaClient
             'consent_id' => $consentId,
             'state' => $state,
         ];
+    }
+
+    /**
+     * Consent permissions: statement access plus extras from other modules.
+     * @return list<string>
+     */
+    public static function requestedPermissions(): array
+    {
+        $base = [
+            'ReadAccountsBasic',
+            'ReadAccountsDetail',
+            'ReadBalances',
+            'ReadStatements',
+            'ReadCustomerData',
+        ];
+        $hook = EventBus::emit('banks_tochka.consent.permissions', ['permissions' => $base]);
+        $extra = is_array($hook['permissions'] ?? null) ? $hook['permissions'] : [];
+        foreach ($extra as $perm) {
+            $perm = trim((string)$perm);
+            if ($perm !== '' && !in_array($perm, $base, true)) {
+                $base[] = $perm;
+            }
+        }
+        return $base;
+    }
+
+    /**
+     * Permissions actually granted for a consent.
+     * Tochka reads consents only with the user's access token; the app token can just create them.
+     * by_customer holds per-company child consents when Tochka returns them.
+     * @return array{permissions:list<string>,by_customer:array<string,list<string>>}
+     */
+    public static function grantedPermissions(string $consentId, string $accessToken): array
+    {
+        $consentId = trim($consentId);
+        if ($consentId === '' || $accessToken === '') {
+            throw new RuntimeException('Tochka consent: empty consent_id');
+        }
+        $c = self::creds();
+        $headers = ['Authorization: Bearer ' . $accessToken, 'Accept: application/json'];
+        $path = '/consent/v1.0/consents/' . rawurlencode($consentId);
+        $res = BankHttp::request('GET', $c['api_base'] . $path, $headers);
+        if (!$res['ok'] && in_array($res['http'], [404, 501], true)) {
+            $legacy = '/v1.0/consents/' . rawurlencode($consentId);
+            $alt = BankHttp::request('GET', $c['api_base'] . $legacy, $headers);
+            if ($alt['ok']) {
+                $path = $legacy;
+                $res = $alt;
+            }
+        }
+
+        $child = BankHttp::request('GET', $c['api_base'] . $path . '/child', $headers);
+        $rows = $child['ok'] && is_array($child['data']['Data']['Consent'] ?? null) ? $child['data']['Data']['Consent'] : [];
+        $byCustomer = self::consentsByCustomer($rows);
+
+        if (!$res['ok'] && $byCustomer === []) {
+            $list = BankHttp::request('GET', $c['api_base'] . '/consent/v1.0/consents', $headers);
+            $all = $list['ok'] && is_array($list['data']['Data']['Consent'] ?? null) ? $list['data']['Data']['Consent'] : [];
+            $own = array_filter($all, static fn($row): bool => is_array($row) && (string)($row['consentId'] ?? '') === $consentId);
+            if ($own === []) {
+                $detail = is_array($res['data']) ? (string)($res['data']['Errors'][0]['message'] ?? $res['data']['message'] ?? '') : '';
+                throw new RuntimeException('Tochka consent: ' . trim($detail . ' ' . $res['error']));
+            }
+            $res = ['ok' => true, 'data' => ['Data' => reset($own)]];
+        }
+
+        $data = $res['ok'] && is_array($res['data']['Data'] ?? null) ? $res['data']['Data'] : [];
+        $parent = is_array($data['Consent'] ?? null) ? ($data['Consent'][0] ?? $data['Consent']) : $data;
+        $status = (string)($parent['status'] ?? '');
+        $permissions = in_array($status, ['Rejected', 'Revoked'], true)
+            ? []
+            : self::permissionList($parent['permissions'] ?? []);
+        if ($permissions === [] && $byCustomer !== []) {
+            $permissions = array_values(array_unique(array_merge(...array_values($byCustomer))));
+        }
+        return ['permissions' => $permissions, 'by_customer' => $byCustomer];
+    }
+
+    /** @param array<mixed> $rows @return array<string,list<string>> */
+    private static function consentsByCustomer(array $rows): array
+    {
+        $byCustomer = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || (string)($row['status'] ?? '') !== 'Authorised' || ($row['isValid'] ?? true) === false) {
+                continue;
+            }
+            $code = trim((string)($row['customerCode'] ?? ''));
+            if ($code === '') {
+                continue;
+            }
+            $byCustomer[$code] = array_values(array_unique(array_merge(
+                $byCustomer[$code] ?? [],
+                self::permissionList($row['permissions'] ?? [])
+            )));
+        }
+        return $byCustomer;
+    }
+
+    /** @param mixed $raw @return list<string> */
+    private static function permissionList($raw): array
+    {
+        $out = [];
+        foreach (is_array($raw) ? $raw : [] as $perm) {
+            if (is_string($perm) && $perm !== '') {
+                $out[] = $perm;
+            }
+        }
+        return $out;
     }
 
     public static function clientCredentialsToken(): string

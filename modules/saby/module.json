@@ -2,7 +2,7 @@
     "id": "saby",
     "name": "saby.module.name",
     "description": "saby.module.description",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "type": "product",
     "runtime": "admin",
     "requires": {
@@ -50,6 +50,12 @@
                 "path": "/saby/settings"
             }
         ]
+    },
+    "configurator": {
+        "role": "integration",
+        "group": "accounting",
+        "title": "saby.module.offer",
+        "pitch": "saby.module.pitch"
     },
     "catalog": {
         "categories": [

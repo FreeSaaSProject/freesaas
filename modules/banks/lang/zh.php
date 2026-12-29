@@ -250,6 +250,8 @@ return array (
   'banks.err.oauth_state' => 'OAuth state 无效',
   'banks.err.oauth_code' => '缺少授权码',
   'banks.err.oauth_token' => '获取令牌失败',
+  'banks.err.reauth_unsupported' => '此连接无法重新确认',
+  'banks.err.reauth_mismatch' => '新的授权不包含此连接的账户。请为同一家公司确认授权',
   'banks.err.not_found' => '未找到连接',
   'banks.err.link' => '关联账户失败',
   'banks.err.sync' => '同步失败',
@@ -273,4 +275,6 @@ return array (
   'banks.int.api_key' => 'API Key',
   'banks.probe.unsupported' => '该提供方不支持密钥探测。',
   'banks.csr.unsupported' => '该提供方不支持生成 CSR。',
+    'banks.module.offer' => '银行流水',
+    'banks.module.pitch' => '流水自动导入并按科目归类',
 );

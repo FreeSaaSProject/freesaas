@@ -54,6 +54,9 @@ $path = '/ledger/moves';
 $listId = 'ledger_moves';
 $moveBadges = is_array($moveBadges ?? null) ? $moveBadges : [];
 $supplierSuggestByMove = is_array($supplierSuggestByMove ?? null) ? $supplierSuggestByMove : [];
+$canCreateSupplier = !empty($canCreateSupplier);
+$supplierQuickIds = is_array($supplierQuickIds ?? null) ? $supplierQuickIds : [];
+$supplierDrafts = is_array($supplierDrafts ?? null) ? $supplierDrafts : [];
 $listToolbarHtml = (string)($listToolbarHtml ?? '');
 $pageFlash = is_array($pageFlash ?? null) ? $pageFlash : null;
 $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filters, !empty($showAll));
@@ -336,7 +339,17 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
         <a class="ledger-supplier-badge" href="/suppliers/<?= $sid ?>/edit" title="<?= e($sName) ?>"><?= e($sName) ?></a>
       </div>
     <?php elseif ($needsSupplier): ?>
-      <?php $sugList = is_array($supplierSuggestByMove[$mid] ?? null) ? $supplierSuggestByMove[$mid] : []; ?>
+      <?php
+        $sugList = is_array($supplierSuggestByMove[$mid] ?? null) ? $supplierSuggestByMove[$mid] : [];
+        $quickOn = $canCreateSupplier && isset($supplierQuickIds[$mid]);
+        $draft = $quickOn ? ($supplierDrafts[$mid] ?? ['name' => '', 'ur_name' => '', 'inn' => '', 'existing_id' => 0, 'existing_name' => '']) : null;
+        if ($draft !== null && $draft['existing_id'] > 0) {
+            $existingId = $draft['existing_id'];
+            $sugList = array_values(array_filter($sugList, static fn (array $s): bool => (int)($s['id'] ?? 0) !== $existingId));
+            array_unshift($sugList, ['id' => $existingId, 'name' => $draft['existing_name'], 'cnt' => 1, 'total' => 1]);
+            $quickOn = false;
+        }
+      ?>
       <div class="ledger-supplier-line">
         <span class="ledger-supplier-badge is-missing" title="<?= te('ledger.moves.supplier_missing_hint') ?>"><?= te('ledger.moves.supplier_missing') ?></span>
         <?php if ($sugList !== []): ?>
@@ -365,6 +378,13 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
               <?php endif; ?>
             <?php endforeach; ?>
           </span>
+        <?php endif; ?>
+        <?php if ($quickOn && $draft !== null): ?>
+          <button type="button" class="ledger-supplier-suggest ledger-supplier-create" data-ledger-supplier-new
+                  data-move-id="<?= $mid ?>" data-name="<?= e($draft['name']) ?>" data-inn="<?= e($draft['inn']) ?>"
+                  data-source="<?= e($draft['ur_name']) ?>" title="<?= te('ledger.supplier_quick.title') ?>">
+            + <?= e($draft['name'] !== '' ? $draft['name'] : t('ledger.supplier_quick.open')) ?>
+          </button>
         <?php endif; ?>
       </div>
     <?php endif; ?>
@@ -656,5 +676,10 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
   <input type="hidden" name="fot_alloc_ack" value="<?= (int)$af['ack'] ?>">
 </form>
 <?php endforeach; ?>
+
+<?php if ($canCreateSupplier) {
+    $supplierDialogAttach = true;
+    require __DIR__ . '/_supplier_dialog.php';
+} ?>
 
 <?= $pager ?>

@@ -280,4 +280,6 @@ return [
   'calendar.change.meetings.title' => '日历：员工会议',
   'calendar.change.meetings.benefit' => '带邀请和参与者回复的会议与预约放在同一日历。',
     'activity.entity.event' => '日程预约',
+    'calendar.module.offer' => '预约日程',
+    'calendar.module.pitch' => '按专家和房间查看当天：谁、何时、什么服务',
 ];

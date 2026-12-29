@@ -118,4 +118,6 @@ return [
     'client_portal.flash.need_login' => 'Войдите в кабинет',
 
     'client_portal.module.recommend_reason' => 'Есть витрина: личный кабинет клиента с записями и историей.',
+    'client_portal.module.offer' => 'Личный кабинет клиента',
+    'client_portal.module.pitch' => 'Клиент сам видит записи, бонусы и документы на сайте',
 ];

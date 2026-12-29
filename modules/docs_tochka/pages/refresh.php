@@ -14,9 +14,4 @@ if ($wantsJson) {
     return;
 }
 
-if (!$res['ok']) {
-    flash_set('error', (string)($res['error'] ?? t('docs_tochka.err.api')));
-} else {
-    flash_set('ok', t('docs_tochka.refresh.ok'));
-}
-redirect('/documents/' . $id . '/edit');
+DocsTochkaPush::finish($id, $res, t('docs_tochka.refresh.ok'));

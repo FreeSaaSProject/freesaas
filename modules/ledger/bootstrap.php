@@ -12,6 +12,7 @@ require_once __DIR__ . '/lib/AccountMoveSplitsRepository.php';
 require_once __DIR__ . '/lib/LedgerMovesRepository.php';
 require_once __DIR__ . '/lib/LedgerAssistantPreview.php';
 require_once __DIR__ . '/lib/LedgerBiContrib.php';
+require_once __DIR__ . '/lib/LedgerSupplierQuick.php';
 
 EventBus::on('bi.datasets', [LedgerBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [LedgerBiContrib::class, 'onRecipes']);
@@ -66,6 +67,7 @@ $pages = [
     '/ledger/moves' => ['permission' => 'ledger.view', 'methods' => ['GET', 'POST'], 'file' => 'moves_list.php'],
     '/ledger/moves/new' => ['permission' => 'ledger.edit', 'methods' => ['GET', 'POST'], 'file' => 'moves_edit.php'],
     '/ledger/moves/preview' => ['permission' => 'ledger.edit', 'methods' => ['GET'], 'file' => 'moves_preview.php'],
+    '/ledger/moves/supplier' => ['permission' => 'ledger.edit', 'methods' => ['POST'], 'file' => 'supplier_quick.php'],
     '/ledger/moves/attach-act' => ['permission' => 'ledger.edit', 'methods' => ['GET', 'POST'], 'file' => 'attach_act.php'],
     '/ledger/moves/{id}/edit' => ['permission' => 'ledger.edit', 'methods' => ['GET', 'POST'], 'file' => 'moves_edit.php'],
     '/ledger/transfers/new' => ['permission' => 'ledger.edit', 'methods' => ['GET', 'POST'], 'file' => 'transfers_edit.php'],

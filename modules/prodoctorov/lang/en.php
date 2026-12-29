@@ -96,4 +96,6 @@ return [
     'prodoctorov.flash.service_saved' => 'Service mapping saved.',
     'prodoctorov.err.action' => 'Unknown action.',
     'prodoctorov.err.sync' => 'Sync error: {msg}',
+    'prodoctorov.module.offer' => 'ProDoctorov',
+    'prodoctorov.module.pitch' => 'Doctor schedules and patient bookings from the platform',
 ];

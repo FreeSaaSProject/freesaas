@@ -6,4 +6,5 @@ return [
     'banks_tbank_fl.module.summary' => 'Enable with the banks hub when you need T-Bank (personal).',
     'banks_tbank_fl.portal.tid' => 'T-ID for partners',
     'banks_tbank_fl.portal.docs' => 'T-API portal',
+    'banks_tbank_fl.module.offer' => 'T-Bank: personal account',
 ];

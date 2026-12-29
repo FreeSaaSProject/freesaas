@@ -2,7 +2,7 @@
     "id": "terminals",
     "name": "terminals.module.name",
     "description": "terminals.module.description",
-    "version": "1.0.38",
+    "version": "1.0.39",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -516,6 +516,20 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "finance",
+        "num": 90,
+        "title": "terminals.module.offer",
+        "pitch": "terminals.module.pitch",
+        "industries": {
+            "fitness": 2
+        },
+        "only": [
+            "beauty",
+            "fitness"
+        ]
+    },
     "catalog": {
         "categories": [
             "integrations"

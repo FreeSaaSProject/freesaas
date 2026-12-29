@@ -137,4 +137,6 @@ return [
     'staff_reports.migrator.archive_report_tickets' => '将员工报告工单移入系统归档文件夹',
   'staff_reports.change.bot_push.title' => '员工报告：推送到机器人',
   'staff_reports.change.bot_push.benefit' => '每日报告直接发送到员工的即时通讯。',
+    'staff_reports.module.offer' => '员工班次评分',
+    'staff_reports.module.pitch' => '每位员工每天的质量红绿灯',
 ];

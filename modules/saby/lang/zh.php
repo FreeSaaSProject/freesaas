@@ -68,4 +68,6 @@ return [
     'saby.cmt.completed_mark' => '[任务已完成]',
 
     'saby.cron.poll_desc' => '轮询 Saby（任务、待签文档、ELN、消息）并更新关联工单',
+    'saby.module.offer' => 'Saby (SBIS)',
+    'saby.module.pitch' => '来自 Saby 的任务和待签文档汇集在一处',
 ];

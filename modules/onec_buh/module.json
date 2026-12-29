@@ -1,9 +1,15 @@
 {
     "id": "onec_buh",
     "name": "onec_buh.module.name",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "onec",
     "description": "onec_buh.module.description",
+    "configurator": {
+        "role": "option",
+        "of": "onec",
+        "title": "onec_buh.module.offer",
+        "pitch": "onec_buh.module.pitch"
+    },
     "catalog": {
         "categories": [
             "integrations",

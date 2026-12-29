@@ -34,4 +34,6 @@ return [
     'resources.bulk.has_future' => '存在未来占用',
 
     'resources.module.recommend_reason' => '已启用在线预约：可用共享资源（房间、设备）限制预约。',
+    'resources.module.offer' => '共用设备',
+    'resources.module.pitch' => '预约时考虑数量有限的设备和场地',
 ];

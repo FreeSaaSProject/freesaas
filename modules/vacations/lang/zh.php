@@ -182,4 +182,6 @@ return [
     'vacations.settings.blackout_hint' => '每行一条：MM-DD..MM-DD|说明，例如 12-25..12-31|新年前时段。',
   'vacations.change.wizard.title' => '休假：日期向导、签署与撤回',
   'vacations.change.wizard.benefit' => '员工自行选择日期，签署申请或撤回申请。',
+    'vacations.module.offer' => '休假',
+    'vacations.module.pitch' => '休假计划、员工申请与审批',
 ];

@@ -349,4 +349,6 @@ return [
     'budget.income.staff_hint_total' => 'The plan is one amount per specialist; «Services delivered» and the average check are recalculated from these amounts.',
 
     'budget.module.recommend_reason' => 'Finance ledger is on: plan the budget and compare plan with actuals.',
+    'budget.module.offer' => 'Budget: plan vs actual',
+    'budget.module.pitch' => 'Monthly income and expense plan compared with actuals',
 ];

@@ -2,7 +2,7 @@
     "id": "certificates",
     "name": "certificates.module.name",
     "description": "certificates.module.description",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "recommend_reason": "certificates.module.recommend_reason",
     "recommend_when": ["clients", "catalog", "procedures"],
     "type": "product",
@@ -172,6 +172,18 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "clients",
+        "num": 30,
+        "title": "certificates.module.offer",
+        "pitch": "certificates.module.pitch",
+        "industries": {
+            "fitness": 1,
+            "beauty": 2,
+            "retail": 2
+        }
+    },
     "catalog": {
         "categories": [
             "crm"

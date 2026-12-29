@@ -111,4 +111,6 @@ return [
     'poll_speech.err.poll_missing' => 'Poll #{id} missing or not a root',
     'poll_speech.err.key_score_map' => 'key_score_map must be a JSON object',
     'poll_speech.err.method' => 'POST required',
+    'poll_speech.module.offer' => 'Spoken client feedback',
+    'poll_speech.module.pitch' => 'Client feedback from a conversation lands in a survey',
 ];

@@ -380,4 +380,6 @@ return [
   'audio.change.activity_summary.title' => '录音：按员工的活动汇总',
   'audio.change.activity_summary.benefit' => '无需听录音即可看到每位员工的发言情况。',
     'security.event.export.audio' => '下载录音',
+    'audio.module.offer' => '对话质检',
+    'audio.module.pitch' => '记录与客户的沟通并按话术检查',
 ];

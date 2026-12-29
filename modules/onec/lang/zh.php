@@ -126,4 +126,6 @@ return [
     'onec.advisor.lan.risk' => '在更改这两项设置之一之前，同步无法访问该数据库。',
     'security.event.onec.sync' => '1C 同步',
     'security.event.onec.sync_failed' => '1C 同步失败',
+    'onec.module.offer' => '1C',
+    'onec.module.pitch' => '按计划将 1C 数据拉入系统',
 ];

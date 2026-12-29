@@ -1,9 +1,16 @@
 {
     "id": "banks_card_csv",
     "name": "banks_card_csv.module.name",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "bank",
     "description": "banks_card_csv.module.description",
+    "configurator": {
+        "role": "option",
+        "of": "banks",
+        "num": 100,
+        "title": "banks_card_csv.module.offer",
+        "pitch": "banks_card_csv.module.pitch"
+    },
     "catalog": {
         "categories": [
             "banks",

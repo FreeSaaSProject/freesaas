@@ -27,6 +27,29 @@ final class DocsTochkaInvoicesRepository
         return $row ?: null;
     }
 
+    /** @return list<array<string,mixed>> */
+    public static function recent(int $limit = 50): array
+    {
+        if (!self::ready()) {
+            return [];
+        }
+        $st = Database::pdo()->query(
+            'SELECT ID_INSTANCE AS id_instance, DOCUMENT_ID AS document_id, STATUS AS status,
+                    PAYMENT_STATUS AS payment_status, TOTAL_AMOUNT AS total_amount,
+                    LAST_ERROR AS last_error, DT_UPDATE AS dt_update
+             FROM base_docs_tochka_invoices
+             ORDER BY DT_UPDATE DESC, ID DESC
+             LIMIT ' . max(1, min(200, $limit))
+        );
+        return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        $known = ['created', 'error', 'payment_waiting', 'payment_paid', 'payment_expired'];
+        return in_array($status, $known, true) ? t('docs_tochka.invoice_status.' . $status) : $status;
+    }
+
     /**
      * @param array{
      *   id_instance:int,id_connection?:int,document_id?:string,status?:string,

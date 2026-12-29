@@ -170,4 +170,6 @@ return [
     'catalog.setup.step.ready_help' => '无需密钥，打开列表并按需创建第一批记录即可。',
     'catalog.setup.ask.ready' => '无需密钥，打开列表并按需创建第一批记录即可。',
     'catalog.setup.choice.open' => '打开模块',
+    'catalog.module.offer' => '服务与商品目录',
+    'catalog.module.pitch' => '价目表、分类、价格及项目间的关联',
 ];

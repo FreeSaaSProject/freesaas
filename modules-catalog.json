@@ -1,10 +1,10 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-28T08:52:40+00:00",
+    "generated_at": "2026-12-29T06:47:01+00:00",
     "modules": [
         {
             "id": "abcd",
-            "version": "0.1.10",
+            "version": "0.1.11",
             "type": "product",
             "name": {
                 "en": "Service matrix (ABCD)",
@@ -45,11 +45,31 @@
             },
             "agent": {
                 "docs": "docs/agents/abcd.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "analytics",
+                "num": 20,
+                "title": {
+                    "en": "Service profitability",
+                    "ru": "Анализ прибыльности услуг",
+                    "zh": "服务盈利分析"
+                },
+                "pitch": {
+                    "en": "Which services earn money and which just take time",
+                    "ru": "Какие услуги приносят деньги, а какие только занимают время",
+                    "zh": "哪些服务赚钱，哪些只占用时间"
+                },
+                "only": [
+                    "beauty",
+                    "clinic",
+                    "fitness"
+                ]
             }
         },
         {
             "id": "acquiring",
-            "version": "0.1.5",
+            "version": "0.1.6",
             "type": "product",
             "name": {
                 "en": "Online acquiring",
@@ -84,11 +104,25 @@
             },
             "agent": {
                 "docs": "docs/agents/acquiring.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "sites",
+                "title": {
+                    "en": "Online payment",
+                    "ru": "Онлайн-оплата",
+                    "zh": "在线支付"
+                },
+                "pitch": {
+                    "en": "Card payments right on the site",
+                    "ru": "Приём оплаты картой прямо на сайте",
+                    "zh": "直接在网站上刷卡支付"
+                }
             }
         },
         {
             "id": "acquisition",
-            "version": "0.1.7",
+            "version": "0.1.8",
             "type": "product",
             "name": {
                 "en": "Acquisition",
@@ -126,11 +160,26 @@
             },
             "agent": {
                 "docs": "docs/agents/acquisition.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 60,
+                "title": {
+                    "en": "Client sources and calls",
+                    "ru": "Источники клиентов и звонки",
+                    "zh": "客户来源与来电"
+                },
+                "pitch": {
+                    "en": "Where a client came from, a journal of inquiries and calls",
+                    "ru": "Откуда пришёл клиент, журнал обращений и звонков",
+                    "zh": "客户从哪里来，咨询和来电记录"
+                }
             }
         },
         {
             "id": "advisor",
-            "version": "0.3.2",
+            "version": "0.3.3",
             "type": "product",
             "name": {
                 "en": "Recommendations & health",
@@ -162,11 +211,14 @@
             },
             "agent": {
                 "docs": "docs/agents/advisor.md"
+            },
+            "configurator": {
+                "role": "system"
             }
         },
         {
             "id": "ai_employees",
-            "version": "0.4.36",
+            "version": "0.4.37",
             "type": "product",
             "name": {
                 "en": "Digital employees",
@@ -198,11 +250,26 @@
             },
             "agent": {
                 "docs": "docs/agents/ai-employees.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "platform",
+                "num": 20,
+                "title": {
+                    "en": "Digital employees",
+                    "ru": "Цифровые сотрудники",
+                    "zh": "数字员工"
+                },
+                "pitch": {
+                    "en": "AI staff with tasks, memory and manager control",
+                    "ru": "ИИ-сотрудники с задачами, памятью и контролем руководителя",
+                    "zh": "拥有任务、记忆并受主管管控的 AI 员工"
+                }
             }
         },
         {
             "id": "ai_employees_bot",
-            "version": "0.3.3",
+            "version": "0.3.4",
             "type": "product",
             "name": {
                 "en": "Digital employees bot",
@@ -235,11 +302,25 @@
             },
             "agent": {
                 "docs": "docs/agents/ai-employees-bot.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "ai_employees",
+                "title": {
+                    "en": "Control from a messenger",
+                    "ru": "Управление из мессенджера",
+                    "zh": "在即时通讯中管理"
+                },
+                "pitch": {
+                    "en": "Tasks and approvals of digital employees in a bot",
+                    "ru": "Задачи и согласования цифровых сотрудников в боте",
+                    "zh": "在机器人中处理数字员工的任务和审批"
+                }
             }
         },
         {
             "id": "amocrm",
-            "version": "0.1.8",
+            "version": "0.1.9",
             "type": "product",
             "name": {
                 "en": "AmoCRM",
@@ -276,11 +357,25 @@
             },
             "agent": {
                 "docs": "docs/agents/amocrm.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "crm_systems",
+                "title": {
+                    "en": "amoCRM",
+                    "ru": "amoCRM",
+                    "zh": "amoCRM"
+                },
+                "pitch": {
+                    "en": "Deals and contacts both ways while you migrate",
+                    "ru": "Сделки и контакты в обе стороны на время перехода",
+                    "zh": "迁移期间双向同步商机和联系人"
+                }
             }
         },
         {
             "id": "appearance",
-            "version": "0.2.2",
+            "version": "0.2.3",
             "type": "product",
             "name": {
                 "en": "Appearance",
@@ -309,11 +404,14 @@
             },
             "agent": {
                 "docs": "docs/agents/appearance.md"
+            },
+            "configurator": {
+                "role": "system"
             }
         },
         {
             "id": "asr",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "ASR / speech recognition",
@@ -345,11 +443,15 @@
             },
             "agent": {
                 "docs": "docs/agents/asr.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "audio"
             }
         },
         {
             "id": "assistant",
-            "version": "1.11.0",
+            "version": "1.11.1",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -386,11 +488,29 @@
             },
             "agent": {
                 "docs": "docs/agents/assistant.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "platform",
+                "num": 10,
+                "title": {
+                    "en": "AI assistant",
+                    "ru": "ИИ-ассистент",
+                    "zh": "AI 助手"
+                },
+                "pitch": {
+                    "en": "Answers questions about your data and does tasks in a chat",
+                    "ru": "Отвечает на вопросы по данным и выполняет поручения в чате",
+                    "zh": "在聊天中回答数据问题并执行任务"
+                },
+                "industries": {
+                    "services": 2
+                }
             }
         },
         {
             "id": "assistant_groups",
-            "version": "1.0.28",
+            "version": "1.0.29",
             "type": "product",
             "name": {
                 "en": "Assistant in groups",
@@ -427,11 +547,26 @@
             },
             "agent": {
                 "docs": "docs/agents/assistant-groups.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "assistant",
+                "num": 40,
+                "title": {
+                    "en": "Assistant in work chats",
+                    "ru": "Ассистент в рабочих чатах",
+                    "zh": "工作群中的助手"
+                },
+                "pitch": {
+                    "en": "Answers in Max groups when mentioned, with confirmation",
+                    "ru": "Отвечает в группах Max по упоминанию, с подтверждением",
+                    "zh": "在 Max 群中被提及时回复，需确认"
+                }
             }
         },
         {
             "id": "audio",
-            "version": "1.3.6",
+            "version": "1.3.7",
             "type": "product",
             "name": {
                 "en": "Audio analytics",
@@ -469,11 +604,29 @@
             },
             "agent": {
                 "docs": "docs/agents/audio.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 60,
+                "title": {
+                    "en": "Conversation control",
+                    "ru": "Контроль разговоров",
+                    "zh": "对话质检"
+                },
+                "pitch": {
+                    "en": "Records client conversations and checks them against scripts",
+                    "ru": "Запись общения с клиентами и проверка по скриптам",
+                    "zh": "记录与客户的沟通并按话术检查"
+                },
+                "industries": {
+                    "beauty": 2
+                }
             }
         },
         {
             "id": "audio_diarize",
-            "version": "0.1.19",
+            "version": "0.1.20",
             "type": "product",
             "name": {
                 "en": "Diarization",
@@ -505,11 +658,26 @@
             },
             "agent": {
                 "docs": "docs/agents/asr_dia.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "audio",
+                "num": 30,
+                "title": {
+                    "en": "Speaker separation",
+                    "ru": "Разделение голосов",
+                    "zh": "说话人分离"
+                },
+                "pitch": {
+                    "en": "The system tells who is speaking: staff or client",
+                    "ru": "Система различает, кто говорит: сотрудник или клиент",
+                    "zh": "系统区分说话者是员工还是客户"
+                }
             }
         },
         {
             "id": "audio_dicts",
-            "version": "1.0.39",
+            "version": "1.0.40",
             "type": "product",
             "name": {
                 "en": "Audio dictionaries",
@@ -541,11 +709,15 @@
             },
             "agent": {
                 "docs": "docs/agents/audio_dicts.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "audio"
             }
         },
         {
             "id": "audio_llm",
-            "version": "0.1.23",
+            "version": "0.1.24",
             "type": "product",
             "name": {
                 "en": "Audio LLM studies",
@@ -581,11 +753,26 @@
             },
             "agent": {
                 "docs": "docs/agents/audio_llm.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "audio",
+                "num": 10,
+                "title": {
+                    "en": "AI conversation review",
+                    "ru": "ИИ-разбор разговоров",
+                    "zh": "AI 对话分析"
+                },
+                "pitch": {
+                    "en": "AI rates conversations against your questions",
+                    "ru": "ИИ оценивает разговоры по вашим вопросам",
+                    "zh": "AI 按您的问题评估对话"
+                }
             }
         },
         {
             "id": "audio_phrases",
-            "version": "0.1.22",
+            "version": "0.1.23",
             "type": "product",
             "name": {
                 "en": "Top phrases",
@@ -619,11 +806,26 @@
             },
             "agent": {
                 "docs": "docs/agents/audio_phrases.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "audio",
+                "num": 50,
+                "title": {
+                    "en": "Frequent phrases",
+                    "ru": "Частые фразы",
+                    "zh": "高频短语"
+                },
+                "pitch": {
+                    "en": "What staff say to clients most often",
+                    "ru": "Что сотрудники говорят клиентам чаще всего",
+                    "zh": "员工最常对客户说的话"
+                }
             }
         },
         {
             "id": "audio_pipeline",
-            "version": "1.3.18",
+            "version": "1.3.19",
             "type": "product",
             "name": {
                 "en": "Audio pipeline",
@@ -657,11 +859,15 @@
             },
             "agent": {
                 "docs": "docs/agents/audio_pipeline.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "audio"
             }
         },
         {
             "id": "audio_reports",
-            "version": "1.1.6",
+            "version": "1.1.7",
             "type": "product",
             "name": {
                 "en": "Audio reports",
@@ -695,11 +901,15 @@
             },
             "agent": {
                 "docs": "docs/agents/audio-summaries.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "audio"
             }
         },
         {
             "id": "audio_script_coach",
-            "version": "0.2.6",
+            "version": "0.2.7",
             "type": "product",
             "name": {
                 "en": "Script coach",
@@ -735,11 +945,26 @@
             },
             "agent": {
                 "docs": "docs/agents/audio_script_coach.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "audio",
+                "num": 40,
+                "title": {
+                    "en": "Script improvement",
+                    "ru": "Улучшение скриптов",
+                    "zh": "话术优化"
+                },
+                "pitch": {
+                    "en": "AI suggests what to add to your sales scripts",
+                    "ru": "ИИ предлагает, чем дополнить скрипты продаж",
+                    "zh": "AI 建议如何补充销售话术"
+                }
             }
         },
         {
             "id": "backups",
-            "version": "0.4.24",
+            "version": "0.4.25",
             "type": "product",
             "name": {
                 "en": "Backups",
@@ -774,11 +999,14 @@
             },
             "agent": {
                 "docs": "docs/agents/backups.md"
+            },
+            "configurator": {
+                "role": "system"
             }
         },
         {
             "id": "banks",
-            "version": "0.1.46",
+            "version": "0.1.48",
             "type": "product",
             "name": {
                 "en": "Banks",
@@ -817,11 +1045,29 @@
             },
             "agent": {
                 "docs": "docs/agents/banks.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 20,
+                "title": {
+                    "en": "Bank statements",
+                    "ru": "Банковские выписки",
+                    "zh": "银行流水"
+                },
+                "pitch": {
+                    "en": "Statements load automatically and are sorted by category",
+                    "ru": "Выписки загружаются сами и раскладываются по статьям",
+                    "zh": "流水自动导入并按科目归类"
+                },
+                "industries": {
+                    "retail": 2
+                }
             }
         },
         {
             "id": "banks_1c_file",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "bank",
             "name": {
                 "en": "1C Client-Bank",
@@ -852,11 +1098,26 @@
                     "banks",
                     "sync"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 80,
+                "title": {
+                    "en": "1C statement file",
+                    "ru": "Файл выписки из 1С",
+                    "zh": "1C 流水文件"
+                },
+                "pitch": {
+                    "en": "Any bank: upload a file in the 1C Client-Bank format",
+                    "ru": "Любой банк: загрузка файла формата 1С Клиент-Банк",
+                    "zh": "任意银行：上传 1C Client-Bank 格式文件"
+                }
             }
         },
         {
             "id": "banks_alfa_fl",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "bank",
             "name": {
                 "en": "Alfa (personal)",
@@ -887,11 +1148,21 @@
                     "oauth",
                     "banks"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 50,
+                "title": {
+                    "en": "Alfa-Bank: personal account",
+                    "ru": "Альфа-Банк: личный счёт",
+                    "zh": "Alfa 银行：个人账户"
+                }
             }
         },
         {
             "id": "banks_alfa_ul",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "bank",
             "name": {
                 "en": "Alfa (business)",
@@ -922,11 +1193,21 @@
                     "oauth",
                     "banks"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 20,
+                "title": {
+                    "en": "Alfa-Bank: company account",
+                    "ru": "Альфа-Банк: счёт компании",
+                    "zh": "Alfa 银行：企业账户"
+                }
             }
         },
         {
             "id": "banks_card_csv",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "bank",
             "name": {
                 "en": "Card CSV",
@@ -957,11 +1238,26 @@
                     "banks",
                     "sync"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 100,
+                "title": {
+                    "en": "Card statement (CSV)",
+                    "ru": "Выписка по карте (CSV)",
+                    "zh": "银行卡流水（CSV）"
+                },
+                "pitch": {
+                    "en": "Card transactions from a CSV file",
+                    "ru": "Операции по карте из файла CSV",
+                    "zh": "从 CSV 文件导入银行卡交易"
+                }
             }
         },
         {
             "id": "banks_csv",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "bank",
             "name": {
                 "en": "Bank CSV",
@@ -992,11 +1288,26 @@
                     "banks",
                     "sync"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 90,
+                "title": {
+                    "en": "Bank statement (CSV)",
+                    "ru": "Выписка банка (CSV)",
+                    "zh": "银行流水（CSV）"
+                },
+                "pitch": {
+                    "en": "Any bank: upload a CSV statement",
+                    "ru": "Любой банк: загрузка выписки в CSV",
+                    "zh": "任意银行：上传 CSV 流水"
+                }
             }
         },
         {
             "id": "banks_sber_fl",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "bank",
             "name": {
                 "en": "Sber (personal)",
@@ -1027,11 +1338,21 @@
                     "oauth",
                     "banks"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 70,
+                "title": {
+                    "en": "Sber: personal account",
+                    "ru": "Сбер: личный счёт",
+                    "zh": "Sber：个人账户"
+                }
             }
         },
         {
             "id": "banks_sber_ul",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "bank",
             "name": {
                 "en": "Sber (business)",
@@ -1062,11 +1383,21 @@
                     "oauth",
                     "banks"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 40,
+                "title": {
+                    "en": "Sber: company account",
+                    "ru": "Сбер: счёт компании",
+                    "zh": "Sber：企业账户"
+                }
             }
         },
         {
             "id": "banks_tbank_fl",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "bank",
             "name": {
                 "en": "T-Bank (personal)",
@@ -1097,11 +1428,21 @@
                     "oauth",
                     "banks"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 60,
+                "title": {
+                    "en": "T-Bank: personal account",
+                    "ru": "Т-Банк: личный счёт",
+                    "zh": "T-Bank：个人账户"
+                }
             }
         },
         {
             "id": "banks_tbank_ul",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "bank",
             "name": {
                 "en": "T-Bank (business)",
@@ -1132,11 +1473,21 @@
                     "oauth",
                     "banks"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 30,
+                "title": {
+                    "en": "T-Bank: company account",
+                    "ru": "Т-Банк: счёт компании",
+                    "zh": "T-Bank：企业账户"
+                }
             }
         },
         {
             "id": "banks_tochka",
-            "version": "0.1.3",
+            "version": "0.1.5",
             "type": "bank",
             "name": {
                 "en": "Tochka",
@@ -1167,11 +1518,21 @@
                     "oauth",
                     "banks"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "banks",
+                "num": 10,
+                "title": {
+                    "en": "Tochka Bank",
+                    "ru": "Точка Банк",
+                    "zh": "Tochka 银行"
+                }
             }
         },
         {
             "id": "bi",
-            "version": "1.4.2",
+            "version": "1.4.3",
             "type": "product",
             "name": {
                 "en": "BI reports",
@@ -1201,11 +1562,29 @@
             },
             "agent": {
                 "docs": "docs/agents/bi.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "analytics",
+                "num": 10,
+                "title": {
+                    "en": "Reports and dashboards",
+                    "ru": "Отчёты и дашборды",
+                    "zh": "报表与仪表盘"
+                },
+                "pitch": {
+                    "en": "Your own reports and charts over any system data",
+                    "ru": "Свои отчёты и графики по любым данным системы",
+                    "zh": "基于系统任意数据的自定义报表和图表"
+                },
+                "industries": {
+                    "services": 2
+                }
             }
         },
         {
             "id": "bitrix",
-            "version": "0.1.7",
+            "version": "0.1.8",
             "type": "product",
             "name": {
                 "en": "Bitrix24 CRM",
@@ -1242,11 +1621,25 @@
             },
             "agent": {
                 "docs": "docs/agents/bitrix.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "crm_systems",
+                "title": {
+                    "en": "Bitrix24",
+                    "ru": "Битрикс24",
+                    "zh": "Bitrix24"
+                },
+                "pitch": {
+                    "en": "Deals and contacts both ways while you migrate",
+                    "ru": "Сделки и контакты в обе стороны на время перехода",
+                    "zh": "迁移期间双向同步商机和联系人"
+                }
             }
         },
         {
             "id": "bonuses",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "Client bonuses",
@@ -1278,11 +1671,31 @@
             },
             "agent": {
                 "docs": "docs/agents/bonuses.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "clients",
+                "num": 20,
+                "title": {
+                    "en": "Loyalty bonuses",
+                    "ru": "Бонусная программа",
+                    "zh": "积分计划"
+                },
+                "pitch": {
+                    "en": "Bonus accrual and redemption for visits and purchases",
+                    "ru": "Начисление и списание бонусов клиентам за визиты и покупки",
+                    "zh": "客户到访和消费的积分累计与抵扣"
+                },
+                "industries": {
+                    "beauty": 2,
+                    "fitness": 2,
+                    "retail": 2
+                }
             }
         },
         {
             "id": "booking",
-            "version": "1.0.13",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "Booking",
@@ -1322,11 +1735,31 @@
             },
             "agent": {
                 "docs": "docs/agents/booking.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 10,
+                "title": {
+                    "en": "Online booking",
+                    "ru": "Онлайн-запись",
+                    "zh": "在线预约"
+                },
+                "pitch": {
+                    "en": "Free slots and client booking from the site or at the front desk",
+                    "ru": "Свободные окна и запись клиентов на услуги с сайта и у администратора",
+                    "zh": "空闲时段，客户可在网站或前台预约服务"
+                },
+                "industries": {
+                    "beauty": 1,
+                    "clinic": 1,
+                    "fitness": 1
+                }
             }
         },
         {
             "id": "bots",
-            "version": "1.1.26",
+            "version": "1.1.27",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -1359,11 +1792,34 @@
             },
             "agent": {
                 "docs": "docs/agents/bots.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "platform",
+                "num": 30,
+                "title": {
+                    "en": "Messenger bots",
+                    "ru": "Боты в мессенджерах",
+                    "zh": "即时通讯机器人"
+                },
+                "pitch": {
+                    "en": "Notifications and chats with clients and staff in Telegram and Max",
+                    "ru": "Уведомления и диалоги с клиентами и сотрудниками в Telegram и Max",
+                    "zh": "在 Telegram 和 Max 中向客户和员工发送通知并对话"
+                },
+                "industries": {
+                    "beauty": 2,
+                    "clinic": 2,
+                    "fitness": 2,
+                    "services": 2,
+                    "retail": 2,
+                    "education": 2
+                }
             }
         },
         {
             "id": "branches",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Branches",
@@ -1411,11 +1867,26 @@
             },
             "agent": {
                 "docs": "docs/agents/branches.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "platform",
+                "num": 60,
+                "title": {
+                    "en": "Multiple branches",
+                    "ru": "Несколько филиалов",
+                    "zh": "多分店"
+                },
+                "pitch": {
+                    "en": "One network with separate records for every branch",
+                    "ru": "Общая сеть и отдельный учёт по каждому филиалу",
+                    "zh": "统一的连锁，各分店独立核算"
+                }
             }
         },
         {
             "id": "budget",
-            "version": "0.2.7",
+            "version": "0.2.8",
             "type": "product",
             "name": {
                 "en": "Budget",
@@ -1458,11 +1929,29 @@
             },
             "agent": {
                 "docs": "docs/agents/budget.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 40,
+                "title": {
+                    "en": "Budget: plan vs actual",
+                    "ru": "Бюджет и план-факт",
+                    "zh": "预算与计划对比"
+                },
+                "pitch": {
+                    "en": "Monthly income and expense plan compared with actuals",
+                    "ru": "План доходов и расходов на месяц и сравнение с фактом",
+                    "zh": "月度收支计划，并与实际对比"
+                },
+                "industries": {
+                    "services": 2
+                }
             }
         },
         {
             "id": "cabinets",
-            "version": "1.0.3",
+            "version": "1.0.4",
             "type": "product",
             "name": {
                 "en": "Rooms",
@@ -1489,11 +1978,15 @@
             },
             "agent": {
                 "docs": "docs/agents/cabinets.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "calendar"
             }
         },
         {
             "id": "calendar",
-            "version": "1.1.3",
+            "version": "1.1.4",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -1533,11 +2026,31 @@
             },
             "agent": {
                 "docs": "docs/agents/calendar.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 20,
+                "title": {
+                    "en": "Appointment schedule",
+                    "ru": "Расписание приёмов",
+                    "zh": "预约日程"
+                },
+                "pitch": {
+                    "en": "The day by specialist and room: who, when, which service",
+                    "ru": "День по специалистам и кабинетам: кто, когда, на какую услугу",
+                    "zh": "按专家和房间查看当天：谁、何时、什么服务"
+                },
+                "industries": {
+                    "beauty": 1,
+                    "clinic": 1,
+                    "fitness": 1
+                }
             }
         },
         {
             "id": "catalog",
-            "version": "1.0.16",
+            "version": "1.0.17",
             "type": "product",
             "name": {
                 "en": "Catalog",
@@ -1571,11 +2084,33 @@
             },
             "agent": {
                 "docs": "docs/agents/catalog.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 40,
+                "title": {
+                    "en": "Services and goods catalog",
+                    "ru": "Каталог услуг и товаров",
+                    "zh": "服务与商品目录"
+                },
+                "pitch": {
+                    "en": "Price list, categories, prices and links between items",
+                    "ru": "Прайс-лист, категории, цены и связи между позициями",
+                    "zh": "价目表、分类、价格及项目间的关联"
+                },
+                "industries": {
+                    "beauty": 1,
+                    "clinic": 1,
+                    "fitness": 1,
+                    "retail": 1,
+                    "education": 1
+                }
             }
         },
         {
             "id": "certificates",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "Certificates",
@@ -1610,11 +2145,31 @@
             },
             "agent": {
                 "docs": "docs/agents/certificates.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "clients",
+                "num": 30,
+                "title": {
+                    "en": "Gift cards and passes",
+                    "ru": "Сертификаты и абонементы",
+                    "zh": "礼券与次卡"
+                },
+                "pitch": {
+                    "en": "Gift certificates and passes with balance tracking",
+                    "ru": "Подарочные сертификаты и абонементы с учётом остатка",
+                    "zh": "礼品券和次卡，跟踪余额"
+                },
+                "industries": {
+                    "fitness": 1,
+                    "beauty": 2,
+                    "retail": 2
+                }
             }
         },
         {
             "id": "client_mcp",
-            "version": "0.1.7",
+            "version": "0.1.8",
             "type": "product",
             "name": {
                 "en": "Client MCP",
@@ -1651,11 +2206,25 @@
             },
             "agent": {
                 "docs": "docs/agents/client-mcp.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "sites",
+                "title": {
+                    "en": "Booking via AI assistants",
+                    "ru": "Запись через ИИ-ассистентов",
+                    "zh": "通过 AI 助手预约"
+                },
+                "pitch": {
+                    "en": "ChatGPT and other client assistants book with you",
+                    "ru": "ChatGPT и другие ассистенты клиентов записывают к вам",
+                    "zh": "ChatGPT 等客户助手可直接向您预约"
+                }
             }
         },
         {
             "id": "client_portal",
-            "version": "0.1.10",
+            "version": "0.1.11",
             "type": "product",
             "name": {
                 "en": "Client portal",
@@ -1689,11 +2258,25 @@
             },
             "agent": {
                 "docs": "docs/agents/client_portal.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "sites",
+                "title": {
+                    "en": "Client account",
+                    "ru": "Личный кабинет клиента",
+                    "zh": "客户个人中心"
+                },
+                "pitch": {
+                    "en": "Clients see their bookings, bonuses and documents on the site",
+                    "ru": "Клиент сам видит записи, бонусы и документы на сайте",
+                    "zh": "客户在网站上查看预约、积分和文档"
+                }
             }
         },
         {
             "id": "clientics",
-            "version": "0.2.6",
+            "version": "0.2.7",
             "type": "product",
             "name": {
                 "en": "Clientics",
@@ -1734,11 +2317,25 @@
             },
             "agent": {
                 "docs": "docs/agents/clientics.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "booking_systems",
+                "title": {
+                    "en": "Clientics",
+                    "ru": "Клиентикс",
+                    "zh": "Clientics"
+                },
+                "pitch": {
+                    "en": "Clients and appointments sync with Clientics",
+                    "ru": "Клиенты и записи синхронизируются с Клиентикс",
+                    "zh": "客户和预约与 Clientics 同步"
+                }
             }
         },
         {
             "id": "clients",
-            "version": "1.1.14",
+            "version": "1.1.15",
             "type": "product",
             "name": {
                 "en": "Clients",
@@ -1768,11 +2365,34 @@
             },
             "agent": {
                 "docs": "docs/agents/clients.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "clients",
+                "num": 10,
+                "title": {
+                    "en": "Client base",
+                    "ru": "База клиентов",
+                    "zh": "客户库"
+                },
+                "pitch": {
+                    "en": "Client cards, visit history, statuses and tags",
+                    "ru": "Карточки клиентов, история визитов, статусы и метки",
+                    "zh": "客户卡片、到访记录、状态和标签"
+                },
+                "industries": {
+                    "beauty": 1,
+                    "clinic": 1,
+                    "fitness": 1,
+                    "services": 1,
+                    "retail": 1,
+                    "education": 1
+                }
             }
         },
         {
             "id": "comments",
-            "version": "1.0.15",
+            "version": "1.0.16",
             "type": "product",
             "name": {
                 "en": "Comments",
@@ -1799,11 +2419,57 @@
             },
             "agent": {
                 "docs": "docs/agents/comments.md"
+            },
+            "configurator": {
+                "role": "base"
+            }
+        },
+        {
+            "id": "configurator",
+            "version": "0.1.0",
+            "type": "product",
+            "name": {
+                "en": "Needs configurator",
+                "ru": "Конфигуратор потребностей"
+            },
+            "description": {
+                "en": "A customer marks on the site what they need and in which queue; dependencies join on their own, and the result lands on the lead and deal as a rollout matrix.",
+                "ru": "Заказчик на сайте отмечает, что ему нужно и в какую очередь; зависимости подключаются сами, результат попадает в лид и сделку как матрица внедрения."
+            },
+            "summary": {
+                "en": "Alpha — expect instability. Enable it if you sell implementation: tiles are built from the configurator block in each module.json, the customer picks an industry, features, options and integrations by queue. The picks arrive with the request on the lead, the manager refines them on the deal and sends the client a personal link. No own tables. Requires clients and crm; sites for the site widget, intake for requests.",
+                "ru": "Alpha — возможна нестабильность. Включайте, если продаёте внедрение: плитки собираются из блока configurator в module.json каждого модуля, заказчик выбирает отрасль, возможности, варианты и интеграции по очередям. Выбор приходит вместе с заявкой в лид, менеджер уточняет его в сделке и отправляет клиенту личную ссылку. Своих таблиц нет. Требуются clients и crm; для виджета на сайте — sites, для заявок — intake."
+            },
+            "requires": {
+                "core": ">=1.1.46",
+                "clients": ">=1.0.0",
+                "crm": ">=0.9.0"
+            },
+            "optionalRequires": {
+                "sites": ">=1.1.0",
+                "intake": ">=0.1.0"
+            },
+            "catalog": {
+                "categories": [
+                    "crm",
+                    "site"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "crm",
+                    "embed"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/configurator.md"
+            },
+            "configurator": {
+                "role": "hidden"
             }
         },
         {
             "id": "contracts",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "type": "product",
             "name": {
                 "en": "Contracts",
@@ -1833,11 +2499,26 @@
             },
             "agent": {
                 "docs": "docs/agents/contracts.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 50,
+                "title": {
+                    "en": "Staff offers and contracts",
+                    "ru": "Оферты и договоры персонала",
+                    "zh": "员工要约与合同"
+                },
+                "pitch": {
+                    "en": "Work terms an employee reads and signs",
+                    "ru": "Условия работы, которые сотрудник читает и подписывает",
+                    "zh": "员工阅读并签署的工作条款"
+                }
             }
         },
         {
             "id": "courses",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Courses",
@@ -1873,11 +2554,29 @@
             },
             "agent": {
                 "docs": "docs/agents/courses.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 80,
+                "title": {
+                    "en": "Online courses",
+                    "ru": "Онлайн-курсы",
+                    "zh": "在线课程"
+                },
+                "pitch": {
+                    "en": "Programs, lessons and student access to protected materials",
+                    "ru": "Программы, уроки и доступ учеников к защищённым материалам",
+                    "zh": "课程、课时，学员访问受保护的资料"
+                },
+                "industries": {
+                    "education": 1
+                }
             }
         },
         {
             "id": "crm",
-            "version": "0.9.6",
+            "version": "0.9.7",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -1916,11 +2615,30 @@
             },
             "agent": {
                 "docs": "docs/agents/crm.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 30,
+                "title": {
+                    "en": "Sales pipeline and deals",
+                    "ru": "Воронка продаж и сделки",
+                    "zh": "销售漏斗与商机"
+                },
+                "pitch": {
+                    "en": "Leads, deals, companies and manager tasks in one pipeline",
+                    "ru": "Лиды, сделки, компании и задачи менеджеров в одной воронке",
+                    "zh": "线索、商机、公司和经理任务集中在一个漏斗中"
+                },
+                "industries": {
+                    "services": 1,
+                    "education": 1
+                }
             }
         },
         {
             "id": "demo",
-            "version": "1.1.19",
+            "version": "1.1.20",
             "type": "product",
             "name": {
                 "en": "Demo stand",
@@ -1978,11 +2696,14 @@
             },
             "agent": {
                 "docs": "docs/agents/demo.md"
+            },
+            "configurator": {
+                "role": "hidden"
             }
         },
         {
             "id": "docs",
-            "version": "0.2.19",
+            "version": "0.2.21",
             "type": "product",
             "name": {
                 "en": "Documents & medical cards",
@@ -2006,7 +2727,8 @@
                 "catalog": ">=1.0.0",
                 "audio": ">=1.0.0",
                 "audio_llm": ">=0.1.0",
-                "stickers": ">=1.0.0"
+                "stickers": ">=1.0.0",
+                "crm": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2017,28 +2739,48 @@
             },
             "agent": {
                 "docs": "docs/agents/docs.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "clients",
+                "num": 40,
+                "title": {
+                    "en": "Documents and contracts",
+                    "ru": "Документы и договоры",
+                    "zh": "文档与合同"
+                },
+                "pitch": {
+                    "en": "Templates, filling and printing; medical cards for clinics",
+                    "ru": "Шаблоны, заполнение и печать; для клиник — медкарты",
+                    "zh": "模板、填写、打印；诊所可用病历"
+                },
+                "industries": {
+                    "clinic": 1,
+                    "services": 1
+                }
             }
         },
         {
             "id": "docs_tochka",
-            "version": "0.1.0",
+            "version": "0.3.0",
             "type": "product",
             "name": {
-                "en": "Docs → Tochka (invoices)",
-                "ru": "Документы → Точка (счета)"
+                "en": "Tochka documents",
+                "ru": "Документы в Точке"
             },
             "description": {
-                "en": "Push FreeSaaS docs invoices to Tochka Bank via Invoice API (ManageInvoiceData). Not EDO roaming.",
-                "ru": "Выставление счетов FreeSaaS docs в Точка Банк через Invoice API (ManageInvoiceData). Не ЭДО-роуминг."
+                "en": "Issue invoices, acts and UPDs from Documents in Tochka Bank, download PDFs and track payment.",
+                "ru": "Выставление счетов, актов и УПД из раздела «Документы» в Точка Банке, скачивание PDF и отслеживание оплаты."
             },
             "summary": {
-                "en": "Requires docs and banks_tochka. “Push to Tochka” on invoice cards. JWT from Tochka OAuth or a dedicated invoice_jwt. EDO/Diadoc only in the bank UI.",
-                "ru": "Нужны docs и banks_tochka. Кнопка «Выставить в Точке» на карточке счёта. JWT из OAuth Точки или отдельный invoice_jwt. ЭДО/Диадок только в UI банка."
+                "en": "Requires Documents and Tochka. The setup wizard is in Documents → Tochka invoices. Signing and EDO happen in the online bank.",
+                "ru": "Нужны модули «Документы» и «Точка». Мастер подключения находится в разделе «Документы» → «Счета в Точке». Подпись и ЭДО выполняются в интернет-банке."
             },
             "requires": {
                 "core": ">=1.0.0",
-                "docs": ">=0.2.16",
-                "banks_tochka": ">=0.1.0"
+                "docs": ">=0.2.21",
+                "banks": ">=0.1.48",
+                "banks_tochka": ">=0.1.5"
             },
             "optionalRequires": {
                 "crm": ">=0.1.0"
@@ -2057,11 +2799,25 @@
             },
             "agent": {
                 "docs": "docs/agents/docs-tochka.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "docs",
+                "title": {
+                    "en": "Invoices via Tochka Bank",
+                    "ru": "Счета через банк Точка",
+                    "zh": "通过 Tochka 银行开具账单"
+                },
+                "pitch": {
+                    "en": "An invoice is issued from a document through Tochka",
+                    "ru": "Счёт клиенту выставляется из документа через Точку",
+                    "zh": "通过 Tochka 从文档向客户开具账单"
+                }
             }
         },
         {
             "id": "egisz",
-            "version": "0.3.3",
+            "version": "0.3.4",
             "type": "product",
             "name": {
                 "en": "EGISZ / REMD",
@@ -2097,11 +2853,28 @@
             },
             "agent": {
                 "docs": "docs/agents/egisz.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "medical",
+                "title": {
+                    "en": "EGISZ / REMD",
+                    "ru": "ЕГИСЗ / РЭМД",
+                    "zh": "EGISZ / REMD"
+                },
+                "pitch": {
+                    "en": "Prepares medical documents for the state registry",
+                    "ru": "Подготовка медицинских документов для госреестра",
+                    "zh": "为国家登记系统准备医疗文档"
+                },
+                "only": [
+                    "clinic"
+                ]
             }
         },
         {
             "id": "factcheck",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "Fact check",
@@ -2133,11 +2906,26 @@
             },
             "agent": {
                 "docs": "docs/agents/factcheck.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "assistant",
+                "num": 30,
+                "title": {
+                    "en": "Fact check",
+                    "ru": "Проверка фактов",
+                    "zh": "事实核查"
+                },
+                "pitch": {
+                    "en": "Checks statements against independent sources",
+                    "ru": "Проверяет утверждения по независимым источникам",
+                    "zh": "依据独立来源核查说法"
+                }
             }
         },
         {
             "id": "finance",
-            "version": "1.1.19",
+            "version": "1.1.20",
             "type": "product",
             "name": {
                 "en": "Financial reports",
@@ -2175,11 +2963,32 @@
             },
             "agent": {
                 "docs": "docs/agents/finance.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 30,
+                "title": {
+                    "en": "Financial reports",
+                    "ru": "Финансовые отчёты",
+                    "zh": "财务报表"
+                },
+                "pitch": {
+                    "en": "P&L, cash flow and balance by business line",
+                    "ru": "Прибыль и убытки, движение денег, баланс по направлениям",
+                    "zh": "损益、现金流、按业务线的资产负债"
+                },
+                "industries": {
+                    "beauty": 2,
+                    "clinic": 2,
+                    "services": 2,
+                    "retail": 2
+                }
             }
         },
         {
             "id": "funds",
-            "version": "1.4.8",
+            "version": "1.4.9",
             "type": "product",
             "name": {
                 "en": "Funds",
@@ -2209,11 +3018,26 @@
             },
             "agent": {
                 "docs": "docs/agents/funds.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 60,
+                "title": {
+                    "en": "Funds and reserves",
+                    "ru": "Фонды и накопления",
+                    "zh": "基金与储备"
+                },
+                "pitch": {
+                    "en": "Set money aside for taxes, growth and reserve by rules",
+                    "ru": "Откладывайте на налоги, развитие и резерв по правилам",
+                    "zh": "按规则为税费、发展和储备留存资金"
+                }
             }
         },
         {
             "id": "gcal",
-            "version": "0.2.3",
+            "version": "0.2.4",
             "type": "product",
             "name": {
                 "en": "Google Calendar",
@@ -2251,11 +3075,25 @@
             },
             "agent": {
                 "docs": "docs/agents/gcal.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "calendars",
+                "title": {
+                    "en": "Google Calendar",
+                    "ru": "Google Календарь",
+                    "zh": "Google 日历"
+                },
+                "pitch": {
+                    "en": "Tasks and bookings show up in a personal calendar",
+                    "ru": "Задачи и записи видны в личном календаре",
+                    "zh": "任务和预约显示在个人日历中"
+                }
             }
         },
         {
             "id": "google_ads",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Google Ads",
@@ -2286,11 +3124,25 @@
             },
             "agent": {
                 "docs": "docs/agents/google-ads.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "ads",
+                "title": {
+                    "en": "Google Ads",
+                    "ru": "Google Ads",
+                    "zh": "Google Ads"
+                },
+                "pitch": {
+                    "en": "Monthly ad spend next to your revenue",
+                    "ru": "Расходы на рекламу по месяцам рядом с выручкой",
+                    "zh": "每月广告支出与收入并列"
+                }
             }
         },
         {
             "id": "import",
-            "version": "0.1.4",
+            "version": "0.1.5",
             "type": "product",
             "name": {
                 "en": "Import hub",
@@ -2327,11 +3179,14 @@
             },
             "agent": {
                 "docs": "docs/agents/import.md"
+            },
+            "configurator": {
+                "role": "base"
             }
         },
         {
             "id": "intake",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "Webhook intake",
@@ -2365,11 +3220,25 @@
             },
             "agent": {
                 "docs": "docs/agents/intake.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "crm",
+                "title": {
+                    "en": "Requests from sites and ads",
+                    "ru": "Заявки с сайтов и рекламы",
+                    "zh": "来自网站和广告的申请"
+                },
+                "pitch": {
+                    "en": "Forms and ads create leads in the pipeline on their own",
+                    "ru": "Формы и реклама сами создают лидов в воронке",
+                    "zh": "表单和广告自动在漏斗中创建线索"
+                }
             }
         },
         {
             "id": "laundry",
-            "version": "1.0.8",
+            "version": "1.0.9",
             "type": "product",
             "name": {
                 "en": "Laundry",
@@ -2398,11 +3267,31 @@
             },
             "agent": {
                 "docs": "docs/agents/laundry.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 80,
+                "title": {
+                    "en": "Linen and laundry",
+                    "ru": "Учёт белья и стирки",
+                    "zh": "布草与洗涤"
+                },
+                "pitch": {
+                    "en": "Sending linen to the laundry and accepting it back by type",
+                    "ru": "Отправка белья в стирку и приём обратно по видам",
+                    "zh": "按类别送洗和收回布草"
+                },
+                "only": [
+                    "beauty",
+                    "clinic",
+                    "fitness"
+                ]
             }
         },
         {
             "id": "ledger",
-            "version": "1.1.29",
+            "version": "1.1.30",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -2439,11 +3328,34 @@
             },
             "agent": {
                 "docs": "docs/agents/ledger.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 10,
+                "title": {
+                    "en": "Money tracking",
+                    "ru": "Учёт денег",
+                    "zh": "资金核算"
+                },
+                "pitch": {
+                    "en": "Accounts, cash desks, income, expenses, transfers, reconciliation",
+                    "ru": "Счета, кассы, приход и расход, переводы и сверки остатков",
+                    "zh": "账户、收银、收支、转账和余额核对"
+                },
+                "industries": {
+                    "beauty": 1,
+                    "clinic": 1,
+                    "fitness": 1,
+                    "services": 1,
+                    "retail": 1,
+                    "education": 1
+                }
             }
         },
         {
             "id": "likespa",
-            "version": "1.0.15",
+            "version": "1.0.16",
             "type": "product",
             "name": {
                 "en": "LikeSpa",
@@ -2483,11 +3395,14 @@
             },
             "agent": {
                 "docs": "docs/agents/likespa-restores.md"
+            },
+            "configurator": {
+                "role": "hidden"
             }
         },
         {
             "id": "liquid_assets",
-            "version": "1.0.12",
+            "version": "1.0.13",
             "type": "product",
             "name": {
                 "en": "Liquid assets",
@@ -2522,11 +3437,14 @@
             },
             "agent": {
                 "docs": "docs/agents/liquid_assets.md"
+            },
+            "configurator": {
+                "role": "hidden"
             }
         },
         {
             "id": "llm",
-            "version": "1.4.0",
+            "version": "1.4.1",
             "type": "product",
             "name": {
                 "en": "LLM",
@@ -2555,11 +3473,14 @@
             },
             "agent": {
                 "docs": "docs/agents/llm.md"
+            },
+            "configurator": {
+                "role": "base"
             }
         },
         {
             "id": "mail",
-            "version": "0.2.21",
+            "version": "0.2.22",
             "type": "product",
             "name": {
                 "en": "Email",
@@ -2586,11 +3507,30 @@
             },
             "agent": {
                 "docs": "docs/agents/mail.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "platform",
+                "num": 50,
+                "title": {
+                    "en": "Email",
+                    "ru": "Почта",
+                    "zh": "邮件"
+                },
+                "pitch": {
+                    "en": "Send and receive email right inside the system",
+                    "ru": "Отправка и приём писем прямо из системы",
+                    "zh": "直接在系统内收发邮件"
+                },
+                "industries": {
+                    "services": 2,
+                    "education": 2
+                }
             }
         },
         {
             "id": "medcard_audio",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Medcard from audio",
@@ -2627,11 +3567,28 @@
             },
             "agent": {
                 "docs": "docs/agents/medcard-audio.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "docs",
+                "title": {
+                    "en": "Medical card by voice",
+                    "ru": "Медкарта с голоса",
+                    "zh": "语音生成病历"
+                },
+                "pitch": {
+                    "en": "The doctor dictates and the card fills itself",
+                    "ru": "Врач диктует — медкарта заполняется сама",
+                    "zh": "医生口述，病历自动填写"
+                },
+                "only": [
+                    "clinic"
+                ]
             }
         },
         {
             "id": "media",
-            "version": "0.2.1",
+            "version": "0.2.2",
             "type": "product",
             "name": {
                 "en": "Media",
@@ -2667,11 +3624,29 @@
             },
             "agent": {
                 "docs": "docs/agents/media.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "clients",
+                "num": 60,
+                "title": {
+                    "en": "Photos and files",
+                    "ru": "Фото и файлы к записям",
+                    "zh": "照片与文件"
+                },
+                "pitch": {
+                    "en": "Before/after photos, attachments for clients and treatments",
+                    "ru": "Фото до и после, вложения к клиентам и процедурам",
+                    "zh": "前后对比照片，客户和项目的附件"
+                },
+                "industries": {
+                    "clinic": 2
+                }
             }
         },
         {
             "id": "memory",
-            "version": "0.7.1",
+            "version": "0.7.2",
             "type": "product",
             "name": {
                 "en": "Memory and chats",
@@ -2704,11 +3679,26 @@
             },
             "agent": {
                 "docs": "docs/agents/assistant.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "assistant",
+                "num": 10,
+                "title": {
+                    "en": "Assistant memory",
+                    "ru": "Память ассистента",
+                    "zh": "助手记忆"
+                },
+                "pitch": {
+                    "en": "Remembers past chats, projects and ChatGPT imports",
+                    "ru": "Помнит прошлые разговоры, проекты и импорт из ChatGPT",
+                    "zh": "记住以往对话、项目和 ChatGPT 导入"
+                }
             }
         },
         {
             "id": "napopravku",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "NaPopravku (RTA API)",
@@ -2747,11 +3737,28 @@
             },
             "agent": {
                 "docs": "docs/agents/napopravku.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "aggregators",
+                "title": {
+                    "en": "NaPopravku",
+                    "ru": "НаПоправку",
+                    "zh": "NaPopravku"
+                },
+                "pitch": {
+                    "en": "Doctor schedules and patient bookings from the platform",
+                    "ru": "Расписание врачей и запись пациентов с площадки",
+                    "zh": "医生排班和来自平台的患者预约"
+                },
+                "only": [
+                    "clinic"
+                ]
             }
         },
         {
             "id": "norms",
-            "version": "1.0.3",
+            "version": "1.0.4",
             "type": "product",
             "name": {
                 "en": "Consumption norms",
@@ -2779,11 +3786,25 @@
             },
             "agent": {
                 "docs": "docs/agents/norms.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "stocks",
+                "title": {
+                    "en": "Consumption norms",
+                    "ru": "Нормы расхода на услугу",
+                    "zh": "服务耗材定额"
+                },
+                "pitch": {
+                    "en": "Materials are written off automatically by service norms",
+                    "ru": "Материалы списываются сами по нормам услуги",
+                    "zh": "按服务定额自动核销物料"
+                }
             }
         },
         {
             "id": "notify",
-            "version": "0.1.6",
+            "version": "0.1.7",
             "type": "product",
             "name": {
                 "en": "Notifications",
@@ -2821,11 +3842,32 @@
             },
             "agent": {
                 "docs": "docs/agents/notify.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "platform",
+                "num": 40,
+                "title": {
+                    "en": "Alerts and reminders",
+                    "ru": "Уведомления и напоминания",
+                    "zh": "通知与提醒"
+                },
+                "pitch": {
+                    "en": "Rules for who is told what and where: bot, email or in-app",
+                    "ru": "Правила: кому, о чём и куда сообщить — в бот, на почту, в систему",
+                    "zh": "规则：向谁、通知什么、发到哪里——机器人、邮件或系统内"
+                },
+                "industries": {
+                    "beauty": 2,
+                    "clinic": 2,
+                    "fitness": 2,
+                    "education": 2
+                }
             }
         },
         {
             "id": "onec",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "1C hub",
@@ -2863,11 +3905,25 @@
             },
             "agent": {
                 "docs": "docs/agents/onec.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "accounting",
+                "title": {
+                    "en": "1C",
+                    "ru": "1С",
+                    "zh": "1C"
+                },
+                "pitch": {
+                    "en": "Data from 1C is pulled into the system on a schedule",
+                    "ru": "Данные из 1С загружаются в систему по расписанию",
+                    "zh": "按计划将 1C 数据拉入系统"
+                }
             }
         },
         {
             "id": "onec_bit_umc",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "onec",
             "name": {
                 "en": "1C: BIT.UMC (medical information system)",
@@ -2895,11 +3951,28 @@
                     "integration",
                     "sync"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "onec",
+                "title": {
+                    "en": "1C: BIT.UMC (medical)",
+                    "ru": "1С: БИТ.УМЦ (медицина)",
+                    "zh": "1C：BIT.UMC（医疗）"
+                },
+                "pitch": {
+                    "en": "Patients, doctors, services, visits and payments from BIT.UMC",
+                    "ru": "Пациенты, врачи, услуги, визиты и оплаты из БИТ.УМЦ",
+                    "zh": "来自 BIT.UMC 的患者、医生、服务、就诊和付款"
+                },
+                "only": [
+                    "clinic"
+                ]
             }
         },
         {
             "id": "onec_buh",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "onec",
             "name": {
                 "en": "1C: Accounting",
@@ -2928,11 +4001,25 @@
                     "integration",
                     "sync"
                 ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "onec",
+                "title": {
+                    "en": "1C: Accounting",
+                    "ru": "1С: Бухгалтерия",
+                    "zh": "1C：会计"
+                },
+                "pitch": {
+                    "en": "Cash and bank documents land in money tracking",
+                    "ru": "Кассовые и банковские документы попадают в учёт денег",
+                    "zh": "现金和银行单据进入资金核算"
+                }
             }
         },
         {
             "id": "orders",
-            "version": "1.0.12",
+            "version": "1.0.13",
             "type": "product",
             "name": {
                 "en": "Orders",
@@ -2968,11 +4055,15 @@
             },
             "agent": {
                 "docs": "docs/agents/orders.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "sites"
             }
         },
         {
             "id": "payments",
-            "version": "1.0.25",
+            "version": "1.0.26",
             "type": "product",
             "name": {
                 "en": "Settlements",
@@ -3011,11 +4102,29 @@
             },
             "agent": {
                 "docs": "docs/agents/payments.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 30,
+                "title": {
+                    "en": "Staff settlements",
+                    "ru": "Расчёты с сотрудниками",
+                    "zh": "员工结算"
+                },
+                "pitch": {
+                    "en": "Payouts, advances and debts for every employee",
+                    "ru": "Выплаты, авансы и долги по каждому сотруднику",
+                    "zh": "每位员工的发放、预支和欠款"
+                },
+                "industries": {
+                    "beauty": 2
+                }
             }
         },
         {
             "id": "planner",
-            "version": "0.3.2",
+            "version": "0.3.3",
             "type": "product",
             "name": {
                 "en": "Interactive planning",
@@ -3054,11 +4163,26 @@
             },
             "agent": {
                 "docs": "docs/agents/planner.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 50,
+                "title": {
+                    "en": "Financial planning",
+                    "ru": "Финансовое планирование",
+                    "zh": "财务规划"
+                },
+                "pitch": {
+                    "en": "A business model with sliders: funnel, load, cash",
+                    "ru": "Модель бизнеса с ползунками: воронка, загрузка, деньги",
+                    "zh": "可调节的业务模型：漏斗、负荷、资金"
+                }
             }
         },
         {
             "id": "poll_invites",
-            "version": "0.2.4",
+            "version": "0.2.5",
             "type": "product",
             "name": {
                 "en": "Poll invites",
@@ -3094,11 +4218,15 @@
             },
             "agent": {
                 "docs": "docs/agents/poll_invites.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "polls"
             }
         },
         {
             "id": "poll_speech",
-            "version": "0.1.26",
+            "version": "0.1.27",
             "type": "product",
             "name": {
                 "en": "Speech polls",
@@ -3135,11 +4263,26 @@
             },
             "agent": {
                 "docs": "docs/agents/poll_speech.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "audio",
+                "num": 60,
+                "title": {
+                    "en": "Spoken client feedback",
+                    "ru": "Устные отзывы клиентов",
+                    "zh": "客户口头反馈"
+                },
+                "pitch": {
+                    "en": "Client feedback from a conversation lands in a survey",
+                    "ru": "Отзыв клиента из разговора попадает в опрос",
+                    "zh": "对话中的客户反馈自动进入问卷"
+                }
             }
         },
         {
             "id": "polls",
-            "version": "0.1.13",
+            "version": "0.1.14",
             "type": "product",
             "name": {
                 "en": "Polls",
@@ -3173,11 +4316,31 @@
             },
             "agent": {
                 "docs": "docs/agents/polls.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "clients",
+                "num": 50,
+                "title": {
+                    "en": "Surveys and forms",
+                    "ru": "Опросы и анкеты",
+                    "zh": "问卷与表单"
+                },
+                "pitch": {
+                    "en": "Forms for clients and staff, answers by link or in a bot",
+                    "ru": "Анкеты для клиентов и сотрудников, ответы по ссылке и в боте",
+                    "zh": "面向客户和员工的问卷，通过链接或机器人作答"
+                },
+                "industries": {
+                    "beauty": 2,
+                    "clinic": 2,
+                    "education": 2
+                }
             }
         },
         {
             "id": "procedures",
-            "version": "1.0.52",
+            "version": "1.0.53",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -3224,11 +4387,14 @@
             },
             "agent": {
                 "docs": "docs/agents/procedures.md"
+            },
+            "configurator": {
+                "role": "base"
             }
         },
         {
             "id": "procents",
-            "version": "1.0.7",
+            "version": "1.0.8",
             "type": "product",
             "name": {
                 "en": "Commission accruals",
@@ -3260,11 +4426,15 @@
             },
             "agent": {
                 "docs": "docs/agents/procents.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "rates"
             }
         },
         {
             "id": "prodoctorov",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "ProDoctorov",
@@ -3303,11 +4473,28 @@
             },
             "agent": {
                 "docs": "docs/agents/prodoctorov.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "aggregators",
+                "title": {
+                    "en": "ProDoctorov",
+                    "ru": "ПроДокторов",
+                    "zh": "ProDoctorov"
+                },
+                "pitch": {
+                    "en": "Doctor schedules and patient bookings from the platform",
+                    "ru": "Расписание врачей и запись пациентов с площадки",
+                    "zh": "医生排班和来自平台的患者预约"
+                },
+                "only": [
+                    "clinic"
+                ]
             }
         },
         {
             "id": "projects",
-            "version": "0.2.0",
+            "version": "0.2.1",
             "type": "product",
             "name": {
                 "en": "Projects",
@@ -3340,11 +4527,29 @@
             },
             "agent": {
                 "docs": "docs/agents/projects.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 80,
+                "title": {
+                    "en": "Projects",
+                    "ru": "Проекты",
+                    "zh": "项目"
+                },
+                "pitch": {
+                    "en": "Project list, members and linked tasks",
+                    "ru": "Список проектов, участники и связанные задачи",
+                    "zh": "项目列表、成员和相关任务"
+                },
+                "industries": {
+                    "services": 2
+                }
             }
         },
         {
             "id": "rates",
-            "version": "1.2.5",
+            "version": "1.2.6",
             "type": "product",
             "name": {
                 "en": "Specialist rates",
@@ -3375,11 +4580,31 @@
             },
             "agent": {
                 "docs": "docs/agents/rates.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 20,
+                "title": {
+                    "en": "Commission pay",
+                    "ru": "Зарплата от выручки",
+                    "zh": "提成工资"
+                },
+                "pitch": {
+                    "en": "Rates and commissions for specialists, plans and accruals",
+                    "ru": "Ставки и проценты специалистам, планы и начисления за период",
+                    "zh": "专家的费率与提成、计划和期间核算"
+                },
+                "industries": {
+                    "beauty": 1,
+                    "clinic": 2,
+                    "fitness": 2
+                }
             }
         },
         {
             "id": "recons",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "Reconciliations board",
@@ -3410,11 +4635,15 @@
             },
             "agent": {
                 "docs": "docs/agents/recons.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "ledger"
             }
         },
         {
             "id": "remittances",
-            "version": "0.1.9",
+            "version": "0.1.10",
             "type": "product",
             "name": {
                 "en": "Remittances",
@@ -3450,11 +4679,25 @@
             },
             "agent": {
                 "docs": "docs/agents/remittances.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "ledger",
+                "title": {
+                    "en": "Remittance reconciliation",
+                    "ru": "Сверка перечислений",
+                    "zh": "汇款对账"
+                },
+                "pitch": {
+                    "en": "What agents and acquiring owe you and what actually arrived",
+                    "ru": "Сколько должны перечислить агенты и эквайринг и сколько пришло",
+                    "zh": "代理和收单应付多少、实际到账多少"
+                }
             }
         },
         {
             "id": "resources",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "product",
             "name": {
                 "en": "Resources",
@@ -3488,11 +4731,25 @@
             },
             "agent": {
                 "docs": "docs/agents/resources.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "booking",
+                "title": {
+                    "en": "Shared equipment",
+                    "ru": "Общее оборудование",
+                    "zh": "共用设备"
+                },
+                "pitch": {
+                    "en": "Booking respects scarce devices and rooms",
+                    "ru": "Запись учитывает аппараты и залы, которых мало",
+                    "zh": "预约时考虑数量有限的设备和场地"
+                }
             }
         },
         {
             "id": "saby",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Saby (SBIS)",
@@ -3522,11 +4779,25 @@
                     "sync",
                     "settings"
                 ]
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "accounting",
+                "title": {
+                    "en": "Saby (SBIS)",
+                    "ru": "СБИС (Saby)",
+                    "zh": "Saby (SBIS)"
+                },
+                "pitch": {
+                    "en": "Tasks and documents to sign from Saby in one feed",
+                    "ru": "Задачи и документы на подпись из СБИС в одной ленте",
+                    "zh": "来自 Saby 的任务和待签文档汇集在一处"
+                }
             }
         },
         {
             "id": "sales_sla",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Sales control (SLA)",
@@ -3560,11 +4831,25 @@
             },
             "agent": {
                 "docs": "docs/agents/sales_sla.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "crm",
+                "title": {
+                    "en": "Response speed control",
+                    "ru": "Контроль скорости ответа",
+                    "zh": "响应速度管控"
+                },
+                "pitch": {
+                    "en": "Who did not answer a lead in time and where deals are stuck",
+                    "ru": "Кто не ответил лиду вовремя и где зависли сделки",
+                    "zh": "谁没有及时回复线索，哪些商机停滞"
+                }
             }
         },
         {
             "id": "sberzdorovye",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "SberZdorovye (Partner API)",
@@ -3603,11 +4888,28 @@
             },
             "agent": {
                 "docs": "docs/agents/sberzdorovye.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "aggregators",
+                "title": {
+                    "en": "SberZdorovye",
+                    "ru": "СберЗдоровье",
+                    "zh": "SberZdorovye"
+                },
+                "pitch": {
+                    "en": "Doctor schedules and patient bookings from the platform",
+                    "ru": "Расписание врачей и запись пациентов с площадки",
+                    "zh": "医生排班和来自平台的患者预约"
+                },
+                "only": [
+                    "clinic"
+                ]
             }
         },
         {
             "id": "security",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "type": "product",
             "name": {
                 "en": "Journal",
@@ -3643,11 +4945,14 @@
             },
             "agent": {
                 "docs": "docs/agents/security.md"
+            },
+            "configurator": {
+                "role": "system"
             }
         },
         {
             "id": "sites",
-            "version": "1.1.1",
+            "version": "1.1.2",
             "type": "product",
             "name": {
                 "en": "Sites",
@@ -3682,11 +4987,34 @@
             },
             "agent": {
                 "docs": "docs/agents/sites.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 50,
+                "title": {
+                    "en": "Website and online shop",
+                    "ru": "Сайт и интернет-магазин",
+                    "zh": "网站与网店"
+                },
+                "pitch": {
+                    "en": "A site on your domain: pages, catalog, cart, SEO",
+                    "ru": "Сайт на вашем домене: страницы, каталог, корзина, SEO",
+                    "zh": "使用您域名的网站：页面、目录、购物车、SEO"
+                },
+                "industries": {
+                    "retail": 1,
+                    "education": 1,
+                    "beauty": 2,
+                    "clinic": 2,
+                    "fitness": 2,
+                    "services": 2
+                }
             }
         },
         {
             "id": "social",
-            "version": "0.1.26",
+            "version": "0.1.27",
             "type": "product",
             "name": {
                 "en": "Social",
@@ -3723,11 +5051,26 @@
             },
             "agent": {
                 "docs": "docs/agents/social.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "sales",
+                "num": 70,
+                "title": {
+                    "en": "Social media publishing",
+                    "ru": "Публикации в соцсетях",
+                    "zh": "社交媒体发布"
+                },
+                "pitch": {
+                    "en": "Content plan, posts and auto-publishing to Telegram, Max and the site",
+                    "ru": "Контент-план, посты и автопубликация в Telegram, Max и на сайт",
+                    "zh": "内容计划、帖子并自动发布到 Telegram、Max 和网站"
+                }
             }
         },
         {
             "id": "staff_reports",
-            "version": "1.0.15",
+            "version": "1.0.16",
             "type": "product",
             "name": {
                 "en": "Staff reports",
@@ -3767,11 +5110,26 @@
             },
             "agent": {
                 "docs": "docs/agents/staff_reports.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "audio",
+                "num": 20,
+                "title": {
+                    "en": "Shift quality score",
+                    "ru": "Оценка смены сотрудника",
+                    "zh": "员工班次评分"
+                },
+                "pitch": {
+                    "en": "A daily quality traffic light for every employee",
+                    "ru": "Светофор качества за день по каждому сотруднику",
+                    "zh": "每位员工每天的质量红绿灯"
+                }
             }
         },
         {
             "id": "stickers",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "type": "product",
             "name": {
                 "en": "Stickers",
@@ -3807,11 +5165,15 @@
             },
             "agent": {
                 "docs": "docs/agents/stickers-qr.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "stocks"
             }
         },
         {
             "id": "stocks",
-            "version": "1.0.6",
+            "version": "1.0.7",
             "type": "product",
             "name": {
                 "en": "Warehouses",
@@ -3844,11 +5206,30 @@
             },
             "agent": {
                 "docs": "docs/agents/stocks.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 70,
+                "title": {
+                    "en": "Stock and supplies",
+                    "ru": "Склад и расходники",
+                    "zh": "库存与耗材"
+                },
+                "pitch": {
+                    "en": "Balances, receipts and write-offs of materials by warehouse",
+                    "ru": "Остатки, приход и списание материалов по складам",
+                    "zh": "各仓库物料的结存、入库和核销"
+                },
+                "industries": {
+                    "retail": 1,
+                    "beauty": 2
+                }
             }
         },
         {
             "id": "suppliers",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "type": "product",
             "name": {
                 "en": "Suppliers",
@@ -3875,11 +5256,15 @@
             },
             "agent": {
                 "docs": "docs/agents/suppliers.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "stocks"
             }
         },
         {
             "id": "tables",
-            "version": "1.0.3",
+            "version": "1.0.4",
             "type": "product",
             "name": {
                 "en": "Massage tables",
@@ -3908,11 +5293,28 @@
             },
             "agent": {
                 "docs": "docs/agents/tables.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "calendar",
+                "title": {
+                    "en": "Massage tables",
+                    "ru": "Массажные столы",
+                    "zh": "按摩床"
+                },
+                "pitch": {
+                    "en": "A table is assigned to each appointment in the schedule",
+                    "ru": "Стол закрепляется за приёмом в расписании",
+                    "zh": "日程中为每次预约分配按摩床"
+                },
+                "only": [
+                    "beauty"
+                ]
             }
         },
         {
             "id": "terminals",
-            "version": "1.0.38",
+            "version": "1.0.39",
             "type": "product",
             "name": {
                 "en": "Terminals & therms",
@@ -3947,11 +5349,33 @@
             },
             "agent": {
                 "docs": "docs/agents/terminals.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "finance",
+                "num": 90,
+                "title": {
+                    "en": "Wristbands and terminals",
+                    "ru": "Браслеты и терминалы",
+                    "zh": "手环与终端"
+                },
+                "pitch": {
+                    "en": "Entry terminals, guest wristbands and zone occupancy",
+                    "ru": "Терминалы на входе, браслеты гостей и занятость зон",
+                    "zh": "入口终端、客人手环和区域占用"
+                },
+                "industries": {
+                    "fitness": 2
+                },
+                "only": [
+                    "beauty",
+                    "fitness"
+                ]
             }
         },
         {
             "id": "timetrack",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "type": "product",
             "name": {
                 "en": "Time tracking",
@@ -3987,11 +5411,25 @@
             },
             "agent": {
                 "docs": "docs/agents/timetrack.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "projects",
+                "title": {
+                    "en": "Time tracking by project",
+                    "ru": "Учёт времени по проектам",
+                    "zh": "按项目跟踪工时"
+                },
+                "pitch": {
+                    "en": "How much time people and AI agents spend on a project",
+                    "ru": "Сколько времени люди и ИИ-агенты тратят на проект",
+                    "zh": "人员和 AI 代理在项目上花费的时间"
+                }
             }
         },
         {
             "id": "twogis",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "2GIS",
@@ -4030,11 +5468,25 @@
             },
             "agent": {
                 "docs": "docs/agents/twogis.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "maps",
+                "title": {
+                    "en": "2GIS",
+                    "ru": "2ГИС",
+                    "zh": "2GIS"
+                },
+                "pitch": {
+                    "en": "Price list and bookings from your business card",
+                    "ru": "Прайс и запись клиентов из карточки организации",
+                    "zh": "商户卡片中的价目表和客户预约"
+                }
             }
         },
         {
             "id": "units",
-            "version": "1.0.2",
+            "version": "1.0.3",
             "type": "product",
             "name": {
                 "en": "Units of measure",
@@ -4061,11 +5513,15 @@
             },
             "agent": {
                 "docs": "docs/agents/units.md"
+            },
+            "configurator": {
+                "role": "part",
+                "of": "stocks"
             }
         },
         {
             "id": "updates",
-            "version": "1.0.9",
+            "version": "1.0.10",
             "type": "product",
             "name": {
                 "en": "Updates",
@@ -4097,11 +5553,14 @@
             },
             "agent": {
                 "docs": "docs/agents/update.md"
+            },
+            "configurator": {
+                "role": "system"
             }
         },
         {
             "id": "vacations",
-            "version": "1.1.4",
+            "version": "1.1.5",
             "type": "product",
             "name": {
                 "en": "Vacations",
@@ -4133,11 +5592,26 @@
             },
             "agent": {
                 "docs": "docs/agents/vacations.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 40,
+                "title": {
+                    "en": "Vacations",
+                    "ru": "Отпуска",
+                    "zh": "休假"
+                },
+                "pitch": {
+                    "en": "Leave schedule, staff requests and approval",
+                    "ru": "График отпусков, заявки сотрудников и согласование",
+                    "zh": "休假计划、员工申请与审批"
+                }
             }
         },
         {
             "id": "video",
-            "version": "0.6.4",
+            "version": "0.6.5",
             "type": "product",
             "name": {
                 "en": "Video analytics",
@@ -4175,11 +5649,26 @@
             },
             "agent": {
                 "docs": "docs/agents/video.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 70,
+                "title": {
+                    "en": "Video presence control",
+                    "ru": "Видеоконтроль постов",
+                    "zh": "岗位视频监控"
+                },
+                "pitch": {
+                    "en": "Cameras see whether staff are at their posts",
+                    "ru": "Камеры видят, есть ли сотрудник на рабочем месте",
+                    "zh": "摄像头识别员工是否在岗"
+                }
             }
         },
         {
             "id": "video_label",
-            "version": "0.1.14",
+            "version": "0.1.15",
             "type": "product",
             "name": {
                 "en": "Video labeling",
@@ -4209,11 +5698,25 @@
             },
             "agent": {
                 "docs": "docs/agents/video-label.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "video",
+                "title": {
+                    "en": "Training on your cameras",
+                    "ru": "Дообучение на своих камерах",
+                    "zh": "用自己的摄像头再训练"
+                },
+                "pitch": {
+                    "en": "Frame labeling so that recognition works more precisely",
+                    "ru": "Разметка кадров, чтобы распознавание работало точнее",
+                    "zh": "标注画面，让识别更准确"
+                }
             }
         },
         {
             "id": "webanalytics",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Web analytics",
@@ -4246,11 +5749,25 @@
             },
             "agent": {
                 "docs": "docs/agents/webanalytics.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "sites",
+                "title": {
+                    "en": "Visit statistics",
+                    "ru": "Статистика посещений",
+                    "zh": "访问统计"
+                },
+                "pitch": {
+                    "en": "Site visitors and goals with no data sent outside",
+                    "ru": "Посетители и цели сайта без передачи данных наружу",
+                    "zh": "网站访客与目标，数据不外传"
+                }
             }
         },
         {
             "id": "websearch",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "Web search",
@@ -4280,11 +5797,26 @@
             },
             "agent": {
                 "docs": "docs/agents/websearch.md"
+            },
+            "configurator": {
+                "role": "option",
+                "of": "assistant",
+                "num": 20,
+                "title": {
+                    "en": "Web search",
+                    "ru": "Поиск в интернете",
+                    "zh": "网络搜索"
+                },
+                "pitch": {
+                    "en": "The assistant searches and reads web pages",
+                    "ru": "Ассистент ищет и читает страницы в интернете",
+                    "zh": "助手搜索并阅读网页"
+                }
             }
         },
         {
             "id": "wellness",
-            "version": "1.3.0",
+            "version": "1.3.1",
             "type": "product",
             "name": {
                 "en": "Health & fitness",
@@ -4314,11 +5846,14 @@
             },
             "agent": {
                 "docs": "docs/agents/wellness.md"
+            },
+            "configurator": {
+                "role": "hidden"
             }
         },
         {
             "id": "workweeks",
-            "version": "1.0.18",
+            "version": "1.0.19",
             "type": "product",
             "name": {
                 "en": "Shifts",
@@ -4355,11 +5890,31 @@
             },
             "agent": {
                 "docs": "docs/agents/workweeks.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 10,
+                "title": {
+                    "en": "Shift schedules",
+                    "ru": "Графики смен",
+                    "zh": "排班表"
+                },
+                "pitch": {
+                    "en": "Who works when: shifts of specialists and front desk",
+                    "ru": "Кто и когда работает: смены специалистов и администраторов",
+                    "zh": "谁在何时上班：专家和前台的班次"
+                },
+                "industries": {
+                    "beauty": 1,
+                    "clinic": 1,
+                    "fitness": 1
+                }
             }
         },
         {
             "id": "yandex_direct",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "type": "product",
             "name": {
                 "en": "Yandex Direct",
@@ -4390,11 +5945,25 @@
             },
             "agent": {
                 "docs": "docs/agents/yandex-direct.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "ads",
+                "title": {
+                    "en": "Yandex Direct",
+                    "ru": "Яндекс Директ",
+                    "zh": "Yandex Direct"
+                },
+                "pitch": {
+                    "en": "Monthly ad spend next to your revenue",
+                    "ru": "Расходы на рекламу по месяцам рядом с выручкой",
+                    "zh": "每月广告支出与收入并列"
+                }
             }
         },
         {
             "id": "yandex_maps",
-            "version": "0.1.0",
+            "version": "0.1.1",
             "type": "product",
             "name": {
                 "en": "Yandex Maps",
@@ -4433,11 +6002,25 @@
             },
             "agent": {
                 "docs": "docs/agents/yandex-maps.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "maps",
+                "title": {
+                    "en": "Yandex Maps",
+                    "ru": "Яндекс Карты",
+                    "zh": "Yandex 地图"
+                },
+                "pitch": {
+                    "en": "Price list and bookings from your business card",
+                    "ru": "Прайс и запись клиентов из карточки организации",
+                    "zh": "商户卡片中的价目表和客户预约"
+                }
             }
         },
         {
             "id": "yclients",
-            "version": "0.1.11",
+            "version": "0.1.12",
             "type": "product",
             "name": {
                 "en": "YClients",
@@ -4476,6 +6059,20 @@
             },
             "agent": {
                 "docs": "docs/agents/yclients.md"
+            },
+            "configurator": {
+                "role": "integration",
+                "group": "booking_systems",
+                "title": {
+                    "en": "YClients",
+                    "ru": "YClients",
+                    "zh": "YClients"
+                },
+                "pitch": {
+                    "en": "Clients and bookings are pulled from YClients",
+                    "ru": "Клиенты и записи загружаются из YClients",
+                    "zh": "从 YClients 拉取客户和预约"
+                }
             }
         }
     ]

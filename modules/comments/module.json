@@ -2,7 +2,7 @@
     "id": "comments",
     "name": "comments.module.name",
     "description": "comments.module.description",
-    "version": "1.0.15",
+    "version": "1.0.16",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -49,6 +49,9 @@
             "comments.created",
             "activity.record"
         ]
+    },
+    "configurator": {
+        "role": "base"
     },
     "catalog": {
         "categories": [

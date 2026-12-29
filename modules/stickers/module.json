@@ -2,7 +2,7 @@
     "id": "stickers",
     "name": "stickers.module.name",
     "description": "stickers.module.description",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -443,6 +443,10 @@
             "procedures.created"
         ],
         "publish": []
+    },
+    "configurator": {
+        "role": "part",
+        "of": "stocks"
     },
     "catalog": {
         "categories": [

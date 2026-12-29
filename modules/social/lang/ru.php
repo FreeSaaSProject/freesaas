@@ -382,4 +382,6 @@ return [
   'social.change.blog_mount.benefit' => 'Материал из редакции выходит в блог сайта и в каналы одновременно.',
   'social.change.max_outbox.title' => 'Соцсети: публикация в Max из очереди',
   'social.change.max_outbox.benefit' => 'Посты уходят в канал Max автоматически по расписанию.',
+    'social.module.offer' => 'Публикации в соцсетях',
+    'social.module.pitch' => 'Контент-план, посты и автопубликация в Telegram, Max и на сайт',
 ];

@@ -2,9 +2,15 @@
     "id": "docs_tochka",
     "name": "docs_tochka.module.name",
     "description": "docs_tochka.module.description",
-    "version": "0.1.0",
+    "version": "0.3.0",
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "option",
+        "of": "docs",
+        "title": "docs_tochka.module.offer",
+        "pitch": "docs_tochka.module.pitch"
+    },
     "catalog": {
         "categories": [
             "integrations",
@@ -20,8 +26,9 @@
     },
     "requires": {
         "core": ">=1.0.0",
-        "docs": ">=0.2.16",
-        "banks_tochka": ">=0.1.0"
+        "docs": ">=0.2.21",
+        "banks": ">=0.1.48",
+        "banks_tochka": ">=0.1.5"
     },
     "optionalRequires": {
         "crm": ">=0.1.0"
@@ -31,7 +38,8 @@
     ],
     "migrations": "migrations/",
     "tables": [
-        "base_docs_tochka_invoices"
+        "base_docs_tochka_invoices",
+        "base_docs_tochka_closing"
     ],
     "uninstall": {
         "strategy": "drop_owned"
@@ -54,8 +62,11 @@
         "pages": [
             "/docs-tochka/settings",
             "/docs-tochka/status",
+            "/docs-tochka/setup",
             "/docs-tochka/push/{id}",
-            "/docs-tochka/refresh/{id}"
+            "/docs-tochka/refresh/{id}",
+            "/docs-tochka/closing/{id}",
+            "/docs-tochka/pdf/{id}"
         ]
     },
     "agent": {
@@ -66,7 +77,40 @@
                 "method": "GET",
                 "path": "/docs-tochka/status",
                 "permission": "docs_tochka.view",
-                "description": "Diagnose Tochka invoice bridge: connection, customer/account, ManageInvoiceData readiness"
+                "description": "Diagnose Tochka invoice bridge: setup steps (connection, ManageInvoiceData permission, company and account, documents), available accounts, issued invoices journal and closing documents"
+            },
+            {
+                "id": "docs_tochka.setup",
+                "method": "POST",
+                "path": "/docs-tochka/setup",
+                "permission": "docs_tochka.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Setup wizard actions: action=grant returns authorize_url to re-confirm the existing Tochka connection with ManageInvoiceData (user opens it in the same browser session); action=select_account saves account_id from status accounts[] together with its customerCode; action=save_jwt stores invoice_jwt; action=clear_jwt removes it; action=recheck re-reads granted permissions.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "grant",
+                                "select_account",
+                                "save_jwt",
+                                "clear_jwt",
+                                "recheck"
+                            ]
+                        },
+                        "account_id": {
+                            "type": "string"
+                        },
+                        "invoice_jwt": {
+                            "type": "string"
+                        }
+                    }
+                }
             },
             {
                 "id": "docs_tochka.settings.get",
@@ -74,7 +118,7 @@
                 "path": "/docs-tochka/settings",
                 "permission": "docs_tochka.manage",
                 "capability": "SUPERADMIN_ACCESS",
-                "description": "Bridge settings (secrets masked)"
+                "description": "Bridge settings (secrets masked) with available Tochka accounts and connections"
             },
             {
                 "id": "docs_tochka.settings.save",
@@ -83,7 +127,7 @@
                 "permission": "docs_tochka.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Save customerCode, accountId, optional invoice JWT"
+                "description": "Save customer_code, account_id (or account_choice from available accounts), connection_id, optional invoice_jwt or invoice_jwt_clear=1"
             },
             {
                 "id": "docs_tochka.push",
@@ -100,29 +144,85 @@
                 "permission": "docs_tochka.view",
                 "side_effect": "write",
                 "description": "Refresh payment status for docs instance id"
+            },
+            {
+                "id": "docs_tochka.closing",
+                "method": "POST",
+                "path": "/docs-tochka/closing/{id}",
+                "permission": "docs_tochka.push",
+                "side_effect": "write",
+                "description": "Create a Tochka closing document (kind=act|upd) from a docs act, or from an invoice already issued in Tochka (linked to it). Repeating deletes and recreates it.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "kind"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Docs instance id (path)"
+                        },
+                        "kind": {
+                            "type": "string",
+                            "enum": [
+                                "act",
+                                "upd"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "docs_tochka.pdf",
+                "method": "GET",
+                "path": "/docs-tochka/pdf/{id}",
+                "permission": "docs_tochka.view",
+                "description": "Download the Tochka PDF of a docs instance document (kind=invoice|act|upd); JSON returns content_base64",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Docs instance id (path)"
+                        },
+                        "kind": {
+                            "type": "string",
+                            "enum": [
+                                "invoice",
+                                "act",
+                                "upd"
+                            ]
+                        }
+                    }
+                }
             }
         ]
     },
     "hooks": {
         "subscribe": [
             "docs.instance.actions",
-            "docs.instance.sections"
+            "docs.instance.sections",
+            "banks_tochka.consent.permissions"
         ],
         "publish": []
     },
     "menu": [
         {
-            "group": "docs_tochka.menu.group",
-            "num": 1,
+            "group": "docs.menu.group",
+            "num": 30,
             "path": "/docs-tochka/status",
+            "icon": "🏦",
             "title": "docs_tochka.menu.status",
+            "permission": "docs_tochka.view",
             "kind": "work"
         },
         {
-            "group": "docs_tochka.menu.group",
-            "num": 90,
+            "group": "docs.menu.group",
+            "num": 95,
             "path": "/docs-tochka/settings",
+            "icon": "⚙️",
             "title": "docs_tochka.menu.settings",
+            "permission": "docs_tochka.manage",
             "kind": "settings"
         }
     ],
@@ -130,8 +230,44 @@
         "steps": [
             {
                 "id": "config",
-                "label": "docs_tochka.setup.config"
+                "title": "docs_tochka.setup.config",
+                "description": "docs_tochka.setup.config_help",
+                "href": "/docs-tochka/status",
+                "ask_user": "docs_tochka.setup.ask",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "docs_tochka.setup.choice_open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": [
+                    "mark_done"
+                ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "setup-wizard",
+            "version": "0.2.0",
+            "date": "2026-12-28",
+            "path": "/docs-tochka/status",
+            "title": "docs_tochka.change.setup_wizard.title",
+            "benefit": "docs_tochka.change.setup_wizard.benefit"
+        },
+        {
+            "id": "closing-docs",
+            "version": "0.3.0",
+            "date": "2026-12-28",
+            "path": "/docs-tochka/status",
+            "title": "docs_tochka.change.closing.title",
+            "benefit": "docs_tochka.change.closing.benefit"
+        }
+    ]
 }

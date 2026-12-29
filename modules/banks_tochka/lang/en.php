@@ -13,4 +13,5 @@ return [
     'banks_tochka.setup.ask' => 'Copy the Redirect URL into the Tochka cabinet, then provide OAuth client_id/secret or confirm sandbox mode.',
     'banks_tochka.change.setup_portal.title' => 'Tochka: cabinet links in the setup wizard',
     'banks_tochka.change.setup_portal.benefit' => 'The credentials step can open OAuth app registration right away.',
+    'banks_tochka.module.offer' => 'Tochka Bank',
 ];

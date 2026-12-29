@@ -2,7 +2,7 @@
     "id": "audio_phrases",
     "name": "audio_phrases.module.name",
     "description": "audio_phrases.module.description",
-    "version": "0.1.22",
+    "version": "0.1.23",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -87,6 +87,13 @@
             "core.bulk.check_item"
         ],
         "publish": []
+    },
+    "configurator": {
+        "role": "option",
+        "of": "audio",
+        "num": 50,
+        "title": "audio_phrases.module.offer",
+        "pitch": "audio_phrases.module.pitch"
     },
     "catalog": {
         "categories": [

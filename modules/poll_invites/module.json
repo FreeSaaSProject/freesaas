@@ -2,7 +2,7 @@
     "id": "poll_invites",
     "name": "poll_invites.module.name",
     "description": "poll_invites.module.description",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -288,6 +288,10 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "part",
+        "of": "polls"
+    },
     "catalog": {
         "categories": [
             "communications"

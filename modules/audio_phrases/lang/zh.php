@@ -84,4 +84,6 @@ return [
     'audio_phrases.setup.step.config_help' => '打开设置并填写必需的值（令牌、端点）。',
     'audio_phrases.setup.ask.config' => '打开设置并填写必需的值（令牌、端点）。',
     'audio_phrases.setup.choice.open' => '打开设置',
+    'audio_phrases.module.offer' => '高频短语',
+    'audio_phrases.module.pitch' => '员工最常对客户说的话',
 ];

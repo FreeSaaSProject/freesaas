@@ -117,4 +117,6 @@ return [
     'planner.change.links.benefit' => '拖动滑块时，相关数据同步变化：线索更便宜，同样广告费带来更多线索；负荷越高，工资和社保越多。增减以百分比和颜色实时显示。',
     'planner.change.typed.title' => '规划：数字可以超出滑块范围输入',
     'planner.change.typed.benefit' => '滑块旁的输入框可以写下任意目标，例如一百万利润。指标会重新计算，滑块范围随之扩大。',
+    'planner.module.offer' => '财务规划',
+    'planner.module.pitch' => '可调节的业务模型：漏斗、负荷、资金',
 ];

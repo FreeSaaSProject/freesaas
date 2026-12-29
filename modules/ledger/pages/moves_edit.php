@@ -373,6 +373,20 @@ if (!$isNew) {
     $revisions = LedgerMoveRevisionsRepository::listForMove($id, 20);
 }
 
+$canCreateSupplier = !$periodLocked && LedgerSupplierQuick::allowed();
+$supplierDraft = null;
+if ($canCreateSupplier && !$isNew) {
+    $supplierDraft = LedgerSupplierQuick::drafts([$id => (string)($row['descr'] ?? '')])[$id] ?? null;
+    if ($supplierDraft !== null && $supplierDraft['existing_id'] > 0) {
+        $existingId = $supplierDraft['existing_id'];
+        $suppliers[$existingId] ??= $supplierDraft['existing_name'];
+        $supplierSuggestions = array_values(array_filter(
+            $supplierSuggestions,
+            static fn (array $s): bool => (int)($s['id'] ?? 0) !== $existingId
+        ));
+    }
+}
+
 $moveBadgeHtml = '';
 $extraSectionsHtml = '';
 $extensions = [];
@@ -434,6 +448,7 @@ if ($wantsJson) {
         'prev_suggestions' => $prevSuggestions,
         'prev_applied' => $prevApplied,
         'supplier_suggestions' => $supplierSuggestions,
+        'supplier_draft' => $supplierDraft,
         'accounts' => LedgerAccountsRepository::names(true),
         'staff' => $staff,
         'suppliers' => $suppliers,
@@ -473,6 +488,8 @@ View::render('moves_edit', [
     'prevSuggestions' => $prevSuggestions,
     'prevApplied' => $prevApplied,
     'supplierSuggestions' => $supplierSuggestions,
+    'canCreateSupplier' => $canCreateSupplier,
+    'supplierDraft' => $supplierDraft,
     'accounts' => LedgerAccountsRepository::names(true),
     'staff' => $staff,
     'suppliers' => $suppliers,

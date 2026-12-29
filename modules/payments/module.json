@@ -2,7 +2,7 @@
     "id": "payments",
     "name": "payments.module.name",
     "description": "payments.module.description",
-    "version": "1.0.25",
+    "version": "1.0.26",
     "type": "product",
     "requires": {
         "core": ">=1.1.45"
@@ -204,6 +204,16 @@
             "action": "ack_fot"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "team",
+        "num": 30,
+        "title": "payments.module.offer",
+        "pitch": "payments.module.pitch",
+        "industries": {
+            "beauty": 2
+        }
+    },
     "catalog": {
         "categories": [
             "accounting"

@@ -141,4 +141,6 @@ Clear/reset context requests → CALL assistant_groups.dialog.clear (do not refu
     'assistant_groups.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'assistant_groups.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'assistant_groups.setup.choice.open' => 'Open settings',
+    'assistant_groups.module.offer' => 'Assistant in work chats',
+    'assistant_groups.module.pitch' => 'Answers in Max groups when mentioned, with confirmation',
 ];

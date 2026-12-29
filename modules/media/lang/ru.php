@@ -114,4 +114,6 @@ return [
     'media.err.bad_requirement' => 'Некорректное требование',
     'media.err.not_found' => 'Вложение #{id} не найдено',
     'media.err.gd_required' => 'Нужно расширение PHP GD',
+    'media.module.offer' => 'Фото и файлы к записям',
+    'media.module.pitch' => 'Фото до и после, вложения к клиентам и процедурам',
 ];

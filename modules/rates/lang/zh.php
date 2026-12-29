@@ -96,4 +96,6 @@ return [
     'rates.plans.source.budget' => '来自收入计划',
   'rates.change.staff_plans.title' => '提成：员工月度计划与标准',
   'rates.change.staff_plans.benefit' => '可为每位员工设置月度计划和奖金档位。',
+    'rates.module.offer' => '提成工资',
+    'rates.module.pitch' => '专家的费率与提成、计划和期间核算',
 ];

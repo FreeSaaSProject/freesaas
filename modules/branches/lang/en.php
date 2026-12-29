@@ -175,4 +175,6 @@ return [
     'branches.ready.step.target' => 'To the selected branch',
     'branches.edit.attach_existing' => 'Attach all existing shifts, visits, orders, procedures, tables, resources and cabinets to this branch',
     'branches.edit.attach_existing_hint' => 'This is the first branch, so everything existing physically belongs to it. For other cases use “Readiness & data attach”.',
+    'branches.module.offer' => 'Multiple branches',
+    'branches.module.pitch' => 'One network with separate records for every branch',
 ];

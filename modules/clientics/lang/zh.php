@@ -98,4 +98,6 @@ return [
     'clientics.setup.step.config_help' => '打开设置并填写必填项（令牌、SoT、端点）。',
     'clientics.setup.ask.config' => '打开设置并填写必填项（令牌、SoT、端点）。',
     'clientics.setup.choice.open' => '打开设置',
+    'clientics.module.offer' => 'Clientics',
+    'clientics.module.pitch' => '客户和预约与 Clientics 同步',
 ];

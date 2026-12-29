@@ -483,4 +483,6 @@ return [
     'terminals.setup.choice.open' => 'Open settings',
   'terminals.change.onec_map.title' => 'Terminals: 1C mapping and full statistics',
   'terminals.change.onec_map.benefit' => 'Terminal items are mapped to 1C and statistics are computed in full.',
+    'terminals.module.offer' => 'Wristbands and terminals',
+    'terminals.module.pitch' => 'Entry terminals, guest wristbands and zone occupancy',
 ];

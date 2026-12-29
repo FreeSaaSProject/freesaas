@@ -66,4 +66,6 @@ return [
     'courses.status.title' => 'Courses status',
     'courses.flash.saved' => 'Saved',
     'courses.flash.deleted' => 'Deleted',
+    'courses.module.offer' => 'Online courses',
+    'courses.module.pitch' => 'Programs, lessons and student access to protected materials',
 ];

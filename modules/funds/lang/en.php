@@ -264,4 +264,6 @@ return [
     'funds.overdraft.err.block' => 'Fund «{fund}» holds {balance}: the expense is short by {short}. Overdraft is blocked in the funds settings.',
   'funds.change.rules_transfers.title' => 'Funds: accrual rules, transfers, statement',
   'funds.change.rules_transfers.benefit' => 'Funds are topped up automatically by rules and every movement shows in the statement.',
+    'funds.module.offer' => 'Funds and reserves',
+    'funds.module.pitch' => 'Set money aside for taxes, growth and reserve by rules',
 ];

@@ -280,4 +280,6 @@ return array (
   'mail.migrator.backfill_message_clients' => 'Link inbound mail FROM addresses to clients (exact match)',
   'mail.change.imap_inbox.title' => 'Mail: IMAP inbox, drafts and dialogs',
   'mail.change.imap_inbox.benefit' => 'Client emails arrive in the system and the conversation with each address is one timeline.',
+    'mail.module.offer' => 'Email',
+    'mail.module.pitch' => 'Send and receive email right inside the system',
 );

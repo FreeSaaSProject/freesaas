@@ -1,9 +1,24 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.29",
+    "version": "1.1.30",
     "type": "product",
     "description": "ledger.module.description",
+    "configurator": {
+        "role": "feature",
+        "area": "finance",
+        "num": 10,
+        "title": "ledger.module.offer",
+        "pitch": "ledger.module.pitch",
+        "industries": {
+            "beauty": 1,
+            "clinic": 1,
+            "fitness": 1,
+            "services": 1,
+            "retail": 1,
+            "education": 1
+        }
+    },
     "catalog": {
         "categories": [
             "finance"
@@ -80,6 +95,7 @@
             "/ledger/moves/new",
             "/ledger/moves/preview",
             "/ledger/moves/attach-act",
+            "/ledger/moves/supplier",
             "/ledger/moves/{id}/edit",
             "/ledger/transfers/new",
             "/ledger/transfers/{id}/edit"
@@ -399,6 +415,23 @@
                 "path": "/ledger/moves/attach-act",
                 "permission": "ledger.edit",
                 "description": "Attach receipt act (stickers); form ids=…&act2_in=…"
+            },
+            {
+                "id": "ledger.moves.supplier.create",
+                "method": "POST",
+                "path": "/ledger/moves/supplier",
+                "permission": "ledger.edit",
+                "side_effect": "write",
+                "description": "Create a counterparty (supplier) for a move and set it on that move. Needs suppliers.edit. name and inn default to the bank statement counterparty (supplier_drafts in ledger.moves.list, supplier_draft in ledger.moves.get). An existing supplier with the same inn is reused.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "move_id": { "type": "integer", "description": "base_account_moves.ID" },
+                        "name": { "type": "string", "description": "Short name, up to 40 characters" },
+                        "inn": { "type": "string", "description": "Tax id" },
+                        "attach": { "type": "integer", "description": "1 (default) = set on the move; 0 = only create" }
+                    }
+                }
             }
         ]
     },
@@ -449,6 +482,7 @@
         "publish": [
             "ledger.accounts.badges",
             "ledger.moves.badges",
+            "ledger.moves.counterparties",
             "ledger.moves.list.toolbar",
             "ledger.moves.edit.sections",
             "ledger.moves.form.fields",
@@ -547,6 +581,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "supplier-quick",
+            "version": "1.1.30",
+            "date": "2026-12-28",
+            "path": "/ledger/moves",
+            "title": "ledger.change.supplier_quick.title",
+            "benefit": "ledger.change.supplier_quick.benefit"
+        },
         {
             "id": "chart-report",
             "version": "1.1.29",

@@ -126,4 +126,6 @@ return [
     'onec.advisor.lan.risk' => 'The synchronisation cannot reach the base until one of the two settings is changed.',
     'security.event.onec.sync' => '1C synchronisation',
     'security.event.onec.sync_failed' => '1C synchronisation failed',
+    'onec.module.offer' => '1C',
+    'onec.module.pitch' => 'Data from 1C is pulled into the system on a schedule',
 ];

@@ -50,4 +50,6 @@ return [
     'bitrix.setup.step.config_help' => 'Скопируйте config.example.ini и задайте rest_url + токены.',
     'bitrix.setup.ask.config' => 'Открыть настройки?',
     'bitrix.setup.choice.open' => 'Открыть настройки',
+    'bitrix.module.offer' => 'Битрикс24',
+    'bitrix.module.pitch' => 'Сделки и контакты в обе стороны на время перехода',
 ];

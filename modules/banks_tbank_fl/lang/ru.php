@@ -6,4 +6,5 @@ return [
     'banks_tbank_fl.module.summary' => 'Включайте вместе с модулем banks, если нужен Т-Банк (ФЛ).',
     'banks_tbank_fl.portal.tid' => 'T-ID для партнёров',
     'banks_tbank_fl.portal.docs' => 'Портал T-API',
+    'banks_tbank_fl.module.offer' => 'Т-Банк: личный счёт',
 ];

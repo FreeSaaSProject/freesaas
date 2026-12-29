@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.21",
+    "version": "0.2.22",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -873,6 +873,17 @@
         ],
         "contracts": {
             "mail.inbox.message_actions": "{message (public row: from, from_name, subject, text, …), actions[]} — append {label, href, kind} toolbar links on /mail/inbox/{id}; listeners return payload"
+        }
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "platform",
+        "num": 50,
+        "title": "mail.module.offer",
+        "pitch": "mail.module.pitch",
+        "industries": {
+            "services": 2,
+            "education": 2
         }
     },
     "catalog": {

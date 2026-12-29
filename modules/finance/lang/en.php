@@ -235,4 +235,6 @@ return [
   'finance.change.opiu_classes.benefit' => 'Investing and financing articles no longer enter operating revenue and costs, even when the exclude-from-profit flag is off.',
   'finance.change.opiu_drill.title' => 'P&L: drill-down to operations and by direction',
   'finance.change.opiu_drill.benefit' => 'Any report line opens down to operations and profit is shown per direction.',
+    'finance.module.offer' => 'Financial reports',
+    'finance.module.pitch' => 'P&L, cash flow and balance by business line',
 ];

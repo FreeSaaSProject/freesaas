@@ -250,6 +250,8 @@ return array (
   'banks.err.oauth_state' => 'Неверный OAuth state',
   'banks.err.oauth_code' => 'Нет кода авторизации',
   'banks.err.oauth_token' => 'Не удалось получить токен',
+  'banks.err.reauth_unsupported' => 'Это подключение нельзя подтвердить повторно',
+  'banks.err.reauth_mismatch' => 'Новый доступ не видит счета этого подключения. Подтвердите доступ для той же компании',
   'banks.err.not_found' => 'Подключение не найдено',
   'banks.err.link' => 'Не удалось привязать счёт',
   'banks.err.sync' => 'Ошибка синхронизации',
@@ -273,4 +275,6 @@ return array (
   'banks.int.api_key' => 'API Key',
   'banks.probe.unsupported' => 'Этот провайдер не поддерживает проверку ключей.',
   'banks.csr.unsupported' => 'Этот провайдер не поддерживает выпуск CSR.',
+    'banks.module.offer' => 'Банковские выписки',
+    'banks.module.pitch' => 'Выписки загружаются сами и раскладываются по статьям',
 );

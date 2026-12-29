@@ -84,4 +84,6 @@ return [
     'audio_phrases.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'audio_phrases.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'audio_phrases.setup.choice.open' => 'Открыть настройки',
+    'audio_phrases.module.offer' => 'Частые фразы',
+    'audio_phrases.module.pitch' => 'Что сотрудники говорят клиентам чаще всего',
 ];

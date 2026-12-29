@@ -12,4 +12,5 @@ return [
     'banks_tbank_ul.setup.creds' => 'T-Bank Business 凭据',
     'banks_tbank_ul.setup.creds_hint' => '自助 T-API 令牌即可；OAuth client_id/secret 为可选。',
     'banks_tbank_ul.setup.ask' => '提供 T-API 自助访问令牌（以及可选的 OAuth client_id/secret）。',
+    'banks_tbank_ul.module.offer' => 'T-Bank：企业账户',
 ];

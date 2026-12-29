@@ -206,4 +206,6 @@ return [
     'ai_employees_bot.btn.open_web' => 'Open in admin',
     'ai_employees_bot.btn.open_draft' => 'Open draft',
     'ai_employees_bot.btn.open_link' => 'Open link',
+    'ai_employees_bot.module.offer' => 'Control from a messenger',
+    'ai_employees_bot.module.pitch' => 'Tasks and approvals of digital employees in a bot',
 ];

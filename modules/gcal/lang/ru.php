@@ -79,4 +79,6 @@ return [
     'gcal.module.recommend_reason' => 'Есть календарь: синхронизируйте задачи сотрудников с Google Календарём.',
   'gcal.change.domain_mirrors.title' => 'Google Календарь: зеркала между доменами и выгрузка доступности',
   'gcal.change.domain_mirrors.benefit' => 'Занятость из нескольких календарей собирается в один, свободные окна выгружаются.',
+    'gcal.module.offer' => 'Google Календарь',
+    'gcal.module.pitch' => 'Задачи и записи видны в личном календаре',
 ];

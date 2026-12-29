@@ -50,4 +50,6 @@ return [
     'sales_sla.col.within_sla' => 'Касание в SLA',
     'sales_sla.source.none' => 'не указан',
     'sales_sla.empty' => 'Нет данных за период',
+    'sales_sla.module.offer' => 'Контроль скорости ответа',
+    'sales_sla.module.pitch' => 'Кто не ответил лиду вовремя и где зависли сделки',
 ];

@@ -141,4 +141,6 @@ Write-tools только черновик на подтверждение мен
     'assistant_groups.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'assistant_groups.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'assistant_groups.setup.choice.open' => 'Открыть настройки',
+    'assistant_groups.module.offer' => 'Ассистент в рабочих чатах',
+    'assistant_groups.module.pitch' => 'Отвечает в группах Max по упоминанию, с подтверждением',
 ];

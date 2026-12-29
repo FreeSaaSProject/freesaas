@@ -137,4 +137,6 @@ return [
     'staff_reports.migrator.archive_report_tickets' => 'Move staff report tickets into the system archive folder',
   'staff_reports.change.bot_push.title' => 'Staff reports: bot push',
   'staff_reports.change.bot_push.benefit' => 'The day report reaches the employee in the messenger.',
+    'staff_reports.module.offer' => 'Shift quality score',
+    'staff_reports.module.pitch' => 'A daily quality traffic light for every employee',
 ];

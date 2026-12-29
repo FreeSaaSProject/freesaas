@@ -206,4 +206,6 @@ return [
     'ai_employees_bot.btn.open_web' => '在后台中打开',
     'ai_employees_bot.btn.open_draft' => '打开草稿',
     'ai_employees_bot.btn.open_link' => '打开链接',
+    'ai_employees_bot.module.offer' => '在即时通讯中管理',
+    'ai_employees_bot.module.pitch' => '在机器人中处理数字员工的任务和审批',
 ];

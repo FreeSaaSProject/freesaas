@@ -2,7 +2,7 @@
     "id": "video",
     "name": "video.module.name",
     "description": "video.module.description",
-    "version": "0.6.4",
+    "version": "0.6.5",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",
@@ -649,6 +649,13 @@
             "video.appeal.decided",
             "video.consequences.collect"
         ]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "team",
+        "num": 70,
+        "title": "video.module.offer",
+        "pitch": "video.module.pitch"
     },
     "catalog": {
         "categories": [

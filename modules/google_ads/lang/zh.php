@@ -60,4 +60,6 @@ return [
     'google_ads.flash.month_saved' => '月份已保存。',
     'google_ads.flash.month_deleted' => '月份已删除。',
     'google_ads.flash.error' => '失败：{err}',
+    'google_ads.module.offer' => 'Google Ads',
+    'google_ads.module.pitch' => '每月广告支出与收入并列',
 ];

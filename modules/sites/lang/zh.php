@@ -510,4 +510,6 @@ return [
   'sites.change.booking_horizon.benefit' => '可限制客户在线预约的最远日期。',
   'sites.change.host_kind.title' => '网站：无店面的外部主机',
   'sites.change.host_kind.benefit' => '可为统计和小组件登记域名，而不提供本实例的 CMS。',
+    'sites.module.offer' => '网站与网店',
+    'sites.module.pitch' => '使用您域名的网站：页面、目录、购物车、SEO',
 ];

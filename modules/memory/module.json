@@ -2,7 +2,7 @@
     "id": "memory",
     "name": "memory.module.name",
     "description": "memory.module.description",
-    "version": "0.7.1",
+    "version": "0.7.2",
     "type": "product",
     "requires": {
         "core": ">=1.1.46",
@@ -320,6 +320,13 @@
             "benefit": "memory.change.sync.benefit"
         }
     ],
+    "configurator": {
+        "role": "option",
+        "of": "assistant",
+        "num": 10,
+        "title": "memory.module.offer",
+        "pitch": "memory.module.pitch"
+    },
     "catalog": {
         "categories": [
             "platform"

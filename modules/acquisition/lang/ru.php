@@ -75,4 +75,6 @@ return [
     'acquisition.setup.choice.open' => 'Открыть источники',
     'acquisition.common.confirm_delete' => 'Удалить этот источник?',
     'activity.entity.call' => 'Звонок / обращение',
+    'acquisition.module.offer' => 'Источники клиентов и звонки',
+    'acquisition.module.pitch' => 'Откуда пришёл клиент, журнал обращений и звонков',
 ];

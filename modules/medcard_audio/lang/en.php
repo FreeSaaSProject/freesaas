@@ -42,4 +42,6 @@ return [
     'medcard_audio.bot.no_sheet' => 'No visit sheet for this appointment. Check document triggers / specialty defs.',
     'medcard_audio.bot.event_missing' => 'Visit not found or not yours.',
     'medcard_audio.bot.llm_missing' => 'LLM is not configured (enable llm module and a ready profile).',
+    'medcard_audio.module.offer' => 'Medical card by voice',
+    'medcard_audio.module.pitch' => 'The doctor dictates and the card fills itself',
 ];

@@ -2,7 +2,7 @@
     "id": "bonuses",
     "name": "bonuses.module.name",
     "description": "bonuses.module.description",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -124,6 +124,18 @@
             "action": "delete"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "clients",
+        "num": 20,
+        "title": "bonuses.module.offer",
+        "pitch": "bonuses.module.pitch",
+        "industries": {
+            "beauty": 2,
+            "fitness": 2,
+            "retail": 2
+        }
+    },
     "catalog": {
         "categories": [
             "crm"

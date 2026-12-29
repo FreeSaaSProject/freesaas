@@ -192,4 +192,6 @@ return [
     'audio_script_coach.setup.step.ready_help' => '无需任何密钥 — 打开列表,必要时创建第一批记录。',
     'audio_script_coach.setup.ask.ready' => '无需任何密钥 — 打开列表,必要时创建第一批记录。',
     'audio_script_coach.setup.choice.open' => '打开模块',
+    'audio_script_coach.module.offer' => '话术优化',
+    'audio_script_coach.module.pitch' => 'AI 建议如何补充销售话术',
 ];

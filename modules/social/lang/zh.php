@@ -382,4 +382,6 @@ return [
   'social.change.blog_mount.benefit' => '编辑部素材可同时发布到网站博客和各渠道。',
   'social.change.max_outbox.title' => '社交：发布队列推送到 Max',
   'social.change.max_outbox.benefit' => '帖子按计划自动发布到 Max 频道。',
+    'social.module.offer' => '社交媒体发布',
+    'social.module.pitch' => '内容计划、帖子并自动发布到 Telegram、Max 和网站',
 ];

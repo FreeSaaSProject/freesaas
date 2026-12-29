@@ -1,0 +1,129 @@
+/* Needs configurator. Works inside the admin chrome and inside any storefront theme:
+   colours come from the page (currentColor) with the admin variables as a bonus. */
+.cfgr,
+.cfgr-panel,
+.cfgr-matrix,
+.cfgr-matrix-items {
+  --cfgr-accent: var(--accent, #0d9488);
+  --cfgr-line: color-mix(in srgb, currentColor 16%, transparent);
+  --cfgr-soft: color-mix(in srgb, currentColor 5%, transparent);
+  --cfgr-now: var(--cfgr-accent);
+  --cfgr-next: #3b82f6;
+  --cfgr-later: #a78bfa;
+  --cfgr-no: #94a3b8;
+  --cfgr-radius: 12px;
+}
+
+.cfgr { text-align: left; max-width: 100%; }
+.cfgr * { box-sizing: border-box; }
+.cfgr-slot { min-height: 3rem; }
+.cfgr-muted { opacity: 0.65; }
+.cfgr-lede { margin: 0 0 1rem; opacity: 0.8; }
+
+.cfgr-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.1rem; }
+.cfgr-step {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.4rem 0.75rem; border: 1px solid var(--cfgr-line); border-radius: 999px;
+  background: transparent; color: inherit; font: inherit; font-size: 0.9em; cursor: pointer; opacity: 0.7;
+}
+.cfgr-step-n {
+  display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%;
+  background: var(--cfgr-soft); font-size: 0.85em;
+}
+.cfgr-step.is-done { opacity: 0.9; }
+.cfgr-step.is-current { opacity: 1; border-color: var(--cfgr-accent); }
+.cfgr-step.is-current .cfgr-step-n,
+.cfgr-step.is-done .cfgr-step-n { background: var(--cfgr-accent); color: #fff; }
+
+.cfgr-industries { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.7rem; }
+.cfgr-industry {
+  padding: 1.1rem 1rem; border: 1px solid var(--cfgr-line); border-radius: var(--cfgr-radius);
+  background: var(--cfgr-soft); color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.cfgr-industry:hover,
+.cfgr-industry.is-on { border-color: var(--cfgr-accent); }
+.cfgr-industry-free { font-weight: 400; background: transparent; border-style: dashed; }
+
+.cfgr-area { margin: 1.3rem 0 0.6rem; font-size: 1.05em; }
+.cfgr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 0.7rem; }
+.cfgr-card {
+  position: relative; display: flex; flex-direction: column; gap: 0.35rem;
+  padding: 0.8rem 0.85rem 0.7rem; border: 1px solid var(--cfgr-line); border-radius: var(--cfgr-radius);
+  background: var(--cfgr-soft); cursor: pointer; transition: border-color 0.12s, background 0.12s;
+}
+.cfgr-card:hover { border-color: color-mix(in srgb, var(--cfgr-accent) 55%, transparent); }
+.cfgr-card-title { font-weight: 650; line-height: 1.25; }
+.cfgr-card-pitch { font-size: 0.88em; line-height: 1.35; opacity: 0.75; }
+.cfgr-note { font-size: 0.8em; opacity: 0.8; }
+.cfgr-maturity {
+.cfgr-mode-manager .cfgr-card-title { padding-right: 2.6rem; }
+  position: absolute; top: 0.45rem; right: 0.55rem; font-size: 0.68em; opacity: 0.55;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.cfgr-card.is-on,
+.cfgr-card.is-auto { border-color: var(--cfgr-q); background: color-mix(in srgb, var(--cfgr-q) 11%, transparent); }
+.cfgr-card.is-auto { border-style: dashed; }
+.cfgr-card.is-no { opacity: 0.55; }
+.cfgr-q-now { --cfgr-q: var(--cfgr-now); }
+.cfgr-q-next { --cfgr-q: var(--cfgr-next); }
+.cfgr-q-later { --cfgr-q: var(--cfgr-later); }
+.cfgr-q-no { --cfgr-q: var(--cfgr-no); }
+
+.cfgr-queues { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: auto; padding-top: 0.45rem; }
+.cfgr-queue {
+  flex: 1 1 auto; padding: 0.28rem 0.15rem; border: 1px solid var(--cfgr-line); border-radius: 7px;
+  background: transparent; color: inherit; font: inherit; font-size: 0.74em; line-height: 1.2; cursor: pointer;
+  white-space: nowrap; opacity: 0.75;
+}
+.cfgr-queue:hover { opacity: 1; border-color: var(--cfgr-q); }
+.cfgr-queue.is-on { opacity: 1; background: var(--cfgr-q); border-color: var(--cfgr-q); color: #fff; }
+
+.cfgr-matrix { display: grid; gap: 0.55rem; margin: 0.4rem 0 1rem; }
+.cfgr-matrix-row {
+  display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr; gap: 0.6rem; align-items: start;
+  padding: 0.55rem 0.7rem; border-left: 3px solid var(--cfgr-q); border-radius: 6px; background: var(--cfgr-soft);
+}
+.cfgr-matrix-head { font-weight: 600; }
+.cfgr-matrix-items { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.cfgr-pill {
+  display: inline-block; padding: 0.15rem 0.55rem; border: 1px solid var(--cfgr-line); border-radius: 999px;
+  font-size: 0.88em; line-height: 1.5;
+}
+.cfgr-pill.is-auto { border-style: dashed; opacity: 0.7; }
+@media (max-width: 640px) {
+  .cfgr-matrix-row { grid-template-columns: 1fr; }
+}
+
+.cfgr-field { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; font-size: 0.92em; }
+.cfgr-field input,
+.cfgr-field textarea {
+  width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--cfgr-line); border-radius: 8px;
+  background: transparent; color: inherit; font: inherit;
+}
+.cfgr-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 0.7rem; }
+.cfgr-consent { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0 0 0.8rem; font-size: 0.9em; }
+.cfgr-consent input { margin-top: 0.2rem; }
+.cfgr-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+.cfgr-nav,
+.cfgr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin-top: 1.1rem; }
+.cfgr-count { margin-right: auto; }
+.cfgr-btn {
+  padding: 0.6rem 1.1rem; border: 1px solid var(--cfgr-line); border-radius: 9px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.cfgr-btn-primary { background: var(--cfgr-accent); border-color: var(--cfgr-accent); color: #fff; font-weight: 600; }
+.cfgr-btn[disabled] { opacity: 0.5; cursor: default; }
+.cfgr-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; opacity: 0.65; }
+.cfgr-error,
+.cfgr-ok { margin: 0.6rem 0; padding: 0.55rem 0.75rem; border-radius: 8px; }
+.cfgr-error { background: color-mix(in srgb, #e11d48 14%, transparent); }
+.cfgr-ok { background: color-mix(in srgb, var(--cfgr-accent) 14%, transparent); }
+.cfgr-sent h3 { margin-top: 0; }
+
+/* Admin: deal card panel, scope page, personal link on the auth layout. */
+.cfgr-panel .cfgr-matrix-row { grid-template-columns: minmax(7rem, 10rem) 1fr; }
+.cfgr-cmd pre { white-space: pre-wrap; word-break: break-all; }
+.cfgr-link-input { width: 100%; max-width: 44rem; }
+.auth-stage.cfgr-public { width: min(1040px, 100%); align-self: start; }
+.cfgr-public .cfgr-public-panel { width: 100%; }

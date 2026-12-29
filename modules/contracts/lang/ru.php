@@ -99,4 +99,6 @@ return [
     'contracts.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'contracts.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'contracts.setup.choice.open' => 'Открыть настройки',
+    'contracts.module.offer' => 'Оферты и договоры персонала',
+    'contracts.module.pitch' => 'Условия работы, которые сотрудник читает и подписывает',
 ];

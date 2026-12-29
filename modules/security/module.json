@@ -2,9 +2,12 @@
     "id": "security",
     "name": "security.module.name",
     "description": "security.module.description",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "system"
+    },
     "catalog": {
         "categories": [
             "platform"

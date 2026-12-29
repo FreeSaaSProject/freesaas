@@ -96,4 +96,6 @@ return [
     'rates.plans.source.budget' => 'из плана дохода',
   'rates.change.staff_plans.title' => 'Ставки: планы и нормы сотрудников на месяц',
   'rates.change.staff_plans.benefit' => 'Для каждого сотрудника задаётся план и бонусные ступени на месяц.',
+    'rates.module.offer' => 'Зарплата от выручки',
+    'rates.module.pitch' => 'Ставки и проценты специалистам, планы и начисления за период',
 ];

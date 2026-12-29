@@ -110,4 +110,6 @@ return [
     'memory.files.err.temp' => 'No access to the temporary folder of the server.',
     'memory.change.files.title' => 'Chats: photos and PDF in a question',
     'memory.change.files.benefit' => 'Up to four photos or documents can be added to a question: the model reads them, and later they can be found by their contents.',
+    'memory.module.offer' => 'Assistant memory',
+    'memory.module.pitch' => 'Remembers past chats, projects and ChatGPT imports',
 ];

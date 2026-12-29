@@ -161,4 +161,6 @@ return [
     'egisz.preview.title' => 'SEMD 预览',
     'egisz.preview.save_outbox' => '保存到日志',
     'egisz.preview.saved' => '数据包已保存到发件箱',
+    'egisz.module.offer' => 'EGISZ / REMD',
+    'egisz.module.pitch' => '为国家登记系统准备医疗文档',
 ];

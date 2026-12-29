@@ -510,4 +510,6 @@ return [
   'sites.change.booking_horizon.benefit' => 'You can limit how far ahead a client may book online.',
   'sites.change.host_kind.title' => 'Site: external hosts without a storefront',
   'sites.change.host_kind.benefit' => 'A domain can be registered for analytics and widgets without serving this instance CMS.',
+    'sites.module.offer' => 'Website and online shop',
+    'sites.module.pitch' => 'A site on your domain: pages, catalog, cart, SEO',
 ];

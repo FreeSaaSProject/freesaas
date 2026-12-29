@@ -280,4 +280,6 @@ return [
   'calendar.change.meetings.title' => 'Calendar: staff meetings',
   'calendar.change.meetings.benefit' => 'Meetings with invitations and attendee replies live next to appointments.',
     'activity.entity.event' => 'Calendar event',
+    'calendar.module.offer' => 'Appointment schedule',
+    'calendar.module.pitch' => 'The day by specialist and room: who, when, which service',
 ];

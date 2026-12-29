@@ -60,4 +60,6 @@ return [
     'google_ads.flash.month_saved' => 'Month saved.',
     'google_ads.flash.month_deleted' => 'Month deleted.',
     'google_ads.flash.error' => 'Failed: {err}',
+    'google_ads.module.offer' => 'Google Ads',
+    'google_ads.module.pitch' => 'Monthly ad spend next to your revenue',
 ];

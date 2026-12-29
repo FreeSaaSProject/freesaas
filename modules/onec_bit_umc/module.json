@@ -1,9 +1,18 @@
 {
     "id": "onec_bit_umc",
     "name": "onec_bit_umc.module.name",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "onec",
     "description": "onec_bit_umc.module.description",
+    "configurator": {
+        "role": "option",
+        "of": "onec",
+        "title": "onec_bit_umc.module.offer",
+        "pitch": "onec_bit_umc.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
     "catalog": {
         "categories": [
             "integrations"

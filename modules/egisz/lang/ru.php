@@ -161,4 +161,6 @@ return [
     'egisz.preview.title' => 'Превью СЭМД',
     'egisz.preview.save_outbox' => 'Сохранить в журнал',
     'egisz.preview.saved' => 'Пакет сохранён в outbox',
+    'egisz.module.offer' => 'ЕГИСЗ / РЭМД',
+    'egisz.module.pitch' => 'Подготовка медицинских документов для госреестра',
 ];

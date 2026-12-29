@@ -59,4 +59,6 @@ return [
 
     'intake.deal.title' => 'Лид: {who}',
     'intake.note.page' => 'Страница',
+    'intake.module.offer' => 'Заявки с сайтов и рекламы',
+    'intake.module.pitch' => 'Формы и реклама сами создают лидов в воронке',
 ];

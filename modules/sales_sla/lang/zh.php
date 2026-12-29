@@ -50,4 +50,6 @@ return [
     'sales_sla.col.within_sla' => '响应达标',
     'sales_sla.source.none' => '未填写',
     'sales_sla.empty' => '该期间无数据',
+    'sales_sla.module.offer' => '响应速度管控',
+    'sales_sla.module.pitch' => '谁没有及时回复线索，哪些商机停滞',
 ];

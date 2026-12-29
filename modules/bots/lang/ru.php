@@ -319,4 +319,6 @@ return [
   'bots.change.client_funnel.benefit' => 'Новый человек из мессенджера становится лидом с подтверждением почты.',
   'bots.change.send_card.title' => 'Боты: карточка исходящего сообщения',
   'bots.change.send_card.benefit' => 'Видно кому, что и когда ушло, и почему сообщение не доставлено.',
+    'bots.module.offer' => 'Боты в мессенджерах',
+    'bots.module.pitch' => 'Уведомления и диалоги с клиентами и сотрудниками в Telegram и Max',
 ];

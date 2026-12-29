@@ -13,4 +13,5 @@ return [
     'banks_tochka.setup.ask' => 'Скопируйте Redirect URL в кабинет Точки, затем дайте OAuth client_id/secret или подтвердите режим sandbox.',
     'banks_tochka.change.setup_portal.title' => 'Точка: ссылки на кабинет в мастере',
     'banks_tochka.change.setup_portal.benefit' => 'На шаге ключей можно сразу открыть регистрацию OAuth-приложения.',
+    'banks_tochka.module.offer' => 'Точка Банк',
 ];

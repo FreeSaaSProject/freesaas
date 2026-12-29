@@ -238,4 +238,6 @@ PROMPT,
     'audio_llm.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'audio_llm.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'audio_llm.setup.choice.open' => 'Открыть настройки',
+    'audio_llm.module.offer' => 'ИИ-разбор разговоров',
+    'audio_llm.module.pitch' => 'ИИ оценивает разговоры по вашим вопросам',
 ];

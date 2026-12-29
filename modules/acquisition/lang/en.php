@@ -75,4 +75,6 @@ return [
     'acquisition.setup.choice.open' => 'Open sources',
     'acquisition.common.confirm_delete' => 'Delete this source?',
     'activity.entity.call' => 'Call / inquiry',
+    'acquisition.module.offer' => 'Client sources and calls',
+    'acquisition.module.pitch' => 'Where a client came from, a journal of inquiries and calls',
 ];

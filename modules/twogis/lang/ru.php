@@ -54,4 +54,6 @@ return [
     'twogis.settings.cron_enabled' => 'Включить автовыгрузку слотов по cron',
     'twogis.settings.saved' => 'Настройки сохранены.',
     'twogis.widget.open_reviews' => 'Отзывы в 2ГИС',
+    'twogis.module.offer' => '2ГИС',
+    'twogis.module.pitch' => 'Прайс и запись клиентов из карточки организации',
 ];

@@ -157,4 +157,6 @@ return [
     'certificates.portal.empty' => 'Сертификатов нет.',
 
     'certificates.module.recommend_reason' => 'Есть клиенты, каталог и процедуры: продавайте сертификаты и абонементы.',
+    'certificates.module.offer' => 'Сертификаты и абонементы',
+    'certificates.module.pitch' => 'Подарочные сертификаты и абонементы с учётом остатка',
 ];

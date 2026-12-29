@@ -203,4 +203,6 @@ return [
     'audio_diarize.asr_dia.err.unavailable' => '缺少 base_asr_dia_runs——请迁移',
     'audio_diarize.asr_dia.err.empty' => '没有录音 ID / 日期',
     'audio_diarize.asr_dia.err.stall' => 'ASR-DIA 已停滞——请检查工作节点',
+    'audio_diarize.module.offer' => '说话人分离',
+    'audio_diarize.module.pitch' => '系统区分说话者是员工还是客户',
 ];

@@ -235,4 +235,6 @@ return [
     'notify.advisor.no_rules.risk' => 'More no-shows and manual messaging; you have to send notifications yourself.',
 
     'notify.module.recommend_reason' => 'A delivery channel (bot or mail) exists: notification rules will remind clients about visits.',
+    'notify.module.offer' => 'Alerts and reminders',
+    'notify.module.pitch' => 'Rules for who is told what and where: bot, email or in-app',
 ];

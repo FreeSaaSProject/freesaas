@@ -54,4 +54,6 @@ return [
     'yandex_maps.settings.cron_enabled' => 'Включить автовыгрузку слотов по cron',
     'yandex_maps.settings.saved' => 'Настройки сохранены.',
     'yandex_maps.widget.open_reviews' => 'Отзывы на Яндекс Картах',
+    'yandex_maps.module.offer' => 'Яндекс Карты',
+    'yandex_maps.module.pitch' => 'Прайс и запись клиентов из карточки организации',
 ];

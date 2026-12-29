@@ -203,4 +203,6 @@ return [
     'audio_diarize.asr_dia.err.unavailable' => 'base_asr_dia_runs missing — migrate',
     'audio_diarize.asr_dia.err.empty' => 'No record ids / day',
     'audio_diarize.asr_dia.err.stall' => 'ASR-DIA stalled — check worker',
+    'audio_diarize.module.offer' => 'Speaker separation',
+    'audio_diarize.module.pitch' => 'The system tells who is speaking: staff or client',
 ];

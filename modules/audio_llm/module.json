@@ -2,7 +2,7 @@
     "id": "audio_llm",
     "name": "audio_llm.module.name",
     "description": "audio_llm.module.description",
-    "version": "0.1.23",
+    "version": "0.1.24",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -121,6 +121,13 @@
             "audio_llm.cyclic.spawn_for_procedure",
             "audio_llm.study.result"
         ]
+    },
+    "configurator": {
+        "role": "option",
+        "of": "audio",
+        "num": 10,
+        "title": "audio_llm.module.offer",
+        "pitch": "audio_llm.module.pitch"
     },
     "catalog": {
         "categories": [

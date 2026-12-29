@@ -66,4 +66,6 @@ return [
     'courses.status.title' => '课程状态',
     'courses.flash.saved' => '已保存',
     'courses.flash.deleted' => '已删除',
+    'courses.module.offer' => '在线课程',
+    'courses.module.pitch' => '课程、课时，学员访问受保护的资料',
 ];

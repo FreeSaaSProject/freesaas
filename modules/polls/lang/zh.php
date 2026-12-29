@@ -106,4 +106,6 @@ return [
     'polls.scopes.err.projects_off' => '项目模块未启用',
     'polls.scopes.err.company' => '未找到公司',
     'polls.scopes.err.project' => '未找到项目',
+    'polls.module.offer' => '问卷与表单',
+    'polls.module.pitch' => '面向客户和员工的问卷，通过链接或机器人作答',
 ];

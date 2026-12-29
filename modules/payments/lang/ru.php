@@ -281,4 +281,6 @@ return [
     'payments.notify.event.day_payroll_cancelled' => 'Выплаты: запрос выдачи отменён',
   'payments.change.fot_links.title' => 'Выплаты: подтверждение распределения ФОТ и ссылки на движения',
   'payments.change.fot_links.benefit' => 'Выплата связана с движением по кассе, распределение ФОТ подтверждается явно.',
+    'payments.module.offer' => 'Расчёты с сотрудниками',
+    'payments.module.pitch' => 'Выплаты, авансы и долги по каждому сотруднику',
 ];

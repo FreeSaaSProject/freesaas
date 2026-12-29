@@ -81,4 +81,6 @@ return [
     'yclients.setup.step.config_help' => '打开设置并填写必需的值（令牌、端点）。',
     'yclients.setup.ask.config' => '打开设置并填写必需的值（令牌、端点）。',
     'yclients.setup.choice.open' => '打开设置',
+    'yclients.module.offer' => 'YClients',
+    'yclients.module.pitch' => '从 YClients 拉取客户和预约',
 ];

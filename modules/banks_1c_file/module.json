@@ -1,9 +1,16 @@
 {
     "id": "banks_1c_file",
     "name": "banks_1c_file.module.name",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "bank",
     "description": "banks_1c_file.module.description",
+    "configurator": {
+        "role": "option",
+        "of": "banks",
+        "num": 80,
+        "title": "banks_1c_file.module.offer",
+        "pitch": "banks_1c_file.module.pitch"
+    },
     "catalog": {
         "categories": [
             "banks",

@@ -19,6 +19,7 @@ require_once __DIR__ . '/lib/DocsSample.php';
 require_once __DIR__ . '/lib/DocsLibrary.php';
 require_once __DIR__ . '/lib/DocsFillTemplates.php';
 require_once __DIR__ . '/lib/DocsCrmUi.php';
+require_once __DIR__ . '/lib/DocsInstanceForm.php';
 
 Assets::register('docs', [
     'css' => ['docs.css'],

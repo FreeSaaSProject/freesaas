@@ -118,4 +118,6 @@ return [
     'client_portal.flash.need_login' => '请先登录',
 
     'client_portal.module.recommend_reason' => '已启用店面：提供含预约和历史记录的客户中心。',
+    'client_portal.module.offer' => '客户个人中心',
+    'client_portal.module.pitch' => '客户在网站上查看预约、积分和文档',
 ];

@@ -228,7 +228,7 @@ final class BankSyncService
                 );
                 if (count($candidates) === 1) {
                     $moveId = (int)$candidates[0]['id'];
-                    BankTxMapRepository::bindMove($provider, $claimKey, $moveId);
+                    BankTxMapRepository::bindMove($provider, $claimKey, $moveId, $tx);
                     $note = t('banks.sync.linked_note', [
                         'provider' => $providerLabel,
                         'ext_id' => $extId,
@@ -294,7 +294,7 @@ final class BankSyncService
                 $moveId = class_exists('LedgerAccountAcl', false)
                     ? LedgerAccountAcl::runSystem($createMove)
                     : $createMove();
-                BankTxMapRepository::bindMove($provider, $claimKey, $moveId);
+                BankTxMapRepository::bindMove($provider, $claimKey, $moveId, $tx);
                 $created++;
                 $createdIds[] = $moveId;
             } catch (Throwable $e) {

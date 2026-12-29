@@ -281,4 +281,6 @@ return [
     'payments.notify.event.day_payroll_cancelled' => '付款：现金发放申请已取消',
   'payments.change.fot_links.title' => '付款：工资分配确认与流水链接',
   'payments.change.fot_links.benefit' => '付款与账务流水关联，工资分配需明确确认。',
+    'payments.module.offer' => '员工结算',
+    'payments.module.pitch' => '每位员工的发放、预支和欠款',
 ];

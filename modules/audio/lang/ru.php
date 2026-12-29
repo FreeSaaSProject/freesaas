@@ -380,4 +380,6 @@ return [
   'audio.change.activity_summary.title' => 'Записи: сводка активности по сотрудникам',
   'audio.change.activity_summary.benefit' => 'По каждому сотруднику видно, кто и сколько говорил, без прослушивания записей.',
     'security.event.export.audio' => 'Скачивание записи',
+    'audio.module.offer' => 'Контроль разговоров',
+    'audio.module.pitch' => 'Запись общения с клиентами и проверка по скриптам',
 ];

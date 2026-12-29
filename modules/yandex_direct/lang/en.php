@@ -55,4 +55,6 @@ return [
     'yandex_direct.flash.csv_imported' => 'CSV imported.',
     'yandex_direct.flash.month_deleted' => 'Month deleted.',
     'yandex_direct.flash.error' => 'Failed: {err}',
+    'yandex_direct.module.offer' => 'Yandex Direct',
+    'yandex_direct.module.pitch' => 'Monthly ad spend next to your revenue',
 ];

@@ -84,4 +84,6 @@ return [
     'audio_phrases.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'audio_phrases.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'audio_phrases.setup.choice.open' => 'Open settings',
+    'audio_phrases.module.offer' => 'Frequent phrases',
+    'audio_phrases.module.pitch' => 'What staff say to clients most often',
 ];

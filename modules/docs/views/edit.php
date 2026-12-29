@@ -144,6 +144,31 @@ $fieldMap = DocsSchema::fieldMap($schema);
     <input type="hidden" name="event" value="<?= (int)$row['id_event'] ?>">
     <input type="hidden" name="procedure" value="<?= (int)$row['id_procedure'] ?>">
   <?php endif; ?>
+  <?php $companyOptions = $companyOptions ?? null; $pickedCompany = (int)($pickedCompany ?? 0); ?>
+  <?php if (is_array($companyOptions)): ?>
+    <fieldset>
+      <label><?= te((string)$row['kind'] === 'invoice' ? 'docs.edit.buyer' : 'docs.edit.company') ?>
+        <select name="company_id"<?= $dis ?>>
+          <option value="0">—</option>
+          <?php foreach ($companyOptions as $cid => $co): ?>
+            <option value="<?= (int)$cid ?>"<?= $pickedCompany === (int)$cid ? ' selected' : '' ?>>
+              <?= e($co['name']) ?> · <?= $co['inn'] !== '' ? te('docs.edit.company_inn', ['inn' => $co['inn']]) : te('docs.edit.company_no_inn') ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <p class="form-hint">
+        <?= te('docs.edit.company_hint') ?>
+        <?php if ($pickedCompany > 0 && isset($companyOptions[$pickedCompany])): ?>
+          <a href="/crm/companies/<?= $pickedCompany ?>"><?= te('docs.edit.company_open') ?></a>
+        <?php endif; ?>
+        <?php if (!$readonly && Auth::can('crm.edit')): ?>
+          <?= $pickedCompany > 0 && isset($companyOptions[$pickedCompany]) ? '·' : '' ?>
+          <a href="/crm/companies/new" target="_blank" rel="noopener"><?= te('docs.edit.company_new') ?></a>
+        <?php endif; ?>
+      </p>
+    </fieldset>
+  <?php endif; ?>
   <?php if ($schema['sections'] === [] || $fieldMap === []): ?>
     <p class="muted"><?= te('docs.edit.no_fields') ?></p>
   <?php endif; ?>
@@ -308,7 +333,7 @@ $fieldMap = DocsSchema::fieldMap($schema);
       <?= $actionHtml ?>
     <?php endforeach; ?>
   </div>
-  <?php if ($isNew && (int)($row['id_company'] ?? 0) > 0): ?>
+  <?php if ($isNew && !is_array($companyOptions) && (int)($row['id_company'] ?? 0) > 0): ?>
     <input type="hidden" name="company_id" value="<?= (int)$row['id_company'] ?>">
   <?php endif; ?>
   <?php if ($isNew && (int)($row['id_deal'] ?? 0) > 0): ?>

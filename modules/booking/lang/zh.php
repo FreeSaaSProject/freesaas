@@ -90,4 +90,6 @@ return [
     'booking.setup.choice.open' => '打开预约',
     'booking.bot.open' => "📅 在线预约\n\n在网站上打开预约：\n{url}",
     'booking.bot.open_fallback' => '📅 在线预约不可用（未设置公开站点主机）。',
+    'booking.module.offer' => '在线预约',
+    'booking.module.pitch' => '空闲时段，客户可在网站或前台预约服务',
 ];

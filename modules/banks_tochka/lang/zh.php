@@ -13,4 +13,5 @@ return [
     'banks_tochka.setup.ask' => '将 Redirect URL 复制到 Tochka 后台，然后提供 OAuth client_id/secret，或确认使用沙盒模式。',
     'banks_tochka.change.setup_portal.title' => 'Tochka：设置向导中的后台链接',
     'banks_tochka.change.setup_portal.benefit' => '凭据步骤可直接打开 OAuth 应用注册。',
+    'banks_tochka.module.offer' => 'Tochka 银行',
 ];

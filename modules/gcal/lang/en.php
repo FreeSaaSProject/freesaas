@@ -79,4 +79,6 @@ return [
     'gcal.module.recommend_reason' => 'Calendar is on: sync staff tasks with Google Calendar.',
   'gcal.change.domain_mirrors.title' => 'Google Calendar: cross-domain mirrors and availability export',
   'gcal.change.domain_mirrors.benefit' => 'Busy time from several calendars is merged and free windows are exported.',
+    'gcal.module.offer' => 'Google Calendar',
+    'gcal.module.pitch' => 'Tasks and bookings show up in a personal calendar',
 ];

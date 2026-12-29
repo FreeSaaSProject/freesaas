@@ -123,4 +123,6 @@ return [
     'timetrack.err.forbidden' => '访问被拒绝。',
     'timetrack.err.duration_required' => '请提供时长或开始和结束时间戳。',
     'timetrack.err.device_id_required' => '设备 ID 为必填项。',
+    'timetrack.module.offer' => '按项目跟踪工时',
+    'timetrack.module.pitch' => '人员和 AI 代理在项目上花费的时间',
 ];

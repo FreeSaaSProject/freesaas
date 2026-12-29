@@ -2,9 +2,16 @@
     "id": "acquisition",
     "name": "acquisition.module.name",
     "description": "acquisition.module.description",
-    "version": "0.1.7",
+    "version": "0.1.8",
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "feature",
+        "area": "sales",
+        "num": 60,
+        "title": "acquisition.module.offer",
+        "pitch": "acquisition.module.pitch"
+    },
     "catalog": {
         "categories": [
             "crm",

@@ -103,4 +103,6 @@ return [
     'remittances.setup.step.ready_help' => 'Секреты не нужны — откройте список и при необходимости создайте первые записи.',
     'remittances.setup.ask.ready' => 'Секреты не нужны — откройте список и при необходимости создайте первые записи.',
     'remittances.setup.choice.open' => 'Открыть модуль',
+    'remittances.module.offer' => 'Сверка перечислений',
+    'remittances.module.pitch' => 'Сколько должны перечислить агенты и эквайринг и сколько пришло',
 ];

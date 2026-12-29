@@ -83,4 +83,6 @@ return [
     'napopravku.flash.service_saved' => 'Service mapping saved.',
     'napopravku.err.sync' => 'Sync error: {msg}',
     'napopravku.err.action' => 'Unknown action.',
+    'napopravku.module.offer' => 'NaPopravku',
+    'napopravku.module.pitch' => 'Doctor schedules and patient bookings from the platform',
 ];

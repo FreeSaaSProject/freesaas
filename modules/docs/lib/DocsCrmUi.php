@@ -106,6 +106,46 @@ final class DocsCrmUi
         return (string)ob_get_clean();
     }
 
+    /** Whether the document form offers a CRM company picker. */
+    public static function companyPickerAvailable(string $kind, string $printHtml, int $companyId): bool
+    {
+        if (!ModuleManager::isEnabled('crm') || !class_exists('CrmCompaniesRepository', false)
+            || !Auth::can('crm.view') || !CrmCompaniesRepository::tableReady() || !DocsInstancesRepository::b2bShareReady()
+        ) {
+            return false;
+        }
+        if (DocsDefsRepository::isMedicalKind($kind)) {
+            return false;
+        }
+        return $companyId > 0 || in_array($kind, ['invoice', 'act'], true) || strpos($printHtml, '{company.') !== false;
+    }
+
+    /** @return array<int,array{name:string,inn:string}> */
+    public static function companyOptions(int $selectedId): array
+    {
+        $st = Database::pdo()->prepare(
+            'SELECT id, name, inn FROM base_crm_companies WHERE enabled = 1 OR id = ? ORDER BY name ASC, id ASC'
+        );
+        $st->execute([$selectedId]);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $out[(int)$r['id']] = ['name' => trim((string)$r['name']), 'inn' => trim((string)$r['inn'])];
+        }
+        return $out;
+    }
+
+    /** Validate a company chosen on the document form. */
+    public static function checkedCompanyId(int $companyId): int
+    {
+        if ($companyId < 1) {
+            return 0;
+        }
+        if (CrmCompaniesRepository::find($companyId) === null) {
+            throw new InvalidArgumentException(t('docs.edit.company_unknown'));
+        }
+        return $companyId;
+    }
+
     public static function primaryClientId(int $dealId, int $companyId): int
     {
         // Composite PK tables — no surrogate `id` (ORDER BY id → 42S22 / fake «need migrations» gate).

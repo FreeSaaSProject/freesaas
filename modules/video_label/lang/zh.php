@@ -75,4 +75,6 @@ return [
     'video_label.setup.step.workspace_help' => '训练前需要先有项目和类别。',
     'video_label.setup.ask.workspace' => '训练前需要先有项目和类别。',
     'video_label.setup.choice.open' => '打开工作区',
+    'video_label.module.offer' => '用自己的摄像头再训练',
+    'video_label.module.pitch' => '标注画面，让识别更准确',
 ];

@@ -54,4 +54,6 @@ return [
     'twogis.settings.cron_enabled' => '通过 cron 启用定时号源导出',
     'twogis.settings.saved' => '设置已保存。',
     'twogis.widget.open_reviews' => '2GIS 上的评价',
+    'twogis.module.offer' => '2GIS',
+    'twogis.module.pitch' => '商户卡片中的价目表和客户预约',
 ];

@@ -70,4 +70,6 @@ return [
     'sberzdorovye.flash.preview_ok' => 'Feed previewed: {doctors} doctors, {services} services, {slots} slots.',
     'sberzdorovye.flash.service_saved' => 'Service mapping saved.',
     'sberzdorovye.err.action' => 'Unknown action.',
+    'sberzdorovye.module.offer' => 'SberZdorovye',
+    'sberzdorovye.module.pitch' => 'Doctor schedules and patient bookings from the platform',
 ];

@@ -2,10 +2,13 @@
     "id": "backups",
     "name": "backups.module.name",
     "description": "backups.module.description",
-    "version": "0.4.24",
+    "version": "0.4.25",
     "recommended": true,
     "recommend_reason": "backups.module.recommend_reason",
     "type": "product",
+    "configurator": {
+        "role": "system"
+    },
     "catalog": {
         "categories": [
             "platform"

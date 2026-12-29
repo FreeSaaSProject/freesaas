@@ -2,7 +2,7 @@
     "id": "contracts",
     "name": "contracts.module.name",
     "description": "contracts.module.description",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -105,6 +105,13 @@
             "core.notices.collect"
         ],
         "publish": []
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "team",
+        "num": 50,
+        "title": "contracts.module.offer",
+        "pitch": "contracts.module.pitch"
     },
     "catalog": {
         "categories": [

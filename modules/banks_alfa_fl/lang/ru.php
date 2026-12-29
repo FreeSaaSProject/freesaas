@@ -7,4 +7,5 @@ return [
     'banks_alfa_fl.portal.dev' => 'AlfaBank for Developers',
     'banks_alfa_fl.portal.api' => 'Alfa API для бизнеса',
     'banks_alfa_fl.settings.sandbox' => 'Альфа ФЛ: песочница',
+    'banks_alfa_fl.module.offer' => 'Альфа-Банк: личный счёт',
 ];

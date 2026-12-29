@@ -86,6 +86,7 @@ if ($version === null) {
 $schema = $version['schema'];
 $canEdit = Auth::can('docs.edit');
 $hasProposals = class_exists('DocsProposals', false);
+$companyPicker = DocsInstanceForm::hasCompanyPicker($row, $version);
 
 $message = '';
 $error = '';
@@ -97,6 +98,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
         $values = is_array($_POST['f'] ?? null) ? $_POST['f'] : [];
         if ($isNew) {
+            if ($companyPicker) {
+                $row['id_company'] = DocsCrmUi::checkedCompanyId((int)$row['id_company']);
+            }
             $newId = DocsInstancesRepository::create($def, [
                 'client' => (int)$row['id_client'],
                 'company' => (int)($row['id_company'] ?? 0),
@@ -187,7 +191,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     throw new RuntimeException(t('docs.confirm.err.not_ready'));
                 }
                 if (!in_array((string)$row['status'], ['printed', 'void'], true)) {
-                    DocsInstancesRepository::updateFields($id, $values, 'manual');
+                    DocsInstanceForm::save($id, $_POST);
                 }
                 $uid = (int)(Auth::userId() ?? 0);
                 $fresh = DocsInstancesRepository::find($id) ?: $row;
@@ -205,8 +209,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
                 break;
             default:
-                $changed = DocsInstancesRepository::updateFields($id, $values, 'manual');
-                $message = $changed !== [] ? t('core.common.saved') : t('docs.msg.no_changes');
+                $message = DocsInstanceForm::save($id, $_POST) ? t('core.common.saved') : t('docs.msg.no_changes');
         }
         $row = DocsInstancesRepository::find($id) ?: $row;
         if ($wantsJson) {
@@ -350,6 +353,13 @@ $sectionBus = EventBus::emit('docs.instance.sections', [
 $instanceActions = is_array($actionBus['html'] ?? null) ? $actionBus['html'] : [];
 $instanceSections = is_array($sectionBus['html'] ?? null) ? $sectionBus['html'] : [];
 
+$pickedCompany = (int)($row['id_company'] ?? 0);
+if ($companyPicker && $pickedCompany < 1 && (int)($row['id_deal'] ?? 0) > 0 && Database::tableExists('base_crm_deals')) {
+    $st = Database::pdo()->prepare('SELECT company_id FROM base_crm_deals WHERE id = ? LIMIT 1');
+    $st->execute([(int)$row['id_deal']]);
+    $pickedCompany = (int)$st->fetchColumn();
+}
+
 View::render('edit', [
     'title' => $title,
     'isNew' => $isNew,
@@ -365,6 +375,8 @@ View::render('edit', [
     'proposals' => $proposals,
     'hasSegments' => $hasSegments && !$isNew && $hasProposals,
     'clientLabel' => $clientLabel,
+    'companyOptions' => $companyPicker ? DocsCrmUi::companyOptions($pickedCompany) : null,
+    'pickedCompany' => $pickedCompany,
     'review' => $review,
     'canConfirm' => $canEdit && DocsInstancesRepository::confirmReady(),
     'message' => $message,

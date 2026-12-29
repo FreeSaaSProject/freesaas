@@ -380,4 +380,6 @@ Thinking over transcripts…',
   'audio.change.activity_summary.title' => 'Recordings: per-employee activity summary',
   'audio.change.activity_summary.benefit' => 'Per employee you see who spoke and how much without listening to recordings.',
     'security.event.export.audio' => 'Recording download',
+    'audio.module.offer' => 'Conversation control',
+    'audio.module.pitch' => 'Records client conversations and checks them against scripts',
 ];

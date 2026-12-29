@@ -50,4 +50,6 @@ return [
     'sales_sla.col.within_sla' => 'Touched within SLA',
     'sales_sla.source.none' => 'not set',
     'sales_sla.empty' => 'No data for the period',
+    'sales_sla.module.offer' => 'Response speed control',
+    'sales_sla.module.pitch' => 'Who did not answer a lead in time and where deals are stuck',
 ];

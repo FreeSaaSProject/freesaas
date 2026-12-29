@@ -2,7 +2,7 @@
     "id": "intake",
     "name": "intake.module.name",
     "description": "intake.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -70,6 +70,12 @@
             "/intake/sources",
             "/intake/hook/{code}"
         ]
+    },
+    "configurator": {
+        "role": "option",
+        "of": "crm",
+        "title": "intake.module.offer",
+        "pitch": "intake.module.pitch"
     },
     "catalog": {
         "categories": [

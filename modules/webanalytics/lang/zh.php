@@ -114,4 +114,6 @@ return [
     'webanalytics.advisor.uniques.risk' => '请核对此处理是否符合您的隐私声明。',
     'webanalytics.change.click_goals.title' => '网站分析：点击目标',
     'webanalytics.change.click_goals.benefit' => '点击带有目标标记的链接时，若该站点已启用此目标，就会记入目标。',
+    'webanalytics.module.offer' => '访问统计',
+    'webanalytics.module.pitch' => '网站访客与目标，数据不外传',
 ];

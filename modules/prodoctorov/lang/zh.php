@@ -96,4 +96,6 @@ return [
     'prodoctorov.flash.service_saved' => '服务映射已保存。',
     'prodoctorov.err.action' => '未知操作。',
     'prodoctorov.err.sync' => '同步错误：{msg}',
+    'prodoctorov.module.offer' => 'ProDoctorov',
+    'prodoctorov.module.pitch' => '医生排班和来自平台的患者预约',
 ];

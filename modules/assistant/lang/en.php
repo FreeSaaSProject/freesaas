@@ -662,4 +662,6 @@ Tags: card, box (background="surface-secondary" padding={3} radius="lg"), row (j
     'assistant.change.cards.benefit' => 'The assistant shows comparisons, diagrams and results as clear cards. In calculators you can move the sliders and see the new result at once. Cards in older imported chats work too.',
     'assistant.change.connections.title' => 'Assistant: other installations',
     'assistant.change.connections.benefit' => 'Connect another FreeSaaS by its address, and the assistant can work with its data from the same chat.',
+    'assistant.module.offer' => 'AI assistant',
+    'assistant.module.pitch' => 'Answers questions about your data and does tasks in a chat',
 ];

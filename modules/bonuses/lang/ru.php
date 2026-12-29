@@ -86,4 +86,6 @@ return [
     'bonuses.portal.empty' => 'Операций по бонусам пока нет.',
     'bonuses.portal.amount' => 'Сумма',
     'bonuses.portal.note' => 'Комментарий',
+    'bonuses.module.offer' => 'Бонусная программа',
+    'bonuses.module.pitch' => 'Начисление и списание бонусов клиентам за визиты и покупки',
 ];

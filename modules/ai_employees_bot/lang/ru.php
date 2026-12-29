@@ -206,4 +206,6 @@ return [
     'ai_employees_bot.btn.open_web' => 'Открыть в админке',
     'ai_employees_bot.btn.open_draft' => 'Открыть черновик',
     'ai_employees_bot.btn.open_link' => 'Открыть ссылку',
+    'ai_employees_bot.module.offer' => 'Управление из мессенджера',
+    'ai_employees_bot.module.pitch' => 'Задачи и согласования цифровых сотрудников в боте',
 ];

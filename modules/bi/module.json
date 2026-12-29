@@ -2,7 +2,7 @@
     "id": "bi",
     "name": "bi.module.name",
     "description": "bi.module.description",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "recommend_reason": "bi.module.recommend_reason",
     "recommend_when": [
         "ledger"
@@ -631,6 +631,16 @@
             "bi.link_targets",
             "bi.filter_options"
         ]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "analytics",
+        "num": 10,
+        "title": "bi.module.offer",
+        "pitch": "bi.module.pitch",
+        "industries": {
+            "services": 2
+        }
     },
     "catalog": {
         "categories": [

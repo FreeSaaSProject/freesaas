@@ -60,4 +60,6 @@ return [
     'google_ads.flash.month_saved' => 'Месяц сохранён.',
     'google_ads.flash.month_deleted' => 'Месяц удалён.',
     'google_ads.flash.error' => 'Ошибка: {err}',
+    'google_ads.module.offer' => 'Google Ads',
+    'google_ads.module.pitch' => 'Расходы на рекламу по месяцам рядом с выручкой',
 ];

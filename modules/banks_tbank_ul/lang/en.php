@@ -12,4 +12,5 @@ return [
     'banks_tbank_ul.setup.creds' => 'T-Bank Business credentials',
     'banks_tbank_ul.setup.creds_hint' => 'Self-service T-API token is enough; OAuth client_id/secret optional.',
     'banks_tbank_ul.setup.ask' => 'Provide T-API self-service access token (and optional OAuth client_id/secret).',
+    'banks_tbank_ul.module.offer' => 'T-Bank: company account',
 ];

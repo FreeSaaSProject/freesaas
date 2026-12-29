@@ -42,4 +42,6 @@ return [
     'medcard_audio.bot.no_sheet' => 'Нет листа приёма для этого визита. Проверьте триггеры документов / specialty-определения.',
     'medcard_audio.bot.event_missing' => 'Визит не найден или не ваш.',
     'medcard_audio.bot.llm_missing' => 'LLM не настроен (включите модуль llm и готовый профиль).',
+    'medcard_audio.module.offer' => 'Медкарта с голоса',
+    'medcard_audio.module.pitch' => 'Врач диктует — медкарта заполняется сама',
 ];

@@ -2,8 +2,14 @@
     "id": "remittances",
     "name": "remittances.module.name",
     "description": "remittances.module.description",
-    "version": "0.1.9",
+    "version": "0.1.10",
     "type": "product",
+    "configurator": {
+        "role": "option",
+        "of": "ledger",
+        "title": "remittances.module.offer",
+        "pitch": "remittances.module.pitch"
+    },
     "catalog": {
         "categories": [
             "finance"

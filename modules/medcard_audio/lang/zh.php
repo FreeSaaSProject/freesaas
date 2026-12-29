@@ -42,4 +42,6 @@ return [
     'medcard_audio.bot.no_sheet' => '该预约没有就诊表。请检查文档触发器 / 专科定义。',
     'medcard_audio.bot.event_missing' => '未找到就诊，或不属于您。',
     'medcard_audio.bot.llm_missing' => '未配置 LLM（请启用 llm 模块和就绪的配置）。',
+    'medcard_audio.module.offer' => '语音生成病历',
+    'medcard_audio.module.pitch' => '医生口述，病历自动填写',
 ];

@@ -111,4 +111,6 @@ return [
     'poll_speech.err.poll_missing' => '问卷 #{id} 不存在或不是根问卷',
     'poll_speech.err.key_score_map' => 'key_score_map 必须是 JSON 对象',
     'poll_speech.err.method' => '需要 POST',
+    'poll_speech.module.offer' => '客户口头反馈',
+    'poll_speech.module.pitch' => '对话中的客户反馈自动进入问卷',
 ];

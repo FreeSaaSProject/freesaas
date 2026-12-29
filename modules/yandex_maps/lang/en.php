@@ -54,4 +54,6 @@ return [
     'yandex_maps.settings.cron_enabled' => 'Enable scheduled slot export via cron',
     'yandex_maps.settings.saved' => 'Settings saved.',
     'yandex_maps.widget.open_reviews' => 'Reviews on Yandex Maps',
+    'yandex_maps.module.offer' => 'Yandex Maps',
+    'yandex_maps.module.pitch' => 'Price list and bookings from your business card',
 ];

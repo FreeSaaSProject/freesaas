@@ -99,4 +99,6 @@ return [
     'contracts.setup.step.config_help' => '打开设置并填写必需的值（令牌、端点）。',
     'contracts.setup.ask.config' => '打开设置并填写必需的值（令牌、端点）。',
     'contracts.setup.choice.open' => '打开设置',
+    'contracts.module.offer' => '员工要约与合同',
+    'contracts.module.pitch' => '员工阅读并签署的工作条款',
 ];

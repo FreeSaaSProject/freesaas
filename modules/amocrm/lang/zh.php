@@ -47,4 +47,6 @@ return [
     'amocrm.setup.step.config_help' => '复制 config.example.ini，并设置 base_url + access_token。',
     'amocrm.setup.ask.config' => '打开设置？',
     'amocrm.setup.choice.open' => '打开设置',
+    'amocrm.module.offer' => 'amoCRM',
+    'amocrm.module.pitch' => '迁移期间双向同步商机和联系人',
 ];

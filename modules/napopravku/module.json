@@ -2,8 +2,17 @@
     "id": "napopravku",
     "name": "napopravku.module.name",
     "description": "napopravku.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "aggregators",
+        "title": "napopravku.module.offer",
+        "pitch": "napopravku.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
     "catalog": {
         "categories": [
             "integrations",

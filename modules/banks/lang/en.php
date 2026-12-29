@@ -250,6 +250,8 @@ return array (
   'banks.err.oauth_state' => 'Invalid OAuth state',
   'banks.err.oauth_code' => 'Missing authorization code',
   'banks.err.oauth_token' => 'Failed to obtain token',
+  'banks.err.reauth_unsupported' => 'This connection cannot be re-confirmed',
+  'banks.err.reauth_mismatch' => 'The new access does not include this connection\'s accounts. Confirm access for the same company',
   'banks.err.not_found' => 'Connection not found',
   'banks.err.link' => 'Failed to link account',
   'banks.err.sync' => 'Sync failed',
@@ -273,4 +275,6 @@ return array (
   'banks.int.api_key' => 'API Key',
   'banks.probe.unsupported' => 'This provider does not support a credentials probe.',
   'banks.csr.unsupported' => 'This provider does not support CSR generation.',
+    'banks.module.offer' => 'Bank statements',
+    'banks.module.pitch' => 'Statements load automatically and are sorted by category',
 );

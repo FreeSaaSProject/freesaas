@@ -44,4 +44,6 @@ return [
     'websearch.settings.offline' => 'The worker is not answering right now.',
     'websearch.settings.no_sites' => 'Search in the worker’s browser is off (browser_search in configs/local.json of the web plugin).',
     'websearch.err.captcha' => 'The search site asked for a captcha and is paused for a while.',
+    'websearch.module.offer' => 'Web search',
+    'websearch.module.pitch' => 'The assistant searches and reads web pages',
 ];

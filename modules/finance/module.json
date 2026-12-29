@@ -2,8 +2,21 @@
     "id": "finance",
     "name": "finance.module.name",
     "description": "finance.module.description",
-    "version": "1.1.19",
+    "version": "1.1.20",
     "type": "product",
+    "configurator": {
+        "role": "feature",
+        "area": "finance",
+        "num": 30,
+        "title": "finance.module.offer",
+        "pitch": "finance.module.pitch",
+        "industries": {
+            "beauty": 2,
+            "clinic": 2,
+            "services": 2,
+            "retail": 2
+        }
+    },
     "catalog": {
         "categories": [
             "finance"

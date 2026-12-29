@@ -120,4 +120,6 @@ return [
     'laundry.setup.step.config_help' => '打开设置并填写必填项（令牌、端点）。',
     'laundry.setup.ask.config' => '打开设置并填写必填项（令牌、端点）。',
     'laundry.setup.choice.open' => '打开设置',
+    'laundry.module.offer' => '布草与洗涤',
+    'laundry.module.pitch' => '按类别送洗和收回布草',
 ];

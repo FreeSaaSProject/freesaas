@@ -2,11 +2,14 @@
     "id": "import",
     "name": "import.module.name",
     "description": "import.module.description",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "recommend_reason": "import.module.recommend_reason",
     "recommend_when": ["clients"],
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "base"
+    },
     "catalog": {
         "categories": [
             "integrations"

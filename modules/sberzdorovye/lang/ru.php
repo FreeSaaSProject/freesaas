@@ -70,4 +70,6 @@ return [
     'sberzdorovye.flash.preview_ok' => 'Фид проверен: врачей {doctors}, услуг {services}, слотов {slots}.',
     'sberzdorovye.flash.service_saved' => 'Сопоставление услуги сохранено.',
     'sberzdorovye.err.action' => 'Неизвестное действие.',
+    'sberzdorovye.module.offer' => 'СберЗдоровье',
+    'sberzdorovye.module.pitch' => 'Расписание врачей и запись пациентов с площадки',
 ];

@@ -275,4 +275,6 @@ return [
   'ai_employees.change.manager_hierarchy.title' => 'AI 员工：多位主管与试运行建议',
   'ai_employees.change.manager_hierarchy.benefit' => '一名员工可有多位主管，变更先经试运行检查。',
     'security.event.export.ai_employee' => '导出 AI 员工',
+    'ai_employees.module.offer' => '数字员工',
+    'ai_employees.module.pitch' => '拥有任务、记忆并受主管管控的 AI 员工',
 ];

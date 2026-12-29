@@ -2,11 +2,23 @@
     "id": "abcd",
     "name": "abcd.module.name",
     "description": "abcd.module.description",
-    "version": "0.1.10",
+    "version": "0.1.11",
     "recommend_reason": "abcd.module.recommend_reason",
     "recommend_when": ["procedures", "catalog"],
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "feature",
+        "area": "analytics",
+        "num": 20,
+        "title": "abcd.module.offer",
+        "pitch": "abcd.module.pitch",
+        "only": [
+            "beauty",
+            "clinic",
+            "fitness"
+        ]
+    },
     "catalog": {
         "categories": [
             "finance",

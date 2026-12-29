@@ -900,6 +900,22 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "configurator": {
+            "ops": [
+                "configurator.catalog",
+                "configurator.deals.get",
+                "configurator.deals.rotate_link",
+                "configurator.deals.save",
+                "configurator.link.get",
+                "configurator.link.save",
+                "configurator.page",
+                "configurator.request",
+                "configurator.settings.get",
+                "configurator.settings.save"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "contracts": {
             "ops": [
                 "contracts.action",

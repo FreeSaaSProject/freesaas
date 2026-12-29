@@ -10,4 +10,5 @@ return [
     'banks_sber_fl.setup.creds' => 'Sber personal (Open Banking)',
     'banks_sber_fl.setup.creds_hint' => 'Fill bases after partner access is issued, then client_id/secret.',
     'banks_sber_fl.setup.ask' => 'Provide Sber FL Open Banking bases (auth/token/api) plus client_id/secret after partner access.',
+    'banks_sber_fl.module.offer' => 'Sber: personal account',
 ];

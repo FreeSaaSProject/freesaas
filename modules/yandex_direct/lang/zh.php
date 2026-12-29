@@ -55,4 +55,6 @@ return [
     'yandex_direct.flash.csv_imported' => 'CSV 已导入。',
     'yandex_direct.flash.month_deleted' => '月份已删除。',
     'yandex_direct.flash.error' => '失败：{err}',
+    'yandex_direct.module.offer' => 'Yandex Direct',
+    'yandex_direct.module.pitch' => '每月广告支出与收入并列',
 ];

@@ -175,4 +175,6 @@ return [
     'branches.ready.step.target' => '归入所选分店',
     'branches.edit.attach_existing' => '将现有全部排班、预约、订单、服务项目、台位、资源与诊室归属到此分店',
     'branches.edit.attach_existing_hint' => '这是第一个分店，现有数据均实际位于该分店。其他情况请使用“就绪检查与数据归属”。',
+    'branches.module.offer' => '多分店',
+    'branches.module.pitch' => '统一的连锁，各分店独立核算',
 ];

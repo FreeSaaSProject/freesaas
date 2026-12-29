@@ -126,4 +126,6 @@ return [
     'projects.field.memory_isolated' => '项目记忆独立：其他聊天看不到它，项目内的聊天也看不到其余记忆',
     'projects.change.personal_projects.title' => '项目：个人项目',
     'projects.change.personal_projects.benefit' => '个人项目仅所有者可见，主管也无法打开。可在项目中设置助手指令和独立记忆。',
+    'projects.module.offer' => '项目',
+    'projects.module.pitch' => '项目列表、成员和相关任务',
 ];

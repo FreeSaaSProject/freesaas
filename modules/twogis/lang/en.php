@@ -54,4 +54,6 @@ return [
     'twogis.settings.cron_enabled' => 'Enable scheduled slot export via cron',
     'twogis.settings.saved' => 'Settings saved.',
     'twogis.widget.open_reviews' => 'Reviews on 2GIS',
+    'twogis.module.offer' => '2GIS',
+    'twogis.module.pitch' => 'Price list and bookings from your business card',
 ];

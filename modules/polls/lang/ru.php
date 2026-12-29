@@ -106,4 +106,6 @@ return [
     'polls.scopes.err.projects_off' => 'Модуль проектов выключен',
     'polls.scopes.err.company' => 'Компания не найдена',
     'polls.scopes.err.project' => 'Проект не найден',
+    'polls.module.offer' => 'Опросы и анкеты',
+    'polls.module.pitch' => 'Анкеты для клиентов и сотрудников, ответы по ссылке и в боте',
 ];

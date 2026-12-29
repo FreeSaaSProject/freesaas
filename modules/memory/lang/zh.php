@@ -110,4 +110,6 @@ return [
     'memory.files.err.temp' => '无法访问服务器的临时文件夹。',
     'memory.change.files.title' => '聊天：提问时可附照片和 PDF',
     'memory.change.files.benefit' => '一个问题最多可附四张照片或文件：模型会读取它们，之后也能按内容找到。',
+    'memory.module.offer' => '助手记忆',
+    'memory.module.pitch' => '记住以往对话、项目和 ChatGPT 导入',
 ];

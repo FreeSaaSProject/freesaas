@@ -280,4 +280,6 @@ return [
   'calendar.change.meetings.title' => 'Календарь: встречи сотрудников',
   'calendar.change.meetings.benefit' => 'Встречи с приглашением и ответами участников живут рядом с записями.',
     'activity.entity.event' => 'Запись календаря',
+    'calendar.module.offer' => 'Расписание приёмов',
+    'calendar.module.pitch' => 'День по специалистам и кабинетам: кто, когда, на какую услугу',
 ];

@@ -2,9 +2,12 @@
     "id": "appearance",
     "name": "appearance.module.name",
     "description": "appearance.module.description",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "system"
+    },
     "catalog": {
         "categories": [
             "platform"

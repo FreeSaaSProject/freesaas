@@ -114,4 +114,6 @@ return [
     'media.err.bad_requirement' => '要求无效',
     'media.err.not_found' => '未找到附件 #{id}',
     'media.err.gd_required' => '需要 PHP GD 扩展',
+    'media.module.offer' => '照片与文件',
+    'media.module.pitch' => '前后对比照片，客户和项目的附件',
 ];

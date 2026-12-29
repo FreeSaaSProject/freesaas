@@ -103,4 +103,6 @@ return [
     'remittances.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'remittances.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'remittances.setup.choice.open' => 'Open module',
+    'remittances.module.offer' => 'Remittance reconciliation',
+    'remittances.module.pitch' => 'What agents and acquiring owe you and what actually arrived',
 ];

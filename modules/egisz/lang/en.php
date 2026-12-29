@@ -161,4 +161,6 @@ return [
     'egisz.preview.title' => 'SEMD preview',
     'egisz.preview.save_outbox' => 'Save to journal',
     'egisz.preview.saved' => 'Package saved to outbox',
+    'egisz.module.offer' => 'EGISZ / REMD',
+    'egisz.module.pitch' => 'Prepares medical documents for the state registry',
 ];

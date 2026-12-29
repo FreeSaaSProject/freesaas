@@ -87,4 +87,6 @@ return [
     'client_mcp.advisor.hosts_ok.title' => '已在 {n} 个域名启用公共 MCP',
 
     'client_mcp.module.recommend_reason' => '已启用店面：客户的 AI 代理可以查找服务并预约。',
+    'client_mcp.module.offer' => '通过 AI 助手预约',
+    'client_mcp.module.pitch' => 'ChatGPT 等客户助手可直接向您预约',
 ];

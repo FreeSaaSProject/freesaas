@@ -2,10 +2,13 @@
     "id": "updates",
     "name": "updates.module.name",
     "description": "updates.module.description",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "recommended": true,
     "recommend_reason": "updates.module.recommend_reason",
     "type": "product",
+    "configurator": {
+        "role": "system"
+    },
     "catalog": {
         "categories": [
             "platform"

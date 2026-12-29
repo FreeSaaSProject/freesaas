@@ -22,6 +22,7 @@ require_once __DIR__ . '/lib/BanksCertStorage.php';
 require_once __DIR__ . '/lib/BanksEgressIp.php';
 require_once __DIR__ . '/lib/BanksSetupWizard.php';
 require_once __DIR__ . '/lib/BanksAgentOps.php';
+require_once __DIR__ . '/lib/BankCounterpartyHooks.php';
 
 Assets::register('banks', [
     'css' => ['banks.css'],
@@ -242,6 +243,8 @@ EventBus::on('ledger.moves.badges', static function ($payload) {
     );
     return $payload;
 });
+
+BankCounterpartyHooks::register();
 
 EventBus::on('core.notices.collect', static function ($notices) {
     if (!is_array($notices)) {

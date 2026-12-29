@@ -662,4 +662,6 @@ return [
     'assistant.change.cards.benefit' => '助手用清晰的卡片展示对比、示意图和结果。在计算器中移动滑块即可立即看到新结果。以前导入的对话中的卡片也可以使用了。',
     'assistant.change.connections.title' => '助手：其他实例',
     'assistant.change.connections.benefit' => '输入地址即可连接另一个 FreeSaaS，助手便能在同一聊天中处理其数据。',
+    'assistant.module.offer' => 'AI 助手',
+    'assistant.module.pitch' => '在聊天中回答数据问题并执行任务',
 ];

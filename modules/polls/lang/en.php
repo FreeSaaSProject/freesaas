@@ -106,4 +106,6 @@ return [
     'polls.scopes.err.projects_off' => 'Projects module is off',
     'polls.scopes.err.company' => 'Company not found',
     'polls.scopes.err.project' => 'Project not found',
+    'polls.module.offer' => 'Surveys and forms',
+    'polls.module.pitch' => 'Forms for clients and staff, answers by link or in a bot',
 ];

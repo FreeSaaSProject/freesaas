@@ -74,7 +74,50 @@ final class BankOAuth
     }
 
     /**
-     * @return array{connection_id:int}
+     * Re-confirm an existing OAuth connection in place (keeps its account links).
+     * The callback returns the user to $returnPath, a same-site path chosen by the caller.
+     *
+     * @return array{url:string,consent_id:string,state:string,provider:string}
+     */
+    public static function reauthorize(int $connectionId, string $returnPath): array
+    {
+        $conn = BankConnectionsRepository::find($connectionId);
+        if (!$conn) {
+            throw new RuntimeException(t('banks.err.not_found'));
+        }
+        if (!preg_match('#^/(?!/)[^\\\\\s]*$#', $returnPath)) {
+            throw new InvalidArgumentException(t('banks.err.oauth_state'));
+        }
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            throw new RuntimeException(t('banks.err.oauth_state'));
+        }
+        $provider = (string)$conn['provider'];
+        if (!empty(BanksConfig::providerCreds($provider)['sandbox'])) {
+            throw new RuntimeException(t('banks.err.reauth_unsupported'));
+        }
+        $started = self::start($provider, (int)($conn['integration_id'] ?? 0));
+        if (!empty($started['sandbox_connection_id']) || (string)$started['url'] === '') {
+            throw new RuntimeException(t('banks.err.reauth_unsupported'));
+        }
+        self::stampSession([
+            'reauth_connection_id' => $connectionId,
+            'return_path' => $returnPath,
+        ]);
+        return $started;
+    }
+
+    /** Return path of a pending re-confirmation, or '' for a regular connect. */
+    public static function pendingReturnPath(string $provider): string
+    {
+        $sess = $_SESSION[self::STATE_KEY] ?? null;
+        if (!is_array($sess) || (string)($sess['provider'] ?? '') !== BanksConfig::normalizeProvider($provider)) {
+            return '';
+        }
+        return (string)($sess['return_path'] ?? '');
+    }
+
+    /**
+     * @return array{connection_id:int,return_path?:string}
      */
     public static function complete(string $provider, string $code, string $state): array
     {
@@ -101,6 +144,11 @@ final class BankOAuth
             ]);
         }
         $tokens = self::client($p)::exchangeCode($code);
+        $reauthId = (int)($sess['reauth_connection_id'] ?? 0);
+        if ($reauthId > 0) {
+            self::applyReauth($p, $reauthId, $tokens, (string)($sess['consent_id'] ?? ''));
+            return ['connection_id' => $reauthId, 'return_path' => (string)($sess['return_path'] ?? '')];
+        }
         $label = BanksConfig::providerLabel($p);
         $sandbox = false;
         if ($integrationId > 0) {
@@ -131,6 +179,40 @@ final class BankOAuth
             ]);
         }
         return ['connection_id' => $id];
+    }
+
+    /**
+     * @param array{access_token:string,refresh_token:string,expires_at:int} $tokens
+     */
+    private static function applyReauth(string $provider, int $connectionId, array $tokens, string $consentId): void
+    {
+        $conn = BankConnectionsRepository::find($connectionId);
+        if (!$conn || (string)$conn['provider'] !== $provider) {
+            throw new RuntimeException(t('banks.err.not_found'));
+        }
+        $known = [];
+        foreach (BankAccountLinksRepository::forConnection($connectionId) as $link) {
+            $known[(string)$link['external_account_id']] = true;
+        }
+        if ($known !== []) {
+            $overlap = false;
+            foreach (self::client($provider)::listAccounts($tokens['access_token']) as $remote) {
+                if (isset($known[(string)$remote['external_account_id']])) {
+                    $overlap = true;
+                    break;
+                }
+            }
+            if (!$overlap) {
+                throw new RuntimeException(t('banks.err.reauth_mismatch'));
+            }
+        }
+        BankConnectionsRepository::update($connectionId, [
+            'access_token' => $tokens['access_token'],
+            'refresh_token' => $tokens['refresh_token'],
+            'expires_at' => $tokens['expires_at'],
+            'consent_id' => $consentId,
+            'status' => 'active',
+        ]);
     }
 
     /** Ensure access token is fresh; returns token string. */

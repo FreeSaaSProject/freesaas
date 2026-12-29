@@ -2,7 +2,7 @@
     "id": "audio_pipeline",
     "name": "audio_pipeline.module.name",
     "description": "audio_pipeline.module.description",
-    "version": "1.3.18",
+    "version": "1.3.19",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",
@@ -277,6 +277,10 @@
         "publish": [
             "audio_pipeline.collect.after_admin"
         ]
+    },
+    "configurator": {
+        "role": "part",
+        "of": "audio"
     },
     "catalog": {
         "categories": [

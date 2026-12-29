@@ -141,4 +141,6 @@ return [
     'assistant_groups.setup.step.config_help' => '打开设置并填写必填项（令牌、端点）。',
     'assistant_groups.setup.ask.config' => '打开设置并填写必填项（令牌、端点）。',
     'assistant_groups.setup.choice.open' => '打开设置',
+    'assistant_groups.module.offer' => '工作群中的助手',
+    'assistant_groups.module.pitch' => '在 Max 群中被提及时回复，需确认',
 ];

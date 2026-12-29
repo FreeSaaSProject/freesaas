@@ -87,4 +87,6 @@ return [
     'client_mcp.advisor.hosts_ok.title' => 'Публичный MCP включён на доменах: {n}',
 
     'client_mcp.module.recommend_reason' => 'Есть витрина: ИИ-агенты клиентов смогут находить услуги и записываться.',
+    'client_mcp.module.offer' => 'Запись через ИИ-ассистентов',
+    'client_mcp.module.pitch' => 'ChatGPT и другие ассистенты клиентов записывают к вам',
 ];

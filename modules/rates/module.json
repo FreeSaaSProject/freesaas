@@ -2,7 +2,7 @@
     "id": "rates",
     "name": "rates.module.name",
     "description": "rates.module.description",
-    "version": "1.2.5",
+    "version": "1.2.6",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -205,6 +205,18 @@
             "action": "zerofill"
         }
     ],
+    "configurator": {
+        "role": "feature",
+        "area": "team",
+        "num": 20,
+        "title": "rates.module.offer",
+        "pitch": "rates.module.pitch",
+        "industries": {
+            "beauty": 1,
+            "clinic": 2,
+            "fitness": 2
+        }
+    },
     "catalog": {
         "categories": [
             "accounting"

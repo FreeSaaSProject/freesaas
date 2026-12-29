@@ -8,4 +8,5 @@ return [
     'banks_sber_ul.portal.sber_oauth' => 'OAuth СберБизнес ID',
     'banks_sber_ul.setup.oauth_hint' => 'Приложение SberBusiness ID: client_id/secret и redirect. Для выписок позже может понадобиться mTLS.',
     'banks_sber_ul.setup.ask' => 'Дайте client_id/secret SberBusiness ID; подтвердите redirect. Для выписок позже может понадобиться mTLS.',
+    'banks_sber_ul.module.offer' => 'Сбер: счёт компании',
 ];

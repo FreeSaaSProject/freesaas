@@ -2,7 +2,7 @@
     "id": "medcard_audio",
     "name": "medcard_audio.module.name",
     "description": "medcard_audio.module.description",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -96,6 +96,15 @@
             "bots.voice.transcription_result"
         ],
         "publish": []
+    },
+    "configurator": {
+        "role": "option",
+        "of": "docs",
+        "title": "medcard_audio.module.offer",
+        "pitch": "medcard_audio.module.pitch",
+        "only": [
+            "clinic"
+        ]
     },
     "catalog": {
         "categories": [

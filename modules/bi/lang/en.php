@@ -219,4 +219,6 @@ return [
     'bi.chart.source.web' => 'Data from the internet:',
     'bi.change.own_charts.title' => 'Charts on any topic',
     'bi.change.own_charts.benefit' => 'The assistant draws charts not only from system data but also from numbers it found or knows. The source is written under the chart.',
+    'bi.module.offer' => 'Reports and dashboards',
+    'bi.module.pitch' => 'Your own reports and charts over any system data',
 ];

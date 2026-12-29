@@ -2,7 +2,7 @@
     "id": "factcheck",
     "name": "factcheck.module.name",
     "description": "factcheck.module.description",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "product",
     "runtime": "admin",
     "requires": {
@@ -125,6 +125,13 @@
                 ]
             }
         ]
+    },
+    "configurator": {
+        "role": "option",
+        "of": "assistant",
+        "num": 30,
+        "title": "factcheck.module.offer",
+        "pitch": "factcheck.module.pitch"
     },
     "catalog": {
         "categories": [

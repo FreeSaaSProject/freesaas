@@ -319,4 +319,6 @@ return [
   'bots.change.client_funnel.benefit' => 'A new person from a messenger becomes a lead with email verification.',
   'bots.change.send_card.title' => 'Bots: outbound message card',
   'bots.change.send_card.benefit' => 'See who got what and when, and why a message was not delivered.',
+    'bots.module.offer' => 'Messenger bots',
+    'bots.module.pitch' => 'Notifications and chats with clients and staff in Telegram and Max',
 ];

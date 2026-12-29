@@ -61,4 +61,5 @@ return [
     'banks_alfa_ul.setup.ask.prod_integration' => 'На developers.alfabank.ru Prod: создайте H2H-интеграцию; вставьте redirect_uri от агента; подтвердите. Сообщите агенту, когда карточка появилась (даже если Blocked).',
     'banks_alfa_ul.setup.ask.csr' => 'Укажите юр. название организации и ИНН (10/12 цифр). Агент сгенерирует CSR; скачайте и приложите в TLS certificates на портале.',
     'banks_alfa_ul.setup.ask.prod_cert' => 'После выпуска сертификата Альфой: отдайте агенту .cer и prod client_id/secret/ApiKey; снимите sandbox.',
+    'banks_alfa_ul.module.offer' => 'Альфа-Банк: счёт компании',
 ];

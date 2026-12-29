@@ -50,4 +50,6 @@ return [
     'bitrix.setup.step.config_help' => 'Copy config.example.ini and set rest_url + tokens.',
     'bitrix.setup.ask.config' => 'Open settings?',
     'bitrix.setup.choice.open' => 'Open settings',
+    'bitrix.module.offer' => 'Bitrix24',
+    'bitrix.module.pitch' => 'Deals and contacts both ways while you migrate',
 ];

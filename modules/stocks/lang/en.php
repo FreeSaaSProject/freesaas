@@ -51,4 +51,6 @@ return [
     'stocks.setup.step.ready_help' => 'No secrets required — open the list and create first records if needed.',
     'stocks.setup.ask.ready' => 'No secrets required — open the list and create first records if needed.',
     'stocks.setup.choice.open' => 'Open module',
+    'stocks.module.offer' => 'Stock and supplies',
+    'stocks.module.pitch' => 'Balances, receipts and write-offs of materials by warehouse',
 ];

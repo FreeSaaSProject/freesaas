@@ -118,4 +118,6 @@ return [
     'client_portal.flash.need_login' => 'Please sign in',
 
     'client_portal.module.recommend_reason' => 'Storefront is on: a client cabinet with bookings and history.',
+    'client_portal.module.offer' => 'Client account',
+    'client_portal.module.pitch' => 'Clients see their bookings, bonuses and documents on the site',
 ];

@@ -83,4 +83,6 @@ return [
     'napopravku.flash.service_saved' => '服务映射已保存。',
     'napopravku.err.sync' => '同步错误：{msg}',
     'napopravku.err.action' => '未知操作。',
+    'napopravku.module.offer' => 'NaPopravku',
+    'napopravku.module.pitch' => '医生排班和来自平台的患者预约',
 ];

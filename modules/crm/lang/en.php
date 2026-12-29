@@ -408,4 +408,6 @@ return [
     'activity.entity.deal' => 'Deal',
     'activity.entity.company' => 'Company',
     'activity.entity.note' => 'CRM note',
+    'crm.module.offer' => 'Sales pipeline and deals',
+    'crm.module.pitch' => 'Leads, deals, companies and manager tasks in one pipeline',
 ];

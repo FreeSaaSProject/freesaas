@@ -15,6 +15,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_clients` source columns (`source_id`, `source_descr`, `referred_by_client_id`) | acquisition (ALTER + UI) | Soft; only when acquisition enabled; not in acquisition `tables[]` |
 | `base_promo_sources`, `base_calls` | acquisition | First-touch channels + inquiry/call journal |
 | `base_account_moves.ID_SOURCE` | acquisition (ALTER + UI) | Soft ROMI tag on DPS; not owned by acquisition |
+| `base_crm_deals.configurator_json`, `base_site_hosts.configurator` | configurator (ALTER + UI) | Picks of a lead / deal and the widget switch of a site host; `configurator` has `tables: []`, columns are never dropped |
 | `base_crm_companies`, `base_crm_company_contacts`, `base_crm_company_tags`, `base_crm_company_tag_links`, `base_crm_pipelines`, `base_crm_stages`, `base_crm_deals`, `base_crm_deal_contacts`, `base_crm_custom_fields`, `base_crm_custom_values`, `base_crm_notes`, `base_crm_stage_history`, `base_crm_links` | crm | Sales CRM (companies/deals/leads via pipeline kind); contacts stay in `base_clients`; company tags are CRM-owned (not client labels); `base_crm_links` = deal/company → foreign records (tickets in `base_news`). Not `base_suppliers` / `base_orders`. |
 | `base_intake_sources`, `base_intake_requests` | intake | Webhook intake sources (code + secret) and request journal (payload, status, linked `base_crm_deals` / `base_clients` ids) |
 | `base_crm_deal_products`, `base_crm_robots` | crm | Deal line items (opt-in `deal_products=1`, soft catalog `product_id`) and «stage entered → action» robots (opt-in `robots=1`) |
@@ -152,6 +153,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_doc_fill_templates` | docs | Clinic and per-doctor default phrases for visit-sheet fields |
 | `base_egisz_outbox`, `base_egisz_client_ids`, `base_egisz_staff`, `base_egisz_icd10`, `base_egisz_worker_jobs` | egisz | SEMD outbox journal, patient / staff identity (SNILS, OID), ICD-10 dictionary, edge worker job queue |
 | `base_docs_tochka_invoices` | docs_tochka | Link `base_doc_instances` → Tochka Invoice `documentId` + payment status |
+| `base_docs_tochka_closing` | docs_tochka | Tochka closing documents (act, UPD) created from `base_doc_instances` |
 | `base_procedure_types` | procedures | Procedure type dictionary; `COGS_MODE` (1=norms / 0=actual writeoffs) for finance directions + abcd materials |
 | `base_laundry_shipment_lines`, `base_laundry_return_lines` | laundry | Lines of linen shipments / returns |
 | `base_qr_token_claims` | stickers | Atomic one-shot QR operation tokens (rolls back with the writeoff txn) |

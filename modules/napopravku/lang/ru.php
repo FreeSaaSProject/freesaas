@@ -83,4 +83,6 @@ return [
     'napopravku.flash.service_saved' => 'Сопоставление услуги сохранено.',
     'napopravku.err.sync' => 'Ошибка синхронизации: {msg}',
     'napopravku.err.action' => 'Неизвестное действие.',
+    'napopravku.module.offer' => 'НаПоправку',
+    'napopravku.module.pitch' => 'Расписание врачей и запись пациентов с площадки',
 ];

@@ -2,7 +2,7 @@
     "id": "notify",
     "name": "notify.module.name",
     "description": "notify.module.description",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "recommend_reason": "notify.module.recommend_reason",
     "recommend_when": ["bots|mail"],
     "type": "product",
@@ -498,6 +498,19 @@
             "notify.options",
             "notify.task.resolved"
         ]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "platform",
+        "num": 40,
+        "title": "notify.module.offer",
+        "pitch": "notify.module.pitch",
+        "industries": {
+            "beauty": 2,
+            "clinic": 2,
+            "fitness": 2,
+            "education": 2
+        }
     },
     "catalog": {
         "categories": [

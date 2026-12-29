@@ -120,4 +120,6 @@ return [
     'laundry.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'laundry.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'laundry.setup.choice.open' => 'Открыть настройки',
+    'laundry.module.offer' => 'Учёт белья и стирки',
+    'laundry.module.pitch' => 'Отправка белья в стирку и приём обратно по видам',
 ];

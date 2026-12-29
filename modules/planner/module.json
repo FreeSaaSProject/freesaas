@@ -2,9 +2,16 @@
     "id": "planner",
     "name": "planner.module.name",
     "description": "planner.module.description",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "feature",
+        "area": "finance",
+        "num": 50,
+        "title": "planner.module.offer",
+        "pitch": "planner.module.pitch"
+    },
     "catalog": {
         "categories": ["finance"],
         "maturity": "alpha",

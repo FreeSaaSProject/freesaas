@@ -2,9 +2,15 @@
     "id": "google_ads",
     "name": "google_ads.module.name",
     "description": "google_ads.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "runtime": "admin",
+    "configurator": {
+        "role": "integration",
+        "group": "ads",
+        "title": "google_ads.module.offer",
+        "pitch": "google_ads.module.pitch"
+    },
     "catalog": {
         "categories": [
             "finance",

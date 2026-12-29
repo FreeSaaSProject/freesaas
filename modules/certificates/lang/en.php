@@ -157,4 +157,6 @@ return [
     'certificates.portal.empty' => 'No certificates.',
 
     'certificates.module.recommend_reason' => 'Clients, catalog and procedures are on: sell gift certificates and abonements.',
+    'certificates.module.offer' => 'Gift cards and passes',
+    'certificates.module.pitch' => 'Gift certificates and passes with balance tracking',
 ];

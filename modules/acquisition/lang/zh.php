@@ -75,4 +75,6 @@ return [
     'acquisition.setup.choice.open' => '打开来源',
     'acquisition.common.confirm_delete' => '删除此来源？',
     'activity.entity.call' => '通话 / 咨询',
+    'acquisition.module.offer' => '客户来源与来电',
+    'acquisition.module.pitch' => '客户从哪里来，咨询和来电记录',
 ];

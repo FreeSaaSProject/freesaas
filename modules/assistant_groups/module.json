@@ -2,8 +2,15 @@
     "id": "assistant_groups",
     "name": "assistant_groups.module.name",
     "description": "assistant_groups.module.description",
-    "version": "1.0.28",
+    "version": "1.0.29",
     "type": "product",
+    "configurator": {
+        "role": "option",
+        "of": "assistant",
+        "num": 40,
+        "title": "assistant_groups.module.offer",
+        "pitch": "assistant_groups.module.pitch"
+    },
     "catalog": {
         "categories": [
             "integrations",

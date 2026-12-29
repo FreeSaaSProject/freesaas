@@ -120,4 +120,6 @@ return [
     'laundry.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'laundry.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'laundry.setup.choice.open' => 'Open settings',
+    'laundry.module.offer' => 'Linen and laundry',
+    'laundry.module.pitch' => 'Sending linen to the laundry and accepting it back by type',
 ];

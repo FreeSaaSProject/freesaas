@@ -27,4 +27,6 @@ return [
     'factcheck.err.empty' => '未找到可核查的事实。',
     'factcheck.err.private' => '核查未启动：文本似乎包含个人或支付数据。请删除后重试。',
     'factcheck.err.model' => '模型无法评估来源：{error}',
+    'factcheck.module.offer' => '事实核查',
+    'factcheck.module.pitch' => '依据独立来源核查说法',
 ];

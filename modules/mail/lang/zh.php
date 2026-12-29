@@ -280,4 +280,6 @@ return array (
   'mail.migrator.backfill_message_clients' => '按发件人邮箱精确匹配将收件关联到客户',
   'mail.change.imap_inbox.title' => '邮件：IMAP 收件箱、草稿与对话',
   'mail.change.imap_inbox.benefit' => '客户邮件直接进入系统，同一地址的往来按时间线汇总。',
+    'mail.module.offer' => '邮件',
+    'mail.module.pitch' => '直接在系统内收发邮件',
 );

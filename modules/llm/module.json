@@ -2,7 +2,7 @@
     "id": "llm",
     "name": "llm.module.name",
     "description": "llm.module.description",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "recommended": true,
     "recommend_reason": "llm.module.recommend_reason",
     "type": "product",
@@ -210,6 +210,9 @@
             "llm.oauth.refresh_reused",
             "llm.oauth.tool_denied"
         ]
+    },
+    "configurator": {
+        "role": "base"
     },
     "catalog": {
         "categories": [

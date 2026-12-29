@@ -2,7 +2,7 @@
     "id": "procedures",
     "name": "procedures.module.name",
     "description": "procedures.module.description",
-    "version": "1.0.52",
+    "version": "1.0.53",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -319,6 +319,9 @@
             "action": "set_cogs_mode"
         }
     ],
+    "configurator": {
+        "role": "base"
+    },
     "catalog": {
         "categories": [
             "booking"

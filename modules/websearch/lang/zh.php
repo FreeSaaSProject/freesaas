@@ -44,4 +44,6 @@ return [
     'websearch.settings.offline' => '工作节点当前没有响应。',
     'websearch.settings.no_sites' => '工作程序的浏览器搜索已关闭（web 插件 configs/local.json 中的 browser_search）。',
     'websearch.err.captcha' => '搜索网站要求验证码，已暂停一段时间。',
+    'websearch.module.offer' => '网络搜索',
+    'websearch.module.pitch' => '助手搜索并阅读网页',
 ];

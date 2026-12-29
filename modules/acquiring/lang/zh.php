@@ -53,4 +53,6 @@ return [
     'acquiring.checkout.ok' => '支付已创建',
 
     'acquiring.module.recommend_reason' => '已启用店面：可接收订单和预约的在线支付。',
+    'acquiring.module.offer' => '在线支付',
+    'acquiring.module.pitch' => '直接在网站上刷卡支付',
 ];
