@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "id": "calendar_noshow",
+  "name": "calendar.notify.recipe.noshow.name",
+  "description": "calendar.notify.recipe.noshow.text",
+  "event": "calendar.noshow",
+  "kind": "confirm",
+  "targets": [
+    {
+      "kind": "flag",
+      "flag": "CONTROL_ACCESS",
+      "channels": [
+        "bot"
+      ],
+      "strategy": "all"
+    }
+  ],
+  "template": "",
+  "stages": [
+    {
+      "key": "call",
+      "anchor": "event",
+      "offset_sec": 3600,
+      "retry_sec": 0,
+      "max_attempts": 1,
+      "expire_sec": 86400,
+      "outcomes": [
+        "confirmed",
+        "no_answer",
+        "client_cancelled"
+      ],
+      "template": ""
+    }
+  ],
+  "enabled": false
+}

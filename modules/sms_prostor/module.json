@@ -1,0 +1,17 @@
+{
+    "id": "sms_prostor",
+    "name": "sms_prostor.module.name",
+    "description": "sms_prostor.module.description",
+    "version": "0.1.1",
+    "type": "sms",
+    "requires": {"core": ">=1.0.0", "sms": ">=0.1.0"},
+    "tables": [],
+    "uninstall": {"strategy": "leave_tables"},
+    "permissions": [],
+    "hooks": {"subscribe": ["sms.providers"], "publish": []},
+    "routes": {"pages": []},
+    "optionalRequires": {},
+    "catalog": {"categories": ["communications", "integrations"], "maturity": "alpha", "tags": ["integration", "transport"], "screenshots": []},
+    "configurator": {"role": "option", "of": "sms", "num": 10, "title": "sms_prostor.module.offer"},
+    "setup": {"steps": []}
+}

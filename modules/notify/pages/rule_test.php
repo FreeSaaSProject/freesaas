@@ -15,30 +15,39 @@ if ($rule === null) {
     return;
 }
 
+$rule['name'] = NotifyText::ruleName($rule);
 $def = NotifyCatalog::get($rule['event']) ?? [];
 $result = null;
-$error = '';
+$q = trim((string)($_POST['client_q'] ?? ''));
+$clientId = (int)($_POST['client_id'] ?? 0);
+$userId = (int)($_POST['user_id'] ?? 0);
+$found = $q !== '' ? NotifyPick::clients($q) : [];
+if ($found !== [] && !isset($found[(string)$clientId])) {
+    $clientId = count($found) === 1 ? (int)array_key_first($found) : 0;
+}
+$ctx = [];
+foreach ((array)($def['vars'] ?? []) as $v) {
+    $ctx[(string)$v] = trim((string)($_POST['ctx'][$v] ?? '‹' . NotifyText::variable((string)$v) . '›'));
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $ctx = [];
-    foreach ((array)($def['vars'] ?? []) as $v) {
-        $ctx[(string)$v] = trim((string)($_POST['ctx'][$v] ?? '[' . $v . ']'));
-    }
+    $facts = $ctx;
     foreach ((array)($_POST['cond'] ?? []) as $k => $v) {
-        $ctx[(string)$k] = is_array($v) ? $v : trim((string)$v);
+        $facts[(string)$k] = is_array($v) ? $v : trim((string)$v);
     }
-    $subjects = [];
-    if ((int)($_POST['client_id'] ?? 0) > 0) {
-        $subjects['client'] = ['client_id' => (int)$_POST['client_id']];
+    $subjects = $clientId > 0 ? ['client' => ['client_id' => $clientId]] : [];
+    if ($userId > 0) {
+        foreach (array_diff((array)($def['subjects'] ?? []), ['client']) as $s) {
+            $subjects[$s] = ['user_id' => $userId];
+        }
     }
-    if ((int)($_POST['user_id'] ?? 0) > 0) {
-        $subjects['operator'] = ['user_id' => (int)$_POST['user_id']];
+    $probe = $rule;
+    if (!AgentHttp::wantsJson()) {
+        // People check the text and the recipients; limits are listed above and need real facts.
+        $probe['conditions'] = [];
+        $probe['match'] = [];
     }
-    $result = NotifyEngine::testRule($rule, [
-        'ctx' => $ctx !== [] ? $ctx : NotifyEngine::sampleCtx($def),
-        'subjects' => $subjects,
-        'entity_id' => 0,
-    ]);
+    $result = NotifyEngine::testRule($probe, ['ctx' => $facts, 'subjects' => $subjects, 'entity_id' => 0]);
 }
 
 if (AgentHttp::wantsJson()) {
@@ -50,8 +59,11 @@ View::render('rule_test', [
     'rule' => $rule,
     'def' => $def,
     'result' => $result,
-    'error' => $error,
-    'sample' => NotifyEngine::sampleCtx($def),
+    'ctx' => $ctx,
+    'user_id' => $userId,
+    'client_id' => $clientId,
+    'q' => $q,
+    'found' => $found,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('notify.menu.rules'), 'href' => '/notify/rules'],
         ['label' => (string)$rule['name'], 'href' => '/notify/rules/' . $id . '/edit'],

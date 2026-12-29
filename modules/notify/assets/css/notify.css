@@ -17,38 +17,58 @@
   border-bottom: 2px solid currentColor;
 }
 
-.notify-row {
-  margin: 0 0 0.75rem;
-  padding: 0.75rem;
+/* Rule form: one column of steps, each shows only the fields its choices need */
+.form-grid.nf-form { max-width: 46rem; grid-template-columns: minmax(0, 1fr); }
+.nf-form > *, .nf-step > *, .nf-row > * { min-width: 0; max-width: 100%; }
+.nf-form h2 { margin: 0; font-size: 1.05rem; }
+.nf-summary, .nf-step, .nf-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg-elev, var(--bg1));
 }
-.notify-row label {
-  display: grid;
-  gap: 0.35rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-  min-width: 8rem;
-  flex: 1 1 8rem;
-}
-.notify-row input,
-.notify-row select,
-.notify-row textarea {
-  border: 1px solid var(--line);
-  background: var(--bg-input);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 0.65rem 0.8rem;
-  font: inherit;
-  width: 100%;
-  box-sizing: border-box;
-}
-.notify-row input[type="checkbox"] {
-  width: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.nf-summary { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+details.nf-step:not([open]) { gap: 0; }
+details.nf-step > summary { cursor: pointer; font-weight: 600; }
+details.nf-step[open] > summary { margin-bottom: 0.6rem; }
+details.nf-step > * + * { margin-top: 0.6rem; }
+.nf-say { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 0.9rem; margin: 0; }
+.nf-say dt { color: var(--muted); }
+.nf-say dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.nf-row { padding: 0.75rem; border: 1px solid var(--line); border-radius: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+details.nf-row { display: block; }
+details.nf-row > summary { cursor: pointer; }
+.nf-line { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: end; }
+.nf-line > label { flex: 1 1 12rem; min-width: 0; }
+.nf-line > .nf-steps { flex: 1 1 8rem; }
+.nf-line select { min-width: 0; width: 100%; }
+.nf-line > span { align-self: center; }
+.nf-field { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.9rem; }
+.nf-duration { display: inline-flex; gap: 0.35rem; }
+.nf-duration input[type="number"] { width: 5.5rem; }
+.nf-duration select { width: auto; }
+.nf-form .check, .nf-send .check { display: flex; align-items: center; gap: 0.45rem; color: var(--text); }
+.nf-checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; }
+.nf-tall { max-height: 14rem; overflow: auto; }
+.nf-filter { margin-bottom: 0.4rem; }
+.nf-add { justify-self: start; }
+.nf-vars { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+.nf-form .muted { margin: 0; }
+.nf-form.is-busy { opacity: 0.7; }
+.nf-code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
+.nf-cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); margin: 0.75rem 0 1.25rem; }
+.nf-card { align-content: start; }
+.nf-card h3 { margin: 0; font-size: 1rem; }
+.nf-card p { margin: 0; }
+.nf-scenarios > summary { cursor: pointer; font-weight: 600; margin: 1rem 0 0.5rem; }
+.nf-rule-name { font-weight: 600; }
+.nf-results { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.35rem; }
+@media (max-width: 40rem) {
+  .nf-say { grid-template-columns: 1fr; gap: 0.1rem; }
+  .nf-say dd { margin-bottom: 0.4rem; }
 }
 
 .notify-channels {
@@ -56,19 +76,6 @@
   margin: 0;
   padding: 0;
   min-width: 10rem;
-}
-.notify-channels legend {
-  font-size: 0.9rem;
-  color: var(--muted);
-  margin-bottom: 0.35rem;
-  padding: 0;
-}
-.notify-channels .check {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.2rem 0;
-  color: var(--text);
 }
 
 .form-grid > .check,
@@ -116,4 +123,8 @@
 }
 .notify-history table {
   font-size: 0.9rem;
+}
+
+.nf-send:not(:has(input[value="email"]:checked)) .nf-subject {
+  display: none;
 }

@@ -116,15 +116,75 @@ final class CrmPipelinesRepository
         if ($kind !== 'lead' && $kind !== 'sale') {
             $kind = 'sale';
         }
+        $enabled = !empty($data['enabled']) ? 1 : 0;
+        if ($enabled === 0) {
+            self::assertCanDisable($id);
+        }
         Database::pdo()->prepare(
             'UPDATE base_crm_pipelines SET name = ?, kind = ?, enabled = ?, sort_order = ? WHERE id = ?'
         )->execute([
             $name,
             $kind,
-            !empty($data['enabled']) ? 1 : 0,
+            $enabled,
             (int)($data['sort_order'] ?? 0),
             $id,
         ]);
+    }
+
+    public static function setEnabled(int $id, bool $on): void
+    {
+        $row = self::findPipeline($id);
+        if ($row === null) {
+            throw new InvalidArgumentException(t('core.common.not_found'));
+        }
+        if (!$on) {
+            self::assertCanDisable($id);
+        }
+        Database::pdo()->prepare('UPDATE base_crm_pipelines SET enabled = ? WHERE id = ?')
+            ->execute([$on ? 1 : 0, $id]);
+    }
+
+    public static function enabledCount(): int
+    {
+        if (!self::tableReady()) {
+            return 0;
+        }
+
+        return (int)Database::pdo()->query('SELECT COUNT(*) FROM base_crm_pipelines WHERE enabled = 1')->fetchColumn();
+    }
+
+    public static function deletePipeline(int $id): void
+    {
+        $row = self::findPipeline($id);
+        if ($row === null) {
+            throw new InvalidArgumentException(t('core.common.not_found'));
+        }
+        $deals = 0;
+        if (Database::tableExists('base_crm_deals')) {
+            $st = Database::pdo()->prepare('SELECT COUNT(*) FROM base_crm_deals WHERE pipeline_id = ?');
+            $st->execute([$id]);
+            $deals = (int)$st->fetchColumn();
+        }
+        if ($deals > 0) {
+            throw new InvalidArgumentException(t('crm.err.pipeline_has_deals'));
+        }
+        if (!empty($row['enabled']) && self::enabledCount() <= 1) {
+            throw new InvalidArgumentException(t('crm.err.pipeline_last'));
+        }
+        $pdo = Database::pdo();
+        $pdo->prepare('DELETE FROM base_crm_stages WHERE pipeline_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM base_crm_pipelines WHERE id = ?')->execute([$id]);
+    }
+
+    private static function assertCanDisable(int $id): void
+    {
+        $row = self::findPipeline($id);
+        if ($row === null || empty($row['enabled'])) {
+            return;
+        }
+        if (self::enabledCount() <= 1) {
+            throw new InvalidArgumentException(t('crm.err.pipeline_last'));
+        }
     }
 
     /** @param array<string,mixed> $data */

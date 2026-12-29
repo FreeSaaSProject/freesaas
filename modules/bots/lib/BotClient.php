@@ -1545,6 +1545,49 @@ final class BotClient
         ]];
     }
 
+    /**
+     * Group title from the messenger. Tries every configured bot of that platform: only a bot that is
+     * in the group can read it. The token never leaves this call.
+     *
+     * @return array{ok:bool,title:string,error:string}
+     */
+    public static function chatTitle(string $platform, string $chatId): array
+    {
+        $platform = BotChatsRepository::normalizePlatform($platform);
+        $chatId = trim($chatId);
+        if ($chatId === '') {
+            return ['ok' => false, 'title' => '', 'error' => 'no chat id'];
+        }
+        $tokens = [];
+        foreach (BotRegistry::all() as $bot) {
+            if ($bot['platform'] === $platform && $bot['token'] !== '') {
+                $tokens[$bot['token']] = true;
+            }
+        }
+        if ($tokens === []) {
+            return ['ok' => false, 'title' => '', 'error' => 'no token'];
+        }
+        $error = 'not found';
+        foreach (array_keys($tokens) as $token) {
+            if ($platform === 'max') {
+                $res = self::maxRequest($token, 'GET', '/chats/' . rawurlencode($chatId), [], null);
+                $title = trim((string)($res['data']['title'] ?? ''));
+            } else {
+                $res = self::tgRequest($token, 'getChat', ['chat_id' => $chatId]);
+                $title = trim((string)($res['data']['result']['title'] ?? ''));
+            }
+            if ($res['ok'] && $title !== '') {
+                return ['ok' => true, 'title' => $title, 'error' => ''];
+            }
+            if (!$res['ok']) {
+                $error = $res['error'];
+            } elseif ($title === '') {
+                $error = 'no title';
+            }
+        }
+        return ['ok' => false, 'title' => '', 'error' => $error];
+    }
+
     /** @return list<string> */
     public static function chunkText(string $text): array
     {

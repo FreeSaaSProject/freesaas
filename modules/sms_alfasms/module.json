@@ -1,0 +1,17 @@
+{
+    "id": "sms_alfasms",
+    "name": "sms_alfasms.module.name",
+    "description": "sms_alfasms.module.description",
+    "version": "0.1.1",
+    "type": "sms",
+    "requires": {"core": ">=1.0.0", "sms": ">=0.1.0"},
+    "tables": [],
+    "uninstall": {"strategy": "leave_tables"},
+    "permissions": [],
+    "hooks": {"subscribe": ["sms.providers"], "publish": []},
+    "routes": {"pages": []},
+    "optionalRequires": {},
+    "catalog": {"categories": ["communications", "integrations"], "maturity": "alpha", "tags": ["integration", "transport"], "screenshots": []},
+    "configurator": {"role": "option", "of": "sms", "num": 20, "title": "sms_alfasms.module.offer"},
+    "setup": {"steps": []}
+}

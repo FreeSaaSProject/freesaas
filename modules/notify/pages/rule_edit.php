@@ -18,55 +18,89 @@ if ($rule === null) {
     ]);
     return;
 }
+if ($id > 0) {
+    $rule['name'] = NotifyText::ruleName($rule);
+}
 
-if ($isPost && (string)($_POST['action'] ?? 'save') === 'save') {
-    $input = NotifyRuleForm::fromPost($_POST);
+$json = (string)($_GET['view'] ?? '') === 'json';
+$jsonText = '';
+if ($isPost) {
     try {
-        $savedId = NotifyRulesRepository::save($id, $input);
-        if ($wantsJson) {
-            AgentHttp::emit(['ok' => true, 'id' => $savedId, 'rule' => NotifyRulesRepository::find($savedId)]);
+        $input = NotifyRuleForm::fromPost($_POST, $rule);
+        if (!empty($_POST['form']) && isset($_POST['refresh'])) {
+            // The screen asks for the fields that belong to the new choice; nothing is saved.
+            $rule = array_merge($rule, NotifyRuleForm::step($input, (string)$_POST['refresh']));
+        } else {
+            $rule = array_merge($rule, $input);
+            $problem = NotifyRuleForm::missing($input);
+            if ($problem !== '') {
+                throw new InvalidArgumentException($problem);
+            }
+            if (!empty($_POST['form'])) {
+                $input['conditions'] = NotifyRuleForm::filled($input['conditions']);
+            }
+            if (trim((string)$input['name']) === '') {
+                $input['name'] = NotifyText::autoName($input);
+            }
+            $savedId = NotifyRulesRepository::save($id, $input);
+            if ($wantsJson) {
+                AgentHttp::emit(['ok' => true, 'id' => $savedId, 'rule' => NotifyRulesRepository::find($savedId)]);
+            }
+            redirect('/notify/rules');
         }
-        redirect('/notify/rules');
     } catch (Throwable $e) {
         $error = $e->getMessage();
         if ($wantsJson) {
             AgentHttp::error($error, 400);
         }
-        // Re-render with what the user typed.
-        $rule = array_merge($rule, [
-            'name' => (string)($input['name'] ?? ''),
-            'event' => (string)($input['event'] ?? $rule['event']),
-            'template' => (string)($input['template'] ?? ''),
-            'kind' => (string)($input['kind'] ?? 'notify'),
-            'enabled' => (int)$input['enabled'],
-            'stop_on_match' => (int)$input['stop_on_match'],
-            'sort' => (int)($input['sort'] ?? 100),
-            'quiet_from' => (string)($input['quiet_from'] ?? ''),
-            'quiet_to' => (string)($input['quiet_to'] ?? ''),
-            'conditions' => is_array($input['conditions']) ? $input['conditions'] : [],
-            'targets' => is_array($input['targets']) ? $input['targets'] : [],
-            'stages' => is_array($input['stages']) ? $input['stages'] : [],
-        ]);
+        $jsonText = (string)($_POST['recipe_json'] ?? '');
+    }
+} elseif ($id < 1 && !$json) {
+    $def = NotifyCatalog::get(trim((string)($_GET['event'] ?? '')));
+    if ($def !== null) {
+        $rule = NotifyRuleForm::forEvent($rule, $def);
     }
 }
 
-if ($id < 1 && (string)($rule['event'] ?? '') === '') {
-    $rule['event'] = trim((string)($_GET['event'] ?? ''));
-}
-$def = $rule['event'] !== '' ? NotifyCatalog::get((string)$rule['event']) : null;
+$def = (string)$rule['event'] !== '' ? NotifyCatalog::get((string)$rule['event']) : null;
 
 if ($wantsJson) {
-    AgentHttp::emit(['ok' => true, 'rule' => $rule, 'event_def' => $def, 'events' => NotifyCatalog::labels()]);
+    AgentHttp::emit([
+        'ok' => true,
+        'rule' => $rule,
+        'summary' => NotifyText::describe($rule),
+        'recipe' => NotifyRecipes::fromRule($rule),
+        'event_def' => $def,
+        'events' => NotifyCatalog::labels(),
+    ]);
+}
+
+$title = $id > 0 ? t('notify.rule.edit_title') : t('notify.rule.new_title');
+$crumbs = Breadcrumbs::withHome([
+    ['label' => t('notify.menu.rules'), 'href' => '/notify/rules'],
+    ['label' => $id > 0 ? (string)$rule['name'] : t('notify.rules.new'), 'current' => true],
+]);
+
+if ($json) {
+    View::render('rule_json', [
+        'title' => $title,
+        'rule' => $rule,
+        'json' => $jsonText !== '' ? $jsonText : (string)json_encode(
+            NotifyRecipes::fromRule($rule),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        ),
+        'error' => $error,
+        'breadcrumbs' => $crumbs,
+    ], 'layout', 'notify');
+    return;
 }
 
 View::render('rule_edit', [
-    'title' => $id > 0 ? t('notify.rule.edit_title') : t('notify.rule.new_title'),
+    'title' => $title,
     'rule' => $rule,
     'def' => $def,
-    'events' => NotifyCatalog::labels(),
+    'events' => NotifyCatalog::grouped(),
+    'templates' => NotifyTemplatesRepository::names(false),
     'error' => $error,
-    'breadcrumbs' => Breadcrumbs::withHome([
-        ['label' => t('notify.menu.rules'), 'href' => '/notify/rules'],
-        ['label' => $id > 0 ? (string)$rule['name'] : t('notify.rules.new'), 'current' => true],
-    ]),
+    'breadcrumbs' => $crumbs,
 ], 'layout', 'notify');

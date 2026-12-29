@@ -53,7 +53,7 @@ require __DIR__ . '/_deals_toolbar.php';
           <span class="crm-act-badge is-overdue"><?= te('crm.desk.badge_overdue', ['n' => (string)(int)$badge['overdue']]) ?></span>
         <?php elseif ((int)$badge['open'] > 0): ?>
           <span class="crm-act-badge"><?= te('crm.desk.badge_open', ['n' => (string)(int)$badge['open']]) ?></span>
-        <?php else: ?>
+        <?php elseif (!CrmDesk::skipNoActForStage((int)$d['stage_id'])): ?>
           <span class="muted"><?= te('crm.desk.badge_none') ?></span>
         <?php endif; ?></td>
         <?php endif; ?>

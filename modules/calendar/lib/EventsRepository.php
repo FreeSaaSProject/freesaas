@@ -106,12 +106,14 @@ final class EventsRepository
             return null;
         }
         $branchCol = self::hasBranchCol() ? ', ID_BRANCH AS id_branch' : ', 0 AS id_branch';
+        $confirmCol = Database::columnExists('base_events', 'CLIENT_CONFIRM')
+            ? ', CLIENT_CONFIRM AS client_confirm' : ", '' AS client_confirm";
         $st = Database::pdo()->prepare(
             "SELECT ID AS id, ID_OPERATOR AS id_operator, ID_OPERATOR_CREATE AS id_operator_create,
                     ID_USER AS id_user,
                     DTCREATE AS dtcreate, DTSTART AS dtstart, DTEND AS dtend, DTUPDATE AS dtupdate,
                     DESCR AS descr, PHONE AS phone, NAME AS name,
-                    IS_BLOCK AS is_block, ENABLED AS enabled$branchCol
+                    IS_BLOCK AS is_block, ENABLED AS enabled$branchCol$confirmCol
              FROM base_events WHERE ID = ?" . CalendarMeetings::visitOnlySql() . " LIMIT 1"
         );
         $st->execute([$id]);
@@ -739,6 +741,9 @@ final class EventsRepository
                 'id_branch' => $idBranch,
             ], $isBlock ? [] : $items);
         }
+        if (!$isBlock) {
+            EventBus::emit('calendar.event.saved', ['id' => $id, 'is_new' => true, 'data' => $data]);
+        }
         return $id;
     }
 
@@ -855,6 +860,9 @@ final class EventsRepository
                 'id_branch' => $idBranch,
             ], $isBlock ? [] : $items);
         }
+        if (!$isBlock) {
+            EventBus::emit('calendar.event.saved', ['id' => $id, 'is_new' => false, 'data' => $data]);
+        }
     }
 
     public static function delete(int $id): void
@@ -878,6 +886,29 @@ final class EventsRepository
             'id' => $id,
             'row' => $old,
         ]);
+    }
+
+    public static function setClientConfirm(int $id, string $state): void
+    {
+        if ($id < 1 || !Database::tableExists('base_events') || !Database::columnExists('base_events', 'CLIENT_CONFIRM')) {
+            return;
+        }
+        $state = substr(preg_replace('/[^a-z_]/', '', strtolower($state)) ?? '', 0, 16);
+        Database::pdo()->prepare('UPDATE base_events SET CLIENT_CONFIRM = ?, DTUPDATE = ? WHERE ID = ?')
+            ->execute([$state, time(), $id]);
+    }
+
+    /** Soft-cancel a visit (keeps the row; notify tasks close via calendar.cancelled). */
+    public static function cancelVisit(int $id): void
+    {
+        $old = self::find($id);
+        if ($old === null || !empty($old['is_block'])) {
+            return;
+        }
+        Database::pdo()->prepare('UPDATE base_events SET ENABLED = 0, DTUPDATE = ? WHERE ID = ?')
+            ->execute([time(), $id]);
+        self::setClientConfirm($id, 'cancelled');
+        EventBus::emit('calendar.event.deleted', ['id' => $id, 'row' => $old, 'cancelled' => true]);
     }
 
     public static function touch(int $id): void
@@ -1055,6 +1086,7 @@ final class EventsRepository
         $row['dtend'] = (int)($row['dtend'] ?? 0);
         $row['is_block'] = (int)($row['is_block'] ?? 0);
         $row['enabled'] = (int)($row['enabled'] ?? 0);
+        $row['client_confirm'] = (string)($row['client_confirm'] ?? '');
 
         $eventId = $row['id'];
         $items = $eventId > 0 ? EventItemsRepository::listByEvent($eventId) : [];

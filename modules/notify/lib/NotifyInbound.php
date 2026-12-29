@@ -81,7 +81,7 @@ final class NotifyInbound
 
         if ($messageId !== '' && $chatId !== '' && $platform !== '' && $token !== '' && class_exists('BotClient', false)) {
             $note = $res['ok']
-                ? t('notify.inbound.resolved', ['outcome' => NotifyEngine::outcomeLabel($outcome), 'who' => $who !== '' ? $who : '—'])
+                ? t('notify.inbound.resolved', ['outcome' => NotifyEngine::outcomeLabel($outcome, $audience === 'client'), 'who' => $who !== '' ? $who : '—'])
                 : t('notify.inbound.closed');
             BotClient::editMessage($platform, $token, $chatId, $messageId, self::originalText($task, $note), ['inline_keyboard' => []]);
             if ((string)$task['PLATFORM_MSG_ID'] === '') {
@@ -109,7 +109,7 @@ final class NotifyInbound
         if ($ch === null || $ch['token'] === '') {
             return;
         }
-        $note = t('notify.inbound.resolved', ['outcome' => NotifyEngine::outcomeLabel($outcome), 'who' => '—']);
+        $note = t('notify.inbound.resolved', ['outcome' => NotifyEngine::outcomeLabel($outcome, $audience === 'client'), 'who' => '—']);
         BotClient::editMessage($platform, $ch['token'], (string)$task['CHAT_ID'], (string)$task['PLATFORM_MSG_ID'], self::originalText($task, $note), ['inline_keyboard' => []]);
     }
 

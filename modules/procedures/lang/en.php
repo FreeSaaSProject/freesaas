@@ -197,7 +197,7 @@ return [
     'procedures.notify.event.cancelled' => 'Procedure: deleted',
     'procedures.notify.field.type' => 'Procedure type',
     'procedures.notify.field.product_category' => 'Product category',
-    'procedures.notify.field.operator_hidden' => 'Specialist is hidden (0/1)',
-    'procedures.notify.field.is_today' => 'Starts today (0/1)',
+    'procedures.notify.field.operator_hidden' => 'Specialist is hidden',
+    'procedures.notify.field.is_today' => 'Starts today',
     'activity.entity.procedure' => 'Procedure',
 ];

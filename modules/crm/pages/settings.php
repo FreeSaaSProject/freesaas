@@ -35,6 +35,14 @@ if ($flash !== null && $message === '' && $error === '') {
     $message = (string)$flash['message'];
 }
 
+$kanbanPipelines = [];
+if (CrmPipelinesRepository::tableReady()) {
+    foreach (CrmPipelinesRepository::listPipelines(false) as $pipe) {
+        $pipe['stages'] = CrmPipelinesRepository::listStages((int)$pipe['id'], true);
+        $kanbanPipelines[] = $pipe;
+    }
+}
+
 if ($wantsJson) {
     AgentHttp::emit(['ok' => true] + $snap);
     return;
@@ -48,6 +56,10 @@ View::render('settings', [
     ]),
     'flags' => $flags,
     'defaultView' => $defaultView,
+    'kanbanHideEmpty' => !empty($snap['kanban_hide_empty']),
+    'kanbanHideStages' => $snap['kanban_hide_stages'],
+    'noActSkipStages' => $snap['no_act_skip_stages'],
+    'kanbanPipelines' => $kanbanPipelines,
     'message' => $message,
     'error' => $error,
 ], 'layout', 'crm');

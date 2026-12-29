@@ -76,6 +76,10 @@ final class NotifyChannels
                 $st = Database::pdo()->prepare('SELECT STATUS, ERROR FROM base_mail_sends WHERE ID = ?');
                 $st->execute([$qid]);
                 $row = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+            } elseif ($d['QUEUE_KIND'] === 'sms' && Database::tableExists('base_sms_sends')) {
+                $st = Database::pdo()->prepare('SELECT STATUS, ERROR FROM base_sms_sends WHERE ID = ?');
+                $st->execute([$qid]);
+                $row = $st->fetch(PDO::FETCH_ASSOC) ?: null;
             }
             if ($row === null) {
                 continue;
@@ -99,22 +103,54 @@ final class NotifyChannels
         return $n;
     }
 
+    /**
+     * Can this recipient be reached over the channel, and at which address.
+     *
+     * @param array<string,mixed> $rcpt from NotifyTargets
+     * @return array{ok:bool,why:string,address:string}
+     */
+    public static function check(array $rcpt, string $channel): array
+    {
+        $address = '';
+        $why = self::unavailable($rcpt, $channel, $address);
+        return ['ok' => $why === '', 'why' => $why, 'address' => $address];
+    }
+
     /** Empty string when the channel can be used, else a short reason for the journal. */
     private static function unavailable(array $rcpt, string $channel, string &$address): string
     {
         $kind = (string)$rcpt['rcpt_kind'];
-        if ($channel === 'bot') {
+        if ($channel === 'bot' || $channel === 'telegram' || $channel === 'max') {
             $address = $kind === 'chat' ? (string)$rcpt['chat_id'] : '';
             if (!ModuleManager::isEnabled('bots') || !class_exists('BotSend', false)) {
                 return 'bots disabled';
             }
-            if ($kind === 'staff' && !BotRecipients::staffReachable((int)$rcpt['user_id'])) {
-                return 'staff not linked to a messenger';
+            if ($kind === 'staff') {
+                if ($channel === 'bot') {
+                    return BotRecipients::staffReachable((int)$rcpt['user_id']) ? '' : 'staff not linked to a messenger';
+                }
+                return self::platformReachable('staff', (int)$rcpt['user_id'], $channel) ? '' : 'staff not linked to ' . $channel;
             }
-            if ($kind === 'client' && !BotRecipients::clientReachable((int)$rcpt['client_id'])) {
-                return 'client not linked to a messenger';
+            if ($kind === 'client') {
+                if (!self::clientSubscribed((int)$rcpt['client_id'])) {
+                    return 'client unsubscribed';
+                }
+                if ($channel === 'bot') {
+                    return BotRecipients::clientReachable((int)$rcpt['client_id']) ? '' : 'client not linked to a messenger';
+                }
+                return self::platformReachable('client', (int)$rcpt['client_id'], $channel) ? '' : 'client not linked to ' . $channel;
             }
             return '';
+        }
+        if ($channel === 'sms') {
+            $address = self::phone($rcpt);
+            if (!ModuleManager::isEnabled('sms') || !class_exists('SmsSend', false)) {
+                return 'sms disabled';
+            }
+            if ($kind === 'client' && !self::clientSubscribed((int)$rcpt['client_id'])) {
+                return 'client unsubscribed';
+            }
+            return $address === '' ? 'no phone' : '';
         }
         if ($channel === 'email') {
             $address = self::email($rcpt);
@@ -125,6 +161,53 @@ final class NotifyChannels
         }
         // inapp
         return $kind === 'staff' ? '' : 'in-app is staff only';
+    }
+
+    private static function platformReachable(string $kind, int $id, string $platform): bool
+    {
+        if ($id < 1 || !class_exists('BotIdentity', false)) {
+            return false;
+        }
+        $targets = $kind === 'client' ? BotIdentity::clientTargets($id) : BotIdentity::staffTargets($id);
+        if (!empty($targets['bot_no_send'])) {
+            return false;
+        }
+        return trim((string)($targets[$platform] ?? '')) !== '';
+    }
+
+    private static function clientSubscribed(int $clientId): bool
+    {
+        if ($clientId < 1 || !class_exists('ClientsRepository', false)) {
+            return true;
+        }
+        $c = ClientsRepository::find($clientId);
+        if ($c === null) {
+            return true;
+        }
+        return !array_key_exists('subscribe', $c) || (int)$c['subscribe'] !== 0 || empty($c['_notify_require_subscribe']);
+    }
+
+    /** @param array<string,mixed> $rcpt */
+    private static function phone(array $rcpt): string
+    {
+        $raw = trim((string)($rcpt['phone'] ?? ''));
+        if ($raw === '' && ($rcpt['rcpt_kind'] ?? '') === 'client' && class_exists('ClientsRepository', false)) {
+            $c = ClientsRepository::find((int)$rcpt['client_id']);
+            $raw = trim((string)($c['tel'] ?? $c['phone'] ?? ''));
+        }
+        if ($raw === '' && ($rcpt['rcpt_kind'] ?? '') === 'staff' && Database::tableExists('base_users')) {
+            $st = Database::pdo()->prepare('SELECT tel FROM base_users WHERE id = ?');
+            $st->execute([(int)$rcpt['user_id']]);
+            $raw = trim((string)$st->fetchColumn());
+        }
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if (strlen($digits) === 11 && ($digits[0] === '7' || $digits[0] === '8')) {
+            return '7' . substr($digits, 1);
+        }
+        if (strlen($digits) === 10) {
+            return '7' . $digits;
+        }
+        return strlen($digits) >= 10 ? $digits : '';
     }
 
     /** @param array<string,mixed> $rcpt */
@@ -171,11 +254,37 @@ final class NotifyChannels
 
         $queueId = 0;
         $queueKind = '';
+        // $text is already rendered (default template, stage text, escalation prefix); a library template may
+        // only replace it with its own wording for this channel.
+        $variant = trim((string)($o['texts'][$ch] ?? ''));
+        if ($variant !== '') {
+            $text = $variant;
+        }
+        if ($ch === 'sms') {
+            $text = NotifyTemplate::toPlain($text);
+        }
+        $r['text'] = $text;
+        // A client answers for themselves: "did not answer" is a mark for staff only.
+        if ((string)$rcpt['rcpt_kind'] === 'client' && is_array($o['buttons'] ?? null)) {
+            $o['buttons'] = NotifyEngine::clientButtons($o['buttons']);
+        }
         if ($r['status'] === 'queued') {
             try {
-                if ($ch === 'bot') {
+                if ($ch === 'bot' || $ch === 'telegram' || $ch === 'max') {
+                    if ($ch === 'telegram' || $ch === 'max') {
+                        $o['platform'] = $ch;
+                    }
                     $queueId = self::enqueueBot($rcpt, $text, $o);
                     $queueKind = 'bot';
+                } elseif ($ch === 'sms') {
+                    $queueId = SmsSend::enqueue([
+                        'phone' => $r['address'],
+                        'text' => $text,
+                        'client_id' => (int)($o['client_id'] ?? 0),
+                        'dtsend' => (int)($o['dtsend'] ?? 0),
+                        'dedupe_key' => $dedupe !== '' ? substr(md5($dedupe), 0, 32) : '',
+                    ]);
+                    $queueKind = 'sms';
                 } elseif ($ch === 'email') {
                     $subject = (string)($o['subject'] ?? '') !== '' ? (string)$o['subject'] : NotifyTemplate::subject($text, t('notify.mail.subject_default'));
                     $queueId = MailSend::enqueue([
@@ -245,11 +354,16 @@ final class NotifyChannels
         if ($rcpt['rcpt_kind'] === 'chat') {
             $opts['chat_id'] = (string)$rcpt['chat_id'];
             $opts['platform'] = (string)$rcpt['platform'];
-        } elseif ($rcpt['rcpt_kind'] === 'client') {
-            $opts['user_id'] = (int)$rcpt['client_id'];
-            $opts['client_id'] = (int)$rcpt['client_id'];
         } else {
-            $opts['user_id'] = (int)$rcpt['user_id'];
+            if ((string)($o['platform'] ?? '') !== '') {
+                $opts['platform'] = (string)$o['platform'];
+            }
+            if ($rcpt['rcpt_kind'] === 'client') {
+                $opts['user_id'] = (int)$rcpt['client_id'];
+                $opts['client_id'] = (int)$rcpt['client_id'];
+            } else {
+                $opts['user_id'] = (int)$rcpt['user_id'];
+            }
         }
         return BotSend::enqueue($opts);
     }

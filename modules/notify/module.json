@@ -2,7 +2,7 @@
     "id": "notify",
     "name": "notify.module.name",
     "description": "notify.module.description",
-    "version": "0.1.7",
+    "version": "0.3.0",
     "recommend_reason": "notify.module.recommend_reason",
     "recommend_when": ["bots|mail"],
     "type": "product",
@@ -20,7 +20,9 @@
         "vacations": ">=1.0.0",
         "backups": ">=1.0.0",
         "video": ">=0.1.0",
-        "payments": ">=1.0.0"
+        "payments": ">=1.0.0",
+        "sms": ">=0.1.0",
+        "calendar": ">=1.1.0"
     },
     "provides": [
         "notify.engine"
@@ -58,6 +60,9 @@
             "/notify/tasks",
             "/notify/settings",
             "/notify/send",
+            "/notify/templates",
+            "/notify/templates/new",
+            "/notify/templates/{id}/edit",
             "/agent/notify/status",
             "/agent/notify/catalog",
             "/agent/notify/rules",
@@ -72,7 +77,20 @@
             "/agent/notify/tasks/resolve",
             "/agent/notify/send",
             "/agent/notify/presets",
-            "/agent/notify/presets/apply"
+            "/agent/notify/presets/apply",
+            "/agent/notify/legend",
+            "/agent/notify/recipes",
+            "/agent/notify/recipes/get",
+            "/agent/notify/recipes/validate",
+            "/agent/notify/recipes/save",
+            "/agent/notify/recipes/delete",
+            "/agent/notify/recipes/test",
+            "/agent/notify/recipes/shipped",
+            "/agent/notify/templates",
+            "/agent/notify/templates/get",
+            "/agent/notify/templates/validate",
+            "/agent/notify/templates/preview",
+            "/agent/notify/templates/save"
         ]
     },
     "agent": {
@@ -153,7 +171,7 @@
                 "path": "/notify/rules/{id}/edit",
                 "permission": "notify.manage",
                 "capability": "SUPERADMIN_ACCESS",
-                "description": "Get one rule with event catalog def"
+                "description": "One rule: stored fields, summary (what it does in words), recipe JSON and the event definition"
             },
             {
                 "id": "notify.rules.create",
@@ -162,7 +180,7 @@
                 "permission": "notify.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Create a notification/confirm rule"
+                "description": "Create a rule. Easiest body: recipe_json (recipe as JSON text, same shape as GET rule recipe). With form=1 and refresh the screen only recalculates its fields and saves nothing"
             },
             {
                 "id": "notify.rules.update",
@@ -171,7 +189,7 @@
                 "permission": "notify.manage",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Update a rule (patch via form fields)"
+                "description": "Update a rule: recipe_json, or only the fields to change. With form=1 and refresh nothing is saved"
             },
             {
                 "id": "notify.rules.test",
@@ -209,7 +227,7 @@
                 "path": "/notify/settings",
                 "permission": "notify.manage",
                 "capability": "SUPERADMIN_ACCESS",
-                "description": "Notify module settings (quiet hours)"
+                "description": "Notify settings: quiet hours, cascade_wait_min, answer_wait_min, journal retention"
             },
             {
                 "id": "notify.settings.save",
@@ -227,7 +245,23 @@
                 "path": "/notify/send",
                 "permission": "notify.send",
                 "side_effect": "write",
-                "description": "One-shot send to client_id|user_id|chat_id"
+                "description": "One-shot send: one of client_id | user_id | bot_chat_id (or chat_id + platform); text, channels[] (telegram|max|sms|email, bot for a group), subject for email"
+            },
+            {
+                "id": "notify.send.options",
+                "method": "GET",
+                "path": "/notify/send",
+                "permission": "notify.send",
+                "description": "Find a recipient before sending: to=client&q=name or phone, to=staff, to=chat; with client_id | user_id | bot_chat_id returns the channels that can reach them and why others cannot"
+            },
+            {
+                "id": "notify.rules.apply_shipped",
+                "method": "POST",
+                "path": "/notify/rules",
+                "permission": "notify.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "Add ready-made visit scenarios; body action=apply_shipped, recipe? (one scenario id, all when empty), enabled? (default off)"
             },
             {
                 "id": "notify.rules.apply_preset",
@@ -259,7 +293,10 @@
                             "type": "string"
                         },
                         "staff_ids": {
-                            "type": "string"
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            }
                         },
                         "enabled": {
                             "type": "integer",
@@ -400,7 +437,37 @@
                 "description": "Agent-token: apply rule preset pack",
                 "side_effect": "write",
                 "assistant": false
-            }
+            },
+            {"id": "notify.templates.list", "method": "GET", "path": "/notify/templates", "permission": "notify.manage", "capability": "SUPERADMIN_ACCESS", "description": "List message templates"},
+            {"id": "notify.templates.create", "method": "POST", "path": "/notify/templates/new", "permission": "notify.manage", "capability": "SUPERADMIN_ACCESS", "side_effect": "write", "description": "Create a message template"},
+            {"id": "notify.templates.preview_new", "method": "POST", "path": "/notify/templates/new", "permission": "notify.manage", "capability": "SUPERADMIN_ACCESS", "description": "Preview a new template; body action=preview"},
+            {"id": "notify.templates.get", "method": "GET", "path": "/notify/templates/{id}/edit", "permission": "notify.manage", "capability": "SUPERADMIN_ACCESS", "description": "Get a message template"},
+            {"id": "notify.templates.update", "method": "POST", "path": "/notify/templates/{id}/edit", "permission": "notify.manage", "capability": "SUPERADMIN_ACCESS", "side_effect": "write", "description": "Update a message template"},
+            {"id": "notify.templates.preview", "method": "POST", "path": "/notify/templates/{id}/edit", "permission": "notify.manage", "capability": "SUPERADMIN_ACCESS", "description": "Preview a template; body action=preview"},
+            {"id": "notify.legend", "method": "GET", "path": "/agent/notify/legend", "permission": "public", "description": "Recipe legend: events, fields, channels, recipe_shape"},
+            {"id": "notify.recipes.list", "method": "GET", "path": "/agent/notify/recipes", "permission": "public", "description": "List stored recipes"},
+            {"id": "notify.recipes.get", "method": "GET", "path": "/agent/notify/recipes/get", "permission": "public", "description": "Get one recipe"},
+            {"id": "notify.recipes.validate", "method": "POST", "path": "/agent/notify/recipes/validate", "permission": "public", "description": "Validate recipe JSON without saving"},
+            {"id": "notify.recipes.save", "method": "POST", "path": "/agent/notify/recipes/save", "permission": "public", "side_effect": "write", "description": "Save recipe after validate"},
+            {"id": "notify.recipes.delete", "method": "POST", "path": "/agent/notify/recipes/delete", "permission": "public", "side_effect": "write", "description": "Delete recipe by id"},
+            {"id": "notify.recipes.test", "method": "POST", "path": "/agent/notify/recipes/test", "permission": "public", "description": "Dry-run recipe: match, text, channels"},
+            {"id": "notify.templates.validate", "method": "POST", "path": "/agent/notify/templates/validate", "permission": "public", "description": "Validate template placeholders"},
+            {"id": "notify.templates.preview_token", "method": "POST", "path": "/agent/notify/templates/preview", "permission": "public", "description": "Preview template and SMS length"},
+            {"id": "notify.templates.save", "method": "POST", "path": "/agent/notify/templates/save", "permission": "public", "side_effect": "write", "description": "Save a template"},
+            {"id": "notify.templates.delete", "method": "POST", "path": "/notify/templates", "permission": "notify.manage", "capability": "SUPERADMIN_ACCESS", "side_effect": "write", "description": "Delete a template; body action=delete, id"},
+            {"id": "notify.token.legend", "method": "GET", "path": "/agent/notify/legend", "permission": "public", "description": "Agent-token: recipe legend"},
+            {"id": "notify.token.recipes.list", "method": "GET", "path": "/agent/notify/recipes", "permission": "public", "description": "Agent-token: list recipes"},
+            {"id": "notify.token.recipes.get", "method": "GET", "path": "/agent/notify/recipes/get", "permission": "public", "description": "Agent-token: get recipe"},
+            {"id": "notify.token.recipes.validate", "method": "POST", "path": "/agent/notify/recipes/validate", "permission": "public", "description": "Agent-token: validate recipe"},
+            {"id": "notify.token.recipes.save", "method": "POST", "path": "/agent/notify/recipes/save", "permission": "public", "side_effect": "write", "assistant": false, "description": "Agent-token: save recipe"},
+            {"id": "notify.token.recipes.delete", "method": "POST", "path": "/agent/notify/recipes/delete", "permission": "public", "side_effect": "write", "assistant": false, "description": "Agent-token: delete recipe"},
+            {"id": "notify.token.recipes.test", "method": "POST", "path": "/agent/notify/recipes/test", "permission": "public", "description": "Agent-token: dry-run recipe"},
+            {"id": "notify.token.recipes.shipped", "method": "POST", "path": "/agent/notify/recipes/shipped", "permission": "public", "side_effect": "write", "assistant": false, "description": "Agent-token: install shipped recipes"},
+            {"id": "notify.token.templates.list", "method": "GET", "path": "/agent/notify/templates", "permission": "public", "description": "Agent-token: list templates"},
+            {"id": "notify.token.templates.get", "method": "GET", "path": "/agent/notify/templates/get", "permission": "public", "description": "Agent-token: get template"},
+            {"id": "notify.token.templates.validate", "method": "POST", "path": "/agent/notify/templates/validate", "permission": "public", "description": "Agent-token: validate template"},
+            {"id": "notify.token.templates.preview", "method": "POST", "path": "/agent/notify/templates/preview", "permission": "public", "description": "Agent-token: preview template"},
+            {"id": "notify.token.templates.save", "method": "POST", "path": "/agent/notify/templates/save", "permission": "public", "side_effect": "write", "assistant": false, "description": "Agent-token: save template"}
         ]
     },
     "jobs": [
@@ -437,6 +504,16 @@
         },
         {
             "group": "notify.menu.group",
+            "kind": "crud",
+            "num": 35,
+            "path": "/notify/templates",
+            "icon": "📝",
+            "title": "notify.menu.templates",
+            "permission": "notify.manage",
+            "capability": "SUPERADMIN_ACCESS"
+        },
+        {
+            "group": "notify.menu.group",
             "kind": "settings",
             "num": 40,
             "path": "/notify/settings",
@@ -454,13 +531,24 @@
             },
             "base_notify_tasks": {
                 "chat_id": "personal"
+            },
+            "base_notify_cascade": {
+                "TEXT": "personal"
             }
-        }
+        },
+        "ignore": [
+            "base_notify_templates.TEXT_EMAIL",
+            "base_notify_templates.TEXT_BOT",
+            "base_notify_templates.TEXT_SMS",
+            "base_notify_templates.SUBJECT"
+        ]
     },
     "tables": [
         "base_notify_rules",
         "base_notify_deliveries",
-        "base_notify_tasks"
+        "base_notify_tasks",
+        "base_notify_templates",
+        "base_notify_cascade"
     ],
     "migrators": [
         {
@@ -489,14 +577,16 @@
             "bots.ready",
             "clients.view.profile",
             "core.notices.collect",
-            "orders.view.sections"
+            "orders.view.sections",
+            "notify.recipes"
         ],
         "publish": [
             "notify.event",
             "notify.catalog",
             "notify.scan",
             "notify.options",
-            "notify.task.resolved"
+            "notify.task.resolved",
+            "notify.recipes"
         ]
     },
     "configurator": {
@@ -543,5 +633,39 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "recipes-cascade",
+            "version": "0.2.0",
+            "date": "2026-12-29",
+            "path": "/notify/rules",
+            "title": "notify.change.recipes.title",
+            "benefit": "notify.change.recipes.benefit"
+        },
+        {
+            "id": "channel-hints",
+            "version": "0.2.1",
+            "date": "2026-12-29",
+            "path": "/notify/rules",
+            "title": "notify.change.hints.title",
+            "benefit": "notify.change.hints.benefit"
+        },
+        {
+            "id": "channel-guard",
+            "version": "0.2.2",
+            "date": "2026-12-29",
+            "path": "/notify/settings",
+            "title": "notify.change.guard.title",
+            "benefit": "notify.change.guard.benefit"
+        },
+        {
+            "id": "human-rules",
+            "version": "0.3.0",
+            "date": "2026-12-29",
+            "path": "/notify/rules",
+            "title": "notify.change.human.title",
+            "benefit": "notify.change.human.benefit"
+        }
+    ]
 }

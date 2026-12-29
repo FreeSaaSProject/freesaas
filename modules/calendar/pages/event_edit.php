@@ -203,7 +203,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         (float)($bp['discount'] ?? 0)
                     );
                 }
-                EventBus::emit('calendar.event.saved', ['id' => $newId, 'is_new' => true, 'data' => $data]);
+                // calendar.event.saved is emitted from EventsRepository::create
                 if ($wantsJson) {
                     AgentHttp::emit([
                         'ok' => true,
@@ -227,7 +227,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     (float)($bp['discount'] ?? 0)
                 );
             }
-            EventBus::emit('calendar.event.saved', ['id' => $id, 'is_new' => false, 'data' => $data]);
+            // calendar.event.saved is emitted from EventsRepository::update
             $row = EventsRepository::find($id) ?: array_merge($row, $data);
             if ($wantsJson) {
                 AgentHttp::emit([

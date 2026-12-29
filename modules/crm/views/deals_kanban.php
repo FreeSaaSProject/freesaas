@@ -1,23 +1,34 @@
 <?php
 declare(strict_types=1);
 /** @var list<array{stage:array<string,mixed>,count:int,sums:array<string,float>,items:list<array<string,mixed>>}> $columns */
+/** @var list<array{stage:array<string,mixed>,count:int,sums:array<string,float>,items:list<array<string,mixed>>}> $allColumns */
 $view = 'kanban';
 $sort = '';
 $dir = '';
 $perPage = 0;
 $activityBadges = is_array($activityBadges ?? null) ? $activityBadges : [];
 $contactsByDeal = is_array($contactsByDeal ?? null) ? $contactsByDeal : [];
+$allColumns = is_array($allColumns ?? null) ? $allColumns : $columns;
 $deskInline = !empty($deskInline);
 $deskActivities = !empty($deskActivities);
+$canManageSettings = !empty($canManageSettings);
 require __DIR__ . '/_deals_toolbar.php';
 ?>
-<?php if (!$columns): ?>
+<?php if (!$allColumns): ?>
   <p class="muted"><?= te('crm.kanban.no_stages') ?></p>
+<?php elseif (!$columns): ?>
+  <p class="muted"><?= te('crm.kanban.all_hidden') ?>
+    <?php if ($canManageSettings): ?>
+      <a href="/crm/settings"><?= te('crm.kanban.open_settings') ?></a>
+    <?php endif; ?>
+  </p>
 <?php else: ?>
 <div class="crm-kanban" data-crm-kanban data-can-edit="<?= $canEdit ? '1' : '0' ?>"
      data-err="<?= te('crm.kanban.move_failed') ?>">
-  <?php foreach ($columns as $col): $s = $col['stage']; ?>
-  <section class="crm-kanban-col crm-sem-<?= e(strtolower((string)$s['semantic'])) ?>" data-stage-id="<?= (int)$s['id'] ?>">
+  <?php foreach ($columns as $col): $s = $col['stage'];
+      $sid = (int)$s['id'];
+  ?>
+  <section class="crm-kanban-col crm-sem-<?= e(strtolower((string)$s['semantic'])) ?>" data-stage-id="<?= $sid ?>">
     <header class="crm-kanban-head">
       <div class="crm-kanban-title"><?= e((string)$s['name']) ?></div>
       <div class="crm-kanban-meta">
@@ -56,7 +67,7 @@ require __DIR__ . '/_deals_toolbar.php';
               <?= te('crm.desk.badge_open', ['n' => (string)(int)$badge['open']]) ?>
             <?php endif; ?>
           </div>
-        <?php elseif ($deskActivities && (int)$badge['open'] < 1): ?>
+        <?php elseif ($deskActivities && (int)$badge['open'] < 1 && !CrmDesk::skipNoActForStage($sid)): ?>
           <div class="crm-act-badge is-empty"><?= te('crm.desk.badge_none') ?></div>
         <?php endif; ?>
         <div class="crm-kanban-card-foot">

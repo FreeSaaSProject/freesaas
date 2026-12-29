@@ -1,0 +1,95 @@
+{
+    "id": "sms",
+    "name": "sms.module.name",
+    "description": "sms.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "runtime": "both",
+    "requires": {
+        "core": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "notify": ">=0.1.0",
+        "clients": ">=1.0.0"
+    },
+    "provides": [
+        "sms.hub"
+    ],
+    "migrations": "migrations/",
+    "permissions": [
+        {"id": "sms.manage", "label": "sms.perm.manage"},
+        {"id": "sms.journal", "label": "sms.perm.journal"}
+    ],
+    "routes": {
+        "pages": [
+            "/sms",
+            "/sms/sends",
+            "/sms/settings",
+            "/agent/sms/status",
+            "/agent/sms/sends",
+            "/agent/sms/settings"
+        ]
+    },
+    "agent": {
+        "docs": "docs/agents/sms.md",
+        "ops": [
+            {"id": "sms.home", "method": "GET", "path": "/sms", "permission": "sms.manage", "capability": "SUPERADMIN_ACCESS", "description": "SMS hub status"},
+            {"id": "sms.sends.list", "method": "GET", "path": "/sms/sends", "permission": "sms.journal", "description": "SMS queue"},
+            {"id": "sms.settings.get", "method": "GET", "path": "/sms/settings", "permission": "sms.manage", "capability": "SUPERADMIN_ACCESS", "description": "SMS settings"},
+            {"id": "sms.settings.save", "method": "POST", "path": "/sms/settings", "permission": "sms.manage", "capability": "SUPERADMIN_ACCESS", "side_effect": "write", "description": "Save SMS settings"},
+            {"id": "sms.token.status", "method": "GET", "path": "/agent/sms/status", "permission": "public", "description": "Agent-token: SMS health"},
+            {"id": "sms.token.sends", "method": "GET", "path": "/agent/sms/sends", "permission": "public", "description": "Agent-token: SMS queue"},
+            {"id": "sms.token.settings", "method": "GET", "path": "/agent/sms/settings", "permission": "public", "description": "Agent-token: SMS settings"},
+            {"id": "sms.token.settings.save", "method": "POST", "path": "/agent/sms/settings", "permission": "public", "side_effect": "write", "assistant": false, "description": "Agent-token: save SMS settings"}
+        ]
+    },
+    "menu": [
+        {"group": "sms.menu.group", "kind": "work", "num": 10, "path": "/sms/sends", "icon": "📱", "title": "sms.menu.sends", "permission": "sms.journal"},
+        {"group": "sms.menu.group", "kind": "settings", "num": 20, "path": "/sms/settings", "icon": "⚙️", "title": "sms.menu.settings", "permission": "sms.manage", "capability": "SUPERADMIN_ACCESS"}
+    ],
+    "data": {
+        "tables": {
+            "base_sms_sends": {
+                "PHONE": "personal",
+                "TEXT": "personal"
+            }
+        }
+    },
+    "tables": ["base_sms_sends"],
+    "hooks": {
+        "subscribe": ["sms.providers"],
+        "publish": ["sms.providers"]
+    },
+    "configurator": {
+        "role": "feature",
+        "area": "platform",
+        "num": 45,
+        "title": "sms.module.offer",
+        "pitch": "sms.module.pitch"
+    },
+    "catalog": {
+        "categories": ["communications"],
+        "maturity": "alpha",
+        "tags": ["transport"],
+        "screenshots": []
+    },
+    "setup": {"steps": []},
+    "majorChanges": [
+        {
+            "id": "sms-hub",
+            "version": "0.1.0",
+            "date": "2026-12-29",
+            "path": "/sms/settings",
+            "title": "sms.change.hub.title",
+            "benefit": "sms.change.hub.benefit"
+        },
+        {
+            "id": "sms-keys",
+            "version": "0.1.1",
+            "date": "2026-12-29",
+            "path": "/sms/settings",
+            "title": "sms.change.keys.title",
+            "benefit": "sms.change.keys.benefit"
+        }
+    ]
+}

@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.9.7",
+    "version": "0.10.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -60,6 +60,7 @@
             "/crm/company-tags/new",
             "/crm/company-tags/{id}/edit",
             "/crm/deals",
+            "/crm/activities",
             "/crm/deals/new",
             "/crm/deals/quick",
             "/crm/deals/{id}",
@@ -479,7 +480,7 @@
                 "path": "/crm/deals",
                 "permission": "crm.view",
                 "side_effect": "read",
-                "description": "List deals (items carry company_name, responsible_name); filters: q, pipeline_id, stage_id, company_id, client_id, responsible (me | user id), desk overdue|today|no_act, source/utm/amount/dates when desk flags on. Omit view → crm.ini default_view (list|kanban). view=kanban → columns[] per stage of pipeline_id (default first pipeline) with count, sums{currency:amount}, items",
+                "description": "List deals (items carry company_name, responsible_name); filters: q, pipeline_id, stage_id, company_id, client_id, responsible (me | user id), desk overdue|today|no_act, source/utm/amount/dates when desk flags on. Pipeline and responsible selectors list only ids present in deals. Omit view → crm.ini default_view (list|kanban). view=kanban → columns[] per visible stage of pipeline_id with count, sums{currency:amount}, items. Hidden empty columns and hidden stage ids come from CRM settings (kanban_hide_empty, kanban_hide_stages); stages[] lists every enabled stage with hidden flag. desk=no_act and desk_counters.no_act skip stages in no_act_skip_stages.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -509,6 +510,46 @@
                             "type": "string",
                             "description": "me or staff user id"
                         }
+                    }
+                }
+            },
+            {
+                "id": "crm.activities.list",
+                "method": "GET",
+                "path": "/crm/activities",
+                "permission": "crm.view",
+                "side_effect": "read",
+                "description": "Deal activities across deals. Default responsible=me, status=open. Filters: responsible (me|user id|empty=all), status open|done|all, when overdue|today|upcoming, kind call|meeting|reminder|task. Requires desk_enabled+activities."
+            },
+            {
+                "id": "crm.activities.complete",
+                "method": "POST",
+                "path": "/crm/activities",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Mark activity done from the activities list; action=complete_activity&activity_id=",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action", "activity_id"],
+                    "properties": {
+                        "action": {"type": "string", "enum": ["complete_activity"]},
+                        "activity_id": {"type": "integer"}
+                    }
+                }
+            },
+            {
+                "id": "crm.activities.delete",
+                "method": "POST",
+                "path": "/crm/activities",
+                "permission": "crm.edit",
+                "side_effect": "write",
+                "description": "Delete activity from the activities list; action=delete_activity&activity_id=",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action", "activity_id"],
+                    "properties": {
+                        "action": {"type": "string", "enum": ["delete_activity"]},
+                        "activity_id": {"type": "integer"}
                     }
                 }
             },
@@ -1449,7 +1490,40 @@
                 "path": "/crm/pipelines",
                 "permission": "crm.pipelines",
                 "side_effect": "read",
-                "description": "Pipelines + nested stages (kind=lead|sale)"
+                "description": "Pipelines + nested stages (kind=lead|sale) with deals_count. Disabled pipelines are included. UI hides them unless show_disabled=1."
+            },
+            {
+                "id": "crm.pipelines.set_enabled",
+                "method": "POST",
+                "path": "/crm/pipelines",
+                "permission": "crm.pipelines",
+                "side_effect": "write",
+                "description": "Enable or disable a pipeline; action=set_enabled&id=&enabled=0|1. Cannot disable the last enabled pipeline. Disabled pipelines leave deal create/kanban selectors.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action", "id", "enabled"],
+                    "properties": {
+                        "action": {"type": "string", "enum": ["set_enabled"]},
+                        "id": {"type": "integer"},
+                        "enabled": {"type": "string", "enum": ["0", "1"]}
+                    }
+                }
+            },
+            {
+                "id": "crm.pipelines.delete",
+                "method": "POST",
+                "path": "/crm/pipelines",
+                "permission": "crm.pipelines",
+                "side_effect": "write",
+                "description": "Delete an empty pipeline (no deals); action=delete&id=. Pipelines with deals must be disabled instead.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action", "id"],
+                    "properties": {
+                        "action": {"type": "string", "enum": ["delete"]},
+                        "id": {"type": "integer"}
+                    }
+                }
             },
             {
                 "id": "crm.pipelines.create",
@@ -1493,7 +1567,7 @@
                 "path": "/crm/pipelines/{id}/edit",
                 "permission": "crm.pipelines",
                 "side_effect": "write",
-                "description": "Update pipeline"
+                "description": "Update pipeline (name, kind, sort_order, enabled 0|1). Cannot disable the last enabled pipeline."
             },
             {
                 "id": "crm.stages.create",
@@ -1766,7 +1840,7 @@
                 "permission": "crm.view",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "read",
-                "description": "CRM settings: flags{} + default_view (list|kanban). Flags: desk_enabled, activities, utm_filters, channel_strip, inline_create, bulk_assign, deal_products, robots, contact_center. Documents come from the docs module. Superadmin only."
+                "description": "CRM settings: flags{} + default_view (list|kanban) + kanban_hide_empty + kanban_hide_stages[] + no_act_skip_stages[]. Flags: desk_enabled, activities, utm_filters, channel_strip, inline_create, bulk_assign, deal_products, robots, contact_center. Documents come from the docs module. Superadmin only."
             },
             {
                 "id": "crm.settings.save",
@@ -1775,7 +1849,7 @@
                 "permission": "crm.view",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "Save CRM settings. Body: crm_flags_form=1, default_view=list|kanban, plus optional checkboxes desk_enabled, activities, utm_filters, channel_strip, inline_create, bulk_assign, deal_products, robots, contact_center (absent = off). Superadmin only.",
+                "description": "Save CRM settings. Body: crm_flags_form=1, default_view=list|kanban, plus optional checkboxes desk_enabled, activities, utm_filters, channel_strip, inline_create, bulk_assign, deal_products, robots, contact_center (absent = off). Kanban: kanban_hide_empty=0|1 and kanban_hide_stages=comma ids (or the settings form: kanban_settings_form=1 + show_stages[]). Absent kanban keys keep the stored values. No-activities skip: no_act_skip_stages=comma ids (or the settings form: no_act_settings_form=1 + no_act_skip_stages[]). Absent skip keys keep the stored values. Superadmin only.",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -1848,6 +1922,18 @@
                             "enum": [
                                 "1"
                             ]
+                        },
+                        "kanban_hide_empty": {
+                            "type": "string",
+                            "description": "1 = hide empty kanban columns; 0 = show them"
+                        },
+                        "kanban_hide_stages": {
+                            "type": "string",
+                            "description": "Comma-separated stage ids hidden on the kanban"
+                        },
+                        "no_act_skip_stages": {
+                            "type": "string",
+                            "description": "Comma-separated stage ids excluded from the no-activities counter, filter and badge"
                         }
                     }
                 }
@@ -1880,6 +1966,15 @@
             "icon": "🤝",
             "title": "crm.menu.deals",
             "kind": "work"
+        },
+        {
+            "group": "crm.menu.group",
+            "num": 12,
+            "path": "/crm/activities",
+            "icon": "✅",
+            "title": "crm.menu.activities",
+            "kind": "work",
+            "when_config": "crm.activities"
         },
         {
             "group": "crm.menu.group",
@@ -2094,6 +2189,14 @@
             "path": "/crm",
             "title": "crm.change.desk_robots.title",
             "benefit": "crm.change.desk_robots.benefit"
+        },
+        {
+            "id": "kanban-board",
+            "version": "0.10.0",
+            "date": "2026-12-29",
+            "path": "/crm/deals?view=kanban",
+            "title": "crm.change.kanban_board.title",
+            "benefit": "crm.change.kanban_board.benefit"
         }
     ]
 }

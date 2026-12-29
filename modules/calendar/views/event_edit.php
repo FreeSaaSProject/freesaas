@@ -57,6 +57,14 @@ $formAction = $isNew
 <div class="calendar-event-sheet">
   <header class="calendar-event-bar">
     <strong><?= e($heading) ?></strong>
+    <?php if (!$isNew && (string)($row['client_confirm'] ?? '') !== ''): ?>
+      <?php
+        $cc = (string)$row['client_confirm'];
+        $ccKey = $cc === 'confirmed' ? 'calendar.event.confirm_yes' : ($cc === 'cancelled' ? 'calendar.event.confirm_no' : '');
+        $ccLabel = $ccKey !== '' ? t($ccKey) : $cc;
+      ?>
+      <span class="muted"><?= te('calendar.event.client_confirm') ?>: <?= e($ccLabel) ?></span>
+    <?php endif; ?>
     <span class="calendar-event-bar-actions">
       <?php if ($canModify): ?>
         <button class="btn-primary" type="submit" form="event-edit-form"><?= te('core.common.save') ?></button>

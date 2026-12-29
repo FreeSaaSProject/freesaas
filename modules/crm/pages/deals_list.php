@@ -27,10 +27,34 @@ $amountMin = CrmDesk::utmFilters() ? trim((string)($_GET['amount_min'] ?? '')) :
 $amountMax = CrmDesk::utmFilters() ? trim((string)($_GET['amount_max'] ?? '')) : '';
 $createdFrom = CrmDesk::utmFilters() ? trim((string)($_GET['created_from'] ?? '')) : '';
 $createdTo = CrmDesk::utmFilters() ? trim((string)($_GET['created_to'] ?? '')) : '';
+$hideEmpty = CrmDesk::kanbanHideEmpty();
+$hideStages = CrmDesk::kanbanHideStageIds();
 
-$pipelines = CrmPipelinesRepository::pipelineNames(true);
-if ($view === 'kanban' && ($pipelineId < 1 || !isset($pipelines[$pipelineId]))) {
-    $pipelineId = CrmDealsRepository::defaultKanbanPipelineId(array_keys($pipelines));
+$allPipelines = CrmPipelinesRepository::pipelineNames(true);
+$usedPipelineIds = CrmDealsRepository::distinctPipelineIds();
+$pipelines = [];
+foreach ($allPipelines as $pid => $pname) {
+    $pid = (int)$pid;
+    if (in_array($pid, $usedPipelineIds, true) || $pid === $pipelineId) {
+        $pipelines[$pid] = $pname;
+    }
+}
+if ($pipelines === [] && $allPipelines !== []) {
+    $pipelines = $allPipelines;
+}
+$showPipelineFilter = count($pipelines) > 1;
+if ($view === 'kanban') {
+    $requestedPipe = $pipelineId > 0 ? CrmPipelinesRepository::findPipeline($pipelineId) : null;
+    if ($requestedPipe === null) {
+        $pipelineId = CrmDealsRepository::defaultKanbanPipelineId(
+            $usedPipelineIds !== [] ? $usedPipelineIds : array_keys($allPipelines)
+        );
+        $requestedPipe = $pipelineId > 0 ? CrmPipelinesRepository::findPipeline($pipelineId) : null;
+    }
+    if ($requestedPipe !== null && !isset($pipelines[$pipelineId])) {
+        $pipelines[$pipelineId] = (string)$requestedPipe['name'];
+        $showPipelineFilter = count($pipelines) > 1;
+    }
 }
 
 $lq = ListQuery::resolve([
@@ -111,7 +135,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && Auth::can('crm.edit')
     }
 }
 
-$staff = CrmUi::staffOptions($responsibleId > 0 ? [$responsibleId] : []);
+$staff = class_exists('UsersRepository')
+    ? UsersRepository::staffFilterOptions(CrmDealsRepository::distinctResponsibleUserIds(), $responsibleId)
+    : [];
+$showResponsibleFilter = count($staff) > 1;
 $listOpts = [
     'q' => $q,
     'pipeline_id' => $pipelineId,
@@ -155,15 +182,24 @@ if (CrmDesk::activities()) {
 $sources = CrmDesk::utmFilters() ? CrmDealsRepository::distinctSources($pipelineId) : [];
 
 if ($view === 'kanban') {
-    $columns = $pipelineId > 0 ? CrmDealsRepository::kanban($pipelineId, $listOpts) : [];
+    $allColumns = $pipelineId > 0 ? CrmDealsRepository::kanban($pipelineId, $listOpts) : [];
+    $hideStageMap = array_fill_keys($hideStages, true);
+    $columns = [];
     $dealIds = [];
-    foreach ($columns as &$col) {
+    foreach ($allColumns as $col) {
         $col['items'] = CrmUi::withResponsibleNames($col['items']);
+        $sid = (int)$col['stage']['id'];
+        if (isset($hideStageMap[$sid])) {
+            continue;
+        }
+        if ($hideEmpty && (int)$col['count'] < 1) {
+            continue;
+        }
         foreach ($col['items'] as $d) {
             $dealIds[] = (int)$d['id'];
         }
+        $columns[] = $col;
     }
-    unset($col);
     $badges = CrmDesk::activities() ? CrmActivitiesRepository::badgesForDeals($dealIds) : [];
     $contactsByDeal = [];
     if (CrmDesk::enabled() && $dealIds !== []) {
@@ -190,8 +226,23 @@ if ($view === 'kanban') {
                     'items' => $c['items'],
                 ];
             }, $columns),
-            'filters' => $jsonFilters,
+            'filters' => $jsonFilters + [
+                'kanban_hide_empty' => $hideEmpty ? 1 : 0,
+                'kanban_hide_stages' => $hideStages,
+                'no_act_skip_stages' => CrmDesk::noActSkipStageIds(),
+            ],
             'pipelines' => $pipelines,
+            'stages' => array_map(static function (array $c) use ($hideStageMap, $hideEmpty): array {
+                $sid = (int)$c['stage']['id'];
+                $hidden = isset($hideStageMap[$sid]) || ($hideEmpty && (int)$c['count'] < 1);
+
+                return [
+                    'stage_id' => $sid,
+                    'stage_name' => (string)$c['stage']['name'],
+                    'count' => (int)$c['count'],
+                    'hidden' => $hidden,
+                ];
+            }, $allColumns),
             'desk_counters' => $deskCounters,
         ]);
         return;
@@ -202,11 +253,15 @@ if ($view === 'kanban') {
             ['label' => t('crm.deals.title'), 'current' => true],
         ]),
         'columns' => $columns,
+        'allColumns' => $allColumns,
+        'canManageSettings' => Auth::capability('SUPERADMIN_ACCESS'),
         'q' => $q,
         'pipelineId' => $pipelineId,
         'pipelines' => $pipelines,
+        'showPipelineFilter' => $showPipelineFilter,
         'responsibleRaw' => $responsibleRaw,
         'staff' => $staff,
+        'showResponsibleFilter' => $showResponsibleFilter,
         'filters' => $filters,
         'canEdit' => Auth::can('crm.edit'),
         'deskCounters' => $deskCounters,
@@ -246,7 +301,9 @@ if ($wantsJson) {
         'view' => 'list',
         'total' => $result['total'],
         'items' => $items,
-        'filters' => $jsonFilters,
+        'filters' => $jsonFilters + [
+            'no_act_skip_stages' => CrmDesk::noActSkipStageIds(),
+        ],
         'pipelines' => $pipelines,
         'page' => $lq['page'],
         'per_page' => $lq['per_page'],
@@ -266,8 +323,10 @@ View::render('deals_list', [
     'pipelineId' => $pipelineId,
     'stageId' => $stageId,
     'pipelines' => $pipelines,
+    'showPipelineFilter' => $showPipelineFilter,
     'responsibleRaw' => $responsibleRaw,
     'staff' => $staff,
+    'showResponsibleFilter' => $showResponsibleFilter,
     'canEdit' => Auth::can('crm.edit'),
     'sort' => $lq['sort'],
     'dir' => $lq['dir'],

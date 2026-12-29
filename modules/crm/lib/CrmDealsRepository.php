@@ -105,6 +105,10 @@ final class CrmDealsRepository
                 $params[] = $end;
             } elseif ($preset === 'no_act') {
                 $where[] = 'NOT EXISTS (SELECT 1 FROM base_crm_activities a WHERE a.deal_id = d.id AND a.done_at = 0)';
+                $skipStages = CrmDesk::noActSkipStageIds();
+                if ($skipStages !== []) {
+                    $where[] = 'd.stage_id NOT IN (' . implode(',', array_map('intval', $skipStages)) . ')';
+                }
             }
         }
         // Branch scope (ID_BRANCH, 0 = shared). No-op until the branches module is enabled.
@@ -632,6 +636,89 @@ final class CrmDealsRepository
         }
 
         return $done;
+    }
+
+    /**
+     * Pipeline ids that currently have deals (branch-scoped). Ignores list filters.
+     *
+     * @return list<int>
+     */
+    public static function distinctPipelineIds(): array
+    {
+        return self::distinctIntColumn('pipeline_id');
+    }
+
+    /**
+     * Responsible user ids on deals (branch-scoped). Ignores list filters. Skips unassigned (0).
+     *
+     * @return list<int>
+     */
+    public static function distinctResponsibleUserIds(): array
+    {
+        return self::distinctIntColumn('responsible_user_id');
+    }
+
+    /** @return list<int> */
+    private static function distinctIntColumn(string $column): array
+    {
+        if (!in_array($column, ['pipeline_id', 'responsible_user_id'], true) || !self::tableReady()) {
+            return [];
+        }
+        $where = ["d.{$column} > 0"];
+        $params = [];
+        if (class_exists('BranchContext', false) && class_exists('BranchesSchema', false)
+            && BranchesSchema::hasBranchColumn('base_crm_deals')) {
+            $bf = BranchContext::sqlFilter('d.ID_BRANCH', null, true);
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
+        }
+        $sql = 'SELECT DISTINCT d.' . $column . ' FROM base_crm_deals d WHERE ' . implode(' AND ', $where)
+            . ' ORDER BY d.' . $column . ' ASC';
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $id) {
+            $id = (int)$id;
+            if ($id > 0) {
+                $out[] = $id;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<int,int> pipeline_id => deal count (all branches the viewer can see) */
+    public static function dealCountsByPipeline(): array
+    {
+        if (!self::tableReady()) {
+            return [];
+        }
+        $where = ['1=1'];
+        $params = [];
+        if (class_exists('BranchContext', false) && class_exists('BranchesSchema', false)
+            && BranchesSchema::hasBranchColumn('base_crm_deals')) {
+            $bf = BranchContext::sqlFilter('d.ID_BRANCH', null, true);
+            if ($bf['sql'] !== '') {
+                $where[] = $bf['sql'];
+                foreach ($bf['params'] as $bp) {
+                    $params[] = $bp;
+                }
+            }
+        }
+        $sql = 'SELECT d.pipeline_id, COUNT(*) AS n FROM base_crm_deals d WHERE ' . implode(' AND ', $where)
+            . ' GROUP BY d.pipeline_id';
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $out[(int)$row['pipeline_id']] = (int)$row['n'];
+        }
+
+        return $out;
     }
 
     /** @return list<string> */

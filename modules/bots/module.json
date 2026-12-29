@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.27",
+    "version": "1.1.29",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -220,7 +220,7 @@
                 "path": "/bots/chats",
                 "permission": "bots.manage",
                 "side_effect": "write",
-                "description": "Create/update group chat registry row; body: chat_id, platform, title?, purpose?, description?, enabled?; or action=toggle|delete with id"
+                "description": "Create/update group chat; body: chat_id, platform, title?, purpose?, description?, enabled?; or action=update with id and title; action=toggle|delete with id; action=resolve fills empty titles from the messenger"
             }
         ]
     },
@@ -406,6 +406,14 @@
             "path": "/bots/sends",
             "title": "bots.change.send_card.title",
             "benefit": "bots.change.send_card.benefit"
+        },
+        {
+            "id": "chat-title",
+            "version": "1.1.29",
+            "date": "2026-12-29",
+            "path": "/bots/chats",
+            "title": "bots.change.chat_title.title",
+            "benefit": "bots.change.chat_title.benefit"
         }
     ]
 }

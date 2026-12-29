@@ -7,6 +7,12 @@ declare(strict_types=1);
 $flags = is_array($flags ?? null) ? $flags : [];
 $deskOn = !empty($flags['desk_enabled']);
 $defaultView = (($defaultView ?? 'list') === 'kanban') ? 'kanban' : 'list';
+$kanbanHideEmpty = !empty($kanbanHideEmpty);
+$kanbanHideStages = is_array($kanbanHideStages ?? null) ? $kanbanHideStages : [];
+$kanbanHideMap = array_fill_keys(array_map('intval', $kanbanHideStages), true);
+$kanbanPipelines = is_array($kanbanPipelines ?? null) ? $kanbanPipelines : [];
+$noActSkipStages = is_array($noActSkipStages ?? null) ? $noActSkipStages : [];
+$noActSkipMap = array_fill_keys(array_map('intval', $noActSkipStages), true);
 ?>
 <section class="page-head">
   <p class="lede"><?= te('crm.settings.lede') ?></p>
@@ -28,6 +34,42 @@ $defaultView = (($defaultView ?? 'list') === 'kanban') ? 'kanban' : 'list';
       <input type="radio" name="default_view" value="kanban"<?= $defaultView === 'kanban' ? ' checked' : '' ?>>
       <?= te('crm.deals.view_kanban') ?>
     </label>
+  </fieldset>
+
+  <fieldset class="form-fieldset">
+    <legend><?= te('crm.settings.kanban') ?></legend>
+    <p class="muted"><?= te('crm.settings.kanban_hint') ?></p>
+    <input type="hidden" name="kanban_settings_form" value="1">
+    <label class="check">
+      <input type="checkbox" name="kanban_hide_empty" value="1"<?= $kanbanHideEmpty ? ' checked' : '' ?>>
+      <?= te('crm.kanban.hide_empty') ?>
+    </label>
+    <?php if ($kanbanPipelines === []): ?>
+      <p class="muted"><?= te('crm.pipelines.empty') ?></p>
+    <?php endif; ?>
+    <?php foreach ($kanbanPipelines as $pipe):
+        $stages = is_array($pipe['stages'] ?? null) ? $pipe['stages'] : [];
+        if ($stages === []) {
+            continue;
+        }
+        $pipeOn = !empty($pipe['enabled']);
+    ?>
+      <div class="crm-settings-kanban-pipe<?= $pipeOn ? '' : ' is-disabled' ?>">
+        <p class="crm-settings-kanban-pipe-name">
+          <?= e((string)$pipe['name']) ?>
+          <?php if (!$pipeOn): ?><span class="muted">(<?= te('core.common.off') ?>)</span><?php endif; ?>
+        </p>
+        <?php foreach ($stages as $stage):
+            $sid = (int)$stage['id'];
+            $shown = !isset($kanbanHideMap[$sid]);
+        ?>
+          <label class="check">
+            <input type="checkbox" name="show_stages[]" value="<?= $sid ?>"<?= $shown ? ' checked' : '' ?>>
+            <?= e((string)$stage['name']) ?>
+          </label>
+        <?php endforeach; ?>
+      </div>
+    <?php endforeach; ?>
   </fieldset>
 
   <fieldset class="form-fieldset">
@@ -57,6 +99,35 @@ $defaultView = (($defaultView ?? 'list') === 'kanban') ? 'kanban' : 'list';
       <input type="checkbox" name="bulk_assign" value="1"<?= !empty($flags['bulk_assign']) ? ' checked' : '' ?>>
       <?= te('crm.settings.flag.bulk_assign') ?>
     </label>
+    <input type="hidden" name="no_act_settings_form" value="1">
+    <p class="crm-settings-no-act-label"><?= te('crm.settings.no_act_skip') ?></p>
+    <p class="muted"><?= te('crm.settings.no_act_skip_hint') ?></p>
+    <?php if ($kanbanPipelines === []): ?>
+      <p class="muted"><?= te('crm.pipelines.empty') ?></p>
+    <?php else: ?>
+      <select class="crm-settings-no-act-skip" name="no_act_skip_stages[]" multiple size="8"
+              aria-label="<?= te('crm.settings.no_act_skip') ?>">
+        <?php foreach ($kanbanPipelines as $pipe):
+            $stages = is_array($pipe['stages'] ?? null) ? $pipe['stages'] : [];
+            if ($stages === []) {
+                continue;
+            }
+            $pipeOn = !empty($pipe['enabled']);
+            $groupLabel = (string)$pipe['name'];
+            if (!$pipeOn) {
+                $groupLabel .= ' (' . t('core.common.off') . ')';
+            }
+        ?>
+          <optgroup label="<?= e($groupLabel) ?>">
+            <?php foreach ($stages as $stage):
+                $sid = (int)$stage['id'];
+            ?>
+              <option value="<?= $sid ?>"<?= isset($noActSkipMap[$sid]) ? ' selected' : '' ?>><?= e((string)$stage['name']) ?></option>
+            <?php endforeach; ?>
+          </optgroup>
+        <?php endforeach; ?>
+      </select>
+    <?php endif; ?>
   </fieldset>
 
   <fieldset class="form-fieldset">

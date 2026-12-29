@@ -15,12 +15,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 throw new InvalidArgumentException(t('notify.err.rule_not_found'));
             }
             $message = t('notify.rules.deleted');
+        } elseif ($action === 'apply_shipped') {
+            $r = NotifyRecipes::applyShipped(!empty($_POST['enabled']), trim((string)($_POST['recipe'] ?? '')));
+            $message = t('notify.presets.applied', ['created' => (string)$r['created'], 'skipped' => (string)$r['skipped']]);
         } elseif ($action === 'apply_preset') {
             $pack = trim((string)($_POST['pack'] ?? ''));
             $opts = [
                 'chat_id' => trim((string)($_POST['chat_id'] ?? '')),
                 'platform' => trim((string)($_POST['platform'] ?? '')),
-                'staff_ids' => trim((string)($_POST['staff_ids'] ?? '')),
+                'staff_ids' => is_array($_POST['staff_ids'] ?? null) ? $_POST['staff_ids'] : trim((string)($_POST['staff_ids'] ?? '')),
                 'bot_chat_id' => (int)($_POST['bot_chat_id'] ?? 0),
                 'enabled' => !empty($_POST['enabled']),
             ];
@@ -53,12 +56,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $rules = NotifyRulesRepository::listAll();
+usort($rules, static fn ($a, $b) => [strtok((string)$a['event'], '.'), $a['id']] <=> [strtok((string)$b['event'], '.'), $b['id']]);
 $presets = NotifyPresets::catalog();
-$chats = [];
-if (class_exists('BotChatsRepository', false) && BotChatsRepository::tableReady()) {
-    $chats = BotChatsRepository::list(['enabled' => 1, 'limit' => 100])['items'];
-}
-
 if (AgentHttp::wantsJson()) {
     if ($error !== '') {
         AgentHttp::error($error, 400);
@@ -77,9 +76,7 @@ View::render('rules', [
     'message' => $message,
     'error' => $error,
     'rules' => $rules,
-    'events' => NotifyCatalog::labels(),
-    'presets' => $presets,
-    'chats' => $chats,
+    'scenarios' => NotifyPresets::scenarios($rules),
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('notify.menu.rules'), 'current' => true],
     ]),

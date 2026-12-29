@@ -181,6 +181,24 @@
 .bots-send-meta dd {
   margin: 0;
 }
+.bots-chat-edit {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 16rem;
+}
+.bots-chat-edit label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
 .bots-send-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

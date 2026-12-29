@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "id": "calendar_confirm",
+  "name": "calendar.notify.recipe.confirm.name",
+  "description": "calendar.notify.recipe.confirm.text",
+  "event": "calendar.confirm",
+  "kind": "confirm",
+  "role": "confirm",
+  "targets": [
+    {
+      "kind": "subject",
+      "subject": "client",
+      "channels": [
+        "telegram",
+        "max"
+      ],
+      "strategy": "cascade"
+    }
+  ],
+  "template": "",
+  "stages": [
+    {
+      "key": "ask",
+      "anchor": "event",
+      "offset_sec": -86400,
+      "retry_sec": 0,
+      "max_attempts": 1,
+      "expire_sec": 7200,
+      "outcomes": [
+        "confirmed",
+        "no_answer",
+        "client_cancelled"
+      ],
+      "template": "",
+      "escalate": [
+        {
+          "kind": "flag",
+          "flag": "CONTROL_ACCESS",
+          "channels": [
+            "bot"
+          ],
+          "strategy": "all"
+        }
+      ]
+    }
+  ],
+  "enabled": false
+}

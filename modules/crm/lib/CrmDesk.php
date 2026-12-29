@@ -85,6 +85,47 @@ final class CrmDesk
         Config::set('crm', 'default_view', $v);
     }
 
+    public static function kanbanHideEmpty(): bool
+    {
+        return self::flag('kanban_hide_empty', false);
+    }
+
+    public static function setKanbanHideEmpty(bool $on): void
+    {
+        Config::set('crm', 'kanban_hide_empty', $on ? '1' : '0');
+    }
+
+    /** @return list<int> */
+    public static function kanbanHideStageIds(): array
+    {
+        return CrmUi::parseIdList(Config::get('crm', 'kanban_hide_stages', ''));
+    }
+
+    /** @param list<int>|mixed $ids */
+    public static function setKanbanHideStageIds($ids): void
+    {
+        $clean = self::existingEnabledStageIds(CrmUi::parseIdList($ids));
+        Config::set('crm', 'kanban_hide_stages', $clean === [] ? '' : implode(',', $clean));
+    }
+
+    /** @return list<int> stages excluded from the «no activities» counter, filter and badge */
+    public static function noActSkipStageIds(): array
+    {
+        return CrmUi::parseIdList(Config::get('crm', 'no_act_skip_stages', ''));
+    }
+
+    public static function skipNoActForStage(int $stageId): bool
+    {
+        return $stageId > 0 && in_array($stageId, self::noActSkipStageIds(), true);
+    }
+
+    /** @param list<int>|mixed $ids */
+    public static function setNoActSkipStageIds($ids): void
+    {
+        $clean = self::existingEnabledStageIds(CrmUi::parseIdList($ids));
+        Config::set('crm', 'no_act_skip_stages', $clean === [] ? '' : implode(',', $clean));
+    }
+
     public static function setFlag(string $key, bool $on): void
     {
         $allowed = array_merge(['desk_enabled'], self::DESK_KEYS, self::INDEPENDENT_KEYS);
@@ -97,13 +138,16 @@ final class CrmDesk
     /**
      * Snapshot for settings UI / agent.
      *
-     * @return array{flags: array<string,bool>, default_view: string}
+     * @return array{flags: array<string,bool>, default_view: string, kanban_hide_empty: bool, kanban_hide_stages: list<int>, no_act_skip_stages: list<int>}
      */
     public static function settingsSnapshot(): array
     {
         return [
             'flags' => self::allFlags(),
             'default_view' => self::defaultView(),
+            'kanban_hide_empty' => self::kanbanHideEmpty(),
+            'kanban_hide_stages' => self::kanbanHideStageIds(),
+            'no_act_skip_stages' => self::noActSkipStageIds(),
         ];
     }
 
@@ -138,6 +182,58 @@ final class CrmDesk
             self::setFlag($k, !empty($post[$k]));
         }
         self::setDefaultView((string)($post['default_view'] ?? 'list'));
+        if (!empty($post['kanban_settings_form'])) {
+            self::setKanbanHideEmpty(!empty($post['kanban_hide_empty']));
+            $shown = CrmUi::parseIdList($post['show_stages'] ?? []);
+            $hide = array_values(array_diff(self::enabledKanbanStageIds(), $shown));
+            self::setKanbanHideStageIds($hide);
+        } else {
+            if (array_key_exists('kanban_hide_empty', $post)) {
+                $raw = strtolower(trim((string)$post['kanban_hide_empty']));
+                self::setKanbanHideEmpty(in_array($raw, ['1', 'true', 'yes', 'on'], true));
+            }
+            if (array_key_exists('kanban_hide_stages', $post)) {
+                self::setKanbanHideStageIds($post['kanban_hide_stages']);
+            }
+        }
+        if (!empty($post['no_act_settings_form'])) {
+            self::setNoActSkipStageIds($post['no_act_skip_stages'] ?? []);
+        } elseif (array_key_exists('no_act_skip_stages', $post)) {
+            self::setNoActSkipStageIds($post['no_act_skip_stages']);
+        }
+    }
+
+    /** @return list<int> enabled stages of every pipeline */
+    public static function enabledKanbanStageIds(): array
+    {
+        $ids = [];
+        if (!class_exists('CrmPipelinesRepository') || !CrmPipelinesRepository::tableReady()) {
+            return [];
+        }
+        foreach (CrmPipelinesRepository::listPipelines(false) as $pipe) {
+            foreach (CrmPipelinesRepository::listStages((int)$pipe['id'], true) as $stage) {
+                $ids[] = (int)$stage['id'];
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    private static function existingEnabledStageIds(array $ids): array
+    {
+        $allowed = array_fill_keys(self::enabledKanbanStageIds(), true);
+        $out = [];
+        foreach ($ids as $id) {
+            if (isset($allowed[$id])) {
+                $out[] = $id;
+            }
+        }
+
+        return $out;
     }
 
     private static function flag(string $key, bool $default): bool

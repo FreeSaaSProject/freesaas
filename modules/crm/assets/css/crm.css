@@ -26,6 +26,12 @@
 .crm-kanban-col.crm-sem-s .crm-kanban-head { border-bottom-color: var(--ok); }
 .crm-kanban-col.crm-sem-f .crm-kanban-head { border-bottom-color: var(--danger); }
 .crm-kanban-title { font-weight: 600; }
+.crm-settings-kanban-pipe { margin-top: 0.75rem; }
+.crm-settings-kanban-pipe.is-disabled { opacity: 0.72; }
+.crm-settings-kanban-pipe-name { margin: 0 0 0.25rem; font-weight: 600; }
+.crm-settings-no-act-label { margin: 0.85rem 0 0.25rem; font-weight: 600; }
+.crm-settings-no-act-skip { min-width: min(28rem, 100%); max-width: 100%; }
+.crm-pipeline-block.is-disabled { opacity: 0.72; }
 .crm-kanban-meta { color: var(--muted); font-size: 0.85em; }
 .crm-kanban-cards { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; min-height: 4rem; flex: 1; }
 .crm-kanban-cards.is-over { background: var(--accent-soft); border-radius: calc(var(--radius) - 4px); }

@@ -98,6 +98,87 @@ final class BotChatsRepository
         ]);
     }
 
+    /**
+     * Ask the messenger for the title of one stored group and save it when the row has none.
+     *
+     * @return array{ok:bool,title:string,error:string}
+     */
+    public static function fillTitle(string $platform, string $chatId): array
+    {
+        $row = self::findByChat($platform, $chatId);
+        if ($row === null) {
+            return ['ok' => false, 'title' => '', 'error' => 'unknown chat'];
+        }
+        if ($row['title'] !== '') {
+            return ['ok' => true, 'title' => $row['title'], 'error' => ''];
+        }
+        if (!class_exists('BotClient', false)) {
+            return ['ok' => false, 'title' => '', 'error' => 'bots client missing'];
+        }
+        $got = BotClient::chatTitle($row['platform'], $row['chat_id']);
+        if ($got['ok']) {
+            self::upsert([
+                'platform' => $row['platform'],
+                'chat_id' => $row['chat_id'],
+                'title' => $got['title'],
+                'purpose' => $row['purpose'],
+                'description' => $row['description'],
+                'enabled' => $row['enabled'],
+            ]);
+        }
+        return $got;
+    }
+
+    /**
+     * Fill every empty title. A group the messenger does not name stays empty.
+     *
+     * @return array{filled:int,failed:int,errors:list<string>}
+     */
+    public static function resolveMissing(): array
+    {
+        $filled = 0;
+        $failed = 0;
+        $errors = [];
+        foreach (self::list(['limit' => 500])['items'] as $row) {
+            if ($row['title'] !== '') {
+                continue;
+            }
+            $got = self::fillTitle($row['platform'], $row['chat_id']);
+            if ($got['ok']) {
+                $filled++;
+            } else {
+                $failed++;
+                if ($got['error'] !== '' && !in_array($got['error'], $errors, true)) {
+                    $errors[] = $got['error'];
+                }
+            }
+        }
+        return ['filled' => $filled, 'failed' => $failed, 'errors' => $errors];
+    }
+
+    /**
+     * Rename a stored group. Empty title, purpose and description are written as given.
+     *
+     * @param array{title?:string,purpose?:string,description?:string} $data
+     */
+    public static function updateMeta(int $id, array $data): bool
+    {
+        $row = self::find($id);
+        if ($row === null) {
+            return false;
+        }
+        Database::pdo()->prepare(
+            'UPDATE base_bot_chats SET TITLE = ?, PURPOSE = ?, DESCRIPTION = ?, DTUPDATE = ? WHERE ID = ?'
+        )->execute([
+            trim((string)($data['title'] ?? $row['title'])),
+            trim((string)($data['purpose'] ?? $row['purpose'])),
+            trim((string)($data['description'] ?? $row['description'])),
+            time(),
+            $id,
+        ]);
+        return true;
+    }
+
     /** @return array<string,mixed>|null */
     public static function find(int $id): ?array
     {

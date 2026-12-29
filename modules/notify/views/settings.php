@@ -32,10 +32,18 @@ declare(strict_types=1);
     <label><?= te('notify.settings.tick_limit') ?>
       <input type="number" name="tick_limit" min="1" value="<?= e((string)($cfg['tick_limit'] ?? '40')) ?>">
     </label>
+    <label><?= te('notify.settings.cascade_wait_min') ?>
+      <input type="number" name="cascade_wait_min" min="1" max="1440" value="<?= e((string)($cfg['cascade_wait_min'] ?? '15')) ?>">
+    </label>
+    <p class="muted"><?= te('notify.settings.cascade_wait_hint') ?></p>
+    <label><?= te('notify.settings.answer_wait_min') ?>
+      <input type="number" name="answer_wait_min" min="5" max="1440" value="<?= e((string)($cfg['answer_wait_min'] ?? '60')) ?>">
+    </label>
+    <p class="muted"><?= te('notify.settings.answer_wait_hint') ?></p>
     <label><?= te('notify.settings.default_platform') ?>
       <select name="default_platform">
         <?php foreach (['max', 'telegram'] as $p): ?>
-          <option value="<?= e($p) ?>"<?= (($cfg['default_platform'] ?? '') === $p) ? ' selected' : '' ?>><?= e($p) ?></option>
+          <option value="<?= e($p) ?>"<?= (($cfg['default_platform'] ?? '') === $p) ? ' selected' : '' ?>><?= e(NotifyText::channel($p)) ?></option>
         <?php endforeach; ?>
       </select>
     </label>

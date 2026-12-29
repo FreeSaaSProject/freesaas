@@ -26,10 +26,24 @@ declare(strict_types=1);
     </select>
   </label>
   <label><?= te('notify.journal.filter_event') ?>
-    <input type="text" name="event" value="<?= e($event) ?>" autocomplete="off">
+    <select name="event">
+      <option value=""><?= te('notify.journal.scope_all') ?></option>
+      <?php foreach (NotifyCatalog::grouped() + ($event !== '' && NotifyCatalog::get($event) === null ? ['' => [$event => $event]] : []) as $group => $list): ?>
+        <optgroup label="<?= e((string)$group) ?>">
+          <?php foreach ($list as $eid => $label): ?>
+            <option value="<?= e($eid) ?>"<?= $event === $eid ? ' selected' : '' ?>><?= e($label) ?></option>
+          <?php endforeach; ?>
+        </optgroup>
+      <?php endforeach; ?>
+    </select>
   </label>
   <label><?= te('notify.journal.filter_status') ?>
-    <input type="text" name="status" value="<?= e($status) ?>" autocomplete="off">
+    <select name="status">
+      <option value=""><?= te('notify.journal.scope_all') ?></option>
+      <?php foreach (NotifyDeliveriesRepository::STATUSES as $st): ?>
+        <option value="<?= e($st) ?>"<?= $status === $st ? ' selected' : '' ?>><?= e(NotifyText::status($st)) ?></option>
+      <?php endforeach; ?>
+    </select>
   </label>
   <label><?= te('notify.journal.filter_q') ?>
     <input type="search" name="q" value="<?= e($q) ?>" autocomplete="off">
@@ -58,11 +72,11 @@ declare(strict_types=1);
         <tr>
           <td><?= (int)($row['id'] ?? $row['ID'] ?? 0) ?></td>
           <td><?= e(date('Y-m-d H:i', (int)($row['dtcreate'] ?? $row['DTCREATE'] ?? 0))) ?></td>
-          <td><?= e((string)($row['event'] ?? $row['EVENT'] ?? '')) ?></td>
-          <td><?= e((string)($row['channel'] ?? $row['CHANNEL'] ?? '')) ?></td>
+          <td><?= e(NotifyText::event((string)($row['event'] ?? $row['EVENT'] ?? ''))) ?></td>
+          <td><?= e(NotifyText::channel((string)($row['channel'] ?? $row['CHANNEL'] ?? ''))) ?></td>
           <td><?= e((string)($row['address'] ?? $row['ADDRESS'] ?? '')) ?></td>
           <td><?= (int)($row['client_id'] ?? $row['CLIENT_ID'] ?? 0) ?></td>
-          <td><?= e((string)($row['status'] ?? $row['STATUS'] ?? '')) ?></td>
+          <td><?= e(NotifyText::status((string)($row['status'] ?? $row['STATUS'] ?? ''))) ?></td>
           <td><?= e(mb_substr((string)($row['text'] ?? $row['TEXT'] ?? ''), 0, 120)) ?></td>
         </tr>
       <?php endforeach; ?>

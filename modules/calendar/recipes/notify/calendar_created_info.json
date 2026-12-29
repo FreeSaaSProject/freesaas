@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "id": "calendar_created_info",
+  "name": "calendar.notify.recipe.created.name",
+  "description": "calendar.notify.recipe.created.text",
+  "event": "calendar.created",
+  "kind": "notify",
+  "targets": [
+    {
+      "kind": "subject",
+      "subject": "client",
+      "channels": [
+        "telegram",
+        "max",
+        "sms"
+      ],
+      "strategy": "cascade"
+    }
+  ],
+  "template": "",
+  "enabled": false
+}

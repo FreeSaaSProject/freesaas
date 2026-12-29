@@ -13,9 +13,15 @@ require_once __DIR__ . '/lib/NotifyEngine.php';
 require_once __DIR__ . '/lib/NotifyInbound.php';
 require_once __DIR__ . '/lib/NotifyBotPlugin.php';
 require_once __DIR__ . '/lib/NotifyAdvisor.php';
+require_once __DIR__ . '/lib/NotifyPick.php';
+require_once __DIR__ . '/lib/NotifyText.php';
 require_once __DIR__ . '/lib/NotifyRuleForm.php';
 require_once __DIR__ . '/lib/NotifySend.php';
 require_once __DIR__ . '/lib/NotifyPresets.php';
+require_once __DIR__ . '/lib/NotifyTemplatesRepository.php';
+require_once __DIR__ . '/lib/NotifyVisitCompose.php';
+require_once __DIR__ . '/lib/NotifyRecipes.php';
+require_once __DIR__ . '/lib/NotifyCascade.php';
 require_once __DIR__ . '/lib/NotifyAgentOps.php';
 
 NotifyAgentOps::register();
@@ -36,6 +42,9 @@ $pages = [
     '/notify/tasks' => ['permission' => 'notify.tasks.view', 'methods' => ['GET', 'POST'], 'file' => 'tasks.php'],
     '/notify/settings' => ['permission' => 'notify.manage', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],
     '/notify/send' => ['permission' => 'notify.send', 'methods' => ['GET', 'POST'], 'file' => 'send.php'],
+    '/notify/templates' => ['permission' => 'notify.manage', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'templates.php'],
+    '/notify/templates/new' => ['permission' => 'notify.manage', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'template_edit.php'],
+    '/notify/templates/{id}/edit' => ['permission' => 'notify.manage', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'template_edit.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -84,12 +93,10 @@ EventBus::on('bots.ready', static function ($payload) use ($registerNotifyBots) 
     return is_array($payload) ? $payload : [];
 });
 
-// Shared enum source for catalog category conditions (orders + procedures).
+// Shared option lists for conditions: staff, weekdays, branches, catalog categories.
 EventBus::on('notify.options', static function ($payload) {
-    if (is_array($payload) && ($payload['key'] ?? '') === 'catalog.categories' && class_exists('CategoriesRepository', false)) {
-        foreach (CategoriesRepository::names() as $id => $name) {
-            $payload['options'][(string)$id] = $name;
-        }
+    if (is_array($payload)) {
+        $payload['options'] = (array)($payload['options'] ?? []) + NotifyPick::options((string)($payload['key'] ?? ''));
     }
     return $payload;
 });

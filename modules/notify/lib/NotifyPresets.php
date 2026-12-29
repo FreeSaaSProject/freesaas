@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Ready-made rule packs for quick deploy of known producers (orders, procedures, …).
- * Idempotent: a rule named "preset …" is skipped if it already exists.
+ * Idempotent: a rule with the same RECIPE_ID ("<pack>.<event>") is skipped.
  */
 final class NotifyPresets
 {
@@ -46,7 +46,7 @@ final class NotifyPresets
 
         $existing = [];
         foreach (NotifyRulesRepository::listAll() as $r) {
-            $existing[(string)$r['name']] = true;
+            $existing[(string)$r['recipe_id']] = true;
         }
         $enabled = !isset($opts['enabled']) || !empty($opts['enabled']);
         $created = 0;
@@ -56,11 +56,8 @@ final class NotifyPresets
             if (!is_array($rule)) {
                 continue;
             }
-            $name = 'preset ' . $packId . '.' . (string)($rule['event'] ?? 'x');
-            if (!empty($rule['name_suffix'])) {
-                $name .= '.' . (string)$rule['name_suffix'];
-            }
-            if (isset($existing[$name])) {
+            $rid = self::ruleId($packId, $rule);
+            if (isset($existing[$rid]) || NotifyCatalog::get((string)$rule['event']) === null) {
                 $skipped++;
                 continue;
             }
@@ -74,7 +71,8 @@ final class NotifyPresets
             }
             try {
                 $id = NotifyRulesRepository::save(0, [
-                    'name' => $name,
+                    'name' => NotifyText::autoName(['event' => $rule['event'], 'targets' => $ruleTargets]),
+                    'recipe_id' => $rid,
                     'event' => (string)$rule['event'],
                     'enabled' => $enabled ? 1 : 0,
                     'sort' => (int)($rule['sort'] ?? 60),
@@ -97,11 +95,91 @@ final class NotifyPresets
                     'pack' => $packId,
                 ];
             }
-            $existing[$name] = true;
+            $existing[$rid] = true;
             $ids[] = $id;
             $created++;
         }
         return ['ok' => true, 'error' => '', 'created' => $created, 'skipped' => $skipped, 'ids' => $ids, 'pack' => $packId];
+    }
+
+    /** @param array<string,mixed> $rule */
+    private static function ruleId(string $packId, array $rule): string
+    {
+        $suffix = (string)($rule['name_suffix'] ?? '');
+        return substr($packId . '.' . (string)($rule['event'] ?? 'x') . ($suffix !== '' ? '.' . $suffix : ''), 0, 64);
+    }
+
+    /**
+     * Everything that can be added in one click: rule packs and recipes shipped by modules, one list for people.
+     *
+     * @param list<array<string,mixed>> $rules existing rules
+     * @return list<array{action:string,id:string,title:string,text:string,needs:list<string>,for:string,added:int,total:int,similar:list<string>,does:list<array<string,string>>}>
+     */
+    public static function scenarios(array $rules): array
+    {
+        $have = [];
+        $byEvent = [];
+        foreach ($rules as $r) {
+            if ((string)$r['recipe_id'] !== '') {
+                $have[(string)$r['recipe_id']] = true;
+            }
+            $byEvent[(string)$r['event']][] = NotifyText::ruleName($r);
+        }
+        $out = [];
+        foreach (NotifyRecipes::shipped() as $recipe) {
+            if (NotifyCatalog::get((string)($recipe['event'] ?? '')) === null) {
+                continue;
+            }
+            $input = NotifyRecipes::toRuleInput($recipe);
+            $first = (array)($input['targets'][0] ?? []);
+            $out[] = [
+                'action' => 'apply_shipped',
+                'id' => (string)$recipe['id'],
+                'title' => t((string)($recipe['name'] ?? $recipe['id'])),
+                'text' => t((string)($recipe['description'] ?? '')),
+                'needs' => [],
+                'for' => (string)($first['subject'] ?? '') === 'client' ? 'client' : 'staff',
+                'added' => isset($have[(string)$recipe['id']]) ? 1 : 0,
+                'total' => 1,
+                'similar' => $byEvent[(string)$recipe['event']] ?? [],
+                'does' => [NotifyText::describe($input)],
+            ];
+        }
+        foreach (self::packs() as $id => $pack) {
+            $added = 0;
+            $total = 0;
+            $does = [];
+            $similar = [];
+            foreach ((array)$pack['rules'] as $rule) {
+                if (NotifyCatalog::get((string)$rule['event']) === null) {
+                    continue;
+                }
+                $total++;
+                $similar = array_merge($similar, $byEvent[(string)$rule['event']] ?? []);
+                $added += isset($have[self::ruleId($id, $rule)]) ? 1 : 0;
+                // Whoever is picked below receives it: only recipients fixed by the pack are described.
+                $d = NotifyText::describe($rule + ['targets' => []]);
+                if (NotifyText::who((array)($rule['targets'][0] ?? [])) === '' || ($rule['targets'][0]['kind'] ?? '') === 'chat') {
+                    unset($d['who']);
+                }
+                $does[] = $d;
+            }
+            if ($total > 0) {
+                $out[] = [
+                    'action' => 'apply_preset',
+                    'id' => $id,
+                    'title' => t((string)$pack['label']),
+                    'text' => t((string)$pack['description']),
+                    'needs' => array_values((array)($pack['needs'] ?? [])),
+                    'for' => 'staff',
+                    'added' => $added,
+                    'total' => $total,
+                    'similar' => $similar,
+                    'does' => $does,
+                ];
+            }
+        }
+        return $out;
     }
 
     /**

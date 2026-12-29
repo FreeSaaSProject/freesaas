@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "id": "calendar_aftercare",
+  "name": "calendar.notify.recipe.aftercare.name",
+  "description": "calendar.notify.recipe.aftercare.text",
+  "event": "calendar.aftercare",
+  "kind": "notify",
+  "role": "aftercare",
+  "targets": [
+    {
+      "kind": "subject",
+      "subject": "client",
+      "channels": [
+        "telegram",
+        "max"
+      ],
+      "strategy": "first_available"
+    }
+  ],
+  "template": "",
+  "stages": [
+    {
+      "key": "after",
+      "anchor": "event",
+      "offset_sec": 7200,
+      "template": ""
+    }
+  ],
+  "enabled": false
+}

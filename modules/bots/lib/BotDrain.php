@@ -99,6 +99,11 @@ final class BotDrain
 
         $tgChat = $targets['telegram'];
         $maxChat = $targets['max'];
+        if ($platform === 'telegram') {
+            $maxChat = '';
+        } elseif ($platform === 'max') {
+            $tgChat = '';
+        }
         if ($tgChat === '' && $maxChat === '') {
             BotSendsRepository::mark($id, BotSendsRepository::STATUS_ERROR, t('bots.send.err_no_chat'), 'no CHAT_ID');
             return ['id' => $id, 'name' => $name, 'status' => 'error', 'reason' => 'no_chat'];

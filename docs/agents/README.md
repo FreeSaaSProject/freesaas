@@ -32,6 +32,8 @@ Operation-first guides (not project history). Platform standard: [`../agent-nati
 | [backups.md](backups.md) | Scheduled DB+files → FTP/FTPS, CDC hourly incr, restore wizard |
 | [standby.md](standby.md) | Warm standby replication (`backups`) |
 | [bank-plugin.md](bank-plugin.md) | Authoring/configuring `type=bank` provider plugins for `banks` |
+| [sms.md](sms.md) | SMS hub: queue, drain, aggregator choice |
+| [sms-plugin.md](sms-plugin.md) | Authoring `type=sms` aggregator plugins |
 | [asr_dia.md](asr_dia.md) | Cabin speaker diarization (`audio_diarize`, WeSpeaker on edge) |
 | [localization.md](localization.md) | New locale |
 | [remote-api.md](remote-api.md) | Shared hosting: HTTPS `/agent/*` + token |

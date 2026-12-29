@@ -142,13 +142,13 @@ final class OrdersNotifyProvider
     {
         $fields = [
             ['id' => 'source', 'type' => 'enum', 'op' => ['eq', 'in', 'neq', 'nin'], 'options_from' => 'orders.sources', 'label' => 'orders.notify.field.source'],
-            ['id' => 'product_category', 'type' => 'number', 'op' => ['eq', 'in', 'neq'], 'label' => 'orders.notify.field.product_categories'],
-            ['id' => 'procedure_type', 'type' => 'number', 'op' => ['eq', 'in', 'neq'], 'label' => 'orders.notify.field.procedure_types'],
-            ['id' => 'operator_id', 'type' => 'number', 'op' => ['eq', 'neq'], 'label' => 'orders.notify.field.operator_id'],
+            ['id' => 'product_category', 'type' => 'number', 'op' => ['eq', 'in', 'neq'], 'options_from' => 'catalog.categories', 'label' => 'orders.notify.field.product_categories'],
+            ['id' => 'procedure_type', 'type' => 'number', 'op' => ['eq', 'in', 'neq'], 'options_from' => 'procedures.types', 'label' => 'orders.notify.field.procedure_types'],
+            ['id' => 'operator_id', 'type' => 'number', 'op' => ['eq', 'neq'], 'options_from' => 'notify.staff', 'label' => 'orders.notify.field.operator_id'],
             ['id' => 'operator_hidden', 'type' => 'bool', 'op' => ['eq'], 'label' => 'orders.notify.field.operator_hidden'],
             ['id' => 'lead_hours', 'type' => 'number', 'op' => ['gt', 'gte', 'lt', 'lte'], 'label' => 'orders.notify.field.lead_hours'],
             ['id' => 'sum', 'type' => 'number', 'op' => ['gt', 'gte', 'lt', 'lte'], 'label' => 'orders.notify.field.sum'],
-            ['id' => 'cancelled_by', 'type' => 'enum', 'op' => ['eq', 'neq', 'in', 'nin'], 'options' => ['client' => 'client', 'staff' => 'staff'], 'label' => 'orders.notify.field.cancelled_by'],
+            ['id' => 'cancelled_by', 'type' => 'enum', 'op' => ['eq', 'neq', 'in', 'nin'], 'options' => ['client' => 'orders.notify.by.client', 'staff' => 'orders.notify.by.staff'], 'label' => 'orders.notify.field.cancelled_by'],
         ];
         $vars = ['order_id', 'client_name', 'phone', 'service', 'source', 'when', 'master', 'sum', 'reason', 'cancelled_by'];
         $subjects = ['client', 'operator'];
@@ -167,7 +167,7 @@ final class OrdersNotifyProvider
             $base + ['id' => 'orders.cancelled', 'label' => 'orders.notify.event.cancelled', 'default_template' => 'orders.notify.tpl.cancelled'],
             $base + ['id' => 'orders.completed', 'label' => 'orders.notify.event.completed', 'default_template' => 'orders.notify.tpl.completed'],
             $base + ['id' => 'orders.updated', 'label' => 'orders.notify.event.updated', 'default_template' => 'orders.notify.tpl.updated'],
-            $base + ['id' => 'orders.confirm', 'label' => 'orders.notify.event.confirm', 'default_template' => 'orders.notify.tpl.confirm'],
+            $base + ['id' => 'orders.confirm', 'label' => 'orders.notify.event.confirm', 'default_template' => 'orders.notify.tpl.confirm', 'timing' => 'before'],
         ];
     }
 

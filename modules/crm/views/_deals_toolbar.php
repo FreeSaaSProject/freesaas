@@ -13,6 +13,8 @@ $deskUtm = !empty($deskUtm);
 $deskPreset = (string)($deskPreset ?? '');
 $deskCounters = is_array($deskCounters ?? null) ? $deskCounters : ['overdue' => 0, 'today' => 0, 'no_act' => 0];
 $sources = is_array($sources ?? null) ? $sources : [];
+$showPipelineFilter = !empty($showPipelineFilter);
+$showResponsibleFilter = !empty($showResponsibleFilter);
 ?>
 <section class="page-head">
   <div class="page-head-row">
@@ -54,12 +56,17 @@ $sources = is_array($sources ?? null) ? $sources : [];
   <?php if ($deskPreset !== ''): ?><input type="hidden" name="desk" value="<?= e($deskPreset) ?>"><?php endif; ?>
   <?php if (!$isKanban): ?><?= ListQuery::sortHiddenInputs((string)$sort, (string)$dir, (int)$perPage) ?><?php endif; ?>
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('crm.deals.search') ?>" data-filter-debounce>
+  <?php if ($showPipelineFilter): ?>
   <select name="pipeline_id" aria-label="<?= te('crm.filter.pipeline') ?>">
     <?php if (!$isKanban): ?><option value=""><?= te('crm.filter.pipeline') ?></option><?php endif; ?>
     <?php foreach ($pipelines as $pid => $pname): ?>
       <option value="<?= (int)$pid ?>"<?= (int)$pipelineId === (int)$pid ? ' selected' : '' ?>><?= e((string)$pname) ?></option>
     <?php endforeach; ?>
   </select>
+  <?php elseif ($isKanban && (int)$pipelineId > 0): ?>
+    <input type="hidden" name="pipeline_id" value="<?= (int)$pipelineId ?>">
+  <?php endif; ?>
+  <?php if ($showResponsibleFilter): ?>
   <select name="responsible" aria-label="<?= te('crm.col.responsible') ?>">
     <option value=""><?= te('crm.filter.responsible_any') ?></option>
     <option value="me"<?= $responsibleRaw === 'me' ? ' selected' : '' ?>><?= te('crm.filter.responsible_me') ?></option>
@@ -67,6 +74,9 @@ $sources = is_array($sources ?? null) ? $sources : [];
       <option value="<?= (int)$uid ?>"<?= $responsibleRaw === (string)$uid ? ' selected' : '' ?>><?= e((string)$uname) ?></option>
     <?php endforeach; ?>
   </select>
+  <?php elseif ($responsibleRaw !== ''): ?>
+    <input type="hidden" name="responsible" value="<?= e($responsibleRaw) ?>">
+  <?php endif; ?>
   <?php if ($deskUtm): ?>
   <select name="source" aria-label="<?= te('crm.col.source') ?>">
     <option value=""><?= te('crm.filter.source_any') ?></option>

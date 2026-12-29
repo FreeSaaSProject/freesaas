@@ -5,7 +5,10 @@ declare(strict_types=1);
  * Event catalog: modules describe what they can notify about via EventBus `notify.catalog`.
  *
  * Event def: id, module, label (i18n key), entity, fields[{id,type,op[],options_from|options,label?}],
- * vars[], subjects[], anchor, outcomes[], default_template (i18n key).
+ * vars[], subjects[], anchor, outcomes[], default_template (i18n key), timing, role.
+ * timing: before|after when the module answers `notify.scan` for this event (the message may be sent some
+ * time before or after the anchor); empty = the message leaves when the event happens.
+ * role: remind|confirm|prep|aftercare for events where a visit gets one message.
  */
 final class NotifyCatalog
 {
@@ -71,8 +74,11 @@ final class NotifyCatalog
             if (is_int($k)) {
                 $out[(string)$v] = (string)$v;
             } else {
-                $out[(string)$k] = (string)$v;
+                $out[(string)$k] = strpos((string)$v, '.') !== false ? t((string)$v) : (string)$v;
             }
+        }
+        if ($out === [] && (string)($field['type'] ?? '') === 'bool') {
+            $out = ['1' => t('core.common.yes'), '0' => t('core.common.no')];
         }
         return $out;
     }
@@ -112,7 +118,22 @@ final class NotifyCatalog
             'anchor' => (string)($def['anchor'] ?? ''),
             'outcomes' => array_values(array_map('strval', (array)($def['outcomes'] ?? []))),
             'default_template' => (string)($def['default_template'] ?? ''),
+            'timing' => in_array((string)($def['timing'] ?? ''), ['before', 'after'], true) ? (string)$def['timing'] : '',
+            'role' => in_array((string)($def['role'] ?? ''), NotifyRulesRepository::ROLES, true) ? (string)($def['role'] ?? '') : '',
         ];
+    }
+
+    /** @return array<string,array<string,string>> module title => (event id => label), for grouped selects */
+    public static function grouped(): array
+    {
+        $out = [];
+        foreach (self::collect() as $def) {
+            $key = $def['module'] . '.module.name';
+            $title = t($key);
+            $out[$title !== $key ? $title : $def['module']][$def['id']] = t($def['label']);
+        }
+        ksort($out);
+        return $out;
     }
 
     /** @return array<string,string> id => translated label (for selects) */

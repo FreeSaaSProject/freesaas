@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "id": "calendar_remind",
+  "name": "calendar.notify.recipe.remind.name",
+  "description": "calendar.notify.recipe.remind.text",
+  "event": "calendar.remind",
+  "kind": "notify",
+  "role": "remind",
+  "targets": [
+    {
+      "kind": "subject",
+      "subject": "client",
+      "channels": [
+        "telegram",
+        "max",
+        "sms"
+      ],
+      "strategy": "cascade"
+    }
+  ],
+  "template": "",
+  "stages": [
+    {
+      "key": "d1",
+      "anchor": "event",
+      "offset_sec": -86400,
+      "template": ""
+    }
+  ],
+  "enabled": false
+}

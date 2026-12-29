@@ -197,7 +197,7 @@ return [
     'procedures.notify.event.cancelled' => '项目：已删除',
     'procedures.notify.field.type' => '项目类型',
     'procedures.notify.field.product_category' => '商品分类',
-    'procedures.notify.field.operator_hidden' => '专家已隐藏（0/1）',
-    'procedures.notify.field.is_today' => '今天开始（0/1）',
+    'procedures.notify.field.operator_hidden' => '专家已隐藏',
+    'procedures.notify.field.is_today' => '今天开始',
     'activity.entity.procedure' => '服务记录',
 ];

@@ -13,6 +13,8 @@ final class NotifyConfig
         'journal_keep_days' => '180',
         'tick_limit' => '60',
         'default_platform' => 'max',
+        'cascade_wait_min' => '15',
+        'answer_wait_min' => '60',
     ];
 
     public static function get(string $key): string
@@ -41,7 +43,20 @@ final class NotifyConfig
         }
         $out['journal_keep_days'] = self::int('journal_keep_days', 0, 3650);
         $out['tick_limit'] = self::int('tick_limit', 5, 500);
+        $out['cascade_wait_min'] = self::int('cascade_wait_min', 1, 1440);
+        $out['answer_wait_min'] = self::int('answer_wait_min', 5, 1440);
         return $out;
+    }
+
+    public static function cascadeWaitSec(): int
+    {
+        return self::int('cascade_wait_min', 1, 1440) * 60;
+    }
+
+    /** How long a delivered question waits for a button before the next channel asks again. */
+    public static function answerWaitSec(): int
+    {
+        return self::int('answer_wait_min', 5, 1440) * 60;
     }
 
     /**
@@ -67,6 +82,12 @@ final class NotifyConfig
         }
         if (array_key_exists('tick_limit', $post)) {
             $write['tick_limit'] = (string)max(5, min(500, (int)$post['tick_limit']));
+        }
+        if (array_key_exists('cascade_wait_min', $post)) {
+            $write['cascade_wait_min'] = (string)max(1, min(1440, (int)$post['cascade_wait_min']));
+        }
+        if (array_key_exists('answer_wait_min', $post)) {
+            $write['answer_wait_min'] = (string)max(5, min(1440, (int)$post['answer_wait_min']));
         }
         if (array_key_exists('default_platform', $post)) {
             $p = strtolower(trim((string)$post['default_platform']));

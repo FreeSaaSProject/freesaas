@@ -191,6 +191,8 @@
                 "assistant.chats.search",
                 "assistant.clear",
                 "assistant.confirm",
+                "assistant.connections.get",
+                "assistant.connections.save",
                 "assistant.feedback",
                 "assistant.import.get",
                 "assistant.import.run",
@@ -210,8 +212,7 @@
             "uncovered_actions": [
                 "catalog",
                 "run_all",
-                "run_one",
-                "save"
+                "run_one"
             ]
         },
         "assistant_groups": {
@@ -1101,6 +1102,9 @@
         },
         "crm": {
             "ops": [
+                "crm.activities.complete",
+                "crm.activities.delete",
+                "crm.activities.list",
                 "crm.communications.check_contact",
                 "crm.communications.list",
                 "crm.communications.log",
@@ -1154,7 +1158,9 @@
                 "crm.fields.list",
                 "crm.fields.update",
                 "crm.pipelines.create",
+                "crm.pipelines.delete",
                 "crm.pipelines.list",
+                "crm.pipelines.set_enabled",
                 "crm.pipelines.update",
                 "crm.products.search",
                 "crm.robots.create",
@@ -1215,10 +1221,13 @@
         },
         "docs_tochka": {
             "ops": [
+                "docs_tochka.closing",
+                "docs_tochka.pdf",
                 "docs_tochka.push",
                 "docs_tochka.refresh",
                 "docs_tochka.settings.get",
                 "docs_tochka.settings.save",
+                "docs_tochka.setup",
                 "docs_tochka.status"
             ],
             "uncovered_routes": [],
@@ -1416,6 +1425,7 @@
                 "ledger.moves.recon",
                 "ledger.moves.restore_revision",
                 "ledger.moves.save",
+                "ledger.moves.supplier.create",
                 "ledger.moves.transfer",
                 "ledger.moves.transfer.get",
                 "ledger.types.get",
@@ -1581,6 +1591,8 @@
         },
         "memory": {
             "ops": [
+                "memory.fact.save",
+                "memory.file.view",
                 "memory.history.find",
                 "memory.history.news",
                 "memory.history.save"
@@ -1615,7 +1627,15 @@
         "notify": {
             "ops": [
                 "notify.journal.list",
+                "notify.legend",
+                "notify.recipes.delete",
+                "notify.recipes.get",
+                "notify.recipes.list",
+                "notify.recipes.save",
+                "notify.recipes.test",
+                "notify.recipes.validate",
                 "notify.rules.apply_preset",
+                "notify.rules.apply_shipped",
                 "notify.rules.create",
                 "notify.rules.delete",
                 "notify.rules.get",
@@ -1624,15 +1644,34 @@
                 "notify.rules.toggle",
                 "notify.rules.update",
                 "notify.send",
+                "notify.send.options",
                 "notify.settings.get",
                 "notify.settings.save",
                 "notify.tasks.list",
                 "notify.tasks.resolve",
+                "notify.templates.create",
+                "notify.templates.delete",
+                "notify.templates.get",
+                "notify.templates.list",
+                "notify.templates.preview",
+                "notify.templates.preview_new",
+                "notify.templates.preview_token",
+                "notify.templates.save",
+                "notify.templates.update",
+                "notify.templates.validate",
                 "notify.token.catalog",
                 "notify.token.chats",
                 "notify.token.journal",
+                "notify.token.legend",
                 "notify.token.presets",
                 "notify.token.presets.apply",
+                "notify.token.recipes.delete",
+                "notify.token.recipes.get",
+                "notify.token.recipes.list",
+                "notify.token.recipes.save",
+                "notify.token.recipes.shipped",
+                "notify.token.recipes.test",
+                "notify.token.recipes.validate",
                 "notify.token.rules.delete",
                 "notify.token.rules.get",
                 "notify.token.rules.list",
@@ -1643,7 +1682,12 @@
                 "notify.token.settings.save",
                 "notify.token.status",
                 "notify.token.tasks",
-                "notify.token.tasks.resolve"
+                "notify.token.tasks.resolve",
+                "notify.token.templates.get",
+                "notify.token.templates.list",
+                "notify.token.templates.preview",
+                "notify.token.templates.save",
+                "notify.token.templates.validate"
             ],
             "uncovered_routes": [],
             "uncovered_actions": []
@@ -1961,6 +2005,30 @@
                 "/sites/redirects/new",
                 "/sites/redirects/{id}/edit"
             ],
+            "uncovered_actions": []
+        },
+        "sms": {
+            "ops": [
+                "sms.home",
+                "sms.sends.list",
+                "sms.settings.get",
+                "sms.settings.save",
+                "sms.token.sends",
+                "sms.token.settings",
+                "sms.token.settings.save",
+                "sms.token.status"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "sms_alfasms": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "sms_prostor": {
+            "ops": [],
+            "uncovered_routes": [],
             "uncovered_actions": []
         },
         "social": {

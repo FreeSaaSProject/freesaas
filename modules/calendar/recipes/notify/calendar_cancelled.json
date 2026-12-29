@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "id": "calendar_cancelled",
+  "name": "calendar.notify.recipe.cancelled.name",
+  "description": "calendar.notify.recipe.cancelled.text",
+  "event": "calendar.cancelled",
+  "kind": "notify",
+  "targets": [
+    {
+      "kind": "subject",
+      "subject": "client",
+      "channels": [
+        "telegram",
+        "max",
+        "sms"
+      ],
+      "strategy": "first_available"
+    }
+  ],
+  "template": "",
+  "enabled": false
+}

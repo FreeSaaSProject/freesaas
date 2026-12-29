@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-29T13:32:25+00:00",
+    "generated_at": "2026-12-29T16:22:35+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -1759,7 +1759,7 @@
         },
         {
             "id": "bots",
-            "version": "1.1.27",
+            "version": "1.1.29",
             "type": "product",
             "name": {
                 "en": "Messenger bots",
@@ -1986,7 +1986,7 @@
         },
         {
             "id": "calendar",
-            "version": "1.1.4",
+            "version": "1.2.1",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -2015,7 +2015,9 @@
                 "booking": ">=1.0.0",
                 "bonuses": ">=1.0.0",
                 "assistant": ">=1.0.0",
-                "bi": ">=1.0.0"
+                "bi": ">=1.0.0",
+                "notify": ">=0.2.0",
+                "poll_invites": ">=0.1.0"
             },
             "catalog": {
                 "categories": [
@@ -2576,7 +2578,7 @@
         },
         {
             "id": "crm",
-            "version": "0.9.7",
+            "version": "0.10.0",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -3804,7 +3806,7 @@
         },
         {
             "id": "notify",
-            "version": "0.1.7",
+            "version": "0.3.0",
             "type": "product",
             "name": {
                 "en": "Notifications",
@@ -3831,7 +3833,9 @@
                 "vacations": ">=1.0.0",
                 "backups": ">=1.0.0",
                 "video": ">=0.1.0",
-                "payments": ">=1.0.0"
+                "payments": ">=1.0.0",
+                "sms": ">=0.1.0",
+                "calendar": ">=1.1.0"
             },
             "catalog": {
                 "categories": [
@@ -3853,9 +3857,9 @@
                     "zh": "通知与提醒"
                 },
                 "pitch": {
-                    "en": "Rules for who is told what and where: bot, email or in-app",
-                    "ru": "Правила: кому, о чём и куда сообщить — в бот, на почту, в систему",
-                    "zh": "规则：向谁、通知什么、发到哪里——机器人、邮件或系统内"
+                    "en": "Who gets told what and when: messenger, SMS or email",
+                    "ru": "Кому, когда и о чём сообщить: в мессенджер, по SMS или на почту",
+                    "zh": "谁、何时、收到什么：即时通讯、短信或邮件"
                 },
                 "industries": {
                     "beauty": 2,
@@ -4019,7 +4023,7 @@
         },
         {
             "id": "orders",
-            "version": "1.0.13",
+            "version": "1.0.14",
             "type": "product",
             "name": {
                 "en": "Orders",
@@ -4340,7 +4344,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.53",
+            "version": "1.0.54",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -5009,6 +5013,143 @@
                     "clinic": 2,
                     "fitness": 2,
                     "services": 2
+                }
+            }
+        },
+        {
+            "id": "sms",
+            "version": "0.1.1",
+            "type": "product",
+            "name": {
+                "en": "SMS",
+                "ru": "SMS"
+            },
+            "description": {
+                "en": "SMS hub: queue, delivery status, and aggregator choice. Gateways are separate type=sms modules.",
+                "ru": "Хаб SMS: очередь, статусы и выбор агрегатора. Шлюзы — отдельные модули type=sms."
+            },
+            "summary": {
+                "en": "Enable with notify when clients need SMS. Requires an aggregator plugin.",
+                "ru": "Включайте вместе с notify, когда клиентам нужны SMS. Нужен плагин агрегатора."
+            },
+            "requires": {
+                "core": ">=1.0.0"
+            },
+            "optionalRequires": {
+                "notify": ">=0.1.0",
+                "clients": ">=1.0.0"
+            },
+            "catalog": {
+                "categories": [
+                    "communications"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "transport"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/sms.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "platform",
+                "num": 45,
+                "title": {
+                    "en": "Client SMS",
+                    "ru": "SMS клиентам",
+                    "zh": "客户短信"
+                },
+                "pitch": {
+                    "en": "SMS queue through the selected aggregator",
+                    "ru": "Очередь SMS через выбранного агрегатора",
+                    "zh": "通过所选聚合商发送短信队列"
+                }
+            }
+        },
+        {
+            "id": "sms_alfasms",
+            "version": "0.1.1",
+            "type": "sms",
+            "name": {
+                "en": "AlfaSMS",
+                "ru": "АльфаСМС"
+            },
+            "description": {
+                "en": "SMS plugin: AlfaSMS token, IP allow-list, push_msg.",
+                "ru": "Плагин SMS: токен АльфаСМС, белый список IP, метод push_msg."
+            },
+            "summary": {
+                "en": "Enable with the SMS hub for the AlfaSMS gateway.",
+                "ru": "Включайте вместе с хабом SMS для шлюза АльфаСМС."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "sms": ">=0.1.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "transport"
+                ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "sms",
+                "num": 20,
+                "title": {
+                    "en": "AlfaSMS",
+                    "ru": "АльфаСМС",
+                    "zh": "AlfaSMS"
+                }
+            }
+        },
+        {
+            "id": "sms_prostor",
+            "version": "0.1.1",
+            "type": "sms",
+            "name": {
+                "en": "Prostor-SMS",
+                "ru": "Prostor-SMS"
+            },
+            "description": {
+                "en": "SMS plugin: Prostor-SMS JSON V2.",
+                "ru": "Плагин SMS: JSON V2 Prostor-SMS."
+            },
+            "summary": {
+                "en": "Enable with the SMS hub for the Prostor-SMS gateway.",
+                "ru": "Включайте вместе с хабом SMS для шлюза Prostor-SMS."
+            },
+            "requires": {
+                "core": ">=1.0.0",
+                "sms": ">=0.1.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration",
+                    "transport"
+                ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "sms",
+                "num": 10,
+                "title": {
+                    "en": "Prostor-SMS",
+                    "ru": "Prostor-SMS",
+                    "zh": "Prostor-SMS"
                 }
             }
         },

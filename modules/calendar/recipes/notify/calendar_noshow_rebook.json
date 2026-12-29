@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "id": "calendar_noshow_rebook",
+  "name": "calendar.notify.recipe.rebook.name",
+  "description": "calendar.notify.recipe.rebook.text",
+  "event": "calendar.noshow",
+  "kind": "notify",
+  "targets": [
+    {
+      "kind": "subject",
+      "subject": "client",
+      "channels": [
+        "telegram",
+        "max",
+        "sms"
+      ],
+      "strategy": "cascade"
+    }
+  ],
+  "template": "calendar.notify.tpl.rebook",
+  "stages": [
+    {
+      "key": "rebook",
+      "anchor": "event",
+      "offset_sec": 3600,
+      "template": ""
+    }
+  ],
+  "enabled": false
+}

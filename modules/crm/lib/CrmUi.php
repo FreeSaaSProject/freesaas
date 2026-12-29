@@ -106,6 +106,26 @@ final class CrmUi
         return $ids;
     }
 
+    /**
+     * Parse comma/space-separated ids or an array of ids from the query string.
+     *
+     * @param mixed $raw
+     * @return list<int>
+     */
+    public static function parseIdList($raw): array
+    {
+        $parts = is_array($raw) ? $raw : (preg_split('/[\s,;]+/', (string)$raw) ?: []);
+        $ids = [];
+        foreach ($parts as $part) {
+            $id = (int)$part;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
     /** responsible filter: '' | 'me' | user id → int user id (0 = any) */
     public static function responsibleFilter(string $raw): int
     {

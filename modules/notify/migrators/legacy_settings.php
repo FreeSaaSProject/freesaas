@@ -18,6 +18,7 @@ return static function (): array {
     $names = [];
     foreach (NotifyRulesRepository::listAll() as $r) {
         $names[(string)$r['name']] = true;
+        $names[(string)$r['recipe_id']] = true; // the name may have been edited since
     }
     $created = 0;
     $skipped = 0;
@@ -32,6 +33,7 @@ return static function (): array {
         }
         NotifyRulesRepository::save(0, [
             'name' => $name,
+            'recipe_id' => mb_substr($name, 0, 64),
             'event' => $event,
             'enabled' => $enabled ? 1 : 0,
             'sort' => 50,

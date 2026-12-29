@@ -104,6 +104,9 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_notify_rules` | notify | Notification/confirm rules (conditions, targets, stages, template) |
 | `base_notify_deliveries` | notify | Delivery journal (`CLIENT_ID` about / `RCPT_KIND`+`RCPT_ID` to whom) |
 | `base_notify_tasks` | notify | Confirmation tasks (stages, outcomes, bot message edit) |
+| `base_notify_templates` | notify | Message template library (bot / email / SMS variants) |
+| `base_notify_cascade` | notify | Cascade runs: current step, wait, stop on reply |
+| `base_sms_sends` | sms | SMS queue (`PHONE`, `TEXT`, provider message id, status) |
 | `base_fit_recipes` / `base_fit_recipe_items` | wellness | Own recipes + composition; synthetic food via `base_fit_foods.ID_SOURCE_RECIPE` |
 | `base_vacations` | vacations | Leave register |
 | `base_fit_*` / `base_healths_*` | wellness | Personal food/workouts/weight/goals + health diaries (strict `ID_USER`) |
