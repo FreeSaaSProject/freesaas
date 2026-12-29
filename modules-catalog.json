@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-29T12:57:38+00:00",
+    "generated_at": "2026-12-29T13:32:25+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -451,7 +451,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.11.1",
+            "version": "1.12.0",
             "type": "product",
             "name": {
                 "en": "Assistant",

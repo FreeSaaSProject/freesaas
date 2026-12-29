@@ -2,7 +2,7 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.11.1",
+    "version": "1.12.0",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
@@ -148,7 +148,7 @@
                 "path": "/assistant/prefs",
                 "side_effect": "read",
                 "assistant": false,
-                "description": "Personal prefs (fab_off, hidden_paths, egress_all = external models allowed in all own chats). Superadmin+llm.manage also gets app_base_url, oauth_base, mcp_url (edit base_url on /settings)"
+                "description": "Personal prefs (fab_off, hidden_paths, egress_all = external models allowed in all own chats, bot_auto_ops = write ops the personal bot may run without asking). Superadmin+llm.manage also gets app_base_url, oauth_base, mcp_url (edit base_url on /settings)"
             },
             {
                 "id": "assistant.prefs.save",
@@ -156,7 +156,7 @@
                 "path": "/assistant/prefs",
                 "side_effect": "write",
                 "assistant": false,
-                "description": "Save personal prefs (fab_off, unhide[], egress_all=0|1, omitted = unchanged); OAuth issuer is app.base_url on /settings (not editable here)"
+                "description": "Save personal prefs (fab_off, unhide[], revoke_ops[] = stop auto-confirm for those write ops, egress_all=0|1, omitted = unchanged); OAuth issuer is app.base_url on /settings (not editable here)"
             },
             {
                 "id": "assistant.connections.get",
@@ -334,6 +334,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "bot_always",
+            "version": "1.12.0",
+            "date": "2026-12-29",
+            "path": "/assistant/prefs",
+            "title": "assistant.change.bot_always.title",
+            "benefit": "assistant.change.bot_always.benefit"
+        },
         {
             "id": "cards",
             "version": "1.11.0",

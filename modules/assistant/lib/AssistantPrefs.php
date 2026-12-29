@@ -10,6 +10,10 @@ final class AssistantPrefs
 
     public const KEY_HIDDEN_PATHS = 'assistant.fab_hidden_paths';
 
+    public const KEY_BOT_AUTO_CONFIRM = 'assistant.bot_auto_confirm';
+
+    public const KEY_BOT_AUTO_OPS = 'assistant.bot_auto_ops';
+
     public static function normalizePath(string $path): string
     {
         $path = trim($path);
@@ -47,6 +51,152 @@ final class AssistantPrefs
             return;
         }
         UserPrefsRepository::delete($userId, self::KEY_FAB_OFF);
+    }
+
+    /**
+     * Write ops this user allowed the personal bot to run without asking.
+     *
+     * @return list<string>
+     */
+    public static function listBotAutoOps(int $userId): array
+    {
+        if ($userId < 1 || !class_exists('UserPrefsRepository', false)) {
+            return [];
+        }
+        self::dropLegacyBotAutoConfirm($userId);
+        $raw = UserPrefsRepository::getJson($userId, self::KEY_BOT_AUTO_OPS);
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        $seen = [];
+        foreach ($raw as $id) {
+            $n = self::normalizeOpId((string)$id);
+            if ($n === '' || isset($seen[$n])) {
+                continue;
+            }
+            $seen[$n] = true;
+            $out[] = $n;
+        }
+        sort($out);
+        return $out;
+    }
+
+    public static function isBotAutoOp(int $userId, string $opId): bool
+    {
+        $n = self::normalizeOpId($opId);
+        return $n !== '' && in_array($n, self::listBotAutoOps($userId), true);
+    }
+
+    /**
+     * True when every pending write is an op this user already allowed.
+     *
+     * @param list<mixed> $pending
+     */
+    public static function pendingBotAutoAllowed(int $userId, array $pending): bool
+    {
+        $ids = self::pendingOpIds($pending);
+        if ($ids === []) {
+            return false;
+        }
+        foreach ($ids as $id) {
+            if (!self::isBotAutoOp($userId, $id)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @param list<string> $opIds
+     */
+    public static function allowBotAutoOps(int $userId, array $opIds): void
+    {
+        if ($userId < 1 || !class_exists('UserPrefsRepository', false)) {
+            return;
+        }
+        $list = self::listBotAutoOps($userId);
+        $seen = array_fill_keys($list, true);
+        foreach ($opIds as $id) {
+            $n = self::normalizeOpId((string)$id);
+            if ($n === '' || isset($seen[$n])) {
+                continue;
+            }
+            $seen[$n] = true;
+            $list[] = $n;
+        }
+        sort($list);
+        if ($list === []) {
+            UserPrefsRepository::delete($userId, self::KEY_BOT_AUTO_OPS);
+            return;
+        }
+        UserPrefsRepository::setJson($userId, self::KEY_BOT_AUTO_OPS, $list);
+    }
+
+    /**
+     * @param list<string> $opIds
+     */
+    public static function revokeBotAutoOps(int $userId, array $opIds): void
+    {
+        if ($userId < 1 || !class_exists('UserPrefsRepository', false)) {
+            return;
+        }
+        $drop = [];
+        foreach ($opIds as $id) {
+            $n = self::normalizeOpId((string)$id);
+            if ($n !== '') {
+                $drop[$n] = true;
+            }
+        }
+        $list = array_values(array_filter(
+            self::listBotAutoOps($userId),
+            static function (string $id) use ($drop): bool {
+                return !isset($drop[$id]);
+            }
+        ));
+        if ($list === []) {
+            UserPrefsRepository::delete($userId, self::KEY_BOT_AUTO_OPS);
+            return;
+        }
+        UserPrefsRepository::setJson($userId, self::KEY_BOT_AUTO_OPS, $list);
+    }
+
+    /**
+     * @param list<mixed> $pending
+     * @return list<string>
+     */
+    public static function pendingOpIds(array $pending): array
+    {
+        $out = [];
+        $seen = [];
+        foreach ($pending as $p) {
+            if (!is_array($p)) {
+                continue;
+            }
+            $n = self::normalizeOpId((string)($p['op_id'] ?? ''));
+            if ($n === '' || isset($seen[$n])) {
+                continue;
+            }
+            $seen[$n] = true;
+            $out[] = $n;
+        }
+        return $out;
+    }
+
+    public static function normalizeOpId(string $opId): string
+    {
+        $opId = trim($opId);
+        if ($opId === '' || !preg_match('/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/', $opId)) {
+            return '';
+        }
+        return $opId;
+    }
+
+    private static function dropLegacyBotAutoConfirm(int $userId): void
+    {
+        if (UserPrefsRepository::get($userId, self::KEY_BOT_AUTO_CONFIRM) !== null) {
+            UserPrefsRepository::delete($userId, self::KEY_BOT_AUTO_CONFIRM);
+        }
     }
 
     /**

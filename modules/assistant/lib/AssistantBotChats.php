@@ -120,7 +120,7 @@ final class AssistantBotChats
     /** Buttons under an answer: they open a menu below it. @return list<array{text:string,callback_data:string}> */
     public static function answerButtons(): array
     {
-        return [self::btn(t('assistant.bot.history'), 'gohist'), self::btn(t('assistant.bot.change'), 'go')];
+        return [self::btn(t('assistant.bot.history'), 'gohist'), self::btn(t('assistant.bot.change'), 'go'), self::btn(t('assistant.bot.settings'), 'ac')];
     }
 
     /** @param array<string,mixed> $chat */
@@ -211,7 +211,7 @@ final class AssistantBotChats
     {
         $all = self::messages();
         $last = $all === [] ? '' : trim((string)preg_replace('/\s+/u', ' ', end($all)['content']));
-        $nav = [self::btn(t('assistant.bot.change'), 'home')];
+        $nav = [self::btn(t('assistant.bot.change'), 'home'), self::btn(t('assistant.bot.settings'), 'ac')];
         if ($last !== '') {
             array_unshift($nav, self::btn(t('assistant.bot.history'), 'hist'));
         }
@@ -287,6 +287,7 @@ final class AssistantBotChats
         $rows[] = $p !== null && $p['dialog']
             ? [self::btn(t('assistant.bot.clear'), 'clear')]
             : [self::btn(t('assistant.chats.side.shared'), 'dialog')];
+        $rows[] = [self::btn(t('assistant.bot.settings'), 'ac')];
         $rows[] = [['text' => t('bots.cabinet.refresh'), 'callback_data' => 'cabinet']];
 
         return ['text' => t('assistant.bot.now', ['place' => self::label()]) . "\n" . t('assistant.bot.pick_chat'), 'rows' => $rows];

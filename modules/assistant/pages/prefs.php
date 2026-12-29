@@ -19,6 +19,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     try {
         $fabOff = !empty($_POST['fab_off']);
         AssistantPrefs::setFabOff($userId, $fabOff);
+        $revokeOps = $_POST['revoke_ops'] ?? [];
+        if (is_array($revokeOps) && $revokeOps !== []) {
+            $ids = [];
+            foreach ($revokeOps as $id) {
+                $ids[] = (string)$id;
+            }
+            AssistantPrefs::revokeBotAutoOps($userId, $ids);
+        }
         $unhide = $_POST['unhide'] ?? [];
         if (is_array($unhide)) {
             $paths = [];
@@ -39,6 +47,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'ok' => true,
                 'saved' => true,
                 'fab_off' => AssistantPrefs::isFabOff($userId),
+                'bot_auto_ops' => AssistantPrefs::listBotAutoOps($userId),
                 'hidden_paths' => AssistantPrefs::listHiddenPaths($userId),
             ];
             if ($canSeeOauthBase) {
@@ -71,6 +80,7 @@ if ($wantsJson) {
     $payload = [
         'ok' => true,
         'fab_off' => $fabOff,
+        'bot_auto_ops' => AssistantPrefs::listBotAutoOps($userId),
         'hidden_paths' => $hidden,
         'egress_all' => $egressAll,
         'own_data' => $ownData,
@@ -92,6 +102,7 @@ View::render('prefs', [
     'own_data' => $ownData,
     'own_modules' => $ownModules,
     'fab_off' => $fabOff,
+    'bot_auto_ops' => AssistantPrefs::listBotAutoOps($userId),
     'hidden_paths' => $hidden,
     'can_see_oauth_base' => $canSeeOauthBase,
     'app_base_url' => $appBaseUrl,

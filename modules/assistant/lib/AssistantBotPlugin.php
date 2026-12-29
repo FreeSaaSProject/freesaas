@@ -183,12 +183,20 @@ final class AssistantBotPlugin
             self::reply($ctx, t('assistant.bot.cleared'));
             return true;
         }
-        if ($cmd === 'ok_all' || $cmd === 'no_all' || preg_match('/^(ok|no):([a-f0-9]{16})$/', $cmd, $m)) {
-            $action = strpos($cmd, 'ok') === 0 ? 'confirm' : 'cancel';
-            $tokens = isset($m[2]) ? [$m[2]] : array_map('strval', (array)(self::state($ctx)['data']['pending_batch'] ?? []));
+        if ($cmd === 'ok_all' || $cmd === 'no_all' || $cmd === 'ok_always' || $cmd === 'ok_always_all'
+            || preg_match('/^(ok|no|ok_always):([a-f0-9]{16})$/', $cmd, $m)
+        ) {
+            $always = strpos($cmd, 'ok_always') === 0;
+            $action = strpos($cmd, 'no') === 0 ? 'cancel' : 'confirm';
+            $token = (string)($m[2] ?? '');
+            $tokens = $token !== '' ? [$token] : array_map('strval', (array)(self::state($ctx)['data']['pending_batch'] ?? []));
             self::setState($ctx, 'await_input', ['user_id' => $uid]);
-            if (isset($m[2])) {
-                $result = AssistantHarness::resolvePending($m[2], $action, $uid);
+            $grant = $always ? self::pendingOpIdsFromTokens($tokens) : [];
+            if ($always && $grant === [] && $token !== '') {
+                $grant = self::pendingOpIdsFromTokens([$token]);
+            }
+            if ($token !== '') {
+                $result = AssistantHarness::resolvePending($token, $action, $uid);
                 $done = !empty($result['ok']);
                 $text = AssistantHarness::formatConfirmBatchDone($result);
             } else {
@@ -200,8 +208,27 @@ final class AssistantBotPlugin
                 self::reply($ctx, (string)($result['error'] ?? t('assistant.chat.error')));
                 return true;
             }
+            if ($always && $grant !== []) {
+                AssistantPrefs::allowBotAutoOps($uid, $grant);
+                $text .= "\n\n" . t('assistant.confirm.always_on', ['ops' => self::opTitles($grant)]);
+            }
             AssistantChats::say(AssistantBotChats::place()['chat'] ?? null, 'assistant', $text);
             self::reply($ctx, $text);
+            return true;
+        }
+        if ($cmd === 'ac' || preg_match('/^acr:(\d{1,3})$/', $cmd, $acr) || preg_match('/^acs:(\d{1,4})$/', $cmd, $acs)) {
+            $offset = isset($acs[1]) ? (int)$acs[1] : 0;
+            if (isset($acr[1])) {
+                $ops = AssistantPrefs::listBotAutoOps($uid);
+                $idx = (int)$acr[1];
+                if (isset($ops[$idx])) {
+                    AssistantPrefs::revokeBotAutoOps($uid, [$ops[$idx]]);
+                }
+                $offset = 0;
+            }
+            self::setState($ctx, 'await_input', ['user_id' => $uid]);
+            $screen = self::autoOpsScreen($uid, $offset);
+            BotClient::replyUi($ctx, $screen['text'], self::kb($screen['rows']));
             return true;
         }
         if ($cmd === 'files') {
@@ -322,12 +349,24 @@ final class AssistantBotPlugin
             return;
         }
         [$more, $rows, $tokens] = self::pendingBlock($out['pending_actions']);
-        if (count($tokens) > 1) {
-            self::setState($ctx, 'await_input', ['user_id' => $uid, 'pending_batch' => $tokens]);
-        }
         $charts = $out['blocks'] === [] ? '' : "\n\n" . t('assistant.bot.chart', [
             'url' => AssistantLinks::base() . ($chat !== null ? AssistantChats::url((int)$chat['id']) : '/assistant'),
         ]);
+        if ($tokens !== [] && AssistantPrefs::pendingBotAutoAllowed($uid, $out['pending_actions']) && AssistantHarness::pendingConfirmable($out['pending_actions'])) {
+            $result = count($tokens) === 1
+                ? AssistantHarness::resolvePending($tokens[0], 'confirm', $uid)
+                : AssistantHarness::resolvePendingBatch($tokens, 'confirm', $uid);
+            $done = !empty($result['ok']) || (int)($result['done'] ?? 0) > 0;
+            $report = $done
+                ? AssistantHarness::formatConfirmBatchDone($result)
+                : (string)($result['error'] ?? t('assistant.chat.error'));
+            AssistantChats::say($chat, 'assistant', $report);
+            self::reply($ctx, $out['text'] . $charts . "\n\n" . $report);
+            return;
+        }
+        if (count($tokens) > 1) {
+            self::setState($ctx, 'await_input', ['user_id' => $uid, 'pending_batch' => $tokens]);
+        }
         self::reply($ctx, $out['text'] . $charts . $more, $rows);
     }
 
@@ -369,13 +408,77 @@ final class AssistantBotPlugin
             return ['', [], []];
         }
         $one = count($tokens) === 1;
-        $row = [];
+        $rows = [];
         if (AssistantHarness::pendingConfirmable($pending)) {
-            $row[] = self::btn($one ? 'assistant.confirm.btn' : 'assistant.confirm.btn_all', $one ? 'ok:' . $tokens[0] : 'ok_all');
+            $rows[] = [
+                self::btn('assistant.confirm.yes', $one ? 'ok:' . $tokens[0] : 'ok_all'),
+                self::btn('assistant.confirm.yes_always', $one ? 'ok_always:' . $tokens[0] : 'ok_always_all'),
+            ];
         }
-        $row[] = self::btn($one ? 'assistant.confirm.cancel' : 'assistant.confirm.cancel_all', $one ? 'no:' . $tokens[0] : 'no_all');
+        $rows[] = [self::btn('assistant.confirm.cancel', $one ? 'no:' . $tokens[0] : 'no_all')];
 
-        return ["\n\n" . t('assistant.confirm.pending_n', ['n' => (string)count($tokens)]) . ($lines !== [] ? "\n" . implode("\n", $lines) : ''), [$row], $tokens];
+        return ["\n\n" . t('assistant.confirm.pending_n', ['n' => (string)count($tokens)]) . ($lines !== [] ? "\n" . implode("\n", $lines) : ''), $rows, $tokens];
+    }
+
+    /**
+     * @return array{text:string,rows:list<list<array<string,string>>>}
+     */
+    private static function autoOpsScreen(int $uid, int $offset): array
+    {
+        $ops = AssistantPrefs::listBotAutoOps($uid);
+        $per = 8;
+        $offset = max(0, $offset);
+        $rows = [];
+        $lines = [t('assistant.bot.auto_ops')];
+        if ($ops === []) {
+            $lines[] = t('assistant.bot.auto_ops_empty');
+        } else {
+            foreach (array_slice($ops, $offset, $per, true) as $i => $opId) {
+                $title = AssistantHarness::humanOpTitle($opId);
+                $lines[] = '• ' . $title;
+                $label = t('assistant.bot.auto_ops_ask');
+                $btn = mb_strlen($title, 'UTF-8') > 28 ? mb_substr($title, 0, 27, 'UTF-8') . '…' : $title;
+                $rows[] = [['text' => $label . ': ' . $btn, 'callback_data' => 'assistant:acr:' . $i]];
+            }
+            if (count($ops) > $offset + $per) {
+                $rows[] = [self::btn('assistant.bot.more', 'acs:' . ($offset + $per))];
+            }
+        }
+        if (AssistantChats::enabled()) {
+            $rows[] = [self::btn('assistant.bot.back', 'home')];
+        }
+        $rows[] = [['text' => t('bots.cabinet.refresh'), 'callback_data' => 'cabinet']];
+
+        return ['text' => implode("\n", $lines), 'rows' => $rows];
+    }
+
+    /**
+     * @param list<string> $tokens
+     * @return list<string>
+     */
+    private static function pendingOpIdsFromTokens(array $tokens): array
+    {
+        $pending = [];
+        foreach ($tokens as $token) {
+            $row = class_exists('PendingActionsRepository', false) ? PendingActionsRepository::findByToken($token) : null;
+            if ($row === null) {
+                continue;
+            }
+            $pending[] = ['op_id' => (string)($row['OP_ID'] ?? '')];
+        }
+
+        return AssistantPrefs::pendingOpIds($pending);
+    }
+
+    /** @param list<string> $opIds */
+    private static function opTitles(array $opIds): string
+    {
+        $titles = [];
+        foreach ($opIds as $id) {
+            $titles[] = AssistantHarness::humanOpTitle($id);
+        }
+
+        return implode(', ', $titles);
     }
 
     /** @return array{text:string,callback_data:string} */
@@ -393,6 +496,7 @@ final class AssistantBotPlugin
     /** Buttons of the bot without separate chats. @param list<list<array<string,string>>> $rows @return array{inline_keyboard:list<list<array<string,string>>>} */
     private static function kbChrome(array $rows = []): array
     {
+        $rows[] = [self::btn('assistant.bot.settings', 'ac')];
         $rows[] = [self::btn('assistant.bot.clear', 'clear'), ['text' => t('bots.cabinet.refresh'), 'callback_data' => 'cabinet']];
 
         return self::kb($rows);

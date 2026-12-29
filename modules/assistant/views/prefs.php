@@ -6,6 +6,7 @@ declare(strict_types=1);
 /** @var bool|null $own_data null = nothing to open */
 /** @var array<string,string> $own_modules */
 /** @var bool $fab_off */
+/** @var list<string> $bot_auto_ops */
 /** @var list<string> $hidden_paths */
 /** @var bool $can_see_oauth_base */
 /** @var string $app_base_url */
@@ -14,6 +15,7 @@ declare(strict_types=1);
 $message = (string)($message ?? '');
 $error = (string)($error ?? '');
 $fab_off = !empty($fab_off);
+$bot_auto_ops = is_array($bot_auto_ops ?? null) ? $bot_auto_ops : [];
 $hidden_paths = is_array($hidden_paths ?? null) ? $hidden_paths : [];
 $can_see_oauth_base = !empty($can_see_oauth_base);
 $app_base_url = (string)($app_base_url ?? '');
@@ -51,6 +53,26 @@ $mcp_url = (string)($mcp_url ?? '');
     <p class="muted"><?= te('assistant.chats.settings.egress_hint') ?></p>
   </fieldset>
   <?php endif; ?>
+
+  <fieldset>
+    <legend><?= te('assistant.prefs.sec.bot') ?></legend>
+    <?php if ($bot_auto_ops === []): ?>
+      <p class="muted"><?= te('assistant.prefs.bot_auto_ops_empty') ?></p>
+    <?php else: ?>
+      <p class="muted"><?= te('assistant.prefs.bot_auto_ops_hint') ?></p>
+      <ul class="assistant-prefs-hidden">
+        <?php foreach ($bot_auto_ops as $opId): ?>
+          <li>
+            <label class="check">
+              <input type="checkbox" name="revoke_ops[]" value="<?= e($opId) ?>">
+              <?= e(AssistantHarness::humanOpTitle($opId)) ?>
+              <span class="muted"><?= te('assistant.prefs.bot_auto_ops_revoke') ?></span>
+            </label>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </fieldset>
 
   <fieldset>
     <legend><?= te('assistant.prefs.sec.fab') ?></legend>
