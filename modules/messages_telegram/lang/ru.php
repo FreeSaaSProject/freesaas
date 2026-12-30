@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+return [
+    'messages_telegram.module.name' => 'Telegram',
+    'messages_telegram.module.description' => 'Личный Telegram сотрудника для хаба сообщений. Клиент работает на edge-хосте.',
+    'messages_telegram.module.summary' => 'Включайте вместе с сообщениями. На хосте открывается Telegram Web; TDLib включают отдельно, когда есть ключи приложения.',
+    'messages_telegram.module.offer' => 'Свой Telegram',
+    'messages_telegram.module.pitch' => 'Личные диалоги Telegram в ящике сотрудника',
+    'messages_telegram.edge.service' => 'Клиент Telegram',
+    'messages_telegram.edge.title' => 'Клиент Telegram',
+    'messages_telegram.edge.hint' => 'На одном хосте может быть несколько окон Telegram, по одному на аккаунт. Первый вход — по QR на экране хоста.',
+    'messages_telegram.edge.none' => 'Ни на одном хосте клиент Telegram не включён.',
+    'messages_telegram.edge.need_login' => 'Нужен вход по QR-коду на экране хоста',
+    'messages_telegram.edge.ready' => 'Сессия Telegram открыта',
+    'messages_telegram.edge.send_on' => 'отправка включена',
+    'messages_telegram.edge.send_off' => 'отправка выключена',
+    'messages_telegram.edge.simulator' => 'Тестовый симулятор',
+    'messages_telegram.edge.down' => 'Клиент на хосте не отвечает',
+    'messages_telegram.change.live.title' => 'Telegram: личный аккаунт в ящике',
+    'messages_telegram.change.live.benefit' => 'Сотрудник входит в свой Telegram, и личные диалоги попадают в его ящик.',
+    'messages_telegram.change.web.title' => 'Telegram: вход через веб-клиент',
+    'messages_telegram.change.web.benefit' => 'Пока нет ключей приложения, Telegram открывается как WhatsApp: QR на компьютере, без my.telegram.org.',
+    'messages_telegram.change.photos.title' => 'Telegram: фото в переписке',
+    'messages_telegram.change.photos.benefit' => 'Клиент сохраняет фото из чата, и снимок можно открыть в переписке.',
+];

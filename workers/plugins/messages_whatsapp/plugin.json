@@ -1,0 +1,25 @@
+{
+  "id": "messages_whatsapp",
+  "title": "Messages WhatsApp",
+  "version": "0.1.7",
+  "entrypoint": "worker.py",
+  "requirements": "requirements.txt",
+  "status_file": "logs/status.json",
+  "depends_binaries": [],
+  "models": [],
+  "widgets": [
+    "health"
+  ],
+  "actions": [],
+  "service": "messages_whatsapp",
+  "local_api_port": 18486,
+  "capabilities": [
+    "status",
+    "send"
+  ],
+  "log_sources": {},
+  "platforms": [
+    "darwin"
+  ],
+  "comment": "Personal WhatsApp Web. One window per slot. QR stays visible until sign-in, then the page is covered. Sending stays off until allow_send."
+}

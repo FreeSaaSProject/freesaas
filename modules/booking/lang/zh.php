@@ -22,6 +22,7 @@ return [
     'booking.err.phone' => '需要手机号',
     'booking.err.orders' => '预约需要启用 orders 模块',
     'booking.err.not_on_shift' => '该操作员当天不上班。请更改日期或选择其他专家。',
+    'booking.err.assist_not_operator' => '该员工属于管理员团队，不能作为项目操作员。若要把项目交给管理员，请更换前台管理员，而不是操作员。',
     'booking.err.cannot_do' => '该操作员不提供这些服务（费率 / 限制）。请更改服务或专家。',
     'booking.err.dt_start' => '需要 dt_start（unix 时间戳）',
     'booking.err.blocked_online' => '暂不支持线上预约。请到门店预约。',
@@ -92,4 +93,6 @@ return [
     'booking.bot.open_fallback' => '📅 在线预约不可用（未设置公开站点主机）。',
     'booking.module.offer' => '在线预约',
     'booking.module.pitch' => '空闲时段，客户可在网站或前台预约服务',
+    'booking.change.assist_operator.title' => '预约：管理员不会被说成未排班',
+    'booking.change.assist_operator.benefit' => '若把管理员团队成员设为专家，系统会直接说明原因，而不是提示当天未排班。',
 ];

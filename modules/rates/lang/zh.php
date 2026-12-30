@@ -53,7 +53,7 @@ return [
     'rates.revoke.already_off_product' => '产品“{product}”已停用',
     'rates.diagnose.title' => '员工 #{id} 的服务权限',
     'rates.skill.search_title' => '技能 / 服务搜索',
-    'rates.assistant.hint' => '员工技能（谁可以预约某项服务）：「给 Pavel 启用 Mediterranean」→ core.users.list(q=Pavel) + rates.skill.search(q=Mediterranean) → rates.skill.diagnose → rates.skill.grant（设置 % 并解除预约禁止）。「停用」→ rates.skill.revoke（product=ban_procs；整个类型=ban_booking）。% 自动取自本人/同事，若返回 needs_percent 则传入 percent=…。与 workweeks/calendar 无关。',
+    'rates.assistant.hint' => '员工技能（谁可以预约某项服务）：「给员工开通某项服务」→ core.users.list(q=姓名) + rates.skill.search(q=服务) → rates.skill.diagnose → rates.skill.grant（设置 % 并解除预约禁止）。「停用」→ rates.skill.revoke（product=ban_procs；整个类型=ban_booking）。% 自动取自本人/同事，若返回 needs_percent 则传入 percent=…。与 workweeks/calendar 无关。',
     'rates.assistant.preview.staff' => '员工：{v}',
     'rates.assistant.preview.target' => '服务/类型：{v}',
     'rates.assistant.preview.percent' => '%：{v}',

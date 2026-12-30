@@ -91,7 +91,7 @@ Public POSTs go through the session CSRF check (the token comes with `catalog.js
 
 - `POST /configurator/request` calls `IntakeProcessor::accept()` with the source `configurator` (created on first use) and `payload.configurator = {industry, items, other}`. The listener on `intake.request.accepted` stores it on the new lead with `origin: site` and adds a note. **Any** outside form posting to an intake webhook may send the same `configurator` object.
 - A lead is a deal in a lead pipeline, so the picks stay when the lead is converted. On a lead the panel says it is reference information marked by the customer alone; after qualification the manager goes through it with the client (`origin: manager`).
-- Deal card: panel «Rollout scope» (`crm.deal.sections`) is always open. It shows the queue matrix, the rollout plan by queue, and the personal link with WhatsApp / Telegram / email actions for the deal contacts. The actions open the messenger or the mail client with the link in the message; the manager sends it.
+- Deal card: panel «Rollout scope» (`crm.deal.sections`) is always open. It shows the queue matrix, the rollout plan by queue, and the personal link with WhatsApp / Telegram / email actions for the deal contacts. The actions open the messenger or the mail client with the link in the message; the manager sends it. `crm.deals.get` returns the same scope as `configurator` (`link`, `matrix`, `plan`, `not_asked`) when the caller has `configurator.view`.
 - Personal link: `/configurator/d/{dealId}-{rev}-{signature}` (HMAC over `salts.site`), nothing is stored. An empty deal opens the configurator from the first step. `rotate_link` raises `rev` and kills earlier links. Saves by the client set `origin: client` and add a note.
 
 Stored value:
@@ -102,7 +102,7 @@ Stored value:
 
 ## Agent ops
 
-`configurator.catalog`, `configurator.deals.get` (state + `matrix` + `not_asked` + `plan` + `link`), `configurator.deals.save`, `configurator.deals.rotate_link`, `configurator.settings.get|save`; public: `configurator.page`, `configurator.request`, `configurator.link.get|save`.
+`configurator.catalog`, `configurator.deals.get` (state + `matrix` + `not_asked` + `plan` + `link`), `configurator.deals.save`, `configurator.deals.rotate_link`, `configurator.settings.get|save`; public: `configurator.page`, `configurator.request`, `configurator.link.get|save`. The personal link of a deal is also on `crm.deals.get` as `configurator.link`.
 
 A dialog (bot or agent) needs nothing else: read the catalog, propose the industry preset, write the answers with `configurator.deals.save`, then ask what `not_asked` returns.
 

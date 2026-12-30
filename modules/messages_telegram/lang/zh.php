@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+return [
+    'messages_telegram.module.name' => 'Telegram',
+    'messages_telegram.module.description' => '消息中心的员工个人 Telegram。客户端运行在边缘主机上。',
+    'messages_telegram.module.summary' => '与消息模块一起启用。主机会打开 Telegram Web；有了应用密钥后再单独改用 TDLib。',
+    'messages_telegram.module.offer' => '自己的 Telegram',
+    'messages_telegram.module.pitch' => '员工收件箱中的个人 Telegram 对话',
+    'messages_telegram.edge.service' => 'Telegram 客户端',
+    'messages_telegram.edge.title' => 'Telegram 客户端',
+    'messages_telegram.edge.hint' => '一台主机可以保存多个 Telegram 窗口，每个账户一个。首次登录使用主机屏幕上的二维码。',
+    'messages_telegram.edge.none' => '没有任何主机启用 Telegram 客户端。',
+    'messages_telegram.edge.need_login' => '这个账户需要在主机屏幕上扫码登录',
+    'messages_telegram.edge.ready' => 'Telegram 会话已打开',
+    'messages_telegram.edge.send_on' => '发送已开启',
+    'messages_telegram.edge.send_off' => '发送已关闭',
+    'messages_telegram.edge.simulator' => '测试模拟器',
+    'messages_telegram.edge.down' => '主机上的客户端没有响应',
+    'messages_telegram.change.live.title' => 'Telegram：收件箱中的个人账户',
+    'messages_telegram.change.live.benefit' => '员工登录自己的 Telegram 后，私人对话进入其收件箱。',
+    'messages_telegram.change.web.title' => 'Telegram：通过网页客户端登录',
+    'messages_telegram.change.web.benefit' => '在拿到应用密钥之前，Telegram 与 WhatsApp 一样：在电脑上扫码，不必打开 my.telegram.org。',
+    'messages_telegram.change.photos.title' => 'Telegram：聊天中的照片',
+    'messages_telegram.change.photos.benefit' => '客户端会保存聊天照片，可以在对话中打开。',
+];

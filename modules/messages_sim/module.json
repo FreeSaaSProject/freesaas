@@ -1,0 +1,17 @@
+{
+    "id": "messages_sim",
+    "name": "messages_sim.module.name",
+    "description": "messages_sim.module.description",
+    "version": "0.1.1",
+    "type": "messages",
+    "requires": {"core": ">=1.1.47", "messages": ">=0.1.0"},
+    "optionalRequires": {},
+    "tables": [],
+    "uninstall": {"strategy": "leave_tables"},
+    "permissions": [],
+    "hooks": {"subscribe": ["messages.provider.seed", "messages.provider.sync", "messages.provider.send", "messages.provider.react", "messages.provider.find", "messages.provider.open"], "publish": []},
+    "routes": {"pages": []},
+    "catalog": {"categories": ["communications", "integrations"], "maturity": "alpha", "tags": ["integration"], "screenshots": []},
+    "configurator": {"role": "option", "of": "messages", "num": 20, "title": "messages_sim.module.offer"},
+    "setup": {"steps": []}
+}

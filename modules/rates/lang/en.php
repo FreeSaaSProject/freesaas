@@ -53,7 +53,7 @@ return [
     'rates.revoke.already_off_product' => 'Product “{product}” already disabled',
     'rates.diagnose.title' => 'Service access for staff #{id}',
     'rates.skill.search_title' => 'Skill / service search',
-    'rates.assistant.hint' => 'Staff skills (who may book a service): «enable Mediterranean for Pavel» → core.users.list(q=Pavel) + rates.skill.search(q=Mediterranean) → rates.skill.diagnose → rates.skill.grant (sets % and clears booking ban). «Disable» → rates.skill.revoke (product=ban_procs; whole type=ban_booking). % auto from own/peers or pass percent=… if needs_percent. Not workweeks/calendar.',
+    'rates.assistant.hint' => 'Staff skills (who may book a service): «enable a service for a staff member» → core.users.list(q=name) + rates.skill.search(q=service) → rates.skill.diagnose → rates.skill.grant (sets % and clears booking ban). «Disable» → rates.skill.revoke (product=ban_procs; whole type=ban_booking). % auto from own/peers or pass percent=… if needs_percent. Not workweeks/calendar.',
     'rates.assistant.preview.staff' => 'Staff: {v}',
     'rates.assistant.preview.target' => 'Service/type: {v}',
     'rates.assistant.preview.percent' => '%: {v}',

@@ -295,12 +295,18 @@ final class ProceduresAssistantPreview
         } elseif (trim((string)($row['operator_name'] ?? '')) !== '') {
             $op = trim((string)$row['operator_name']);
         }
+        $admin = '';
+        if ((int)($row['id_admin'] ?? 0) > 0) {
+            $admin = self::userLabel((int)$row['id_admin']);
+        } elseif (trim((string)($row['admin_name'] ?? '')) !== '') {
+            $admin = trim((string)$row['admin_name']);
+        }
         $when = self::formatLocal($row['dtstart'] ?? '');
         $summ = $row['summ'] ?? '';
         $sumLabel = ($summ !== '' && $summ !== null) ? (string)$summ : '';
         $type = trim((string)($row['type_name'] ?? ''));
 
-        $bits = array_filter([$client, $product, $op, $type, $when, $sumLabel], static function (string $s): bool {
+        $bits = array_filter([$client, $product, $op, $admin, $type, $when, $sumLabel], static function (string $s): bool {
             return $s !== '';
         });
         return implode(' · ', $bits);

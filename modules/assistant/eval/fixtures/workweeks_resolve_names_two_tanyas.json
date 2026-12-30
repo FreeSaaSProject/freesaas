@@ -1,5 +1,5 @@
 {
-    "comment": "Full synthetic tomorrow roster (real snapshot shape) with two Tanyas — for ambiguous-name eval.",
+    "comment": "Full synthetic tomorrow roster with two Marias — for ambiguous-name eval.",
     "day": {
         "ok": true,
         "date": "{{tomorrow}}",
@@ -13,7 +13,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Бабушкин Юрий Михайлович",
+                "operator_name": "Орлов Иван Петрович",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 0,
@@ -35,7 +35,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Цуканова Светлана Олеговна",
+                "operator_name": "Крылова Нина Олеговна",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 0,
@@ -57,7 +57,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Эмери Татьяна Александровна",
+                "operator_name": "Соколова Мария Александровна",
                 "ID_STATUS": 18,
                 "assist_team": 0,
                 "is_hidden": 0,
@@ -79,7 +79,7 @@
                 "price_col": 1,
                 "id_table": 1,
                 "mas_max": 3,
-                "operator_name": "Курмазова Дарья Андреевна",
+                "operator_name": "Орлова Анна Андреевна",
                 "ID_STATUS": 2,
                 "assist_team": 1,
                 "is_hidden": 0,
@@ -101,7 +101,7 @@
                 "price_col": 2,
                 "id_table": 1,
                 "mas_max": 3,
-                "operator_name": "Вохмянина Татьяна Сергеевна",
+                "operator_name": "Лебедева Мария Сергеевна",
                 "ID_STATUS": 2,
                 "assist_team": 1,
                 "is_hidden": 0,
@@ -123,7 +123,7 @@
                 "price_col": 5,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Печникова Полина Александровна",
+                "operator_name": "Новикова Полина Александровна",
                 "ID_STATUS": 2,
                 "assist_team": 1,
                 "is_hidden": 0,
@@ -145,7 +145,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Робот Кресло1",
+                "operator_name": "Bot 1",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 1,
@@ -167,7 +167,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Робот Кресло2",
+                "operator_name": "Bot 2",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 1,
@@ -189,7 +189,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Рыбка 1",
+                "operator_name": "Мастер 1",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 1,
@@ -211,7 +211,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Рыбка 2",
+                "operator_name": "Мастер 2",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 1,
@@ -233,7 +233,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Рыбка 3",
+                "operator_name": "Мастер 3",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 1,
@@ -255,7 +255,7 @@
                 "price_col": 1,
                 "id_table": 0,
                 "mas_max": 3,
-                "operator_name": "Рыбка 4",
+                "operator_name": "Мастер 4",
                 "ID_STATUS": 1,
                 "assist_team": 0,
                 "is_hidden": 1,
@@ -285,73 +285,73 @@
             "items": [
                 {
                     "id": 150,
-                    "name": "Бабушкин Юрий Михайлович",
+                    "name": "Орлов Иван Петрович",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 80,
-                    "name": "Цуканова Светлана Олеговна",
+                    "name": "Крылова Нина Олеговна",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 85,
-                    "name": "Эмери Татьяна Александровна",
+                    "name": "Соколова Мария Александровна",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 126,
-                    "name": "Курмазова Дарья Андреевна",
+                    "name": "Орлова Анна Андреевна",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 103,
-                    "name": "Вохмянина Татьяна Сергеевна",
+                    "name": "Лебедева Мария Сергеевна",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 77,
-                    "name": "Печникова Полина Александровна",
+                    "name": "Новикова Полина Александровна",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 61,
-                    "name": "Робот Кресло1",
+                    "name": "Bot 1",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 106,
-                    "name": "Робот Кресло2",
+                    "name": "Bot 2",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 56,
-                    "name": "Рыбка 1",
+                    "name": "Мастер 1",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 57,
-                    "name": "Рыбка 2",
+                    "name": "Мастер 2",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 66,
-                    "name": "Рыбка 3",
+                    "name": "Мастер 3",
                     "login": "",
                     "enabled": "1"
                 },
                 {
                     "id": 67,
-                    "name": "Рыбка 4",
+                    "name": "Мастер 4",
                     "login": "",
                     "enabled": "1"
                 }

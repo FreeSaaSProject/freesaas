@@ -2,7 +2,7 @@
     "id": "procedures",
     "name": "procedures.module.name",
     "description": "procedures.module.description",
-    "version": "1.0.54",
+    "version": "1.0.55",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -353,5 +353,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "admin-transfer",
+            "version": "1.0.55",
+            "date": "2026-12-30",
+            "path": "/procedures",
+            "title": "procedures.change.admin_transfer.title",
+            "benefit": "procedures.change.admin_transfer.benefit"
+        }
+    ]
 }

@@ -1,0 +1,15 @@
+{
+  "base_url": "https://admin.example",
+  "mode": "live",
+  "paused": false,
+  "verify_ssl": true,
+  "ca_bundle": "",
+  "slots": [
+    {
+      "id": "owner",
+      "label": "Owner",
+      "token": "fsmg_REPLACE_ME",
+      "allow_send": false
+    }
+  ]
+}

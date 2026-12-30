@@ -99,7 +99,7 @@ final class BookingValidate
             }
         }
         if (!$onShift) {
-            throw new InvalidArgumentException(t('booking.err.not_on_shift'));
+            self::throwUnavailableOperator($operatorId);
         }
         $products = BookingAvailability::loadProducts($productIds);
         $exp = BookingOperatorGate::explain($operatorId, $products, $dayStart, false);
@@ -206,7 +206,7 @@ final class BookingValidate
             }
         }
         if (!$onShift) {
-            throw new InvalidArgumentException(t('booking.err.not_on_shift'));
+            self::throwUnavailableOperator($operatorId);
         }
 
         $products = BookingAvailability::loadProducts([$productId]);
@@ -381,6 +381,33 @@ final class BookingValidate
             ]);
         }
         return t('booking.err.slot_busy_unknown', ['time' => $time, 'key' => $key]);
+    }
+
+    /**
+     * Assist-team staff can be on the day board and still cannot be a procedure operator.
+     * That is a different failure from having no shift row.
+     */
+    private static function throwUnavailableOperator(int $operatorId): void
+    {
+        if (self::isAssistTeam($operatorId)) {
+            throw new InvalidArgumentException(t('booking.err.assist_not_operator'));
+        }
+        throw new InvalidArgumentException(t('booking.err.not_on_shift'));
+    }
+
+    private static function isAssistTeam(int $operatorId): bool
+    {
+        if ($operatorId < 1
+            || !Database::tableExists('base_users')
+            || !Database::columnExists('base_users', 'ASSIST_TEAM')
+        ) {
+            return false;
+        }
+        $st = Database::pdo()->prepare('SELECT ASSIST_TEAM FROM base_users WHERE id = ? LIMIT 1');
+        $st->execute([$operatorId]);
+        $flag = $st->fetchColumn();
+
+        return (int)$flag > 0;
     }
 
     private static function formatBusyTime(int $start, int $end): string

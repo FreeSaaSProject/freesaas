@@ -186,6 +186,19 @@ if ($wantsJson) {
     if (class_exists('EntityLinks', false)) {
         $emit += EntityLinks::openFields('crm', 'deal', $id);
     }
+    // Modules add their own keys (for example the configurator link) the same way they add card sections.
+    $extra = EventBus::emit('crm.deal.sections', [
+        'deal' => $row,
+        'deal_id' => $id,
+        'contacts' => $contacts,
+        'html' => '',
+        'json' => [],
+    ]);
+    foreach (is_array($extra['json'] ?? null) ? $extra['json'] : [] as $key => $value) {
+        if (is_string($key) && $key !== '' && !array_key_exists($key, $emit)) {
+            $emit[$key] = $value;
+        }
+    }
     AgentHttp::emit($emit);
     return;
 }

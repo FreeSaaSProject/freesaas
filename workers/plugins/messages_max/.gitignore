@@ -1,0 +1,3 @@
+configs/local.json
+configs/*.crt
+logs/

@@ -1,0 +1,25 @@
+{
+  "id": "messages_telegram",
+  "title": "Messages Telegram",
+  "version": "0.2.10",
+  "entrypoint": "worker.py",
+  "requirements": "requirements.txt",
+  "status_file": "logs/status.json",
+  "depends_binaries": [],
+  "models": [],
+  "widgets": [
+    "health"
+  ],
+  "actions": [],
+  "service": "messages_telegram",
+  "local_api_port": 18485,
+  "capabilities": [
+    "status",
+    "send"
+  ],
+  "log_sources": {},
+  "platforms": [
+    "darwin"
+  ],
+  "comment": "Personal Telegram. Default is Telegram Web in one window per slot. Set transport=tdlib to use TDLib. QR stays visible until sign-in, then the page is covered. Sending stays off until allow_send."
+}

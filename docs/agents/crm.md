@@ -38,6 +38,7 @@ Bridges: [`bitrix`](bitrix.md), [`amocrm`](amocrm.md). Dual-run (bidirectional s
 | `crm.deal.created` / `.updated` / `.deleted` / `.stage_changed` | deal CRUD / stage move | `id`, `row`, `from_stage_id`, `to_stage_id`, `sync_origin` |
 | `crm.note.created` | note add | `id`, `entity`, `entity_id`, `sync_origin` |
 | `crm.deal.timeline` | deal card / `crm.deals.get` build the feed | `deal_id`, `deal`, `items[]` — append `{type, id, at, author_id, text \| html, kind_label}` (html via `safe_html`) |
+| `crm.deal.sections` | deal card HTML, and `crm.deals.get` JSON | `deal_id`, `deal`, `html`; JSON calls also pass `contacts` and `json{}`. Listeners append HTML or add JSON keys the deal answer does not already use |
 
 Contact add/remove/role/primary on a company or deal also emit `crm.company.updated` / `crm.deal.updated`.
 
@@ -109,6 +110,7 @@ Same routes as UI; `?format=json` or `Accept: application/json`. Catalog: `modul
 | Hide unused pipelines | `crm.pipelines.list` → `crm.pipelines.set_enabled` (`enabled=0`) or `crm.pipelines.update` |
 | Meeting / task for a deal | `crm.deals.add_ticket` (name, deadline) → work on it with `core.news.get` / `core.news.act` (comments, status, assignees) → `crm.deals.get` shows `tickets[]` + timeline; `crm.deals.link_ticket` / `unlink_ticket` |
 | Questionnaire for a deal contact | `polls.list` (or build one: `polls.create` root → questions → options) → `crm.deals.send_poll` (returns `url` to send) → `crm.deals.get` `polls[].state` / `answers` → `crm.deals.refill_poll` for a follow-up |
+| Personal configurator link of a deal | `crm.deals.get` → `configurator.link` (also `matrix`, `plan`, `not_asked`). Same data as `configurator.deals.get`, without the catalog |
 | Contacts | `crm.companies.add_contact` / `set_contact_role` / `set_primary_contact` / `remove_contact`; `crm.deals.add_contact` (`link_company=1`) / `remove_contact` / `set_primary_contact` |
 | Classic forms | `crm.deals.new_form` → `crm.deals.create`; companies + `crm.pipelines.list` |
 | Dictionaries | `crm.pipelines.*`, `crm.stages.*`, `crm.fields.*`, `crm.company_tags.*` |

@@ -107,6 +107,7 @@ Runtime code uses **`base_*` tables only** (plus platform probes via `informatio
 | `base_notify_templates` | notify | Message template library (bot / email / SMS variants) |
 | `base_notify_cascade` | notify | Cascade runs: current step, wait, stop on reply |
 | `base_sms_sends` | sms | SMS queue (`PHONE`, `TEXT`, provider message id, status) |
+| `base_messages_accounts`, `base_messages_chats`, `base_messages_participants`, `base_messages_items`, `base_messages_reactions`, `base_messages_attachments`, `base_messages_contacts`, `base_messages_contact_links`, `base_messages_groups`, `base_messages_group_members`, `base_messages_devices`, `base_messages_outbox`, `base_messages_sync`, `base_messages_drafts` | messages | Personal inbox owned by `USER_ID`: channel accounts (optional `EDGE_HOST_ID` + `SLOT` for the bound window, `INGEST_MODE` all or connected), dialogs (`CONNECTED`, `CONTACT_MANUAL` when the owner set or cleared the contact, `PHOTOS_AT` after a photo fill), both sides of the history (`FORWARDED`, `FORWARD_FROM`), reactions, attachment metadata and the stored photo file, personal contacts (optional phone and email) and groups, Mac device tokens (`fsmg_*`), outbound queue, sync cursors, drafts |
 | `base_fit_recipes` / `base_fit_recipe_items` | wellness | Own recipes + composition; synthetic food via `base_fit_foods.ID_SOURCE_RECIPE` |
 | `base_vacations` | vacations | Leave register |
 | `base_fit_*` / `base_healths_*` | wellness | Personal food/workouts/weight/goals + health diaries (strict `ID_USER`) |

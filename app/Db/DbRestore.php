@@ -325,7 +325,8 @@ final class DbRestore
                         continue;
                     }
                     $tname = self::statementPrimaryTable($stmt);
-                    if ($tname !== null && isset($preserve[$tname])) {
+                    $sqlBody = self::statementSqlBody($stmt);
+                    if ($tname !== null && isset($preserve[$tname]) && Database::tableExists($tname)) {
                         // Live journal tables stay; the dump's copy is skipped.
                         continue;
                     }
@@ -334,24 +335,27 @@ final class DbRestore
                             throw new RuntimeException('Dump references invalid table name: ' . $tname);
                         }
                         if ($currentTable !== '' && $tname !== $currentTable
-                            && preg_match('/^DROP\s+TABLE/i', $stmt)
+                            && preg_match('/^DROP\s+TABLE/i', $sqlBody)
                         ) {
                             $tablesDone++;
                         }
                         // Sypex: DISABLE KEYS around bulk INSERT (helps MyISAM).
-                        if (preg_match('/^INSERT\s+/i', $stmt) && $keysTable !== $tname) {
+                        if (preg_match('/^INSERT\s+/i', $sqlBody) && $keysTable !== $tname) {
                             if ($keysTable !== '') {
                                 $enableKeys($pdo, $keysTable);
                             }
                             $disableKeys($pdo, $tname);
                             $keysTable = $tname;
                         }
-                        if (preg_match('/^DROP\s+TABLE/i', $stmt) && $keysTable === $tname) {
+                        if (preg_match('/^DROP\s+TABLE/i', $sqlBody) && $keysTable === $tname) {
                             $keysTable = '';
                         }
                         $currentTable = $tname;
                     }
                     self::restoreExec($pdo, $stmt);
+                    if ($tname !== null && preg_match('/^(?:DROP|CREATE)\s+TABLE/i', $sqlBody)) {
+                        Database::clearSchemaCache();
+                    }
                     $executed++;
                     $job['statements'] = (int)($job['statements'] ?? 0) + 1;
                 }
@@ -388,14 +392,15 @@ final class DbRestore
                         continue;
                     }
                     $tname = self::statementPrimaryTable($stmt);
-                    if ($tname !== null && isset($preserve[$tname])) {
+                    $sqlBody = self::statementSqlBody($stmt);
+                    if ($tname !== null && isset($preserve[$tname]) && Database::tableExists($tname)) {
                         continue;
                     }
                     if ($tname !== null) {
                         if (!self::restoreTableAllowed($tname, $allow, $allowAny)) {
                             throw new RuntimeException('Dump references invalid table name: ' . $tname);
                         }
-                        if (preg_match('/^INSERT\s+/i', $stmt) && $keysTable !== $tname) {
+                        if (preg_match('/^INSERT\s+/i', $sqlBody) && $keysTable !== $tname) {
                             if ($keysTable !== '') {
                                 $enableKeys($pdo, $keysTable);
                             }
@@ -405,6 +410,9 @@ final class DbRestore
                         $currentTable = $tname;
                     }
                     self::restoreExec($pdo, $stmt);
+                    if ($tname !== null && preg_match('/^(?:DROP|CREATE)\s+TABLE/i', $sqlBody)) {
+                        Database::clearSchemaCache();
+                    }
                     $executed++;
                     $job['statements'] = (int)($job['statements'] ?? 0) + 1;
                 }
@@ -566,10 +574,49 @@ final class DbRestore
         }
     }
 
+    /**
+     * Dump statements often start with `-- Table structure` / `-- Data` comments
+     * before DROP / INSERT. Detection must look at the SQL body, not the comments.
+     */
+    private static function statementSqlBody(string $stmt): string
+    {
+        $s = $stmt;
+        $len = strlen($s);
+        $i = 0;
+        while ($i < $len) {
+            while ($i < $len && ($s[$i] === ' ' || $s[$i] === "\t" || $s[$i] === "\n" || $s[$i] === "\r")) {
+                $i++;
+            }
+            if ($i >= $len) {
+                return '';
+            }
+            if (($s[$i] === '-' && $i + 1 < $len && $s[$i + 1] === '-') || $s[$i] === '#') {
+                $nl = strpos($s, "\n", $i);
+                if ($nl === false) {
+                    return '';
+                }
+                $i = $nl + 1;
+                continue;
+            }
+            if ($s[$i] === '/' && $i + 1 < $len && $s[$i + 1] === '*') {
+                $end = strpos($s, '*/', $i + 2);
+                if ($end === false) {
+                    return '';
+                }
+                $i = $end + 2;
+                continue;
+            }
+
+            return substr($s, $i);
+        }
+
+        return '';
+    }
+
     /** Table name from DDL/DML head only (never scan huge INSERT payloads). */
     private static function statementPrimaryTable(string $stmt): ?string
     {
-        $head = substr(ltrim($stmt), 0, 180);
+        $head = substr(ltrim(self::statementSqlBody($stmt)), 0, 180);
         if (preg_match(
             '/^(?:DROP\s+TABLE(?:\s+IF\s+EXISTS)?|CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|TRUNCATE\s+(?:TABLE\s+)?|ALTER\s+TABLE|DELETE\s+FROM|UPDATE)\s+`?([A-Za-z0-9_]+)`?/i',
             $head,

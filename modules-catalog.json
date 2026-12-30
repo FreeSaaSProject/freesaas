@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-29T16:22:35+00:00",
+    "generated_at": "2026-12-30T18:52:25+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -451,7 +451,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.12.0",
+            "version": "1.12.1",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -1695,7 +1695,7 @@
         },
         {
             "id": "booking",
-            "version": "1.0.14",
+            "version": "1.0.15",
             "type": "product",
             "name": {
                 "en": "Booking",
@@ -1986,7 +1986,7 @@
         },
         {
             "id": "calendar",
-            "version": "1.2.1",
+            "version": "1.2.2",
             "type": "product",
             "name": {
                 "en": "Calendar",
@@ -2428,7 +2428,7 @@
         },
         {
             "id": "configurator",
-            "version": "0.3.0",
+            "version": "0.3.1",
             "type": "product",
             "name": {
                 "en": "Needs configurator",
@@ -2578,7 +2578,7 @@
         },
         {
             "id": "crm",
-            "version": "0.10.0",
+            "version": "0.10.1",
             "type": "product",
             "name": {
                 "en": "Sales CRM",
@@ -3699,6 +3699,270 @@
             }
         },
         {
+            "id": "messages",
+            "version": "0.23.0",
+            "type": "product",
+            "name": {
+                "en": "Messages",
+                "ru": "Сообщения"
+            },
+            "description": {
+                "en": "Personal inbox: the owner’s dialogs from connected channels.",
+                "ru": "Личный ящик: диалоги владельца из подключённых каналов."
+            },
+            "summary": {
+                "en": "Enable when a staff member needs their own conversations. Channels are connected separately.",
+                "ru": "Включайте, когда сотруднику нужен свой ящик переписки. Каналы подключаются отдельно."
+            },
+            "requires": {
+                "core": ">=1.1.47"
+            },
+            "optionalRequires": {
+                "clients": ">=1.0.0",
+                "crm": ">=0.1.0",
+                "assistant": ">=1.0.0",
+                "mail": ">=0.1.0",
+                "media": ">=0.2.0"
+            },
+            "catalog": {
+                "categories": [
+                    "communications"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "journal"
+                ]
+            },
+            "agent": {
+                "docs": "docs/agents/messages.md"
+            },
+            "configurator": {
+                "role": "feature",
+                "area": "team",
+                "num": 46,
+                "title": {
+                    "en": "Own conversations",
+                    "ru": "Свои переписки",
+                    "zh": "自己的会话"
+                },
+                "pitch": {
+                    "en": "Dialogs from several channels in the owner’s inbox",
+                    "ru": "Диалоги из разных каналов в одном ящике владельца",
+                    "zh": "多个频道的对话集中在所有者收件箱"
+                }
+            }
+        },
+        {
+            "id": "messages_instagram",
+            "version": "0.1.7",
+            "type": "messages",
+            "name": {
+                "en": "Instagram",
+                "ru": "Instagram"
+            },
+            "description": {
+                "en": "A staff member’s personal Instagram messages for the message hub. The client runs on an edge host.",
+                "ru": "Личные сообщения Instagram сотрудника для хаба сообщений. Клиент работает на edge-хосте."
+            },
+            "summary": {
+                "en": "Enable with Messages. A host in /edge-hosts must have the Instagram client on.",
+                "ru": "Включайте вместе с сообщениями. На хосте из /edge-hosts должен быть включён клиент Instagram."
+            },
+            "requires": {
+                "core": ">=1.1.47",
+                "messages": ">=0.5.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration"
+                ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "messages",
+                "num": 50,
+                "title": {
+                    "en": "Own Instagram",
+                    "ru": "Свой Instagram",
+                    "zh": "自己的 Instagram"
+                }
+            }
+        },
+        {
+            "id": "messages_max",
+            "version": "0.4.8",
+            "type": "messages",
+            "name": {
+                "en": "MAX",
+                "ru": "MAX"
+            },
+            "description": {
+                "en": "MAX channel for the message hub. The client runs on an edge host.",
+                "ru": "Канал MAX для хаба сообщений. Клиент работает на edge-хосте."
+            },
+            "summary": {
+                "en": "Enable with Messages. The MAX client must be on for a host listed in /edge-hosts.",
+                "ru": "Включайте вместе с сообщениями. На хосте из /edge-hosts должен быть включён клиент MAX."
+            },
+            "requires": {
+                "core": ">=1.1.47",
+                "messages": ">=0.4.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration"
+                ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "messages",
+                "num": 10,
+                "title": {
+                    "en": "MAX",
+                    "ru": "MAX",
+                    "zh": "MAX"
+                }
+            }
+        },
+        {
+            "id": "messages_sim",
+            "version": "0.1.1",
+            "type": "messages",
+            "name": {
+                "en": "Test channel",
+                "ru": "Тестовый канал"
+            },
+            "description": {
+                "en": "Second test channel for the message hub. No external account.",
+                "ru": "Второй тестовый канал хаба сообщений. Без внешнего аккаунта."
+            },
+            "summary": {
+                "en": "Enable with Messages to check a second channel.",
+                "ru": "Включайте вместе с сообщениями, чтобы проверить второй канал."
+            },
+            "requires": {
+                "core": ">=1.1.47",
+                "messages": ">=0.1.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration"
+                ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "messages",
+                "num": 20,
+                "title": {
+                    "en": "Test channel",
+                    "ru": "Тестовый канал",
+                    "zh": "测试频道"
+                }
+            }
+        },
+        {
+            "id": "messages_telegram",
+            "version": "0.2.10",
+            "type": "messages",
+            "name": {
+                "en": "Telegram",
+                "ru": "Telegram"
+            },
+            "description": {
+                "en": "A staff member’s personal Telegram for the message hub. The client runs on an edge host.",
+                "ru": "Личный Telegram сотрудника для хаба сообщений. Клиент работает на edge-хосте."
+            },
+            "summary": {
+                "en": "Enable with Messages. The host opens Telegram Web; TDLib is a separate switch once application keys exist.",
+                "ru": "Включайте вместе с сообщениями. На хосте открывается Telegram Web; TDLib включают отдельно, когда есть ключи приложения."
+            },
+            "requires": {
+                "core": ">=1.1.47",
+                "messages": ">=0.5.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration"
+                ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "messages",
+                "num": 30,
+                "title": {
+                    "en": "Own Telegram",
+                    "ru": "Свой Telegram",
+                    "zh": "自己的 Telegram"
+                }
+            }
+        },
+        {
+            "id": "messages_whatsapp",
+            "version": "0.1.7",
+            "type": "messages",
+            "name": {
+                "en": "WhatsApp",
+                "ru": "WhatsApp"
+            },
+            "description": {
+                "en": "A staff member’s personal WhatsApp for the message hub. The client runs on an edge host.",
+                "ru": "Личный WhatsApp сотрудника для хаба сообщений. Клиент работает на edge-хосте."
+            },
+            "summary": {
+                "en": "Enable with Messages. A host in /edge-hosts must have the WhatsApp client on.",
+                "ru": "Включайте вместе с сообщениями. На хосте из /edge-hosts должен быть включён клиент WhatsApp."
+            },
+            "requires": {
+                "core": ">=1.1.47",
+                "messages": ">=0.5.0"
+            },
+            "optionalRequires": [],
+            "catalog": {
+                "categories": [
+                    "communications",
+                    "integrations"
+                ],
+                "maturity": "alpha",
+                "tags": [
+                    "integration"
+                ]
+            },
+            "configurator": {
+                "role": "option",
+                "of": "messages",
+                "num": 40,
+                "title": {
+                    "en": "Own WhatsApp",
+                    "ru": "Свой WhatsApp",
+                    "zh": "自己的 WhatsApp"
+                }
+            }
+        },
+        {
             "id": "napopravku",
             "version": "0.1.1",
             "type": "product",
@@ -4344,7 +4608,7 @@
         },
         {
             "id": "procedures",
-            "version": "1.0.54",
+            "version": "1.0.55",
             "type": "product",
             "name": {
                 "en": "Treatments",
@@ -4553,7 +4817,7 @@
         },
         {
             "id": "rates",
-            "version": "1.2.6",
+            "version": "1.2.7",
             "type": "product",
             "name": {
                 "en": "Specialist rates",
@@ -5701,7 +5965,7 @@
         },
         {
             "id": "vacations",
-            "version": "1.1.5",
+            "version": "1.1.6",
             "type": "product",
             "name": {
                 "en": "Vacations",
@@ -5994,7 +6258,7 @@
         },
         {
             "id": "workweeks",
-            "version": "1.0.19",
+            "version": "1.0.20",
             "type": "product",
             "name": {
                 "en": "Shifts",

@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.10.0",
+    "version": "0.10.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -559,7 +559,7 @@
                 "path": "/crm/deals/{id}",
                 "permission": "crm.view",
                 "side_effect": "read",
-                "description": "Deal card: item (company_name, responsible_name), contacts (with company role), company_contacts, polls[] (questionnaires: state open|started|completed|expired, url, answers[{question, answer, text}]), tickets[] (linked core tickets: status, deadline, overdue, users_resp_names, comment_count, url), stages, custom fields, timeline[] (notes + stage changes + tickets + module entries, newest first), notes, stage_history"
+                "description": "Deal card: item (company_name, responsible_name), contacts (with company role), company_contacts, polls[] (questionnaires: state open|started|completed|expired, url, answers[{question, answer, text}]), tickets[] (linked core tickets: status, deadline, overdue, users_resp_names, comment_count, url), stages, custom fields, timeline[] (notes + stage changes + tickets + module entries, newest first), notes, stage_history. When the configurator is enabled and the caller may see it, configurator holds the personal client link, picks, queue matrix and rollout plan."
             },
             {
                 "id": "crm.deals.add_activity",
@@ -2125,6 +2125,7 @@
         "contracts": {
             "crm.robot.notify": "{robot_id, deal_id, deal, user_id, message} — «notify» robot stub (crm.ini robots=1); transports (bots/mail/notify) subscribe; listeners return payload",
             "crm.contact_center.tiles": "{tiles[]} — crm emits an empty list, listeners append {title, url, module}; built-in tiles (Clients, Deals, Mail, Intake) are merged after; listeners return payload",
+            "crm.deal.sections": "{deal_id, deal, html, json?} — append card HTML to html; on crm.deals.get the payload also has contacts and json{}, and listeners may add keys that the deal JSON does not already use; listeners return payload",
             "crm.deal.timeline": "{deal_id, deal, items[]} — append {type, id, at, author_id, text | html, kind_label}; listeners return payload",
             "crm.deal.channel_actions": "{deal, deal_id, contacts, actions[]} — append {label, href, kind, external?}; listeners return payload"
         }

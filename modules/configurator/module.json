@@ -2,7 +2,7 @@
     "id": "configurator",
     "name": "configurator.module.name",
     "description": "configurator.module.description",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -214,7 +214,7 @@
                 "path": "/configurator/deals/{id}",
                 "permission": "configurator.view",
                 "side_effect": "read",
-                "description": "Scope of a lead / deal: stored picks (state), matrix by queue (now|next|later|no) with dependencies resolved, not_asked (options and integrations still without an answer), plan (modules to switch on per queue in dependency order with CLI commands and maturity) and the personal link for the client. The same link and plan are on the deal card. The catalog of items comes in the same answer.",
+                "description": "Scope of a lead / deal: stored picks (state), matrix by queue (now|next|later|no) with dependencies resolved, not_asked (options and integrations still without an answer), plan (modules to switch on per queue in dependency order with CLI commands and maturity) and the personal link for the client. The same link and plan are on crm.deals.get as configurator. The catalog of items comes in the same answer.",
                 "parameters": {
                     "type": "object",
                     "required": [

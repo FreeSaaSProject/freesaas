@@ -49,6 +49,14 @@ final class ProceduresAssignPreflight
             if ($current === null) {
                 return $payload;
             }
+            $adminPatch = self::adminPatchRedirect($args, $current, $id);
+            if ($adminPatch !== null) {
+                return self::block($payload, 'set_admin_via_update', $adminPatch);
+            }
+            $assistPatch = self::assistOperatorRedirect($args, $current, $id);
+            if ($assistPatch !== null) {
+                return self::block($payload, 'assist_not_operator', $assistPatch);
+            }
             if (self::isNoop($args, $current)) {
                 $payload['noop'] = true;
                 return $payload;
@@ -74,6 +82,16 @@ final class ProceduresAssignPreflight
             }
         } elseif ($opId === 'procedures.create') {
             $merged = self::mergeRow([], $args);
+            $createOp = (int)($merged['id_operator'] ?? 0);
+            if ($createOp > 0 && self::isAssistStaff($createOp)) {
+                return self::block(
+                    $payload,
+                    'assist_not_operator',
+                    t('procedures.assistant.preflight.assist_not_operator', [
+                        'who' => self::staffLabel($createOp),
+                    ])
+                );
+            }
             if ((int)($merged['id_operator'] ?? 0) < 1 || (int)($merged['id_good'] ?? 0) < 1) {
                 return $payload;
             }
@@ -160,6 +178,79 @@ final class ProceduresAssignPreflight
             }
         }
         return $payload;
+    }
+
+    /**
+     * Desk-admin change belongs on procedures.set_admin. procedures.update may ignore id_admin.
+     *
+     * @param array<string,mixed> $args
+     * @param array<string,mixed> $current
+     */
+    private static function adminPatchRedirect(array $args, array $current, int $id): ?string
+    {
+        if (!array_key_exists('id_admin', $args) && !array_key_exists('admin_id', $args)) {
+            return null;
+        }
+        $adminId = (int)($args['id_admin'] ?? $args['admin_id'] ?? 0);
+        if ($adminId < 1 || $adminId === (int)($current['id_admin'] ?? 0)) {
+            return null;
+        }
+
+        return t('procedures.assistant.preflight.use_set_admin', [
+            'id' => (string)$id,
+            'admin' => (string)$adminId,
+        ]);
+    }
+
+    /**
+     * Putting an assist-team admin on id_operator is the wrong transfer.
+     *
+     * @param array<string,mixed> $args
+     * @param array<string,mixed> $current
+     */
+    private static function assistOperatorRedirect(array $args, array $current, int $id): ?string
+    {
+        if (!array_key_exists('id_operator', $args) || $args['id_operator'] === '' || $args['id_operator'] === null) {
+            return null;
+        }
+        $newOp = (int)$args['id_operator'];
+        if ($newOp < 1 || $newOp === (int)($current['id_operator'] ?? 0) || !self::isAssistStaff($newOp)) {
+            return null;
+        }
+
+        return t('procedures.assistant.preflight.assist_use_set_admin', [
+            'who' => self::staffLabel($newOp),
+            'id' => (string)$id,
+            'admin' => (string)$newOp,
+        ]);
+    }
+
+    private static function isAssistStaff(int $userId): bool
+    {
+        if ($userId < 1
+            || !Database::tableExists('base_users')
+            || !Database::columnExists('base_users', 'ASSIST_TEAM')
+        ) {
+            return false;
+        }
+        $st = Database::pdo()->prepare('SELECT ASSIST_TEAM FROM base_users WHERE id = ? LIMIT 1');
+        $st->execute([$userId]);
+
+        return (int)$st->fetchColumn() > 0;
+    }
+
+    private static function staffLabel(int $userId): string
+    {
+        if ($userId < 1 || !class_exists('UsersRepository', false)) {
+            return '#' . $userId;
+        }
+        try {
+            $label = trim(UsersRepository::acronymsList([$userId]));
+        } catch (Throwable $e) {
+            $label = '';
+        }
+
+        return $label !== '' ? $label : ('#' . $userId);
     }
 
     /**
@@ -307,7 +398,9 @@ final class ProceduresAssignPreflight
             $msg = trim($e->getMessage());
             $code = 'blocked';
             $notOn = t('booking.err.not_on_shift');
-            if ($msg === $notOn || stripos($msg, 'not_on_shift') !== false) {
+            if (I18n::isText($msg, 'booking.err.assist_not_operator')) {
+                $code = 'assist_not_operator';
+            } elseif ($msg === $notOn || stripos($msg, 'not_on_shift') !== false) {
                 $code = 'not_on_shift';
             } elseif (I18n::isText($msg, 'booking.err.slot_past_shift_end') || I18n::isText($msg, 'booking.err.slot_past_work_end')) {
                 $code = 'slot_past_shift_end';

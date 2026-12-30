@@ -17,6 +17,10 @@ Related product docs: [video.md](video.md), [video-label.md](video-label.md), [a
 | `freesaas` | Local FreeSaaS supervise + standby-sync + doctor/update (opt-in) | Mac / Windows PC |
 | `agent_host` | Hermes bridge: status probe + push tasks / employee provision via gateway (§ 12b, opt-in) — [ai-employees.md](ai-employees.md) | Mac |
 | `timetrack_cursor` | Cursor hooks + title poller → `POST /agent/timetrack/ingest` (opt-in) — [timetrack.md](timetrack.md) | Mac |
+| `messages_max` | MAX client for the messages hub; FreeSaaS pushes sends to `/v1/messages/jobs`; personal messages at once, groups in a two-minute batch — [messages.md](messages.md) | Mac |
+| `messages_telegram` | Personal Telegram Web, or TDLib when `transport=tdlib`; service `messages_telegram` on port 18485 — [messages.md](messages.md) | Mac |
+| `messages_whatsapp` | Personal WhatsApp Web; service `messages_whatsapp` on port 18486 — [messages.md](messages.md) | Mac |
+| `messages_instagram` | Personal Instagram Direct; service `messages_instagram` on port 18487 — [messages.md](messages.md) | Mac |
 | `egisz` | EGISZ / N3 IEMK SOAP via PHP after OpenVPN split-tunnel (opt-in; omit or `worker_enabled=0` to disable) — [egisz.md](egisz.md) | Mac / VPS |
 | `llm` | Embeddings for `memory` (push only, answers in the same request; own `ollama serve` on 127.0.0.1:11435; key scope `llm.jobs`) — [README](../../workers/plugins/llm/README.md) | Mac |
 
@@ -545,7 +549,23 @@ Windows: `workers\bin\freesaas-workers.cmd autostart on`, then browser on the PC
 
 Optional: macOS `.command` that `cd`s to the repo and runs `dashboard --open` for a manual session.
 
-## 15. Plugin `web` (search and pages)
+## 15. Plugin `messages_max` (MAX client)
+
+Push service `messages` on local port `18484`. FreeSaaS calls `POST /v1/messages/jobs` `{op: send}` and reads `GET /v1/messages/status`. The worker posts to `/agent/messages/events` when a personal or bot message arrives, and every two minutes if a group had new messages. Channels, unknown types and muted chats are not forwarded.
+
+`configs/local.json`: `base_url`, device token `fsmg_*`, `mode` = `live`, `allow_send` false until sending is allowed. Private CA: `ca_bundle`. Keep `verify_ssl` on. Playwright opens `web.max.ru` in a visible window for QR sign-in.
+
+The live client reads the current `web.max.ru` binary frames (protocol 10, MessagePack, LZ4). After QR sign-in the Chromium window stays running. Personal and bot names come from a profile request after login; the login snapshot itself carries only ids.
+
+Tests: `python3 workers/plugins/messages_max/tests/test_filter.py`, `test_group_batch.py`, `test_simulator.py`, and `node workers/plugins/messages_max/tests/test_codec.js`.
+
+Telegram, WhatsApp, and Instagram use the same slot farm on ports 18485, 18486, and 18487. Each plugin has its own `configs/local.json`, device token, and profile. Tests: `python3 workers/plugins/messages_telegram/tests/test_farm.py`, `workers/plugins/messages_whatsapp/tests/test_farm.py`, and `workers/plugins/messages_instagram/tests/test_farm.py`.
+
+Telegram Web needs Playwright Chromium, like WhatsApp. The first sign-in is a QR code on the host screen. TDLib remains available with `"transport": "tdlib"`: on the Mac, `brew install tdlib`, then confirm `/opt/homebrew/lib/libtdjson.dylib`. Create the key at [https://my.telegram.org](https://my.telegram.org) → **API development tools** and copy `api_id` and `api_hash` into `workers/plugins/messages_telegram/configs/local.json` together with `libtdjson`. The device token comes from `/messages/settings`. After a TDLib restart, sign in there with the phone, the code from the Telegram app, and the cloud password. Full steps: [messages.md](messages.md).
+
+---
+
+## 16. Plugin `web` (search and pages)
 
 Push only: `POST /v1/web/jobs` `{op: search|open|research}` answers in the same request; key scope `web.jobs`. Stores no pages and no queries in the log.
 

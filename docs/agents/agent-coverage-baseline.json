@@ -1600,6 +1600,69 @@
             "uncovered_routes": [],
             "uncovered_actions": []
         },
+        "messages": {
+            "ops": [
+                "messages.chat.disconnect",
+                "messages.chat.get",
+                "messages.chat.history",
+                "messages.chats.connected",
+                "messages.connect.cancel",
+                "messages.connect.start",
+                "messages.connect.tick",
+                "messages.contact.get",
+                "messages.contact.save",
+                "messages.contacts",
+                "messages.contacts.save",
+                "messages.draft",
+                "messages.find",
+                "messages.find.cancel",
+                "messages.find.open",
+                "messages.find.result",
+                "messages.find.start",
+                "messages.find.tick",
+                "messages.history",
+                "messages.history.cancel",
+                "messages.history.start",
+                "messages.history.tick",
+                "messages.inbox",
+                "messages.react",
+                "messages.send",
+                "messages.settings.get",
+                "messages.settings.save",
+                "messages.worker.ack",
+                "messages.worker.events",
+                "messages.worker.hello",
+                "messages.worker.outbox",
+                "messages.worker.sync"
+            ],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "messages_instagram": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "messages_max": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "messages_sim": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "messages_telegram": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
+        "messages_whatsapp": {
+            "ops": [],
+            "uncovered_routes": [],
+            "uncovered_actions": []
+        },
         "napopravku": {
             "ops": [
                 "napopravku.ping",

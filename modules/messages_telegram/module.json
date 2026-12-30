@@ -1,0 +1,25 @@
+{
+    "id": "messages_telegram",
+    "name": "messages_telegram.module.name",
+    "description": "messages_telegram.module.description",
+    "version": "0.2.10",
+    "type": "messages",
+    "requires": {"core": ">=1.1.47", "messages": ">=0.5.0"},
+    "optionalRequires": {},
+    "tables": [],
+    "uninstall": {"strategy": "leave_tables"},
+    "permissions": [],
+    "hooks": {"subscribe": ["messages.provider.seed", "messages.provider.send", "messages.provider.history", "messages.provider.photos", "messages.provider.find", "messages.provider.open", "core.edge_hosts.sections"], "publish": []},
+    "routes": {"pages": []},
+    "catalog": {"categories": ["communications", "integrations"], "maturity": "alpha", "tags": ["integration"], "screenshots": []},
+    "configurator": {"role": "option", "of": "messages", "num": 30, "title": "messages_telegram.module.offer"},
+    "setup": {"steps": []},
+    "majorChanges": [
+        {"id": "live", "version": "0.1.0", "date": "2026-12-30", "path": "/messages/settings",
+         "title": "messages_telegram.change.live.title", "benefit": "messages_telegram.change.live.benefit"},
+        {"id": "web", "version": "0.2.0", "date": "2026-12-30", "path": "/messages/settings",
+         "title": "messages_telegram.change.web.title", "benefit": "messages_telegram.change.web.benefit"},
+        {"id": "photos", "version": "0.2.9", "date": "2026-12-30", "path": "/messages",
+         "title": "messages_telegram.change.photos.title", "benefit": "messages_telegram.change.photos.benefit"}
+    ]
+}

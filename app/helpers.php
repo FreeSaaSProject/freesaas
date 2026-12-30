@@ -114,6 +114,11 @@ function linkify_html(string $html): string {
                 return e($inner !== '' ? $inner : $href);
             }
             $innerHtml = $m[3];
+            // A nested tag means this regex may have stopped at an inner </a>.
+            // Rewriting that slice would drop closing tags and break the surrounding page.
+            if (preg_match('/<(?!\/?(?:b|strong|i|em|u|s|span|br|code)\b)[a-z]/i', $innerHtml)) {
+                return $m[0];
+            }
             $inner = trim(strip_tags($innerHtml));
             $external = html_link_is_external($href);
             $target = $external ? ' target="_blank"' : '';

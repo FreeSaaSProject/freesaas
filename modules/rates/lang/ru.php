@@ -53,7 +53,7 @@ return [
     'rates.revoke.already_off_product' => 'Услуга «{product}» уже отключена',
     'rates.diagnose.title' => 'Доступ к услугам сотрудника #{id}',
     'rates.skill.search_title' => 'Поиск умений / услуг',
-    'rates.assistant.hint' => 'Умения/скиллы сотрудника (запись на услугу): «включи Павлу средиземноморский» → core.users.list(q=Павел) + rates.skill.search(q=средиземноморский) → rates.skill.diagnose → rates.skill.grant (ставит % и снимает запрет записи). «Отключи» → rates.skill.revoke (услуга=ban_procs; тип целиком=ban_booking). % берётся сам (свои типы / коллеги) или percent=… если needs_percent. Не путать с workweeks/calendar.',
+    'rates.assistant.hint' => 'Умения/скиллы сотрудника (запись на услугу): «включи сотруднику услугу» → core.users.list(q=имя) + rates.skill.search(q=услуга) → rates.skill.diagnose → rates.skill.grant (ставит % и снимает запрет записи). «Отключи» → rates.skill.revoke (услуга=ban_procs; тип целиком=ban_booking). % берётся сам (свои типы / коллеги) или percent=… если needs_percent. Не путать с workweeks/calendar.',
     'rates.assistant.preview.staff' => 'Сотрудник: {v}',
     'rates.assistant.preview.target' => 'Услуга/тип: {v}',
     'rates.assistant.preview.percent' => '%: {v}',

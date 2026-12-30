@@ -63,11 +63,19 @@ final class ConfiguratorHooks
         if ($dealId < 1 || !Auth::can('configurator.view') || !ConfiguratorStore::ready()) {
             return $payload;
         }
+        $scope = ConfiguratorApi::deal($dealId);
+        unset($scope['deal_id']);
+        $json = is_array($payload['json'] ?? null) ? $payload['json'] : [];
+        $json['configurator'] = $scope;
+        $payload['json'] = $json;
+        if (AgentHttp::wantsJson()) {
+            return $payload;
+        }
         $data = ConfiguratorStore::get($dealId);
         $catalog = ConfiguratorCatalog::current();
         $resolved = $data !== null ? ConfiguratorEngine::resolve($catalog, $data['items'], $data['industry']) : null;
         $plan = $resolved !== null ? ConfiguratorPlan::build($catalog, $resolved) : null;
-        $link = ConfiguratorLink::url($dealId);
+        $link = (string)$scope['link'];
         $share = ConfiguratorShare::forDeal($dealId, $link);
         $isLead = (string)($payload['deal']['pipeline_kind'] ?? '') === 'lead';
         ob_start();

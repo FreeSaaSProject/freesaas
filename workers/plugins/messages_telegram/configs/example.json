@@ -1,0 +1,19 @@
+{
+  "base_url": "https://admin.example",
+  "mode": "live",
+  "transport": "web",
+  "paused": false,
+  "verify_ssl": true,
+  "ca_bundle": "",
+  "api_id": 0,
+  "api_hash": "",
+  "libtdjson": "",
+  "slots": [
+    {
+      "id": "owner",
+      "label": "Owner",
+      "token": "fsmg_REPLACE_ME",
+      "allow_send": false
+    }
+  ]
+}

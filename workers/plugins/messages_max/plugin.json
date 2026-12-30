@@ -1,0 +1,25 @@
+{
+  "id": "messages_max",
+  "title": "Messages MAX",
+  "version": "0.4.8",
+  "entrypoint": "worker.py",
+  "requirements": "requirements.txt",
+  "status_file": "logs/status.json",
+  "depends_binaries": [],
+  "models": [],
+  "widgets": [
+    "health"
+  ],
+  "actions": [],
+  "service": "messages",
+  "local_api_port": 18484,
+  "capabilities": [
+    "status",
+    "send"
+  ],
+  "log_sources": {},
+  "platforms": [
+    "darwin"
+  ],
+  "comment": "MAX client farm for the FreeSaaS messages hub. One window per slot. Jobs carry the slot. Personal and bot messages post at once. Group messages post in one batch every two minutes. Channels and muted chats stay on the Mac."
+}

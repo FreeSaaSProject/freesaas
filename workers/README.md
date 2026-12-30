@@ -30,6 +30,10 @@ Or: `./workers/bin/freesaas-workers doctor`
 | `freesaas` | Local FreeSaaS supervise + standby-sync + doctor/update (opt-in) | Mac / Windows PC |
 | `agent_host` | Hermes bridge: status probe + push tasks / provision (opt-in) — [workers.md](../docs/agents/workers.md) § 12b | Mac |
 | `timetrack_cursor` | Cursor hooks + title poller → `/agent/timetrack/ingest` — [timetrack.md](../docs/agents/timetrack.md) | Mac |
+| `messages_max` | MAX client for the messages hub — [messages.md](../docs/agents/messages.md) | Mac |
+| `messages_telegram` | Personal Telegram client (TDLib) for the messages hub — [messages.md](../docs/agents/messages.md) | Mac |
+| `messages_whatsapp` | Personal WhatsApp Web client for the messages hub — [messages.md](../docs/agents/messages.md) | Mac |
+| `messages_instagram` | Personal Instagram Direct client for the messages hub — [messages.md](../docs/agents/messages.md) | Mac |
 | `egisz` | EGISZ / N3 IEMK SOAP after OpenVPN (opt-in, disableable) — [egisz.md](../docs/agents/egisz.md) | Mac / VPS |
 | `llm` | Embeddings for `memory` (search by meaning in personal chats), own Ollama — [README](plugins/llm/README.md) | Mac |
 

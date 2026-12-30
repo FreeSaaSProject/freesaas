@@ -1,5 +1,5 @@
 {
-  "comment": "Synthetic tomorrow roster: one Dasha (shift I) + one Tanya (shift II). Dates rewritten to eval-time tomorrow. Used by live.workweeks_resolve_names.",
+  "comment": "Synthetic tomorrow roster: one Anna (shift I) + one Maria (shift II). Dates rewritten to eval-time tomorrow. Used by live.workweeks_resolve_names.",
   "tomorrow_date_key": "date",
   "day": {
     "ok": true,
@@ -14,7 +14,7 @@
         "price_col": 1,
         "id_table": 1,
         "mas_max": 3,
-        "operator_name": "Курмазова Дарья Андреевна",
+        "operator_name": "Орлова Анна Андреевна",
         "ID_STATUS": 2,
         "assist_team": 1,
         "is_hidden": 0,
@@ -36,7 +36,7 @@
         "price_col": 2,
         "id_table": 1,
         "mas_max": 3,
-        "operator_name": "Вохмянина Татьяна Сергеевна",
+        "operator_name": "Лебедева Мария Сергеевна",
         "ID_STATUS": 2,
         "assist_team": 1,
         "is_hidden": 0,
@@ -58,8 +58,8 @@
     "core.users.list": {
       "ok": true,
       "items": [
-        {"id": 901, "name": "Курмазова Дарья Андреевна", "login": "dasha", "enabled": "1"},
-        {"id": 902, "name": "Вохмянина Татьяна Сергеевна", "login": "tanya", "enabled": "1"}
+        {"id": 901, "name": "Орлова Анна Андреевна", "login": "anna", "enabled": "1"},
+        {"id": 902, "name": "Лебедева Мария Сергеевна", "login": "maria", "enabled": "1"}
       ]
     },
     "workweeks.update": {"stub_pending": true},

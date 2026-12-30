@@ -22,6 +22,7 @@ return [
     'booking.err.phone' => 'phone required',
     'booking.err.orders' => 'orders module required to book',
     'booking.err.not_on_shift' => 'Operator is not on shift that day. Change the date or pick another specialist.',
+    'booking.err.assist_not_operator' => 'This staff member is on the admin team and cannot be the procedure specialist. To hand the procedure to an admin, change the desk admin, not the operator.',
     'booking.err.cannot_do' => 'Operator does not perform these services (rates / restrictions). Change services or specialist.',
     'booking.err.dt_start' => 'dt_start required (unix)',
     'booking.err.blocked_online' => 'Online booking is unavailable. Please book at the centre.',
@@ -92,4 +93,6 @@ return [
     'booking.bot.open_fallback' => '📅 Online booking is unavailable (public site host is not set).',
     'booking.module.offer' => 'Online booking',
     'booking.module.pitch' => 'Free slots and client booking from the site or at the front desk',
+    'booking.change.assist_operator.title' => 'Booking: an admin is not reported as off shift',
+    'booking.change.assist_operator.benefit' => 'If someone tries to assign an admin-team member as the specialist, the message says so instead of claiming they are not on shift.',
 ];

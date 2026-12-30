@@ -1,0 +1,23 @@
+{
+    "id": "messages_whatsapp",
+    "name": "messages_whatsapp.module.name",
+    "description": "messages_whatsapp.module.description",
+    "version": "0.1.7",
+    "type": "messages",
+    "requires": {"core": ">=1.1.47", "messages": ">=0.5.0"},
+    "optionalRequires": {},
+    "tables": [],
+    "uninstall": {"strategy": "leave_tables"},
+    "permissions": [],
+    "hooks": {"subscribe": ["messages.provider.seed", "messages.provider.send", "messages.provider.history", "messages.provider.photos", "messages.provider.find", "messages.provider.open", "core.edge_hosts.sections"], "publish": []},
+    "routes": {"pages": []},
+    "catalog": {"categories": ["communications", "integrations"], "maturity": "alpha", "tags": ["integration"], "screenshots": []},
+    "configurator": {"role": "option", "of": "messages", "num": 40, "title": "messages_whatsapp.module.offer"},
+    "setup": {"steps": []},
+    "majorChanges": [
+        {"id": "live", "version": "0.1.0", "date": "2026-12-30", "path": "/edge-hosts",
+         "title": "messages_whatsapp.change.live.title", "benefit": "messages_whatsapp.change.live.benefit"},
+        {"id": "photos", "version": "0.1.6", "date": "2026-12-30", "path": "/messages",
+         "title": "messages_whatsapp.change.photos.title", "benefit": "messages_whatsapp.change.photos.benefit"}
+    ]
+}

@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+return [
+    'messages_telegram.module.name' => 'Telegram',
+    'messages_telegram.module.description' => 'A staff member’s personal Telegram for the message hub. The client runs on an edge host.',
+    'messages_telegram.module.summary' => 'Enable with Messages. The host opens Telegram Web; TDLib is a separate switch once application keys exist.',
+    'messages_telegram.module.offer' => 'Own Telegram',
+    'messages_telegram.module.pitch' => 'Personal Telegram dialogs in the staff inbox',
+    'messages_telegram.edge.service' => 'Telegram client',
+    'messages_telegram.edge.title' => 'Telegram client',
+    'messages_telegram.edge.hint' => 'One host can keep several Telegram windows, one per account. The first sign-in uses a QR code on the host screen.',
+    'messages_telegram.edge.none' => 'The Telegram client is not enabled on any host.',
+    'messages_telegram.edge.need_login' => 'This account needs a QR sign-in on the host screen',
+    'messages_telegram.edge.ready' => 'Telegram session is open',
+    'messages_telegram.edge.send_on' => 'sending is on',
+    'messages_telegram.edge.send_off' => 'sending is off',
+    'messages_telegram.edge.simulator' => 'Test simulator',
+    'messages_telegram.edge.down' => 'The client on the host is not responding',
+    'messages_telegram.change.live.title' => 'Telegram: personal account in the inbox',
+    'messages_telegram.change.live.benefit' => 'A staff member signs in to their own Telegram, and personal dialogs arrive in their inbox.',
+    'messages_telegram.change.web.title' => 'Telegram: sign in through the web client',
+    'messages_telegram.change.web.benefit' => 'Until application keys exist, Telegram opens like WhatsApp: a QR code on the computer, without my.telegram.org.',
+    'messages_telegram.change.photos.title' => 'Telegram: photos in a chat',
+    'messages_telegram.change.photos.benefit' => 'The client stores a chat photo, and the picture can be opened in the conversation.',
+];

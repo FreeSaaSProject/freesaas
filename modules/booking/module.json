@@ -2,7 +2,7 @@
     "id": "booking",
     "name": "booking.module.name",
     "description": "booking.module.description",
-    "version": "1.0.14",
+    "version": "1.0.15",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -220,5 +220,14 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "assist-operator",
+            "version": "1.0.15",
+            "date": "2026-12-30",
+            "title": "booking.change.assist_operator.title",
+            "benefit": "booking.change.assist_operator.benefit"
+        }
+    ]
 }
