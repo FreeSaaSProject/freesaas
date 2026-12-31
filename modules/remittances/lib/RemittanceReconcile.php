@@ -10,6 +10,9 @@ final class RemittanceReconcile
 {
     private const TOLERANCE = 0.02;
 
+    /** @var array<int,string> move_id => hidden list ack form HTML */
+    private static array $listAckForms = [];
+
     /**
      * Sync / refresh batch for a move. Returns batch row or null if no agreement.
      *
@@ -68,6 +71,7 @@ final class RemittanceReconcile
             if ($applySupplier) {
                 self::maybeSetSupplier($move, $agreement);
             }
+            RemittanceBatchesRepository::syncAck($moveId);
             $out = RemittanceBatchesRepository::findByMoveId($moveId);
             return $out ?? ['id' => $batchId];
         }
@@ -110,6 +114,7 @@ final class RemittanceReconcile
         if ($applySupplier) {
             self::maybeSetSupplier($move, $agreement);
         }
+        RemittanceBatchesRepository::syncAck($moveId);
         return RemittanceBatchesRepository::findByMoveId($moveId);
     }
 
@@ -117,9 +122,10 @@ final class RemittanceReconcile
      * @param list<int> $moveIds
      * @return array<int,string> move_id => badge html
      */
-    public static function badgesHtml(array $moveIds): array
+    public static function badgesHtml(array $moveIds, bool $withListAck = false): array
     {
         $moveIds = array_values(array_unique(array_filter(array_map('intval', $moveIds))));
+        self::$listAckForms = [];
         if ($moveIds === [] || !RemittanceAgreementsRepository::tableReady()) {
             return [];
         }
@@ -170,6 +176,9 @@ final class RemittanceReconcile
                 continue;
             }
             $html = self::badgeFromBatch($batch);
+            if ($withListAck) {
+                $html .= self::listAckHtml($mid, $batch);
+            }
             if ($html !== '') {
                 $out[$mid] = $html;
             }
@@ -186,8 +195,13 @@ final class RemittanceReconcile
         }
         $status = (string)($batch['status'] ?? '');
         if ($status === 'unparsed') {
-            return '<span class="remit-chip remit-chip-warn" title="' . e(t('remittances.badge.unparsed')) . '">'
+            $html = '<span class="remit-chip remit-chip-warn" title="' . e(t('remittances.badge.unparsed')) . '">'
                 . e(t('remittances.badge.unparsed_short')) . '</span>';
+            if ((int)($batch['ack'] ?? 0) > 0) {
+                $html .= '<span class="remit-chip remit-chip-muted" title="' . e(t('remittances.badge.acked')) . '">'
+                    . e(t('remittances.badge.acked_short')) . '</span>';
+            }
+            return $html;
         }
         $from = (string)($batch['period_from'] ?? '');
         $to = (string)($batch['period_to'] ?? '');
@@ -208,8 +222,52 @@ final class RemittanceReconcile
             'delta' => $deltaLabel,
         ]);
         $body = $periodLabel !== '' ? $periodLabel . ' · Δ' . $deltaLabel : 'Δ' . $deltaLabel;
-        return '<span class="remit-chip ' . e($cls) . '" title="' . e($title) . '">'
+        $html = '<span class="remit-chip ' . e($cls) . '" title="' . e($title) . '">'
             . e(t('remittances.badge.short')) . ' ' . e($body) . '</span>';
+        if ((int)($batch['ack'] ?? 0) > 0 && in_array($status, ['mismatch', 'unparsed'], true)) {
+            $html .= '<span class="remit-chip remit-chip-muted" title="' . e(t('remittances.badge.acked')) . '">'
+                . e(t('remittances.badge.acked_short')) . '</span>';
+        }
+        return $html;
+    }
+
+    /** @param array<string,mixed> $batch */
+    public static function listAckHtml(int $moveId, array $batch): string
+    {
+        if ($moveId < 1 || !Auth::can('ledger.edit') || !RemittanceBatchesRepository::ackReady()) {
+            return '';
+        }
+        if ((int)($batch['ignored'] ?? 0) > 0) {
+            return '';
+        }
+        $status = (string)($batch['status'] ?? '');
+        if (!in_array($status, ['mismatch', 'unparsed'], true)) {
+            return '';
+        }
+        $acked = (int)($batch['ack'] ?? 0) > 0;
+        $ret = (string)($_SERVER['REQUEST_URI'] ?? '/ledger/moves');
+        if ($ret === '' || !str_starts_with($ret, '/ledger/moves')) {
+            $ret = '/ledger/moves';
+        }
+        $csrf = class_exists('Csrf', false) ? Csrf::token() : '';
+        $fid = 'remit-ack-' . $moveId;
+        $form = '<form id="' . e($fid) . '" method="post" action="/remittances/moves/' . $moveId
+            . '/action" hidden class="remit-ack">';
+        if ($csrf !== '') {
+            $form .= '<input type="hidden" name="csrf" value="' . e($csrf) . '">';
+        }
+        $form .= '<input type="hidden" name="ret" value="' . e($ret) . '">';
+        $form .= '<input type="hidden" name="action" value="' . ($acked ? 'unack' : 'ack') . '">';
+        $form .= '</form>';
+        self::$listAckForms[$moveId] = $form;
+        return '<button type="submit" form="' . e($fid) . '" class="btn-secondary remit-ack-btn">'
+            . e($acked ? t('remittances.action.unack') : t('remittances.action.ack'))
+            . '</button>';
+    }
+
+    public static function listAckFormsHtml(): string
+    {
+        return implode('', self::$listAckForms);
     }
 
     /**
@@ -256,6 +314,9 @@ final class RemittanceReconcile
             && (float)($batch['fee'] ?? 0) > 0
             && !$ignored
             && $status !== 'unparsed';
+        $acked = (int)($batch['ack'] ?? 0) > 0;
+        $canAck = !$ignored && in_array($status, ['mismatch', 'unparsed'], true) && Auth::can('ledger.edit')
+            && RemittanceBatchesRepository::ackReady();
 
         ob_start();
         $row = $move;

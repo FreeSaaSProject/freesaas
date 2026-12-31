@@ -738,6 +738,7 @@ class LiveWeb(JobClient):
                 for _ in range(24):
                     if page.evaluate(OPEN_CHAT_JS, chat_ext):
                         time.sleep(0.8)
+                        self._wait_compose(page)
                         return True
                     if not page.evaluate(SCROLL_LIST_JS):
                         break
@@ -747,6 +748,7 @@ class LiveWeb(JobClient):
                     if page.evaluate(OPEN_CHAT_JS, chat_ext):
                         time.sleep(0.8)
                         page.evaluate(CLEAR_SEARCH_JS)
+                        self._wait_compose(page)
                         return True
                     page.evaluate(CLEAR_SEARCH_JS)
                 page.evaluate(COVER_JS, True)
@@ -1107,19 +1109,102 @@ class LiveWeb(JobClient):
         moved = time.localtime(time.mktime(stamp) + delta * 86400)
         return time.strftime("%d.%m.%Y", moved)
 
+    def _compose_selectors(self) -> List[str]:
+        if self.kind == "whatsapp":
+            return [
+                '#main [data-testid="conversation-compose-box-input"]',
+                '#main div[contenteditable="true"][data-tab="10"]',
+                'footer div[contenteditable="true"]',
+                'div[contenteditable="true"][role="textbox"]',
+            ]
+        return [
+            'div[contenteditable="true"][role="textbox"]',
+            'footer div[contenteditable="true"]',
+            'div[contenteditable="true"][aria-label]',
+        ]
+
+    def _wait_compose(self, page: Any) -> None:
+        for sel in self._compose_selectors():
+            try:
+                page.locator(sel).last.wait_for(state="visible", timeout=2500)
+                return
+            except Exception:
+                continue
+
+    def _compose_box(self, page: Any) -> Any:
+        last_error: Optional[Exception] = None
+        for sel in self._compose_selectors():
+            box = page.locator(sel).last
+            try:
+                box.wait_for(state="visible", timeout=4000)
+                return box
+            except Exception as exc:
+                last_error = exc
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("compose_missing")
+
+    def _click_compose(self, box: Any) -> None:
+        try:
+            box.click(timeout=4000)
+        except Exception:
+            box.click(timeout=3000, force=True)
+
+    def _write_compose(self, page: Any, box: Any, text: str) -> None:
+        self._click_compose(box)
+        try:
+            box.fill("")
+        except Exception:
+            page.keyboard.press("Meta+A")
+            page.keyboard.press("Backspace")
+        parts = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        for index, part in enumerate(parts):
+            if part:
+                page.keyboard.insert_text(part)
+            if index < len(parts) - 1:
+                page.keyboard.press("Shift+Enter")
+
+    def _submit_compose(self, page: Any) -> None:
+        send = page.locator(
+            'button[aria-label*="Send"], button[aria-label*="Отправить"], span[data-icon="send"]'
+        ).last
+        try:
+            if send.count() > 0 and send.is_visible():
+                send.click(timeout=2000, force=True)
+                return
+        except Exception:
+            pass
+        page.keyboard.press("Enter")
+
+    def _compose_text(self, box: Any) -> str:
+        try:
+            return (box.inner_text() or "").strip()
+        except Exception:
+            return ""
+
     def _send(self, page: Any, chat_ext: str, text: str) -> Dict[str, Any]:
         if not text.strip():
             return {"ok": False, "error": "empty"}
         if not self._open_chat(page, chat_ext):
             return {"ok": False, "error": "unknown_chat"}
         try:
-            box = page.locator('footer div[contenteditable="true"], div[contenteditable="true"][role="textbox"]').last
-            box.click(timeout=5000)
-            box.fill(text)
-            page.keyboard.press("Enter")
+            try:
+                page.bring_to_front()
+            except Exception:
+                pass
+            page.evaluate(COVER_JS, False)
+            box = self._compose_box(page)
+            self._write_compose(page, box, text)
+            self._submit_compose(page)
             time.sleep(0.8)
+            if self._compose_text(box):
+                self._submit_compose(page)
+                time.sleep(0.6)
+            if self._compose_text(box):
+                raise RuntimeError("compose_not_cleared")
             page.evaluate(COVER_JS, True)
-        except Exception:
+        except Exception as exc:
+            print("send_failed", type(exc).__name__, str(exc).splitlines()[0][:200], flush=True)
             try:
                 page.evaluate(COVER_JS, True)
             except Exception:

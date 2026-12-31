@@ -28,6 +28,7 @@ Stickers receipt list: bulk **Create DPS…** picks a move type with `ID_ACT_IN_
 | `/ledger/moves/new` · `/{id}/edit` | Create/edit (type-gated fields, promised dates) |
 | `/ledger/moves/attach-act` | Attach stickers receipt act |
 | `/ledger/transfers/new` · `/{id}/edit` | Paired transfer (both legs); linked moves redirect here from `/ledger/moves/{id}/edit` |
+| `/ledger/settings` | Director: show/hide Split and accrual-spread blocks. Settings count live moves that already use each feature; turning a block off is refused until those moves are cleared (`?is_split=1`, `?accrual=1`). |
 
 ## Agent JSON
 
@@ -128,6 +129,10 @@ POST `/ledger/moves` with `recon_action` (op `ledger.moves.recon`):
 
 **Not a refund.** A promised payment is “booked now, cash later”. A refund is “cash moves now, but exclude from P&L”.
 
+### Card settings
+
+`/ledger/settings` (superadmin): **Enable split** and **Enable accrual spread**. Default on. The page counts live moves with `IS_SPLIT=1` and `ACCRUAL_MONTHS>1` and links to `/ledger/moves?is_split=1` / `?accrual=1`. Turning a flag off is refused while that count is above zero: reports still use the stored lines, but without the editor a later amount change would desync cash and type attribution. Off hides the matching block on the card. P&L direction stays visible.
+
 ### Splits (one bank amount → several types)
 
 **When:** one bank/POS line mixes articles (rent+utilities, goods+fixed assets, two business lines).
@@ -194,6 +199,7 @@ Marked `[RM01-DEMO]` in description (safe to delete before prod migrate):
 |--------|--------|
 | `payments` | Payment ID + multi-allocation (`base_payment_move_links`) via `ledger.moves.edit.sections`; links cleared on `ledger.moves.deleted`; auto-DPS (`ledger.from_payment`) still available |
 | `banks` | Statement sync toolbar on `/ledger/moves` when account is linked (`ledger.moves.list.toolbar` → `/banks/sync-account`); badges; filter `bank_review=1` for unclassified bank moves |
+| `remittances` | Badges on matching inflows; `ledger.moves.list.where` / `.filters` / `.forms` for `remit_review` and acknowledgement |
 | `suppliers` | Counterparty field |
 | `stickers` | Act-in attach |
 | `funds` | Fund movement select, «create fund movement from this move», fund badge, `extensions.funds`; type meta `fund_link` = flag `ID_FUND_ENABLED` or cash-flow class Investments — see [funds.md](funds.md) |

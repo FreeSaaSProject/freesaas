@@ -226,11 +226,14 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
   </div>
 
   <?php
+    $splitsOn = LedgerSettings::splitsEnabled();
+    $accrualOn = LedgerSettings::accrualEnabled();
     $splits = is_array($row['splits'] ?? null) ? $row['splits'] : [];
     $splitOpen = $splits !== [];
     $isRefund = !empty($row['is_refund']);
     $refundOf = (int)($row['refund_of_move_id'] ?? 0);
   ?>
+  <?php if ($splitsOn): ?>
   <details class="ledger-move-splits" data-ledger-splits<?= $hasType ? '' : ' hidden' ?><?= $splitOpen ? ' open' : '' ?>>
     <summary><?= te('ledger.moves.splits.title') ?></summary>
     <p class="muted"><?= te('ledger.moves.splits.hint') ?></p>
@@ -278,6 +281,7 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
       <span class="muted" data-ledger-splits-sum></span>
     </div>
   </details>
+  <?php endif; ?>
 
   <?php
     $accrualMonths = (int)($row['accrual_months'] ?? 0);
@@ -292,8 +296,10 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
     }
     $procedureTypes = is_array($procedureTypes ?? null) ? $procedureTypes : [];
   ?>
-  <details class="ledger-move-accrual" data-ledger-accrual<?= $hasType ? '' : ' hidden' ?><?= $accrualOpen ? ' open' : '' ?>>
-    <summary><?= te('ledger.moves.accrual.title') ?></summary>
+  <?php if ($accrualOn || $procedureTypes !== []): ?>
+  <details class="ledger-move-accrual" data-ledger-accrual<?= $hasType ? '' : ' hidden' ?><?= ($accrualOn && $accrualOpen) ? ' open' : '' ?>>
+    <summary><?= te($accrualOn ? 'ledger.moves.accrual.title' : 'ledger.moves.field.direction') ?></summary>
+    <?php if ($accrualOn): ?>
     <p class="muted"><?= te('ledger.moves.accrual.hint') ?></p>
     <label><?= te('ledger.moves.field.accrual_months') ?>
       <input type="number" name="accrual_months" min="0" max="24" step="1"
@@ -302,6 +308,7 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
     <label><?= te('ledger.moves.field.dt_accrual_start') ?>
       <input type="date" name="dt_accrual_start" value="<?= e($dtAccrualStartValue) ?>">
     </label>
+    <?php endif; ?>
     <?php if ($procedureTypes !== []): ?>
     <label><?= te('ledger.moves.field.direction') ?>
       <select name="procedure_type_id">
@@ -314,6 +321,7 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
     <p class="muted"><?= te('ledger.moves.direction_hint') ?></p>
     <?php endif; ?>
   </details>
+  <?php endif; ?>
 
   <details class="ledger-move-refund" data-ledger-refund<?= $hasType ? '' : ' hidden' ?><?= $isRefund ? ' open' : '' ?>>
     <summary><?= te('ledger.moves.refund.title') ?></summary>

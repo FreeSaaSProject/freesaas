@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.30",
+    "version": "1.1.32",
     "type": "product",
     "description": "ledger.module.description",
     "configurator": {
@@ -98,7 +98,8 @@
             "/ledger/moves/supplier",
             "/ledger/moves/{id}/edit",
             "/ledger/transfers/new",
-            "/ledger/transfers/{id}/edit"
+            "/ledger/transfers/{id}/edit",
+            "/ledger/settings"
         ]
     },
     "agent": {
@@ -220,7 +221,7 @@
                 "method": "GET",
                 "path": "/ledger/moves",
                 "permission": "ledger.view",
-                "description": "List account moves (newest first). Use q to search purpose/descr (a word as the user wrote it, do not translate). Also: account_id, type_id, type_ids (comma list), direction (1 income / -1 expense), date_from, date_to (YYYY-MM-DD), year, month, supplier_id, promise (1/2/3), unconfirmed (1=unconfirmed, 2=confirmed), bank_review (1/2/3)."
+                "description": "List account moves (newest first). Use q to search purpose/descr (a word as the user wrote it, do not translate). Also: account_id, type_id, type_ids (comma list), direction (1 income / -1 expense), date_from, date_to (YYYY-MM-DD), year, month, supplier_id, promise (1/2/3), unconfirmed (1=unconfirmed, 2=confirmed), bank_review (1/2/3), is_split=1, accrual=1, remit_review (1 need review, 2 mismatch, 3 unparsed, 4 acknowledged)."
             },
             {
                 "id": "ledger.moves.recon",
@@ -432,6 +433,31 @@
                         "attach": { "type": "integer", "description": "1 (default) = set on the move; 0 = only create" }
                     }
                 }
+            },
+            {
+                "id": "ledger.settings.get",
+                "method": "GET",
+                "path": "/ledger/settings",
+                "permission": "ledger.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "Ledger card settings from cfg/modules/ledger.ini: splits_enabled and accrual_enabled (1/0; missing key = 1). Also usage.splits and usage.accrual counts. Turning a flag off is refused while usage is above zero."
+            },
+            {
+                "id": "ledger.settings.save",
+                "method": "POST",
+                "path": "/ledger/settings",
+                "permission": "ledger.edit",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Save ledger card settings; only keys present in the body change. Body: splits_enabled, accrual_enabled (0/1). Turning a flag off fails while live moves still use splits or accrual months.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "splits_enabled": { "type": "integer", "description": "0/1 show Split by type on the move card" },
+                        "accrual_enabled": { "type": "integer", "description": "0/1 show accrual months on the move card" }
+                    }
+                }
             }
         ]
     },
@@ -457,6 +483,16 @@
             "path": "/ledger/moves",
             "icon": "↔️",
             "title": "ledger.menu.moves"
+        },
+        {
+            "group": "core.menu.group.finance",
+            "kind": "settings",
+            "num": 40,
+            "path": "/ledger/settings",
+            "icon": "🛠️",
+            "title": "ledger.menu.settings",
+            "permission": "ledger.edit",
+            "capability": "SUPERADMIN_ACCESS"
         }
     ],
     "configSchema": [],
@@ -484,6 +520,9 @@
             "ledger.moves.badges",
             "ledger.moves.counterparties",
             "ledger.moves.list.toolbar",
+            "ledger.moves.list.where",
+            "ledger.moves.list.filters",
+            "ledger.moves.list.forms",
             "ledger.moves.edit.sections",
             "ledger.moves.form.fields",
             "ledger.moves.validate",
@@ -581,6 +620,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "card-settings",
+            "version": "1.1.31",
+            "date": "2026-12-31",
+            "path": "/ledger/settings",
+            "title": "ledger.change.card_settings.title",
+            "benefit": "ledger.change.card_settings.benefit"
+        },
         {
             "id": "supplier-quick",
             "version": "1.1.30",

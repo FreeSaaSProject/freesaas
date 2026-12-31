@@ -37,14 +37,15 @@ final class AssistantGroupsBotHandler
         }
 
         $chatId = (string)($payload['chat_id'] ?? '');
-        if (!AssistantGroupsConfig::isAllowedChat($chatId)) {
-            return $payload;
-        }
-
         $kind = (string)($payload['kind'] ?? '');
         $token = (string)($payload['token'] ?? '');
         if ($token === '') {
             $token = AssistantGroupsConfig::maxToken();
+        }
+        if (!AssistantGroupsConfig::isAllowedChat($chatId)) {
+            self::explainNotAllowed($payload, $token, $chatId, $kind);
+            $payload['handled'] = true;
+            return $payload;
         }
 
         if ($kind === 'callback') {
@@ -60,7 +61,8 @@ final class AssistantGroupsBotHandler
         }
 
         $text = trim((string)($payload['text'] ?? ''));
-        if ($text === '') {
+        $filesFound = self::foundFiles($payload);
+        if ($text === '' && $filesFound === []) {
             $payload['handled'] = true;
             return $payload;
         }
@@ -92,7 +94,9 @@ final class AssistantGroupsBotHandler
         }
 
         $clean = self::stripMention($text, $botMeta);
-        if ($clean === '') {
+        $fileCtx = self::fileCtx($payload, $token, $uid);
+        $waiting = class_exists('AssistantBotFiles', false) && AssistantBotFiles::waiting($fileCtx);
+        if ($clean === '' && $filesFound === [] && !$waiting) {
             if ($isReplyToBot) {
                 // Bare reply with only a mention stripped — still empty.
                 AssistantGroupsKeyboards::reply($token, $chatId, t('assistant_groups.bot.empty_after_mention'));
@@ -100,7 +104,34 @@ final class AssistantGroupsBotHandler
             return $payload;
         }
 
-        if (class_exists('AssistantHarness', false)) {
+        if ($filesFound !== [] || $waiting) {
+            $read = self::readGroupFiles($fileCtx, $filesFound, $clean === '');
+            if ($read['ask']) {
+                AssistantGroupsKeyboards::reply($token, $chatId, t('assistant_groups.bot.file_ask'));
+                return $payload;
+            }
+            if ($read['error'] !== '') {
+                AssistantGroupsKeyboards::reply($token, $chatId, $read['error']);
+                return $payload;
+            }
+            if ($clean === '') {
+                $clean = $read['question'];
+            }
+            if ($read['note'] !== '') {
+                $clean = trim($clean . "\n" . $read['note']);
+            }
+        } else {
+            $read = ['shown' => []];
+        }
+
+        if ($clean === '') {
+            if ($isReplyToBot) {
+                AssistantGroupsKeyboards::reply($token, $chatId, t('assistant_groups.bot.empty_after_mention'));
+            }
+            return $payload;
+        }
+
+        if ($filesFound === [] && !$waiting && class_exists('AssistantHarness', false)) {
             $confirmIntent = AssistantHarness::detectConfirmIntent($clean);
             if ($confirmIntent === 'confirm' || $confirmIntent === 'cancel') {
                 self::handleTextConfirm($token, $chatId, $uid, $user, $confirmIntent);
@@ -124,7 +155,7 @@ final class AssistantGroupsBotHandler
             $clean = t('assistant_groups.bot.user_prefix', ['name' => $speaker]) . $clean;
         }
 
-        self::runDraft($token, $chatId, $uid, $user, $clean, $isReplyToBot, $softPick);
+        self::runDraft($token, $chatId, $uid, $user, $clean, $isReplyToBot, $softPick, $read['shown']);
         return $payload;
     }
 
@@ -518,7 +549,8 @@ final class AssistantGroupsBotHandler
         array $user,
         string $text,
         bool $isReplyToBot = false,
-        ?array $softPick = null
+        ?array $softPick = null,
+        array $shown = []
     ): void {
         $ops = AssistantGroupsCatalog::opsForGroup();
         // Always has dialog.clear; product tools from group_ops (may be empty).
@@ -541,7 +573,12 @@ final class AssistantGroupsBotHandler
         if ($isReplyToBot && $history !== []) {
             $text = t('assistant_groups.bot.reply_prefix') . $text;
         }
-        $history[] = ['role' => 'user', 'content' => $text];
+        $turn = ['role' => 'user', 'content' => $text];
+        if ($shown !== []) {
+            $shown[] = ['type' => 'text', 'text' => $text];
+            $turn['shown'] = $shown;
+        }
+        $history[] = $turn;
         $systemExtra = t('assistant_groups.bot.system_extra');
         $speakerName = trim((string)($user['name'] ?? $user['login'] ?? ''));
         if ($speakerName === '') {
@@ -1044,6 +1081,144 @@ final class AssistantGroupsBotHandler
             $text = preg_replace('/@' . $uid . '\b[,:]?\s*/u', '', $text) ?? $text;
         }
         return trim($text);
+    }
+
+    /**
+     * A group outside the allowlist stays closed. A mention or a reply to the bot gets the reason, at most once in a while.
+     *
+     * @param array<string,mixed> $payload
+     */
+    private static function explainNotAllowed(array $payload, string $token, string $chatId, string $kind): void
+    {
+        if ($chatId === '' || $token === '' || ($kind !== 'text' && $kind !== 'message' && $kind !== 'callback')) {
+            return;
+        }
+        $text = trim((string)($payload['text'] ?? ''));
+        $botMeta = self::botIdentity($token);
+        $addressed = $kind === 'callback'
+            || self::isMentioned($text, $botMeta)
+            || self::isReplyToBot($chatId, $payload, $botMeta);
+        if (!$addressed || !self::allowNotice($chatId)) {
+            return;
+        }
+        AssistantGroupsKeyboards::reply($token, $chatId, t('assistant_groups.bot.not_allowed', [
+            'chat_id' => $chatId,
+        ]));
+    }
+
+    /** One notice per chat in ten minutes, so a mention loop cannot flood the group. */
+    private static function allowNotice(string $chatId): bool
+    {
+        $dir = base_path('var/assistant_groups/notices');
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            return true;
+        }
+        $safe = preg_replace('/[^0-9A-Za-z_-]+/', '_', $chatId) ?? 'chat';
+        $path = $dir . '/' . $safe . '.txt';
+        $last = is_file($path) ? (int)trim((string)@file_get_contents($path)) : 0;
+        if ($last > 0 && (time() - $last) < 600) {
+            return false;
+        }
+        @file_put_contents($path, (string)time());
+
+        return true;
+    }
+
+    /**
+     * Max message inside a staff-bot payload or a dedicated-group update.
+     *
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public static function messageRaw(array $payload): array
+    {
+        $raw = is_array($payload['raw'] ?? null) ? $payload['raw'] : [];
+        if (isset($raw['message']) && is_array($raw['message']) && !isset($raw['body'])) {
+            return $raw['message'];
+        }
+
+        return $raw;
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return list<array{ref:string,name:string}>
+     */
+    private static function foundFiles(array $payload): array
+    {
+        if (!class_exists('AssistantBotFiles', false)) {
+            return [];
+        }
+
+        return AssistantBotFiles::found([
+            'platform' => 'max',
+            'raw' => self::messageRaw($payload),
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    private static function fileCtx(array $payload, string $token, int $uid): array
+    {
+        return [
+            'platform' => 'max',
+            'bot' => 'groups',
+            'chat_id' => (string)($payload['chat_id'] ?? ''),
+            'token' => $token,
+            'text' => (string)($payload['text'] ?? ''),
+            'user' => ['id' => $uid],
+            'raw' => self::messageRaw($payload),
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $ctx
+     * @param list<array{ref:string,name:string}> $filesFound
+     * @return array{ask:bool,error:string,question:string,note:string,shown:list<array<string,mixed>>}
+     */
+    private static function readGroupFiles(array $ctx, array $filesFound, bool $bare): array
+    {
+        $empty = ['ask' => false, 'error' => '', 'question' => '', 'note' => '', 'shown' => []];
+        if (!class_exists('MemFileReader', false) || !MemFileReader::ready()) {
+            if (class_exists('AssistantBotFiles', false)) {
+                AssistantBotFiles::drop($ctx);
+            }
+
+            return ['ask' => false, 'error' => t('assistant_groups.bot.file_off'), 'question' => '', 'note' => '', 'shown' => []];
+        }
+        if ($filesFound !== []) {
+            $error = AssistantBotFiles::keep($ctx, $filesFound);
+            if ($error !== '') {
+                AssistantBotFiles::drop($ctx);
+
+                return ['ask' => false, 'error' => $error, 'question' => '', 'note' => '', 'shown' => []];
+            }
+        }
+        if ($bare) {
+            return ['ask' => true, 'error' => '', 'question' => '', 'note' => '', 'shown' => []];
+        }
+        if (!AssistantBotFiles::waiting($ctx)) {
+            return $empty;
+        }
+
+        return AssistantBotFiles::take($ctx, static function (array $files) use ($empty): array {
+            try {
+                $checked = MemFileReader::check($files, class_exists('LlmConfig', false) && LlmConfig::seesImages());
+            } catch (InvalidArgumentException $e) {
+                return ['ask' => false, 'error' => $e->getMessage(), 'question' => '', 'note' => '', 'shown' => []];
+            }
+            $names = implode(', ', array_column($checked, 'name'));
+
+            return [
+                'ask' => false,
+                'error' => '',
+                'question' => MemFileReader::question($checked),
+                'note' => $names !== '' ? t('assistant_groups.bot.file_note', ['names' => $names]) : '',
+                'shown' => MemFileReader::shown($checked, ''),
+            ];
+        }) ?: $empty;
     }
 
 }

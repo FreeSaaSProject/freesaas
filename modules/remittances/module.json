@@ -2,7 +2,7 @@
     "id": "remittances",
     "name": "remittances.module.name",
     "description": "remittances.module.description",
-    "version": "0.1.10",
+    "version": "0.1.12",
     "type": "product",
     "configurator": {
         "role": "option",
@@ -88,7 +88,7 @@
                 "method": "POST",
                 "path": "/remittances/moves/{moveId}/action",
                 "permission": "ledger.edit",
-                "description": "action=sync|ignore|unignore|post_fee on a ledger move"
+                "description": "action=sync|ignore|unignore|ack|unack|post_fee on a ledger move. ack marks a mismatch or unparsed batch as known; the delta stays until reconcile matches. Recalc that changes status or deltas clears ack."
             }
         ]
     },
@@ -111,8 +111,13 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
+            "core.notices.collect",
             "ledger.moves.badges",
             "ledger.moves.edit.sections",
+            "ledger.moves.list.where",
+            "ledger.moves.list.filters",
+            "ledger.moves.list.forms",
+            "core.bulk.check_item",
             "banks.moves.ingested"
         ],
         "publish": [
@@ -123,6 +128,10 @@
         {
             "list_id": "remittances",
             "action": "delete"
+        },
+        {
+            "list_id": "ledger_moves",
+            "action": "ack_remit"
         }
     ],
     "setup": {
@@ -150,5 +159,23 @@
                 ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "ack",
+            "version": "0.1.11",
+            "date": "2026-12-31",
+            "path": "/ledger/moves?remit_review=1",
+            "title": "remittances.change.ack.title",
+            "benefit": "remittances.change.ack.benefit"
+        },
+        {
+            "id": "bulk-ack",
+            "version": "0.1.12",
+            "date": "2026-12-31",
+            "path": "/ledger/moves?remit_review=1",
+            "title": "remittances.change.bulk_ack.title",
+            "benefit": "remittances.change.bulk_ack.benefit"
+        }
+    ]
 }

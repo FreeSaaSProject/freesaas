@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-30T18:52:25+00:00",
+    "generated_at": "2026-12-31T11:33:42+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -451,7 +451,7 @@
         },
         {
             "id": "assistant",
-            "version": "1.12.1",
+            "version": "1.12.3",
             "type": "product",
             "name": {
                 "en": "Assistant",
@@ -510,7 +510,7 @@
         },
         {
             "id": "assistant_groups",
-            "version": "1.0.29",
+            "version": "1.1.1",
             "type": "product",
             "name": {
                 "en": "Assistant in groups",
@@ -526,12 +526,14 @@
             },
             "requires": {
                 "core": ">=1.1.45",
-                "assistant": ">=1.0.0",
+                "assistant": ">=1.12.2",
                 "bots": ">=1.0.0"
             },
             "optionalRequires": {
                 "llm": ">=1.0.0",
-                "workweeks": ">=1.0.0"
+                "workweeks": ">=1.0.0",
+                "media": ">=0.2.1",
+                "memory": ">=0.7.3"
             },
             "catalog": {
                 "categories": [
@@ -1006,7 +1008,7 @@
         },
         {
             "id": "banks",
-            "version": "0.1.48",
+            "version": "0.1.49",
             "type": "product",
             "name": {
                 "en": "Banks",
@@ -2453,8 +2455,7 @@
             },
             "catalog": {
                 "categories": [
-                    "crm",
-                    "site"
+                    "crm"
                 ],
                 "maturity": "alpha",
                 "tags": [
@@ -2901,7 +2902,7 @@
             },
             "catalog": {
                 "categories": [
-                    "platform"
+                    "communications"
                 ],
                 "maturity": "alpha",
                 "tags": []
@@ -3293,7 +3294,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.30",
+            "version": "1.1.32",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -3648,7 +3649,7 @@
         },
         {
             "id": "memory",
-            "version": "0.7.2",
+            "version": "0.7.3",
             "type": "product",
             "name": {
                 "en": "Memory and chats",
@@ -3674,7 +3675,7 @@
             },
             "catalog": {
                 "categories": [
-                    "platform"
+                    "communications"
                 ],
                 "maturity": "alpha",
                 "tags": []
@@ -3922,7 +3923,7 @@
         },
         {
             "id": "messages_whatsapp",
-            "version": "0.1.7",
+            "version": "0.1.8",
             "type": "messages",
             "name": {
                 "en": "WhatsApp",
@@ -4911,7 +4912,7 @@
         },
         {
             "id": "remittances",
-            "version": "0.1.10",
+            "version": "0.1.12",
             "type": "product",
             "name": {
                 "en": "Remittances",
@@ -5534,7 +5535,7 @@
         },
         {
             "id": "stickers",
-            "version": "1.1.1",
+            "version": "1.1.2",
             "type": "product",
             "name": {
                 "en": "Stickers",
@@ -6195,7 +6196,7 @@
             },
             "catalog": {
                 "categories": [
-                    "platform"
+                    "communications"
                 ],
                 "maturity": "alpha",
                 "tags": []

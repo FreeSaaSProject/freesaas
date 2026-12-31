@@ -5,7 +5,7 @@ $wantsJson = AgentHttp::wantsJson();
 $moveId = (int)Router::param('moveId');
 $action = trim((string)($_POST['action'] ?? ''));
 $ret = trim((string)($_POST['ret'] ?? ''));
-if ($ret === '' || strpos($ret, '/ledger/moves/') !== 0) {
+if ($ret === '' || !str_starts_with($ret, '/ledger/moves') || str_contains($ret, '//')) {
     $ret = '/ledger/moves/' . $moveId . '/edit';
 }
 
@@ -35,11 +35,18 @@ try {
     } elseif ($action === 'ignore') {
         RemittanceReconcile::syncMove($moveId);
         RemittanceBatchesRepository::setIgnored($moveId, true);
+        RemittanceBatchesRepository::syncAck($moveId);
         $msg = t('remittances.flash.ignored');
     } elseif ($action === 'unignore') {
         RemittanceBatchesRepository::setIgnored($moveId, false);
         RemittanceReconcile::syncMove($moveId, null, true);
         $msg = t('remittances.flash.unignored');
+    } elseif ($action === 'ack') {
+        RemittanceBatchesRepository::setAck($moveId, true);
+        $msg = t('remittances.flash.acked');
+    } elseif ($action === 'unack') {
+        RemittanceBatchesRepository::setAck($moveId, false);
+        $msg = t('remittances.flash.unacked');
     } elseif ($action === 'post_fee') {
         $res = RemittanceFeePoster::postForMove($moveId);
         if (!$res['ok']) {

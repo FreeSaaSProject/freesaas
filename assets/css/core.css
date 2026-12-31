@@ -32,6 +32,18 @@ html[data-theme="dark"] {
   --radius: 14px;
   --rail-w: 220px;
   --topbar-h: 3.25rem;
+  /* Aliases used by module CSS written against older / guessed token names. */
+  --border: var(--line);
+  --border-strong: color-mix(in srgb, var(--text) 28%, var(--line));
+  --surface: var(--bg1);
+  --surface-2: var(--bg2);
+  --bg-elevated: var(--bg2);
+  --bg-card: var(--bg1);
+  --bg: var(--bg1);
+  --fg: var(--text);
+  --bg-muted: var(--bg-elev);
+  --surface-muted: var(--bg2);
+  --bg-hover: var(--bg-elev);
 }
 
 html[data-theme="light"] {
@@ -61,6 +73,17 @@ html[data-theme="light"] {
   --grad-b: rgba(2, 132, 199, 0.08);
   --grad-base-top: #eef3f7;
   --grad-base-bot: #f4f7fa;
+  --border: var(--line);
+  --border-strong: color-mix(in srgb, var(--text) 28%, var(--line));
+  --surface: var(--bg1);
+  --surface-2: var(--bg2);
+  --bg-elevated: var(--bg2);
+  --bg-card: var(--bg1);
+  --bg: var(--bg1);
+  --fg: var(--text);
+  --bg-muted: var(--bg-elev);
+  --surface-muted: var(--bg2);
+  --bg-hover: var(--bg-elev);
 }
 
 * { box-sizing: border-box; }
@@ -1403,7 +1426,7 @@ a.pager-chip:hover {
 .modules-section-lede { margin: -0.35rem 0 0.75rem; font-size: 0.92rem; }
 .modules-card--installable {
   border-style: dashed;
-  background: color-mix(in srgb, var(--bg, #fff) 92%, var(--accent, #0b6));
+  background: color-mix(in srgb, var(--bg1) 92%, var(--accent, #0b6));
 }
 .modules-card--recommended {
   border-color: color-mix(in srgb, var(--accent, #0b6) 55%, transparent);
@@ -1795,7 +1818,7 @@ a.pager-chip:hover {
   align-items: baseline;
   gap: 0.25rem 0.55rem;
   padding: 0.2rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border, #ddd) 70%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
 .user-menu-preview-item:last-child {
   border-bottom: 0;
@@ -2794,7 +2817,7 @@ table.data tr.is-disabled td a {
 .comment-body.tone-green { color: var(--ok); font-weight: 600; }
 .comment-body.tone-red { color: var(--danger); font-weight: 600; }
 .comment-edit-dialog {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 0;
   max-width: min(640px, 96vw);
@@ -2835,7 +2858,7 @@ table.data tr.is-disabled td a {
 .news-checklist { display: grid; gap: 0.65rem; }
 .checklist-progress {
   height: 0.45rem;
-  background: color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -3715,7 +3738,7 @@ table.data tr.is-bulk-selected.is-disabled td {
   max-height: 18rem;
   overflow: auto;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border, #ccc);
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 .db-table-picker {
@@ -3756,7 +3779,7 @@ table.data tr.is-bulk-selected.is-disabled td {
   width: 1.15rem;
   height: 1.15rem;
   border-radius: 50%;
-  border: 1px solid var(--border, #ccc);
+  border: 1px solid var(--line);
   cursor: pointer;
   list-style: none;
   color: var(--muted, #666);
@@ -3768,9 +3791,9 @@ table.data tr.is-bulk-selected.is-disabled td {
 .db-help-body {
   margin: 0.5rem 0 0.75rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border, #ccc);
+  border: 1px solid var(--line);
   border-radius: 4px;
-  background: var(--surface-2, #f7f7f7);
+  background: var(--bg2);
   font-weight: 400;
   font-size: 0.9rem;
 }
@@ -3898,8 +3921,8 @@ h2.subhead .db-help,
 .db-fetch-form {
   margin: 0.75rem 0 1.25rem;
   padding: 0.75rem 0;
-  border-top: 1px solid var(--border, #ddd);
-  border-bottom: 1px solid var(--border, #ddd);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .db-fetch-form .field {
   display: flex;
@@ -3919,7 +3942,7 @@ body.db-job-busy {
   display: inline-block;
   padding: 0.1rem 0.4rem;
   font-size: 0.75rem;
-  border: 1px solid var(--border, #ccc);
+  border: 1px solid var(--line);
   border-radius: 0.25rem;
   color: var(--muted, #666);
   vertical-align: middle;
@@ -3935,7 +3958,7 @@ body.db-job-busy {
   padding: 0.35rem 0.5rem;
   font-size: 0.85rem;
   word-break: break-all;
-  background: var(--bg, #f6f6f6);
+  background: var(--bg2);
   border-radius: 0.35rem;
 }
 .gcal-queue,

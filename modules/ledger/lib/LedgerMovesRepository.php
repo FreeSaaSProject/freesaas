@@ -515,6 +515,21 @@ final class LedgerMovesRepository
                 $params[] = $p;
             }
         }
+        if (!empty($opts['is_split']) && Database::columnExists('base_account_moves', 'IS_SPLIT')) {
+            $where[] = 'm.IS_SPLIT = 1';
+        }
+        if (!empty($opts['accrual']) && Database::columnExists('base_account_moves', 'ACCRUAL_MONTHS')) {
+            $where[] = 'm.ACCRUAL_MONTHS > 1';
+        }
+        $hooked = EventBus::emit('ledger.moves.list.where', [
+            'opts' => $opts,
+            'where' => $where,
+            'params' => $params,
+        ]);
+        if (is_array($hooked)) {
+            $where = is_array($hooked['where'] ?? null) ? $hooked['where'] : $where;
+            $params = is_array($hooked['params'] ?? null) ? $hooked['params'] : $params;
+        }
         return ['where' => implode(' AND ', $where), 'params' => $params];
     }
 
@@ -965,7 +980,8 @@ final class LedgerMovesRepository
             $promiseExecuted = !empty($post['promise_executed']) ? 1 : 0;
         }
 
-        $splitsProvided = array_key_exists('splits', $post) || !empty($post['split_editor']);
+        $splitsOn = LedgerSettings::splitsEnabled();
+        $splitsProvided = $splitsOn && (array_key_exists('splits', $post) || !empty($post['split_editor']));
         $splits = [];
         if ($splitsProvided) {
             $splitsRaw = $post['splits'] ?? [];
@@ -1033,29 +1049,38 @@ final class LedgerMovesRepository
             $dtLinkedReceive = (int)($existing['dt_linked_receive'] ?? 0);
         }
 
-        $accrualMonths = max(0, min(24, (int)($post['accrual_months'] ?? ($existing['accrual_months'] ?? 0))));
+        $accrualOn = LedgerSettings::accrualEnabled();
+        $accrualMonths = 0;
         $dtAccrualStart = 0;
         $dtAccrualEnd = 0;
-        if ($accrualMonths > 1) {
-            $startRaw = trim((string)($post['dt_accrual_start'] ?? ''));
-            if ($startRaw !== '') {
-                if (ctype_digit($startRaw)) {
-                    $dtAccrualStart = (int)$startRaw;
-                } else {
-                    $parsedAs = strtotime(str_replace('T', ' ', $startRaw));
-                    $dtAccrualStart = $parsedAs !== false ? $parsedAs : 0;
-                }
-            }
-            if ($dtAccrualStart < 1) {
-                $dtAccrualStart = self::dayStart($dt);
-            }
-            // Inclusive months: start month + (N-1).
-            $dtAccrualEnd = strtotime('+' . ($accrualMonths - 1) . ' months', $dtAccrualStart) ?: $dtAccrualStart;
-            $dtAccrualEnd = self::dayStart($dtAccrualEnd);
-        } elseif ($existing !== null && !array_key_exists('accrual_months', $post)) {
+        if (!$accrualOn) {
+            // Hidden form fields must not wipe a stored accrual spread.
+            $accrualMonths = (int)($existing['accrual_months'] ?? 0);
             $dtAccrualStart = (int)($existing['dt_accrual_start'] ?? 0);
             $dtAccrualEnd = (int)($existing['dt_accrual_end'] ?? 0);
-            $accrualMonths = (int)($existing['accrual_months'] ?? 0);
+        } else {
+            $accrualMonths = max(0, min(24, (int)($post['accrual_months'] ?? ($existing['accrual_months'] ?? 0))));
+            if ($accrualMonths > 1) {
+                $startRaw = trim((string)($post['dt_accrual_start'] ?? ''));
+                if ($startRaw !== '') {
+                    if (ctype_digit($startRaw)) {
+                        $dtAccrualStart = (int)$startRaw;
+                    } else {
+                        $parsedAs = strtotime(str_replace('T', ' ', $startRaw));
+                        $dtAccrualStart = $parsedAs !== false ? $parsedAs : 0;
+                    }
+                }
+                if ($dtAccrualStart < 1) {
+                    $dtAccrualStart = self::dayStart($dt);
+                }
+                // Inclusive months: start month + (N-1).
+                $dtAccrualEnd = strtotime('+' . ($accrualMonths - 1) . ' months', $dtAccrualStart) ?: $dtAccrualStart;
+                $dtAccrualEnd = self::dayStart($dtAccrualEnd);
+            } elseif ($existing !== null && !array_key_exists('accrual_months', $post)) {
+                $dtAccrualStart = (int)($existing['dt_accrual_start'] ?? 0);
+                $dtAccrualEnd = (int)($existing['dt_accrual_end'] ?? 0);
+                $accrualMonths = (int)($existing['accrual_months'] ?? 0);
+            }
         }
 
         $data = [

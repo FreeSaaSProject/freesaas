@@ -20,4 +20,6 @@ return [
     'messages_whatsapp.change.live.benefit' => 'Сотрудник входит в свой WhatsApp, и личные диалоги попадают в его ящик.',
     'messages_whatsapp.change.photos.title' => 'WhatsApp: фото в переписке',
     'messages_whatsapp.change.photos.benefit' => 'Клиент сохраняет фото из чата, и снимок можно открыть в переписке.',
+    'messages_whatsapp.change.send.title' => 'WhatsApp: отправка из ящика',
+    'messages_whatsapp.change.send.benefit' => 'Сообщение из переписки уходит в WhatsApp, в том числе многострочное.',
 ];

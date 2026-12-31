@@ -407,6 +407,7 @@ if (!$isNew && $id > 0) {
     $badgePayload = EventBus::emit('ledger.moves.badges', [
         'ids' => [$id],
         'type_by_move' => [$id => (int)($row['type_id'] ?? 0)],
+        'surface' => 'edit',
         'by_id' => [],
     ]);
     $moveBadgeHtml = (string)(($badgePayload['by_id'][$id] ?? ''));
@@ -468,6 +469,7 @@ if ($wantsJson) {
         'refund_candidates' => $refundCandidates,
         'splits' => is_array($row['splits'] ?? null) ? $row['splits'] : [],
         'procedure_types' => $procedureTypes,
+        'settings' => LedgerSettings::values(),
         'period_locked' => $periodLocked,
         'period_locked_label' => $periodLockedLabel,
         'revisions' => $revisions,

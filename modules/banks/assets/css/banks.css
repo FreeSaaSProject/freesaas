@@ -8,9 +8,9 @@
 .banks-hub-tab {
   display: inline-block;
   padding: 0.45rem 0.9rem;
-  border: 1px solid var(--border, #d0d5dd);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--surface, #fff);
+  background: var(--bg1);
   color: inherit;
   text-decoration: none;
   font-size: 0.95rem;
@@ -52,9 +52,9 @@
 .banks-settings-tab {
   display: inline-block;
   padding: 0.4rem 0.75rem;
-  border: 1px solid var(--border, #d0d5dd);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--surface, #fff);
+  background: var(--bg1);
   color: inherit;
   text-decoration: none;
   font-size: 0.9rem;
@@ -101,7 +101,7 @@
 .banks-connect-panel {
   margin: 0 0 1.25rem;
   padding: 0.85rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--border, #ccc) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: 0.35rem;
 }
 
@@ -121,13 +121,13 @@
   flex-direction: column;
   min-width: 0;
   padding: 0.65rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--border, #ccc) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   border-radius: 0.3rem;
   overflow: hidden;
 }
 
 .banks-connect-card.is-connected {
-  border-color: color-mix(in srgb, var(--accent-2, #0a7) 45%, var(--border, #ccc));
+  border-color: color-mix(in srgb, var(--accent-2, #0a7) 45%, var(--line));
 }
 
 .banks-unverified-chip {
@@ -138,8 +138,8 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: lowercase;
-  color: #92400e;
-  background: #fef3c7;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
   border-radius: 0.25rem;
 }
 
@@ -187,7 +187,7 @@ input.banks-redirect-uri {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9rem;
   cursor: text;
-  background: color-mix(in srgb, var(--bg, #fff) 92%, var(--accent-2, #0a7) 8%);
+  background: color-mix(in srgb, var(--bg1) 92%, var(--accent-2, #0a7) 8%);
 }
 
 .banks-redirect-code {
@@ -226,9 +226,10 @@ input.banks-redirect-uri {
 .banks-sync-form--ledger {
   margin: 0.5rem 0 1rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--border, #ccc);
+  border: 1px solid var(--line);
   border-radius: 0.3rem;
-  background: color-mix(in srgb, var(--bg-elevated, #f6f6f6) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+  color: var(--text);
 }
 
 .banks-sync-form--ledger .banks-sync-form-label {
@@ -274,13 +275,13 @@ input.banks-redirect-uri {
 .banks-last-sync {
   margin: 0 0 1rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--warn, #b80) 35%, var(--border, #ccc));
+  border: 1px solid color-mix(in srgb, var(--warn, #b80) 35%, var(--line));
   border-radius: 0.3rem;
   background: color-mix(in srgb, var(--warn, #b80) 8%, transparent);
 }
 
 .banks-last-sync.is-ok {
-  border-color: color-mix(in srgb, var(--accent-2, #0a7) 35%, var(--border, #ccc));
+  border-color: color-mix(in srgb, var(--accent-2, #0a7) 35%, var(--line));
   background: color-mix(in srgb, var(--accent-2, #0a7) 8%, transparent);
 }
 
@@ -300,7 +301,7 @@ input.banks-redirect-uri {
 .banks-hub-common {
   margin: 0 0 1.25rem;
   padding: 0.85rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--border, #ccc) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: 0.35rem;
 }
 .banks-hub-common h2 {
@@ -325,9 +326,9 @@ input.banks-redirect-uri {
 .banks-wizard-step {
   display: inline-block;
   padding: 0.35rem 0.65rem;
-  border: 1px solid var(--border, #d0d5dd);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--surface, #fff);
+  background: var(--bg1);
   color: inherit;
   text-decoration: none;
   font-size: 0.85rem;
@@ -343,7 +344,7 @@ input.banks-redirect-uri {
   font-weight: 600;
 }
 .banks-wizard-step.is-done {
-  border-color: color-mix(in srgb, var(--accent-2, #0a7) 50%, var(--border, #ccc));
+  border-color: color-mix(in srgb, var(--accent-2, #0a7) 50%, var(--line));
 }
 .banks-wizard-step.is-skipped {
   opacity: 0.65;
@@ -352,7 +353,7 @@ input.banks-redirect-uri {
 .banks-wizard-panel {
   margin: 0 0 1rem;
   padding: 0.85rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--border, #ccc) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: 0.35rem;
 }
 .banks-wizard-panel h2 {

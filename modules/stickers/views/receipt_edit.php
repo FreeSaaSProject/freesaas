@@ -12,6 +12,7 @@ declare(strict_types=1);
 /** @var array<int,string> $products */
 /** @var array<int,array{unit:string,unitu:string}> $productUnits */
 /** @var bool $canWriteoff */
+/** @var bool $headerLocked */
 /** @var string $message */
 /** @var string $error */
 $productUnits = is_array($productUnits ?? null) ? $productUnits : [];
@@ -19,6 +20,7 @@ $sums = is_array($sums ?? null) ? $sums : StickerInsRepository::emptySums();
 $sumsTotal = (int)($sumsTotal ?? 0);
 $dpsMoves = is_array($dpsMoves ?? null) ? $dpsMoves : [];
 $ledgerOn = !empty($ledgerOn);
+$headerLocked = !empty($headerLocked);
 ?>
 <section class="page-head"><h1><?= e((string)$title) ?></h1></section>
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
@@ -41,14 +43,17 @@ $ledgerOn = !empty($ledgerOn);
   </p>
 <?php endif; ?>
 <?php
-  $lockFields = !$isNew;
+  $lockFields = $headerLocked;
   $ro = $lockFields ? ' readonly' : '';
   $dis = $lockFields ? ' disabled' : '';
 ?>
-<?php if ($isNew): ?>
-<form method="post" class="form-grid form-wide">
-<?php else: ?>
+<?php if ($headerLocked): ?>
+  <p class="muted"><?= te('stickers.err.act_signed_locked') ?></p>
+<?php endif; ?>
+<?php if ($lockFields): ?>
 <div class="form-grid form-wide">
+<?php else: ?>
+<form method="post" class="form-grid form-wide">
 <?php endif; ?>
   <fieldset>
     <label><?= te('stickers.col.descr') ?>
@@ -70,19 +75,19 @@ $ledgerOn = !empty($ledgerOn);
         <?php endforeach; ?>
       </select>
     </label>
-    <label class="check"><input type="checkbox" name="is_signed" value="1"<?= !empty($row['is_signed']) ? ' checked' : '' ?><?= $dis ?>> <?= te('stickers.col.signed') ?></label>
-    <label class="check"><input type="checkbox" name="is_sticked" value="1"<?= !empty($row['is_sticked']) ? ' checked' : '' ?><?= $dis ?>> <?= te('stickers.col.sticked') ?></label>
+    <label class="check"><?php if (!$lockFields): ?><input type="hidden" name="is_signed" value="0"><?php endif; ?><input type="checkbox" name="is_signed" value="1"<?= !empty($row['is_signed']) ? ' checked' : '' ?><?= $dis ?>> <?= te('stickers.col.signed') ?></label>
+    <label class="check"><?php if (!$lockFields): ?><input type="hidden" name="is_sticked" value="0"><?php endif; ?><input type="checkbox" name="is_sticked" value="1"<?= !empty($row['is_sticked']) ? ' checked' : '' ?><?= $dis ?>> <?= te('stickers.col.sticked') ?></label>
   </fieldset>
   <div class="page-actions">
-    <?php if ($isNew): ?>
+    <?php if (!$lockFields): ?>
     <button class="btn-primary" type="submit"><?= te('core.common.save') ?></button>
     <?php endif; ?>
     <a class="btn-secondary" href="/stickers/receipts"><?= te('core.common.cancel') ?></a>
   </div>
-<?php if ($isNew): ?>
-</form>
-<?php else: ?>
+<?php if ($lockFields): ?>
 </div>
+<?php else: ?>
+</form>
 <?php endif; ?>
 
 <?php if (!$isNew): ?>

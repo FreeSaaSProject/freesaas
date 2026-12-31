@@ -268,12 +268,13 @@ final class AssistantHarness
                 continue;
             }
             $content = (string)($m['content'] ?? '');
-            if ($content === '' && $role === 'user') {
+            $shown = !empty($m['shown']) && is_array($m['shown']) ? $m['shown'] : null;
+            if ($content === '' && $shown === null && $role === 'user') {
                 continue;
             }
             // A chat may last for months: without dates "today" of an old question looks like the present one.
             $stamp = $role === 'user' && (int)($m['dt'] ?? 0) > 0 ? '[' . date('Y-m-d H:i', (int)$m['dt']) . '] ' : '';
-            $norm[] = ['role' => $role, 'content' => !empty($m['parts']) && is_array($m['parts']) ? AssistantChats::withFiles($stamp . $content, $m['parts']) : $stamp . $content];
+            $norm[] = ['role' => $role, 'content' => $shown ?? (!empty($m['parts']) && is_array($m['parts']) ? AssistantChats::withFiles($stamp . $content, $m['parts']) : $stamp . $content)];
         }
         if (count($norm) < 2) {
             return self::fail(t('assistant.chat.empty'));

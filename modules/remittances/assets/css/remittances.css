@@ -36,5 +36,6 @@
 .remit-delta-ok { color: var(--ok, #15803d); font-weight: 600; }
 .remit-delta-bad { color: var(--danger, #b91c1c); font-weight: 600; }
 .remit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.remit-ack-btn { margin-left: 0.35rem; padding: 0.05rem 0.4rem; font-size: 0.75rem; vertical-align: middle; }
 .remit-dryrun { margin-top: 1rem; font-size: 0.9rem; }
 .remit-dryrun code { font-size: 0.8rem; word-break: break-all; }

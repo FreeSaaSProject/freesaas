@@ -2,7 +2,7 @@
     "id": "stickers",
     "name": "stickers.module.name",
     "description": "stickers.module.description",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -156,7 +156,39 @@
                 "method": "POST",
                 "path": "/stickers/receipts/{id}/edit",
                 "permission": "stickers.edit",
-                "description": "Update receipt act"
+                "description": "Update receipt act header: id_supplier, descr, id_stock, is_signed, is_sticked. Omitted fields stay as they are. Attach a supplier after create with id_supplier. Signed acts stay locked without SUPERADMIN_ACCESS. Sticker lines stay on stickers.ins.*",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "integer",
+                            "description": "Receipt act id"
+                        },
+                        "id_supplier": {
+                            "type": "integer",
+                            "description": "Supplier id from suppliers.list or suppliers.create; 0 clears"
+                        },
+                        "descr": {
+                            "type": "string"
+                        },
+                        "doc_no": {
+                            "type": "string",
+                            "description": "Invoice number; appended to descr when missing"
+                        },
+                        "id_stock": {
+                            "type": "integer"
+                        },
+                        "is_signed": {
+                            "type": "integer"
+                        },
+                        "is_sticked": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "id"
+                    ]
+                }
             },
             {
                 "id": "stickers.ins.list",
@@ -481,6 +513,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "receipt-header",
+            "version": "1.1.2",
+            "date": "2026-12-31",
+            "path": "/stickers/receipts",
+            "title": "stickers.change.receipt_header.title",
+            "benefit": "stickers.change.receipt_header.benefit"
+        },
         {
             "id": "invoice",
             "version": "1.1.0",

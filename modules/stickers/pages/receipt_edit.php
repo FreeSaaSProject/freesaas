@@ -23,16 +23,9 @@ if (!$isNew) {
 $message = '';
 $error = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    // Existing acts are view-only for header fields; stickers are managed via /stickers/ins.
-    if (!$isNew) {
-        if ($wantsJson) {
-            AgentHttp::error(t('stickers.err.act_locked'), 403);
-            return;
-        }
-        $error = t('stickers.err.act_locked');
-    } else {
-        try {
-            $data = Acts2InRepository::dataFromPost($_POST);
+    try {
+        $data = Acts2InRepository::dataFromPost($_POST, $isNew ? null : $row);
+        if ($isNew) {
             $lines = Acts2InRepository::linesFromPost($_POST);
             $created = Acts2InRepository::createWithLines($data, $lines, Auth::userId());
             $newId = (int)$created['id'];
@@ -48,14 +41,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             redirect('/stickers/receipts/' . $newId . '/edit?saved=1');
             return;
-        } catch (Throwable $e) {
-            if ($wantsJson) {
-                AgentHttp::error($e->getMessage(), 400);
-                return;
-            }
-            $error = $e->getMessage();
-            $row = array_merge($row, $_POST);
         }
+        Acts2InRepository::update($id, $data, Auth::userId());
+        $row = Acts2InRepository::find($id) ?: $row;
+        if ($wantsJson) {
+            AgentHttp::emit(['ok' => true, 'id' => $id, 'item' => $row]);
+            return;
+        }
+        $message = t('core.common.saved');
+    } catch (Throwable $e) {
+        if ($wantsJson) {
+            AgentHttp::error($e->getMessage(), 400);
+            return;
+        }
+        $error = $e->getMessage();
+        $row = array_merge($row, $_POST);
     }
 }
 if (isset($_GET['saved']) && $message === '') {
@@ -109,6 +109,7 @@ if ($wantsJson) {
         'suppliers' => $suppliers,
         'products' => $products,
         'product_units' => $productUnits,
+        'header_locked' => !$isNew && Acts2InRepository::headerLocked($row),
     ]);
     return;
 }
@@ -116,6 +117,7 @@ if ($wantsJson) {
 View::render('receipt_edit', [
     'title' => $isNew ? t('stickers.receipt.edit_new') : t('stickers.receipt.edit', ['id' => $id]),
     'isNew' => $isNew,
+    'headerLocked' => !$isNew && Acts2InRepository::headerLocked($row),
     'row' => $row,
     'stocks' => $stocks,
     'suppliers' => $suppliers,

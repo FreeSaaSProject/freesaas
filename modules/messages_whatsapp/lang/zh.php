@@ -20,4 +20,6 @@ return [
     'messages_whatsapp.change.live.benefit' => '员工登录自己的 WhatsApp 后，私人对话进入其收件箱。',
     'messages_whatsapp.change.photos.title' => 'WhatsApp：聊天中的照片',
     'messages_whatsapp.change.photos.benefit' => '客户端会保存聊天照片，可以在对话中打开。',
+    'messages_whatsapp.change.send.title' => 'WhatsApp：从收件箱发送',
+    'messages_whatsapp.change.send.benefit' => '对话中的消息会通过 WhatsApp 发出，包括多行文本。',
 ];

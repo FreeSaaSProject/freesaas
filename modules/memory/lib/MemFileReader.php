@@ -114,6 +114,82 @@ final class MemFileReader
         return $out;
     }
 
+    /**
+     * Pictures and PDF text of a turn that does not keep the files (a group question).
+     *
+     * @param list<array{path:string,name:string,image:bool,pages:array<int,string>}> $files result of check()
+     * @return list<array<string,mixed>>
+     */
+    public static function shown(array $files, string $text): array
+    {
+        $out = [];
+        $pictures = 0;
+        $chars = self::MAX_CHARS;
+        foreach ($files as $f) {
+            $out[] = ['type' => 'text', 'text' => '[file: ' . $f['name'] . ']'];
+            if (!empty($f['image'])) {
+                $url = $pictures < self::MAX_PICTURES ? self::localPicture((string)$f['path'], self::mimeOf((string)$f['path'])) : '';
+                if ($url !== '') {
+                    $pictures++;
+                    $out[] = ['type' => 'image_url', 'image_url' => ['url' => $url]];
+                }
+                continue;
+            }
+            foreach ($f['pages'] as $n => $pageText) {
+                $pageText = (string)$pageText;
+                if ($pageText !== '') {
+                    if (mb_strlen($pageText, 'UTF-8') > $chars) {
+                        $pageText = mb_substr($pageText, 0, $chars, 'UTF-8');
+                    }
+                    $chars -= mb_strlen($pageText, 'UTF-8');
+                    $out[] = ['type' => 'text', 'text' => '--- page ' . (int)$n . " ---\n" . $pageText];
+                    if ($chars < 1) {
+                        break;
+                    }
+                    continue;
+                }
+                if ($pictures >= self::MAX_PICTURES) {
+                    continue;
+                }
+                $drawn = MemPdf::page((string)$f['path'], (int)$n);
+                $url = $drawn !== '' ? self::localPicture($drawn, 'image/jpeg') : '';
+                if ($drawn !== '') {
+                    @unlink($drawn);
+                }
+                if ($url !== '') {
+                    $pictures++;
+                    $out[] = ['type' => 'text', 'text' => '--- page ' . (int)$n . ' (a scan, shown below) ---'];
+                    $out[] = ['type' => 'image_url', 'image_url' => ['url' => $url]];
+                }
+            }
+        }
+        if ($text !== '') {
+            $out[] = ['type' => 'text', 'text' => $text];
+        }
+
+        return $out;
+    }
+
+    /** Reduced copy of a local picture as a data URI; '' = cannot be drawn. */
+    private static function localPicture(string $path, string $mime): string
+    {
+        $small = class_exists('MediaImage', false) ? MediaImage::reduced($path, $mime, self::EDGE, 85) : '';
+        if ($small === '') {
+            return '';
+        }
+        $jpeg = (string)@file_get_contents($small);
+        @unlink($small);
+
+        return $jpeg !== '' ? 'data:image/jpeg;base64,' . base64_encode($jpeg) : '';
+    }
+
+    private static function mimeOf(string $path): string
+    {
+        $mime = strtolower((string)(new finfo(FILEINFO_MIME_TYPE))->file($path));
+
+        return $mime !== '' ? $mime : 'image/jpeg';
+    }
+
     /** A question of its own for files sent without words. @param list<array{image:bool}> $files result of check() */
     public static function question(array $files): string
     {

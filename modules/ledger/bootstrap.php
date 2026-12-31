@@ -13,6 +13,7 @@ require_once __DIR__ . '/lib/LedgerMovesRepository.php';
 require_once __DIR__ . '/lib/LedgerAssistantPreview.php';
 require_once __DIR__ . '/lib/LedgerBiContrib.php';
 require_once __DIR__ . '/lib/LedgerSupplierQuick.php';
+require_once __DIR__ . '/lib/LedgerSettings.php';
 
 EventBus::on('bi.datasets', [LedgerBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [LedgerBiContrib::class, 'onRecipes']);
@@ -55,6 +56,16 @@ EventBus::on('assistant.write.preview', static function ($payload) {
 Assets::register('ledger', [
     'css' => ['ledger.css'],
     'js' => ['ledger.js'],
+]);
+
+ModuleManager::registerRoute('/ledger/settings', [
+    'module' => 'ledger',
+    'methods' => ['GET', 'POST'],
+    'permission' => 'ledger.edit',
+    'capability' => 'SUPERADMIN_ACCESS',
+    'handler' => static function (): void {
+        require base_path('modules/ledger/pages/settings.php');
+    },
 ]);
 
 $pages = [

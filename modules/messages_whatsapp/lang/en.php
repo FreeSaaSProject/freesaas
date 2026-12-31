@@ -20,4 +20,6 @@ return [
     'messages_whatsapp.change.live.benefit' => 'A staff member signs in to their own WhatsApp, and personal dialogs arrive in their inbox.',
     'messages_whatsapp.change.photos.title' => 'WhatsApp: photos in a chat',
     'messages_whatsapp.change.photos.benefit' => 'The client stores a chat photo, and the picture can be opened in the conversation.',
+    'messages_whatsapp.change.send.title' => 'WhatsApp: send from the inbox',
+    'messages_whatsapp.change.send.benefit' => 'A message from the chat goes out through WhatsApp, including multi-line text.',
 ];

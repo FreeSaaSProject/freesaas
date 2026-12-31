@@ -16,6 +16,9 @@ declare(strict_types=1);
 /** @var int $promise */
 /** @var int $unconfirmed */
 /** @var int $bankReview */
+/** @var int $isSplit */
+/** @var int $accrual */
+/** @var int $remitReview */
 /** @var bool $banksFilterAvailable */
 /** @var int $bankReviewCount */
 /** @var array<int,string> $accounts */
@@ -49,6 +52,7 @@ declare(strict_types=1);
 /** @var array<int,string> $moveBadges */
 /** @var array<int,list<array{id:int,name:string,cnt:int,total:int}>> $supplierSuggestByMove */
 /** @var string $listToolbarHtml */
+/** @var string $extraFormsHtml */
 /** @var array{type:string,message:string}|null $pageFlash */
 $path = '/ledger/moves';
 $listId = 'ledger_moves';
@@ -130,7 +134,8 @@ $typeSummary = count($typeSel) === 0
         : t('ledger.moves.filter_type_n', ['n' => count($typeSel)]));
 $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !== 0 || $dateFrom !== '' || $dateTo !== ''
     || $year > 0 || $month > 0 || $paymentId > 0 || $supplierId > 0 || $promise > 0
-    || (int)($unconfirmed ?? 0) > 0 || !empty($bankReview));
+    || (int)($unconfirmed ?? 0) > 0 || !empty($bankReview)
+    || !empty($isSplit) || !empty($accrual) || !empty($remitReview));
 ?>
 <form class="filters ledger-filters" method="get" action="<?= e($path) ?>" data-auto-filter>
   <?= ListQuery::sortHiddenInputs($sort, $dir, (int)$perPage) ?>
@@ -250,6 +255,13 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
     <?php endif; ?>
   </label>
   <?php endif; ?>
+  <?php if (!empty($isSplit)): ?>
+    <input type="hidden" name="is_split" value="1">
+  <?php endif; ?>
+  <?php if (!empty($accrual)): ?>
+    <input type="hidden" name="accrual" value="1">
+  <?php endif; ?>
+  <?= $extraFiltersHtml ?? '' ?>
   <?php if ($filtersActive): ?>
   <div class="lf lf-reset"><a class="btn-secondary" href="<?= e($path) ?>"><?= te('ledger.moves.filter_reset') ?></a></div>
   <?php endif; ?>
@@ -676,6 +688,7 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
   <input type="hidden" name="fot_alloc_ack" value="<?= (int)$af['ack'] ?>">
 </form>
 <?php endforeach; ?>
+<?= $extraFormsHtml ?? '' ?>
 
 <?php if ($canCreateSupplier) {
     $supplierDialogAttach = true;

@@ -2,7 +2,7 @@
     "id": "assistant_groups",
     "name": "assistant_groups.module.name",
     "description": "assistant_groups.module.description",
-    "version": "1.0.29",
+    "version": "1.1.1",
     "type": "product",
     "configurator": {
         "role": "option",
@@ -25,12 +25,14 @@
     },
     "requires": {
         "core": ">=1.1.45",
-        "assistant": ">=1.0.0",
+        "assistant": ">=1.12.2",
         "bots": ">=1.0.0"
     },
     "optionalRequires": {
         "llm": ">=1.0.0",
-        "workweeks": ">=1.0.0"
+        "workweeks": ">=1.0.0",
+        "media": ">=0.2.1",
+        "memory": ">=0.7.3"
     },
     "provides": [
         "assistant_groups.channel"
@@ -126,5 +128,22 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "not_allowed",
+            "version": "1.1.1",
+            "date": "2026-12-31",
+            "path": "/assistant-groups/settings",
+            "title": "assistant_groups.change.not_allowed.title",
+            "benefit": "assistant_groups.change.not_allowed.benefit"
+        },
+        {
+            "id": "files",
+            "version": "1.1.0",
+            "date": "2026-12-31",
+            "title": "assistant_groups.change.files.title",
+            "benefit": "assistant_groups.change.files.benefit"
+        }
+    ]
 }

@@ -95,8 +95,7 @@
     },
     "catalog": {
         "categories": [
-            "crm",
-            "site"
+            "crm"
         ],
         "maturity": "alpha",
         "tags": [

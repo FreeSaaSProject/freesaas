@@ -20,8 +20,8 @@ Permissions: `remittances.manage` (agreements), `remittances.delete`. Badges/sec
 |------|------|
 | `/remittances` | List agreements |
 | `/remittances/new`, `/remittances/{id}/edit` | Counterparty (`ID_SUPPLIER` picker), account/type filters, fee %, `fee_posting`, parser preset + editable slot regexes, dry-run |
-| `/ledger/moves` | Remittance badges on matching inflows (period · Δ) |
-| `/ledger/moves/{id}/edit` | Reconcile section: expected by day, deltas, sync / ignore / post fee |
+| `/ledger/moves` | Remittance badges on matching inflows (period · Δ). Header chip for mismatch/unparsed batches that are not acknowledged. Filter `remit_review` (1 need review, 2 mismatch, 3 unparsed, 4 acknowledged). List button or bulk action `ack_remit` («С отмеченными») acknowledges a remaining mismatch without hiding the red delta. |
+| `/ledger/moves/{id}/edit` | Reconcile section: expected by day, deltas, sync / ignore / ack / post fee |
 
 No separate Excel-style report screen.
 
@@ -66,4 +66,4 @@ curl -sS -b jar.txt -X POST 'https://admin.example/remittances/moves/6763/action
 ## Tables
 
 - `base_remittance_agreements`
-- `base_remittance_batches` (one row per `ID_MOVE`)
+- `base_remittance_batches` (one row per `ID_MOVE`; `ACK` + `ACK_FINGERPRINT` = staff marked a mismatch/unparsed as known; fingerprint is status + Δ gross + Δ net so a later recalc that changes the amounts returns the row to review)

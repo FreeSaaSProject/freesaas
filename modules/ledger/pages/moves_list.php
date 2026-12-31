@@ -54,6 +54,12 @@ $bankReview = (int)($_GET['bank_review'] ?? 0);
 if (!in_array($bankReview, [0, 1, 2, 3], true)) {
     $bankReview = 0;
 }
+$isSplit = !empty($_GET['is_split']) ? 1 : 0;
+$accrual = !empty($_GET['accrual']) ? 1 : 0;
+$remitReview = (int)($_GET['remit_review'] ?? 0);
+if (!in_array($remitReview, [0, 1, 2, 3, 4], true)) {
+    $remitReview = 0;
+}
 $banksModuleOn = ModuleManager::isEnabled('banks') && class_exists('BanksConfig', false);
 $bankReviewCount = LedgerMovesRepository::countNeedsReview(1);
 $bankReviewCountSupplier = LedgerMovesRepository::countNeedsReview(2);
@@ -84,6 +90,9 @@ $filters = array_merge([
     'promise' => $promise > 0 ? (string)$promise : '',
     'unconfirmed' => $unconfirmed > 0 ? (string)$unconfirmed : '',
     'bank_review' => $bankReview > 0 ? (string)$bankReview : '',
+    'is_split' => $isSplit > 0 ? '1' : '',
+    'accrual' => $accrual > 0 ? '1' : '',
+    'remit_review' => $remitReview > 0 ? (string)$remitReview : '',
 ], $lq['query']);
 if (!empty($lq['show_all'])) {
     $filters['page'] = 'all';
@@ -226,6 +235,9 @@ $listOpts = [
     'promise' => $promise,
     'unconfirmed' => $unconfirmed,
     'bank_review' => $bankReview,
+    'is_split' => $isSplit,
+    'accrual' => $accrual,
+    'remit_review' => $remitReview,
 ];
 $orderDir = strtoupper((string)$lq['dir']) === 'ASC' ? 'ASC' : 'DESC';
 $result = LedgerMovesRepository::list($listOpts + [
@@ -380,6 +392,7 @@ $badgePayload = EventBus::emit('ledger.moves.badges', [
     'type_by_move' => $typeByMove,
     'sum_by_move' => $sumByMove,
     'fot_ack_by_move' => $fotAckByMove,
+    'surface' => 'list',
     'by_id' => [],
 ]);
 $moveBadges = is_array($badgePayload['by_id'] ?? null) ? $badgePayload['by_id'] : [];
@@ -474,6 +487,15 @@ if (ModuleManager::isEnabled('payments')
     }
 }
 
+$extraFiltersPayload = EventBus::emit('ledger.moves.list.filters', [
+    'filters' => $filters,
+    'html' => '',
+]);
+$extraFiltersHtml = is_array($extraFiltersPayload) ? (string)($extraFiltersPayload['html'] ?? '') : '';
+
+$extraFormsPayload = EventBus::emit('ledger.moves.list.forms', ['html' => '']);
+$extraFormsHtml = is_array($extraFormsPayload) ? (string)($extraFormsPayload['html'] ?? '') : '';
+
 $listToolbarHtml = '';
 if ($accountId > 0) {
     $toolbarPayload = EventBus::emit('ledger.moves.list.toolbar', [
@@ -505,6 +527,9 @@ if ($wantsJson) {
             'promise' => $promise,
             'unconfirmed' => $unconfirmed,
             'bank_review' => $bankReview,
+            'is_split' => $isSplit,
+            'accrual' => $accrual,
+            'remit_review' => $remitReview,
         ],
         'balance' => $balance,
         'running_balances' => $runningBalances,
@@ -544,6 +569,9 @@ View::render('moves_list', [
     'promise' => $promise,
     'unconfirmed' => $unconfirmed,
     'bankReview' => $bankReview,
+    'isSplit' => $isSplit,
+    'accrual' => $accrual,
+    'remitReview' => $remitReview,
     'banksFilterAvailable' => $banksFilterAvailable,
     'bankReviewCount' => $bankReviewCount,
     'bankReviewCountSupplier' => $bankReviewCountSupplier,
@@ -585,5 +613,7 @@ View::render('moves_list', [
     'supplierDrafts' => $supplierDrafts,
     'fotAckActions' => $fotAckActions,
     'listToolbarHtml' => $listToolbarHtml,
+    'extraFiltersHtml' => $extraFiltersHtml,
+    'extraFormsHtml' => $extraFormsHtml,
     'pageFlash' => $pageFlash,
 ], 'layout', 'ledger');

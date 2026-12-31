@@ -13,18 +13,33 @@ final class RemittanceBatchesRepository
         return Database::tableExists('base_remittance_batches');
     }
 
+    public static function ackReady(): bool
+    {
+        return self::tableReady()
+            && Database::columnExists('base_remittance_batches', 'ACK')
+            && Database::columnExists('base_remittance_batches', 'ACK_FINGERPRINT');
+    }
+
+    private static function selectSql(): string
+    {
+        $ack = self::ackReady()
+            ? ', ACK AS ack, ACK_FINGERPRINT AS ack_fingerprint'
+            : ', 0 AS ack, \'\' AS ack_fingerprint';
+        return 'ID AS id, ID_AGREEMENT AS agreement_id, ID_MOVE AS move_id, ID_FEE_MOVE AS fee_move_id,
+                    PERIOD_FROM AS period_from, PERIOD_TO AS period_to,
+                    GROSS AS gross, FEE AS fee, NET AS net, EXPECTED AS expected,
+                    DELTA_GROSS AS delta_gross, DELTA_NET AS delta_net,
+                    STATUS AS status, PARSE_ERROR AS parse_error, IGNORED AS ignored,
+                    DT_CREATE AS dt_create, DT_UPDATE AS dt_update' . $ack;
+    }
+
     public static function findByMoveId(int $moveId): ?array
     {
         if ($moveId < 1 || !self::tableReady()) {
             return null;
         }
         $st = Database::pdo()->prepare(
-            'SELECT ID AS id, ID_AGREEMENT AS agreement_id, ID_MOVE AS move_id, ID_FEE_MOVE AS fee_move_id,
-                    PERIOD_FROM AS period_from, PERIOD_TO AS period_to,
-                    GROSS AS gross, FEE AS fee, NET AS net, EXPECTED AS expected,
-                    DELTA_GROSS AS delta_gross, DELTA_NET AS delta_net,
-                    STATUS AS status, PARSE_ERROR AS parse_error, IGNORED AS ignored,
-                    DT_CREATE AS dt_create, DT_UPDATE AS dt_update
+            'SELECT ' . self::selectSql() . '
              FROM base_remittance_batches WHERE ID_MOVE = ? LIMIT 1'
         );
         $st->execute([$moveId]);
@@ -44,13 +59,7 @@ final class RemittanceBatchesRepository
         }
         $ph = implode(',', array_fill(0, count($moveIds), '?'));
         $st = Database::pdo()->prepare(
-            "SELECT ID AS id, ID_AGREEMENT AS agreement_id, ID_MOVE AS move_id, ID_FEE_MOVE AS fee_move_id,
-                    PERIOD_FROM AS period_from, PERIOD_TO AS period_to,
-                    GROSS AS gross, FEE AS fee, NET AS net, EXPECTED AS expected,
-                    DELTA_GROSS AS delta_gross, DELTA_NET AS delta_net,
-                    STATUS AS status, PARSE_ERROR AS parse_error, IGNORED AS ignored,
-                    DT_CREATE AS dt_create, DT_UPDATE AS dt_update
-             FROM base_remittance_batches WHERE ID_MOVE IN ($ph)"
+            'SELECT ' . self::selectSql() . " FROM base_remittance_batches WHERE ID_MOVE IN ($ph)"
         );
         $st->execute($moveIds);
         $out = [];
@@ -161,6 +170,163 @@ final class RemittanceBatchesRepository
         return $st->rowCount() > 0;
     }
 
+    public static function fingerprint(array $batch): string
+    {
+        return (string)($batch['status'] ?? '')
+            . '|' . number_format((float)($batch['delta_gross'] ?? 0), 2, '.', '')
+            . '|' . number_format((float)($batch['delta_net'] ?? 0), 2, '.', '');
+    }
+
+    public static function setAck(int $moveId, bool $acked): void
+    {
+        if (!self::ackReady()) {
+            throw new RuntimeException(t('remittances.err.ack_schema'));
+        }
+        $batch = self::findByMoveId($moveId);
+        if ($batch === null) {
+            throw new InvalidArgumentException(t('remittances.err.no_batch'));
+        }
+        $status = (string)($batch['status'] ?? '');
+        if ($acked && ((int)($batch['ignored'] ?? 0) > 0 || !in_array($status, ['mismatch', 'unparsed'], true))) {
+            throw new InvalidArgumentException(t('remittances.err.ack_not_needed'));
+        }
+        $st = Database::pdo()->prepare(
+            'UPDATE base_remittance_batches
+             SET ACK = ?, ACK_FINGERPRINT = ?, DT_UPDATE = ?
+             WHERE ID = ?'
+        );
+        $st->execute([
+            $acked ? 1 : 0,
+            $acked ? self::fingerprint($batch) : '',
+            time(),
+            (int)$batch['id'],
+        ]);
+    }
+
+    /**
+     * @param list<int> $moveIds
+     * @return array{done:int,skipped:list<array{id:int,reason:string}>}
+     */
+    public static function setAckByIds(array $moveIds, bool $acked): array
+    {
+        $done = 0;
+        $skipped = [];
+        foreach ($moveIds as $moveId) {
+            $moveId = (int)$moveId;
+            if ($moveId < 1) {
+                continue;
+            }
+            try {
+                if ($acked && self::findByMoveId($moveId) === null) {
+                    RemittanceReconcile::syncMove($moveId, null, true, false);
+                }
+                self::setAck($moveId, $acked);
+                $done++;
+            } catch (Throwable $e) {
+                $skipped[] = ['id' => $moveId, 'reason' => $e->getMessage()];
+            }
+        }
+        return ['done' => $done, 'skipped' => $skipped];
+    }
+
+    /** Empty string = this move can be acknowledged. */
+    public static function ackBlockReason(int $moveId): string
+    {
+        if ($moveId < 1) {
+            return t('remittances.err.no_batch');
+        }
+        if (!self::ackReady()) {
+            return t('remittances.err.ack_schema');
+        }
+        $batch = self::findByMoveId($moveId);
+        if ($batch === null) {
+            RemittanceReconcile::syncMove($moveId, null, true, false);
+            $batch = self::findByMoveId($moveId);
+        }
+        if ($batch === null) {
+            return t('remittances.err.no_batch');
+        }
+        if ((int)($batch['ignored'] ?? 0) > 0) {
+            return t('remittances.err.ack_not_needed');
+        }
+        $status = (string)($batch['status'] ?? '');
+        if (!in_array($status, ['mismatch', 'unparsed'], true)) {
+            return t('remittances.err.ack_not_needed');
+        }
+        if ((int)($batch['ack'] ?? 0) > 0) {
+            return t('remittances.err.ack_already');
+        }
+        return '';
+    }
+
+    /** Drop acknowledgement when a later recalc changes status or deltas. */
+    public static function syncAck(int $moveId): void
+    {
+        if (!self::ackReady()) {
+            return;
+        }
+        $batch = self::findByMoveId($moveId);
+        if ($batch === null || (int)($batch['ack'] ?? 0) < 1) {
+            return;
+        }
+        $status = (string)($batch['status'] ?? '');
+        $keep = (int)($batch['ignored'] ?? 0) < 1
+            && in_array($status, ['mismatch', 'unparsed'], true)
+            && (string)($batch['ack_fingerprint'] ?? '') === self::fingerprint($batch);
+        if ($keep) {
+            return;
+        }
+        $st = Database::pdo()->prepare(
+            'UPDATE base_remittance_batches SET ACK = 0, ACK_FINGERPRINT = \'\', DT_UPDATE = ? WHERE ID = ?'
+        );
+        $st->execute([time(), (int)$batch['id']]);
+    }
+
+    /**
+     * $kind: 1=need review, 2=mismatch, 3=unparsed, 4=acknowledged.
+     */
+    public static function reviewWhere(int $kind, string $alias = 'm'): array
+    {
+        $a = preg_replace('/[^a-zA-Z0-9_]/', '', $alias) ?: 'm';
+        if (!self::tableReady() || !in_array($kind, [1, 2, 3, 4], true)) {
+            return ['sql' => '0=1', 'params' => []];
+        }
+        $ackSql = self::ackReady() ? ' AND IFNULL(b.ACK, 0) = 0' : '';
+        $ackedSql = self::ackReady() ? ' AND IFNULL(b.ACK, 0) = 1' : ' AND 0=1';
+        if ($kind === 4) {
+            $sql = "EXISTS (
+                SELECT 1 FROM base_remittance_batches b
+                WHERE b.ID_MOVE = {$a}.ID AND b.IGNORED = 0
+                  AND b.STATUS IN ('mismatch','unparsed'){$ackedSql}
+            )";
+            return ['sql' => $sql, 'params' => []];
+        }
+        $statusSql = $kind === 2
+            ? "b.STATUS = 'mismatch'"
+            : ($kind === 3 ? "b.STATUS = 'unparsed'" : "b.STATUS IN ('mismatch','unparsed')");
+        $sql = "EXISTS (
+            SELECT 1 FROM base_remittance_batches b
+            WHERE b.ID_MOVE = {$a}.ID AND b.IGNORED = 0 AND {$statusSql}{$ackSql}
+        )";
+        return ['sql' => $sql, 'params' => []];
+    }
+
+    public static function countReview(int $kind = 1): int
+    {
+        if (!self::tableReady() || !Database::tableExists('base_account_moves')) {
+            return 0;
+        }
+        $built = self::reviewWhere($kind, 'm');
+        if ($built['sql'] === '0=1') {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT COUNT(*) FROM base_account_moves m WHERE m.DELETED = 0 AND (' . $built['sql'] . ')'
+        );
+        $st->execute($built['params']);
+        return (int)$st->fetchColumn();
+    }
+
     /** @param array<string,mixed> $row */
     private static function cast(array $row): array
     {
@@ -175,6 +341,8 @@ final class RemittanceBatchesRepository
         $row['delta_gross'] = (float)($row['delta_gross'] ?? 0);
         $row['delta_net'] = (float)($row['delta_net'] ?? 0);
         $row['ignored'] = (int)($row['ignored'] ?? 0);
+        $row['ack'] = (int)($row['ack'] ?? 0);
+        $row['ack_fingerprint'] = (string)($row['ack_fingerprint'] ?? '');
         $row['status'] = (string)($row['status'] ?? '');
         $row['parse_error'] = (string)($row['parse_error'] ?? '');
         $row['period_from'] = $row['period_from'] !== null && $row['period_from'] !== ''

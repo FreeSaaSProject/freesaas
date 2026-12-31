@@ -53,6 +53,31 @@ try {
     $pdo->prepare('UPDATE base_acts2_in SET SUMM = ? WHERE ID = ?')->execute([987654.32, $id]);
     $ok(strpos($shown(['doc_no' => ''] + $args), '#' . $id) !== false, 'the same supplier and total are shown too');
     $ok(strpos($shown(['doc_no' => '', 'id_supplier' => 999999] + $args), '#' . $id) === false, 'another supplier with that total is not');
+    $partial = Acts2InRepository::dataFromPost(['id_supplier' => 15], Acts2InRepository::find($id) ?: []);
+    $ok((int)$partial['id_supplier'] === 15 && (string)$partial['descr'] === 'Soap № ' . $no && (int)$partial['id_stock'] === 1, 'a partial header update keeps descr and warehouse');
+    $supplierId = (int)$pdo->query('SELECT ID FROM base_suppliers ORDER BY ID LIMIT 1')->fetchColumn();
+    if ($supplierId > 0) {
+        $partial['id_supplier'] = $supplierId;
+        Acts2InRepository::update($id, $partial, 1);
+        $saved = Acts2InRepository::find($id);
+        $ok(is_array($saved) && (int)$saved['id_supplier'] === $supplierId, 'supplier can be attached to an existing receipt');
+        $stickerSupplier = Database::tableExists('base_good_sticker_ins')
+            ? $pdo->prepare('SELECT ID_SUPPLIER FROM base_good_sticker_ins WHERE ID_ACT = ? LIMIT 1')
+            : null;
+        if ($stickerSupplier) {
+            $stickerSupplier->execute([$id]);
+            $sid = $stickerSupplier->fetchColumn();
+            $ok($sid === false || (int)$sid === $supplierId, 'stickers of the act get the same supplier');
+        }
+    }
+    $pdo->prepare('UPDATE base_acts2_in SET IS_SIGNED = 1 WHERE ID = ?')->execute([$id]);
+    $signedBlocked = false;
+    try {
+        Acts2InRepository::update($id, $partial, 1);
+    } catch (InvalidArgumentException $e) {
+        $signedBlocked = I18n::isText($e->getMessage(), 'stickers.err.act_signed_locked');
+    }
+    $ok($signedBlocked, 'a signed receipt stays locked');
 } finally {
     if ($id > 0) {
         $pdo->prepare('DELETE FROM base_acts2_in WHERE ID = ? AND DESCR = ?')->execute([$id, 'Soap № ' . $no]);

@@ -201,13 +201,35 @@ final class Acts2InRepository
     }
 
     /**
+     * Header fields of a receipt. On update, omitted keys keep the current row
+     * so MCP can send only id_supplier without resetting warehouse or description.
+     *
      * @param array<string,mixed> $post
+     * @param array<string,mixed>|null $existing current act on update
      * @return array<string,mixed>
      */
-    public static function dataFromPost(array $post): array
+    public static function dataFromPost(array $post, ?array $existing = null): array
     {
+        if ($existing !== null) {
+            if (!array_key_exists('id_stock', $post)) {
+                $post['id_stock'] = $existing['id_stock'] ?? 0;
+            }
+            if (!array_key_exists('descr', $post)) {
+                $post['descr'] = $existing['descr'] ?? '';
+            }
+            if (!array_key_exists('id_supplier', $post)) {
+                $post['id_supplier'] = $existing['id_supplier'] ?? 0;
+            }
+            // HTML form sends hidden 0 + checkbox; MCP omits the key to keep the current flag.
+            if (!array_key_exists('is_signed', $post)) {
+                $post['is_signed'] = !empty($existing['is_signed']) ? 1 : 0;
+            }
+            if (!array_key_exists('is_sticked', $post)) {
+                $post['is_sticked'] = !empty($existing['is_sticked']) ? 1 : 0;
+            }
+        }
         $idStock = (int)($post['id_stock'] ?? 0);
-        if ($idStock < 1 && class_exists('StocksRepository', false)) {
+        if ($idStock < 1 && $existing === null && class_exists('StocksRepository', false)) {
             $idStock = (int)(StocksRepository::defaultForStaff() ?? 0);
         }
         if ($idStock < 1) {
@@ -224,6 +246,12 @@ final class Acts2InRepository
             'is_signed' => !empty($post['is_signed']) ? 1 : 0,
             'is_sticked' => !empty($post['is_sticked']) ? 1 : 0,
         ];
+    }
+
+    /** Signed acts stay locked for staff without SUPERADMIN_ACCESS. */
+    public static function headerLocked(array $row): bool
+    {
+        return !empty($row['is_signed']) && !Auth::capability('SUPERADMIN_ACCESS');
     }
 
     /**

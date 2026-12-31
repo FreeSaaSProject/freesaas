@@ -174,9 +174,9 @@
   margin: 0;
   padding: 0.25rem 0.4rem;
   min-height: 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--border, #cfd8d0) 90%, transparent);
+  border: 1px solid var(--line);
   border-radius: 0.3rem;
-  background: color-mix(in srgb, var(--bg, #fff) 92%, var(--border, #ccc));
+  background: var(--bg-input);
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 600;
@@ -205,7 +205,7 @@
 }
 
 .ledger-dir-chip:hover {
-  border-color: color-mix(in srgb, var(--fg, #222) 35%, var(--border, #ccc));
+  border-color: color-mix(in srgb, var(--text) 35%, var(--line));
 }
 
 .ledger-dir-chip:has(input:focus-visible) {
@@ -216,14 +216,14 @@
 .ledger-dir-in:has(input:checked),
 .ledger-dir-in.is-selected {
   border-color: var(--ok, #1a7a1a);
-  background: color-mix(in srgb, var(--ok, #1a7a1a) 12%, var(--bg, #fff));
+  background: color-mix(in srgb, var(--ok, #1a7a1a) 12%, var(--bg1));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok, #1a7a1a) 35%, transparent);
 }
 
 .ledger-dir-out:has(input:checked),
 .ledger-dir-out.is-selected {
   border-color: var(--danger, #c0392b);
-  background: color-mix(in srgb, var(--danger, #c0392b) 12%, var(--bg, #fff));
+  background: color-mix(in srgb, var(--danger, #c0392b) 12%, var(--bg1));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger, #c0392b) 35%, transparent);
 }
 
@@ -316,7 +316,7 @@
 .ledger-convert-transfer {
   margin: 1.5rem 0;
   padding-top: 1rem;
-  border-top: 1px solid var(--border, #e2e8f0);
+  border-top: 1px solid var(--line);
 }
 
 .ledger-convert-transfer[hidden] {
@@ -341,8 +341,8 @@
   font-weight: 600;
   line-height: 1.35;
   text-decoration: none;
-  color: #1e3a5f;
-  background: #e2e8f0;
+  color: var(--text);
+  background: var(--bg2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -350,7 +350,7 @@
 }
 
 a.ledger-supplier-badge:hover {
-  background: #cbd5e1;
+  background: var(--bg-elev);
 }
 
 .ledger-supplier-badge.is-missing {
@@ -368,10 +368,10 @@ a.ledger-supplier-badge:hover {
   max-width: 14rem;
   margin: 0.1rem 0.15rem 0.1rem 0;
   padding: 0.08rem 0.4rem;
-  border: 1px solid #94a3b8;
+  border: 1px solid var(--line);
   border-radius: 0.25rem;
-  background: #f8fafc;
-  color: #1e3a5f;
+  background: var(--bg2);
+  color: var(--text);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.35;
@@ -383,7 +383,7 @@ a.ledger-supplier-badge:hover {
 }
 
 .ledger-supplier-suggest:hover {
-  background: #e2e8f0;
+  background: var(--bg-elev);
 }
 
 .ledger-supplier-suggest.is-readonly {

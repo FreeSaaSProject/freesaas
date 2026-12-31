@@ -7,6 +7,8 @@ declare(strict_types=1);
 /** @var array<string,float> $byDay */
 /** @var bool $ignored */
 /** @var bool $canFee */
+/** @var bool $acked */
+/** @var bool $canAck */
 /** @var string $status */
 $csrf = class_exists('Csrf', false) ? Csrf::token() : '';
 $agName = is_array($ag) ? (string)($ag['name'] ?? '') : '';
@@ -15,9 +17,13 @@ $agName = is_array($ag) ? (string)($ag['name'] ?? '') : '';
   <h2><?= te('remittances.move.section_title') ?><?= $agName !== '' ? ': ' . e($agName) : '' ?></h2>
   <?php if ($ignored): ?>
     <p class="muted"><?= te('remittances.move.ignored_hint') ?></p>
-  <?php elseif ($status === 'unparsed'): ?>
-    <p class="flash flash-warn"><?= te('remittances.move.unparsed', ['err' => (string)($batch['parse_error'] ?? '')]) ?></p>
   <?php else: ?>
+    <?php if (!empty($acked)): ?>
+      <p class="muted"><?= te('remittances.move.acked_hint') ?></p>
+    <?php endif; ?>
+    <?php if ($status === 'unparsed'): ?>
+    <p class="flash flash-warn"><?= te('remittances.move.unparsed', ['err' => (string)($batch['parse_error'] ?? '')]) ?></p>
+    <?php else: ?>
     <table class="data-table remit-summary">
       <tr><th><?= te('remittances.col.period') ?></th>
         <td><?= e((string)($batch['period_from'] ?? '')) ?> — <?= e((string)($batch['period_to'] ?? '')) ?></td></tr>
@@ -53,6 +59,7 @@ $agName = is_array($ag) ? (string)($ag['name'] ?? '') : '';
       </tbody>
     </table>
     <?php endif; ?>
+    <?php endif; ?>
   <?php endif; ?>
 
   <form method="post" action="/remittances/moves/<?= (int)$moveId ?>/action" class="inline-form remit-actions">
@@ -66,6 +73,13 @@ $agName = is_array($ag) ? (string)($ag['name'] ?? '') : '';
     <?php endif; ?>
     <?php if ($canFee): ?>
       <button type="submit" name="action" value="post_fee" class="btn-primary"><?= te('remittances.action.post_fee') ?></button>
+    <?php endif; ?>
+    <?php if (!empty($canAck)): ?>
+      <?php if (!empty($acked)): ?>
+        <button type="submit" name="action" value="unack" class="btn-secondary"><?= te('remittances.action.unack') ?></button>
+      <?php else: ?>
+        <button type="submit" name="action" value="ack" class="btn-secondary"><?= te('remittances.action.ack') ?></button>
+      <?php endif; ?>
     <?php endif; ?>
   </form>
   <p class="muted"><a href="/remittances"><?= te('remittances.move.settings_link') ?></a></p>

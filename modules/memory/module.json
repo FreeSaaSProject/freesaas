@@ -2,7 +2,7 @@
     "id": "memory",
     "name": "memory.module.name",
     "description": "memory.module.description",
-    "version": "0.7.2",
+    "version": "0.7.3",
     "type": "product",
     "requires": {
         "core": ">=1.1.46",
@@ -329,7 +329,7 @@
     },
     "catalog": {
         "categories": [
-            "platform"
+            "communications"
         ],
         "maturity": "alpha",
         "tags": [],
