@@ -22,13 +22,13 @@ Stickers receipt list: bulk **Create DPS…** picks a move type with `ID_ACT_IN_
 
 | Path | Role |
 |------|------|
-| `/accounts` | Company accounts |
+| `/accounts` | Company accounts (director `SUPERADMIN_ACCESS`; staff ACL does not open this screen) |
 | `/account-move-types` | Move types + field flags |
 | `/ledger/moves` | Moves list, filters, recon when account selected |
 | `/ledger/moves/new` · `/{id}/edit` | Create/edit (type-gated fields, promised dates) |
 | `/ledger/moves/attach-act` | Attach stickers receipt act |
 | `/ledger/transfers/new` · `/{id}/edit` | Paired transfer (both legs); linked moves redirect here from `/ledger/moves/{id}/edit` |
-| `/ledger/settings` | Director: show/hide Split and accrual-spread blocks. Settings count live moves that already use each feature; turning a block off is refused until those moves are cleared (`?is_split=1`, `?accrual=1`). |
+| `/ledger/settings` | Director: show/hide Split, accrual-spread, and P&L direction. Split/accrual off is refused until those moves are cleared (`?is_split=1`, `?accrual=1`). Direction can be hidden even if some moves already have `ID_PROCEDURE_TYPE`; stored tags stay in reports. |
 
 ## Agent JSON
 
@@ -73,14 +73,14 @@ With `account_id`, JSON includes `balance`, `recon_today`, `recs_by_move_id`, `o
 
 ### Period lock (RM-11) + account ACL
 
-On an **active** reconciliation with `|bank − system| ≈ 0`, staff with `ledger.period_lock` can set **Close period**. That blocks create/update/delete/transfer/rollback of DPS with accounting date `DT` ≤ end of that recon day for the account (transfers blocked if **either** side is locked). Unlock does not require zero delta; lock does not clear revision history.
+On an **active** reconciliation with `|bank − system| ≈ 0`, staff with `ledger.period_lock` can set **Close period**. That blocks create/update/delete/transfer/rollback of DPS with accounting date `DT` ≤ end of that recon day for the account (transfers blocked if **either** side is locked). Unlock does not require zero delta; lock does not clear revision history. Bank statement ingest (`banks` sync / file import) still creates and links DPS in a locked period: the cash already moved at the bank. Staff card edits stay blocked.
 
 ```bash
 curl -sS -b jar.txt -X POST 'https://example/ledger/moves?format=json' \
   -d 'recon_action=period_lock&recon_account_id=20&recon_id=55&period_locked=1'
 ```
 
-Staff ACL on `/accounts/{id}/edit` (`acl_user_ids[]`): empty = **superadmin only**. Staff need `ledger.view` or `ledger.edit` **and** an explicit ACL checkbox on each account. The checkbox list omits superadmin, `IS_HIDDEN`, and users without ledger rights (so a checked box always means they can enter ledger and use the account). Lists/pickers show only allowed accounts.
+Staff ACL on `/accounts/{id}/edit` (`acl_user_ids[]`): empty = **superadmin only**. Staff need `ledger.view` or `ledger.edit` **and** an explicit ACL checkbox on each account. The checkbox list omits superadmin, `IS_HIDDEN`, and users without ledger rights (so a checked box always means they can enter ledger and use the account). `/ledger/moves` lists only DPS of allowed accounts; pickers show only those accounts. `/accounts` stays director-only: ACL grants work on DPS, not chart edit.
 
 Move edit shows revision history; `action=restore_revision&revision_id=N` restores a snapshot while the period is open.
 
@@ -131,7 +131,7 @@ POST `/ledger/moves` with `recon_action` (op `ledger.moves.recon`):
 
 ### Card settings
 
-`/ledger/settings` (superadmin): **Enable split** and **Enable accrual spread**. Default on. The page counts live moves with `IS_SPLIT=1` and `ACCRUAL_MONTHS>1` and links to `/ledger/moves?is_split=1` / `?accrual=1`. Turning a flag off is refused while that count is above zero: reports still use the stored lines, but without the editor a later amount change would desync cash and type attribution. Off hides the matching block on the card. P&L direction stays visible.
+`/ledger/settings` (superadmin): **Enable split**, **Enable accrual spread**, **Show P&L direction**. Default on. The page counts live moves with `IS_SPLIT=1`, `ACCRUAL_MONTHS>1`, and `ID_PROCEDURE_TYPE>0`. Split/accrual off is refused while that count is above zero: reports still use the stored lines, but without the editor a later amount change would desync cash and type attribution. Direction hide is allowed with tagged moves: amounts stay, reports keep the stored tags. `/finance/directions` has no separate switch; it exists while the `finance` module is enabled. Refund («out of P&L») is independent of split and accrual; it only excludes split on the same card.
 
 ### Splits (one bank amount → several types)
 

@@ -22,7 +22,7 @@ if str(PLUGIN_ROOT) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
 	sys.path.insert(0, str(_REPO_ROOT))
 
-from asr_dia.pipeline import run_pipeline  # noqa: E402
+from asr_dia.pipeline import is_model_error, model_ready, run_pipeline  # noqa: E402
 
 try:
 	from workers.core.status import StatusWriter
@@ -42,6 +42,11 @@ PUSH_STORE: Any = None
 PUSH_WAKE: Any = None
 PUSH_MAX_ATTEMPTS = 5
 PUSH_RETRY_DELAY = 120.0
+_CFG: Dict[str, Any] = {}
+_MODEL_OK = True
+_MODEL_ERROR = ""
+_MODEL_CHECKED_AT = 0.0
+_MODEL_RECHECK_SEC = 30.0
 
 
 def tl(key: str, **kwargs: Any) -> str:
@@ -76,6 +81,43 @@ def bump_counter(key: str, delta: int = 1) -> None:
 
 def log(*args: Any) -> None:
 	print(*args, flush=True)
+
+
+def refresh_model_ready(cfg: Optional[Dict[str, Any]] = None, force: bool = False) -> bool:
+	"""Re-probe local Nemotron cache; recovers automatically when the bundle is back."""
+	global _MODEL_OK, _MODEL_ERROR, _MODEL_CHECKED_AT
+	now = time.time()
+	if not force and (now - _MODEL_CHECKED_AT) < _MODEL_RECHECK_SEC:
+		return _MODEL_OK
+	ok, err = model_ready(cfg if isinstance(cfg, dict) else _CFG)
+	was_ok = _MODEL_OK
+	_MODEL_OK = bool(ok)
+	_MODEL_ERROR = "" if ok else str(err or "model_not_ready")
+	_MODEL_CHECKED_AT = now
+	if ok and not was_ok:
+		log("asr_dia model ready again")
+		status_update(ok=True, meta={"last_error": "", "model_ready": True})
+	elif not ok:
+		status_update(ok=False, meta={"last_error": _MODEL_ERROR[:300], "model_ready": False})
+		set_activity("error", tl("activity.model_wait", error=_MODEL_ERROR[:160]))
+	return _MODEL_OK
+
+
+def mark_model_down(error: str) -> None:
+	global _MODEL_OK, _MODEL_ERROR, _MODEL_CHECKED_AT
+	_MODEL_OK = False
+	_MODEL_ERROR = str(error or "model_not_ready")[:300]
+	_MODEL_CHECKED_AT = time.time()
+	status_update(ok=False, meta={"last_error": _MODEL_ERROR, "model_ready": False})
+	set_activity("error", tl("activity.model_wait", error=_MODEL_ERROR[:160]))
+
+
+def asr_dia_ready() -> bool:
+	return refresh_model_ready(_CFG)
+
+
+def push_status_extra() -> Dict[str, Any]:
+	return {"last_error": _MODEL_ERROR, "model_ready": _MODEL_OK}
 
 
 def backend_headers(cfg: Dict[str, Any]) -> Dict[str, str]:
@@ -335,13 +377,15 @@ def start_push_mode(cfg: Dict[str, Any]) -> None:
 		manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
 	except Exception:
 		pass
+	refresh_model_ready(cfg, force=True)
 	api = push_server.PushApi(
 		PUSH_STORE,
 		worker_name=str(push_cfg.get("worker_name") or "asr_dia"),
 		version=str(manifest.get("version") or ""),
-		ready=lambda: True,
+		ready=asr_dia_ready,
 		wake=PUSH_WAKE,
 		log=log,
+		status_extra=push_status_extra,
 	)
 	port = int(manifest.get("local_api_port") or 18473)
 	local_api.serve(port, api.handle, log=log)
@@ -351,6 +395,8 @@ def start_push_mode(cfg: Dict[str, Any]) -> None:
 def process_push_job(cfg: Dict[str, Any]) -> bool:
 	global PUSH_STORE
 	if PUSH_STORE is None:
+		return False
+	if not asr_dia_ready():
 		return False
 	job = PUSH_STORE.next_job()
 	if not job:
@@ -369,7 +415,14 @@ def process_push_job(cfg: Dict[str, Any]) -> bool:
 		)
 	except Exception as e:
 		bump_counter("files_err")
-		requeued = PUSH_STORE.retry_later(job_id, str(e), PUSH_RETRY_DELAY, PUSH_MAX_ATTEMPTS)
+		err = str(e)
+		if is_model_error(err):
+			mark_model_down(err)
+			# Keep the job queued: do not burn attempts while HuggingFace / cache is down.
+			PUSH_STORE.requeue(job_id, err, PUSH_RETRY_DELAY)
+			log("push job model error:", e, "→ requeue")
+			return False
+		requeued = PUSH_STORE.retry_later(job_id, err, PUSH_RETRY_DELAY, PUSH_MAX_ATTEMPTS)
 		log("push job error:", e, "→", "retry" if requeued else "failed")
 		if not requeued:
 			raise
@@ -377,8 +430,9 @@ def process_push_job(cfg: Dict[str, Any]) -> bool:
 
 
 def main() -> int:
-	global _STATUS_WRITER
+	global _STATUS_WRITER, _CFG
 	cfg = load_config()
+	_CFG = cfg
 	if StatusWriter is not None:
 		_STATUS_WRITER = StatusWriter(STATUS_PATH, "asr_dia")
 		_STATUS_WRITER.update(
@@ -404,7 +458,11 @@ def main() -> int:
 				time.sleep(run_sleep)
 			if had:
 				continue
-			set_activity("idle", tl("activity.push_wait"))
+			refresh_model_ready(cfg, force=True)
+			if _MODEL_OK:
+				set_activity("idle", tl("activity.push_wait"))
+			else:
+				set_activity("error", tl("activity.model_wait", error=_MODEL_ERROR[:160]))
 			if PUSH_WAKE is not None:
 				PUSH_WAKE.wait(timeout=max(5, min(idle, 60)))
 				PUSH_WAKE.clear()

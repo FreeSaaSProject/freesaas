@@ -21,6 +21,7 @@ class PushApi:
 		ready: Callable[[], bool],
 		wake: Optional[threading.Event] = None,
 		log: Callable[..., None] = print,
+		status_extra: Optional[Callable[[], Dict[str, Any]]] = None,
 	):
 		self.store = store
 		self.worker_name = worker_name
@@ -28,6 +29,7 @@ class PushApi:
 		self.ready = ready
 		self.wake = wake
 		self.log = log
+		self.status_extra = status_extra
 		self.last_contact = 0.0
 		self.last_contact_ip = ""
 
@@ -35,7 +37,7 @@ class PushApi:
 		counts = self.store.counts()
 		ok = bool(self.ready())
 		free = self.store.free_slots() if ok else 0
-		return {
+		out = {
 			"ok": True,
 			"api": API_VERSION,
 			"worker": self.worker_name,
@@ -49,6 +51,15 @@ class PushApi:
 			"oldest_unacked_sec": int(self.store.oldest_unacked_age()),
 			"time": int(time.time()),
 		}
+		if self.status_extra is not None:
+			extra = self.status_extra()
+			if isinstance(extra, dict):
+				err = str(extra.get("last_error") or "").strip()
+				if err:
+					out["last_error"] = err[:300]
+				if "model_ready" in extra:
+					out["model_ready"] = bool(extra.get("model_ready"))
+		return out
 
 	def handle(self, req: Any) -> Tuple[int, Dict[str, Any]]:
 		self.last_contact = time.time()

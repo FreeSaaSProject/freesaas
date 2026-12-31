@@ -3,5 +3,6 @@
   "activity.diarize": "diarize {file}",
   "activity.asr": "ASR turns {file}",
   "activity.match": "match profiles {file}",
-  "activity.push_wait": "waiting for jobs"
+  "activity.push_wait": "waiting for jobs",
+  "activity.model_wait": "Nemotron model unavailable: {error}"
 }

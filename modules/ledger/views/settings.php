@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
-/** @var array{splits_enabled:int,accrual_enabled:int} $values */
-/** @var array{splits:int,accrual:int} $usage */
+/** @var array{splits_enabled:int,accrual_enabled:int,directions_enabled:int} $values */
+/** @var array{splits:int,accrual:int,directions:int} $usage */
 /** @var string $error */
 $splitsUsed = (int)($usage['splits'] ?? 0);
 $accrualUsed = (int)($usage['accrual'] ?? 0);
+$directionsUsed = (int)($usage['directions'] ?? 0);
 $splitsLocked = $splitsUsed > 0 && !empty($values['splits_enabled']);
 $accrualLocked = $accrualUsed > 0 && !empty($values['accrual_enabled']);
 ?>
@@ -52,6 +53,18 @@ $accrualLocked = $accrualUsed > 0 && !empty($values['accrual_enabled']);
     </p>
   <?php else: ?>
     <p class="muted"><?= te('ledger.settings.accrual_unused') ?></p>
+  <?php endif; ?>
+
+  <label class="check">
+    <input type="hidden" name="directions_enabled" value="0">
+    <input type="checkbox" name="directions_enabled" value="1"<?= !empty($values['directions_enabled']) ? ' checked' : '' ?>>
+    <?= te('ledger.settings.directions') ?>
+  </label>
+  <p class="muted"><?= te('ledger.settings.directions_hint') ?></p>
+  <?php if ($directionsUsed > 0): ?>
+    <p class="muted"><?= e(t('ledger.settings.directions_used', ['n' => $directionsUsed])) ?></p>
+  <?php else: ?>
+    <p class="muted"><?= te('ledger.settings.directions_unused') ?></p>
   <?php endif; ?>
 
   <div class="page-actions">

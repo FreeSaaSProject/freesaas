@@ -14,6 +14,7 @@ require_once __DIR__ . '/lib/AudioDiarizeLongJob.php';
 require_once __DIR__ . '/lib/AsrDiaRunsRepository.php';
 require_once __DIR__ . '/lib/AsrDiaPushDispatcher.php';
 require_once __DIR__ . '/lib/AudioAsrDiaLongJob.php';
+require_once __DIR__ . '/lib/AsrDiaAdvisor.php';
 
 /**
  * Cabin speaker diarization + voice enrollment.
@@ -239,6 +240,9 @@ EdgeHosts::registerService(AsrDiaPushDispatcher::SERVICE, [
     'label' => 'audio_diarize.edge.asr_dia',
     'max_inflight' => 5,
 ]);
+
+EventBus::on('advisor.collect', [AsrDiaAdvisor::class, 'collect']);
+EventBus::on('core.notices.collect', [AsrDiaAdvisor::class, 'notices']);
 
 EventBus::on('core.edge_host.deleted', static function ($payload) {
     $id = is_array($payload) ? (int)($payload['id'] ?? 0) : 0;

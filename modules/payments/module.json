@@ -2,7 +2,7 @@
     "id": "payments",
     "name": "payments.module.name",
     "description": "payments.module.description",
-    "version": "1.0.26",
+    "version": "1.0.27",
     "type": "product",
     "requires": {
         "core": ">=1.1.45"

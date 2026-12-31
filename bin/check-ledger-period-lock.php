@@ -187,6 +187,35 @@ try {
         }
         $assert($writeBlocked, 'create DPS in locked period refused');
 
+        $bypassId = 0;
+        try {
+            $bypassId = (int)PeriodLockGuard::runBypass(static function () use ($accountA, $typeIn, $pastDt): int {
+                return LedgerMovesRepository::create([
+                    'account_id' => $accountA,
+                    'type_id' => $typeIn,
+                    'direction' => 1,
+                    'summ' => 11.0,
+                    'descr' => 'zz plock bank bypass',
+                    'dt' => $pastDt,
+                    'dt_create' => time(),
+                    'user_create' => Auth::userId(),
+                    'unconfirmed' => 0,
+                    'payment_id' => 0,
+                    'supplier_id' => 0,
+                    'user_payment' => 0,
+                    'fund_movement_id' => 0,
+                    'linked_id' => 0,
+                    'account_to' => 0,
+                ]);
+            });
+        } catch (Throwable $e) {
+            $bypassId = 0;
+        }
+        if ($bypassId > 0) {
+            $created['moves'][] = $bypassId;
+        }
+        $assert($bypassId > 0, 'bank bypass can create DPS in locked period');
+
         $xferBlocked = false;
         try {
             $pair = LedgerMovesRepository::createTransfer(
@@ -311,6 +340,16 @@ try {
                 });
                 $created['moves'][] = $sysId;
                 $assert($sysId > 0, 'non-ACL staff system auto-DPS allowed in open period');
+
+                $listed = LedgerMovesRepository::list(['account_id' => $accountA, 'limit' => 20]);
+                $leaked = false;
+                foreach ($listed['items'] as $it) {
+                    if ((int)($it['account_id'] ?? 0) === $accountA) {
+                        $leaked = true;
+                        break;
+                    }
+                }
+                $assert(!$leaked && (int)$listed['total'] === 0, 'non-ACL staff list hides other-account DPS');
             });
         }
     });

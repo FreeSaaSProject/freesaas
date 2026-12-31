@@ -233,11 +233,55 @@ final class SpeakerService
         if (!class_exists('EdgeHosts', false) || EdgeHosts::forService('asr_dia') === []) {
             return false;
         }
+        // Host reachable but model/HF down → cabin whisper keeps transcribing.
+        if (!self::asrDiaHostReady()) {
+            return false;
+        }
         // Soft mode (requires_profiles off): still need at least one pack for matching.
         if (!self::diarizeRequiresProfiles() && !self::hasReadyProfiles()) {
             return false;
         }
+        // Poison file / repeated ASR-DIA fail: fall back to whisper instead of looping.
+        if (self::cabinAsrDiaFailCount($recordId) >= 3) {
+            return false;
+        }
         return true;
+    }
+
+    /**
+     * True when at least one asr_dia host last reported asr_dia_ok.
+     * Empty last_status (no probe yet) keeps the previous prefer-ASR-DIA behaviour.
+     */
+    public static function asrDiaHostReady(): bool
+    {
+        if (!class_exists('EdgeHosts', false)) {
+            return false;
+        }
+        $hosts = EdgeHosts::forService('asr_dia');
+        if ($hosts === []) {
+            return false;
+        }
+        $known = false;
+        foreach ($hosts as $h) {
+            $st = EdgeHosts::lastStatus($h, 'asr_dia');
+            if ($st === []) {
+                continue;
+            }
+            $known = true;
+            if (!array_key_exists('asr_dia_ok', $st) || !empty($st['asr_dia_ok'])) {
+                return true;
+            }
+        }
+        return !$known;
+    }
+
+    public static function cabinAsrDiaFailCount(int $recordId): int
+    {
+        if ($recordId < 1 || !is_file(base_path('modules/audio_diarize/lib/AsrDiaRunsRepository.php'))) {
+            return 0;
+        }
+        require_once base_path('modules/audio_diarize/lib/AsrDiaRunsRepository.php');
+        return AsrDiaRunsRepository::cabinFailCount($recordId);
     }
 
     /**

@@ -205,4 +205,17 @@ return [
     'audio_diarize.asr_dia.err.stall' => 'ASR-DIA stalled — check worker',
     'audio_diarize.module.offer' => 'Speaker separation',
     'audio_diarize.module.pitch' => 'The system tells who is speaking: staff or client',
+
+    'audio_diarize.notice.down.title' => 'ASR-DIA is not taking records — cabin text uses standard ASR',
+    'audio_diarize.notice.down.short' => 'ASR-DIA down',
+    'audio_diarize.advisor.down.title' => 'ASR-DIA is not ready to process records',
+    'audio_diarize.advisor.down.detail' => 'The ASR-DIA worker reported that the model or service is unavailable.',
+    'audio_diarize.advisor.down.why' => 'Cabin records should not wait in the ASR-DIA queue while that worker is down.',
+    'audio_diarize.advisor.down.risk' => 'Without a fallback, untranscribed records pile up.',
+    'audio_diarize.advisor.fails.title' => 'ASR-DIA: {n} failures in 24 hours',
+    'audio_diarize.advisor.fails.detail' => 'Some records failed diarization. After three failures a record goes to standard ASR.',
+    'audio_diarize.advisor.fails.why' => 'Repeated ASR-DIA errors used to leave records without text.',
+    'audio_diarize.advisor.fails.risk' => 'Staff will not see the shift transcript until the queue moves again.',
+    'audio_diarize.change.asr_dia_fallback.title' => 'Records keep moving if ASR-DIA is down',
+    'audio_diarize.change.asr_dia_fallback.benefit' => 'When speaker recognition is not ready, cabin records go through standard ASR and the home screen shows why.',
 ];

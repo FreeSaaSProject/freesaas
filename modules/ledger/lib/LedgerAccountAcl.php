@@ -159,6 +159,26 @@ final class LedgerAccountAcl
     }
 
     /**
+     * SQL fragment limiting a column to accounts the current user may see.
+     * null = no filter (superadmin / system). Empty allowed list → `0=1`.
+     *
+     * @return array{sql:string,params:list<int>}|null
+     */
+    public static function sqlFilter(string $column): ?array
+    {
+        $allowed = self::allowedAccountIds();
+        if ($allowed === null) {
+            return null;
+        }
+        if ($allowed === []) {
+            return ['sql' => '0=1', 'params' => []];
+        }
+        $col = preg_replace('/[^a-zA-Z0-9_.]/', '', $column) ?: 'ID_ACCOUNT';
+        $ph = implode(',', array_fill(0, count($allowed), '?'));
+        return ['sql' => $col . ' IN (' . $ph . ')', 'params' => $allowed];
+    }
+
+    /**
      * Staff eligible for account ACL checkboxes: enabled, not IS_HIDDEN, not SUPERADMIN,
      * and personal permissions include ledger.view or ledger.edit.
      * If a row is listed here, granting ACL means they can open ledger and use the account.

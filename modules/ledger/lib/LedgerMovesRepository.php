@@ -31,24 +31,33 @@ final class LedgerMovesRepository
         if ($typeId < 1 || !Database::tableExists('base_account_moves')) {
             return $out;
         }
+        $aclSql = '';
+        $aclParams = [];
+        if (class_exists('LedgerAccountAcl', false)) {
+            $acl = LedgerAccountAcl::sqlFilter('ID_ACCOUNT');
+            if ($acl !== null) {
+                $aclSql = ' AND ' . $acl['sql'];
+                $aclParams = $acl['params'];
+            }
+        }
         $st = Database::pdo()->prepare(
             'SELECT DIRECTION AS direction, ID_ACCOUNT AS account_id, ID_SUPPLIER AS supplier_id
              FROM base_account_moves
-             WHERE ID_TYPE = ? AND DELETED = 0
+             WHERE ID_TYPE = ? AND DELETED = 0' . $aclSql . '
              ORDER BY DT DESC, ID DESC
              LIMIT 5'
         );
-        $st->execute([$typeId]);
+        $st->execute(array_merge([$typeId], $aclParams));
         $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
         if ($rows === []) {
             $st = Database::pdo()->prepare(
                 'SELECT DIRECTION AS direction, ID_ACCOUNT AS account_id, ID_SUPPLIER AS supplier_id
                  FROM base_account_moves
-                 WHERE ID_TYPE = ?
+                 WHERE ID_TYPE = ?' . $aclSql . '
                  ORDER BY DT DESC, ID DESC
                  LIMIT 5'
             );
-            $st->execute([$typeId]);
+            $st->execute(array_merge([$typeId], $aclParams));
             $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
         }
         if ($rows === []) {
@@ -296,6 +305,13 @@ final class LedgerMovesRepository
             $sql .= ' AND DT <= ?';
             $params[] = max(0, $onOrBeforeDt);
         }
+        if (class_exists('LedgerAccountAcl', false)) {
+            $acl = LedgerAccountAcl::sqlFilter('ID_ACCOUNT');
+            if ($acl !== null) {
+                $sql .= ' AND ' . $acl['sql'];
+                array_push($params, ...$acl['params']);
+            }
+        }
         $sql .= ' GROUP BY ID_ACCOUNT';
         $st = Database::pdo()->prepare($sql);
         $st->execute($params);
@@ -316,11 +332,18 @@ final class LedgerMovesRepository
         if (!Database::tableExists('base_account_moves')) {
             return [];
         }
-        $st = Database::pdo()->prepare(
-            'SELECT DISTINCT ID_ACCOUNT AS account_id FROM base_account_moves
-             WHERE DELETED = 0 AND DT >= ?'
-        );
-        $st->execute([max(0, $sinceDt)]);
+        $sql = 'SELECT DISTINCT ID_ACCOUNT AS account_id FROM base_account_moves
+             WHERE DELETED = 0 AND DT >= ?';
+        $params = [max(0, $sinceDt)];
+        if (class_exists('LedgerAccountAcl', false)) {
+            $acl = LedgerAccountAcl::sqlFilter('ID_ACCOUNT');
+            if ($acl !== null) {
+                $sql .= ' AND ' . $acl['sql'];
+                array_push($params, ...$acl['params']);
+            }
+        }
+        $st = Database::pdo()->prepare($sql);
+        $st->execute($params);
         $out = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
             $aid = (int)$row['account_id'];
@@ -413,6 +436,13 @@ final class LedgerMovesRepository
         if ($accountId > 0) {
             $where[] = 'm.ID_ACCOUNT = ?';
             $params[] = $accountId;
+        }
+        if (class_exists('LedgerAccountAcl', false)) {
+            $acl = LedgerAccountAcl::sqlFilter('m.ID_ACCOUNT');
+            if ($acl !== null) {
+                $where[] = $acl['sql'];
+                array_push($params, ...$acl['params']);
+            }
         }
         if (Database::tableExists('base_accounts')
             && class_exists('BranchesSchema', false)
@@ -1024,7 +1054,9 @@ final class LedgerMovesRepository
                 throw new InvalidArgumentException(t('ledger.moves.err.refund_self'));
             }
         }
-        $procedureTypeId = max(0, (int)($post['procedure_type_id'] ?? ($existing['procedure_type_id'] ?? 0)));
+        $procedureTypeId = array_key_exists('procedure_type_id', $post)
+            ? max(0, (int)$post['procedure_type_id'])
+            : max(0, (int)($existing['procedure_type_id'] ?? 0));
         // New move: inherit type default P&L direction when none chosen (edit keeps explicit 0).
         if (
             $existing === null

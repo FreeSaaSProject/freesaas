@@ -41,6 +41,72 @@ def _expand(path: str) -> str:
 	return os.path.expandvars(os.path.expanduser(str(path or "").strip()))
 
 
+# speech-swift default cache. Without --nemotron3-directory the CLI still
+# lists HuggingFace even when this folder is complete, and a 429 stalls ASR-DIA.
+DEFAULT_NEMOTRON_CACHE = (
+	Path.home()
+	/ "Library/Caches/qwen3-speech/models/aufklarer/Nemotron-3-Diarization-100M-CoreML-INT8"
+)
+
+
+def nemotron_bundle_ready(path: Path) -> bool:
+	return (
+		path.is_dir()
+		and (path / "config.json").is_file()
+		and (path / "Nemotron3Head.mlmodelc").is_dir()
+		and (path / "Nemotron3PreEncoder.mlmodelc").is_dir()
+	)
+
+
+def resolve_nemotron_directory(dia: Optional[Dict[str, Any]] = None) -> Optional[Path]:
+	dia = dia if isinstance(dia, dict) else {}
+	candidates: List[Path] = []
+	raw = _expand(str(dia.get("nemotron3_directory") or "")).strip()
+	if raw:
+		candidates.append(Path(raw))
+	env = _expand(str(os.environ.get("NEMOTRON3_DIRECTORY") or "")).strip()
+	if env:
+		candidates.append(Path(env))
+	candidates.append(DEFAULT_NEMOTRON_CACHE)
+	seen = set()
+	for path in candidates:
+		key = str(path)
+		if key in seen:
+			continue
+		seen.add(key)
+		if nemotron_bundle_ready(path):
+			return path
+	return None
+
+
+def is_model_error(message: str) -> bool:
+	text = str(message or "").lower()
+	needles = (
+		"failedtodownload",
+		"tree listing http 429",
+		"http 429",
+		"nemotron_cache_missing",
+		"speech_cli_missing",
+		"downloading nemotron",
+	)
+	return any(n in text for n in needles)
+
+
+def model_ready(cfg: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
+	"""True when cabin ASR-DIA can run without a HuggingFace download."""
+	cfg = cfg if isinstance(cfg, dict) else {}
+	dia = cfg.get("dia") if isinstance(cfg.get("dia"), dict) else {}
+	engine = str(dia.get("engine") or "nemotron3").strip().lower()
+	if engine == "vad_fallback":
+		return True, ""
+	speech_bin = _expand(str(dia.get("speech_bin") or "speech"))
+	if not shutil.which(speech_bin) and not Path(speech_bin).is_file():
+		return False, f"speech_cli_missing:{speech_bin}"
+	if resolve_nemotron_directory(dia) is None:
+		return False, "nemotron_cache_missing"
+	return True, ""
+
+
 def _ffmpeg_wav(src: Path, dst: Path, sample_rate: int = 16000) -> None:
 	cmd = [
 		"ffmpeg",
@@ -81,6 +147,9 @@ def _speech_diarize(wav: Path, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
 	cmd = [speech_bin, "diarize", str(wav), "--engine", "nemotron3", "--json"]
 	if backend == "mlx":
 		cmd.extend(["--nemotron3-backend", "mlx"])
+	local_dir = resolve_nemotron_directory(dia)
+	if local_dir is not None:
+		cmd.extend(["--nemotron3-directory", str(local_dir)])
 	proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
 	if proc.returncode != 0:
 		err = (proc.stderr or proc.stdout or "diarize_failed").strip()

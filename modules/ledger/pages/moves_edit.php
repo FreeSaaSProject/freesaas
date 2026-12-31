@@ -195,7 +195,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'unconfirmed' => !empty($_POST['unconfirmed']) ? 1 : 0,
             'is_refund' => !empty($_POST['is_refund']) ? 1 : 0,
             'refund_of_move_id' => (int)($_POST['refund_of_move_id'] ?? 0),
-            'procedure_type_id' => (int)($_POST['procedure_type_id'] ?? 0),
+            'procedure_type_id' => array_key_exists('procedure_type_id', $_POST)
+                ? (int)$_POST['procedure_type_id']
+                : (int)($row['procedure_type_id'] ?? 0),
             'dt_linked_receive' => (string)($_POST['dt_linked_receive'] ?? ''),
             'splits' => AccountMoveSplitsRepository::normalizeList($_POST['splits'] ?? []),
         ]);

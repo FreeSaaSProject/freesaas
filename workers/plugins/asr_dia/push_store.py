@@ -196,6 +196,21 @@ class PushStore:
 			)
 			self._conn.commit()
 
+	def requeue(self, job_id: str, error: str, delay_sec: float) -> bool:
+		"""Put a claimed job back without burning an attempt (transient model/HF errors)."""
+		now = time.time()
+		with self._lock:
+			row = self._conn.execute("SELECT attempts FROM jobs WHERE job_id=?", (job_id,)).fetchone()
+			if row is None:
+				return False
+			attempts = max(0, int(row["attempts"] or 0) - 1)
+			self._conn.execute(
+				"UPDATE jobs SET state=?, error=?, attempts=?, not_before=?, updated_at=? WHERE job_id=?",
+				(STATE_QUEUED, error[:500], attempts, now + max(0.0, delay_sec), now, job_id),
+			)
+			self._conn.commit()
+			return True
+
 	def retry_later(self, job_id: str, error: str, delay_sec: float, max_attempts: int) -> bool:
 		now = time.time()
 		with self._lock:

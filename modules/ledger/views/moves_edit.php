@@ -228,6 +228,7 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
   <?php
     $splitsOn = LedgerSettings::splitsEnabled();
     $accrualOn = LedgerSettings::accrualEnabled();
+    $directionsOn = LedgerSettings::directionsEnabled();
     $splits = is_array($row['splits'] ?? null) ? $row['splits'] : [];
     $splitOpen = $splits !== [];
     $isRefund = !empty($row['is_refund']);
@@ -295,12 +296,19 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
         $dtAccrualStartValue = '';
     }
     $procedureTypes = is_array($procedureTypes ?? null) ? $procedureTypes : [];
+    $showDirection = $directionsOn && $procedureTypes !== [];
+    $accrualSummary = 'ledger.moves.accrual.title';
+    if ($accrualOn && !$showDirection) {
+        $accrualSummary = 'ledger.moves.accrual.title_only';
+    } elseif (!$accrualOn) {
+        $accrualSummary = 'ledger.moves.field.direction';
+    }
   ?>
-  <?php if ($accrualOn || $procedureTypes !== []): ?>
+  <?php if ($accrualOn || $showDirection): ?>
   <details class="ledger-move-accrual" data-ledger-accrual<?= $hasType ? '' : ' hidden' ?><?= ($accrualOn && $accrualOpen) ? ' open' : '' ?>>
-    <summary><?= te($accrualOn ? 'ledger.moves.accrual.title' : 'ledger.moves.field.direction') ?></summary>
+    <summary><?= te($accrualSummary) ?></summary>
     <?php if ($accrualOn): ?>
-    <p class="muted"><?= te('ledger.moves.accrual.hint') ?></p>
+    <p class="muted"><?= te($showDirection ? 'ledger.moves.accrual.hint' : 'ledger.moves.accrual.hint_only') ?></p>
     <label><?= te('ledger.moves.field.accrual_months') ?>
       <input type="number" name="accrual_months" min="0" max="24" step="1"
              value="<?= $accrualMonths > 0 ? $accrualMonths : '' ?>" placeholder="0">
@@ -309,7 +317,7 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
       <input type="date" name="dt_accrual_start" value="<?= e($dtAccrualStartValue) ?>">
     </label>
     <?php endif; ?>
-    <?php if ($procedureTypes !== []): ?>
+    <?php if ($showDirection): ?>
     <label><?= te('ledger.moves.field.direction') ?>
       <select name="procedure_type_id">
         <option value="0"><?= te('ledger.moves.direction_none') ?></option>

@@ -35,7 +35,27 @@ final class AsrDiaPushDispatcher
         $out['message'] = $out['workers'] === 0
             ? 'no_asr_dia_hosts'
             : sprintf('workers=%d saved=%d sent=%d', $out['workers'], $out['saved'], $out['sent']);
+        if ($out['workers'] > 0 && class_exists('SpeakerService', false) && !SpeakerService::asrDiaHostReady()) {
+            $detail = self::lastHostError();
+            $out['ok'] = false;
+            $out['message'] .= ' asr_dia_not_ready' . ($detail !== '' ? ' ' . $detail : '');
+        }
         return $out;
+    }
+
+    private static function lastHostError(): string
+    {
+        if (!class_exists('EdgeHosts', false)) {
+            return '';
+        }
+        foreach (EdgeHosts::forService(self::SERVICE) as $w) {
+            $st = EdgeHosts::lastStatus($w, self::SERVICE);
+            $err = trim((string)($st['last_error'] ?? ''));
+            if ($err !== '') {
+                return mb_substr($err, 0, 180);
+            }
+        }
+        return '';
     }
 
     /**
@@ -64,6 +84,10 @@ final class AsrDiaPushDispatcher
                 return $res;
             }
             EdgeHosts::noteSuccess($id, self::SERVICE, $status);
+            if (array_key_exists('asr_dia_ok', $status) && empty($status['asr_dia_ok'])) {
+                $err = trim((string)($status['last_error'] ?? ''));
+                $res['error'] = $err !== '' ? $err : 'asr_dia_not_ready';
+            }
 
             $saved = 0;
             self::collectResults($w, $saved);

@@ -8,6 +8,27 @@ final class PeriodLockGuard
 {
     public const EPSILON = 0.005;
 
+    /** Nesting depth for bank ingest: statement rows still land in a locked period. */
+    private static int $bypassDepth = 0;
+
+    /**
+     * Run a bank-import write without the reconciliation period lock.
+     * Staff create/edit/delete stay blocked.
+     *
+     * @template T
+     * @param callable():T $fn
+     * @return T
+     */
+    public static function runBypass(callable $fn)
+    {
+        self::$bypassDepth++;
+        try {
+            return $fn();
+        } finally {
+            self::$bypassDepth--;
+        }
+    }
+
     /** End of calendar day for a Unix timestamp (local). */
     public static function endOfDay(int $ts): int
     {
@@ -62,7 +83,7 @@ final class PeriodLockGuard
      */
     public static function assertWritable(int $accountId, int $dt): void
     {
-        if (!self::isLocked($accountId, $dt)) {
+        if (self::$bypassDepth > 0 || !self::isLocked($accountId, $dt)) {
             return;
         }
         $lockedTo = self::lockedToTs($accountId) ?? 0;

@@ -172,6 +172,34 @@ final class AsrDiaRunsRepository
         return $out;
     }
 
+    /** Failed cabin-divert runs for a record (APPLY_TRANSCRIPTION=1). */
+    public static function cabinFailCount(int $recordId): int
+    {
+        if (!self::available() || $recordId < 1) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            "SELECT COUNT(*) FROM base_asr_dia_runs
+             WHERE ID_RECORD = ? AND APPLY_TRANSCRIPTION > 0 AND STATUS = 'failed'"
+        );
+        $st->execute([$recordId]);
+        return (int)$st->fetchColumn();
+    }
+
+    /** Recent cabin-divert failures, for advisor / notices. */
+    public static function recentCabinFailCount(int $sinceTs): int
+    {
+        if (!self::available()) {
+            return 0;
+        }
+        $st = Database::pdo()->prepare(
+            "SELECT COUNT(*) FROM base_asr_dia_runs
+             WHERE APPLY_TRANSCRIPTION > 0 AND STATUS = 'failed' AND DT_DONE >= ?"
+        );
+        $st->execute([max(0, $sinceTs)]);
+        return (int)$st->fetchColumn();
+    }
+
     public static function markQueued(string $jobId): void
     {
         if (!self::available() || $jobId === '') {

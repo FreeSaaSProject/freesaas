@@ -237,11 +237,7 @@ final class BankSyncService
                     $appendNote = static function () use ($moveId, $note): void {
                         LedgerMovesRepository::appendDescr($moveId, $note);
                     };
-                    if (class_exists('LedgerAccountAcl', false)) {
-                        LedgerAccountAcl::runSystem($appendNote);
-                    } else {
-                        $appendNote();
-                    }
+                    self::runLedgerWrite($appendNote);
                     $linked++;
                     $messages[] = t('banks.sync.linked_log', [
                         'ext_id' => $extId,
@@ -291,9 +287,7 @@ final class BankSyncService
                         'account_to' => 0,
                     ]);
                 };
-                $moveId = class_exists('LedgerAccountAcl', false)
-                    ? LedgerAccountAcl::runSystem($createMove)
-                    : $createMove();
+                $moveId = (int)self::runLedgerWrite($createMove);
                 BankTxMapRepository::bindMove($provider, $claimKey, $moveId, $tx);
                 $created++;
                 $createdIds[] = $moveId;
@@ -714,9 +708,7 @@ final class BankSyncService
                 LedgerMovesRepository::appendDescr($targetId, $note);
                 return LedgerMovesRepository::softDeleteByIds([$orphanId]);
             };
-            $del = class_exists('LedgerAccountAcl', false)
-                ? LedgerAccountAcl::runSystem($relinkOps)
-                : $relinkOps();
+            $del = self::runLedgerWrite($relinkOps);
             $relinked++;
             $deleted += (int)($del['done'] ?? 0);
             $messages[] = t('banks.relink.item', [
@@ -816,5 +808,26 @@ final class BankSyncService
             return 0;
         }
         return SuppliersRepository::findIdByInn($inn);
+    }
+
+    /**
+     * Bank ingest writes DPS even when the account period is closed by reconciliation.
+     *
+     * @template T
+     * @param callable():T $fn
+     * @return T
+     */
+    private static function runLedgerWrite(callable $fn)
+    {
+        $write = $fn;
+        if (class_exists('PeriodLockGuard', false)) {
+            $write = static function () use ($fn) {
+                return PeriodLockGuard::runBypass($fn);
+            };
+        }
+        if (class_exists('LedgerAccountAcl', false)) {
+            return LedgerAccountAcl::runSystem($write);
+        }
+        return $write();
     }
 }

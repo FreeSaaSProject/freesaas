@@ -2,7 +2,7 @@
     "id": "audio_diarize",
     "name": "audio_diarize.module.name",
     "description": "audio_diarize.module.description",
-    "version": "0.1.20",
+    "version": "0.1.21",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",
@@ -216,7 +216,9 @@
     "hooks": {
         "subscribe": [
             "core.edge_host.deleted",
-            "core.user_edit.sections"
+            "core.user_edit.sections",
+            "advisor.collect",
+            "core.notices.collect"
         ],
         "publish": []
     },
@@ -237,5 +239,15 @@
     },
     "setup": {
         "steps": []
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "asr_dia_fallback",
+            "version": "0.1.21",
+            "date": "2026-12-31",
+            "path": "/edge-hosts",
+            "title": "audio_diarize.change.asr_dia_fallback.title",
+            "benefit": "audio_diarize.change.asr_dia_fallback.benefit"
+        }
+    ]
 }

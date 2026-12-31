@@ -19,24 +19,31 @@ final class LedgerSettings
         return (string)Config::get('ledger', 'accrual_enabled', '1') !== '0';
     }
 
-    /** @return array{splits_enabled:int,accrual_enabled:int} */
+    public static function directionsEnabled(): bool
+    {
+        return (string)Config::get('ledger', 'directions_enabled', '1') !== '0';
+    }
+
+    /** @return array{splits_enabled:int,accrual_enabled:int,directions_enabled:int} */
     public static function values(): array
     {
         return [
             'splits_enabled' => self::splitsEnabled() ? 1 : 0,
             'accrual_enabled' => self::accrualEnabled() ? 1 : 0,
+            'directions_enabled' => self::directionsEnabled() ? 1 : 0,
         ];
     }
 
     /**
-     * Live moves that still carry split lines or a multi-month accrual.
+     * Live moves that still carry split lines, a multi-month accrual, or a P&L direction.
      *
-     * @return array{splits:int,accrual:int}
+     * @return array{splits:int,accrual:int,directions:int}
      */
     public static function usage(): array
     {
         $splits = 0;
         $accrual = 0;
+        $directions = 0;
         if (Database::tableExists('base_account_moves')) {
             if (Database::columnExists('base_account_moves', 'IS_SPLIT')) {
                 $splits = (int)Database::pdo()->query(
@@ -48,8 +55,13 @@ final class LedgerSettings
                     'SELECT COUNT(*) FROM base_account_moves WHERE DELETED = 0 AND ACCRUAL_MONTHS > 1'
                 )->fetchColumn();
             }
+            if (Database::columnExists('base_account_moves', 'ID_PROCEDURE_TYPE')) {
+                $directions = (int)Database::pdo()->query(
+                    'SELECT COUNT(*) FROM base_account_moves WHERE DELETED = 0 AND ID_PROCEDURE_TYPE > 0'
+                )->fetchColumn();
+            }
         }
-        return ['splits' => $splits, 'accrual' => $accrual];
+        return ['splits' => $splits, 'accrual' => $accrual, 'directions' => $directions];
     }
 
     /** @param array<string,mixed> $in */
@@ -62,6 +74,9 @@ final class LedgerSettings
         $wantAccrual = array_key_exists('accrual_enabled', $in)
             ? (!empty($in['accrual_enabled']) && (string)$in['accrual_enabled'] !== '0')
             : self::accrualEnabled();
+        $wantDirections = array_key_exists('directions_enabled', $in)
+            ? (!empty($in['directions_enabled']) && (string)$in['directions_enabled'] !== '0')
+            : self::directionsEnabled();
         if (!$wantSplits && $usage['splits'] > 0) {
             throw new InvalidArgumentException(t('ledger.settings.err.splits_in_use', ['n' => $usage['splits']]));
         }
@@ -73,6 +88,9 @@ final class LedgerSettings
         }
         if (array_key_exists('accrual_enabled', $in)) {
             Config::set('ledger', 'accrual_enabled', $wantAccrual ? '1' : '0');
+        }
+        if (array_key_exists('directions_enabled', $in)) {
+            Config::set('ledger', 'directions_enabled', $wantDirections ? '1' : '0');
         }
     }
 }

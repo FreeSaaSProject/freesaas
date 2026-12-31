@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.32",
+    "version": "1.1.35",
     "type": "product",
     "description": "ledger.module.description",
     "configurator": {
@@ -110,13 +110,15 @@
                 "method": "GET",
                 "path": "/accounts",
                 "permission": "ledger.view",
-                "description": "List company accounts; filter q"
+                "capability": "SUPERADMIN_ACCESS",
+                "description": "List company accounts; filter q. Director-only: staff ACL grants DPS on allowed accounts, not the chart editor."
             },
             {
                 "id": "ledger.accounts.get",
                 "method": "GET",
                 "path": "/accounts/{id}/edit",
                 "permission": "ledger.edit",
+                "capability": "SUPERADMIN_ACCESS",
                 "description": "Get one account (edit form payload)"
             },
             {
@@ -124,6 +126,7 @@
                 "method": "POST",
                 "path": "/accounts/new",
                 "permission": "ledger.edit",
+                "capability": "SUPERADMIN_ACCESS",
                 "description": "Create account; also POST /accounts/{id}/edit to update. acl_user_ids[] staff ACL (empty = superadmin only; staff need ledger.* + explicit ACL)."
             },
             {
@@ -440,7 +443,7 @@
                 "path": "/ledger/settings",
                 "permission": "ledger.edit",
                 "capability": "SUPERADMIN_ACCESS",
-                "description": "Ledger card settings from cfg/modules/ledger.ini: splits_enabled and accrual_enabled (1/0; missing key = 1). Also usage.splits and usage.accrual counts. Turning a flag off is refused while usage is above zero."
+                "description": "Ledger card settings from cfg/modules/ledger.ini: splits_enabled, accrual_enabled, directions_enabled (1/0; missing key = 1). Also usage.splits, usage.accrual, usage.directions counts. Turning split or accrual off is refused while that usage is above zero. Direction can be hidden even if some moves already have ID_PROCEDURE_TYPE."
             },
             {
                 "id": "ledger.settings.save",
@@ -450,12 +453,13 @@
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
                 "assistant": false,
-                "description": "Save ledger card settings; only keys present in the body change. Body: splits_enabled, accrual_enabled (0/1). Turning a flag off fails while live moves still use splits or accrual months.",
+                "description": "Save ledger card settings; only keys present in the body change. Body: splits_enabled, accrual_enabled, directions_enabled (0/1). Turning split or accrual off fails while live moves still use splits or accrual months. directions_enabled hides the P&L direction field.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "splits_enabled": { "type": "integer", "description": "0/1 show Split by type on the move card" },
-                        "accrual_enabled": { "type": "integer", "description": "0/1 show accrual months on the move card" }
+                        "accrual_enabled": { "type": "integer", "description": "0/1 show accrual months on the move card" },
+                        "directions_enabled": { "type": "integer", "description": "0/1 show P&L direction on the move card and type form" }
                     }
                 }
             }
@@ -468,7 +472,8 @@
             "num": 10,
             "path": "/accounts",
             "icon": "🏦",
-            "title": "ledger.menu.accounts"
+            "title": "ledger.menu.accounts",
+            "capability": "SUPERADMIN_ACCESS"
         },
         {
             "group": "core.menu.group.finance",
@@ -627,6 +632,14 @@
             "path": "/ledger/settings",
             "title": "ledger.change.card_settings.title",
             "benefit": "ledger.change.card_settings.benefit"
+        },
+        {
+            "id": "directions-toggle",
+            "version": "1.1.33",
+            "date": "2026-12-31",
+            "path": "/ledger/settings",
+            "title": "ledger.change.directions_toggle.title",
+            "benefit": "ledger.change.directions_toggle.benefit"
         },
         {
             "id": "supplier-quick",

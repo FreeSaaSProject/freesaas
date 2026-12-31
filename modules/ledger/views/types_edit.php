@@ -57,7 +57,7 @@ $procedureTypes = isset($procedureTypes) && is_array($procedureTypes) ? $procedu
   <p class="muted"><?= te('ledger.types.fot_kind_hint') ?></p>
   <label class="check"><input type="checkbox" name="is_payroll_burden" value="1"<?= !empty($row['is_payroll_burden']) ? ' checked' : '' ?>> <?= te('ledger.types.flag.is_payroll_burden') ?></label>
   <p class="muted"><?= te('ledger.types.flag.is_payroll_burden_hint') ?></p>
-  <?php if ($procedureTypes !== []): ?>
+  <?php if ($procedureTypes !== [] && LedgerSettings::directionsEnabled()): ?>
   <label><?= te('ledger.types.field.procedure_type') ?>
     <select name="procedure_type_id">
       <option value="0"><?= te('ledger.moves.direction_none') ?></option>

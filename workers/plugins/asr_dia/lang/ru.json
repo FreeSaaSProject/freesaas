@@ -3,5 +3,6 @@
   "activity.diarize": "диаризация {file}",
   "activity.asr": "ASR сегментов {file}",
   "activity.match": "сопоставление профилей {file}",
-  "activity.push_wait": "ожидание заданий"
+  "activity.push_wait": "ожидание заданий",
+  "activity.model_wait": "модель Nemotron недоступна: {error}"
 }

@@ -205,4 +205,17 @@ return [
     'audio_diarize.asr_dia.err.stall' => 'Нет прогресса ASR-DIA — проверьте воркер',
     'audio_diarize.module.offer' => 'Разделение голосов',
     'audio_diarize.module.pitch' => 'Система различает, кто говорит: сотрудник или клиент',
+
+    'audio_diarize.notice.down.title' => 'ASR-DIA не принимает записи — текст идёт через обычное распознавание',
+    'audio_diarize.notice.down.short' => 'ASR-DIA стоп',
+    'audio_diarize.advisor.down.title' => 'ASR-DIA не готов обрабатывать записи',
+    'audio_diarize.advisor.down.detail' => 'Воркер ASR-DIA сообщил, что модель или сервис недоступны.',
+    'audio_diarize.advisor.down.why' => 'Пока ASR-DIA молчит, кабинетные записи не должны ждать в его очереди.',
+    'audio_diarize.advisor.down.risk' => 'Без запасного пути накопится очередь нераспознанных записей.',
+    'audio_diarize.advisor.fails.title' => 'ASR-DIA: {n} ошибок за сутки',
+    'audio_diarize.advisor.fails.detail' => 'Часть записей не прошла диаризацию. После трёх неудач запись уходит в обычное распознавание.',
+    'audio_diarize.advisor.fails.why' => 'Повторные ошибки ASR-DIA раньше оставляли записи без текста.',
+    'audio_diarize.advisor.fails.risk' => 'Сотрудники не увидят расшифровку смены, пока очередь не разберётся.',
+    'audio_diarize.change.asr_dia_fallback.title' => 'Записи не встают, если ASR-DIA недоступен',
+    'audio_diarize.change.asr_dia_fallback.benefit' => 'Если распознавание спикеров не готово, кабинетные записи обрабатывает обычный ASR, а на главной видно причину.',
 ];

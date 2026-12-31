@@ -205,4 +205,17 @@ return [
     'audio_diarize.asr_dia.err.stall' => 'ASR-DIA 已停滞——请检查工作节点',
     'audio_diarize.module.offer' => '说话人分离',
     'audio_diarize.module.pitch' => '系统区分说话者是员工还是客户',
+
+    'audio_diarize.notice.down.title' => 'ASR-DIA 暂不接收录音——包厢文本改走普通识别',
+    'audio_diarize.notice.down.short' => 'ASR-DIA 停止',
+    'audio_diarize.advisor.down.title' => 'ASR-DIA 尚未准备好处理录音',
+    'audio_diarize.advisor.down.detail' => 'ASR-DIA 工作节点报告模型或服务不可用。',
+    'audio_diarize.advisor.down.why' => 'ASR-DIA 不可用时，包厢录音不应停在它的队列里。',
+    'audio_diarize.advisor.down.risk' => '若无备用路径，未转写录音会不断积压。',
+    'audio_diarize.advisor.fails.title' => 'ASR-DIA：24 小时内 {n} 次失败',
+    'audio_diarize.advisor.fails.detail' => '部分录音未完成说话人分离。连续失败三次后，录音改走普通识别。',
+    'audio_diarize.advisor.fails.why' => '以往 ASR-DIA 反复失败会让录音一直没有文本。',
+    'audio_diarize.advisor.fails.risk' => '在队列恢复前，员工看不到当班转写。',
+    'audio_diarize.change.asr_dia_fallback.title' => 'ASR-DIA 不可用时录音仍会继续处理',
+    'audio_diarize.change.asr_dia_fallback.benefit' => '说话人识别未就绪时，包厢录音改走普通 ASR，首页会显示原因。',
 ];

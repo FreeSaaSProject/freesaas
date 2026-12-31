@@ -69,9 +69,9 @@ ModuleManager::registerRoute('/ledger/settings', [
 ]);
 
 $pages = [
-    '/accounts' => ['permission' => 'ledger.view', 'methods' => ['GET', 'POST'], 'file' => 'accounts_list.php'],
-    '/accounts/new' => ['permission' => 'ledger.edit', 'methods' => ['GET', 'POST'], 'file' => 'accounts_edit.php'],
-    '/accounts/{id}/edit' => ['permission' => 'ledger.edit', 'methods' => ['GET', 'POST'], 'file' => 'accounts_edit.php'],
+    '/accounts' => ['permission' => 'ledger.view', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'accounts_list.php'],
+    '/accounts/new' => ['permission' => 'ledger.edit', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'accounts_edit.php'],
+    '/accounts/{id}/edit' => ['permission' => 'ledger.edit', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'accounts_edit.php'],
     '/account-move-types' => ['permission' => 'ledger.types', 'methods' => ['GET', 'POST'], 'file' => 'types_list.php'],
     '/account-move-types/new' => ['permission' => 'ledger.types', 'methods' => ['GET', 'POST'], 'file' => 'types_edit.php'],
     '/account-move-types/{id}/edit' => ['permission' => 'ledger.types', 'methods' => ['GET', 'POST'], 'file' => 'types_edit.php'],
@@ -87,14 +87,18 @@ $pages = [
 
 foreach ($pages as $path => $def) {
     $file = (string)$def['file'];
-    ModuleManager::registerRoute($path, [
+    $route = [
         'module' => 'ledger',
         'methods' => $def['methods'],
         'permission' => $def['permission'],
         'handler' => static function () use ($file): void {
             require base_path('modules/ledger/pages/' . $file);
         },
-    ]);
+    ];
+    if (!empty($def['capability'])) {
+        $route['capability'] = (string)$def['capability'];
+    }
+    ModuleManager::registerRoute($path, $route);
 }
 
 BulkActions::register('ledger_accounts', 'delete', [
@@ -175,24 +179,26 @@ BulkActions::register('ledger_moves', 'set_supplier', [
     },
 ]);
 
-BulkActions::register('ledger_moves', 'set_procedure_type', [
-    'label' => 'ledger.moves.bulk.set_procedure_type',
-    'group' => 'ledger.moves.bulk.group.setters',
-    'permission' => 'ledger.edit',
-    'fields' => [
-        [
-            'name' => 'procedure_type_id',
-            'type' => 'select',
-            'label' => 'ledger.moves.bulk.procedure_type',
-            'options' => static function (): array {
-                return [0 => t('ledger.moves.direction_none')] + LedgerMovesRepository::procedureTypeNames();
-            },
+if (LedgerSettings::directionsEnabled()) {
+    BulkActions::register('ledger_moves', 'set_procedure_type', [
+        'label' => 'ledger.moves.bulk.set_procedure_type',
+        'group' => 'ledger.moves.bulk.group.setters',
+        'permission' => 'ledger.edit',
+        'fields' => [
+            [
+                'name' => 'procedure_type_id',
+                'type' => 'select',
+                'label' => 'ledger.moves.bulk.procedure_type',
+                'options' => static function (): array {
+                    return [0 => t('ledger.moves.direction_none')] + LedgerMovesRepository::procedureTypeNames();
+                },
+            ],
         ],
-    ],
-    'run' => static function (array $ids, array $params): array {
-        return LedgerMovesRepository::setProcedureTypeByIds($ids, (int)($params['procedure_type_id'] ?? 0));
-    },
-]);
+        'run' => static function (array $ids, array $params): array {
+            return LedgerMovesRepository::setProcedureTypeByIds($ids, (int)($params['procedure_type_id'] ?? 0));
+        },
+    ]);
+}
 
 BulkActions::register('ledger_moves', 'confirm', [
     'label' => 'ledger.moves.bulk.confirm',

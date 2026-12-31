@@ -48,7 +48,7 @@ Deleting a connection removes its `base_bank_connections` row, its `base_bank_ac
 
 ### File import (format registry)
 
-Adapters live in bank plugins and register into `BankStatementFormats` / `BankProviders`. Hub UI only lists **enabled** formats. Shared ingest: `BankSyncService::importStatementFile` → `ingestNormalized` (descr prefixed with `[bank:{provider}]` for RM-18).
+Adapters live in bank plugins and register into `BankStatementFormats` / `BankProviders`. Hub UI only lists **enabled** formats. Shared ingest: `BankSyncService::importStatementFile` → `ingestNormalized` (descr prefixed with `[bank:{provider}]` for RM-18). Ingest ignores ledger period lock: a closed reconciliation does not block creating or linking a statement row.
 
 | Format id | Module | Typical file |
 |-----------|--------|--------------|

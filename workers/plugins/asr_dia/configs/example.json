@@ -27,6 +27,8 @@
     "engine": "nemotron3",
     "speech_bin": "speech",
     "backend": "coreml",
+    "nemotron3_directory": "",
+    "nemotron3_directory_comment": "Local Nemotron bundle. Empty = auto-detect ~/Library/Caches/qwen3-speech/models/aufklarer/Nemotron-3-Diarization-100M-CoreML-INT8 so jobs do not hit HuggingFace.",
     "min_turn_sec": 0.8,
     "merge_gap_sec": 0.3,
     "comment": "engine=nemotron3 needs speech-swift CLI on PATH. engine=vad_fallback uses diarize plugin VAD/cluster (no speech CLI) for smoke only."

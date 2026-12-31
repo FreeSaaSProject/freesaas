@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generated_at": "2026-12-31T11:33:42+00:00",
+    "generated_at": "2026-12-31T20:35:18+00:00",
     "modules": [
         {
             "id": "abcd",
@@ -628,7 +628,7 @@
         },
         {
             "id": "audio_diarize",
-            "version": "0.1.20",
+            "version": "0.1.21",
             "type": "product",
             "name": {
                 "en": "Diarization",
@@ -1008,7 +1008,7 @@
         },
         {
             "id": "banks",
-            "version": "0.1.49",
+            "version": "0.1.50",
             "type": "product",
             "name": {
                 "en": "Banks",
@@ -3294,7 +3294,7 @@
         },
         {
             "id": "ledger",
-            "version": "1.1.32",
+            "version": "1.1.35",
             "type": "product",
             "name": {
                 "en": "Account ledger",
@@ -4332,7 +4332,7 @@
         },
         {
             "id": "payments",
-            "version": "1.0.26",
+            "version": "1.0.27",
             "type": "product",
             "name": {
                 "en": "Settlements",
