@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "booking.availability",
+        "booking.book",
+        "booking.cancel",
+        "booking.clients",
+        "booking.new",
+        "booking.orders"
+    ],
+    "uncovered_routes": [
+        "/booking/settings"
+    ],
+    "uncovered_actions": [
+        "book"
+    ]
+}

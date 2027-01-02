@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "contracts.action",
+        "contracts.list"
+    ],
+    "uncovered_routes": [
+        "/contracts/settings"
+    ],
+    "uncovered_actions": []
+}

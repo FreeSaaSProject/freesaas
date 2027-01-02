@@ -17,7 +17,7 @@ php bin/freesaas.php health --module=banks --format=json
 php bin/freesaas.php doctor --format=json
 ```
 
-Human/agent follow-up for real bank tokens: [banks.md](../banks.md) (cfg/modules/banks.ini, OAuth in UI).
+Human/agent follow-up for real bank tokens: [banks.md](../../../modules/banks/docs/agent.md) (cfg/modules/banks.ini, OAuth in UI).
 
 ## Expected
 
@@ -27,4 +27,4 @@ Human/agent follow-up for real bank tokens: [banks.md](../banks.md) (cfg/modules
 
 ## Failure →
 
-[repair.md](../repair.md), [banks.md](../banks.md), [ledger.md](../ledger.md)
+[repair.md](../repair.md), [banks.md](../../../modules/banks/docs/agent.md), [ledger.md](../../../modules/ledger/docs/agent.md)

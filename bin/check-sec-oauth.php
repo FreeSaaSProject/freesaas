@@ -2,6 +2,11 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
+    echo "SKIP modules/llm is not on disk\n";
+    exit(0);
+}
+
 /**
  * Security regressions for OAuth/MCP clients.
  * - A CIMD/DCR client disabled by an admin must stay disabled after the next

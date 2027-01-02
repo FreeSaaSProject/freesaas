@@ -34,7 +34,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/cabinets.md",
+        "docs": "modules/cabinets/docs/agent.md",
         "ops": [
             {
                 "id": "cabinets.list",

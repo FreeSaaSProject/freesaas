@@ -1,0 +1,25 @@
+{
+    "ops": [
+        "calendar.clients.search",
+        "calendar.day",
+        "calendar.events.create",
+        "calendar.events.delete",
+        "calendar.events.get",
+        "calendar.events.list",
+        "calendar.events.update",
+        "calendar.meetings.cancel",
+        "calendar.meetings.create",
+        "calendar.meetings.list",
+        "calendar.meetings.respond",
+        "calendar.minical",
+        "calendar.products.search",
+        "calendar.settings.get",
+        "calendar.settings.update",
+        "calendar.week",
+        "calendar.week.date"
+    ],
+    "uncovered_routes": [
+        "/calendar/nazop"
+    ],
+    "uncovered_actions": []
+}

@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "polls.create",
+        "polls.create_brief",
+        "polls.delete",
+        "polls.get",
+        "polls.list",
+        "polls.scope_attach",
+        "polls.scope_detach",
+        "polls.settings",
+        "polls.settings.save",
+        "polls.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

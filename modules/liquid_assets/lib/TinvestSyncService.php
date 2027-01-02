@@ -352,7 +352,7 @@ final class TinvestSyncService
             $need = self::buildRevalFields($baseForDiff, $total) !== null;
         }
         $msg = 'OK: ' . $name . ' — ' . count($accounts) . ' acc., total '
-            . number_format($total, 2, '.', ' ') . '; snapshot #' . $sid
+            . I18n::number($total, 2) . '; snapshot #' . $sid
             . ' @ ' . date('d.m.Y H:i', $snapDt)
             . ' (' . implode(', ', $accNames) . ')';
 

@@ -1,0 +1,47 @@
+{
+    "id": "onec_stoma",
+    "name": "onec_stoma.module.name",
+    "version": "0.1.0",
+    "type": "onec",
+    "description": "onec_stoma.module.description",
+    "configurator": {
+        "role": "option",
+        "of": "onec",
+        "title": "onec_stoma.module.offer",
+        "pitch": "onec_stoma.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "sync"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "onec": ">=0.2.0"
+    },
+    "tables": [],
+    "setup": {
+        "steps": []
+    },
+    "permissions": [],
+    "hooks": {
+        "publish": [],
+        "subscribe": []
+    },
+    "routes": {
+        "pages": []
+    },
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "optionalRequires": []
+}

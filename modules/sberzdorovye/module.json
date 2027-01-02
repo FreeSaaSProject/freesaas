@@ -2,7 +2,7 @@
     "id": "sberzdorovye",
     "name": "sberzdorovye.module.name",
     "description": "sberzdorovye.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "configurator": {
         "role": "integration",
@@ -100,7 +100,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/sberzdorovye.md",
+        "docs": "modules/sberzdorovye/docs/agent.md",
         "ops": [
             {
                 "id": "sberzdorovye.status",

@@ -7,14 +7,14 @@ FreeSaaS exposes **two** machine interfaces on purpose (not four). CLI and HTTP 
 | | |
 |--|--|
 | **Purpose** | Install, lifecycle, schema, health, self-update, **module repair** (ini secrets, webhook subscribe, LLM tokens) |
-| **CLI** | `php bin/freesaas.php … --format=json` (same `AgentOps` as HTTP) |
+| **CLI** | `php bin/freesaas.php … --format=json` (same `AgentOps` as HTTP). Platform verbs in `bin/freesaas.php`; product commands via `Cli::register` from the enabled module. Any registered `/agent/…` module op: `agent catalog` / `agent GET\|POST /agent/…` |
 | **HTTP** | `/agent/*` (catalog at `GET /agent`) |
 | **Auth** | `X-FreeSaaS-Agent-Token` = `app.agent_token` in `cfg/config.ini` (always required for `/agent/*`) |
 | **First install** | HTTP: pre-set `agent_token` **or** `var/setup.key` + `X-FreeSaaS-Setup-Key` — **no** anonymous bootstrap. CLI: `freesaas.php bootstrap` (no HTTP gate). See [install.md](install.md) |
 
-Typical ops: `bootstrap`, `system status`, `module list/inspect/enable/install/disable/validate`, `migrate`, `db *`, `health`, `doctor`, `update *`, plus module-registered repair ops under `/agent/bots/*`, `/agent/gcal/*`, `/agent/llm/*`, `/agent/banks/*`, `/agent/bi/*` (BI legend / family validate-save / run — [`bi.md`](bi.md)) (`AgentOps::registerModuleOp` from enabled-module bootstrap).
+Typical ops: `bootstrap`, `system status`, `module list/inspect/enable/install/disable/validate`, `migrate`, `db *`, `health`, `doctor`, `update *`, `agent catalog`, plus module-registered repair ops under `/agent/bots/*`, `/agent/gcal/*`, `/agent/llm/*`, `/agent/banks/*`, `/agent/bi/*` (BI legend / family validate-save / run — [`../../modules/bi/docs/agent.md`](../../modules/bi/docs/agent.md)) (`AgentOps::registerModuleOp` from enabled-module bootstrap). Named module CLI commands (`bots`, `sites`, `backups`, …) register with `Cli::register` in the same bootstrap.
 
-Docs: [remote-api.md](remote-api.md), [install.md](install.md), [QUICKSTART.md](QUICKSTART.md), [bots.md](bots.md), [gcal.md](gcal.md), [llm.md](llm.md).
+Docs: [remote-api.md](remote-api.md), [install.md](install.md), [QUICKSTART.md](QUICKSTART.md), [bots](../../modules/bots/docs/agent.md), [gcal](../../modules/gcal/docs/agent.md), [llm](../../modules/llm/docs/agent.md).
 
 **Threat model:** root-equivalent for the instance. Do not put this token in browser JS or OAuth clients. Rotate via Settings → Agent token. Responses mask secrets (`has_*` / masked); subscribe reads tokens server-side from ini.
 
@@ -29,13 +29,13 @@ Docs: [remote-api.md](remote-api.md), [install.md](install.md), [QUICKSTART.md](
 | **Remote agents** | MCP Streamable HTTP `POST /llm/mcp` + OAuth Bearer |
 | **Auth** | Staff session **or** OAuth token; permissions via `Auth::can` |
 
-Docs: [module-agent-api.md](module-agent-api.md), [assistant.md](assistant.md), [llm.md](llm.md), [connect-mcp.md](connect-mcp.md).
+Docs: [module-agent-api.md](module-agent-api.md), [assistant](../../modules/assistant/docs/agent.md), [llm](../../modules/llm/docs/agent.md), [connect-mcp.md](../../modules/llm/docs/connect-mcp.md).
 
 **Threat model:** acts as a **staff user** (least privilege). Writes may require assistant confirm / `ops.write` scope. Superadmin screens stay capability-gated.
 
 ## Not a surface: public client MCP
 
-`/mcp` on each storefront domain (`client_mcp`) is a **customer** channel, like the website cart: no staff identity, no `Auth::can`, only client tools (business info, services, slots, book, own bookings, cancel, plus tools other modules register). Off by default per domain; on the admin host `/mcp` is 404 so OAuth discovery there always points to the staff `/llm/mcp`. Docs: [client-mcp.md](client-mcp.md).
+`/mcp` on each storefront domain (`client_mcp`) is a **customer** channel, like the website cart: no staff identity, no `Auth::can`, only client tools (business info, services, slots, book, own bookings, cancel, plus tools other modules register). Off by default per domain; on the admin host `/mcp` is 404 so OAuth discovery there always points to the staff `/llm/mcp`. Docs: [client_mcp](../../modules/client_mcp/docs/agent.md).
 
 ## Overlap (read carefully)
 
@@ -61,7 +61,7 @@ Need to call booking/clients/orders as a staff role?
   → Surface B (session cookie, or OAuth → /llm/mcp)
 
 Need to deploy/validate/run BI recipes remotely without a staff session?
-  → Surface A `/agent/bi/*` (agent_token) — [bi.md](bi.md)
+  → Surface A `/agent/bi/*` (agent_token) — [bi.md](../../modules/bi/docs/agent.md)
   → UI/MCP twin still Surface B (`bi.manage`)
 ```
 

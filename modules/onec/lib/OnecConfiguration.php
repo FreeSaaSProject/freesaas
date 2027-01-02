@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Contract of a 1C configuration plugin (one plugin = one configuration family: MIS, accounting, …).
  * A plugin module only registers an implementation through `OnecConfigurations::register()` in its bootstrap
  * (or answers the EventBus hook `onec.configurations`); the hub owns the connection, the transport, the cursors,
- * the journal and the sink. See docs/agents/onec-plugin.md.
+ * the journal and the sink. See modules/onec/docs/plugin.md.
  *
  * `entities()` shape (entity id => definition):
  *

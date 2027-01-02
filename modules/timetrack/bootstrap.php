@@ -166,6 +166,7 @@ ModuleManager::registerRoute('/agent/timetrack/ingest', [
     'module' => 'timetrack',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/timetrack/pages/ingest.php');
     },

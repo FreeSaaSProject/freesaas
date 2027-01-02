@@ -2,7 +2,7 @@
     "id": "mail",
     "name": "mail.module.name",
     "description": "mail.module.description",
-    "version": "0.2.22",
+    "version": "0.2.23",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -52,7 +52,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/mail.md",
+        "docs": "modules/mail/docs/agent.md",
         "ops": [
             {
                 "id": "mail.settings.get",

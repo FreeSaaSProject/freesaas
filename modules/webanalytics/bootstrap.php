@@ -13,6 +13,10 @@ require_once __DIR__ . '/lib/WebAnalyticsHostHooks.php';
 require_once __DIR__ . '/lib/WebAnalyticsAdvisor.php';
 require_once __DIR__ . '/lib/WebAnalyticsBiContrib.php';
 
+if (class_exists('DemoMode', false)) {
+    DemoMode::allowMutation('/webanalytics/collect');
+}
+
 ModuleManager::registerRoute('/webanalytics', [
     'module' => 'webanalytics',
     'methods' => ['GET'],

@@ -2,6 +2,11 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/security")) {
+    echo "SKIP modules/security is not on disk\n";
+    exit(0);
+}
+
 /**
  * Data detection: rule packs (shipped per country/language + instance packs), rule validation, the
  * field map declared in module manifests, key-based classification of structured data.

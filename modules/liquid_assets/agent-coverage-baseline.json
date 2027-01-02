@@ -1,0 +1,18 @@
+{
+    "ops": [
+        "liquid_assets.accounts.create",
+        "liquid_assets.accounts.get_edit",
+        "liquid_assets.accounts.list",
+        "liquid_assets.accounts.update",
+        "liquid_assets.report",
+        "liquid_assets.sync"
+    ],
+    "uncovered_routes": [
+        "/liquid-assets/longjob"
+    ],
+    "uncovered_actions": [
+        "job_cancel",
+        "job_start",
+        "job_tick"
+    ]
+}

@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "cabinets.create",
+        "cabinets.get",
+        "cabinets.list",
+        "cabinets.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

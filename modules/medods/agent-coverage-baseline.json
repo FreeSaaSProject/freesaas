@@ -1,0 +1,21 @@
+{
+    "ops": [
+        "medods.import.longjob",
+        "medods.import.run",
+        "medods.import.status",
+        "medods.jobs.import_clients",
+        "medods.jobs.import_clinical",
+        "medods.jobs.import_payments",
+        "medods.jobs.import_refs",
+        "medods.jobs.import_schedule",
+        "medods.jobs.import_workweeks",
+        "medods.jobs.outbox",
+        "medods.jobs.ping",
+        "medods.ping",
+        "medods.settings.get",
+        "medods.settings.save",
+        "medods.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

@@ -1,0 +1,325 @@
+{
+    "id": "renovatio",
+    "name": "renovatio.module.name",
+    "description": "renovatio.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "renovatio.module.offer",
+        "pitch": "renovatio.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0"
+    },
+    "provides": [
+        "renovatio.pull",
+        "renovatio.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "renovatio.view",
+            "label": "renovatio.perm.view"
+        },
+        {
+            "id": "renovatio.edit",
+            "label": "renovatio.perm.edit"
+        },
+        {
+            "id": "renovatio.import",
+            "label": "renovatio.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/renovatio",
+            "/renovatio/import",
+            "/renovatio/import/longjob",
+            "/renovatio/settings",
+            "/renovatio/jobs/ping",
+            "/renovatio/jobs/import-refs",
+            "/renovatio/jobs/import-clients",
+            "/renovatio/jobs/import-schedule",
+            "/renovatio/jobs/import-workweeks",
+            "/renovatio/jobs/import-payments",
+            "/renovatio/jobs/outbox"
+        ]
+    },
+    "agent": {
+        "docs": "modules/renovatio/docs/agent.md",
+        "ops": [
+            {
+                "id": "renovatio.status",
+                "method": "GET",
+                "path": "/renovatio",
+                "permission": "renovatio.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "renovatio.ping",
+                "method": "POST",
+                "path": "/renovatio",
+                "permission": "renovatio.view",
+                "side_effect": "write",
+                "description": "Session ping of Renovatio public API (POST getUsers). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "renovatio.import.status",
+                "method": "GET",
+                "path": "/renovatio/import",
+                "permission": "renovatio.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "renovatio.import.run",
+                "method": "POST",
+                "path": "/renovatio/import",
+                "permission": "renovatio.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "renovatio.import.longjob",
+                "method": "POST",
+                "path": "/renovatio/import/longjob",
+                "permission": "renovatio.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "renovatio.settings.get",
+                "method": "GET",
+                "path": "/renovatio/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "renovatio.settings.save",
+                "method": "POST",
+                "path": "/renovatio/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/renovatio.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "renovatio.jobs.ping",
+                "method": "POST",
+                "path": "/renovatio/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Renovatio-Token"
+            },
+            {
+                "id": "renovatio.jobs.import_refs",
+                "method": "POST",
+                "path": "/renovatio/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Renovatio-Token; dry_run"
+            },
+            {
+                "id": "renovatio.jobs.import_clients",
+                "method": "POST",
+                "path": "/renovatio/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Renovatio-Token; dry_run"
+            },
+            {
+                "id": "renovatio.jobs.import_schedule",
+                "method": "POST",
+                "path": "/renovatio/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Renovatio-Token; dry_run"
+            },
+            {
+                "id": "renovatio.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/renovatio/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Renovatio-Token; dry_run"
+            },
+            {
+                "id": "renovatio.jobs.import_payments",
+                "method": "POST",
+                "path": "/renovatio/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Renovatio-Token; dry_run"
+            },
+            {
+                "id": "renovatio.jobs.outbox",
+                "method": "POST",
+                "path": "/renovatio/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Renovatio-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/renovatio/jobs/ping",
+        "/renovatio/jobs/import-refs",
+        "/renovatio/jobs/import-clients",
+        "/renovatio/jobs/import-schedule",
+        "/renovatio/jobs/import-workweeks",
+        "/renovatio/jobs/import-payments",
+        "/renovatio/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "renovatio.menu.group",
+            "num": 10,
+            "path": "/renovatio",
+            "icon": "📡",
+            "title": "renovatio.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "renovatio.menu.group",
+            "num": 20,
+            "path": "/renovatio/import",
+            "icon": "⬇️",
+            "title": "renovatio.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "renovatio.menu.group",
+            "num": 90,
+            "path": "/renovatio/settings",
+            "icon": "⚙️",
+            "title": "renovatio.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_renovatio_sync_state",
+        "base_renovatio_outbox"
+    ],
+    "data": {
+        "classes": ["personal", "secret"],
+        "tables": {
+            "base_renovatio_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_renovatio_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "renovatio.setup.step.config",
+                "description": "renovatio.setup.step.config_help",
+                "href": "/renovatio/settings",
+                "ask_user": "renovatio.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "renovatio.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

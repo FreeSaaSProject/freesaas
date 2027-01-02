@@ -10,18 +10,22 @@ declare(strict_types=1);
  *   3. nothing a customer can pick depends on a module the configurator cannot see;
  *   4. the engine rules hold (dependencies, queues, options, integrations, rollout order).
  *
- * Private instance packs (default `fp_berd`, extra via PRIVATE_MODULES=id1,id2) must NOT
+ * Private instance packs (default `fp_berd`, `likespa`, extra via PRIVATE_MODULES=id1,id2) must NOT
  * carry the block: they are never offered.
  *
  * Usage: php bin/check-configurator.php
  * Exit: 0 ok, 1 fail
  */
 $root = dirname(__DIR__);
+if (!is_dir($root . '/modules/configurator')) {
+    echo "SKIP modules/configurator is not on disk\n";
+    exit(0);
+}
 foreach (['Manifest', 'Catalog', 'Engine', 'Plan'] as $cls) {
     require_once $root . '/modules/configurator/lib/Configurator' . $cls . '.php';
 }
 
-$private = ['fp_berd' => true];
+$private = ['fp_berd' => true, 'likespa' => true];
 $privateEnv = getenv('PRIVATE_MODULES');
 foreach (explode(',', is_string($privateEnv) ? $privateEnv : '') as $p) {
     $p = trim($p);

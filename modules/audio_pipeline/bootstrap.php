@@ -28,6 +28,33 @@ require_once __DIR__ . '/lib/AudioPipelineBiContrib.php';
 AudioPipelineAgentOps::register();
 AsrPushAgentOps::register();
 EventBus::on('bi.datasets', [AudioPipelineBiContrib::class, 'onDatasets']);
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    $stem = 'var/audio_stem_cache';
+    if (class_exists('AudioSettingsRepository', false)) {
+        $cfg = AudioSettingsRepository::storageConfig();
+        $configured = trim((string)($cfg['stem_cache_dir'] ?? ''));
+        if ($configured !== '') {
+            $stem = $configured;
+        }
+    }
+    $payload = DiskUsage::appendRoot($payload, [
+        'id' => 'var_audio_stem_cache',
+        'path' => $stem[0] === '/' ? $stem : base_path($stem),
+        'label_key' => 'audio_pipeline.disk.root.stem',
+        'hint_key' => 'audio_pipeline.disk.hint',
+        'hint_href' => '',
+    ]);
+    return DiskUsage::appendRoot($payload, [
+        'id' => 'var_audio_jobs',
+        'rel' => 'var/audio_jobs',
+        'label_key' => 'audio_pipeline.disk.root.jobs',
+        'hint_key' => 'audio_pipeline.disk.hint',
+        'hint_href' => '',
+    ]);
+});
 
 /**
  * Cabin audio analytics workers (ingest / base_records ASR / stem / collect).
@@ -49,6 +76,7 @@ foreach ($asrRoutes as $path => $file) {
         'module' => 'audio_pipeline',
         'methods' => ['GET', 'POST'],
         'public' => true,
+        'csrf' => false,
         'handler' => static function () use ($file): void {
             require base_path('modules/audio_pipeline/pages/' . $file);
         },
@@ -68,6 +96,7 @@ foreach ($jobRoutes as $path => $file) {
         'module' => 'audio_pipeline',
         'methods' => ['GET', 'POST'],
         'public' => true,
+        'csrf' => false,
         'handler' => static function () use ($file): void {
             require base_path('modules/audio_pipeline/pages/' . $file);
         },

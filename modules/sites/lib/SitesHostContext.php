@@ -211,7 +211,6 @@ final class SitesHostContext
                 [
                     (string)Config::get('app', 'public_host', ''),
                     (string)Config::get('sites', 'public_host', ''),
-                    (string)Config::get('likespa', 'mothersite', ''),
                 ] as $cand
             ) {
                 $host = class_exists(SiteHostsRepository::class)

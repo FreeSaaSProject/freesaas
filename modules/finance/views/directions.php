@@ -79,13 +79,13 @@ $qsBase = static function (array $extra = []) use ($year, $showZeros, $branchId,
 };
 
 $fmt = static function ($v): string {
-    return number_format((float)$v, 2, '.', ' ');
+    return I18n::number((float)$v, 2);
 };
 $fmtPct = static function (?float $v): string {
     if ($v === null) {
         return '—';
     }
-    return number_format($v, 1, '.', ' ') . '%';
+    return I18n::number($v, 1) . '%';
 };
 
 $summaryVisible = [];

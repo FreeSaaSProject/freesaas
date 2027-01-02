@@ -15,6 +15,8 @@ require_once __DIR__ . '/lib/LedgerBiContrib.php';
 require_once __DIR__ . '/lib/LedgerSupplierQuick.php';
 require_once __DIR__ . '/lib/LedgerSettings.php';
 
+ModuleManager::registerMenuGroupHome('core.menu.group.finance', '/ledger/moves');
+
 EventBus::on('bi.datasets', [LedgerBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [LedgerBiContrib::class, 'onRecipes']);
 
@@ -319,7 +321,7 @@ Health::register('ledger.chart_report', 'ledger', static function (): array {
     if ($typeCount < 1) {
         return [
             'status' => 'degraded',
-            'message' => 'chart empty — seed Income, Expense, Transfers and report leaves (docs/agents/ledger-chart.md)',
+            'message' => 'chart empty — seed Income, Expense, Transfers and report leaves (modules/ledger/docs/ledger-chart.md)',
         ];
     }
     $linkedSql = Database::columnExists('base_account_move_types', 'ID_MOVEMENT_LINKED_ENABLED')

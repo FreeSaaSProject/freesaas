@@ -25,8 +25,8 @@ Language in-repo is English-only (including Ask quotes).
 
 ### More of the same shape (add a page when useful)
 
-- "Put a block for Nina today from 21 to 22" — calendar create + confirm ([calendar.md](../calendar.md))
-- "Take X off the shift + move the client booking" — multi-step plan ([assistant.md](../assistant.md))
+- "Put a block for Nina today from 21 to 22" — calendar create + confirm ([calendar.md](../../../modules/calendar/docs/agent.md))
+- "Take X off the shift + move the client booking" — multi-step plan ([assistant.md](../../../modules/assistant/docs/agent.md))
 - Finance / BI "where do I click" with allowed links only — live evals in `/assistant/eval`
 
 ## Template (new case)
@@ -49,8 +49,8 @@ What Max does (tools, pending confirm, outcome).
 - Runbooks / eval ids / group_ops notes
 ```
 
-Writes never auto-apply in group chat: manager confirms. See [assistant-groups.md](../assistant-groups.md).
+Writes never auto-apply in group chat: manager confirms. See [assistant_groups](../../../modules/assistant_groups/docs/agent.md).
 
 ## How to publish (later)
 
-On [freesaas.ru](https://freesaas.ru): CMS `/page/cases/` (or `linkRW=/cases/`), RU/EN. Lead with the **Ask** quote; omit internal UUIDs. CTA: demoru/demoen + how to connect Max ([assistant.md](../assistant.md), [connect-mcp.md](../connect-mcp.md) for external agents).
+On [freesaas.ru](https://freesaas.ru): CMS `/page/cases/` (or `linkRW=/cases/`), RU/EN. Lead with the **Ask** quote; omit internal UUIDs. CTA: demoru/demoen + how to connect Max ([assistant](../../../modules/assistant/docs/agent.md), [connect-mcp.md](../../../modules/llm/docs/connect-mcp.md) for external agents).

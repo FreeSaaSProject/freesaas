@@ -17,7 +17,7 @@ AI 智能体请参阅仓库根目录的 [`AGENTS.md`](../AGENTS.md)。智能体�
 - 运行时只访问 **`base_*`** 表。
 - 功能位于 `modules/<id>/` 下的**模块**中，并带有 `module.json` 清单。
 
-表的归属：[`TABLE_MAP.md`](TABLE_MAP.md)。
+模块清单：[`MODULES.md`](MODULES.md)。表的归属：[`TABLE_MAP.md`](TABLE_MAP.md)。
 
 ---
 
@@ -59,12 +59,13 @@ freesaas/
 │   └── modules/           # Live module ini (*.ini gitignored); examples in modules/<id>/config.example.ini
 ├── app/                   # Platform core (not a module)
 │   ├── bootstrap.php      # Load services + ModuleManager
-│   ├── AppRuntime.php     # Runtime role: admin | storefront
+│   ├── AppRuntime.php     # Runtime role: admin | storefront; public/admin host via EventBus
 │   ├── Config.php         # INI config, enable/disable modules
 │   ├── Database.php       # PDO, tableExists / columnExists
 │   ├── Auth.php           # Session, permissions, status capabilities
 │   ├── Csrf.php           # Central CSRF enforcement in Router
-│   ├── I18n.php           # UI localization (t / catalogs / locale)
+│   ├── I18n.php           # UI localization (t / tn / number / catalogs / locale)
+│   ├── AppLog.php         # Structured JSON log (log/app.log)
 │   ├── Router.php         # Routes from ModuleManager
 │   ├── View.php           # Render views + layout
 │   ├── Assets.php         # Page-scoped module CSS/JS
@@ -86,14 +87,14 @@ freesaas/
 │   ├── helpers.php        # e(), t(), redirect(), safe_html(), …
 │   └── lang/              # Shared UI strings (ru/en/zh)
 ├── bin/
-│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health, cron, user)
+│   ├── freesaas.php       # Agent/ops CLI（平台命令；模块命令由 bootstrap 注册）
 │   ├── smoke.php          # Fast CI smoke
 │   ├── build-modules-catalog.php    # Generate modules-catalog.json
 │   ├── build-release-artifacts.sh   # Release zips + manifest for UpdateEngine
 │   ├── check-*.php        # CI guards (i18n, routes, agent-coverage, docs-modules, csrf, safe-html, …)
 │   ├── schema-migrate.php # Compat: DDL migrations
 │   └── data-migrate.php   # Compat: data migrators
-├── modules/               # Platform & product modules (97 public, see AGENTS.md)
+├── modules/               # Platform & product modules (see docs/MODULES.md)
 │   ├── core/              # Platform: auth, users, news, settings, modules UI…
 │   ├── <id>/              # Product modules (crm, booking, ledger, sites, ai_employees, …)
 │   └── <id>/assets/       # Module CSS/JS (page-scoped via Assets)
@@ -116,7 +117,7 @@ Browser → .htaccess → index.php
        Auth::startSession
        I18n::bootFromRequest()
        ModuleManager::discover()      # reads modules/*/module.json
-       ModuleManager::bootEnabled()   # require bootstrap.php of enabled modules
+       ModuleManager::bootEnabled()   # require bootstrap.php of enabled modules (requires order)
        syncRegistry() into base_modules  # if table exists
   → Router::dispatch()
        path + method → route
@@ -126,7 +127,7 @@ Browser → .htaccess → index.php
 
 重要细节：
 
-- 路径 `/modules` 会被强制交给 `index.php`（否则 Apache 会直接提供 `modules/` 目录并返回 403）。
+- 路径 `/modules` 会被强制交给 `index.php`（否则 Apache 会直接提供 `modules/` 目录并返回 403）。若磁盘上有 `catalog/*.json` 分片，路径 `/catalog` 同样交给前端控制器；这些 JSON 文件仍按静态文件提供。
 - 禁止直接访问 `app/`、`cfg/`、`bin/`、`docs/`。
 - 带 `{id}` 的路由通过正则匹配；多个路由同时匹配时，较长的模式优先。
 
@@ -144,12 +145,12 @@ Browser → .htaccess → index.php
 | **View** | `modules/<module>/views/<name>.php` + 来自 `modules/core/views/` 的布局。 |
 | **ListQuery** | 列表/CRUD 共用的分页（`page`）和列排序（`sort`/`dir`）。SQL 白名单，HTML 分页器 + `sortTh`。 |
 | **BulkActions** | 行复选框和批量操作。在模块 `bootstrap` 中注册操作；界面辅助函数；通过 `core.bulk.check_item` 做依赖检查。 |
-| **I18n** | 界面语言 `ru`/`en`/`zh`：目录 `app/lang/` + `modules/*/lang/`，`t()`/`te()`/`tj()`，cookie/会话/`base_users.locale`，切换器 `/locale`。 |
+| **I18n** | 界面语言 `ru`/`en`/`zh`：目录 `app/lang/` + `modules/*/lang/`，`t()`/`te()`/`tj()`/`tn()`，`I18n::number()` / `I18n::money()`，cookie/会话/`base_users.locale`，切换器 `/locale`。 |
 | **EventBus** | `on` / `emit`：监听器链修改 payload 并将其返回。 |
 | **SchemaMigrator** | 按文件名顺序执行 `migrations/*.php`；账本为 `base_schema_migrations`。 |
 | **DataMigrator** | `module.json` 中列出的 `migrators/*.php` 文件（一次性替换/种子数据；不属于常规运行时）。 |
 | **Cron** / **LongJob** | 定时后台任务注册表（`/cron/tick`、`Cron::register`）和重型分步任务（`LongJob::register`、start/tick/cancel）。 |
-| **NavContext** / **Assets** / **Csrf** | 自动携带筛选条件返回（`ret=`）、按页加载模块 CSS/JS、在 `Router` 中集中强制 CSRF 校验。 |
+| **NavContext** / **Assets** / **Csrf** | 自动携带筛选条件返回（`ret=`）、按页加载模块 CSS/JS、在 `Router` 中集中强制 CSRF 校验。平台 CSRF 例外仅限 `/agent/*`、`/cron/tick|status`、`/.well-known/*`；产品机器路由设置 `csrf => false`。公开白名单：`bin/public-routes.php` 加上 `modules/<id>/public-routes.php`。 |
 | **UpdateEngine** / **DbTools** | 核心/模块/主题自更新（`app/Update/*`）与数据库备份/恢复/维护中心（`app/Db/*`）。 |
 
 辅助函数（`helpers.php`）：转义（`e`、`e_nl`、`safe_html`、`comment_html`），界面翻译（`t`、`te`、`tj`），`redirect`、`request_path`、`base_path`，信息流界面辅助函数（`deadline_chip`、`status_pill`、`status_comment_parts`）。
@@ -215,7 +216,8 @@ modules/<id>/
 
 | 模块 | 作用 |
 |--------|------|
-| **core** | 登录、首页、用户、状态、新闻/信息流/工单、设置、模块界面、迁移 |
+| **core** | 登录、首页、用户、状态、设置、模块界面、迁移 |
+| **news** | 员工动态、工单、消息、状态、点赞；可关闭 |
 | **comments** | 新闻卡片上的评论树；点赞；prepare_add / 表单钩子 |
 | **contracts** | 合同列表、评论表单中的报价、评论操作、小部件/通知 |
 | **clients** | 客户库（`base_clients`）和客户状态（`base_client_statuses`） |
@@ -226,7 +228,7 @@ modules/<id>/
 | **finance** | 财务报表（现金流 / 损益 / 不含通胀和摊销的资产负债表） |
 | **liquid_assets** | 流动资产 + T-Invest（投资组合快照）；依赖 ledger；软依赖 funds；可停用 |
 
-完整清单：[`AGENTS.md`](../AGENTS.md) 中的 “Existing modules” 和 [`TABLE_MAP.md`](TABLE_MAP.md)。
+完整清单：[`MODULES.md`](MODULES.md) 和 [`TABLE_MAP.md`](TABLE_MAP.md)。
 
 ---
 
@@ -290,7 +292,7 @@ URL 参数：用 `Router::param('id')` 获取模式中的 `{id}`。
 | `audio.settings.sections` | audio settings | `/audio/settings` 上的 HTML 区块（例如 `audio_reports`） |
 | `audio.settings.save` | audio settings | 保存 `/audio/settings` 上的各区块 |
 
-监听器在模块的 `bootstrap.php` 中注册。顺序 = 模块启动顺序（按 id 排序）。
+监听器在模块的 `bootstrap.php` 中注册。顺序 = 模块启动顺序（先满足硬依赖 `requires`，再按模块 id）。
 
 ---
 
@@ -410,8 +412,8 @@ return static function (PDO $pdo): void {
 - 布局：`modules/core/views/layout.php`（登录用 `layout_auth.php`）。
 - 核心：`assets/css/core.css`、`assets/js/core.js`（始终包含在布局中）。
 - 模块：`modules/<id>/assets/{css,js}/` — 在 `bootstrap.php` 中通过 `Assets::register('myid', ['css' => ['x.css'], 'js' => ['y.js']])` 注册。`View::render(..., 'myid')` 会将该模块加入队列；嵌入其他界面时使用 `Assets::need('other')`。布局通过 `Assets::cssTags()` / `Assets::jsTags()` 输出标签。
-- 模块静态文件直接提供（`.htaccess` 对 `/modules/*/assets/*.{css,js,…}` 设有例外）；`/modules` 的其余部分交给前端控制器。
-- 菜单：来自 `module.json` 的项 → `ModuleManager::menuItems()` / `menuGrouped()`。侧栏**分组**顺序 — 在所属模块的 bootstrap 中使用 `ModuleManager::registerMenuGroup('myid.menu.group', N)`（不要写在 `app/ModuleManager.php` 中）。共享的 `core.menu.group.*` — 仅限 `modules/core/bootstrap.php`。未知键 → 权重 `1000`。
+- 模块静态文件直接提供（`.htaccess` 对 `/modules/*/assets/*.{css,js,…}` 设有例外）；`/modules` 的其余部分交给前端控制器。已有的 `catalog/*.json` 分片直接提供；`/catalog` 与 `/catalog/{id}` 交给前端控制器。
+- 菜单：来自 `module.json` 的项 → `ModuleManager::menuItems()` / `menuGrouped()`。侧栏**分组**顺序 — 在所属模块的 bootstrap 中使用 `ModuleManager::registerMenuGroup('myid.menu.group', N)`（不要写在 `app/ModuleManager.php` 中）。共享的 `core.menu.group.*` — 仅限 `modules/core/bootstrap.php`。产品模块可用 `ModuleManager::registerMenuGroupHome` 设置分区入口，无需重新注册该分组。未知键 → 权重 `1000`。
 - 员工编辑：core 会 emit `core.user_edit.sections` / `save` / `profile`；产品字段只能来自模块 bootstrap。
 - 员工列表：`core.users.list` — `items` + `extra_columns`（`[{key,label}]`）；模块丰富行数据（例如 `bots` → 来自 `base_bot_links` 的聊天 id）。
 - 客户：`clients.edit.sections` / `save` / `clients.view.profile` / `clients.list` — 同样的模式，`base_clients` 中没有即时通讯列。
@@ -463,7 +465,7 @@ View::render('index', ['title' => 'My feature', /* ... */], 'layout', 'myfeature
 
 ## CLI
 
-面向智能体和运维的标准协议 — [`bin/freesaas.php`](../bin/freesaas.php)（文本或 `--format=json`）。退出码：`0` 成功，`1` 失败，`2` 用法错误。
+面向智能体和运维的标准协议 — [`bin/freesaas.php`](../bin/freesaas.php)（文本或 `--format=json`）。退出码：`0` 成功，`1` 失败，`2` 用法错误。平台命令留在该文件中。模块命令（`bots`、`sites`、`backups`、`news habits-reminders` 等）由已启用模块的 bootstrap 注册，仅在模块开启时出现在 `help` 中。`agent catalog` / `agent GET|POST /agent/…` 调用与 HTTP 相同的 Surface A 处理程序。
 
 | 命令 | 作用 |
 |---------|--------|
@@ -473,7 +475,7 @@ View::render('index', ['title' => 'My feature', /* ... */], 'layout', 'myfeature
 | `php bin/freesaas.php module install <id>` | 从更新仓库下载模块（磁盘上没有的）；然后执行 `module activate` |
 | `php bin/freesaas.php module activate <id> …` | 快照 / 应用：启用、授权、setup.steps（界面对应 `/modules/{id}/activate`） |
 | `php bin/freesaas.php module pin-effective` | 升级：缺省 → `=1`，然后 `app.modules_absent_off=1`（之后新增的缺省项保持关闭） |
-| `php bin/freesaas.php module recover-from-example` | 如果当前关闭，可选地启用 `config.example.ini` 中为 `=1` 的 id |
+| `php bin/freesaas.php module recover-from-example` | 如果当前关闭，可选地启用 `config.example.ini` 中为 `=1` 的 id（新 example 为 `core`、`updates`、`advisor`） |
 | `php bin/freesaas.php module uninstall <id> --confirm` | 备份自有表 → DROP → 清除账本 → 停用（`leave_tables` 会被拒绝） |
 | `php bin/freesaas.php module enable <id> [--accept-risk]` | 启用；alpha/beta 需要 `--accept-risk` |
 | `php bin/freesaas.php module inspect <id>` | 清单 + 路由 + `agent_ops` / 钩子 / bulk / soft_deps / capabilities |
@@ -484,7 +486,10 @@ View::render('index', ['title' => 'My feature', /* ... */], 'layout', 'myfeature
 | `php bin/freesaas.php health [--module=id]` | 存活/就绪/健康检查 |
 | `php bin/freesaas.php i18n check` | 与 locale validate 相同 + 已用键扫描 |
 | `php bin/freesaas.php update status\|check\|apply [--target=…]` | 核心/模块自更新（[`agents/update.md`](agents/update.md)） |
-| `php bin/smoke.php` | 快速 CI：system + locale + validate + health |
+| `php bin/freesaas.php agent catalog` | 与 `GET /agent` 相同的运行时目录 |
+| `php bin/freesaas.php agent GET\|POST /agent/…` | 调用已注册的模块 Surface A 操作 |
+| `php bin/smoke.php` | 快速 CI：system + locale + unit + validate + health |
+| `php bin/unit.php` | 平台单元测试（`tests/*.php`） |
 | `php bin/schema-migrate.php` | 兼容：为所有已启用模块执行 DDL |
 | `php bin/data-migrate.php` | 来自清单的数据迁移器 |
 
@@ -505,6 +510,6 @@ HTTP（同样的 `Health::run` / `AgentOps`）：
 ## 接下来在代码中看哪里
 
 - 核心路由注册：`modules/core/bootstrap.php`
-- 新闻卡片扩展：`modules/comments/bootstrap.php` + `modules/core/pages/news_item.php`
+- 新闻卡片扩展：`modules/comments/bootstrap.php` + `modules/news/pages/news_item.php`
 - 以 contracts 作为产品模块示例：`modules/contracts/`
 - 模块目录：`modules/core/pages/modules.php` + 详情 `/modules/{id}`；DTO `app/ModuleCatalog.php`

@@ -112,4 +112,7 @@ return [
     'audio_pipeline.media_probe.queued' => 'В очередь media probe: {n}',
     'audio_pipeline.media_probe.progress' => 'Probe: {done}/{total} (ошибок {failed})',
     'audio_pipeline.media_probe.done' => 'Probe готов: ok={done}, failed={failed}',
+    'audio_pipeline.disk.root.stem' => 'Кэш audio stem',
+    'audio_pipeline.disk.root.jobs' => 'Черновики audio jobs',
+    'audio_pipeline.disk.hint' => 'Кэш audio pipeline',
 ];

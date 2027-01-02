@@ -2,7 +2,7 @@
     "id": "media",
     "name": "media.module.name",
     "description": "media.module.description",
-    "version": "0.2.2",
+    "version": "0.2.5",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -13,7 +13,8 @@
         "catalog": ">=1.0.0",
         "sites": ">=1.0.0",
         "audio": ">=1.0.0",
-        "backups": ">=1.0.0"
+        "backups": ">=1.0.0",
+        "news": ">=1.0.0"
     },
     "provides": [
         "media.attachments"
@@ -82,7 +83,8 @@
             "core.news_item.section",
             "procedures.edit.sections",
             "procedures.type_edit.sections",
-            "catalog.product_edit.sections"
+            "catalog.product_edit.sections",
+            "disk.usage.roots"
         ]
     },
     "routes": {
@@ -104,7 +106,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/media.md",
+        "docs": "modules/media/docs/agent.md",
         "ops": [
             {
                 "id": "media.list",

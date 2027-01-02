@@ -67,7 +67,7 @@
     "gap_fill_parallel": 4,
     "gap_split_sec": 0.75,
     "max_cue_sec": 14,
-    "comment": "words_align: cabin whisper-server for main text + gap_fill on uncovered Nemotron turns (prefer same server, parallel clips; CLI fallback). Modes: words_align | reuse (cabin text+speakers) | reuse_gap (cabin text + gap_fill + speakers). See docs/agents/asr_dia_approaches.json."
+    "comment": "words_align: cabin whisper-server for main text + gap_fill on uncovered Nemotron turns (prefer same server, parallel clips; CLI fallback). Modes: words_align | reuse (cabin text+speakers) | reuse_gap (cabin text + gap_fill + speakers). See modules/audio_diarize/docs/asr_dia_approaches.json."
   },
   "match": {
     "cue": 0.5,

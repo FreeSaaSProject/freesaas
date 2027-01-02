@@ -2,7 +2,7 @@
     "id": "client_portal",
     "name": "client_portal.module.name",
     "description": "client_portal.module.description",
-    "version": "0.1.11",
+    "version": "0.1.12",
     "recommend_reason": "client_portal.module.recommend_reason",
     "recommend_when": ["sites"],
     "type": "product",
@@ -61,7 +61,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/client_portal.md",
+        "docs": "modules/client_portal/docs/agent.md",
         "ops": [
             {
                 "id": "client_portal.status",

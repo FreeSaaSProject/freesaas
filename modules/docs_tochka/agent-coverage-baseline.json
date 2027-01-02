@@ -1,0 +1,14 @@
+{
+    "ops": [
+        "docs_tochka.closing",
+        "docs_tochka.pdf",
+        "docs_tochka.push",
+        "docs_tochka.refresh",
+        "docs_tochka.settings.get",
+        "docs_tochka.settings.save",
+        "docs_tochka.setup",
+        "docs_tochka.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

@@ -16,7 +16,7 @@ This is **not** platform [`/agent/*`](remote-api.md) (`AgentOps` + `app.agent_to
 
 ```json
 "agent": {
-  "docs": "docs/agents/certificates.md",
+  "docs": "modules/certificates/docs/agent.md",
   "ops": [
     {
       "id": "audio_reports.summaries.list",
@@ -37,7 +37,7 @@ This is **not** platform [`/agent/*`](remote-api.md) (`AgentOps` + `app.agent_to
 | `path` | yes | Must match a registered route (`routes.pages` / bootstrap) |
 | `permission` | recommended | Same permission key as the HTML route |
 | `description` | recommended | One-line agent hint. English only, also inside `parameters`: no sample phrases or names in Russian or Chinese (`module validate` fails). Models match the user's words in any language |
-| `side_effect` | optional | `read` or `write`. Default: GET→read, POST/PUT/PATCH/DELETE→write. Used by the [assistant harness](assistant.md): writes need user confirmation. |
+| `side_effect` | optional | `read` or `write`. Default: GET→read, POST/PUT/PATCH/DELETE→write. Used by the [assistant harness](../../modules/assistant/docs/agent.md): writes need user confirmation. |
 | `parameters` | optional | JSON Schema object for LLM tool arguments (`type`/`properties`/`required`) |
 | `assistant` | optional | Default `true`. Set `false` to hide the op from the in-system assistant tool catalog (e.g. recursive chat). |
 
@@ -72,7 +72,7 @@ Platform install/ops (`/agent/db*`, token) remain separate — see [remote-api.m
 
 **Module catalog for MCP/assistant:** `core.modules.list` (`GET /modules?format=json`) and `core.modules.get` (`GET /modules/{id}?format=json`) — same `ModuleCatalog` data as platform `module.list` / `module.inspect`, but session/`core.modules` auth so they appear in `/llm/mcp` `tools/list`. `get` includes `agent_ops[]` with `mcp_name` for that module’s tools.
 
-**Storefront diagnose example:** `sites.status` → `GET /sites/status?format=json` (hosts, soft deps, booking, `issues[]`; product overlays via EventBus `sites.diagnose`). Runbook: [sites.md](sites.md).
+**Storefront diagnose example:** `sites.status` → `GET /sites/status?format=json` (hosts, soft deps, booking, `issues[]`; product overlays via EventBus `sites.diagnose`). Runbook: [sites.md](../../modules/sites/docs/agent.md).
 
 ## Update ops are patches
 

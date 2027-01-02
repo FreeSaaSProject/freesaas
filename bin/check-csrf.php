@@ -23,15 +23,13 @@ $assert(Csrf::isExemptPath('/agent'), 'exempt /agent exact');
 $assert(Csrf::isExemptPath('/agent/bootstrap'), 'exempt agent');
 $assert(!Csrf::isExemptPath('/agents'), 'not exempt /agents');
 $assert(!Csrf::isExemptPath('/agent-ops'), 'not exempt /agent-ops');
-$assert(Csrf::isExemptPath('/bots/webhook/telegram/x'), 'exempt bots webhook');
-$assert(Csrf::isExemptPath('/assistant-groups/webhook/max'), 'exempt assistant_groups webhook');
-$assert(Csrf::isExemptPath('/oauth/token'), 'exempt oauth token');
-$assert(Csrf::isExemptPath('/oauth/revoke'), 'exempt oauth revoke');
-$assert(Csrf::isExemptPath('/oauth/register'), 'exempt oauth register');
+$assert(!Csrf::isExemptPath('/bots/webhook/telegram/x'), 'product webhook is not a platform CSRF exemption');
+$assert(!Csrf::isExemptPath('/oauth/token'), 'oauth token is not a platform CSRF exemption');
 $assert(!Csrf::isExemptPath('/oauth/authorize'), 'oauth authorize needs CSRF');
-$assert(Csrf::isExemptPath('/llm/mcp'), 'exempt mcp');
+$assert(!Csrf::isExemptPath('/llm/mcp'), 'mcp is not a platform CSRF exemption');
 $assert(Csrf::isExemptPath('/cron/tick'), 'exempt cron tick');
-$assert(Csrf::isExemptPath('/audio/jobs/ingest'), 'exempt audio jobs');
+$assert(Csrf::isExemptPath('/.well-known/oauth-authorization-server'), 'exempt well-known');
+$assert(!Csrf::isExemptPath('/audio/jobs/ingest'), 'audio jobs are not a platform CSRF exemption');
 $assert(!Csrf::isExemptPath('/users/new'), 'users not exempt');
 $assert(!Csrf::isExemptPath('/audio/llm-studies/work'), 'llm work path not csrf-exempt');
 
@@ -110,8 +108,58 @@ if (is_array($jobsTickets)) {
 $tFloor = $routes['/t'] ?? null;
 if (is_array($tFloor)) {
     $assert(!Csrf::isExemptPath('/t'), '/t not csrf-exempt');
+    $assert(($tFloor['csrf'] ?? true) === false, '/t opts out of CSRF on the route');
     $methods = $tFloor['methods'] ?? [];
     $assert(in_array('GET', $methods, true) && in_array('POST', $methods, true), '/t allows GET+POST');
+}
+
+// Public mutating routes: machine endpoints set csrf=>false; browser forms keep CSRF.
+$uiCsrf = [
+    '/login' => true,
+    '/locale' => true,
+    '/oauth/authorize' => true,
+    '/cabinet' => true,
+    '/cabinet/login' => true,
+    '/cabinet/logout' => true,
+    '/cabinet/reset' => true,
+    '/cabinet/{section}' => true,
+    '/shop' => true,
+    '/shop/{id}' => true,
+    '/shop/c/{id}' => true,
+    '/cart' => true,
+    '/cart/checkout' => true,
+    '/configurator/request' => true,
+    '/configurator/d/{token}' => true,
+    '/q/{code}' => true,
+    '/qr2.php' => true,
+    '/bi/s/{token}' => true,
+    '/acquiring/checkout' => true,
+    '/certificates/cart/apply' => true,
+    '/certificates/cart/reset' => true,
+    '/documents/qr/{hash}' => true,
+    '/documents/s/{token}' => true,
+];
+$unsafe = ['POST' => true, 'PUT' => true, 'PATCH' => true, 'DELETE' => true];
+foreach ($routes as $path => $route) {
+    if (!is_array($route) || empty($route['public'])) {
+        continue;
+    }
+    $methods = array_map('strtoupper', $route['methods'] ?? ['GET']);
+    $mutates = false;
+    foreach ($methods as $m) {
+        if (isset($unsafe[$m])) {
+            $mutates = true;
+            break;
+        }
+    }
+    if (!$mutates) {
+        continue;
+    }
+    $csrfOff = array_key_exists('csrf', $route) && $route['csrf'] === false;
+    if ($csrfOff || Csrf::isExemptPath((string)$path) || isset($uiCsrf[$path])) {
+        continue;
+    }
+    $assert(false, $path . ' public mutating route needs csrf=>false or UI CSRF allow-list');
 }
 if (class_exists('TerminalFormGuard', false)) {
     $ft = TerminalFormGuard::token('T1', 'B1', 'scan');

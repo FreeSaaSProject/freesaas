@@ -51,7 +51,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/poll_invites.md",
+        "docs": "modules/poll_invites/docs/agent.md",
         "ops": [
             {
                 "id": "poll_invites.longjob",

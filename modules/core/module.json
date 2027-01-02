@@ -2,12 +2,11 @@
     "id": "core",
     "name": "core.module.name",
     "description": "core.module.description",
-    "version": "1.1.50",
+    "version": "1.5.6",
     "type": "platform",
     "requires": [],
     "optionalRequires": {
         "bots": ">=1.1.25",
-        "contracts": ">=1.0.0",
         "gcal": ">=0.1.0",
         "stocks": ">=1.0.0",
         "assistant": ">=1.0.0",
@@ -17,7 +16,6 @@
         "core.auth",
         "core.modules",
         "core.dashboard",
-        "core.news",
         "core.users",
         "core.statuses",
         "core.settings"
@@ -45,14 +43,6 @@
             "label": "core.perm.statuses"
         },
         {
-            "id": "core.news",
-            "label": "core.perm.news"
-        },
-        {
-            "id": "core.news_statuses",
-            "label": "core.perm.news_statuses"
-        },
-        {
             "id": "core.settings",
             "label": "core.perm.settings"
         },
@@ -63,14 +53,6 @@
         {
             "id": "core.statuses.delete",
             "label": "core.perm.statuses_delete"
-        },
-        {
-            "id": "core.news.delete",
-            "label": "core.perm.news_delete"
-        },
-        {
-            "id": "core.news_statuses.delete",
-            "label": "core.perm.news_statuses_delete"
         }
     ],
     "routes": {
@@ -78,7 +60,6 @@
             "/",
             "/splash/ack",
             "/dashboard",
-            "/likes/mark-viewed",
             "/login",
             "/login/t/{token}",
             "/locale",
@@ -102,13 +83,6 @@
             "/statuses",
             "/statuses/new",
             "/statuses/{id}/edit",
-            "/news",
-            "/news/new",
-            "/news/{id}",
-            "/news/{id}/edit",
-            "/news-statuses",
-            "/news-statuses/new",
-            "/news-statuses/{id}/edit",
             "/settings",
             "/health",
             "/health/detail",
@@ -125,6 +99,7 @@
             "/agent/modules/{id}/activate",
             "/agent/modules/{id}/install",
             "/agent/modules/{id}/uninstall",
+            "/agent/modules/prune-disabled",
             "/agent/modules/{id}/disable",
             "/agent/modules/{id}/validate",
             "/agent/validate",
@@ -149,11 +124,9 @@
             "/agent/update",
             "/agent/update/check",
             "/agent/update/apply",
-            "/core/jobs/habits-reminders",
             "/cron",
             "/cron/tick",
             "/cron/status",
-            "/ops/access-extend",
             "/edge-hosts",
             "/agent/edge-hosts",
             "/agent/bootstrap-from-backup",
@@ -167,7 +140,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/core.md",
+        "docs": "modules/core/docs/agent.md",
         "ops": [
             {
                 "id": "core.cron.status",
@@ -195,15 +168,6 @@
                 "side_effect": "read",
                 "assistant": false,
                 "description": "Cron UI/journal JSON (session + SUPERADMIN_ACCESS). Prefer GET /cron/status with agent_token when no session."
-            },
-            {
-                "id": "core.jobs.habits_reminders",
-                "method": "POST",
-                "path": "/core/jobs/habits-reminders",
-                "permission": "",
-                "side_effect": "write",
-                "assistant": false,
-                "description": "Enqueue due my_tasks habit reminders (also via /cron/tick job habits.reminders). Auth: X-FreeSaaS-Agent-Token. Optional simulate=1. Drain via bots.sends_drain / cron tick."
             },
             {
                 "id": "core.modules.list",
@@ -311,7 +275,7 @@
                 "permission": "core.modules",
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
-                "description": "POST action=uninstall&module=id&confirm_uninstall=1 — dump owned tables, DROP them, clear ledger, disable. leave_tables refused. Code stays on disk.",
+                "description": "POST action=uninstall&module=id&confirm_uninstall=1 — dump owned tables, DROP them, clear ledger, disable, remove modules/<id>/. leave_tables refused. core and updates stay on disk.",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -332,6 +296,41 @@
                         }
                     }
                 }
+            },
+            {
+                "id": "core.modules.prune_disabled",
+                "method": "POST",
+                "path": "/modules",
+                "permission": "core.modules",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "description": "POST action=prune_disabled&confirm_prune=1 — remove folders of disabled modules; tables stay. action=prune_one&module=id removes one folder. Skips core, updates, frozen, and modules required by an enabled module.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "prune_disabled",
+                                "prune_one"
+                            ]
+                        },
+                        "module": {
+                            "type": "string"
+                        },
+                        "confirm_prune": {
+                            "type": "boolean"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "core.modules.prune_disabled.agent",
+                "method": "POST",
+                "path": "/agent/modules/prune-disabled",
+                "permission": "public",
+                "side_effect": "write",
+                "description": "Platform twin: confirm=1 removes disabled module folders. Optional module=id. Without confirm returns the preview list."
             },
             {
                 "id": "core.modules.get",
@@ -782,375 +781,6 @@
                 "assistant": false
             },
             {
-                "id": "core.news_statuses.list",
-                "method": "GET",
-                "path": "/news-statuses",
-                "permission": "core.news_statuses",
-                "description": "List ticket/news workflow statuses (base_news_statuses): name, type, deadline_policy (optional|required|forbidden for GCal), color, usage count. Not staff ACL /statuses."
-            },
-            {
-                "id": "core.news_statuses.get",
-                "method": "GET",
-                "path": "/news-statuses/{id}/edit",
-                "permission": "core.news_statuses",
-                "description": "One news status + usage count + deadline_policies"
-            },
-            {
-                "id": "core.news_statuses.create",
-                "method": "POST",
-                "path": "/news-statuses/new",
-                "permission": "core.news_statuses",
-                "side_effect": "write",
-                "description": "Create news status. Fields: NAME, TYPE (default 2), DEADLINE_POLICY, COLOR; optional ID for fixed primary key",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "NAME": {
-                            "type": "string"
-                        },
-                        "TYPE": {
-                            "type": "integer",
-                            "description": "Usually 2 (tickets)"
-                        },
-                        "DEADLINE_POLICY": {
-                            "type": "string",
-                            "description": "optional|required|forbidden"
-                        },
-                        "COLOR": {
-                            "type": "string",
-                            "description": "#hex or named color"
-                        },
-                        "ID": {
-                            "type": "integer",
-                            "description": "Optional fixed primary key"
-                        }
-                    },
-                    "required": [
-                        "NAME"
-                    ]
-                }
-            },
-            {
-                "id": "core.news_statuses.update",
-                "method": "POST",
-                "path": "/news-statuses/{id}/edit",
-                "permission": "core.news_statuses",
-                "side_effect": "write",
-                "description": "Update news status (NAME/TYPE/DEADLINE_POLICY/COLOR) or action=delete when unused",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "description": "save (default) | delete"
-                        },
-                        "NAME": {
-                            "type": "string"
-                        },
-                        "TYPE": {
-                            "type": "integer"
-                        },
-                        "DEADLINE_POLICY": {
-                            "type": "string"
-                        },
-                        "COLOR": {
-                            "type": "string"
-                        }
-                    }
-                }
-            },
-            {
-                "id": "core.news.list",
-                "method": "GET",
-                "path": "/news",
-                "permission": "core.news",
-                "description": "List news/tickets/DMs (access-filtered). Items include gcal_linked and checklist_progress{done,total,pct} when a checklist exists. Query: type=1|2|3|4, pid=folder, q, status, unread=1, unsigned=1, sort/dir/page",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "type": {
-                            "type": "integer",
-                            "description": "1 articles, 2 tickets, 3 DMs, 4 favorites"
-                        },
-                        "pid": {
-                            "type": "integer",
-                            "description": "Folder id; omit for root"
-                        },
-                        "q": {
-                            "type": "string"
-                        },
-                        "status": {
-                            "type": "integer",
-                            "description": "Ticket status filter (type=2)"
-                        },
-                        "unread": {
-                            "type": "integer",
-                            "description": "1 = flat unread leaves"
-                        },
-                        "unsigned": {
-                            "type": "integer",
-                            "description": "1 = flat items needing signature"
-                        }
-                    }
-                }
-            },
-            {
-                "id": "core.news.get",
-                "method": "GET",
-                "path": "/news/{id}",
-                "permission": "core.news",
-                "description": "News item JSON: item (incl. comment_purge_limit), checklist[], checklist_progress{done,total,pct}, gcal_linked (TYPE=2), paged comments (text + text_display for habit markers), versions, needs_sign, users_resp, extensions{module:…} (e.g. crm.deals linked to the ticket via core.news_item.agent). Folders → is_folder+list_path. Comments default: top-level, limit=20, excerpt=500, order=desc; drill comments_pid; page comments_offset; skip comments=0; one row comments_id; full text comments_excerpt=0; omit body body=0.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "comments": {
-                            "type": "integer",
-                            "description": "0 = omit comments list (count still in comment_count)"
-                        },
-                        "comments_limit": {
-                            "type": "integer",
-                            "description": "Page size 1–100, default 20"
-                        },
-                        "comments_offset": {
-                            "type": "integer"
-                        },
-                        "comments_pid": {
-                            "type": "integer",
-                            "description": "0 = roots; >0 = direct replies under that comment"
-                        },
-                        "comments_id": {
-                            "type": "integer",
-                            "description": "Fetch one comment by id"
-                        },
-                        "comments_order": {
-                            "type": "string",
-                            "description": "asc|desc (default desc for roots, asc for replies)"
-                        },
-                        "comments_excerpt": {
-                            "type": "integer",
-                            "description": "Max chars per text; 0 = full; default 500"
-                        },
-                        "body": {
-                            "type": "integer",
-                            "description": "0 = omit item.body"
-                        }
-                    }
-                }
-            },
-            {
-                "id": "core.news.get_edit",
-                "method": "GET",
-                "path": "/news/{id}/edit",
-                "permission": "core.news",
-                "description": "Edit payload + folder options, staff/partner groups for ACCESS_*; fields hint includes SIGN_REQ, COMMENT_PURGE_LIMIT, IGNORE_FOLDER"
-            },
-            {
-                "id": "core.news.create",
-                "method": "POST",
-                "path": "/news/new",
-                "permission": "core.news",
-                "side_effect": "write",
-                "description": "Create article/ticket/DM/folder. Fields: NAME, SHORT, BIG, TYPE, PID, HAS_CHILDREN, IGNORE_FOLDER, SIGN_REQ, COMMENT_PURGE_LIMIT (0=off; hard-delete oldest over limit), ACCESS_GROUP[], ACCESS_GROUP2[], ACCESS_USER[], STATUS/ID_CURATOR/users_resp/DT_DEADLINE for tickets",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "NAME": {
-                            "type": "string"
-                        },
-                        "TYPE": {
-                            "type": "integer"
-                        },
-                        "BIG": {
-                            "type": "string"
-                        },
-                        "PID": {
-                            "type": "integer"
-                        },
-                        "HAS_CHILDREN": {
-                            "type": "integer",
-                            "description": "1 = folder (no status/curator/SIGN_REQ)"
-                        },
-                        "IGNORE_FOLDER": {
-                            "type": "integer",
-                            "description": "1 = archive folder"
-                        },
-                        "SIGN_REQ": {
-                            "type": "integer",
-                            "description": "1 = require acknowledgment comment"
-                        },
-                        "COMMENT_PURGE_LIMIT": {
-                            "type": "integer",
-                            "description": "0=off; max comments kept (auto hard-delete oldest regular)"
-                        },
-                        "ACCESS_GROUP": {
-                            "description": "status id[] or #id# list"
-                        },
-                        "ACCESS_USER": {
-                            "description": "user id[]; required for TYPE=3"
-                        }
-                    },
-                    "required": [
-                        "NAME"
-                    ]
-                }
-            },
-            {
-                "id": "core.news.update",
-                "method": "POST",
-                "path": "/news/{id}/edit",
-                "permission": "core.news",
-                "side_effect": "write",
-                "description": "Update news/folder; keep_signs=1 preserves views/signs when body changes. COMMENT_PURGE_LIMIT (0=off) triggers immediate purge if already over. Folders cannot unset HAS_CHILDREN while children exist.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "NAME": {
-                            "type": "string"
-                        },
-                        "SHORT": {
-                            "type": "string"
-                        },
-                        "BIG": {
-                            "type": "string"
-                        },
-                        "COMMENT_PURGE_LIMIT": {
-                            "type": "integer",
-                            "description": "0=off; max comments kept"
-                        },
-                        "SIGN_REQ": {
-                            "type": "integer"
-                        },
-                        "keep_signs": {
-                            "type": "integer",
-                            "description": "1 = keep views/signs on body change"
-                        },
-                        "STATUS": {
-                            "type": "integer"
-                        },
-                        "ID_CURATOR": {
-                            "type": "integer"
-                        },
-                        "DT_DEADLINE": {
-                            "type": "string",
-                            "description": "Y-m-d or empty"
-                        },
-                        "HAS_CHILDREN": {
-                            "type": "integer"
-                        },
-                        "IGNORE_FOLDER": {
-                            "type": "integer"
-                        }
-                    }
-                }
-            },
-            {
-                "id": "core.news.act",
-                "method": "POST",
-                "path": "/news/{id}",
-                "permission": "core.news",
-                "side_effect": "write",
-                "description": "News item actions. Comments: comment (optional ticket fields; if COMMENT_PURGE_LIMIT set, oldest regular comments may be hard-deleted after add), edit_comment, hide/show/delete_comment. Checklist: checklist_add/toggle/rename/delete/sort_done. Task time (gcal timed): task_time with TASK_START_TIME + TASK_DURATION_MIN (+ optional ALLOW_PARALLEL). Also like, favorite, delete, restore_version.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "description": "comment|edit_comment|hide_comment|show_comment|delete_comment|checklist_add|checklist_toggle|checklist_rename|checklist_delete|checklist_sort_done|task_time|like|favorite|delete|restore_version|color_comment"
-                        },
-                        "TASK_EXEC_DATE": {
-                            "type": "string",
-                            "description": "task_time: Y-m-d execution day (DT_STARTLINE date; not DT_DEADLINE)"
-                        },
-                        "TASK_DATE": {
-                            "type": "string",
-                            "description": "task_time: alias of TASK_EXEC_DATE"
-                        },
-                        "TASK_HOUR": {
-                            "type": "integer",
-                            "description": "task_time: start hour 0-23; with TASK_MINUTE"
-                        },
-                        "TASK_MINUTE": {
-                            "type": "integer",
-                            "description": "task_time: start minute on 5-min grid"
-                        },
-                        "TASK_START_TIME": {
-                            "type": "string",
-                            "description": "task_time: HH:MM alternative to TASK_HOUR+TASK_MINUTE; empty clears timed slot"
-                        },
-                        "TASK_DURATION_MIN": {
-                            "type": "integer",
-                            "description": "task_time: duration minutes; 0 clears timed slot"
-                        },
-                        "ALLOW_PARALLEL": {
-                            "type": "integer",
-                            "description": "task_time: 1 = allow overlap with other slots/tasks"
-                        },
-                        "title": {
-                            "type": "string",
-                            "description": "Checklist item title (add/rename); multiline paste ok for add"
-                        },
-                        "item_id": {
-                            "type": "integer",
-                            "description": "Checklist item id"
-                        },
-                        "done_position": {
-                            "type": "string",
-                            "description": "checklist_sort_done: top|bottom"
-                        },
-                        "text": {
-                            "type": "string",
-                            "description": "Body for comment or edit_comment"
-                        },
-                        "comment_id": {
-                            "type": "integer",
-                            "description": "Target comment for edit/hide/show/delete"
-                        },
-                        "new_sign": {
-                            "type": "integer",
-                            "description": "1 = acknowledge SIGN_REQ with this comment"
-                        },
-                        "reply_pid": {
-                            "type": "integer",
-                            "description": "Parent comment id when replying"
-                        },
-                        "new_status": {
-                            "type": "integer",
-                            "description": "Ticket status id; -1 = no change"
-                        },
-                        "ticket_deadline": {
-                            "type": "string",
-                            "description": "YYYY-MM-DD ticket deadline"
-                        },
-                        "id_curator": {
-                            "type": "integer",
-                            "description": "Ticket curator user id; 0 = clear"
-                        },
-                        "users_resp": {
-                            "description": "Assignee user id[] when users_resp_present=1"
-                        },
-                        "users_resp_present": {
-                            "type": "integer",
-                            "description": "1 = apply users_resp (empty clears assignees)"
-                        },
-                        "price_offer": {
-                            "type": "integer",
-                            "description": "Contract offer price (comment add/edit)"
-                        },
-                        "offer_deadline": {
-                            "type": "string",
-                            "description": "YYYY-MM-DD offer deadline"
-                        },
-                        "log_id": {
-                            "type": "integer",
-                            "description": "Version id for restore_version"
-                        }
-                    },
-                    "required": [
-                        "action"
-                    ]
-                }
-            },
-            {
                 "id": "core.settings.get",
                 "method": "GET",
                 "path": "/settings",
@@ -1183,8 +813,7 @@
     },
     "jobs": [
         "GET /cron/status",
-        "GET/POST /cron/tick",
-        "/core/jobs/habits-reminders"
+        "GET/POST /cron/tick"
     ],
     "menu": [
         {
@@ -1193,30 +822,6 @@
             "path": "/",
             "icon": "🏠",
             "title": "core.menu.home"
-        },
-        {
-            "group": "core.menu.group.desktop",
-            "num": 2,
-            "path": "/news?type=2",
-            "icon": "📰",
-            "title": "core.menu.news"
-        },
-        {
-            "group": "core.menu.group.desktop",
-            "kind": "crud",
-            "num": 3,
-            "path": "/news-statuses",
-            "icon": "🏷️",
-            "title": "core.menu.news_statuses"
-        },
-        {
-            "group": "core.menu.group.desktop",
-            "kind": "settings",
-            "num": 99,
-            "path": "/ops/access-extend",
-            "icon": "🔓",
-            "title": "core.menu.access_extend",
-            "capability": "SUPERADMIN_ACCESS"
         },
         {
             "group": "core.menu.group.team",
@@ -1314,19 +919,20 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_users`, `base_admin_statuses`, `base_modules`, `base_schema_migrations`, `base_user_prefs`",
+            "owner": "core",
+            "note": "Auth, registry, prefs; staff `bday` (unix) + `show_bday_in_cal` (calendar markers)"
+        }
+    ],
     "tables": [
         "base_users",
         "base_modules",
         "base_schema_migrations",
-        "base_news",
-        "base_news_statuses",
-        "base_news_logs",
-        "base_news_checklist",
         "base_cron_job_state",
         "base_cron_runs",
         "base_admin_statuses",
-        "base_views",
-        "base_likes",
         "base_user_prefs",
         "base_user_login_links",
         "base_edge_hosts"
@@ -1359,8 +965,6 @@
         "subscribe": [
             "advisor.collect",
             "advisor.deep_steps",
-            "comments.form.ticket_controls",
-            "comments.prepare_add",
             "bi.datasets",
             "notify.catalog",
             "activity.infer_target",
@@ -1387,11 +991,6 @@
             "core.layout.rail",
             "core.dashboard.rail_options",
             "core.dashboard.rail_options_save",
-            "core.news_item.handle_post",
-            "core.news_item.meta",
-            "core.news.feed_chips",
-            "core.news_item.section",
-            "core.news_item.agent",
             "core.user_edit.sections",
             "core.user_edit.save",
             "core.user_edit.profile",
@@ -1399,9 +998,14 @@
             "core.settings.sections",
             "core.settings.save",
             "core.menu.items",
+            "core.public_host.candidates",
+            "core.admin_host.candidates",
             "core.bulk.check_item",
             "comments.counts",
-            "disk.usage.roots"
+            "disk.usage.roots",
+            "update.local.detect",
+            "update.local.import",
+            "update.local.export"
         ]
     },
     "configurator": {
@@ -1416,6 +1020,53 @@
         "screenshots": []
     },
     "majorChanges": [
+        {
+            "id": "locale-format",
+            "version": "1.5.6",
+            "date": "2027-01-02",
+            "path": "/settings",
+            "title": "core.change.locale_format.title",
+            "benefit": "core.change.locale_format.benefit"
+        },
+        {
+            "id": "core-residue",
+            "version": "1.5.5",
+            "date": "2027-01-02",
+            "path": "/users",
+            "title": "core.change.core_residue.title",
+            "benefit": "core.change.core_residue.benefit"
+        },
+        {
+            "id": "modularity-slice",
+            "version": "1.5.0",
+            "date": "2027-01-01",
+            "path": "/users",
+            "title": "core.change.modularity_slice.title",
+            "benefit": "core.change.modularity_slice.benefit"
+        },
+        {
+            "id": "cli-registry",
+            "version": "1.4.0",
+            "date": "2027-01-01",
+            "title": "core.change.cli_registry.title",
+            "benefit": "core.change.cli_registry.benefit"
+        },
+        {
+            "id": "news-module",
+            "version": "1.3.0",
+            "date": "2027-01-01",
+            "path": "/modules",
+            "title": "core.change.news_module.title",
+            "benefit": "core.change.news_module.benefit"
+        },
+        {
+            "id": "sparse-modules",
+            "version": "1.2.0",
+            "date": "2027-01-01",
+            "path": "/modules",
+            "title": "core.change.sparse_modules.title",
+            "benefit": "core.change.sparse_modules.benefit"
+        },
         {
             "id": "disk-usage",
             "version": "1.1.32",

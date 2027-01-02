@@ -19,7 +19,7 @@ if ($catId > 0) {
   <?php endif; ?>
   <p><a href="<?= e($back) ?>"><?= te('sites.product.back') ?></a></p>
   <h1><?= e((string)$product['name']) ?></h1>
-  <p class="product-price"><?= te('sites.shop.price') ?>: <?= e(number_format((float)$product['price'], 0, '.', ' ')) ?></p>
+  <p class="product-price"><?= te('sites.shop.price') ?>: <?= e(I18n::number((float)$product['price'], 0)) ?></p>
   <?php if (!empty($product['description'])): ?>
     <div class="prose"><?= safe_html((string)$product['description']) ?></div>
   <?php elseif (!empty($product['descr_proc'])): ?>

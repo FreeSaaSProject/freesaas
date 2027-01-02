@@ -67,7 +67,7 @@ $ftThreshold = (int)($booking_meta['free_ticket_threshold'] ?? 0);
         <?php foreach ($lines as $line): ?>
           <tr>
             <td><?= e($line['name']) ?> × <?= (int)$line['qty'] ?></td>
-            <td><?= e(number_format($line['price'] * $line['qty'], 0, '.', ' ')) ?></td>
+            <td><?= e(I18n::number($line['price'] * $line['qty'], 0)) ?></td>
             <td>
               <form method="post">
                 <input type="hidden" name="product_id" value="<?= (int)$line['id'] ?>">
@@ -78,7 +78,7 @@ $ftThreshold = (int)($booking_meta['free_ticket_threshold'] ?? 0);
         <?php endforeach; ?>
       </tbody>
     </table>
-    <p><strong><?= te('sites.cart.total') ?>: <?= e(number_format($total, 0, '.', ' ')) ?></strong></p>
+    <p><strong><?= te('sites.cart.total') ?>: <?= e(I18n::number($total, 0)) ?></strong></p>
 
     <?php if (!empty($cart_extra_html)): ?>
       <?= $cart_extra_html ?>

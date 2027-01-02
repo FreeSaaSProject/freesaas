@@ -209,7 +209,9 @@ final class WorkweeksShiftHorizon
     public static function onUserEditSections($payload): array
     {
         $payload = is_array($payload) ? $payload : [];
-        $row = is_array($payload['row'] ?? null) ? $payload['row'] : [];
+        $row = is_array($payload['user'] ?? null)
+            ? $payload['user']
+            : (is_array($payload['row'] ?? null) ? $payload['row'] : []);
         $val = 0;
         if (Database::columnExists('base_users', 'SHIFT_PLAN_HORIZON_DAYS')) {
             $val = (int)($row['SHIFT_PLAN_HORIZON_DAYS'] ?? 0);

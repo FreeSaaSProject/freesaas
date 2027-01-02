@@ -442,6 +442,36 @@ EventBus::on('bots.ready', static function ($payload) use ($registerAudioBots) {
     return is_array($payload) ? $payload : [];
 });
 
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    $cfg = AudioSettingsRepository::storageConfig();
+    $mode = strtolower(trim((string)($cfg['mode'] ?? 'local')));
+    if ($mode !== 'local' && $mode !== '') {
+        return $payload;
+    }
+    foreach (['audio_inbox' => 'audio', 'audio_parsed' => 'audioParsed', 'audio_chunks' => 'audiochunks'] as $key => $fallback) {
+        $rel = trim(str_replace('\\', '/', (string)($cfg[$key] ?? $fallback)), '/');
+        if ($rel === '' || strpos($rel, '://') !== false) {
+            continue;
+        }
+        $root = [
+            'id' => 'audio_' . preg_replace('/[^a-z0-9_]/', '_', strtolower($key)),
+            'label_key' => 'audio.disk.root.local',
+            'hint_key' => 'audio.disk.hint',
+            'hint_href' => '/audio/settings',
+        ];
+        if (isset($rel[0]) && ($rel[0] === '/' || preg_match('#^[A-Za-z]:/#', $rel))) {
+            $root['path'] = $rel;
+        } else {
+            $root['rel'] = $rel;
+        }
+        $payload = DiskUsage::appendRoot($payload, $root);
+    }
+    return $payload;
+});
+
 EventBus::on('backups.sources', static function ($payload) {
     if (!is_array($payload)) {
         return $payload;
@@ -477,5 +507,26 @@ EventBus::on('backups.sources', static function ($payload) {
         'default' => false,
     ];
     $payload['sources'] = $sources;
+    return $payload;
+});
+
+EventBus::on('core.bulk.check_item', static function (array $payload): array {
+    if (!empty($payload['blocked'])) {
+        return $payload;
+    }
+    if ((string)($payload['list_id'] ?? '') !== 'core_users' || (string)($payload['action'] ?? '') !== 'delete') {
+        return $payload;
+    }
+    $id = (int)($payload['id'] ?? 0);
+    if ($id < 1 || !Database::tableExists('base_records') || !Database::columnExists('base_records', 'ID_USER')) {
+        return $payload;
+    }
+    $st = Database::pdo()->prepare('SELECT COUNT(*) FROM base_records WHERE ID_USER = ?');
+    $st->execute([$id]);
+    $n = (int)$st->fetchColumn();
+    if ($n > 0) {
+        $payload['blocked'] = true;
+        $payload['reason'] = t('audio.users.err.in_use', ['n' => $n]);
+    }
     return $payload;
 });

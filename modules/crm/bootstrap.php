@@ -456,7 +456,7 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
                 $cur = trim((string)($r['currency'] ?? ''));
                 $out[$id] = [
                     'title' => trim((string)($r['title'] ?? '')) !== '' ? (string)$r['title'] : ('#' . $id),
-                    'subtitle' => $amt > 0 ? (number_format($amt, 0, '.', ' ') . ($cur !== '' ? ' ' . $cur : '')) : '',
+                    'subtitle' => $amt > 0 ? (I18n::number($amt, 0) . ($cur !== '' ? ' ' . $cur : '')) : '',
                     'url' => '/crm/deals/' . $id,
                     'badge' => '',
                 ];
@@ -480,7 +480,7 @@ EventBus::on('projects.link_types.collect', static function ($payload) {
                 $out[] = [
                     'id' => $id,
                     'title' => trim((string)($r['title'] ?? '')) !== '' ? (string)$r['title'] : ('#' . $id),
-                    'subtitle' => $amt > 0 ? (number_format($amt, 0, '.', ' ') . ($cur !== '' ? ' ' . $cur : '')) : '',
+                    'subtitle' => $amt > 0 ? (I18n::number($amt, 0) . ($cur !== '' ? ' ' . $cur : '')) : '',
                 ];
             }
             return $out;

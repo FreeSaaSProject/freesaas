@@ -14,7 +14,7 @@
           sum += parseFloat(el.getAttribute('data-payments-alloc-sum') || '0') || 0;
         }
       });
-      selected.textContent = sum.toFixed(2);
+      selected.textContent = window.nfmt ? window.nfmt(sum, 2) : sum.toFixed(2);
       if (all) {
         all.checked = checked > 0 && checked === boxes.length;
         all.indeterminate = checked > 0 && checked < boxes.length;

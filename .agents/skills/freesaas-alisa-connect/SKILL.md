@@ -99,6 +99,6 @@ Tell the user to pick the **"in header"** option where the form asks how to send
 
 | Topic | Path |
 |-------|------|
-| Connect MCP (this flow: "Yandex Alice connector") | `docs/agents/connect-mcp.md` |
-| OAuth/MCP deep dive | `docs/agents/llm.md` |
+| Connect MCP (this flow: "Yandex Alice connector") | `modules/llm/docs/connect-mcp.md` |
+| OAuth/MCP deep dive | `modules/llm/docs/agent.md` |
 | Auth surfaces | `docs/agents/agent-surfaces.md` |

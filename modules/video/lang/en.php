@@ -394,4 +394,6 @@ return [
   'video.change.zone_ack.benefit' => 'A zone is closed by the responsible person\'s acknowledgement, not silently.',
     'video.module.offer' => 'Video presence control',
     'video.module.pitch' => 'Cameras see whether staff are at their posts',
+    'video.disk.root' => 'Video frames / models',
+    'video.disk.hint' => 'Video storage / purge on video dashboard',
 ];

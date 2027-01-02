@@ -205,4 +205,10 @@ return [
     'activity.entity.procedure' => 'Процедура',
     'procedures.change.admin_transfer.title' => 'Процедуры: «перекинь на администратора» меняет админа стойки',
     'procedures.change.admin_transfer.benefit' => 'Бот больше не ставит администратора мастером и не отвечает, что того нет в смене. Черновик меняет админа процедуры.',
+    'procedures.users.err.in_use' => 'Есть процедуры ({n})',
+    'procedures.statuses.group' => 'Партнёрские должности',
+    'procedures.statuses.field.ASSIST_STA' => 'Вспомогательная (партнёрский список)',
+    'procedures.statuses.field.PARTNER_STA' => 'Партнёр (деление прибыли)',
+    'procedures.change.partner_flags.title' => 'Процедуры: флаги партнёрских должностей',
+    'procedures.change.partner_flags.benefit' => 'Флаги партнёра и вспомогательной должности появляются, когда включены Процедуры.',
 ];

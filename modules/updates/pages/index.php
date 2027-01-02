@@ -250,5 +250,6 @@ View::render('index', [
     'updateAvailableCount' => $updateAvailableCount,
     'updateAvailable' => $updateAvailable,
     'installableCount' => (int)($updateStatus['installable_count'] ?? 0),
+    'catalogReaderStale' => class_exists('UpdateCatalog', false) && !empty($updateStatus['configured']) && !UpdateCatalog::catalogReaderReady(),
     'conflicts' => is_array($updateStatus['conflicts'] ?? null) ? $updateStatus['conflicts'] : [],
 ], 'layout', 'updates');

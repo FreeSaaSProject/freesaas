@@ -451,4 +451,6 @@ return [
     'backups.module.recommend_reason' => 'Database and file copies on an external server are the only protection against data loss.',
   'backups.change.incr_resume.title' => 'Backups: incremental resume',
   'backups.change.incr_resume.benefit' => 'An interrupted backup continues from where it stopped instead of restarting.',
+    'backups.disk.root' => 'Local backup work packs',
+    'backups.disk.hint' => 'Check backups / orphan run-* dirs',
 ];

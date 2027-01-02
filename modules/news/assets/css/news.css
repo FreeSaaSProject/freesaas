@@ -1,0 +1,469 @@
+/* News feed, tickets, likes, checklist. */
+.widget-likes-head {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.15rem 0 0.65rem;
+}
+.widget-likes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.widget-likes-item {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.widget-likes-item:last-child { border-bottom: 0; }
+.widget-likes-item .user-badge {
+  display: inline-block;
+  margin: 0 0.15rem 0.1rem 0;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  vertical-align: baseline;
+}
+.widget-likes-status { margin: 0.65rem 0 0; }
+.widget-likes.is-done .widget-likes-list,
+.widget-likes.is-done .widget-likes-head { display: none; }
+
+.widget-feed-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin: 0 0 0.55rem;
+}
+.widget-feed-title {
+  margin: 0;
+}
+.widget-feed-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.widget-feed-title a:hover {
+  text-decoration: underline;
+}
+.widget-feed-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+.widget-feed .folder-list.compact {
+  margin: 0 0 0.45rem;
+}
+.widget-feed .folder-list.compact .folder-row {
+  padding: 0.2rem 0;
+}
+.widget-feed .folder-list.compact .folder-edit {
+  display: none;
+}
+.widget .feed-list.compact { gap: 0.4rem; }
+.widget .feed-item { padding: 0.55rem 0.65rem; }
+.widget .feed-title { font-size: 0.92rem; }
+.home-feed { margin-top: 1.75rem; animation: rise 0.75s ease both; }
+.feed-checklist {
+  margin-top: 0.4rem;
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+}
+.feed-checklist .checklist-progress { height: 0.35rem; width: 100%; }
+.feed-list.compact .feed-checklist { margin-top: 0.3rem; }
+.feed-list.compact .feed-checklist .checklist-progress { height: 0.28rem; }
+.feed-list.compact .feed-checklist .checklist-progress-label { font-size: 0.78rem; }
+.checklist-add-empty {
+  margin: 0.75rem 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.checklist-add-empty > summary.checklist-add-toggle {
+  display: inline;
+  font-size: 0.95rem;
+}
+.feed-resp { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.feed-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  align-items: center;
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+}
+.feed-foot-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+.feed-foot-label {
+  font-weight: 560;
+  white-space: nowrap;
+}
+.feed-meta-inline { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+
+.ticket-panel { margin-bottom: 1rem; }
+.ticket-panel h2 { margin: 0 0 0.65rem; font-size: 1rem; }
+.ticket-controls {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+.ticket-lock-note { margin: 0; }
+.ticket-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+}
+.ticket-field {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.ticket-field-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.ticket-select,
+.ticket-field select,
+.ticket-field input[type="date"] {
+  width: auto;
+  max-width: 14rem;
+  min-width: 8rem;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.5rem;
+}
+.ticket-field input[type="date"] {
+  max-width: 11rem;
+  min-width: 9rem;
+}
+.ticket-resp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+}
+.ticket-resp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  min-height: 1.5rem;
+}
+.ticket-resp-chip { display: inline-flex; }
+.ticket-resp-empty { font-size: 0.9rem; }
+.ticket-resp-dialog {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  max-width: min(28rem, calc(100vw - 2rem));
+  width: 100%;
+  background: var(--bg-elev, #fff);
+  color: inherit;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+.ticket-resp-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.28);
+}
+.ticket-resp-dialog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+.ticket-resp-checks {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem 1rem;
+  max-height: min(50vh, 22rem);
+  overflow: auto;
+}
+.ticket-resp-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.2rem 0;
+}
+.news-checklist { display: grid; gap: 0.65rem; }
+.checklist-progress {
+  height: 0.45rem;
+  background: color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.checklist-progress-bar {
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+.checklist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.checklist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.checklist-item.is-done span { text-decoration: line-through; color: var(--muted); }
+.checklist-progress-label {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.checklist-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0.15rem 0 0.25rem;
+}
+.checklist-add-wrap {
+  margin-top: 0.5rem;
+}
+.checklist-add-toggle {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  user-select: none;
+}
+.checklist-add-toggle::-webkit-details-marker { display: none; }
+.checklist-add-toggle::before {
+  content: '▸';
+  font-size: 0.75rem;
+}
+.checklist-add-wrap[open] > .checklist-add-toggle::before { content: '▾'; }
+.checklist-add-wrap[open] > .checklist-add-toggle {
+  color: inherit;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.checklist-add {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+.checklist-add textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  resize: vertical;
+  font: inherit;
+}
+.checklist-add-hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.inline-form { display: inline; margin: 0; }
+.news-versions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.news-versions-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  font-size: 0.92rem;
+}
+.news-versions-list li.is-current strong { color: var(--text); }
+.news-version-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.news-version-restore { margin-left: 0.25rem; }
+/* Home multi-column feeds (desktop) */
+.home-news-board {
+  margin-top: 1.5rem;
+}
+.home-news-tabs {
+  display: none;
+  gap: 0.35rem;
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+}
+.home-news-tab {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.home-news-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.home-news-cols {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+}
+.home-news-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  padding: 0.85rem 0.9rem 1rem;
+  min-width: 0;
+}
+.home-news-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+.home-news-card-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.home-news-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+}
+.home-news-card .feed-list { gap: 0.4rem; }
+.home-news-card .feed-item { padding: 0.55rem 0.65rem; }
+.home-news-card .feed-title { font-size: 0.92rem; }
+.feed-access { margin-top: 0.35rem; font-size: 0.82rem; }
+.feed-foot .access-chip,
+.feed-foot .user-badge { font-size: 0.82rem; }
+.access-line { margin: 0.5rem 0 0.85rem; font-size: 0.9rem; }
+
+.news-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+  margin: 0.45rem 0 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.news-meta-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.35rem;
+  min-width: 0;
+}
+.news-meta-label {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.news-meta-label::after { content: ':'; }
+.news-meta-strip .user-badge,
+.news-meta-strip .access-chip,
+.news-meta-strip .pill,
+.news-meta-strip .status-pill {
+  font-size: 0.78rem;
+  vertical-align: middle;
+  max-width: none;
+}
+.viewers-inline {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.viewers-inline .user-badge { margin: 0 0.15rem; }
+/* Timed-task selects (execution date + HH:MM + duration) */
+.ticket-exec-row .news-task-time-row {
+  display: contents;
+}
+.news-task-time-row {
+  gap: 0.5rem;
+}
+.news-task-time-row > label {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.news-task-time-hour select,
+.news-task-time-min select,
+.ticket-exec-row select[name="TASK_HOUR"],
+.ticket-exec-row select[name="TASK_MINUTE"] {
+  width: 4.25rem;
+  min-width: 4.25rem;
+  max-width: 5rem;
+}
+.news-task-time-dur select,
+.ticket-exec-row select[name="TASK_DURATION_MIN"] {
+  width: 5.5rem;
+  min-width: 5rem;
+  max-width: 6.5rem;
+}
+.ticket-exec-row input[type="date"],
+.news-task-time-date input[type="date"] {
+  width: 9.5rem;
+  min-width: 9rem;
+  max-width: 11rem;
+}
+.ticket-field-check {
+  align-content: start;
+}
+.news-task-time-parallel-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+}
+
+@media (max-width: 1100px) and (min-width: 901px) {
+  .home-news-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .home-news-tabs { display: flex; }
+  .home-news-cols {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.75rem;
+  }
+  .home-news-card {
+    flex: 0 0 min(88vw, 22rem);
+    scroll-snap-align: start;
+  }
+}

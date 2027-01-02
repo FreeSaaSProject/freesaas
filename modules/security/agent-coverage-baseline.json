@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "security.data.map",
+        "security.events",
+        "security.patterns.list",
+        "security.patterns.save",
+        "security.patterns.test",
+        "security.profile.apply",
+        "security.settings.get",
+        "security.settings.save",
+        "security.workday.day",
+        "security.workday.summary"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

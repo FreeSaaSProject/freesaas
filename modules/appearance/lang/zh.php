@@ -52,4 +52,6 @@ return [
     'appearance.err.unknown_pack' => '未知包。',
     'appearance.settings_summary' => '外观：默认 pack={pack}。',
     'appearance.folder_aria' => '外观',
+    'appearance.change.local_pack.title' => '外观：从 zip 安装主题包',
+    'appearance.change.local_pack.benefit' => '启用外观模块后，可以上传或下载外观包 zip。',
 ];

@@ -37,6 +37,7 @@ foreach ($workerRoutes as $path => $file) {
         'module' => 'audio_diarize',
         'methods' => ['GET', 'POST'],
         'public' => true,
+        'csrf' => false,
         'handler' => static function () use ($file): void {
             require base_path('modules/audio_diarize/pages/' . $file);
         },

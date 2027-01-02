@@ -2,7 +2,7 @@
     "id": "updates",
     "name": "updates.module.name",
     "description": "updates.module.description",
-    "version": "1.0.10",
+    "version": "1.0.15",
     "recommended": true,
     "recommend_reason": "updates.module.recommend_reason",
     "type": "product",
@@ -334,7 +334,8 @@
         "subscribe": [
             "core.notices.collect",
             "advisor.collect",
-            "advisor.deep_steps"
+            "advisor.deep_steps",
+            "disk.usage.roots"
         ],
         "publish": []
     },
@@ -363,6 +364,30 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "stale-days-plural",
+            "version": "1.0.15",
+            "date": "2027-01-02",
+            "path": "/advisor",
+            "title": "updates.change.stale_days_plural.title",
+            "benefit": "updates.change.stale_days_plural.benefit"
+        },
+        {
+            "id": "likespa-pack",
+            "version": "1.0.14",
+            "date": "2027-01-02",
+            "path": "/modules",
+            "title": "updates.change.likespa_pack.title",
+            "benefit": "updates.change.likespa_pack.benefit"
+        },
+        {
+            "id": "catalog-schema",
+            "version": "1.0.11",
+            "date": "2027-01-01",
+            "path": "/updates",
+            "title": "updates.change.catalog_schema.title",
+            "benefit": "updates.change.catalog_schema.benefit"
+        },
         {
             "id": "signed-updates",
             "version": "1.0.8",

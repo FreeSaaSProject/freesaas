@@ -28,7 +28,7 @@ final class DemoProvision
     {
         if (!class_exists('DemoMode', false) || !DemoMode::readonly()) {
             throw new RuntimeException(
-                'demo provision refused: set app.demo_readonly=1 in cfg/config.ini first (see docs/agents/demo.md)'
+                'demo provision refused: set app.demo_readonly=1 in cfg/config.ini first (see modules/demo/docs/agent.md)'
             );
         }
         require_once base_path('modules/core/lib/StatusesRepository.php');

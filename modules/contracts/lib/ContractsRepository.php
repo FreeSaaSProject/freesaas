@@ -136,14 +136,14 @@ final class ContractsRepository
             $remain = $dl > 0 ? ($dl - time()) : 0;
             $days = round($remain / 86400, 1);
             $tone = $remain > 0 ? 'ok' : 'bad';
-            $detail = $dl > 0 ? t('contracts.status.days_left', ['d' => $days]) : '';
+            $detail = $dl > 0 ? tn('contracts.status.days_left', $days) : '';
             return ['label' => t('contracts.status.in_work'), 'tone' => $tone, 'detail' => $detail];
         }
         if ($dl > 0 && $dl < time()) {
             return ['label' => t('contracts.status.overdue'), 'tone' => 'bad', 'detail' => ''];
         }
         $detail = $dl > 0
-            ? t('contracts.status.days', ['d' => round(($dl - time()) / 86400, 1)])
+            ? tn('contracts.status.days', round(($dl - time()) / 86400, 1))
             : '';
         return ['label' => t('contracts.status.new_offer'), 'tone' => 'ok', 'detail' => $detail];
     }

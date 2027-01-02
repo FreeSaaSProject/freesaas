@@ -2,6 +2,11 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
+    echo "SKIP modules/llm is not on disk\n";
+    exit(0);
+}
+
 /**
  * What OAuth/MCP bearers may do with product tools (`OAuthOpScope`, [llm] oauth_superadmin_ops,
  * oauth_deny_classes / _modules / _ops):

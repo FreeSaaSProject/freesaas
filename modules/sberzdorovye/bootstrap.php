@@ -30,6 +30,7 @@ ModuleManager::registerRoute('/sberzdorovye/api/{action}', [
     'module' => 'sberzdorovye',
     'methods' => ['GET', 'POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/sberzdorovye/pages/api.php');
     },

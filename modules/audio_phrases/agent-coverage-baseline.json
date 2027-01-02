@@ -1,0 +1,9 @@
+{
+    "ops": [
+        "audio_phrases.day",
+        "audio_phrases.list",
+        "audio_phrases.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

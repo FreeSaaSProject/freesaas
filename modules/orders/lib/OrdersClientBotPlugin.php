@@ -51,7 +51,7 @@ final class OrdersClientBotPlugin
                         $sum = (float)($row['summ'] ?? 0);
                         $lines[] = '• #' . (int)($row['id'] ?? 0)
                             . ($when > 0 ? ' ' . date('d.m H:i', $when) : '')
-                            . ($sum > 0 ? ' · ' . number_format($sum, 0, '.', ' ') : '');
+                            . ($sum > 0 ? ' · ' . I18n::number($sum, 0) : '');
                     }
                     $text = implode("\n", $lines);
                 }

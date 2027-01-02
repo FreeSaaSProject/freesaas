@@ -49,5 +49,5 @@ return [
     'comments.err.delete_too_old' => 'You can delete only within 4 hours of posting',
     'comments.err.delete_status' => 'Status-change comments cannot be deleted',
     'comments.module.description' => 'Comment threads on news items with likes and form/action hooks for other modules.',
-    'comments.module.summary' => 'Enable when news/tickets need discussion threads. No own menu — embeds on core news cards. Required by contracts. Soft-used by workweeks, staff_reports, audio_llm. Keep on if any dependent module is enabled.',
+    'comments.module.summary' => 'Enable when news/tickets need discussion threads. No own menu — embeds on news cards. Requires the news module. Required by contracts. Soft-used by workweeks, staff_reports, audio_llm. Keep on if any dependent module is enabled.',
 ];

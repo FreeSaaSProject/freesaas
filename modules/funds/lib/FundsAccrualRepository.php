@@ -122,7 +122,7 @@ final class FundsAccrualRepository
                 $status .= t('funds.accrual.debit');
                 if ($isUsn) {
                     $usn = self::calcUsnMonthPayment();
-                    $status .= ' ' . t('funds.accrual.usn_pay', ['sum' => number_format($usn, 2, '.', ' ')]);
+                    $status .= ' ' . t('funds.accrual.usn_pay', ['sum' => I18n::number($usn, 2)]);
                     $stDel = $pdo->prepare(
                         'DELETE FROM base_fund_movements
                          WHERE ID_FUND = ? AND ID_USER_CREATE = ? AND DIRECTION > 0
@@ -139,8 +139,8 @@ final class FundsAccrualRepository
                             t('funds.accrual.usn_name', [
                                 'name' => $name,
                                 'date' => date('d.m.Y'),
-                                'balance' => number_format($balance, 2, '.', ' '),
-                                'pay' => number_format($usn, 2, '.', ' '),
+                                'balance' => I18n::number($balance, 2),
+                                'pay' => I18n::number($usn, 2),
                             ]),
                             $bot,
                             $now
@@ -166,8 +166,8 @@ final class FundsAccrualRepository
                             abs($amortPayment),
                             t('funds.accrual.amort_name', [
                                 'name' => $name,
-                                'os' => number_format($os, 2, '.', ' '),
-                                'pay' => number_format(abs($amortPayment), 2, '.', ' '),
+                                'os' => I18n::number($os, 2),
+                                'pay' => I18n::number(abs($amortPayment), 2),
                             ]),
                             $bot,
                             $now,
@@ -195,7 +195,7 @@ final class FundsAccrualRepository
 
         return [
             'ok' => true,
-            'message' => t('funds.accrual.done', ['total' => number_format($total, 2, '.', ' ')]),
+            'message' => t('funds.accrual.done', ['total' => I18n::number($total, 2)]),
             'rows' => $rows,
         ];
     }
@@ -274,8 +274,8 @@ final class FundsAccrualRepository
                 $infl,
                 t('funds.accrual.reprice_name', [
                     'name' => (string)$fund['NAME'],
-                    'from' => number_format($balance, 2, '.', ' '),
-                    'to' => number_format($real, 2, '.', ' '),
+                    'from' => I18n::number($balance, 2),
+                    'to' => I18n::number($real, 2),
                 ]),
                 '',
                 $now,

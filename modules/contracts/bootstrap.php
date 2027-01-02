@@ -296,6 +296,8 @@ EventBus::on('core.user_edit.sections', static function ($payload) {
     ob_start();
     require __DIR__ . '/views/_user_edit_access.php';
     $payload['html_access'] = ($payload['html_access'] ?? '') . (string)ob_get_clean();
+    $hint = t('contracts.user_edit.perms_hint');
+    $payload['perms_hint_extra'] = trim((string)($payload['perms_hint_extra'] ?? '') . ' ' . $hint);
     return $payload;
 });
 

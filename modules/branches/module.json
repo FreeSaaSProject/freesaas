@@ -56,7 +56,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/branches.md",
+        "docs": "modules/branches/docs/agent.md",
         "ops": [
             {
                 "id": "branches.list",
@@ -156,6 +156,13 @@
         }
     ],
     "configSchema": [],
+    "uses_tables": [
+        {
+            "tables": "`ID_BRANCH` on `base_workweeks`, `base_events`, `base_orders`, `base_procedures`, `base_tables`, `base_resources`, `base_cabinets`, `base_stocks`, `base_accounts`, `base_site_hosts`, `base_calls` + `base_admin_statuses.BRANCHES_ALL`",
+            "owner": "branches (ALTER + UI)",
+            "note": "Additive branch scoping columns (`DEFAULT 0`) and role flag; not in `branches` `tables[]`"
+        }
+    ],
     "tables": [
         "base_branches",
         "base_staff_branches",

@@ -241,7 +241,7 @@ $fieldMap = DocsSchema::fieldMap($schema);
                   <input type="text" name="<?= e($name) ?>[unit][]" value="<?= e((string)($ir['unit'] ?? '')) ?>" placeholder="<?= te('docs.items.unit') ?>" size="6"<?= $dis ?>>
                   <input type="number" step="any" min="0" name="<?= e($name) ?>[qty][]" value="<?= e((string)$iq) ?>" placeholder="<?= te('docs.items.qty') ?>"<?= $dis ?>>
                   <input type="number" step="0.01" min="0" name="<?= e($name) ?>[price][]" value="<?= e((string)$ip) ?>" placeholder="<?= te('docs.items.price') ?>"<?= $dis ?>>
-                  <span class="docs-item-sum"><?= number_format($is, 2, '.', ' ') ?></span>
+                  <span class="docs-item-sum"><?= I18n::number($is, 2) ?></span>
                   <?php if (!$readonly): ?><button type="button" class="btn-secondary btn-sm" data-docs-item-remove aria-label="<?= te('docs.items.remove') ?>">×</button><?php endif; ?>
                 </div>
               <?php endforeach; ?>
@@ -257,7 +257,7 @@ $fieldMap = DocsSchema::fieldMap($schema);
                         data-ph-price="<?= te('docs.items.price') ?>"
                         data-remove-label="<?= te('docs.items.remove') ?>"><?= te('docs.items.add') ?></button>
               <?php endif; ?>
-              <span class="docs-items-total"><?= te('docs.items.total') ?>: <strong data-docs-items-total><?= number_format($itemsTotal, 2, '.', ' ') ?></strong></span>
+              <span class="docs-items-total"><?= te('docs.items.total') ?>: <strong data-docs-items-total><?= I18n::number($itemsTotal, 2) ?></strong></span>
             </div>
           </div>
         <?php else: ?>

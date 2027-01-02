@@ -14,9 +14,9 @@ declare(strict_types=1);
 /** @var list<array{id:int,login:string,name:string}> $copyUsers */
 /** @var int $copyFrom */
 /** @var string $genPass */
-/** @var int $favoritesCount */
 /** @var string $extraHtml */
 /** @var string $extraAccessHtml */
+/** @var string $permsHintExtra */
 
 $isNew = !empty($isNew);
 $uid = (int)($user['id'] ?? 0);
@@ -40,11 +40,6 @@ $expireVal = '';
 $expireTs = (int)($user['expire'] ?? 0);
 if ($expireTs > 0) {
     $expireVal = date('Y-m-d\TH:i', $expireTs);
-}
-$newsAfterVal = '';
-$newsAfterTs = (int)($user['showNewsAfter'] ?? 0);
-if ($newsAfterTs > 0) {
-    $newsAfterVal = date('Y-m-d\TH:i', $newsAfterTs);
 }
 $bdayVal = '';
 $bdayTs = (int)($user['bday'] ?? 0);
@@ -173,10 +168,6 @@ $hasShowBdayCol = Database::columnExists('base_users', 'show_bday_in_cal');
     <?= te('core.user_edit.active') ?>
   </label>
   <label class="check">
-    <input type="checkbox" name="ASSIST_TEAM" value="1"<?= !empty($user['ASSIST_TEAM']) ? ' checked' : '' ?>>
-    <?= te('core.user_edit.assist_team') ?>
-  </label>
-  <label class="check">
     <input type="checkbox" name="NOT_IN_TEAM" value="1"<?= !empty($user['NOT_IN_TEAM']) ? ' checked' : '' ?>>
     <?= te('core.user_edit.not_in_team') ?>
   </label>
@@ -204,18 +195,14 @@ $hasShowBdayCol = Database::columnExists('base_users', 'show_bday_in_cal');
   </label>
   <?php endif; ?>
 
-  <h2 class="form-section-title"><?= te('core.user_edit.sec_news') ?></h2>
-  <label><?= te('core.user_edit.news_after') ?>
-    <input type="datetime-local" name="showNewsAfter" value="<?= e($newsAfterVal) ?>">
-  </label>
-  <label class="check">
-    <input type="checkbox" name="clear_favorites" value="1">
-    <?= te('core.user_edit.clear_favorites') ?><?= $favoritesCount > 0 ? ' (' . (int)$favoritesCount . ')' : '' ?>
-  </label>
-
   <?php if ($permGroups): ?>
   <h2 class="form-section-title"><?= te('core.user_edit.sec_perms') ?></h2>
-  <p class="form-hint"><?= te('core.user_edit.perms_hint') ?></p>
+  <p class="form-hint"><?= te('core.user_edit.perms_hint') ?><?php
+    $permsHintExtra = trim((string)($permsHintExtra ?? ''));
+    if ($permsHintExtra !== '') {
+        echo ' ' . e($permsHintExtra);
+    }
+  ?></p>
   <?php
     $editBase = $isNew ? '/users/new' : ('/users/' . $uid . '/edit');
     $rolePackPerms = $rolePackPerms ?? [];

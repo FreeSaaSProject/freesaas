@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Staff help catalog from module.json → agent.docs (docs/agents/*.md).
+ * Staff help catalog from module.json → agent.docs (module docs or platform docs/agents).
  * Single source of truth for “how do I…” in assistant / MCP — no duplicated guides.
  */
 final class HelpDocs
@@ -10,7 +10,7 @@ final class HelpDocs
     private const MAX_BODY = 16000;
 
     /**
-     * Resolve and validate agent.docs path for a module (allowlist docs/agents/*.md only).
+     * Resolve and validate agent.docs path for a module.
      */
     public static function docsRelPath(string $moduleId): ?string
     {
@@ -35,7 +35,9 @@ final class HelpDocs
         if ($rel === '' || strpos($rel, '..') !== false) {
             return null;
         }
-        if (!preg_match('#^docs/agents/[a-z0-9][a-z0-9._-]*\.md$#i', $rel)) {
+        $platform = (bool)preg_match('#^docs/agents/[a-z0-9][a-z0-9._-]*\.md$#i', $rel);
+        $moduleDoc = (bool)preg_match('#^modules/[a-z][a-z0-9_]*/docs/[a-z0-9][a-z0-9._-]*\.md$#i', $rel);
+        if (!$platform && !$moduleDoc) {
             return null;
         }
         $abs = base_path($rel);
@@ -43,7 +45,7 @@ final class HelpDocs
             return null;
         }
         $real = realpath($abs);
-        $root = realpath(base_path('docs/agents'));
+        $root = realpath(base_path($platform ? 'docs/agents' : ('modules/' . explode('/', $rel)[1] . '/docs')));
         if ($real === false || $root === false || strpos($real, $root . DIRECTORY_SEPARATOR) !== 0) {
             return null;
         }

@@ -465,7 +465,7 @@ foreach ($yoyDiffCols as $dc) {
       } elseif (is_numeric($v)) {
           $summable = true;
           $rowSum += (float)$v;
-          $txt = number_format((float)$v, 2, '.', ' ');
+          $txt = I18n::number((float)$v, 2);
           $link = (string)($r['links'][$n] ?? '');
           $tdClass = $isDiff ? 'num yoy-diff' : 'num';
           $drillOk = !empty($sec['drill']) && !$yoy && (float)$v != 0.0
@@ -520,7 +520,7 @@ foreach ($yoyDiffCols as $dc) {
     <?php endforeach; ?>
     <?php if ($showSum): ?>
       <?php if ($summable): ?>
-        <td class="num"><b><?= e(number_format($rowSum, 2, '.', ' ')) ?></b></td>
+        <td class="num"><b><?= e(I18n::number($rowSum, 2)) ?></b></td>
       <?php else: ?>
         <td></td>
       <?php endif; ?>

@@ -192,7 +192,7 @@ EventBus::on('client_portal.home', static function (array $payload): array {
         if (!is_array($card) || (string)($card['id'] ?? '') !== 'bonuses') {
             continue;
         }
-        $cards[$i]['html'] = '<p>' . e(t('bonuses.portal.balance', ['n' => number_format($bal, 2, '.', ' ')])) . '</p>';
+        $cards[$i]['html'] = '<p>' . e(t('bonuses.portal.balance', ['n' => I18n::number($bal, 2)])) . '</p>';
     }
     $payload['cards'] = $cards;
     return $payload;
@@ -208,7 +208,7 @@ EventBus::on('client_portal.render', static function (array $payload): array {
     $items = $list['items'] ?? [];
     ob_start();
     echo '<h2>' . e(t('bonuses.portal.section')) . '</h2>';
-    echo '<p><strong>' . e(t('bonuses.portal.balance', ['n' => number_format($balance, 2, '.', ' ')])) . '</strong></p>';
+    echo '<p><strong>' . e(t('bonuses.portal.balance', ['n' => I18n::number($balance, 2)])) . '</strong></p>';
     if ($items === []) {
         echo '<p class="muted">' . e(t('bonuses.portal.empty')) . '</p>';
     } else {
@@ -217,7 +217,7 @@ EventBus::on('client_portal.render', static function (array $payload): array {
             $dir = (int)($row['direction'] ?? 0);
             $amt = (float)($row['amount'] ?? 0);
             $sign = $dir < 0 ? '−' : '+';
-            echo '<tr><td>' . (int)$row['id'] . '</td><td>' . e($sign . number_format($amt, 2, '.', ' ')) . '</td><td>' . e((string)($row['note'] ?? '')) . '</td></tr>';
+            echo '<tr><td>' . (int)$row['id'] . '</td><td>' . e($sign . I18n::number($amt, 2)) . '</td><td>' . e((string)($row['note'] ?? '')) . '</td></tr>';
         }
         echo '</tbody></table>';
     }

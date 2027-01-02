@@ -362,7 +362,7 @@ EventBus::on('client_portal.render', static function (array $payload): array {
         foreach ($items as $row) {
             $left = (float)($row['face_value'] ?? 0) - (float)($row['used_amount'] ?? 0);
             $exp = (int)($row['dt_use_expire'] ?? 0);
-            echo '<tr><td>' . e((string)($row['code'] ?? '')) . '</td><td>' . e(number_format($left, 2, '.', ' ')) . '</td><td>';
+            echo '<tr><td>' . e((string)($row['code'] ?? '')) . '</td><td>' . e(I18n::number($left, 2)) . '</td><td>';
             if ($exp > 0) {
                 echo e(date('Y-m-d', $exp));
             }

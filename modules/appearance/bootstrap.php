@@ -9,6 +9,10 @@ Assets::register('appearance', [
     'js' => ['appearance.js'],
 ]);
 
+if (class_exists('DemoMode', false)) {
+    DemoMode::allowMutation('/appearance/preview');
+}
+
 ModuleManager::registerRoute('/appearance', [
     'module' => 'appearance',
     'methods' => ['GET', 'POST'],
@@ -135,6 +139,85 @@ EventBus::on('core.dashboard.rail_options_save', static function ($payload) {
     if ($pack !== '' && AppearancePacks::get($pack) !== null) {
         UserPrefsRepository::set($uid, AppearancePacks::PREF_PACK, $pack);
     }
+    return $payload;
+});
+
+EventBus::on('update.local.detect', static function ($payload) {
+    if (!is_array($payload) || is_array($payload['detected'] ?? null)) {
+        return $payload;
+    }
+    $root = (string)($payload['root'] ?? '');
+    if ($root === '' || !is_file($root . '/pack.json')) {
+        return $payload;
+    }
+    $raw = json_decode((string)@file_get_contents($root . '/pack.json'), true);
+    if (!is_array($raw)) {
+        return $payload;
+    }
+    $id = AppearanceConfig::safeId((string)($raw['id'] ?? ''));
+    if ($id === '') {
+        return $payload;
+    }
+    $payload['detected'] = [
+        'kind' => 'appearance_pack',
+        'id' => $id,
+        'version' => (string)($raw['version'] ?? '0.0.0'),
+        'root' => $root,
+    ];
+    return $payload;
+});
+
+EventBus::on('update.local.import', static function ($payload) {
+    if (!is_array($payload) || is_array($payload['result'] ?? null)) {
+        return $payload;
+    }
+    $detected = is_array($payload['detected'] ?? null) ? $payload['detected'] : [];
+    if (($detected['kind'] ?? '') !== 'appearance_pack') {
+        return $payload;
+    }
+    $r = AppearancePacks::installFromDir((string)($detected['root'] ?? ''));
+    if (empty($r['ok'])) {
+        $payload['result'] = [
+            'ok' => false,
+            'error' => (string)($r['error'] ?? 'Pack install failed'),
+            'http' => 400,
+        ];
+        return $payload;
+    }
+    $payload['result'] = [
+        'ok' => true,
+        'kind' => 'appearance_pack',
+        'id' => (string)$r['id'],
+        'version' => (string)($r['version'] ?? ($detected['version'] ?? '0.0.0')),
+        'files_copied' => 0,
+        'http' => 200,
+    ];
+    return $payload;
+});
+
+EventBus::on('update.local.export', static function ($payload) {
+    if (!is_array($payload) || !empty($payload['src'])) {
+        return $payload;
+    }
+    if (($payload['kind'] ?? '') !== 'appearance_pack') {
+        return $payload;
+    }
+    $id = AppearanceConfig::safeId((string)($payload['id'] ?? ''));
+    $src = $id !== '' ? AppearancePacks::packDirForExport($id) : null;
+    if ($src === null || !is_dir($src)) {
+        $payload['error'] = 'Pack not found';
+        $payload['http'] = 404;
+        return $payload;
+    }
+    $ver = '0.0.0';
+    if (is_file($src . '/pack.json')) {
+        $meta = json_decode((string)@file_get_contents($src . '/pack.json'), true);
+        if (is_array($meta)) {
+            $ver = (string)($meta['version'] ?? '0.0.0');
+        }
+    }
+    $payload['src'] = $src;
+    $payload['filename'] = 'freesaas-appearance-pack-' . $id . '-' . preg_replace('/[^A-Za-z0-9._-]+/', '_', $ver) . '.zip';
     return $payload;
 });
 

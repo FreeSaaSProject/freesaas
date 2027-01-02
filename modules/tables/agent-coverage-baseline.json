@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "tables.create",
+        "tables.get",
+        "tables.list",
+        "tables.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

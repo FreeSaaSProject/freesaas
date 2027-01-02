@@ -22,11 +22,21 @@ $assert = static function (bool $ok, string $msg) use (&$failed): void {
 };
 
 $root = dirname(__DIR__);
-$shipped = ['core' => true];
-$catalog = json_decode((string)@file_get_contents($root . '/modules-catalog.json'), true);
-foreach ((array)($catalog['modules'] ?? []) as $row) {
-    if (is_array($row) && isset($row['id'])) {
-        $shipped[(string)$row['id']] = true;
+$private = ['fp_berd' => true, 'likespa' => true];
+$privateEnv = getenv('PRIVATE_MODULES');
+if (is_string($privateEnv)) {
+    foreach (explode(',', $privateEnv) as $p) {
+        $p = trim($p);
+        if ($p !== '' && preg_match('/^[a-z][a-z0-9_]*$/', $p)) {
+            $private[$p] = true;
+        }
+    }
+}
+$shipped = [];
+foreach (glob($root . '/modules/*/module.json') ?: [] as $mf) {
+    $sid = basename(dirname($mf));
+    if ($sid !== '' && !isset($private[$sid])) {
+        $shipped[$sid] = true;
     }
 }
 // Plain-word ids (e.g. `sheets`) only count as a module reference: path, quoted id / permission prefix,
@@ -34,7 +44,7 @@ foreach ((array)($catalog['modules'] ?? []) as $row) {
 $needles = [];
 foreach (glob($root . '/modules/*/module.json') ?: [] as $file) {
     $id = basename(dirname($file));
-    if ($catalog === null || isset($shipped[$id])) {
+    if (isset($shipped[$id])) {
         continue;
     }
     $q = preg_quote($id, '/');
@@ -50,7 +60,7 @@ foreach (glob($root . '/modules/*/module.json') ?: [] as $file) {
 }
 $hits = [];
 if ($needles !== []) {
-    $files = [$root . '/docs/agents/demo.md'];
+    $files = [$root . '/modules/demo/docs/agent.md'];
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/modules/demo', FilesystemIterator::SKIP_DOTS));
     foreach ($it as $f) {
         if ($f->isFile() && preg_match('/\.(php|json|md|js|css|ini)$/', $f->getFilename())) {

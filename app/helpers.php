@@ -25,6 +25,18 @@ function tf(string $key, array $replace = []): string {
     return I18n::t($key, $replace);
 }
 
+/** Plural UI string: catalog keys `{key}.one|.few|.many|.other`. */
+function tn(string $key, $count, array $replace = []): string
+{
+    return I18n::choice($key, $count, $replace);
+}
+
+/** Locale-aware number for UI. */
+function nfmt($value, int $decimals = 0): string
+{
+    return I18n::number($value, $decimals);
+}
+
 /** Escape text but keep line breaks (comments / plain bodies). UTF-8 emoji preserved. */
 function e_nl(string $s): string {
     return nl2br(e($s), false);
@@ -62,7 +74,8 @@ function money_parse(string $value): float
 function money_signed_html($amount, int $direction = 0, bool $withCurrency = true): string
 {
     $n = round((float)$amount, 2);
-    $formatted = number_format(abs($n), 2, '.', ' ');
+    $formatted = class_exists('I18n', false) ? I18n::number(abs($n), 2) : number_format(abs($n), 2, '.', ' ');
+    $plain = class_exists('I18n', false) ? I18n::number($n, 2) : number_format($n, 2, '.', ' ');
     $sym = '';
     if ($withCurrency && class_exists('I18n', false)) {
         $sym = ' ' . I18n::currencySymbol();
@@ -73,7 +86,7 @@ function money_signed_html($amount, int $direction = 0, bool $withCurrency = tru
     if ($direction < 0) {
         return '<strong class="money-signed money-out">−' . e($formatted) . e($sym) . '</strong>';
     }
-    return '<strong class="money-signed">' . e(number_format($n, 2, '.', ' ')) . e($sym) . '</strong>';
+    return '<strong class="money-signed">' . e($plain) . e($sym) . '</strong>';
 }
 
 /** Short label for long URLs (mobile-friendly). */

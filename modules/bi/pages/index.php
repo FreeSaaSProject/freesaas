@@ -211,12 +211,12 @@ if ($wantsJson) {
             'delete' => $canDirector
                 ? 'POST /bi?format=json action=delete&def_id= — SUPERADMIN_ACCESS; shipped override → reset to file'
                 : null,
-            'docs' => 'docs/agents/bi.md',
+            'docs' => 'modules/bi/docs/agent.md',
         ];
     } else {
         $payload['hint'] = [
             'run' => 'POST /bi/work?format=json action=run&family=&share=&year=&month=',
-            'docs' => 'docs/agents/bi.md',
+            'docs' => 'modules/bi/docs/agent.md',
         ];
     }
     AgentHttp::emit($payload);

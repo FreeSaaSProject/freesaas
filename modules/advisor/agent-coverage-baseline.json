@@ -1,0 +1,14 @@
+{
+    "ops": [
+        "advisor.hide",
+        "advisor.list",
+        "advisor.recalc",
+        "advisor.snooze",
+        "advisor.token.list",
+        "advisor.unhide",
+        "security.access",
+        "security.audit"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

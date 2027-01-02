@@ -20,7 +20,7 @@ final class Cron
     private const RETENTION_DAYS = 14;
     private const RETENTION_MAX_ROWS = 500;
 
-    /** @var array<string, array{module:string,label:string,every:?int,daily_at:?string,handler:callable}> */
+    /** @var array<string, array{module:string,label:string,every:?int,daily_at:?string,standby:string,handler:callable}> */
     private static $jobs = [];
 
     /**
@@ -29,6 +29,7 @@ final class Cron
      *   label?:string,
      *   every?:int,
      *   daily_at?:string,
+     *   standby?:string,
      *   handler:callable
      * } $def
      */
@@ -57,17 +58,22 @@ final class Cron
         if ($every === null && $dailyAt === null) {
             $every = 5;
         }
+        $standby = strtolower(trim((string)($def['standby'] ?? '')));
+        if (!in_array($standby, ['always', 'passive', 'active'], true)) {
+            $standby = '';
+        }
         self::$jobs[$id] = [
             'module' => $module,
             'label' => trim((string)($def['label'] ?? $id)),
             'every' => $every,
             'daily_at' => $dailyAt,
+            'standby' => $standby,
             'handler' => $def['handler'],
         ];
     }
 
     /**
-     * @return array<string, array{module:string,label:string,every:?int,daily_at:?string,handler:callable}>
+     * @return array<string, array{module:string,label:string,every:?int,daily_at:?string,standby:string,handler:callable}>
      */
     public static function registered(): array
     {

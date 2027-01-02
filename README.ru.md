@@ -59,7 +59,7 @@
 | **Инструменты персонала** — JSON в сессии или MCP `/llm/mcp` | Агент, работающий как сотрудник | Сессия или OAuth 2.1 | Операции CRM, календаря, финансов, склада с правами этого сотрудника |
 | **Клиентские инструменты** — MCP `/mcp` на каждом домене витрины | Собственный ИИ-агент клиента | Нет (публично, по умолчанию выключено) | Информация о бизнесе, свободные слоты, запись, собственные записи |
 
-Подробности: [docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](docs/agents/connect-mcp.md) · [client-mcp.md](docs/agents/client-mcp.md).
+Подробности: [docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](modules/llm/docs/connect-mcp.md) · [client-mcp](modules/client_mcp/docs/agent.md).
 
 Руководство по архитектуре для людей: [docs/GUIDE.ru.md](docs/GUIDE.ru.md) ([EN](docs/GUIDE.md) · [ZH](docs/GUIDE.zh.md)).
 Правила для агентов: [AGENTS.md](AGENTS.md). Быстрый путь: [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md).
@@ -103,6 +103,7 @@ npx skills add FreeSaaSProject/freesaas --skill freesaas-discovery
 |-----|----------|
 | [docs/GUIDE.ru.md](docs/GUIDE.ru.md) | Люди — архитектура, модули ([EN](docs/GUIDE.md) · [ZH](docs/GUIDE.zh.md)) |
 | [AGENTS.md](AGENTS.md) | Кодящие агенты — жёсткие правила |
+| [docs/MODULES.md](docs/MODULES.md) | Список поставляемых модулей |
 | [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md) | Быстрая установка и проверка |
 | [docs/agents/](docs/agents/) | Runbooks (установка, MCP, создание модуля, отладка, кейсы) |
 | [docs/agents/showcase/](docs/agents/showcase/) | О чём сотрудники уже спрашивают встроенного ассистента в чате |

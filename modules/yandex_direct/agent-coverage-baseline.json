@@ -1,0 +1,13 @@
+{
+    "ops": [
+        "yandex_direct.delete_account",
+        "yandex_direct.delete_month",
+        "yandex_direct.import_csv",
+        "yandex_direct.list",
+        "yandex_direct.save_account",
+        "yandex_direct.save_month",
+        "yandex_direct.sync"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

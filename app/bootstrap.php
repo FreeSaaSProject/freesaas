@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/AppLog.php';
 require_once __DIR__ . '/Secrets.php';
 require_once __DIR__ . '/Config.php';
 require_once __DIR__ . '/SecretsSweep.php';
@@ -78,7 +79,7 @@ try {
     // DB may not be ready before first schema migrate / static CI without MySQL.
     $msg = $e->getMessage();
     if (stripos($msg, '2002') === false && stripos($msg, 'Connection refused') === false) {
-        error_log('[bootstrap] ' . $msg);
+        AppLog::warn('bootstrap', $msg);
     }
 }
 
@@ -86,5 +87,5 @@ try {
 try {
     DemoMode::maybeAutoLogin();
 } catch (Throwable $e) {
-    error_log('[demo] auto-login: ' . $e->getMessage());
+    AppLog::warn('demo', 'auto-login: ' . $e->getMessage());
 }

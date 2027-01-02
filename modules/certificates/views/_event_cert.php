@@ -35,7 +35,7 @@ declare(strict_types=1);
           <li>
             <code><?= e((string)$c['code']) ?></code>
             · <?= e(CertificatesRepository::kindLabel((int)$c['kind'])) ?>
-            · <?= e(number_format((float)$c['balance'], 0, '.', ' ')) ?>
+            · <?= e(I18n::number((float)$c['balance'], 0)) ?>
             <a href="/certificates/<?= (int)$c['id'] ?>/edit">#<?= (int)$c['id'] ?></a>
           </li>
         <?php endforeach; ?>

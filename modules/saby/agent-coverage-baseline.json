@@ -1,0 +1,9 @@
+{
+    "ops": [
+        "saby.settings.get",
+        "saby.settings.save",
+        "saby.sync.run"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

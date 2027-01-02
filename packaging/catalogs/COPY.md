@@ -4,7 +4,7 @@ The owner submits these forms. Checked 2026-12-19 after the owner submissions.
 
 GitHub: https://github.com/FreeSaaSProject/freesaas
 
-Staff MCP docs: https://github.com/FreeSaaSProject/freesaas/blob/main/docs/agents/connect-mcp.md
+Staff MCP docs: https://github.com/FreeSaaSProject/freesaas/blob/main/modules/llm/docs/connect-mcp.md
 
 License: AGPL-3.0-or-later
 

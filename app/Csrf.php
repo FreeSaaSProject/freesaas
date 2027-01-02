@@ -5,7 +5,8 @@ declare(strict_types=1);
  * Session CSRF tokens + same-site request guard for cookie-authenticated POSTs.
  *
  * Token: auto-injected into HTML forms via injectForms(); also meta + X-CSRF-Token.
- * Opt-out paths: token-auth webhooks/workers/agent/OAuth (see isExemptPath).
+ * Platform opt-out paths: /agent/*, /cron/tick|status, /.well-known/*.
+ * Product machine endpoints set 'csrf' => false on the route.
  */
 final class Csrf
 {
@@ -93,50 +94,23 @@ final class Csrf
     }
 
     /**
-     * Paths that use their own auth (agent_token, worker tokens, OAuth, webhooks)
+     * Platform paths that use their own auth (agent_token, cron_token)
      * and must not require session CSRF / same-site browser signals.
+     * Product webhooks, workers and OAuth machine endpoints set csrf => false on the route.
      */
     public static function isExemptPath(string $path): bool
     {
         $path = $path === '' ? '/' : $path;
         $exact = [
-            '/llm/mcp',
             '/cron/tick',
             '/cron/status',
-            '/clientics/webhook',
-            '/bitrix/webhook',
-            '/amocrm/webhook',
-            '/gcal/oauth',
-            // Machine OAuth endpoints (no browser session CSRF). Consent UI is NOT exempt.
-            '/oauth/token',
-            '/oauth/revoke',
-            '/oauth/register',
         ];
         if (in_array($path, $exact, true)) {
             return true;
         }
         $prefixes = [
             '/agent/',
-            '/bots/webhook/',
-            '/assistant-groups/webhook/',
             '/.well-known/',
-            '/asr/',
-            '/audio/jobs/',
-            '/audio/asr/',
-            '/audio/voice-transcribe/',
-            '/video/worker/',
-            '/egisz/worker/',
-            '/terminals/jobs/',
-            '/banks/jobs/',
-            '/yclients/jobs/',
-            '/clientics/jobs/',
-            '/bitrix/jobs/',
-            '/amocrm/jobs/',
-            '/core/jobs/',
-            '/llm/api/',
-            // Digital employee runtime (fsae_* bearer): agent_host usage_report / knowledge pack / self API.
-            '/ai-employees/api/',
-            '/acquiring/webhook/',
         ];
         foreach ($prefixes as $p) {
             // Exact directory root (/agent) or prefix with trailing slash (/agent/…).

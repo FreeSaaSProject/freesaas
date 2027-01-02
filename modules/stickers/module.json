@@ -66,7 +66,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/stickers-qr.md",
+        "docs": "modules/stickers/docs/agent.md",
         "ops": [
             {
                 "id": "stickers.receipts.list",
@@ -462,6 +462,13 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_acts2_in` / `base_acts2_out` / `base_good_sticker_*`",
+            "owner": "stickers",
+            "note": "Receipt/writeoff acts + sticker lines"
+        }
+    ],
     "tables": [
         "base_acts2_in",
         "base_acts2_out",

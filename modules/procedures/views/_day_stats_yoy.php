@@ -39,7 +39,7 @@ $pctLabel = (abs($pct - (int)$pct) < 0.05)
     <span class="cal-stat-yoy-label"><?= te('procedures.stats.yoy') ?></span>
   </span>
   <?php if ($showAmounts): ?>
-    <small class="cal-stat-yoy-amounts"><?= e(number_format($current, 0, '.', ' ')) ?>
-      / <?= e(number_format($lastYear, 0, '.', ' ')) ?></small>
+    <small class="cal-stat-yoy-amounts"><?= e(I18n::number($current, 0)) ?>
+      / <?= e(I18n::number($lastYear, 0)) ?></small>
   <?php endif; ?>
 </div>

@@ -47,7 +47,7 @@ $fmt = static function ($n): string {
     if ($n === null || $n === '') {
         return '—';
     }
-    return number_format((float)$n, 0, '.', ' ');
+    return I18n::number((float)$n, 0);
 };
 $pctDone = static function (float $plan, ?float $fact): string {
     if ($plan <= 0 || $fact === null) {

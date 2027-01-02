@@ -276,7 +276,7 @@ $tPostFormClose = static function (): void {
                     [<?= e($displayName) ?>]
                 <?php endif; ?>
             <?php endif; ?>
-            [<?= e(number_format($balance, 0, '.', ' ')) ?> ₽]
+            [<?= e(I18n::number($balance, 0)) ?> ₽]
             <a class="btn" href="/t/?<?= e(http_build_query($baseQ + array_filter([
                 'category' => $categoryId > 0 ? (string)$categoryId : null,
                 'forceLimit' => '1',
@@ -587,7 +587,7 @@ $tPostFormClose = static function (): void {
                                         $pq['gids'] = (string)($cell['href_gids'] ?? '');
                                         ?>
                                         <a class="cell-btn" href="/t/?<?= e(http_build_query($pq)) ?>">
-                                            <?= e(number_format((float)$cell['price'], 0, '.', ' ')) ?> ₽
+                                            <?= e(I18n::number((float)$cell['price'], 0)) ?> ₽
                                             <?php if ((int)($cell['slot'] ?? 0) > 0): ?>
                                                 <sup><?= e(date('H:i', (int)$cell['slot'])) ?></sup>
                                             <?php endif; ?>
@@ -602,14 +602,14 @@ $tPostFormClose = static function (): void {
                                         }
                                         ?>
                                         <a class="cell-btn" style="background:#d4576b" href="/t/?<?= e(http_build_query($rq)) ?>">
-                                            <?= e(number_format((float)$cell['price'], 0, '.', ' ')) ?> ₽
+                                            <?= e(I18n::number((float)$cell['price'], 0)) ?> ₽
                                             <br><i><?= e(t('terminals.t.cart_remove')) ?></i>
                                         </a>
                                     <?php elseif (($cell['kind'] ?? '') === 'none'): ?>
                                         <span class="cell-mute"><?= e(t('terminals.t.cell_none')) ?></span>
                                     <?php else: ?>
                                         <span class="cell-mute">
-                                            <?= e(number_format((float)($cell['price'] ?? 0), 0, '.', ' ')) ?> ₽
+                                            <?= e(I18n::number((float)($cell['price'] ?? 0), 0)) ?> ₽
                                             <?php if (!empty($cell['note'])): ?><br><?= e((string)$cell['note']) ?><?php endif; ?>
                                         </span>
                                     <?php endif; ?>
@@ -628,10 +628,10 @@ $tPostFormClose = static function (): void {
                                 </td>
                                 <td colspan="<?= max(1, $colspan - 1) ?>" style="vertical-align:middle">
                                     <h4 style="margin:.2rem 0;display:inline">
-                                        <?= e(number_format((float)($cart['sum'] ?? 0), 0, '.', ' ')) ?>
+                                        <?= e(I18n::number((float)($cart['sum'] ?? 0), 0)) ?>
                                     </h4>
                                     <span class="cell-mute"> <?= e(t('terminals.t.cart_of_balance', [
-                                        'balance' => number_format($balance, 0, '.', ' '),
+                                        'balance' => I18n::number($balance, 0),
                                     ])) ?></span>
                                     <?php if ($cartBusy): ?>
                                         <div class="cell-mute"><?= e($cartBusyNote) ?></div>

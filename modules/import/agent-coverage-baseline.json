@@ -1,0 +1,23 @@
+{
+    "ops": [
+        "import.batch.get",
+        "import.batch.rollback",
+        "import.batches.list",
+        "import.jobs.exit",
+        "import.jobs.rollback",
+        "import.jobs.tabular",
+        "import.mode.enter",
+        "import.mode.exit",
+        "import.mode.get",
+        "import.mode.rotate_key",
+        "import.mode.save",
+        "import.mode.settings",
+        "import.mode.status",
+        "import.pos.batch",
+        "import.pos.ingest",
+        "import.pos.rollback",
+        "import.tabular.preview"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

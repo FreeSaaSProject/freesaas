@@ -2,7 +2,7 @@
     "id": "catalog",
     "name": "catalog.module.name",
     "description": "catalog.module.description",
-    "version": "1.0.17",
+    "version": "1.0.18",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -49,7 +49,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/catalog.md",
+        "docs": "modules/catalog/docs/agent.md",
         "ops": [
             {
                 "id": "catalog.browse",

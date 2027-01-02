@@ -1,0 +1,24 @@
+{
+    "ops": [
+        "ident.import.longjob",
+        "ident.import.run",
+        "ident.import.status",
+        "ident.inbound.finished_calls",
+        "ident.inbound.ongoing_calls",
+        "ident.inbound.tickets",
+        "ident.inbound.timetable",
+        "ident.jobs.import_clients",
+        "ident.jobs.import_payments",
+        "ident.jobs.import_refs",
+        "ident.jobs.import_schedule",
+        "ident.jobs.import_workweeks",
+        "ident.jobs.outbox",
+        "ident.jobs.ping",
+        "ident.ping",
+        "ident.settings.get",
+        "ident.settings.save",
+        "ident.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

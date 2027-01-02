@@ -2,7 +2,7 @@
     "id": "funds",
     "name": "funds.module.name",
     "description": "funds.module.description",
-    "version": "1.4.9",
+    "version": "1.4.10",
     "type": "product",
     "configurator": {
         "role": "feature",
@@ -81,7 +81,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/funds.md",
+        "docs": "modules/funds/docs/agent.md",
         "ops": [
             {
                 "id": "funds.list",

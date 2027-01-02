@@ -326,4 +326,5 @@ return [
     'calendar.notify.recipe.rebook.name' => 'No-show: offer the client a new booking',
     'calendar.notify.recipe.rebook.text' => 'An hour after the missed visit.',
     'calendar.notify.tpl.rebook' => '{client_name}, you missed your visit on {when}. Write to us and we will find another time.',
+    'calendar.users.err.in_use' => 'Linked to calendar events ({n})',
 ];

@@ -2,7 +2,7 @@
     "id": "terminals",
     "name": "terminals.module.name",
     "description": "terminals.module.description",
-    "version": "1.0.39",
+    "version": "1.0.41",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -73,7 +73,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/terminals.md",
+        "docs": "modules/terminals/docs/agent.md",
         "ops": [
             {
                 "id": "terminals.t.get",

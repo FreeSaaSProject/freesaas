@@ -62,10 +62,10 @@ grep -n "webhook_not_configured" -r modules/acquiring
 **Problem.** With `legacy_api_enabled` on and `legacy_api_key` unset, `assertKey()` returned
 success, exposing the legacy `/api*.php` endpoints to anyone.
 
-**Fix.** `modules/likespa/lib/LikespaLegacyApi.php` `assertKey()` denies a blank key with a
+**Fix.** When the private LikeSpa pack is installed, `modules/likespa/lib/LikespaLegacyApi.php` `assertKey()` denies a blank key with a
 401 and logs `[likespa]`; comparison uses `hash_equals` across header, `api_key` and `key`.
 The empty-key state is surfaced in settings (`likespa.settings.legacy_api_key_empty`,
-ru/en) and documented in [`likespa-restores.md`](likespa-restores.md).
+ru/en) and documented in that pack’s `docs/agent.md`.
 
 **Reviewer must confirm.**
 

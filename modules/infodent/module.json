@@ -1,0 +1,338 @@
+{
+    "id": "infodent",
+    "name": "infodent.module.name",
+    "description": "infodent.module.description",
+    "version": "0.2.1",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "infodent.module.offer",
+        "pitch": "infodent.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "branches": ">=0.1.0",
+        "crm": ">=0.1.0",
+        "docs": ">=0.2.0",
+        "egisz": ">=0.1.0"
+    },
+    "provides": [
+        "infodent.pull",
+        "infodent.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "infodent.view",
+            "label": "infodent.perm.view"
+        },
+        {
+            "id": "infodent.edit",
+            "label": "infodent.perm.edit"
+        },
+        {
+            "id": "infodent.import",
+            "label": "infodent.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/infodent",
+            "/infodent/import",
+            "/infodent/import/longjob",
+            "/infodent/settings",
+            "/infodent/jobs/ping",
+            "/infodent/jobs/import-refs",
+            "/infodent/jobs/import-clients",
+            "/infodent/jobs/import-schedule",
+            "/infodent/jobs/import-workweeks",
+            "/infodent/jobs/import-payments",
+            "/infodent/jobs/outbox"
+        ]
+    },
+    "agent": {
+        "docs": "modules/infodent/docs/agent.md",
+        "ops": [
+            {
+                "id": "infodent.status",
+                "method": "GET",
+                "path": "/infodent",
+                "permission": "infodent.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "infodent.ping",
+                "method": "POST",
+                "path": "/infodent",
+                "permission": "infodent.view",
+                "side_effect": "write",
+                "description": "Session ping of Infodent XML (GET_FILIAL_LIST). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "infodent.import.status",
+                "method": "GET",
+                "path": "/infodent/import",
+                "permission": "infodent.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push flags"
+            },
+            {
+                "id": "infodent.import.run",
+                "method": "POST",
+                "path": "/infodent/import",
+                "permission": "infodent.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "infodent.import.longjob",
+                "method": "POST",
+                "path": "/infodent/import/longjob",
+                "permission": "infodent.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "infodent.settings.get",
+                "method": "GET",
+                "path": "/infodent/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "infodent.settings.save",
+                "method": "POST",
+                "path": "/infodent/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/infodent.ini. Empty secrets keep previous. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "infodent.jobs.ping",
+                "method": "POST",
+                "path": "/infodent/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Infodent-Token"
+            },
+            {
+                "id": "infodent.jobs.import_refs",
+                "method": "POST",
+                "path": "/infodent/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Infodent-Token; dry_run"
+            },
+            {
+                "id": "infodent.jobs.import_clients",
+                "method": "POST",
+                "path": "/infodent/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Infodent-Token; dry_run"
+            },
+            {
+                "id": "infodent.jobs.import_schedule",
+                "method": "POST",
+                "path": "/infodent/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Infodent-Token; dry_run"
+            },
+            {
+                "id": "infodent.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/infodent/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Infodent-Token; dry_run"
+            },
+            {
+                "id": "infodent.jobs.import_payments",
+                "method": "POST",
+                "path": "/infodent/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Infodent-Token; dry_run"
+            },
+            {
+                "id": "infodent.jobs.outbox",
+                "method": "POST",
+                "path": "/infodent/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Infodent-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/infodent/jobs/ping",
+        "/infodent/jobs/import-refs",
+        "/infodent/jobs/import-clients",
+        "/infodent/jobs/import-schedule",
+        "/infodent/jobs/import-workweeks",
+        "/infodent/jobs/import-payments",
+        "/infodent/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "infodent.menu.group",
+            "num": 10,
+            "path": "/infodent",
+            "icon": "📡",
+            "title": "infodent.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "infodent.menu.group",
+            "num": 20,
+            "path": "/infodent/import",
+            "icon": "⬇️",
+            "title": "infodent.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "infodent.menu.group",
+            "num": 90,
+            "path": "/infodent/settings",
+            "icon": "⚙️",
+            "title": "infodent.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_infodent_sync_state",
+        "base_infodent_outbox"
+    ],
+    "data": {
+        "classes": ["personal", "secret"],
+        "tables": {
+            "base_infodent_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_infodent_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "infodent.setup.step.config",
+                "description": "infodent.setup.step.config_help",
+                "href": "/infodent/settings",
+                "ask_user": "infodent.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "infodent.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    },
+    "majorChanges": [
+        {
+            "id": "keep-fields",
+            "version": "0.2.0",
+            "date": "2027-01-01",
+            "path": "/infodent/settings",
+            "title": "infodent.change.keep_fields.title",
+            "benefit": "infodent.change.keep_fields.benefit"
+        }
+    ]
+}

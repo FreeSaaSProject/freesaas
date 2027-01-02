@@ -326,4 +326,5 @@ return [
     'calendar.notify.recipe.rebook.name' => '未到：建议客户重新预约',
     'calendar.notify.recipe.rebook.text' => '错过到访一小时后。',
     'calendar.notify.tpl.rebook' => '{client_name}，您错过了 {when} 的预约。请联系我们另约时间。',
+    'calendar.users.err.in_use' => '已关联日历事件（{n}）',
 ];

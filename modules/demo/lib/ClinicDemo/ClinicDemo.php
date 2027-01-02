@@ -9,6 +9,10 @@ require_once __DIR__ . '/ClinicDemoMoney.php';
 require_once __DIR__ . '/ClinicDemoDocs.php';
 require_once __DIR__ . '/ClinicDemoForward.php';
 require_once __DIR__ . '/ClinicDemoAudio.php';
+$newsFavorites = dirname(__DIR__, 3) . '/news/lib/NewsFavoritesRepository.php';
+if (is_file($newsFavorites)) {
+    require_once $newsFavorites;
+}
 require_once __DIR__ . '/ClinicDemoFeed.php';
 require_once __DIR__ . '/ClinicDemoShowcase.php';
 require_once __DIR__ . '/ClinicDemoAcquisition.php';

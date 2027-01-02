@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/CommentsRepository.php';
-require_once base_path('modules/core/lib/LikesRepository.php');
+require_once base_path('modules/news/lib/LikesRepository.php');
 
 Assets::register('comments', [
     'js' => ['comments.js'],

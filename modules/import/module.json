@@ -2,7 +2,7 @@
     "id": "import",
     "name": "import.module.name",
     "description": "import.module.description",
-    "version": "0.1.5",
+    "version": "0.1.8",
     "recommend_reason": "import.module.recommend_reason",
     "recommend_when": ["clients"],
     "type": "product",
@@ -91,7 +91,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/import.md",
+        "docs": "modules/import/docs/agent.md",
         "ops": [
             {
                 "id": "import.batches.list",
@@ -275,6 +275,14 @@
             "path": "/import/settings",
             "title": "import.change.pseudonymized_mode.title",
             "benefit": "import.change.pseudonymized_mode.benefit"
+        },
+        {
+            "id": "client-identity-fields",
+            "version": "0.1.6",
+            "date": "2027-01-01",
+            "path": "/import",
+            "title": "import.change.client_identity_fields.title",
+            "benefit": "import.change.client_identity_fields.benefit"
         }
     ]
 }

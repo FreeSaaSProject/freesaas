@@ -93,7 +93,7 @@
         "publish": []
     },
     "agent": {
-        "docs": "docs/agents/assistant.md",
+        "docs": "modules/assistant/docs/agent.md",
         "ops": [
             {
                 "id": "memory.file.view",

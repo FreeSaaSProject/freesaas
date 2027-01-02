@@ -1,0 +1,11 @@
+{
+    "ops": [
+        "memory.fact.save",
+        "memory.file.view",
+        "memory.history.find",
+        "memory.history.news",
+        "memory.history.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

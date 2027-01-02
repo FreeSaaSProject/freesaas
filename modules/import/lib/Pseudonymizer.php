@@ -8,7 +8,7 @@ declare(strict_types=1);
  *   makes the token useless to someone who only holds a copy of the database. Whoever holds the key can still
  *   check whether a known phone is present: this is pseudonymization, not anonymization.
  * - Keyring lives in `cfg/modules/import.ini` → `[import] pseudo_secret` (JSON `{current, keys{id: base64}}`);
- *   the key name ends in `secret`, so `[app] secrets_encrypt=1` seals it (docs/agents/security.md).
+ *   the key name ends in `secret`, so `[app] secrets_encrypt=1` seals it (modules/security/docs/agent.md).
  * - Tokens carry the key id (`ps:<key id>:<hex>`). After a rotation new data is written under the new key and
  *   lookups try every key of the ring, so old rows stay findable; records written under different keys are
  *   NOT linked to each other (documented limitation).

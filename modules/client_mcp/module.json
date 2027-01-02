@@ -3,7 +3,7 @@
     "name": "client_mcp.module.name",
     "description": "client_mcp.module.description",
     "summary": "client_mcp.module.summary",
-    "version": "0.1.8",
+    "version": "0.1.9",
     "recommend_reason": "client_mcp.module.recommend_reason",
     "recommend_when": ["sites"],
     "type": "product",
@@ -32,7 +32,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/client-mcp.md",
+        "docs": "modules/client_mcp/docs/agent.md",
         "ops": [
             {
                 "id": "client_mcp.settings.get",

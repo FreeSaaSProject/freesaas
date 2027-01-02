@@ -38,6 +38,7 @@ Cron::register('myid.nightly', [
     'label' => 'myid.cron.nightly', // i18n
     'every' => 15,                  // minutes since last finish
     // or 'daily_at' => '09:00',
+    // optional: 'standby' => 'always'|'passive'|'active' — default muted on standby
     'handler' => static function (): array {
         // domain work in-process — do not HTTP-loopback
         return ['ok' => true, 'processed' => 0, 'message' => ''];
@@ -46,6 +47,8 @@ Cron::register('myid.nightly', [
 ```
 
 Schedule v1: `every` and/or `daily_at` (HH:MM, site timezone). Disabled module or `enabled=0` in `base_cron_job_state` → skip. Tick uses flock + ~50s budget; leftover due jobs wait for the next tick.
+
+On warm standby (`app.standby=passive|active`) a job runs only if it sets `standby` to `always`, or to the current mode (`passive` / `active`). Omit the key to mute the job on standby.
 
 ## What belongs here
 

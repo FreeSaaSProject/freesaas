@@ -49,5 +49,5 @@ return [
     'comments.err.delete_too_old' => '只能在发表后 4 小时内删除',
     'comments.err.delete_status' => '状态变更评论无法删除',
     'comments.module.description' => '新闻条目下的评论讨论串，支持点赞，并为其他模块提供表单/操作钩子。',
-    'comments.module.summary' => '当新闻/工单需要讨论串时启用。无独立菜单——嵌入核心新闻卡片。contracts 依赖本模块。workweeks、staff_reports、audio_llm 可选使用。只要有依赖它的模块处于启用状态，就请保持开启。',
+    'comments.module.summary' => '当新闻/工单需要讨论串时启用。无独立菜单——嵌入 news 模块的卡片。依赖 news。contracts 依赖本模块。workweeks、staff_reports、audio_llm 可选使用。只要有依赖它的模块处于启用状态，就请保持开启。',
 ];

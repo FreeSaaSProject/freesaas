@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Surface A (/agent/audio_dicts/*) — scripts & dictionaries via agent_token.
- * For remote script-debug without a staff session. See docs/agents/audio-scripts-debug.md.
+ * For remote script-debug without a staff session. See modules/audio_dicts/docs/audio-scripts-debug.md.
  */
 final class AudioDictsAgentOps
 {

@@ -64,10 +64,10 @@ foreach ($tree as $node) {
 <tr>
   <td><?= e((string)$ar['name']) ?></td>
   <td><?= e((string)$ar['type']) ?></td>
-  <td><?= e(number_format((float)$ar['balance'], 2, '.', ' ')) ?></td>
-  <td><?= e(number_format((float)$ar['os'], 2, '.', ' ')) ?></td>
+  <td><?= e(I18n::number((float)$ar['balance'], 2)) ?></td>
+  <td><?= e(I18n::number((float)$ar['os'], 2)) ?></td>
   <td><?= (int)$ar['months_left'] ?> / <?= (int)$ar['months_plus'] ?></td>
-  <td><?= e(number_format((float)$ar['payment'], 2, '.', ' ')) ?></td>
+  <td><?= e(I18n::number((float)$ar['payment'], 2)) ?></td>
   <td class="muted"><?= e((string)$ar['status']) ?></td>
 </tr>
 <?php endforeach; ?>

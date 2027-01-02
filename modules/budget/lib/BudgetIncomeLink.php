@@ -66,7 +66,7 @@ final class BudgetIncomeLink
             return $out;
         }
         $period = t('budget.month.' . (int)substr($periodYm, 5, 2)) . ' ' . substr($periodYm, 0, 4);
-        $fmt = static fn(float $n): string => number_format($n, 0, '.', ' ');
+        $fmt = static fn(float $n): string => I18n::number($n, 0);
         if ($income === null) {
             $out['status'] = self::MISSING;
             $out['text'] = t('budget.income_link.missing', ['period' => $period, 'plan' => $fmt($plan)]);

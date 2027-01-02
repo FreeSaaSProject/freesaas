@@ -2,12 +2,13 @@
     "id": "ai_employees",
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.37",
+    "version": "0.4.40",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
         "llm": ">=1.0.10",
-        "assistant": ">=1.0.20"
+        "assistant": ">=1.0.20",
+        "news": ">=1.0.0"
     },
     "optionalRequires": [],
     "provides": [
@@ -88,7 +89,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/ai-employees.md",
+        "docs": "modules/ai_employees/docs/agent.md",
         "ops": [
             {
                 "id": "ai_employees.list",
@@ -1583,6 +1584,13 @@
         }
     ],
     "configSchema": [],
+    "uses_tables": [
+        {
+            "tables": "`base_ai_employees`, `base_ai_emp_tokens`, `base_ai_emp_revisions`, `base_ai_emp_memories`, `base_ai_emp_memory_links`, `base_ai_emp_skills`, `base_ai_emp_kb_items`, `base_ai_emp_kb_bindings`, `base_ai_emp_task_leases`, `base_ai_emp_goals`, `base_ai_emp_approvals`, `base_ai_emp_journal`, `base_ai_emp_qa_sessions`, `base_ai_emp_qa_messages`, `base_ai_emp_qa_series`, `base_ai_emp_task_usage`, `base_ai_emp_managers`, `base_ai_emp_recommendations`, `base_ai_emp_trigger_dedupe`",
+            "owner": "ai_employees",
+            "note": "Digital employee cards (incl. `INFERENCE_JSON` defaults), runtime tokens (hashed; optional `QA_SESSION_ID`/`QA_TASK_ID`/`QA_ATTEMPT_ID`/`QA_SERIES_ID` for scoped QA oneshots), versioned revisions, memory/skills/KB (FULLTEXT), task leases (tasks are `base_news` TYPE=2), goals, approvals, work journal, QA sandbox sessions/messages/series (USD budget; `META_JSON.isolation` dry_runs/tool_calls/deferred), per-attempt runtime token usage (incl. failed/429 + cost_usd), multi-manager hierarchy (`base_ai_emp_managers`), Dry Run recommendations (`base_ai_emp_recommendations`), trigger dedupe/cooldown (`base_ai_emp_trigger_dedupe`)"
+        }
+    ],
     "tables": [
         "base_ai_employees",
         "base_ai_emp_tokens",

@@ -1,0 +1,8 @@
+{
+    "ops": [
+        "ai_employees_bot.settings.save",
+        "ai_employees_bot.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

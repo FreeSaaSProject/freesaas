@@ -1386,7 +1386,7 @@ final class StemRunner
         }
 
         // SCORE: CollectRunner after stem. KEY_TYPES: denormalized ##dictId-diversity-instances##
-        // (legacy column name; do not recompute on read — docs/agents/audio.md).
+        // (legacy column name; do not recompute on read — modules/audio/docs/agent.md).
         unset($refs);
     }
 

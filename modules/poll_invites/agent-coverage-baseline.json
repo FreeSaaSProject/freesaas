@@ -1,0 +1,23 @@
+{
+    "ops": [
+        "poll_invites.create",
+        "poll_invites.fill",
+        "poll_invites.list",
+        "poll_invites.longjob",
+        "poll_invites.oral_asked",
+        "poll_invites.public",
+        "poll_invites.refill",
+        "poll_invites.unviewed.mark"
+    ],
+    "uncovered_routes": [
+        "/poll-invites/unviewed",
+        "/poll-invites/{id}",
+        "/poll-invites/{id}/edit"
+    ],
+    "uncovered_actions": [
+        "poll_invites_job_cancel",
+        "poll_invites_job_start",
+        "poll_invites_job_tick",
+        "set_score"
+    ]
+}

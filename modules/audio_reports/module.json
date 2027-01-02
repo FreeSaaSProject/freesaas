@@ -2,7 +2,7 @@
     "id": "audio_reports",
     "name": "audio_reports.module.name",
     "description": "audio_reports.module.description",
-    "version": "1.1.7",
+    "version": "1.1.8",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -59,7 +59,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/audio-summaries.md",
+        "docs": "modules/audio_reports/docs/agent.md",
         "ops": [
             {
                 "id": "audio_reports.agent.day_report",

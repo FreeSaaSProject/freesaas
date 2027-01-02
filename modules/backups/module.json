@@ -2,7 +2,7 @@
     "id": "backups",
     "name": "backups.module.name",
     "description": "backups.module.description",
-    "version": "0.4.25",
+    "version": "0.4.29",
     "recommended": true,
     "recommend_reason": "backups.module.recommend_reason",
     "type": "product",
@@ -69,7 +69,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/backups.md",
+        "docs": "modules/backups/docs/agent.md",
         "ops": [
             {
                 "id": "backups.check",
@@ -233,7 +233,8 @@
             "notify.catalog",
             "notify.options",
             "advisor.collect",
-            "advisor.deep_steps"
+            "advisor.deep_steps",
+            "disk.usage.roots"
         ],
         "publish": [
             "notify.event",

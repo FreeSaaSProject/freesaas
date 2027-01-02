@@ -70,7 +70,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/docs-tochka.md",
+        "docs": "modules/docs_tochka/docs/agent.md",
         "ops": [
             {
                 "id": "docs_tochka.status",

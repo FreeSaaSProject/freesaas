@@ -63,7 +63,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/wellness.md",
+        "docs": "modules/wellness/docs/agent.md",
         "ops": [
             {
                 "id": "wellness.calendar.month",
@@ -1101,6 +1101,13 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_fit_*` / `base_healths_*`",
+            "owner": "wellness",
+            "note": "Personal food/workouts/weight/goals + health diaries (strict `ID_USER`)"
+        }
+    ],
     "tables": [
         "base_fit_foods",
         "base_fit_foodlogs",

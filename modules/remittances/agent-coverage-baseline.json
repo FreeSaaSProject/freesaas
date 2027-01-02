@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "remittances.get",
+        "remittances.list",
+        "remittances.move_action",
+        "remittances.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

@@ -42,7 +42,22 @@ $filters = $filters ?? [];
         $flags = [];
         if (!empty($s['SUPERADMIN_ACCESS'])) $flags[] = 'super';
         if (!empty($s['CONTROL_ACCESS'])) $flags[] = 'control';
-        if (!empty($s['SHOW_NEWS'])) $flags[] = 'news';
+        foreach (StatusesRepository::registeredFieldGroups() as $group) {
+            if (!StatusesRepository::groupVisible((string)($group['when'] ?? ''))) {
+                continue;
+            }
+            $on = false;
+            foreach ($group['fields'] as $field) {
+                $key = (string)($field['key'] ?? '');
+                if ($key !== '' && !empty($s[$key])) {
+                    $on = true;
+                    break;
+                }
+            }
+            if ($on) {
+                $flags[] = (string)$group['when'];
+            }
+        }
         $type = !empty($s['ASSIST_STA']) ? t('core.statuses.type_partner') : t('core.statuses.type_staff');
       ?>
       <tr>

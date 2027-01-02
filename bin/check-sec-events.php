@@ -2,6 +2,15 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/security")) {
+    echo "SKIP modules/security is not on disk\n";
+    exit(0);
+}
+if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
+    echo "SKIP modules/llm is not on disk\n";
+    exit(0);
+}
+
 /**
  * Security event journal (module `security`): repository, listeners for the generic platform events,
  * retention, emit points. Rows are written inside a transaction that is rolled back; the journal table

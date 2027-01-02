@@ -28,9 +28,9 @@ $closeForm = static function (string $kind, bool $again) use ($instanceId): stri
     <?php if ((float)($row['total_amount'] ?? 0) > 0): ?>
       <p>
         <span class="muted"><?= te('docs_tochka.section.amount') ?>:</span>
-        <?= e(number_format((float)$row['total_amount'], 2, '.', ' ')) ?>
+        <?= e(I18n::number((float)$row['total_amount'], 2)) ?>
         <?php if ((float)($row['total_nds'] ?? 0) > 0): ?>
-          (<?= te('docs_tochka.section.nds') ?> <?= e(number_format((float)$row['total_nds'], 2, '.', ' ')) ?>)
+          (<?= te('docs_tochka.section.nds') ?> <?= e(I18n::number((float)$row['total_nds'], 2)) ?>)
         <?php endif; ?>
         · <?= e(DocsConfig::vatLabel((string)($row['nds_kind'] ?? ''))) ?>
       </p>
@@ -54,7 +54,7 @@ $closeForm = static function (string $kind, bool $again) use ($instanceId): stri
             'kind' => t('docs_tochka.kind.' . $kind),
             'number' => (string)$c['doc_number'],
             'date' => I18n::formatDate((int)strtotime((string)$c['doc_date']), 'date'),
-            'amount' => number_format((float)$c['total_amount'], 2, '.', ' '),
+            'amount' => I18n::number((float)$c['total_amount'], 2),
         ]) ?></span>
         <?= $pdfLink((string)$kind) ?>
         <?php if ($canClose): ?><?= $closeForm((string)$kind, true) ?><?php endif; ?>

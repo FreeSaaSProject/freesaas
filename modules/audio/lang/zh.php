@@ -300,7 +300,7 @@ return [
     'audio.settings.ingest_url.help' => '文件进入收件箱后发起 GET 请求（任务入队，HTTP 202）。原样粘贴到 workers 插件 audioloader（post_upload_webhook_url）中。Cron 约每 5 分钟处理一次；每晚 02:00 强制执行。同步：/audio/jobs/ingest/run。',
     'audio.settings.ingest_url.btn_copy' => '复制链接',
     'audio.settings.audioloader.title' => '工牌加载器（workers）',
-    'audio.settings.audioloader.help' => '边缘插件 audioloader：USB 工牌 → FTP 收件箱 → 此导入 URL。Agent 运行手册：docs/agents/audioloader.md（workers.md §11）。LAME/FFmpeg 为外部组件 — 未随 git 提供。',
+    'audio.settings.audioloader.help' => '边缘插件 audioloader：USB 工牌 → FTP 收件箱 → 此导入 URL。Agent 运行手册：modules/audio/docs/audioloader.md（workers.md §11）。LAME/FFmpeg 为外部组件 — 未随 git 提供。',
     'audio.user_edit.analytics' => '音频分析',
     'audio.badge.gate.title_forced' => '请选择您用于音频分析的工牌',
     'audio.badge.gate.title_pick' => '分配工牌',
@@ -382,4 +382,7 @@ return [
     'security.event.export.audio' => '下载录音',
     'audio.module.offer' => '对话质检',
     'audio.module.pitch' => '记录与客户的沟通并按话术检查',
+    'audio.users.err.in_use' => '已关联房间录音（{n}）',
+    'audio.disk.root.local' => '音频存储（本地）',
+    'audio.disk.hint' => '音频设置 / 存储路径',
 ];

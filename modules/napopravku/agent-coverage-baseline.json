@@ -1,0 +1,14 @@
+{
+    "ops": [
+        "napopravku.ping",
+        "napopravku.poll_appointments",
+        "napopravku.push_catalog",
+        "napopravku.push_schedule",
+        "napopravku.save_service",
+        "napopravku.settings.get",
+        "napopravku.settings.save",
+        "napopravku.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

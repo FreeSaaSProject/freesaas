@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Default definitions seeded at runtime (labels in the installer's locale).
- * Field ids are stable — see docs/agents/docs.md "Legacy → field ids".
+ * Field ids are stable — see modules/docs/docs/agent.md "Legacy → field ids".
  */
 final class DocsSeed
 {

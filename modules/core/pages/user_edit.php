@@ -165,7 +165,6 @@ $buildData = static function (array $post, array $current, bool $super, bool $cr
         'color_text' => trim((string)($post['color_text'] ?? '')),
         'IS_HIDDEN' => !empty($post['IS_HIDDEN']) ? 1 : 0,
         'num' => max(0, (int)($post['num'] ?? 0)),
-        'ASSIST_TEAM' => !empty($post['ASSIST_TEAM']) ? 1 : 0,
         'NOT_IN_TEAM' => !empty($post['NOT_IN_TEAM']) ? 1 : 0,
     ];
 
@@ -189,18 +188,6 @@ $buildData = static function (array $post, array $current, bool $super, bool $cr
     }
     if (Database::columnExists('base_users', 'show_bday_in_cal')) {
         $data['show_bday_in_cal'] = !empty($post['show_bday_in_cal']) ? 1 : 0;
-    }
-
-    $newsAfterRaw = trim((string)($post['showNewsAfter'] ?? ''));
-    if ($newsAfterRaw === '') {
-        $data['showNewsAfter'] = 0;
-    } else {
-        $ts = strtotime($newsAfterRaw);
-        $data['showNewsAfter'] = $ts !== false ? $ts : 0;
-    }
-
-    if (!empty($post['clear_favorites'])) {
-        $data['favorites'] = '';
     }
 
     if ($creating || $super) {
@@ -566,11 +553,13 @@ try {
 $sections = EventBus::emit('core.user_edit.sections', [
     'html' => '',
     'html_access' => '',
+    'perms_hint_extra' => '',
     'user' => $user ?: ['id' => 0],
     'id' => $id,
 ]);
 $extraHtml = is_array($sections) ? (string)($sections['html'] ?? '') : '';
 $extraAccessHtml = is_array($sections) ? (string)($sections['html_access'] ?? '') : '';
+$permsHintExtra = is_array($sections) ? (string)($sections['perms_hint_extra'] ?? '') : '';
 
 $displayName = $isNew
     ? t('core.user_edit.title_new')
@@ -604,9 +593,9 @@ View::render('user_edit', [
     'copyUsers' => $copyUsers,
     'copyFrom' => $copyFrom,
     'genPass' => $genPass,
-    'favoritesCount' => $isNew ? 0 : count(UsersRepository::favoriteIds($id)),
     'extraHtml' => $extraHtml,
     'extraAccessHtml' => $extraAccessHtml,
+    'permsHintExtra' => $permsHintExtra,
     'breadcrumbs' => Breadcrumbs::withHome(array_values(array_filter([
         ['label' => t('core.menu.users'), 'href' => '/users'],
         $isNew ? null : ['label' => $displayName, 'href' => '/users/' . $id],

@@ -6,7 +6,7 @@ $goodId = (int)($snap['good_id'] ?? 0);
 $class = (string)($snap['class'] ?? '');
 $ym = (string)($snap['ym'] ?? date('Y-m'));
 $fmt = static function ($n): string {
-    return number_format((float)$n, 0, '.', ' ');
+    return I18n::number((float)$n, 0);
 };
 $pct = static function (float $v): string {
     return rtrim(rtrim(number_format(100.0 * $v, 1, '.', ''), '0'), '.');

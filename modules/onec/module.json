@@ -1,7 +1,7 @@
 {
     "id": "onec",
     "name": "onec.module.name",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "type": "product",
     "description": "onec.module.description",
     "configurator": {
@@ -63,7 +63,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/onec.md",
+        "docs": "modules/onec/docs/agent.md",
         "ops": [
             {
                 "id": "onec.overview",
@@ -117,7 +117,7 @@
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
                 "assistant": false,
-                "description": "Create (id omitted) or update a connection (action=save). code, name, config_id, transport odata|mock, base_url (https), username, password (empty keeps the stored one), allow_private, page_size, entities[], ledger_account_id, ledger_type_in|out|refund, enabled. Send only the fields you change. The code cannot be changed later (it is the tenant of the id map).",
+                "description": "Create (id omitted) or update a connection (action=save). code, name, config_id, transport odata|mock, base_url (https), username, password (empty keeps the stored one), allow_private, page_size, entities[], ledger_account_id, ledger_type_in|out|refund, enabled, pull_enabled (default 1), push_enabled (default 0), appointment_sot onec|freesaas, clinic_id, http_base, api_token (empty keeps the stored one). Send only the fields you change. The code cannot be changed later (it is the tenant of the id map).",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -192,6 +192,64 @@
                                 "0",
                                 "1"
                             ]
+                        },
+                        "pull_enabled": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "push_enabled": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        },
+                        "appointment_sot": {
+                            "type": "string",
+                            "enum": [
+                                "onec",
+                                "freesaas"
+                            ]
+                        },
+                        "clinic_id": {
+                            "type": "string"
+                        },
+                        "http_base": {
+                            "type": "string"
+                        },
+                        "api_token": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "onec.connection.flush_outbox",
+                "method": "POST",
+                "path": "/onec/connection",
+                "permission": "onec.manage",
+                "capability": "SUPERADMIN_ACCESS",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Flush the outbox of one connection (action=flush_outbox, id). Push must be on. Counts only; no record values.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action",
+                        "id"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "flush_outbox"
+                            ]
+                        },
+                        "id": {
+                            "type": "integer"
                         }
                     }
                 }
@@ -322,7 +380,12 @@
     "hooks": {
         "subscribe": [
             "security.access.collect",
-            "advisor.collect"
+            "advisor.collect",
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
         ],
         "publish": [
             "onec.configurations",
@@ -344,19 +407,35 @@
         "tables": {
             "base_onec_connections": {
                 "username": "secret",
-                "password": "secret"
+                "password": "secret",
+                "api_token": "secret"
+            },
+            "base_onec_outbox": {
+                "payload_json": "personal"
             }
         },
         "sealed": {
             "base_onec_connections": [
-                "PASSWORD"
+                "PASSWORD",
+                "API_TOKEN"
             ]
         }
     },
     "tables": [
         "base_onec_connections",
         "base_onec_sync_state",
-        "base_onec_runs"
+        "base_onec_runs",
+        "base_onec_outbox"
+    ],
+    "majorChanges": [
+        {
+            "id": "dual",
+            "version": "0.2.0",
+            "date": "2027-01-01",
+            "path": "/onec",
+            "title": "onec.change.dual.title",
+            "benefit": "onec.change.dual.benefit"
+        }
     ],
     "setup": {
         "steps": [

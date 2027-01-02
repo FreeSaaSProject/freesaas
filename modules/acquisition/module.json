@@ -65,7 +65,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/acquisition.md",
+        "docs": "modules/acquisition/docs/agent.md",
         "ops": [
             {
                 "id": "acquisition.calls.list",
@@ -149,6 +149,18 @@
         }
     ],
     "configSchema": [],
+    "uses_tables": [
+        {
+            "tables": "`base_clients` source columns (`source_id`, `source_descr`, `referred_by_client_id`)",
+            "owner": "acquisition (ALTER + UI)",
+            "note": "Soft; only when acquisition enabled; not in acquisition `tables[]`"
+        },
+        {
+            "tables": "`base_account_moves.ID_SOURCE`",
+            "owner": "acquisition (ALTER + UI)",
+            "note": "Soft ROMI tag on DPS; not owned by acquisition"
+        }
+    ],
     "tables": [
         "base_promo_sources",
         "base_calls"

@@ -27,7 +27,7 @@ $num = static function ($v): float {
     return (float)str_replace([',', ' '], ['.', ''], trim((string)$v));
 };
 $fmtMoney = static function ($n): string {
-    return number_format((float)$n, 0, '.', ' ');
+    return I18n::number((float)$n, 0);
 };
 $fmtPct = static function ($n): string {
     return rtrim(rtrim(number_format((float)$n, 2, '.', ''), '0'), '.') . '%';

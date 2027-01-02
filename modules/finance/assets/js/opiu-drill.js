@@ -11,7 +11,7 @@
 
   function fmtMoney(n) {
     var x = Number(n) || 0;
-    return x.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return window.nfmt ? window.nfmt(x, 2) : x.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
 
   function ensurePanel() {

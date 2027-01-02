@@ -54,7 +54,8 @@ final class CrmUi
 
     public static function money(float $amount, string $currency = ''): string
     {
-        $s = number_format($amount, (abs($amount - round($amount)) > 0.001) ? 2 : 0, ',', "\u{202F}");
+        $decimals = (abs($amount - round($amount)) > 0.001) ? 2 : 0;
+        $s = class_exists('I18n', false) ? I18n::number($amount, $decimals) : number_format($amount, $decimals, ',', ' ');
         return $currency !== '' ? $s . ' ' . $currency : $s;
     }
 

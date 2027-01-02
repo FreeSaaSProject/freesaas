@@ -95,7 +95,7 @@
         "pages": ["/planner", "/planner/settings"]
     },
     "agent": {
-        "docs": "docs/agents/planner.md",
+        "docs": "modules/planner/docs/agent.md",
         "ops": [
             {
                 "id": "planner.get",

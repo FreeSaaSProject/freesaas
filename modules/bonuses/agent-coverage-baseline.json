@@ -1,0 +1,13 @@
+{
+    "ops": [
+        "bonuses.apply",
+        "bonuses.client",
+        "bonuses.create",
+        "bonuses.list",
+        "bonuses.quote"
+    ],
+    "uncovered_routes": [
+        "/bonuses/{id}/edit"
+    ],
+    "uncovered_actions": []
+}

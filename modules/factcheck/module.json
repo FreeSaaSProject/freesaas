@@ -61,7 +61,7 @@
         "publish": []
     },
     "agent": {
-        "docs": "docs/agents/factcheck.md",
+        "docs": "modules/factcheck/docs/agent.md",
         "ops": [
             {
                 "id": "factcheck.check",

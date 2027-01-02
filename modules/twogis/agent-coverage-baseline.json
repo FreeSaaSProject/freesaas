@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "twogis.export_csv",
+        "twogis.feed",
+        "twogis.ping",
+        "twogis.push_schedule",
+        "twogis.save_branch",
+        "twogis.save_service",
+        "twogis.settings.get",
+        "twogis.settings.save",
+        "twogis.status",
+        "twogis.webhook"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

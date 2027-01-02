@@ -8,7 +8,7 @@ declare(strict_types=1);
 /** @var string $formAction */
 
 $fmt = static function ($n, int $dec = 0): string {
-    return number_format((float)$n, $dec, '.', ' ');
+    return I18n::number((float)$n, $dec);
 };
 $pct = static function (float $v): string {
     return rtrim(rtrim(number_format(100.0 * $v, 1, '.', ''), '0'), '.') . '%';

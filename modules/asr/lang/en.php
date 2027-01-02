@@ -23,4 +23,6 @@ Worker: GET/POST /asr/voice-transcribe/worker (X-Audio-Token).',
     'asr.setup.step.config_help' => 'Open settings and enter required values (tokens, endpoints).',
     'asr.setup.ask.config' => 'Open settings and enter required values (tokens, endpoints).',
     'asr.setup.choice.open' => 'Open settings',
+    'asr.disk.root' => 'Voice transcribe temp',
+    'asr.disk.hint' => 'ASR temp files',
 ];

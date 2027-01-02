@@ -78,7 +78,7 @@ $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filter
         <td><?= (int)$row['dt_create'] > 0 ? e(I18n::formatDate((int)$row['dt_create'], 'datetime')) : '—' ?></td>
         <td><a href="/certificates/<?= (int)$row['id_cert'] ?>/edit">#<?= (int)$row['id_cert'] ?></a></td>
         <td><?= (int)$row['direction'] > 0 ? te('certificates.ledger.credit') : te('certificates.ledger.debit') ?></td>
-        <td><?= e(number_format((float)$row['amount'], 2, '.', ' ')) ?></td>
+        <td><?= e(I18n::number((float)$row['amount'], 2)) ?></td>
         <td><?= in_array((string)$row['reason'], $reasons, true) ? te('certificates.ledger.reason.' . (string)$row['reason']) : e((string)$row['reason']) ?></td>
         <td><?= (int)$row['id_event'] > 0 ? (int)$row['id_event'] : '—' ?></td>
         <td><?= (int)$row['id_order'] > 0 ? (int)$row['id_order'] : '—' ?></td>

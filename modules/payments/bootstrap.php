@@ -10,6 +10,8 @@ require_once __DIR__ . '/lib/ShiftSalaryBotPlugin.php';
 require_once __DIR__ . '/lib/DayPayrollBotPlugin.php';
 require_once __DIR__ . '/lib/PaymentsAssistantPreview.php';
 
+ModuleManager::registerMenuGroupHome('core.menu.group.accounting', '/payments');
+
 EventBus::on('bi.datasets', static function ($payload) {
     if (!is_array($payload) || !class_exists('BiDatasetCatalog', false)
         || !Database::tableExists('base_payments')
@@ -268,6 +270,20 @@ EventBus::on('core.bulk.check_item', static function (array $payload): array {
     if (!empty($payload['blocked'])) {
         return $payload;
     }
+    if ((string)($payload['list_id'] ?? '') === 'core_users'
+        && (string)($payload['action'] ?? '') === 'delete') {
+        $id = (int)($payload['id'] ?? 0);
+        if ($id > 0 && Database::tableExists('base_payments') && Database::columnExists('base_payments', 'ID_USER')) {
+            $st = Database::pdo()->prepare('SELECT COUNT(*) FROM base_payments WHERE ID_USER = ?');
+            $st->execute([$id]);
+            $n = (int)$st->fetchColumn();
+            if ($n > 0) {
+                $payload['blocked'] = true;
+                $payload['reason'] = t('payments.users.err.in_use', ['n' => $n]);
+            }
+        }
+        return $payload;
+    }
     if ((string)($payload['list_id'] ?? '') === 'ledger_moves'
         && (string)($payload['action'] ?? '') === 'ack_fot') {
         if (!Auth::can('ledger.edit') || !Auth::can('payments.edit')) {
@@ -410,9 +426,9 @@ EventBus::on('ledger.moves.badges', static function ($payload) {
             }
             $delta = round($moveSum - $linkedSum, 2);
             $title = t('payments.badge.alloc_mismatch_hint', [
-                'move' => number_format($moveSum, 2, '.', ' '),
-                'linked' => number_format($linkedSum, 2, '.', ' '),
-                'delta' => number_format($delta, 2, '.', ' '),
+                'move' => I18n::number($moveSum, 2),
+                'linked' => I18n::number($linkedSum, 2),
+                'delta' => I18n::number($delta, 2),
             ]);
             if (!empty($fotAckByMove[$mid])) {
                 $chip = '<span class="payments-alloc-chip payments-alloc-chip-ok" title="'

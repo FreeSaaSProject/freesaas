@@ -41,13 +41,13 @@ $pages = [
     '/clientics/import' => ['permission' => 'clientics.import', 'methods' => ['GET', 'POST'], 'file' => 'import.php'],
     '/clientics/import/longjob' => ['permission' => 'clientics.import', 'methods' => ['POST'], 'file' => 'longjob.php'],
     '/clientics/settings' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],
-    '/clientics/jobs/ping' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
-    '/clientics/jobs/import-clients' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_clients.php'],
-    '/clientics/jobs/import-appointments' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_appointments.php'],
-    '/clientics/jobs/import-refs' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_refs.php'],
-    '/clientics/jobs/outbox' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_outbox.php'],
-    '/clientics/jobs/inventory' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_inventory.php'],
-    '/clientics/webhook' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'webhook.php'],
+    '/clientics/jobs/ping' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
+    '/clientics/jobs/import-clients' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_clients.php'],
+    '/clientics/jobs/import-appointments' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_appointments.php'],
+    '/clientics/jobs/import-refs' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_refs.php'],
+    '/clientics/jobs/outbox' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_outbox.php'],
+    '/clientics/jobs/inventory' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_inventory.php'],
+    '/clientics/webhook' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'webhook.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -61,6 +61,9 @@ foreach ($pages as $path => $def) {
     ];
     if (!empty($def['public'])) {
         $route['public'] = true;
+    }
+    if (array_key_exists('csrf', $def)) {
+        $route['csrf'] = $def['csrf'];
     }
     if (!empty($def['capability'])) {
         $route['capability'] = $def['capability'];

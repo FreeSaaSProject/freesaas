@@ -7,7 +7,8 @@ declare(strict_types=1);
  * + check-safe-html / check-csrf / check-password / check-session / check-bots-webhook / check-agent-coverage
  * + check-terminals-floor / check-booking-procedures / check-certificates
  * + check-audio-queue / check-audio-transcripts / check-day-payroll / check-assistant-confirm / check-assistant-relations
- * + check-funds-agent / check-funds-funding / check-crm-agent / check-docs-modules.
+ * + check-funds-agent / check-funds-funding / check-crm-agent / check-docs-modules
+ * + unit tests (bin/unit.php).
  * PHP lint (`php -l`) and public-route allow-list (`bin/check-routes.php`) run in
  * `.github/workflows/ci.yml` static job — not here (no need for a DB-less lint loop in smoke).
  *
@@ -47,6 +48,22 @@ $sections['locale'] = [
 ];
 if (empty($locale['ok'])) {
     $failed = true;
+}
+
+$unitLines = [];
+$unitCode = 0;
+exec(
+    escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/unit.php') . ' --format=json 2>&1',
+    $unitLines,
+    $unitCode
+);
+$sections['unit'] = [
+    'ok' => $unitCode === 0,
+    'exit' => $unitCode,
+];
+if ($unitCode !== 0) {
+    $failed = true;
+    $sections['unit']['output'] = implode("\n", $unitLines);
 }
 
 // module validate (errors only; collect count)
@@ -324,12 +341,41 @@ $extraChecks = [
     'bi_chart' => 'check-bi-chart.php',
     'factcheck' => 'check-factcheck.php',
     'configurator' => 'check-configurator.php',
+    'cli_platform' => 'check-cli-platform.php',
 ];
 foreach ($extraChecks as $sec => $script) {
+    $scriptPath = dirname(__DIR__) . '/bin/' . $script;
+    $src = is_file($scriptPath) ? (string)file_get_contents($scriptPath) : '';
+    $missing = [];
+    if ($src !== '' && preg_match_all('#modules/([a-z][a-z0-9_]*)/(?:lib|bootstrap\\.php|pages)#', $src, $mm)) {
+        foreach (array_unique($mm[1]) as $needId) {
+            if ($needId === 'core') {
+                continue;
+            }
+            if (!is_dir(dirname(__DIR__) . '/modules/' . $needId)) {
+                $missing[] = $needId;
+            }
+        }
+    }
+    if ($src !== '' && preg_match_all('#modules/([a-z][a-z0-9_]*) is not on disk#', $src, $mmSkip)) {
+        foreach (array_unique($mmSkip[1]) as $needId) {
+            if ($needId === 'core') {
+                continue;
+            }
+            if (!is_dir(dirname(__DIR__) . '/modules/' . $needId)) {
+                $missing[] = $needId;
+            }
+        }
+    }
+    $missing = array_values(array_unique($missing));
+    if ($missing !== []) {
+        $sections[$sec] = ['ok' => true, 'exit' => 0, 'skipped' => 'missing modules: ' . implode(',', $missing)];
+        continue;
+    }
     $lines = [];
     $code = 0;
     exec(
-        escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/' . $script) . ' 2>&1',
+        escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($scriptPath) . ' 2>&1',
         $lines,
         $code
     );
@@ -344,7 +390,9 @@ foreach ($extraChecks as $sec => $script) {
 $node = [];
 $nodeCode = 1;
 exec('command -v node', $node, $nodeCode);
-if ($nodeCode !== 0 || ($node[0] ?? '') === '') {
+if (!is_dir(dirname(__DIR__) . '/modules/assistant')) {
+    $sections['assistant_cards'] = ['ok' => true, 'exit' => 0, 'output' => 'SKIP modules/assistant is not on disk'];
+} elseif ($nodeCode !== 0 || ($node[0] ?? '') === '') {
     $sections['assistant_cards'] = ['ok' => true, 'exit' => 0, 'output' => 'SKIP node not found'];
 } else {
     $cardLines = [];

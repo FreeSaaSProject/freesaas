@@ -2,6 +2,11 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
+    echo "SKIP modules/llm is not on disk\n";
+    exit(0);
+}
+
 /**
  * Which AI agents may connect over OAuth/MCP (`OAuthAgentPolicy`, [llm] oauth_agents_allowed).
  * - every host / pinned CIMD document / native callback trusted by OAuthServer belongs to a profile

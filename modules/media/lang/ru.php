@@ -116,4 +116,6 @@ return [
     'media.err.gd_required' => 'Нужно расширение PHP GD',
     'media.module.offer' => 'Фото и файлы к записям',
     'media.module.pitch' => 'Фото до и после, вложения к клиентам и процедурам',
+    'media.disk.root' => 'Вложения media',
+    'media.disk.hint' => 'Вложения модуля media',
 ];

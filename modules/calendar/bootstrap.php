@@ -268,6 +268,27 @@ EventBus::on('core.bulk.check_item', static function (array $payload): array {
     return $payload;
 });
 
+EventBus::on('core.bulk.check_item', static function (array $payload): array {
+    if (!empty($payload['blocked'])) {
+        return $payload;
+    }
+    if ((string)($payload['list_id'] ?? '') !== 'core_users' || (string)($payload['action'] ?? '') !== 'delete') {
+        return $payload;
+    }
+    $id = (int)($payload['id'] ?? 0);
+    if ($id < 1 || !Database::tableExists('base_events') || !Database::columnExists('base_events', 'ID_OPERATOR')) {
+        return $payload;
+    }
+    $st = Database::pdo()->prepare('SELECT COUNT(*) FROM base_events WHERE ID_OPERATOR = ?');
+    $st->execute([$id]);
+    $n = (int)$st->fetchColumn();
+    if ($n > 0) {
+        $payload['blocked'] = true;
+        $payload['reason'] = t('calendar.users.err.in_use', ['n' => $n]);
+    }
+    return $payload;
+});
+
 Health::register('calendar.hours', 'calendar', static function (): array {
     $start = (int)Config::get('calendar', 'hour_start', 9);
     $end = (int)Config::get('calendar', 'hour_end', 21);

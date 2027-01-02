@@ -2,7 +2,7 @@
     "id": "bots",
     "name": "bots.module.name",
     "description": "bots.module.description",
-    "version": "1.1.29",
+    "version": "1.1.33",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -13,7 +13,8 @@
         "assistant_groups": ">=1.0.0",
         "orders": ">=1.0.0",
         "client_portal": ">=0.1.0",
-        "vacations": ">=1.0.0"
+        "vacations": ">=1.0.0",
+        "news": ">=1.0.0"
     },
     "provides": [
         "bots.transport"
@@ -45,6 +46,7 @@
             "/bots/chats",
             "/bots/recipients",
             "/bots/message",
+            "/bots/users/{id}/link-code",
             "/bots/webhook/telegram/{channel}",
             "/bots/webhook/max/{channel}",
             "/agent/bots/settings",
@@ -56,7 +58,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/bots.md",
+        "docs": "modules/bots/docs/agent.md",
         "ops": [
             {
                 "id": "bots.type.get",
@@ -221,6 +223,14 @@
                 "permission": "bots.manage",
                 "side_effect": "write",
                 "description": "Create/update group chat; body: chat_id, platform, title?, purpose?, description?, enabled?; or action=update with id and title; action=toggle|delete with id; action=resolve fills empty titles from the messenger"
+            },
+            {
+                "id": "bots.users.link_code",
+                "method": "POST",
+                "path": "/bots/users/{id}/link-code",
+                "permission": "bots.manage",
+                "side_effect": "write",
+                "description": "Create a one-time staff bot link code for user {id}. Director-only. Returns code, expires_at, ttl_seconds. Also available as /agent/bots/link-code."
             }
         ]
     },

@@ -2,8 +2,8 @@
   'use strict';
 
   function fmtDisplay(n) {
-    var s = (Math.round(n * 100) / 100).toFixed(2);
-    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    var rounded = Math.round(n * 100) / 100;
+    return window.nfmt ? window.nfmt(rounded, 2) : rounded.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
 
   function fmtField(n) {

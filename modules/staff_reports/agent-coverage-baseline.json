@@ -1,0 +1,12 @@
+{
+    "ops": [
+        "staff_reports.day",
+        "staff_reports.generate",
+        "staff_reports.profiles.get",
+        "staff_reports.profiles.list",
+        "staff_reports.profiles.save",
+        "staff_reports.rewards"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

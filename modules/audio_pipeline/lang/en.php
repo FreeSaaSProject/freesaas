@@ -112,4 +112,7 @@ return [
     'audio_pipeline.media_probe.queued' => 'Queued media probe: {n}',
     'audio_pipeline.media_probe.progress' => 'Probe: {done}/{total} (failed {failed})',
     'audio_pipeline.media_probe.done' => 'Probe finished: ok={done}, failed={failed}',
+    'audio_pipeline.disk.root.stem' => 'Audio stem cache',
+    'audio_pipeline.disk.root.jobs' => 'Audio job scratch',
+    'audio_pipeline.disk.hint' => 'Audio pipeline cache',
 ];

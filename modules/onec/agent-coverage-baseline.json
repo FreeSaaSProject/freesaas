@@ -1,0 +1,15 @@
+{
+    "ops": [
+        "onec.connection.flush_outbox",
+        "onec.connection.get",
+        "onec.connection.reset_state",
+        "onec.connection.save",
+        "onec.connection.test",
+        "onec.overview",
+        "onec.runs",
+        "onec.sync.start",
+        "onec.sync.tick"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

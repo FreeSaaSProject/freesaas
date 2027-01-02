@@ -51,7 +51,7 @@ $dpsByPayment = is_array($dpsByPayment ?? null) ? $dpsByPayment : [];
 $months = is_array($months ?? null) ? $months : [];
 $yearOptions = is_array($yearOptions ?? null) ? $yearOptions : [];
 $fmtMoney = static function ($v): string {
-    return number_format((float)$v, 2, '.', ' ');
+    return I18n::number((float)$v, 2);
 };
 /**
  * Account + DPS in one cell. Account 0 ("no moves") label is omitted.

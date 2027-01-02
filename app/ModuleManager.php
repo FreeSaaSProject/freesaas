@@ -40,6 +40,78 @@ final class ModuleManager
     }
 
     /**
+     * Enabled modules in hard-requires order: dependencies first, then dependents.
+     * Tie-break: core, then module id ASC. Listing via all() stays alphabetical.
+     *
+     * @return list<string>
+     */
+    public static function bootOrder(): array
+    {
+        $enabled = [];
+        foreach (self::$modules as $id => $meta) {
+            if (!empty($meta['_enabled'])) {
+                $enabled[(string)$id] = $meta;
+            }
+        }
+        if ($enabled === []) {
+            return [];
+        }
+
+        $depsOf = static function (string $id) use ($enabled): array {
+            $meta = $enabled[$id] ?? null;
+            if ($meta === null) {
+                return [];
+            }
+            $deps = [];
+            $req = $meta['requires'] ?? [];
+            if (!is_array($req)) {
+                return [];
+            }
+            foreach ($req as $depId => $_) {
+                $depId = (string)$depId;
+                if ($depId !== '' && $depId !== $id && isset($enabled[$depId])) {
+                    $deps[] = $depId;
+                }
+            }
+            return $deps;
+        };
+
+        $sorted = [];
+        $visiting = [];
+        $visit = static function (string $id) use (&$visit, &$sorted, &$visiting, $depsOf): void {
+            if (isset($sorted[$id])) {
+                return;
+            }
+            if (isset($visiting[$id])) {
+                return;
+            }
+            $visiting[$id] = true;
+            $deps = $depsOf($id);
+            usort($deps, 'strcmp');
+            foreach ($deps as $dep) {
+                $visit($dep);
+            }
+            unset($visiting[$id]);
+            $sorted[$id] = true;
+        };
+
+        $ids = array_keys($enabled);
+        usort($ids, static function (string $a, string $b): int {
+            if ($a === 'core') {
+                return -1;
+            }
+            if ($b === 'core') {
+                return 1;
+            }
+            return strcmp($a, $b);
+        });
+        foreach ($ids as $id) {
+            $visit($id);
+        }
+        return array_keys($sorted);
+    }
+
+    /**
      * Re-scan each modules/{id}/module.json (after UpdateEngine install of a new package).
      * Does not re-run bootstrap.php for newly appeared modules in this request.
      */
@@ -51,8 +123,9 @@ final class ModuleManager
 
     public static function bootEnabled(): void
     {
-        foreach (self::$modules as $id => $meta) {
-            if (empty($meta['_enabled'])) {
+        foreach (self::bootOrder() as $id) {
+            $meta = self::$modules[$id] ?? null;
+            if (!is_array($meta) || empty($meta['_enabled'])) {
                 continue;
             }
             if (!self::bootsInCurrentRuntime($id)) {
@@ -62,7 +135,7 @@ final class ModuleManager
             }
             $block = self::unmetRequiredDeps($id);
             if ($block !== null) {
-                error_log("[ModuleManager] Module '$id' blocked: $block");
+                AppLog::warn('module', "Module '$id' blocked: $block", ['module' => $id]);
                 self::$modules[$id]['_enabled'] = false;
                 self::$modules[$id]['_block_reason'] = $block;
                 continue;
@@ -273,9 +346,146 @@ final class ModuleManager
         return ['exclusive' => $exclusive, 'shared' => $shared];
     }
 
+    /** Platform folders that stay on disk: core always, updates as the self-update UI. */
+    public static function isDiskPinned(string $id): bool
+    {
+        return $id === 'core' || $id === 'updates';
+    }
+
+    /**
+     * Remove modules/<id>/ after uninstall or prune. Refuses core/updates and paths outside modules/.
+     */
+    public static function removeModuleCode(string $id): void
+    {
+        if (self::isDiskPinned($id)) {
+            throw new RuntimeException(t('app.module.err.disk_pinned', ['id' => $id]));
+        }
+        if (!preg_match('/^[a-z][a-z0-9_]*$/', $id)) {
+            throw new RuntimeException(t('app.module.err.not_found', ['id' => $id]));
+        }
+        $root = realpath(base_path('modules'));
+        $dir = base_path('modules/' . $id);
+        if ($root === false || !is_dir($dir)) {
+            unset(self::$modules[$id]);
+            return;
+        }
+        $real = realpath($dir);
+        if ($real === false || strpos($real, $root . DIRECTORY_SEPARATOR) !== 0) {
+            throw new RuntimeException(t('app.module.err.code_remove', ['id' => $id]));
+        }
+        self::deleteTree($real);
+        if (is_dir($real)) {
+            throw new RuntimeException(t('app.module.err.code_remove', ['id' => $id]));
+        }
+        unset(self::$modules[$id]);
+    }
+
+    /**
+     * Disabled on-disk modules whose folders prune may remove.
+     *
+     * @return array{prune:list<string>,kept:array<string,string>}
+     */
+    public static function pruneDisabledPreview(): array
+    {
+        $frozen = [];
+        if (class_exists('UpdateConfig', false) || is_file(base_path('app/Update/UpdateConfig.php'))) {
+            if (!class_exists('UpdateConfig', false)) {
+                require_once base_path('app/Update/_load.php');
+            }
+            $frozen = array_fill_keys(UpdateConfig::frozenModules(), true);
+        }
+        $needed = [];
+        foreach (self::$modules as $otherId => $meta) {
+            if ($otherId !== 'core' && !Config::moduleEnabled((string)$otherId)) {
+                continue;
+            }
+            $req = $meta['requires'] ?? [];
+            if (!is_array($req)) {
+                continue;
+            }
+            foreach (array_keys($req) as $dep) {
+                $needed[(string)$dep] = (string)$otherId;
+            }
+        }
+        $prune = [];
+        $kept = [];
+        foreach (self::$modules as $id => $meta) {
+            $id = (string)$id;
+            if (self::isDiskPinned($id)) {
+                continue;
+            }
+            if (!empty($meta['_enabled']) || Config::moduleEnabled($id)) {
+                continue;
+            }
+            if (isset($frozen[$id])) {
+                $kept[$id] = 'frozen';
+                continue;
+            }
+            if (isset($needed[$id])) {
+                $kept[$id] = 'required_by:' . $needed[$id];
+                continue;
+            }
+            $prune[] = $id;
+        }
+        sort($prune);
+        ksort($kept);
+        return ['prune' => $prune, 'kept' => $kept];
+    }
+
+    /**
+     * Delete folders of disabled modules. Tables stay. Requires confirm.
+     *
+     * @return array{ok:bool,removed:list<string>,kept:array<string,string>}
+     */
+    public static function pruneDisabled(bool $confirm, ?string $onlyId = null): array
+    {
+        if (!$confirm) {
+            throw new RuntimeException(t('app.module.err.prune_confirm'));
+        }
+        $preview = self::pruneDisabledPreview();
+        $ids = $preview['prune'];
+        if ($onlyId !== null && $onlyId !== '') {
+            if (self::isDiskPinned($onlyId)) {
+                throw new RuntimeException(t('app.module.err.disk_pinned', ['id' => $onlyId]));
+            }
+            if (!in_array($onlyId, $ids, true)) {
+                $why = $preview['kept'][$onlyId] ?? 'not_disabled';
+                throw new RuntimeException(t('app.module.err.prune_kept', ['id' => $onlyId, 'why' => $why]));
+            }
+            $ids = [$onlyId];
+        }
+        $removed = [];
+        foreach ($ids as $id) {
+            self::removeModuleCode($id);
+            $removed[] = $id;
+        }
+        self::rediscover();
+        return ['ok' => true, 'removed' => $removed, 'kept' => $preview['kept']];
+    }
+
+    private static function deleteTree(string $dir): void
+    {
+        $items = scandir($dir);
+        if ($items === false) {
+            return;
+        }
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $path = $dir . DIRECTORY_SEPARATOR . $item;
+            if (is_dir($path) && !is_link($path)) {
+                self::deleteTree($path);
+            } else {
+                @unlink($path);
+            }
+        }
+        @rmdir($dir);
+    }
+
     /**
      * Real uninstall: mandatory dump of exclusively owned tables → DROP those → clear migration ledger →
-     * disable + remove base_modules row + cfg/modules/{id}.ini. Code on disk remains.
+     * disable + remove base_modules row + cfg/modules/{id}.ini + delete modules/<id>/.
      * Tables also claimed by another module are never dumped/DROPped (ownership ≠ usage).
      *
      * @return array{
@@ -297,6 +507,9 @@ final class ModuleManager
         }
         if ($id === 'core') {
             throw new RuntimeException(t('app.module.err.core_locked'));
+        }
+        if (self::isDiskPinned($id)) {
+            throw new RuntimeException(t('app.module.err.disk_pinned', ['id' => $id]));
         }
         if (!isset(self::$modules[$id])) {
             throw new RuntimeException(t('app.module.err.not_found', ['id' => $id]));
@@ -376,7 +589,7 @@ final class ModuleManager
             @unlink($iniPath);
         }
 
-        self::$modules[$id]['_enabled'] = false;
+        self::removeModuleCode($id);
 
         return [
             'ok' => true,
@@ -388,6 +601,7 @@ final class ModuleManager
             'ledger_cleared' => $ledgerCleared,
             'disabled' => $disabled,
             'dump_skipped' => $dumpSkipped,
+            'code_removed' => true,
         ];
     }
 
@@ -435,24 +649,13 @@ final class ModuleManager
 
         $requiredBy = self::enabledDependents($id);
         $isCore = ($id === 'core');
+        $pinned = self::isDiskPinned($id);
         $strategy = self::uninstallStrategy($id);
         $migrations = SchemaMigrator::listModule($id);
         $pending = 0;
         foreach ($migrations as $m) {
             if ($m['status'] === 'pending') {
                 $pending++;
-            }
-        }
-
-        // DROP button only when at least one exclusively owned table exists in DB
-        // (uninstall does not remove code on disk — only dump/DROP tables + ledger).
-        $hasOwnedTables = false;
-        if (!$isCore && $strategy === 'drop_owned') {
-            foreach (self::exclusiveOwnedTables($id)['exclusive'] as $t) {
-                if (Database::tableExists($t)) {
-                    $hasOwnedTables = true;
-                    break;
-                }
             }
         }
 
@@ -465,9 +668,9 @@ final class ModuleManager
             'can_toggle' => !$isCore && $canManage,
             'can_enable' => !$isCore && !$configEnabled && $depsOk && $canManage,
             'can_disable' => !$isCore && $configEnabled && $requiredBy === [] && $canManage,
-            // Uninstall (DROP) is the step after disable — never while the module is still on.
-            'can_uninstall' => !$isCore && !$configEnabled && $strategy === 'drop_owned'
-                && $requiredBy === [] && $hasOwnedTables,
+            // Uninstall (DROP + remove folder) is the step after disable — never while the module is still on.
+            'can_uninstall' => !$pinned && !$configEnabled && $strategy === 'drop_owned'
+                && $requiredBy === [],
             'uninstall_strategy' => $strategy,
             'block_reason' => $block,
             'requires' => $requires,
@@ -768,9 +971,7 @@ final class ModuleManager
             self::$menuGroupWeights[$groupKey] = $weight;
         }
         $home = $homePath !== null ? trim($homePath) : '';
-        if ($home !== '' && !isset(self::$menuGroupHomes[$groupKey])) {
-            self::$menuGroupHomes[$groupKey] = $home;
-        }
+        self::registerMenuGroupHome($groupKey, $home);
         $glyph = $icon !== null ? self::normalizeMenuIcon($icon) : '';
         if ($glyph !== '' && !isset(self::$menuGroupIcons[$groupKey])) {
             self::$menuGroupIcons[$groupKey] = $glyph;
@@ -785,6 +986,20 @@ final class ModuleManager
     public static function menuGroupWeights(): array
     {
         return self::$menuGroupWeights;
+    }
+
+    /**
+     * Landing path for a shared rail group. First non-empty registration wins.
+     * Product modules may set the home of a core.menu.group.* key without re-registering weight/icon.
+     */
+    public static function registerMenuGroupHome(string $groupKey, string $homePath): void
+    {
+        $groupKey = trim($groupKey);
+        $home = trim($homePath);
+        if ($groupKey === '' || $home === '' || isset(self::$menuGroupHomes[$groupKey])) {
+            return;
+        }
+        self::$menuGroupHomes[$groupKey] = $home;
     }
 
     /**

@@ -32,8 +32,8 @@ $pages = [
     '/yclients/import' => ['permission' => 'yclients.import', 'methods' => ['GET', 'POST'], 'file' => 'import.php'],
     '/yclients/import/longjob' => ['permission' => 'yclients.import', 'methods' => ['POST'], 'file' => 'longjob.php'],
     '/yclients/settings' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],
-    '/yclients/jobs/ping' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
-    '/yclients/jobs/import-clients' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_clients.php'],
+    '/yclients/jobs/ping' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
+    '/yclients/jobs/import-clients' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import_clients.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -47,6 +47,9 @@ foreach ($pages as $path => $def) {
     ];
     if (!empty($def['public'])) {
         $route['public'] = true;
+    }
+    if (array_key_exists('csrf', $def)) {
+        $route['csrf'] = $def['csrf'];
     }
     if (!empty($def['capability'])) {
         $route['capability'] = $def['capability'];

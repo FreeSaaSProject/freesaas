@@ -1,0 +1,13 @@
+{
+    "ops": [
+        "acquisition.calls.get",
+        "acquisition.calls.list",
+        "acquisition.calls.save",
+        "acquisition.ingest",
+        "acquisition.sources.get",
+        "acquisition.sources.list",
+        "acquisition.sources.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

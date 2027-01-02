@@ -5,29 +5,15 @@ declare(strict_types=1);
  * Warm-standby isolation: cfg [app] standby=passive|active (empty = primary).
  *
  * passive — sync + health probe only; mute product cron / outbound integrations.
- * active  — promote: internal ops (terminals, calendar, …); still mute public push
- *           (bots webhooks are unreachable without public DNS) and most outbound drains
- *           unless explicitly allowlisted.
+ * active  — promote: jobs that opt in via Cron::register `standby`; still mute
+ *           registered outbound channels unless explicitly allowlisted.
+ *
+ * Product job ids and outbound channel names are registered by modules, not listed here.
  */
 final class StandbyMode
 {
-    /** Cron jobs always allowed on standby (any mode). */
-    private const ALWAYS_CRON = [
-        'backups.standby_health',
-    ];
-
-    /** Pull primary packs — passive only (never while promoted/active). */
-    private const PASSIVE_CRON = [
-        'backups.standby_sync',
-    ];
-
-    /** Extra cron allowed only in active (internal contour + local packs for demote). */
-    private const ACTIVE_CRON = [
-        'terminals.load',
-        'terminals.tickets',
-        'backups.tick',
-        'backups.cdc_refresh',
-    ];
+    /** @var array<string, true> outbound channels muted on active standby unless allowlisted */
+    private static $mutedOutbound = [];
 
     public static function mode(): string
     {
@@ -53,6 +39,19 @@ final class StandbyMode
         return self::mode() === 'active';
     }
 
+    /**
+     * Mute $channel on active standby unless app.standby_allow_{channel}=1.
+     * Call from the owning module bootstrap.
+     */
+    public static function muteOutbound(string $channel): void
+    {
+        $channel = strtolower(trim($channel));
+        if ($channel === '' || !preg_match('/^[a-z][a-z0-9_]*$/', $channel)) {
+            return;
+        }
+        self::$mutedOutbound[$channel] = true;
+    }
+
     /** Whether a registered Cron job may run in the current mode. */
     public static function allowsCron(string $jobId): bool
     {
@@ -60,17 +59,20 @@ final class StandbyMode
         if ($mode === '') {
             return true;
         }
-        if (in_array($jobId, self::ALWAYS_CRON, true)) {
+        $policy = '';
+        if (class_exists('Cron', false)) {
+            $jobs = Cron::registered();
+            $policy = strtolower(trim((string)($jobs[$jobId]['standby'] ?? '')));
+        }
+        if ($policy === 'always') {
             return true;
         }
-        if ($mode === 'passive' && in_array($jobId, self::PASSIVE_CRON, true)) {
+        if ($policy === 'passive' && $mode === 'passive') {
             return true;
         }
-        if ($mode === 'active' && in_array($jobId, self::ACTIVE_CRON, true)) {
+        if ($policy === 'active' && $mode === 'active') {
             return true;
         }
-        // Passive standby: backups.tick runs only for local incr/full of this instance
-        // (configured separately); product integrations stay muted.
         return false;
     }
 
@@ -87,9 +89,8 @@ final class StandbyMode
         if ($mode === 'passive') {
             return false;
         }
-        // active: allow internal 1C / terminals outbound; block messengers by default
         $channel = strtolower(trim($channel));
-        if (in_array($channel, ['bots', 'banks', 'gcal', 'llm', 'update'], true)) {
+        if ($channel !== '' && isset(self::$mutedOutbound[$channel])) {
             return Config::get('app', 'standby_allow_' . $channel, '0') === '1';
         }
         return true;

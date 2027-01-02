@@ -2,7 +2,7 @@
     "id": "sms",
     "name": "sms.module.name",
     "description": "sms.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -31,7 +31,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/sms.md",
+        "docs": "modules/sms/docs/agent.md",
         "ops": [
             {"id": "sms.home", "method": "GET", "path": "/sms", "permission": "sms.manage", "capability": "SUPERADMIN_ACCESS", "description": "SMS hub status"},
             {"id": "sms.sends.list", "method": "GET", "path": "/sms/sends", "permission": "sms.journal", "description": "SMS queue"},

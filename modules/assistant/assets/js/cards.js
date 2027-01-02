@@ -2,7 +2,7 @@
  * Cards inside an assistant answer: <card>, <row>, <grid>, <svg>, {#each}, {#if}, sliders, buttons, fields.
  * Nothing from the answer is executed or inserted as HTML. Expressions are read by the small parser below (no eval),
  * only listed tags, attributes and functions exist, every text is escaped by the Markdown renderer.
- * Format for the model and the list of tags: docs/agents/assistant.md, "Cards in an answer".
+ * Format for the model and the list of tags: modules/assistant/docs/agent.md, "Cards in an answer".
  */
 (function () {
   'use strict';

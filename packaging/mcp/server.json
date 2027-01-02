@@ -4,7 +4,7 @@
   "title": "FreeSaaS",
   "description": "Staff MCP for a self-hosted FreeSaaS instance: CRM, tasks, finance and operations tools.",
   "version": "1.1.37",
-  "websiteUrl": "https://github.com/FreeSaaSProject/freesaas/blob/main/docs/agents/connect-mcp.md",
+  "websiteUrl": "https://github.com/FreeSaaSProject/freesaas/blob/main/modules/llm/docs/connect-mcp.md",
   "repository": {
     "url": "https://github.com/FreeSaaSProject/freesaas",
     "source": "github",

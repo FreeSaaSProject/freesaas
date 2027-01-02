@@ -1,0 +1,36 @@
+{
+    "ops": [
+        "docs.client.profile",
+        "docs.create",
+        "docs.defs.create",
+        "docs.defs.export",
+        "docs.defs.get",
+        "docs.defs.list",
+        "docs.defs.sample",
+        "docs.defs.update",
+        "docs.fill_templates.get",
+        "docs.fill_templates.save",
+        "docs.get",
+        "docs.instance.confirm",
+        "docs.library",
+        "docs.library.import",
+        "docs.list",
+        "docs.print",
+        "docs.print.event_all",
+        "docs.print.event_all.freeze",
+        "docs.print.freeze",
+        "docs.settings",
+        "docs.settings.get",
+        "docs.settings.inn_lookup",
+        "docs.update"
+    ],
+    "uncovered_routes": [
+        "/documents/clients/{id}/medcard",
+        "/documents/defs/import/sample",
+        "/documents/qr/{hash}",
+        "/documents/s/{token}"
+    ],
+    "uncovered_actions": [
+        "upload"
+    ]
+}

@@ -68,4 +68,6 @@ return [
     'courses.flash.deleted' => 'Удалено',
     'courses.module.offer' => 'Онлайн-курсы',
     'courses.module.pitch' => 'Программы, уроки и доступ учеников к защищённым материалам',
+    'courses.disk.root' => 'Медиа курсов',
+    'courses.disk.hint' => 'Защищённые медиа курсов',
 ];

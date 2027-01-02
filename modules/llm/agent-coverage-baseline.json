@@ -1,0 +1,41 @@
+{
+    "ops": [
+        "llm.chat",
+        "llm.oauth.access.save",
+        "llm.oauth.agents.save",
+        "llm.oauth.clients",
+        "llm.oauth.revoke_connection",
+        "llm.tokens.list",
+        "llm.tokens.save",
+        "llm.usage.get",
+        "llm.usage.save"
+    ],
+    "uncovered_routes": [
+        "/.well-known/freesaas-client.json",
+        "/.well-known/oauth-authorization-server",
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/llm/mcp",
+        "/.well-known/openid-configuration",
+        "/agent/llm/ping",
+        "/agent/llm/status",
+        "/agent/llm/tokens",
+        "/agent/llm/tokens/delete",
+        "/agent/llm/usage",
+        "/llm/api/tools",
+        "/llm/api/tools/call",
+        "/llm/mcp",
+        "/llm/oauth/new",
+        "/llm/oauth/{id}",
+        "/llm/openapi.json",
+        "/llm/tokens/{id}",
+        "/oauth/authorize",
+        "/oauth/register",
+        "/oauth/revoke",
+        "/oauth/token"
+    ],
+    "uncovered_actions": [
+        "delete",
+        "deny",
+        "rotate"
+    ]
+}

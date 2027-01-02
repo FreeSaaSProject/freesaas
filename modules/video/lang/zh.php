@@ -394,4 +394,6 @@ return [
   'video.change.zone_ack.benefit' => '区域需由责任人确认后关闭，而不是默默忽略。',
     'video.module.offer' => '岗位视频监控',
     'video.module.pitch' => '摄像头识别员工是否在岗',
+    'video.disk.root' => '视频帧/模型',
+    'video.disk.hint' => '视频存储 / 仪表盘清理',
 ];

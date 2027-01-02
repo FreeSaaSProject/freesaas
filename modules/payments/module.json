@@ -2,7 +2,7 @@
     "id": "payments",
     "name": "payments.module.name",
     "description": "payments.module.description",
-    "version": "1.0.27",
+    "version": "1.0.29",
     "type": "product",
     "requires": {
         "core": ">=1.1.45"
@@ -52,7 +52,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/payments.md",
+        "docs": "modules/payments/docs/agent.md",
         "ops": [
             {
                 "id": "payments.list",
@@ -162,6 +162,7 @@
     ],
     "hooks": {
         "subscribe": [
+            "core.bulk.check_item",
             "ledger.moves.edit.sections",
             "ledger.moves.deleted",
             "ledger.moves.badges",

@@ -2,6 +2,11 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/security")) {
+    echo "SKIP modules/security is not on disk\n";
+    exit(0);
+}
+
 /**
  * At-rest sealing of stored credentials (`Secrets`, `Config`, `SecretsSweep`):
  * - envelope round trip; plaintext passes through unchanged (backward compatible);

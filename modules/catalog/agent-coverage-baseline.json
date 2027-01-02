@@ -1,0 +1,26 @@
+{
+    "ops": [
+        "catalog.browse",
+        "catalog.browse.folder",
+        "catalog.browse.folder.write",
+        "catalog.browse.write",
+        "catalog.categories.create",
+        "catalog.categories.get_edit",
+        "catalog.categories.update",
+        "catalog.prices_print",
+        "catalog.products.create",
+        "catalog.products.delete",
+        "catalog.products.get_edit",
+        "catalog.products.update"
+    ],
+    "uncovered_routes": [
+        "/categories",
+        "/products"
+    ],
+    "uncovered_actions": [
+        "add_relation",
+        "delete_relation",
+        "recalc_components",
+        "toggle_relation"
+    ]
+}

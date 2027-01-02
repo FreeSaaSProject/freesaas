@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Surface A (/agent/audio_reports/*) — day rating report via agent_token.
- * See docs/agents/audio-scripts-debug.md.
+ * See modules/audio_dicts/docs/audio-scripts-debug.md.
  */
 final class AudioReportsAgentOps
 {

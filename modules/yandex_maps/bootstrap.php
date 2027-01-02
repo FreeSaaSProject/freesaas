@@ -52,6 +52,7 @@ ModuleManager::registerRoute('/yandex-maps/webhook', [
     'module' => 'yandex_maps',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/yandex_maps/pages/webhook.php');
     },

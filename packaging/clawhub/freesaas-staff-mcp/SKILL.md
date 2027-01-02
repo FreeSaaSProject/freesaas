@@ -7,7 +7,7 @@ metadata:
     requires:
       bins:
         - curl
-    homepage: https://github.com/FreeSaaSProject/freesaas/blob/main/docs/agents/connect-mcp.md
+    homepage: https://github.com/FreeSaaSProject/freesaas/blob/main/modules/llm/docs/connect-mcp.md
 ---
 
 # FreeSaaS staff MCP

@@ -51,7 +51,7 @@ $userParam = $userId > 0 ? '&user_id=' . (int)$userId : '';
   </div>
   <div class="activity-kpi">
     <div class="activity-kpi-label"><?= te('activity.summary.kpi.active_hours') ?></div>
-    <div class="activity-kpi-val"><?= e(number_format((float)($totals['active_hours'] ?? 0), 1, '.', ' ')) ?></div>
+    <div class="activity-kpi-val"><?= e(I18n::number((float)($totals['active_hours'] ?? 0), 1)) ?></div>
   </div>
   <div class="activity-kpi">
     <div class="activity-kpi-label"><?= te('activity.summary.kpi.clients') ?></div>

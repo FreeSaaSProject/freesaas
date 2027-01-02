@@ -59,6 +59,13 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_crm_deals.configurator_json`, `base_site_hosts.configurator`",
+            "owner": "configurator (ALTER + UI)",
+            "note": "Picks of a lead / deal and the widget switch of a site host; `configurator` has `tables: []`, columns are never dropped"
+        }
+    ],
     "tables": [],
     "migrators": [],
     "hooks": {
@@ -123,7 +130,7 @@
         }
     ],
     "agent": {
-        "docs": "docs/agents/configurator.md",
+        "docs": "modules/configurator/docs/agent.md",
         "ops": [
             {
                 "id": "configurator.page",

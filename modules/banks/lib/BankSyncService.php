@@ -496,7 +496,7 @@ final class BankSyncService
             if ($recon !== null) {
                 $stats['messages'][] = t(
                     !empty($recon['updated']) ? 'banks.import.recon_updated' : 'banks.import.recon_created',
-                    ['balance' => number_format((float)$recon['bank_balance'], 2, ',', ' ')]
+                    ['balance' => I18n::number((float)$recon['bank_balance'], 2)]
                 );
             }
         }

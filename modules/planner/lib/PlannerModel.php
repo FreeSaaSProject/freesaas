@@ -545,7 +545,7 @@ final class PlannerModel
             $stuck = array_map(static fn(string $c): string => t('planner.row.' . $c), array_keys($free));
             $note = t('planner.note.unreachable', [
                 'row' => t('planner.row.' . $row),
-                'value' => number_format($got, 0, '.', ' '),
+                'value' => I18n::number($got, 0),
                 'limit' => implode(', ', $stuck),
             ]);
         }

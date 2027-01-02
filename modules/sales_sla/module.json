@@ -49,7 +49,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/sales_sla.md",
+        "docs": "modules/sales_sla/docs/agent.md",
         "ops": [
             {
                 "id": "sales_sla.dashboard",
@@ -90,6 +90,13 @@
         }
     ],
     "configSchema": [],
+    "uses_tables": [
+        {
+            "tables": "*(none)*",
+            "owner": "sales_sla",
+            "note": "Read-only KPIs over `base_crm_deals` / `_stages` / `_notes` / `_communications` / `_activities`; SLA hours in `cfg/modules/sales_sla.ini`"
+        }
+    ],
     "tables": [],
     "migrators": [],
     "hooks": {

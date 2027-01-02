@@ -69,6 +69,42 @@ Assets::register('workweeks', [
     'js' => ['workweeks.js'],
 ]);
 
+EventBus::on('core.user_edit.sections', static function ($payload) {
+    if (!is_array($payload) || !Database::columnExists('base_users', 'ASSIST_TEAM')) {
+        return $payload;
+    }
+    $user = is_array($payload['user'] ?? null) ? $payload['user'] : [];
+    $checked = !empty($user['ASSIST_TEAM']) ? ' checked' : '';
+    $payload['html_access'] = (string)($payload['html_access'] ?? '')
+        . '<label class="check"><input type="checkbox" name="ASSIST_TEAM" value="1"' . $checked . '> '
+        . te('workweeks.user.assist_team') . '</label>';
+    return $payload;
+});
+
+EventBus::on('core.user_edit.save', static function ($payload) {
+    if (!is_array($payload) || !Database::columnExists('base_users', 'ASSIST_TEAM')) {
+        return $payload;
+    }
+    $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+    $post = is_array($payload['post'] ?? null) ? $payload['post'] : [];
+    $data['ASSIST_TEAM'] = !empty($post['ASSIST_TEAM']) ? 1 : 0;
+    $payload['data'] = $data;
+    return $payload;
+});
+
+EventBus::on('core.user_edit.profile', static function ($payload) {
+    if (!is_array($payload) || empty($payload['can_see_sensitive'])
+        || !Database::columnExists('base_users', 'ASSIST_TEAM')
+    ) {
+        return $payload;
+    }
+    $user = is_array($payload['user'] ?? null) ? $payload['user'] : [];
+    $yes = !empty($user['ASSIST_TEAM']) ? te('core.common.yes') : te('core.common.no');
+    $payload['html_flags'] = (string)($payload['html_flags'] ?? '')
+        . '<dt>' . te('workweeks.user.assist_team') . '</dt><dd>' . $yes . '</dd>';
+    return $payload;
+});
+
 StatusesRepository::registerFieldGroup([
     'title' => 'workweeks.statuses.group',
     'when' => 'workweeks',
@@ -122,6 +158,27 @@ BulkActions::register('workweeks', 'delete', [
         return ['done' => WorkweeksRepository::deleteByIds($ids), 'skipped' => []];
     },
 ]);
+
+EventBus::on('core.bulk.check_item', static function (array $payload): array {
+    if (!empty($payload['blocked'])) {
+        return $payload;
+    }
+    if ((string)($payload['list_id'] ?? '') !== 'core_users' || (string)($payload['action'] ?? '') !== 'delete') {
+        return $payload;
+    }
+    $id = (int)($payload['id'] ?? 0);
+    if ($id < 1 || !Database::tableExists('base_workweeks') || !Database::columnExists('base_workweeks', 'ID_USER')) {
+        return $payload;
+    }
+    $st = Database::pdo()->prepare('SELECT COUNT(*) FROM base_workweeks WHERE ID_USER = ?');
+    $st->execute([$id]);
+    $n = (int)$st->fetchColumn();
+    if ($n > 0) {
+        $payload['blocked'] = true;
+        $payload['reason'] = t('workweeks.users.err.in_use', ['n' => $n]);
+    }
+    return $payload;
+});
 
 $registerWorkweeksBots = static function (): void {
     NeededPeopleBotPlugin::register();

@@ -20,6 +20,6 @@ Group channel needs these ops in `group_ops` (`stickers.receipts.*`, `stickers.i
 
 ## Proof
 
-- Runbooks: [assistant-groups.md](../assistant-groups.md), [stickers-qr.md](../stickers-qr.md), [stocks.md](../stocks.md)  
+- Runbooks: [assistant-groups.md](../../../modules/assistant_groups/docs/agent.md), [stickers-qr.md](../../../modules/stickers/docs/agent.md), [stocks.md](../../../modules/stocks/docs/agent.md)  
 - Eval: `live.stickers_receipt_inbound` (`/assistant/eval`), fixture `stickers_receipt_inbound.json`  
 - Maintainers: [Assistant groups / receipt](2f2bb67e-708e-4b9f-8931-21e1c97762a4)

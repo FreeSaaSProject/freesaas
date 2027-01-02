@@ -123,12 +123,11 @@ Optional public hint in `module.json` (candidates table only — not enough for 
 
 CI / [`bin/build-release-artifacts.sh`](../../bin/build-release-artifacts.sh) builds:
 
-- `freesaas-<VERSION>.zip` — whole tree minus `PRIVATE_MODULES` (default empty) and `PRIVATE_THEMES` (default `likespa,balance`; `themes/default` always kept)
+- `freesaas-<VERSION>.zip` — whole tree minus `PRIVATE_MODULES` (default `likespa`) and `PRIVATE_THEMES` (default `likespa,balance`; `themes/default` always kept)
 - `freesaas-manifest.json` — `{kind:"full", version, sha256, artifact}`
 - `freesaas-catalog.json` — installable modules catalog (same shape as repo-root `modules-catalog.json`)
 
-Spa instance pack module (`modules/likespa`) ships with the public tree. Licensed storefront skins stay in private theme repos (gitignored; stripped from release zip):
-[`freesaas-theme-likespa`](https://github.com/ilcommm/freesaas-theme-likespa), [`freesaas-theme-balance`](https://github.com/ilcommm/freesaas-theme-balance).
+The LikeSpa instance pack is private: `modules/likespa` and `themes/likespa` live in [`freesaas-theme-likespa`](https://github.com/ilcommm/freesaas-theme-likespa) (`path_prefix` `modules/likespa` and `themes/likespa`). The `balance` skin stays in [`freesaas-theme-balance`](https://github.com/ilcommm/freesaas-theme-balance). Both packs are gitignored and stripped from the release zip.
 
 Attach them to the GitHub Release (see `.github/workflows/release-artifacts.yml`). When adding a product module, regenerate and commit `modules-catalog.json` so channel=`main` instances see it via Contents API.
 
@@ -231,13 +230,13 @@ Apply requires `updates.apply` + `SUPERADMIN_ACCESS`.
 
 ## Local package import/export (no GitHub / FTP)
 
-Direct zip transfer on the instance via `UpdateLocalPackage` (`app/Update/UpdateLocalPackage.php`). Reuses overlay for modules/themes; appearance packs go to `var/appearance/packs/`.
+Direct zip transfer on the instance via `UpdateLocalPackage` (`app/Update/UpdateLocalPackage.php`). Reuses overlay for modules/themes. Extra kinds (appearance packs) claim the archive through `update.local.detect` / `.import` / `.export` when the owning module is enabled.
 
 | Archive root | Kind | Destination |
 |--------------|------|-------------|
 | `module.json` | `module` | `modules/<id>/` (new → `[modules] id=0`, then activate) |
 | `theme.json` | `theme` | `themes/<id>/` |
-| `pack.json` | `appearance_pack` | `var/appearance/packs/<id>/` |
+| `pack.json` | `appearance_pack` (appearance module) | `var/appearance/packs/<id>/` |
 
 **UI:** `/modules` → «Upload package (.zip)» / per-module «Download .zip»; `/appearance` for pack upload/export.
 

@@ -15,6 +15,7 @@ require_once __DIR__ . '/lib/SecurityListeners.php';
 require_once __DIR__ . '/lib/SecurityProfiles.php';
 require_once __DIR__ . '/lib/SecurityAudit.php';
 require_once __DIR__ . '/lib/SecurityReport.php';
+require_once __DIR__ . '/lib/SecurityCli.php';
 require_once __DIR__ . '/lib/SecurityAccess.php';
 require_once __DIR__ . '/lib/SecurityAdvisor.php';
 require_once __DIR__ . '/lib/SecurityHub.php';
@@ -147,3 +148,5 @@ Cron::register('security.activity_prune', [
     'daily_at' => '03:40',
     'handler' => [ActivityRollup::class, 'cronPrune'],
 ]);
+
+SecurityCli::register();

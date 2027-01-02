@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/lib/NewsRepository.php';
-require_once __DIR__ . '/lib/NewsStatusesRepository.php';
-require_once __DIR__ . '/lib/NewsChecklistRepository.php';
-require_once __DIR__ . '/lib/NewsLogsRepository.php';
 require_once __DIR__ . '/lib/UsersRepository.php';
 require_once __DIR__ . '/lib/EdgeHostsAgentOps.php';
 require_once __DIR__ . '/lib/EdgeHostsNotify.php';
@@ -12,8 +8,6 @@ EdgeHostsNotify::registerNotify();
 require_once __DIR__ . '/lib/StatusesRepository.php';
 require_once __DIR__ . '/lib/SystemRepository.php';
 require_once __DIR__ . '/lib/SystemLogo.php';
-require_once __DIR__ . '/lib/LikesRepository.php';
-require_once __DIR__ . '/lib/NoticesRepository.php';
 require_once __DIR__ . '/lib/Breadcrumbs.php';
 require_once __DIR__ . '/lib/UserPrefsRepository.php';
 require_once __DIR__ . '/lib/HomeSplash.php';
@@ -100,9 +94,6 @@ LongJob::register(DiskUsage::LONGJOB_TYPE, [
     'on_start' => [DiskUsage::class, 'onStart'],
     'tick' => [DiskUsage::class, 'tick'],
 ]);
-require_once __DIR__ . '/lib/MyTasksHabits.php';
-require_once __DIR__ . '/lib/MyTasksHabitsBot.php';
-require_once __DIR__ . '/lib/NewsBotPlugin.php';
 require_once __DIR__ . '/lib/PasswordRestoreBotPlugin.php';
 require_once __DIR__ . '/lib/LoginLinksRepository.php';
 require_once __DIR__ . '/lib/HelpDocs.php';
@@ -113,10 +104,10 @@ EventBus::on('bi.datasets', [CoreBiContrib::class, 'onDatasets']);
 // Shared rail groups (core.menu.group.*) — product modules register their own keys.
 // Default order (×100): desktop → … → warehouse → dictionaries → site → team → settings last.
 ModuleManager::registerMenuGroup('core.menu.group.desktop', 100, '/', '🏠');
-ModuleManager::registerMenuGroup('core.menu.group.accounting', 700, '/payments', '💵');
-ModuleManager::registerMenuGroup('core.menu.group.finance', 800, '/ledger/moves', '💰');
+ModuleManager::registerMenuGroup('core.menu.group.accounting', 700, null, '💵');
+ModuleManager::registerMenuGroup('core.menu.group.finance', 800, null, '💰');
 ModuleManager::registerMenuGroup('core.menu.group.warehouse', 1350, null, '📦');
-ModuleManager::registerMenuGroup('core.menu.group.dictionaries', 1400, '/catalog', '📚');
+ModuleManager::registerMenuGroup('core.menu.group.dictionaries', 1400, null, '📚');
 ModuleManager::registerMenuGroup('core.menu.group.team', 1475, '/users', '👥');
 // Data and information security (security journal/audit, backups, DB tools, import hub, agent log).
 ModuleManager::registerMenuGroup('core.menu.group.data_security', 9800, '/security', '🛡️');
@@ -132,7 +123,6 @@ $pages = [
     '/' => ['permission' => 'core.home', 'methods' => ['GET'], 'file' => 'home.php'],
     '/splash/ack' => ['permission' => 'core.home', 'methods' => ['POST'], 'file' => 'splash_ack.php'],
     '/dashboard' => ['permission' => 'core.home', 'methods' => ['GET', 'POST'], 'file' => 'dashboard.php'],
-    '/likes/mark-viewed' => ['permission' => 'core.home', 'methods' => ['POST'], 'file' => 'likes_mark_viewed.php'],
     '/modules' => ['permission' => 'core.modules', 'methods' => ['GET', 'POST'], 'file' => 'modules.php'],
     '/modules/export/{id}' => ['permission' => 'core.modules', 'capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET'], 'file' => 'modules_export.php'],
     '/modules/{id}' => ['permission' => 'core.modules', 'methods' => ['GET', 'POST'], 'file' => 'modules_detail.php'],
@@ -169,6 +159,7 @@ $pages = [
 
     '/agent/system/status' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
     '/agent/modules' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
+    '/agent/modules/prune-disabled' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
     '/agent/modules/{id}' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
     '/agent/modules/{id}/enable' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
     '/agent/modules/{id}/activate' => ['public' => true, 'methods' => ['GET', 'POST'], 'file' => 'agent_api.php'],
@@ -205,18 +196,6 @@ $pages = [
     '/agent/secrets' => ['public' => true, 'methods' => ['GET'], 'file' => 'agent_api.php'],
     '/agent/secrets/seal' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
     '/agent/secrets/unseal' => ['public' => true, 'methods' => ['POST'], 'file' => 'agent_api.php'],
-    '/news' => ['permission' => 'core.news', 'methods' => ['GET'], 'file' => 'news.php'],
-    '/news/new' => ['permission' => 'core.news', 'methods' => ['GET', 'POST'], 'file' => 'news_edit.php'],
-    '/news-statuses' => ['permission' => 'core.news_statuses', 'methods' => ['GET'], 'file' => 'news_statuses.php'],
-    '/news-statuses/new' => ['permission' => 'core.news_statuses', 'methods' => ['GET', 'POST'], 'file' => 'news_status_edit.php'],
-    '/news-statuses/{id}/edit' => ['permission' => 'core.news_statuses', 'methods' => ['GET', 'POST'], 'file' => 'news_status_edit.php'],
-    '/news/{id}' => ['permission' => 'core.news', 'methods' => ['GET', 'POST'], 'file' => 'news_item.php'],
-    '/news/{id}/edit' => ['permission' => 'core.news', 'methods' => ['GET', 'POST'], 'file' => 'news_edit.php'],
-    '/core/jobs/habits-reminders' => [
-        'public' => true,
-        'methods' => ['POST', 'GET'],
-        'file' => 'jobs_habits_reminders.php',
-    ],
     '/cron/tick' => [
         'public' => true,
         'methods' => ['POST', 'GET'],
@@ -231,11 +210,6 @@ $pages = [
         'capability' => 'SUPERADMIN_ACCESS',
         'methods' => ['GET', 'POST'],
         'file' => 'cron.php',
-    ],
-    '/ops/access-extend' => [
-        'capability' => 'SUPERADMIN_ACCESS',
-        'methods' => ['GET', 'POST'],
-        'file' => 'access_extend.php',
     ],
     '/edge-hosts' => [
         'capability' => 'SUPERADMIN_ACCESS',
@@ -273,23 +247,6 @@ foreach ($pages as $path => $def) {
     }
     ModuleManager::registerRoute($path, $route);
 }
-
-Cron::register('habits.reminders', [
-    'module' => 'core',
-    'label' => 'core.cron.job.habits_reminders',
-    'every' => 5,
-    'handler' => static function (): array {
-        $r = MyTasksHabits::cronSendDueReminders(false);
-        return [
-            'ok' => true,
-            'processed' => (int)($r['sent'] ?? 0),
-            'message' => (string)($r['log'] ?? ''),
-            'ymd' => (string)($r['ymd'] ?? ''),
-            'checked' => (int)($r['checked'] ?? 0),
-            'sent' => (int)($r['sent'] ?? 0),
-        ];
-    },
-]);
 
 BulkActions::register('core_users', 'delete', [
     'label' => 'core.bulk.delete',
@@ -337,6 +294,9 @@ EventBus::on('core.bulk.check_item', static function (array $payload): array {
     }
     $id = (int)($payload['id'] ?? 0);
     if ($listId === 'core_users') {
+        if (!empty($payload['blocked'])) {
+            return $payload;
+        }
         $reasons = UsersRepository::deleteBlockReasons($id);
         if ($reasons !== []) {
             $payload['blocked'] = true;
@@ -365,13 +325,6 @@ EventBus::on('core.dashboard.catalog', static function ($catalog) {
         'default_order' => 5,
         'default_on' => true,
     ];
-    $catalog[] = [
-        'id' => 'core.likes',
-        'title' => t('core.widget.likes.title'),
-        'module' => 'core',
-        'default_order' => 15,
-        'default_on' => true,
-    ];
     // Compact status cards first (same row), then full-width feed lists below.
     $catalog[] = [
         'id' => 'core.status',
@@ -380,28 +333,6 @@ EventBus::on('core.dashboard.catalog', static function ($catalog) {
         'default_order' => 25,
         'default_on' => false,
     ];
-    $catalog[] = [
-        'id' => 'core.tickets',
-        'title' => t('core.widget.tickets.title'),
-        'module' => 'core',
-        'default_order' => 30,
-        'default_on' => true,
-    ];
-    if (Auth::can('core.news') && Database::tableExists('base_news')) {
-        $feedOrder = 40;
-        foreach (NewsRepository::typeTabs() as $tab) {
-            $tid = (int)$tab['id'];
-            $catalog[] = [
-                'id' => 'core.feed.' . $tid,
-                'title' => (string)$tab['label'],
-                'module' => 'core',
-                'default_order' => $feedOrder,
-                'default_on' => true,
-                'settings' => DashboardWidgets::limitSettingSchema(8, 1, 40),
-            ];
-            $feedOrder += 5;
-        }
-    }
     return $catalog;
 });
 
@@ -439,23 +370,6 @@ EventBus::on('core.dashboard.widgets', static function ($widgets) {
         ];
     }
 
-    if (DashboardWidgets::isEnabled('core.likes') && Database::tableExists('base_likes')) {
-        $likeUid = Auth::userId();
-        $likeGroups = $likeUid > 0 ? LikesRepository::groupedUnviewedForAuthor($likeUid, 30) : [];
-        if ($likeGroups !== []) {
-            $widgets[] = [
-                'id' => 'core.likes',
-                'title' => t('core.widget.likes.title'),
-                'html' => View::capture('_widget_likes', [
-                    'groups' => $likeGroups,
-                    'beforeTs' => time() + 1,
-                ], 'core'),
-                'tone' => 'neutral',
-                'size' => 'lg',
-            ];
-        }
-    }
-
     $users = 0;
     $ready = Database::tableExists('base_users');
     if ($ready) {
@@ -463,16 +377,6 @@ EventBus::on('core.dashboard.widgets', static function ($widgets) {
             $users = (int)Database::pdo()->query("SELECT COUNT(*) FROM base_users WHERE enabled='1'")->fetchColumn();
         } catch (Throwable $e) {
             $users = 0;
-        }
-    }
-    $newsOpen = 0;
-    if (Database::tableExists('base_news')) {
-        try {
-            $newsOpen = (int)Database::pdo()->query(
-                'SELECT COUNT(*) FROM base_news WHERE DISABLED=0 AND HAS_CHILDREN=0 AND TYPE=2 AND STATUS=1'
-            )->fetchColumn();
-        } catch (Throwable $e) {
-            $newsOpen = 0;
         }
     }
     $mods = ModuleManager::all();
@@ -494,96 +398,6 @@ EventBus::on('core.dashboard.widgets', static function ($widgets) {
             'size' => 'sm',
         ];
     }
-    if (DashboardWidgets::isEnabled('core.tickets')) {
-        $widgets[] = [
-            'id' => 'core.tickets',
-            'title' => t('core.widget.tickets.title'),
-            'body' => t('core.widget.tickets.body', ['n' => $newsOpen]),
-            'tone' => $newsOpen > 0 ? 'warn' : 'ok',
-            'href' => '/news?type=2&status=1',
-            'size' => 'sm',
-        ];
-    }
-
-    if (Auth::can('core.news') && Database::tableExists('base_news')) {
-        $uid = Auth::userId();
-        $statuses = NewsRepository::statuses();
-        foreach (NewsRepository::typeTabs() as $tab) {
-            $tid = (int)$tab['id'];
-            $wid = 'core.feed.' . $tid;
-            if (!DashboardWidgets::isEnabled($wid)) {
-                continue;
-            }
-            $limit = (int)DashboardWidgets::setting($wid, 'limit', 8);
-            if ($limit < 1) {
-                $limit = 8;
-            }
-            if (class_exists('StageTiming', false)) {
-                StageTiming::mark('Home: feed type ' . $tid);
-            }
-            $showingUnread = false;
-            $folders = [];
-            $result = ['items' => []];
-            // Types 1–3: prefer unread leaves when any exist; else root items + folders.
-            if ($tid >= 1 && $tid <= 3) {
-                $unreadResult = NewsRepository::list([
-                    'type' => $tid,
-                    'unread' => true,
-                    'limit' => $limit,
-                    'user_id' => $uid,
-                ]);
-                if (!empty($unreadResult['items'])) {
-                    $result = $unreadResult;
-                    $showingUnread = true;
-                }
-            }
-            if (!$showingUnread) {
-                $result = NewsRepository::list([
-                    'type' => $tid,
-                    'limit' => $limit,
-                    'user_id' => $uid,
-                ]);
-                $folders = is_array($result['folders'] ?? null) ? $result['folders'] : [];
-            }
-            $ids = [];
-            foreach ($result['items'] as $n) {
-                $ids[] = (int)$n['ID'];
-            }
-            $feedChipsPayload = EventBus::emit('core.news.feed_chips', [
-                'ids' => $ids,
-                'chips' => [],
-            ]);
-            $feedChips = is_array($feedChipsPayload) && is_array($feedChipsPayload['chips'] ?? null)
-                ? $feedChipsPayload['chips']
-                : [];
-            $listHref = '/news?type=' . $tid . ($showingUnread ? '&unread=1' : '');
-            $html = View::capture('_widget_feed', [
-                'type' => $tid,
-                'label' => (string)$tab['label'],
-                'listHref' => $listHref,
-                'add' => $tab['add'] ?? null,
-                'addType' => $tab['addType'] ?? null,
-                'items' => $result['items'],
-                'folders' => $folders,
-                'statuses' => $statuses,
-                'commentCounts' => NewsRepository::commentCounts($ids),
-                'viewerCounts' => NewsRepository::viewerCounts($ids),
-                'checklistProgress' => class_exists('NewsChecklistRepository', false)
-                    ? NewsChecklistRepository::progressBatch($ids)
-                    : [],
-                'feedChips' => $feedChips,
-            ], 'core');
-            $widgets[] = [
-                'id' => $wid,
-                // Title rendered inside _widget_feed as a link (avoid duplicate <h2>).
-                'title' => '',
-                'html' => $html,
-                'tone' => 'neutral',
-                // Rendered in .widgets-feeds band — side-by-side when width allows.
-                'size' => 'md',
-            ];
-        }
-    }
     return $widgets;
 });
 
@@ -597,258 +411,6 @@ EventBus::on('core.menu.collect', static function ($items) {
     return $items;
 });
 
-EventBus::on('core.notices.collect', static function ($notices) {
-    if (!is_array($notices)) {
-        $notices = [];
-    }
-    if (!Auth::check() || !Auth::can('core.news')) {
-        return $notices;
-    }
-    foreach (NoticesRepository::newsNotices(Auth::userId()) as $n) {
-        $notices[] = $n;
-    }
-    return $notices;
-});
-
-EventBus::on('comments.form.ticket_controls', static function ($payload) {
-    if (!is_array($payload)) {
-        return $payload;
-    }
-    if (empty($payload['is_ticket']) || empty($payload['can_manage'])) {
-        return $payload;
-    }
-    $row = $payload['row'] ?? [];
-    if (!is_array($row)) {
-        $row = [];
-    }
-    $statuses = is_array($payload['statuses'] ?? null) ? $payload['statuses'] : [];
-    $status = is_array($payload['status'] ?? null) ? $payload['status'] : null;
-    $respIds = is_array($payload['resp_ids'] ?? null) ? $payload['resp_ids'] : [];
-    $staff = is_array($payload['staff'] ?? null) ? $payload['staff'] : [];
-    $contractLocked = !empty($payload['contract_locked']);
-    $hasDeadline = !empty($payload['has_deadline']);
-    $deadlineVal = $hasDeadline ? e(date('Y-m-d', (int)$row['DT_DEADLINE'])) : '';
-    $curatorSelected = (int)($row['ID_CURATOR'] ?? 0);
-
-    $statusOpts = '<option value="-1">' . te('core.ticket.no_change', ['status' => (string)($status['NAME'] ?? (string)($row['STATUS'] ?? ''))]) . '</option>';
-    foreach ($statuses as $sid => $st) {
-        $statusOpts .= '<option value="' . (int)$sid . '">' . e((string)$st['NAME']) . '</option>';
-    }
-
-    $curatorOpts = '<option value="0">—</option>';
-    foreach ($staff as $u) {
-        $sel = $curatorSelected === (int)$u['id'] ? ' selected' : '';
-        $curatorOpts .= '<option value="' . (int)$u['id'] . '"' . $sel . '>'
-            . e(($u['name'] ?: $u['login'])) . '</option>';
-    }
-
-    $respChecks = '';
-    $respChips = '';
-    foreach ($staff as $u) {
-        $uidStaff = (int)$u['id'];
-        $isOn = in_array($uidStaff, $respIds, true);
-        $checked = $isOn ? ' checked' : '';
-        $disabled = $contractLocked ? ' disabled' : '';
-        $badge = UsersRepository::badgeHtml($uidStaff, false);
-        $label = e(($u['name'] ?: $u['login']));
-        $badgeAttr = htmlspecialchars($badge, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $respChecks .= '<label class="check ticket-resp-option">'
-            . '<input type="checkbox" name="users_resp[]" value="' . $uidStaff . '"'
-            . $checked . $disabled
-            . ' data-ticket-resp-cb'
-            . ' data-resp-badge="' . $badgeAttr . '">'
-            . $badge
-            . '<span>' . $label . '</span>'
-            . '</label>';
-        if ($isOn) {
-            $respChips .= '<span class="ticket-resp-chip" data-resp-id="' . $uidStaff . '">'
-                . $badge
-                . '</span>';
-        }
-    }
-    $respNone = te('core.ticket.resp_none');
-    if ($respChips === '') {
-        $respChips = '<span class="muted ticket-resp-empty">' . e($respNone) . '</span>';
-    }
-
-    $lockNote = $contractLocked
-        ? '<p class="flash flash-warn ticket-lock-note">' . te('core.ticket.contract_locked') . '</p>'
-        : '';
-    $lblStatus = te('core.ticket.status');
-    $lblDeadline = te('core.ticket.deadline');
-    $lblCurator = te('core.ticket.curator');
-    $lblResp = te('core.ticket.responsible');
-    $lblChange = te('core.ticket.resp_change');
-    $lblDone = te('core.ticket.resp_done');
-    $lblDlg = te('core.ticket.resp_dialog');
-    $respNoneAttr = e($respNone);
-    $selectDisabled = $contractLocked ? ' disabled' : '';
-    $respPresent = $contractLocked ? '0' : '1';
-    $changeBtn = $contractLocked
-        ? ''
-        : '<button type="button" class="btn-secondary btn-sm" data-ticket-resp-open>'
-            . $lblChange . '</button>';
-
-    $execHtml = '';
-    $uidEditor = (int)($payload['uid'] ?? 0);
-    $respForGate = is_array($payload['resp_ids'] ?? null) ? $payload['resp_ids'] : $respIds;
-    $showTaskTime = !empty($payload['show_task_time']);
-    if (!$showTaskTime && class_exists('GcalConfig', false)) {
-        $showTaskTime = GcalConfig::showTaskTimeFields($uidEditor, array_map('intval', $respForGate));
-    }
-    if ($showTaskTime && !$contractLocked) {
-        $startline = (int)($row['DT_STARTLINE'] ?? 0);
-        $timeSec = (int)($row['TIME_SEC'] ?? 0);
-        $allowParallel = (int)($row['ALLOW_PARALLEL'] ?? ($timeSec > 0 ? 0 : 1));
-        $execDayTs = $startline > 0 ? $startline : 0;
-        $includeDate = true;
-        $disabled = false;
-        $showParallel = true;
-        $dateFieldName = 'TASK_EXEC_DATE';
-        $compactLabels = true;
-        ob_start();
-        require base_path('modules/core/views/_task_time_fields.php');
-        $fields = (string)ob_get_clean();
-        $execHtml = '<div class="ticket-controls-row ticket-exec-row">' . $fields . '</div>';
-    }
-
-    // Checkboxes stay in the comment form (dialog is a child of ticket-controls → form)
-    // so users_resp[] always posts with the submit. Locked: present=0 → prepare_add skips.
-    $payload['html'] = <<<HTML
-<div class="ticket-controls" data-ticket-controls>
-  {$lockNote}
-  <div class="ticket-controls-row">
-    <label class="ticket-field">
-      <span class="ticket-field-label">{$lblStatus}</span>
-      <select name="new_status" class="ticket-select">{$statusOpts}</select>
-    </label>
-    <label class="ticket-field">
-      <span class="ticket-field-label">{$lblDeadline}</span>
-      <input type="date" name="ticket_deadline" value="{$deadlineVal}">
-    </label>
-    <label class="ticket-field">
-      <span class="ticket-field-label">{$lblCurator}</span>
-      <select name="id_curator" class="ticket-select"{$selectDisabled}>{$curatorOpts}</select>
-    </label>
-  </div>
-  {$execHtml}
-  <div class="ticket-resp" data-ticket-resp>
-    <input type="hidden" name="users_resp_present" value="{$respPresent}">
-    <div class="ticket-resp-summary">
-      <span class="ticket-field-label">{$lblResp}</span>
-      <div class="ticket-resp-chips" data-ticket-resp-chips data-empty="{$respNoneAttr}">{$respChips}</div>
-      {$changeBtn}
-    </div>
-    <dialog class="ticket-resp-dialog" data-ticket-resp-dialog>
-      <div class="ticket-resp-dialog-bar">
-        <strong>{$lblDlg}</strong>
-        <button type="button" class="btn-secondary btn-sm" data-ticket-resp-close>{$lblDone}</button>
-      </div>
-      <div class="ticket-resp-checks" data-ticket-resp-list>{$respChecks}</div>
-    </dialog>
-  </div>
-</div>
-HTML;
-    return $payload;
-});
-
-EventBus::on('comments.prepare_add', static function ($payload) {
-    if (!is_array($payload) || !empty($payload['error'])) {
-        return $payload;
-    }
-    $row = $payload['row'] ?? null;
-    $post = $payload['post'] ?? null;
-    $uid = (int)($payload['uid'] ?? 0);
-    $id = (int)($payload['id'] ?? 0);
-    if (!is_array($row) || !is_array($post) || $uid < 1 || $id < 1) {
-        return $payload;
-    }
-    if ((int)$row['TYPE'] !== 2) {
-        return $payload;
-    }
-
-    $text = (string)($payload['text'] ?? '');
-    $statusUp = !empty($payload['status_up']);
-    $updates = [];
-    $changeParts = [];
-    $userText = trim($text);
-
-    if (NewsRepository::canManageTicket($row, $uid)) {
-        $newStatus = isset($post['new_status']) ? (int)$post['new_status'] : -1;
-        if ($newStatus >= 0 && $newStatus !== (int)$row['STATUS']) {
-            $updates['STATUS'] = $newStatus;
-            $statusUp = true;
-            $label = NewsRepository::statuses()[$newStatus]['NAME'] ?? ('#' . $newStatus);
-            $changeParts[] = 'Статус → ' . $label;
-        }
-        $dl = trim((string)($post['ticket_deadline'] ?? ''));
-        if ($dl !== '') {
-            $ts = NewsRepository::deadlineFromDate($dl, (int)$row['DT_DEADLINE']);
-            if ($ts && $ts !== (int)$row['DT_DEADLINE']) {
-                $updates['DT_DEADLINE'] = $ts;
-                $statusUp = true;
-                $changeParts[] = 'ДЛ → ' . date('d.m.Y', $ts);
-            }
-        }
-        if (!empty($post['users_resp_present'])) {
-            $respIdsPost = [];
-            if (isset($post['users_resp']) && is_array($post['users_resp'])) {
-                $respIdsPost = array_values(array_filter(array_map('intval', $post['users_resp'])));
-            }
-            $respStr = $respIdsPost ? '#' . implode('#,#', $respIdsPost) . '#' : '';
-            if ($respStr !== (string)$row['USERS_RESP']) {
-                $updates['USERS_RESP'] = $respStr;
-                $statusUp = true;
-                $olLabel = $respIdsPost ? UsersRepository::acronymsList($respIdsPost) : 'откл.';
-                $changeParts[] = 'ОЛ → ' . $olLabel;
-            }
-        }
-        $curator = isset($post['id_curator']) ? (int)$post['id_curator'] : -1;
-        if ($curator >= 0 && $curator !== (int)$row['ID_CURATOR']) {
-            $updates['ID_CURATOR'] = $curator;
-            $statusUp = true;
-            $curLabel = $curator > 0 ? UsersRepository::acronymsList([$curator]) : 'откл.';
-            if ($curLabel === '') {
-                $curLabel = 'откл.';
-            }
-            $changeParts[] = 'Куратор → ' . $curLabel;
-        }
-
-        $respGate = NewsRepository::parseUserList((string)(
-            array_key_exists('USERS_RESP', $updates)
-                ? (string)$updates['USERS_RESP']
-                : (string)($row['USERS_RESP'] ?? '')
-        ));
-        $canTaskTime = class_exists('GcalConfig', false)
-            && GcalConfig::showTaskTimeFields($uid, $respGate);
-        if ($canTaskTime) {
-            $timeChange = NewsRepository::taskTimeChangeFromPost($post, $row);
-            if (!empty($timeChange['changed']) && is_array($timeChange['patch'] ?? null)) {
-                foreach ($timeChange['patch'] as $k => $v) {
-                    $updates[$k] = $v;
-                }
-                $statusUp = true;
-                if ((string)($timeChange['summary'] ?? '') !== '') {
-                    $changeParts[] = (string)$timeChange['summary'];
-                }
-            }
-        }
-    }
-
-    if ($changeParts) {
-        $summary = implode('; ', $changeParts);
-        $text = $userText === '' ? $summary : ($summary . "\n" . $userText);
-    }
-    if ($updates) {
-        NewsRepository::update($id, $updates, $uid);
-        $payload['row'] = NewsRepository::find($id) ?: $row;
-    }
-    $payload['text'] = $text;
-    $payload['status_up'] = $statusUp;
-    return $payload;
-});
-
-NewsBotPlugin::register();
 PasswordRestoreBotPlugin::register();
 EdgeHostsAgentOps::register();
 
@@ -865,9 +427,7 @@ EventBus::on('core.entity_link', static function ($p) {
         return $p;
     }
     $entity = (string)($p['entity'] ?? '');
-    if ($entity === 'ticket' || $entity === 'news') {
-        $p['path'] = '/news/' . $id;
-    } elseif ($entity === 'user') {
+    if ($entity === 'user') {
         $p['path'] = '/users/' . $id;
     }
     return $p;
@@ -878,12 +438,7 @@ EventBus::on('activity.infer_target', static function ($p) {
         return $p;
     }
     $pattern = (string)($p['pattern'] ?? '');
-    if (strpos($pattern, '/news-statuses') === 0) {
-        return $p;
-    }
-    if (strpos($pattern, '/news') === 0) {
-        $p['entity'] = 'ticket';
-    } elseif (strpos($pattern, '/users') === 0) {
+    if (strpos($pattern, '/users') === 0) {
         $p['entity'] = 'user';
     } elseif (strpos($pattern, '/statuses') === 0) {
         $p['entity'] = 'status';

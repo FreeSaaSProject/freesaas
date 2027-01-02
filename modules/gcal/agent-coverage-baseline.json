@@ -1,0 +1,17 @@
+{
+    "ops": [
+        "gcal.queue.drain",
+        "gcal.queue.status",
+        "gcal.settings.get",
+        "gcal.settings.save",
+        "gcal.sync.enqueue",
+        "gcal.user.connect_status"
+    ],
+    "uncovered_routes": [
+        "/agent/gcal/queue/drain",
+        "/agent/gcal/settings",
+        "/agent/gcal/status",
+        "/gcal/oauth"
+    ],
+    "uncovered_actions": []
+}

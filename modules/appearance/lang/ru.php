@@ -52,4 +52,6 @@ return [
     'appearance.err.unknown_pack' => 'Неизвестный pack.',
     'appearance.settings_summary' => 'Оформление: pack по умолчанию={pack}.',
     'appearance.folder_aria' => 'Оформление',
+    'appearance.change.local_pack.title' => 'Оформление: пакеты ставятся из zip',
+    'appearance.change.local_pack.benefit' => 'Загрузить или скачать zip пакета оформления можно, пока включён модуль «Оформление».',
 ];

@@ -64,7 +64,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/clients.md",
+        "docs": "modules/clients/docs/agent.md",
         "ops": [
             {
                 "id": "clients.list",

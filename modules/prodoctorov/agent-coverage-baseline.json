@@ -1,0 +1,15 @@
+{
+    "ops": [
+        "prodoctorov.ping",
+        "prodoctorov.push_schedule",
+        "prodoctorov.push_services",
+        "prodoctorov.save_service",
+        "prodoctorov.settings.get",
+        "prodoctorov.settings.save",
+        "prodoctorov.status",
+        "prodoctorov.sync_meta",
+        "prodoctorov.webhook"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

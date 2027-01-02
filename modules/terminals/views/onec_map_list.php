@@ -140,7 +140,7 @@ $fmtAbon = static function (int $code) use ($abonKeys): string {
           <div class="muted"><?= e($fmtAbon($abon)) ?> · <?= e($fmtLimited($lim)) ?></div>
         </td>
         <td><?= e((string)($u['services'] ?? '')) ?></td>
-        <td><?= e(number_format((float)($u['spa_summ'] ?? 0), 0, '.', ' ')) ?></td>
+        <td><?= e(I18n::number((float)($u['spa_summ'] ?? 0), 0)) ?></td>
       </tr>
     <?php endforeach; ?>
     <?php if (!$items): ?>

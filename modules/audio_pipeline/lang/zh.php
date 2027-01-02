@@ -112,4 +112,7 @@ return [
     'audio_pipeline.media_probe.queued' => '已加入媒体探测队列：{n}',
     'audio_pipeline.media_probe.progress' => '探测：{done}/{total}（失败 {failed}）',
     'audio_pipeline.media_probe.done' => '探测完成：ok={done}，failed={failed}',
+    'audio_pipeline.disk.root.stem' => '音频 stem 缓存',
+    'audio_pipeline.disk.root.jobs' => '音频任务临时文件',
+    'audio_pipeline.disk.hint' => '音频流水线缓存',
 ];

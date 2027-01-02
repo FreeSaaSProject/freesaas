@@ -68,4 +68,6 @@ return [
     'courses.flash.deleted' => '已删除',
     'courses.module.offer' => '在线课程',
     'courses.module.pitch' => '课程、课时，学员访问受保护的资料',
+    'courses.disk.root' => '课程媒体',
+    'courses.disk.hint' => '课程受保护媒体',
 ];

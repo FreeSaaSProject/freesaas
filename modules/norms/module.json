@@ -35,7 +35,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/norms.md",
+        "docs": "modules/norms/docs/agent.md",
         "ops": [
             {
                 "id": "norms.list",

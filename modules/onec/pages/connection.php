@@ -21,6 +21,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($isForm) {
             $in['allow_private'] = !empty($_POST['allow_private']);
             $in['enabled'] = !empty($_POST['enabled']);
+            $in['pull_enabled'] = !empty($_POST['pull_enabled']);
+            $in['push_enabled'] = !empty($_POST['push_enabled']);
         }
         $res = OnecConnectionsRepository::save($id, $in);
         if ($wantsJson) {
@@ -48,6 +50,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             flash_set('error', t('onec.test.missing', ['n' => (string)count($res['missing']), 'entities' => implode(', ', array_keys($res['missing']))]));
         } else {
             flash_set('ok', t('onec.test.ok', ['sets' => (string)$res['sets'], 'detected' => implode(', ', $res['detected']) ?: '—']));
+        }
+        redirect('/onec/connection?id=' . $id);
+    }
+    if ($action === 'flush_outbox' && $id > 0) {
+        $res = OnecOutboxPusher::flush($id, 50);
+        if ($wantsJson) {
+            AgentHttp::emit(['ok' => $res['ok'], 'flush' => $res], $res['ok'] ? 200 : 502);
+
+            return;
+        }
+        if (!$res['ok']) {
+            flash_set('error', t('onec.outbox.failed', ['code' => $res['message'] !== '' ? $res['message'] : 'error']));
+        } else {
+            flash_set('ok', t('onec.outbox.flushed', ['n' => (string)$res['processed']]));
         }
         redirect('/onec/connection?id=' . $id);
     }
@@ -82,6 +98,7 @@ $conn = $conn ?? [
     'id' => 0, 'code' => '', 'name' => '', 'config_id' => '', 'transport' => 'odata', 'base_url' => '', 'username' => '',
     'has_password' => false, 'allow_private' => 0, 'page_size' => 200, 'entities' => null,
     'ledger_account_id' => 0, 'ledger_type_in' => 0, 'ledger_type_out' => 0, 'ledger_type_refund' => 0, 'enabled' => 1,
+    'pull_enabled' => 1, 'push_enabled' => 0, 'appointment_sot' => 'onec', 'clinic_id' => '', 'http_base' => '', 'has_api_token' => false,
 ];
 
 $cfg = OnecConfigurations::get((string)$conn['config_id']);
@@ -125,4 +142,7 @@ View::render('connection', [
     'lanBlocked' => !empty($conn['allow_private']) && !OnecSync::lanAllowed($conn),
     'state' => $id > 0 ? OnecStateRepository::all($id) : [],
     'dataMode' => ImportDataMode::mode(),
+    'writable' => $cfg instanceof OnecWritable,
+    'httpApi' => $cfg instanceof OnecWritable && $cfg->usesHttpApi(),
+    'outboxPending' => $id > 0 ? OnecOutboxRepository::pendingCount($id) : 0,
 ], 'layout', 'onec');

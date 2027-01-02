@@ -143,7 +143,7 @@ final class FundMovementsRepository
 
     public static function fmt(float $amount): string
     {
-        return number_format(round($amount, 2), 2, '.', ' ');
+        return I18n::number(round($amount, 2), 2);
     }
 
     /** Fund movement types that must be fully covered by linked DPS (oper DPS_REQ). */

@@ -125,7 +125,7 @@ final class UpdatesAdvisor
                 'severity' => 'info',
                 'title' => $last === false
                     ? t('updates.advisor.stale.title_never')
-                    : t('updates.advisor.stale.title', ['days' => (string)$ageDays]),
+                    : tn('updates.advisor.stale.title', $ageDays),
                 'detail' => t('updates.advisor.stale.detail'),
                 'why' => t('updates.advisor.stale.why'),
                 'risk' => t('updates.advisor.stale.risk'),

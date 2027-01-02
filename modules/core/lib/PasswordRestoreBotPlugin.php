@@ -93,9 +93,8 @@ final class PasswordRestoreBotPlugin
             return;
         }
         $safe = htmlspecialchars($plain, ENT_QUOTES, 'UTF-8');
-        $text = t('core.bot.password_restore.done', [
+        $text = tn('core.bot.password_restore.done', self::EXPIRE_DAYS, [
             'password' => $safe,
-            'days' => (string)self::EXPIRE_DAYS,
         ]);
         self::replyHtml($ctx, $text, $menuKb);
     }

@@ -26,6 +26,24 @@ final class ModulesAdmin
         }
 
         try {
+            if ($action === 'prune_disabled' || $action === 'prune_one') {
+                if (!Auth::capability('SUPERADMIN_ACCESS')) {
+                    throw new RuntimeException(t('core.modules.err.superadmin'));
+                }
+                $only = $action === 'prune_one' ? $moduleId : null;
+                if ($action === 'prune_one' && ($only === null || $only === '')) {
+                    throw new RuntimeException(t('core.modules.err.no_module'));
+                }
+                $confirm = !empty($_POST['confirm_prune']);
+                $report = ModuleManager::pruneDisabled($confirm, $only);
+                $n = count($report['removed'] ?? []);
+                if ($n === 0) {
+                    return ['redirect' => self::withQuery($ret, 'msg', t('core.modules.prune_none'))];
+                }
+                return ['redirect' => self::withQuery('/modules?status=disabled', 'msg', t('core.modules.msg.pruned', [
+                    'n' => (string)$n,
+                ]))];
+            }
             if ($action === 'refresh_catalog') {
                 if (!Auth::capability('SUPERADMIN_ACCESS')) {
                     throw new RuntimeException(t('core.modules.err.superadmin'));

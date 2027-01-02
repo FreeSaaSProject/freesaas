@@ -2,7 +2,7 @@
     "id": "sites",
     "name": "sites.module.name",
     "description": "sites.module.description",
-    "version": "1.1.2",
+    "version": "1.1.6",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -96,7 +96,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/sites.md",
+        "docs": "modules/sites/docs/agent.md",
         "ops": [
             {
                 "id": "sites.status",
@@ -289,6 +289,8 @@
         "subscribe": [
             "advisor.collect",
             "ai_employees.knowledge.collect",
+            "core.public_host.candidates",
+            "core.admin_host.candidates",
             "router.not_found",
             "sites.page.inject",
             "calendar.settings.sections",

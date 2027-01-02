@@ -1,0 +1,21 @@
+{
+    "ops": [
+        "archimed.import.longjob",
+        "archimed.import.run",
+        "archimed.import.status",
+        "archimed.jobs.import_clients",
+        "archimed.jobs.import_clinical",
+        "archimed.jobs.import_payments",
+        "archimed.jobs.import_refs",
+        "archimed.jobs.import_schedule",
+        "archimed.jobs.import_workweeks",
+        "archimed.jobs.outbox",
+        "archimed.jobs.ping",
+        "archimed.ping",
+        "archimed.settings.get",
+        "archimed.settings.save",
+        "archimed.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

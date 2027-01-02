@@ -2,7 +2,7 @@
     "id": "amocrm",
     "name": "amocrm.module.name",
     "description": "amocrm.module.description",
-    "version": "0.1.9",
+    "version": "0.1.10",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -42,7 +42,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/amocrm.md",
+        "docs": "modules/amocrm/docs/agent.md",
         "ops": [
             {
                 "id": "amocrm.status",

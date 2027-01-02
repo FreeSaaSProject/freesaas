@@ -135,7 +135,7 @@ final class DemoStand
     private static function assertFlags(): void
     {
         if (!class_exists('DemoMode', false) || !DemoMode::readonly()) {
-            throw new RuntimeException('demo refused: set app.demo_readonly=1 (see docs/agents/demo.md)');
+            throw new RuntimeException('demo refused: set app.demo_readonly=1 (see modules/demo/docs/agent.md)');
         }
         if (!ModuleManager::isEnabled('demo')) {
             throw new RuntimeException('demo refused: enable module demo=1');

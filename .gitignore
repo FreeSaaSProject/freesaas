@@ -26,6 +26,10 @@ themes/balance/
 
 # Private instance pack(s) — own repo; not in the public monorepo
 modules/fp_berd/
+# LikeSpa pack lives with the licensed skin:
+#   https://github.com/ilcommm/freesaas-theme-likespa
+#   modules/likespa + themes/likespa
+modules/likespa/
 
 # Local Python envs and agent scratch (never deploy)
 .venv/

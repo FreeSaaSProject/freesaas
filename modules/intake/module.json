@@ -91,7 +91,7 @@
         "screenshots": []
     },
     "agent": {
-        "docs": "docs/agents/intake.md",
+        "docs": "modules/intake/docs/agent.md",
         "ops": [
             {
                 "id": "intake.journal.list",
@@ -252,5 +252,12 @@
                 "description": "Public webhook (not session-authenticated: header X-Intake-Secret or ?secret=). Body JSON or form: name, phone|tel, email|mail, title, comment|message, amount, company, source, page, utm_source|utm_medium|utm_campaign (also nested utm{} or query). Needs phone or email. Creates/finds the client and a deal in the lead pipeline."
             }
         ]
+    },
+    "data": {
+        "tables": {
+            "base_intake_sources": {
+                "secret": "secret"
+            }
+        }
     }
 }

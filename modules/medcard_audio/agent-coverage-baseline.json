@@ -1,0 +1,8 @@
+{
+    "ops": [
+        "medcard_audio.settings",
+        "medcard_audio.settings.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

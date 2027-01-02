@@ -19,7 +19,7 @@ declare(strict_types=1);
       <p class="flash flash-ok">
         <?= te('certificates.cart.ok') ?>
         · <code><?= e((string)($certInfo['code'] ?? $certCode)) ?></code>
-        · <?= te('certificates.cart.balance', ['n' => number_format((float)($certInfo['balance'] ?? 0), 0, '.', ' ')]) ?>
+        · <?= te('certificates.cart.balance', ['n' => I18n::number((float)($certInfo['balance'] ?? 0), 0)]) ?>
       </p>
       <form method="post" action="/certificates/cart/reset" class="cart-form">
         <button type="submit" class="btn"><?= te('certificates.cart.reset') ?></button>

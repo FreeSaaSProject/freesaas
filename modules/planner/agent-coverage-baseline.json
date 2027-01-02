@@ -1,0 +1,15 @@
+{
+    "ops": [
+        "planner.apply",
+        "planner.calc",
+        "planner.get",
+        "planner.preview",
+        "planner.reset",
+        "planner.save",
+        "planner.settings.get",
+        "planner.settings.save",
+        "planner.solve"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

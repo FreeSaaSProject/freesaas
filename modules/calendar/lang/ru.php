@@ -326,4 +326,5 @@ return [
     'calendar.notify.recipe.rebook.name' => 'Неявка: предложить клиенту записаться снова',
     'calendar.notify.recipe.rebook.text' => 'Через час после пропущенного визита.',
     'calendar.notify.tpl.rebook' => '{client_name}, вы не пришли на визит {when}. Напишите нам, подберём другое время.',
+    'calendar.users.err.in_use' => 'Есть события календаря ({n})',
 ];

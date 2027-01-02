@@ -8,8 +8,8 @@ declare(strict_types=1);
 /** @var list<array<string,mixed>> $loose */
 /** @var bool $media */
 /** @var array<string,int>|null $search counters while search by meaning is not ready for the last import */
-$num = static fn ($n): string => number_format((float)$n, 0, ',', "\u{00A0}");
-$mb = static fn ($n): string => number_format((float)$n / 1048576, 1, ',', "\u{00A0}") . ' ' . t('assistant.import.mb');
+$num = static fn ($n): string => I18n::number((float)$n, 0);
+$mb = static fn ($n): string => I18n::number((float)$n / 1048576, 1) . ' ' . t('assistant.import.mb');
 $day = static fn ($ts): string => (int)$ts > 0 ? date('d.m.Y', (int)$ts) : '—';
 $status = (string)($active['status'] ?? '');
 $o = (array)($active['state']['overview'] ?? []);

@@ -333,7 +333,7 @@
         var qty = parseInt((row.querySelector('input[name^="content_qty"]') || {}).value || '1', 10) || 1;
         sum += price * qty;
       });
-      sumDisplay.textContent = String(Math.round(sum)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      sumDisplay.textContent = window.nfmt ? window.nfmt(Math.round(sum), 0) : String(Math.round(sum)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
       applyDuration();
     }
     function bindRow(row) {

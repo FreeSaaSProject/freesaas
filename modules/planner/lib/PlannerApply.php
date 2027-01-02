@@ -60,7 +60,7 @@ final class PlannerApply
             if (!empty($guard['needs_confirm']) && !$confirm) {
                 throw new InvalidArgumentException(t('budget.plan.err.confirm', [
                     'n' => (string)(int)($guard['flows']['dps_n'] ?? 0),
-                    'sum' => number_format((float)($guard['flows']['dps_sum'] ?? 0), 0, '.', ' '),
+                    'sum' => I18n::number((float)($guard['flows']['dps_sum'] ?? 0), 0),
                 ]));
             }
             $lines = self::budgetLines($result, $target, $ym, $branchId);

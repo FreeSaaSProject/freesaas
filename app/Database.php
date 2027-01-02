@@ -20,7 +20,7 @@ final class Database
             return self::$pdo;
         }
         $host = (string)Config::get('connect', 'host', '127.0.0.1');
-        $db = (string)Config::get('connect', 'dbase', 'likespa');
+        $db = (string)Config::get('connect', 'dbase', 'freesaas');
         $user = (string)Config::get('connect', 'user_db', 'root');
         $pass = (string)Config::get('connect', 'pass_db', '');
         $socket = (string)Config::get('connect', 'socket', '');

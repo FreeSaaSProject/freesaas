@@ -11,6 +11,11 @@ declare(strict_types=1);
  *
  * Exit: 0 ok, 1 fail
  */
+if (!is_dir(dirname(__DIR__) . '/modules/mail')) {
+    echo "SKIP modules/mail is not on disk\n";
+    exit(0);
+}
+
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 $failed = 0;

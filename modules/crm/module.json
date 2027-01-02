@@ -2,7 +2,7 @@
     "id": "crm",
     "name": "crm.module.name",
     "description": "crm.module.description",
-    "version": "0.10.1",
+    "version": "0.10.2",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -16,7 +16,8 @@
         "docs": ">=0.1.0",
         "mail": ">=0.1.0",
         "intake": ">=0.1.0",
-        "projects": ">=0.1.0"
+        "projects": ">=0.1.0",
+        "news": ">=1.0.0"
     },
     "provides": [
         "crm.companies",
@@ -83,7 +84,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/crm.md",
+        "docs": "modules/crm/docs/agent.md",
         "ops": [
             {
                 "id": "crm.companies.list",
@@ -2062,9 +2063,22 @@
             },
             "base_crm_communications": {
                 "*": "personal"
+            },
+            "base_crm_companies": {
+                "inn": "personal",
+                "phone": "personal",
+                "email": "personal",
+                "address": "personal"
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_crm_robots`, `base_crm_robot_runs`",
+            "owner": "crm",
+            "note": "Opt-in stage-entry robots (`robots=1`): create_activity / add_note / notify"
+        }
+    ],
     "tables": [
         "base_crm_companies",
         "base_crm_company_contacts",

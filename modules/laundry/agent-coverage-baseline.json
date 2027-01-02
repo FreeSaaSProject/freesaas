@@ -1,0 +1,20 @@
+{
+    "ops": [
+        "laundry.accept.create",
+        "laundry.inventory.apply",
+        "laundry.moves.list",
+        "laundry.ship.create",
+        "laundry.shipments.list"
+    ],
+    "uncovered_routes": [
+        "/laundry",
+        "/laundry/accounts",
+        "/laundry/accounts/new",
+        "/laundry/accounts/{id}/edit",
+        "/laundry/settings",
+        "/laundry/types",
+        "/laundry/types/new",
+        "/laundry/types/{id}/edit"
+    ],
+    "uncovered_actions": []
+}

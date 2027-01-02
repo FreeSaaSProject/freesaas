@@ -36,7 +36,7 @@ if (empty($result['ok'])) {
     flash_set('error', (string)($result['error'] ?? t('certificates.err.apply_failed')));
 } else {
     flash_set('ok', t('certificates.event.applied_ok', [
-        'n' => number_format((float)$result['spend'], 0, '.', ' '),
+        'n' => I18n::number((float)$result['spend'], 0),
     ]));
 }
 redirect($ret);

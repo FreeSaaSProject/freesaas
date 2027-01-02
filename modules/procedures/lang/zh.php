@@ -205,4 +205,10 @@ return [
     'activity.entity.procedure' => '服务记录',
     'procedures.change.admin_transfer.title' => '项目：交给管理员时更换前台管理员',
     'procedures.change.admin_transfer.benefit' => '机器人不再把管理员设为操作员，也不再说对方未排班。草稿会更换项目的前台管理员。',
+    'procedures.users.err.in_use' => '已关联疗程（{n}）',
+    'procedures.statuses.group' => '合作伙伴岗位',
+    'procedures.statuses.field.ASSIST_STA' => '支持（合作伙伴列表）',
+    'procedures.statuses.field.PARTNER_STA' => '合作伙伴（利润分成）',
+    'procedures.change.partner_flags.title' => '项目：合作伙伴岗位标志',
+    'procedures.change.partner_flags.benefit' => '启用项目模块后，岗位上会出现合作伙伴和支持标志。',
 ];

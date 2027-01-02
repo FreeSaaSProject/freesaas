@@ -278,7 +278,7 @@ final class EdgeHosts
             try {
                 EdgeHostsNotify::recovered($hostSnap, $prevFails);
             } catch (Throwable $e) {
-                error_log('[edge_hosts] notify recovered: ' . $e->getMessage());
+                AppLog::warn('edge_hosts', 'notify recovered: ' . $e->getMessage());
             }
         }
     }
@@ -299,7 +299,7 @@ final class EdgeHosts
             try {
                 EdgeHostsNotify::unreachable($h, $error, $fails, $delay);
             } catch (Throwable $e) {
-                error_log('[edge_hosts] notify unreachable: ' . $e->getMessage());
+                AppLog::warn('edge_hosts', 'notify unreachable: ' . $e->getMessage());
             }
         }
         return $delay;

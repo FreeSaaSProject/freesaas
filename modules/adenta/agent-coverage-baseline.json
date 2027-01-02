@@ -1,0 +1,21 @@
+{
+    "ops": [
+        "adenta.import.longjob",
+        "adenta.import.run",
+        "adenta.import.status",
+        "adenta.inbound.hook",
+        "adenta.jobs.import_clients",
+        "adenta.jobs.import_payments",
+        "adenta.jobs.import_refs",
+        "adenta.jobs.import_schedule",
+        "adenta.jobs.import_workweeks",
+        "adenta.jobs.outbox",
+        "adenta.jobs.ping",
+        "adenta.ping",
+        "adenta.settings.get",
+        "adenta.settings.save",
+        "adenta.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

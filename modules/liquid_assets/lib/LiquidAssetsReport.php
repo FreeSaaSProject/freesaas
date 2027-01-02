@@ -8,7 +8,7 @@ final class LiquidAssetsReport
 {
     public static function fmtMoney(float $v): string
     {
-        return number_format(round($v, 2), 2, '.', ' ');
+        return I18n::number(round($v, 2), 2);
     }
 
     public static function isDepoAccountName(string $name): bool

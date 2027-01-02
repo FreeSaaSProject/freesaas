@@ -31,6 +31,26 @@ if [[ "${FREESAAS_FTP_INSECURE:-0}" == "1" ]]; then
 else
   TLS_OPTS=$'set ftp:ssl-allow yes\nset ftp:ssl-force yes\nset ftp:ssl-protect-data yes\nset ssl:verify-certificate yes'
 fi
+# Sparse overlay: do not upload product module folders that are absent on the host.
+# core + updates always go up. MODULE_UPLOAD=id adds one new folder.
+REMOTE_MODS=$(lftp -c "open -u ${USER},${PASS} ftp://${HOST}; cls -1 modules" 2>/dev/null || true)
+MOD_EXCLUDES=''
+if [[ -z "${REMOTE_MODS}" ]]; then
+  echo "WARNING: cannot list remote modules; uploading all module folders" >&2
+else
+  for dir in "${ROOT}"/modules/*; do
+    [[ -d "$dir" ]] || continue
+    mid=$(basename "$dir")
+    [[ "$mid" == "core" || "$mid" == "updates" ]] && continue
+    if [[ -n "${MODULE_UPLOAD:-}" && "$mid" == "${MODULE_UPLOAD}" ]]; then
+      continue
+    fi
+    if ! printf '%s\n' "$REMOTE_MODS" | grep -qx "modules/${mid}" && ! printf '%s\n' "$REMOTE_MODS" | grep -qx "${mid}"; then
+      MOD_EXCLUDES="${MOD_EXCLUDES}  -X modules/${mid} -X modules/${mid}/** \\
+"
+    fi
+  done
+fi
 cat > "$SCRIPT" << LFTP
 ${TLS_OPTS}
 set net:timeout 60
@@ -70,7 +90,8 @@ mirror -R --only-newer --verbose=1 \\
   -X themes/likespa -X themes/likespa/** \\
   -X themes/balance -X themes/balance/** \\
   -X modules/fp_berd -X modules/fp_berd/** \\
-  -X workers/var -X workers/var/** \\
+  -X modules/likespa -X modules/likespa/** \\
+${MOD_EXCLUDES}  -X workers/var -X workers/var/** \\
   -X workers/host.local.json \\
   -X 'workers/plugins/*/configs/local.json' \\
   . .

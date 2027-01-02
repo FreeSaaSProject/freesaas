@@ -2,12 +2,13 @@
     "id": "saby",
     "name": "saby.module.name",
     "description": "saby.module.description",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "type": "product",
     "runtime": "admin",
     "requires": {
         "core": ">=0.3.0",
-        "comments": ">=0.1.0"
+        "comments": ">=0.1.0",
+        "news": ">=1.0.0"
     },
     "optionalRequires": {},
     "provides": [],
@@ -71,6 +72,7 @@
         "screenshots": []
     },
     "agent": {
+        "docs": "modules/saby/docs/agent.md",
         "ops": [
             {
                 "id": "saby.settings.get",

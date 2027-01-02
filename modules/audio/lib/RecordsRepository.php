@@ -353,7 +353,7 @@ final class RecordsRepository
     }
 
     /**
-     * Dictionary colors for KEY_TYPES chip cache / transcript legend (see docs/agents/audio.md).
+     * Dictionary colors for KEY_TYPES chip cache / transcript legend (see modules/audio/docs/agent.md).
      *
      * @return array<int,array{name:string,color:string,bg:string}>
      */

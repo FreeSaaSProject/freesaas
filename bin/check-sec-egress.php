@@ -2,6 +2,15 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/security")) {
+    echo "SKIP modules/security is not on disk\n";
+    exit(0);
+}
+if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
+    echo "SKIP modules/llm is not on disk\n";
+    exit(0);
+}
+
 /**
  * AI egress control (module `security`) and its wiring: LlmClient announces `llm.request.guard`, the
  * module decides. No network: blocking happens before any request is built. The config is swapped for a

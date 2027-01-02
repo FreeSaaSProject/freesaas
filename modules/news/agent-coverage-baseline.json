@@ -1,0 +1,31 @@
+{
+    "ops": [
+        "core.jobs.habits_reminders",
+        "core.news.act",
+        "core.news.create",
+        "core.news.get",
+        "core.news.get_edit",
+        "core.news.list",
+        "core.news.update",
+        "core.news_statuses.create",
+        "core.news_statuses.get",
+        "core.news_statuses.list",
+        "core.news_statuses.update"
+    ],
+    "uncovered_routes": [
+        "/likes/mark-viewed",
+        "/ops/access-extend"
+    ],
+    "uncovered_actions": [
+        "apply",
+        "checklist_add",
+        "checklist_delete",
+        "checklist_rename",
+        "checklist_sort_done",
+        "checklist_toggle",
+        "favorite",
+        "like",
+        "restore_version",
+        "task_time"
+    ]
+}

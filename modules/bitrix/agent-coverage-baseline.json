@@ -1,0 +1,22 @@
+{
+    "ops": [
+        "bitrix.import",
+        "bitrix.import.status",
+        "bitrix.ping",
+        "bitrix.settings.get",
+        "bitrix.settings.save",
+        "bitrix.status"
+    ],
+    "uncovered_routes": [
+        "/bitrix/import/longjob",
+        "/bitrix/jobs/import",
+        "/bitrix/jobs/outbox",
+        "/bitrix/jobs/ping",
+        "/bitrix/webhook"
+    ],
+    "uncovered_actions": [
+        "job_cancel",
+        "job_start",
+        "job_tick"
+    ]
+}

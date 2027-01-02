@@ -78,13 +78,8 @@ final class AppRuntime
     /** Public site host without scheme (for links / login redirect / media). */
     public static function publicHost(): string
     {
-        $candidates = [];
-        if (class_exists('SitesHostContext', false) || class_exists('SitesHostContext')) {
-            $candidates[] = SitesHostContext::host();
-        }
-        $candidates[] = (string)Config::get('app', 'public_host', '');
-        $candidates[] = (string)Config::get('sites', 'public_host', '');
-        $candidates[] = (string)Config::get('likespa', 'mothersite', '');
+        $candidates = [(string)Config::get('app', 'public_host', '')];
+        $candidates = self::hostCandidates('core.public_host.candidates', $candidates);
 
         $fallback = '';
         foreach ($candidates as $raw) {
@@ -132,12 +127,36 @@ final class AppRuntime
     /** Admin host without scheme (storefront → staff login redirect). */
     public static function adminHost(): string
     {
-        $host = trim((string)Config::get('app', 'admin_host', ''));
-        if ($host === '') {
-            $host = trim((string)Config::get('sites', 'admin_host', ''));
+        $candidates = [(string)Config::get('app', 'admin_host', '')];
+        $candidates = self::hostCandidates('core.admin_host.candidates', $candidates);
+        foreach ($candidates as $raw) {
+            $host = preg_replace('#^https?://#i', '', trim((string)$raw)) ?? trim((string)$raw);
+            $host = rtrim($host, '/');
+            if ($host !== '') {
+                return $host;
+            }
         }
-        $host = preg_replace('#^https?://#i', '', $host) ?? $host;
-        return rtrim($host, '/');
+        return '';
+    }
+
+    /**
+     * @param list<string> $candidates
+     * @return list<string>
+     */
+    private static function hostCandidates(string $event, array $candidates): array
+    {
+        if (!class_exists('EventBus', false)) {
+            return $candidates;
+        }
+        $payload = EventBus::emit($event, ['hosts' => $candidates]);
+        if (!is_array($payload) || !is_array($payload['hosts'] ?? null)) {
+            return $candidates;
+        }
+        $out = [];
+        foreach ($payload['hosts'] as $host) {
+            $out[] = (string)$host;
+        }
+        return $out;
     }
 
     public static function adminBaseUrl(): string

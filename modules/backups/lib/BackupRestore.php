@@ -1027,7 +1027,7 @@ final class BackupRestore
             if (is_array($parsed)) {
                 $preserveConnect = is_array($parsed['connect'] ?? null) ? $parsed['connect'] : [];
                 $app = is_array($parsed['app'] ?? null) ? $parsed['app'] : [];
-                foreach ([
+                $preserveKeys = [
                     'base_url',
                     'session_name',
                     'session_cookie_domain',
@@ -1038,12 +1038,14 @@ final class BackupRestore
                     // Standby host identity — never inherit primary's empty/missing standby.
                     'standby',
                     'standby_probe_url',
-                    'standby_allow_bots',
-                    'standby_allow_banks',
-                    'standby_allow_gcal',
-                    'standby_allow_llm',
-                    'standby_allow_update',
-                ] as $k) {
+                ];
+                foreach (array_keys($app) as $appKey) {
+                    $appKey = (string)$appKey;
+                    if (strpos($appKey, 'standby_allow_') === 0) {
+                        $preserveKeys[] = $appKey;
+                    }
+                }
+                foreach ($preserveKeys as $k) {
                     if (array_key_exists($k, $app)) {
                         // Sealed values (enc:v1:) are bound to THIS host's secret.key, which the restore may replace:
                         // carry them over as plaintext (re-seal with `secrets seal` afterwards).

@@ -73,7 +73,7 @@ Rules: one level only (the parent's own `parent` is ignored); the parent folder 
 4. Rewrite chrome to FreeSaaS data: `$site['name'|'tel']`, `$nav`, `SiteTheme::assetUrl(...)`. Escape with `e()` / `safe_html()`.
 5. Implement every required view (start from `themes/default/`). Keep shop/cart form field names unchanged.
 6. If fonts use `ttf|otf|eot`, allow them in `.htaccess` and `cfg/htaccess.storefront.example`.
-7. Bind host: **Site → Hosts** → `theme=<id>` (ini `sites.theme` is fallback only). With the agent token: `php bin/freesaas.php sites theme --host=<domain|id> --theme=<id>` or `POST /agent/sites/hosts/theme` — see [`sites.md`](sites.md).
+7. Bind host: **Site → Hosts** → `theme=<id>` (ini `sites.theme` is fallback only). With the agent token: `php bin/freesaas.php sites theme --host=<domain|id> --theme=<id>` or `POST /agent/sites/hosts/theme` — see [`../../modules/sites/docs/agent.md`](../../modules/sites/docs/agent.md).
 8. If admin and storefront are separate trees, rsync code (exclude live `cfg/*.ini`) and keep local config.
 9. Smoke: health `sites.storefront`, `/`, `/shop`, `/cart`, asset URL 200, one promo if used.
 
@@ -87,11 +87,11 @@ Admin stores a `MODULES` blob (`base_promopages`). Storefront renders via `Promo
 
 | Theme id | Private repo |
 |----------|----------------|
-| `likespa` | https://github.com/ilcommm/freesaas-theme-likespa |
+| `likespa` | https://github.com/ilcommm/freesaas-theme-likespa (pack: `themes/likespa` + `modules/likespa`) |
 | `balance` | https://github.com/ilcommm/freesaas-theme-balance |
 | `freesaas` + child variants `freesaas_*` | https://github.com/ilcommm/freesaas-site (project website pack: themes + `freesaas_site` module) |
 
-Clone or sync into `themes/<id>/` on the instance (or storefront tree), or let `/updates` pull them: add `[theme.<id>]` (repo, token, channel, optional `path_prefix`) to `cfg/updates.ini` — see [`update.md`](update.md). Bump `version` in `theme.json` to publish a theme update. Do not commit them to `FreeSaaSProject/freesaas`.
+Clone or sync into `themes/<id>/` on the instance (or storefront tree), or let `/updates` pull them: add `[theme.<id>]` (repo, token, channel, `path_prefix` when the repo is a pack) to `cfg/updates.ini` — see [`update.md`](update.md). Bump `version` in `theme.json` to publish a theme update. Do not commit them to `FreeSaaSProject/freesaas`.
 
 ## Do / don’t
 
@@ -101,5 +101,5 @@ Clone or sync into `themes/<id>/` on the instance (or storefront tree), or let `
 
 ## Related
 
-- [`sites.md`](sites.md) — storefront runtime, hosts, cart
+- [`../../modules/sites/docs/agent.md`](../../modules/sites/docs/agent.md) — storefront runtime, hosts, cart
 - [`../../AGENTS.md`](../../AGENTS.md) — platform hard rules

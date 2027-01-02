@@ -14,6 +14,10 @@ declare(strict_types=1);
  * Needs the database (columns come from information_schema); skips tables that do not exist.
  */
 require_once dirname(__DIR__) . '/app/bootstrap.php';
+if (!is_dir(dirname(__DIR__) . '/modules/security')) {
+    echo "SKIP modules/security is not on disk\n";
+    exit(0);
+}
 foreach (['DataClass', 'DataPatterns', 'DataMap'] as $lib) {
     require_once dirname(__DIR__) . '/modules/security/lib/' . $lib . '.php';
 }

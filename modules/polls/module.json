@@ -44,7 +44,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/polls.md",
+        "docs": "modules/polls/docs/agent.md",
         "ops": [
             {
                 "id": "polls.list",

@@ -98,7 +98,7 @@ $actionUrl = ListQuery::url($path, $filters, []);
         <td><?= (int)$b['created_at'] > 0 ? e(date('d.m.Y H:i', (int)$b['created_at'])) : '—' ?></td>
         <td><?= e(BonusMovesRepository::kindLabel((string)$b['kind'])) ?></td>
         <td><?= e(BonusMovesRepository::directionLabel((int)$b['direction'])) ?></td>
-        <td><?= e(number_format((float)$b['amount'], 0, '.', ' ')) ?></td>
+        <td><?= e(I18n::number((float)$b['amount'], 0)) ?></td>
         <td><?= e((string)($b['note'] ?? '')) ?></td>
       </tr>
     <?php endforeach; ?>

@@ -36,6 +36,8 @@ require_once __DIR__ . '/lib/AiEmpContext.php';
 require_once __DIR__ . '/lib/AiEmpPortability.php';
 require_once __DIR__ . '/lib/AiEmpConnectionPack.php';
 require_once __DIR__ . '/lib/AiEmpPresets.php';
+require_once __DIR__ . '/lib/AiEmpCli.php';
+AiEmpCli::register();
 require_once __DIR__ . '/lib/AiEmpBearer.php';
 require_once __DIR__ . '/lib/AiEmpOps.php';
 require_once __DIR__ . '/lib/AiEmpApi.php';
@@ -286,7 +288,7 @@ foreach ($aiEmpByPath as $path => $opsByMethod) {
         'module' => 'ai_employees',
         'methods' => array_keys($opsByMethod),
         'public' => true,
-        'csrf' => false, // fsae_* bearer; also covered by Csrf::isExemptPath /ai-employees/api/
+        'csrf' => false, // fsae_* bearer
         'handler' => static function () use ($opsByMethod): void {
             if (!class_exists('BearerAuth', false)) {
                 AgentHttp::error('bearer_unavailable', 503, ['error_code' => 'bearer_unavailable']);

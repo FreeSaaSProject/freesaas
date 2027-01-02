@@ -1,0 +1,22 @@
+{
+    "ops": [
+        "amocrm.import",
+        "amocrm.import.status",
+        "amocrm.ping",
+        "amocrm.settings.get",
+        "amocrm.settings.save",
+        "amocrm.status"
+    ],
+    "uncovered_routes": [
+        "/amocrm/import/longjob",
+        "/amocrm/jobs/import",
+        "/amocrm/jobs/outbox",
+        "/amocrm/jobs/ping",
+        "/amocrm/webhook"
+    ],
+    "uncovered_actions": [
+        "job_cancel",
+        "job_start",
+        "job_tick"
+    ]
+}

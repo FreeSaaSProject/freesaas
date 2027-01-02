@@ -61,9 +61,9 @@ final class SummaryRenderer
         }
         $decimals = max(0, min(4, $decimals));
         if ($decimals > 0) {
-            return number_format((float)$value, $decimals, '.', ' ');
+            return I18n::number((float)$value, $decimals);
         }
-        return number_format(round((float)$value, 0), 0, '.', ' ');
+        return I18n::number(round((float)$value, 0), 0);
     }
 
     /**
@@ -307,7 +307,7 @@ final class SummaryRenderer
             $chars = (int)($report['total_transcription_chars'] ?? 0);
             $charsFmt = ($chars > 1000000)
                 ? round($chars / 1000000, 2) . ' ' . t('audio_reports.summaries.unit.m_chars')
-                : number_format($chars, 0, '.', ' ') . ' ' . t('audio_reports.summaries.unit.chars');
+                : I18n::number($chars, 0) . ' ' . t('audio_reports.summaries.unit.chars');
             $out[] = [
                 'id' => 'volume',
                 'tip' => self::tip($labels, 'tip_card_volume'),

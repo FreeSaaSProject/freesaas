@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "projects.create",
+        "projects.edit_form",
+        "projects.entity_links.save",
+        "projects.get",
+        "projects.links.save",
+        "projects.list",
+        "projects.members.list",
+        "projects.members.save",
+        "projects.new",
+        "projects.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

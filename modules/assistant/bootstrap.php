@@ -20,6 +20,7 @@ require_once __DIR__ . '/lib/AssistantToolPayload.php';
 require_once __DIR__ . '/lib/AssistantHarness.php';
 require_once __DIR__ . '/lib/AssistantAdvisor.php';
 require_once __DIR__ . '/lib/AssistantEval.php';
+require_once __DIR__ . '/lib/AssistantCli.php';
 require_once __DIR__ . '/lib/AssistantEvalCases.php';
 require_once __DIR__ . '/lib/AssistantEvalFixtures.php';
 require_once __DIR__ . '/lib/AssistantEvalStore.php';
@@ -309,3 +310,5 @@ Health::register('assistant.dialog', 'assistant', static function (): array {
 
 // Recommendations: this module reports its own state to the advisor.
 EventBus::on('advisor.collect', [AssistantAdvisor::class, 'collect']);
+
+AssistantCli::register();

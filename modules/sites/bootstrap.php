@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/SitesBooking.php';
 require_once __DIR__ . '/lib/SitesCatalog.php';
 require_once __DIR__ . '/lib/SitesDiagnose.php';
 require_once __DIR__ . '/lib/SitesAgentOps.php';
+require_once __DIR__ . '/lib/SitesCli.php';
 require_once __DIR__ . '/lib/SitesAdvisor.php';
 require_once __DIR__ . '/lib/SitesFront.php';
 require_once __DIR__ . '/lib/SitesKnowledge.php';
@@ -26,11 +27,36 @@ Assets::register('sites', [
 
 EventBus::on('ai_employees.knowledge.collect', [SitesKnowledge::class, 'onCollect']);
 
+EventBus::on('core.public_host.candidates', static function ($payload) {
+    if (!is_array($payload)) {
+        $payload = ['hosts' => []];
+    }
+    $hosts = is_array($payload['hosts'] ?? null) ? $payload['hosts'] : [];
+    $ctx = class_exists('SitesHostContext', false) ? SitesHostContext::host() : '';
+    if ($ctx !== '') {
+        array_unshift($hosts, $ctx);
+    }
+    $hosts[] = (string)Config::get('sites', 'public_host', '');
+    $payload['hosts'] = $hosts;
+    return $payload;
+});
+
+EventBus::on('core.admin_host.candidates', static function ($payload) {
+    if (!is_array($payload)) {
+        $payload = ['hosts' => []];
+    }
+    $hosts = is_array($payload['hosts'] ?? null) ? $payload['hosts'] : [];
+    $hosts[] = (string)Config::get('sites', 'admin_host', '');
+    $payload['hosts'] = $hosts;
+    return $payload;
+});
+
 ModuleManager::registerMenuGroup('sites.menu.group', 1450, '/sites/hosts', '🌐');
 
 // Surface A twin of host theme switching (agent_token); admin host only, like core /agent/*.
 if (!AppRuntime::isStorefront()) {
     SitesAgentOps::register();
+    SitesCli::register();
 }
 
 $adminPages = [

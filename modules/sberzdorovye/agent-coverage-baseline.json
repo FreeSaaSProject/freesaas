@@ -1,0 +1,12 @@
+{
+    "ops": [
+        "sberzdorovye.api",
+        "sberzdorovye.preview_feed",
+        "sberzdorovye.save_service",
+        "sberzdorovye.settings.get",
+        "sberzdorovye.settings.save",
+        "sberzdorovye.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

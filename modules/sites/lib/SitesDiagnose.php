@@ -156,7 +156,7 @@ final class SitesDiagnose
             'themes' => class_exists(SiteTheme::class, false) ? SiteTheme::listIds() : [],
             'issues' => $issues,
             'hints' => [
-                'docs' => 'docs/agents/sites.md',
+                'docs' => 'modules/sites/docs/agent.md',
                 'health' => 'sites.storefront (php bin/freesaas.php health)',
                 'cart_dates' => 'GET /cart/availability?mode=dates&product_ids=… (storefront Host)',
             ],

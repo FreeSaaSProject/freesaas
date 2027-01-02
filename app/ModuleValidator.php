@@ -369,16 +369,31 @@ final class ModuleValidator
                 if (array_key_exists('docs', $meta['agent'])) {
                     $docs = $meta['agent']['docs'];
                     if (!is_string($docs) || trim($docs) === '') {
-                        $errors[] = 'agent.docs must be a non-empty string path under docs/agents/';
+                        $errors[] = 'agent.docs must be a non-empty path under modules/<id>/docs/ or docs/agents/';
                     } else {
                         $rel = str_replace('\\', '/', trim($docs));
                         $rel = ltrim($rel, '/');
-                        if (strpos($rel, '..') !== false
-                            || !preg_match('#^docs/agents/[a-z0-9][a-z0-9._-]*\.md$#i', $rel)
-                        ) {
-                            $errors[] = 'agent.docs must be docs/agents/<file>.md (no ..)';
-                        } elseif (!is_file(base_path($rel))) {
-                            $warnings[] = 'agent.docs file missing: ' . $rel;
+                        $okPlatform = (bool)preg_match('#^docs/agents/[a-z0-9][a-z0-9._-]*\.md$#i', $rel);
+                        $okModule = (bool)preg_match('#^modules/([a-z][a-z0-9_]*)/docs/[a-z0-9][a-z0-9._-]*\.md$#i', $rel, $dm);
+                        if (strpos($rel, '..') !== false || (!$okPlatform && !$okModule)) {
+                            $errors[] = 'agent.docs must be modules/<id>/docs/<file>.md or docs/agents/<file>.md (no ..)';
+                        } else {
+                            if ($okModule) {
+                                $owner = (string)$dm[1];
+                                $self = (string)($meta['id'] ?? '');
+                                $deps = [];
+                                foreach (['requires', 'optionalRequires'] as $rk) {
+                                    foreach (is_array($meta[$rk] ?? null) ? $meta[$rk] : [] as $dep => $_) {
+                                        $deps[(string)$dep] = true;
+                                    }
+                                }
+                                if ($owner !== $self && $owner !== 'core' && !isset($deps[$owner])) {
+                                    $errors[] = 'agent.docs may point at another module only when that module is in requires/optionalRequires';
+                                }
+                            }
+                            if (!is_file(base_path($rel))) {
+                                $warnings[] = 'agent.docs file missing: ' . $rel;
+                            }
                         }
                     }
                 }

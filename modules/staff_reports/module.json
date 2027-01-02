@@ -2,13 +2,14 @@
     "id": "staff_reports",
     "name": "staff_reports.module.name",
     "description": "staff_reports.module.description",
-    "version": "1.0.16",
+    "version": "1.0.17",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
         "audio": ">=1.0.0",
         "audio_dicts": ">=1.0.0",
         "comments": ">=1.0.0",
+        "news": ">=1.0.0",
         "procedures": ">=1.0.0"
     },
     "optionalRequires": {
@@ -43,7 +44,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/staff_reports.md",
+        "docs": "modules/staff_reports/docs/agent.md",
         "ops": [
             {
                 "id": "staff_reports.generate",

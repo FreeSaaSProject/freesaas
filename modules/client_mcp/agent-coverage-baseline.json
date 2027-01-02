@@ -1,0 +1,11 @@
+{
+    "ops": [
+        "client_mcp.settings.get",
+        "client_mcp.settings.save"
+    ],
+    "uncovered_routes": [
+        "/mcp",
+        "/mcp/server-card"
+    ],
+    "uncovered_actions": []
+}

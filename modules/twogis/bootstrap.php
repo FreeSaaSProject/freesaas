@@ -52,6 +52,7 @@ ModuleManager::registerRoute('/twogis/webhook', [
     'module' => 'twogis',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/twogis/pages/webhook.php');
     },

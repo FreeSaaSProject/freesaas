@@ -48,7 +48,7 @@ final class Auth
     }
 
     /**
-     * Cookie name scoped to this install/host (e.g. freesaas_mf_likespa_ru).
+     * Cookie name scoped to this install/host (e.g. freesaas_admin_example_com).
      * Priority: app.session_name → slug(session_cookie_domain) → slug(HTTP_HOST) → freesaas.
      * Parent Domain cookies still share one name across admin/public of the same install.
      */
@@ -70,7 +70,7 @@ final class Auth
     /**
      * Scope for cookie name + session files: effective cookie Domain (if set) else HTTP_HOST.
      * Using Domain keeps admin_host + public_host on one install sharing a session.
-     * Foreign public hosts (e.g. balance-spa.ru while Domain=likespa.ru) fall back to HTTP_HOST.
+     * Foreign public hosts (e.g. shop.example.net while Domain=example.com) fall back to HTTP_HOST.
      */
     private static function sessionScopeSlug(): string
     {
@@ -83,7 +83,7 @@ final class Auth
 
     /**
      * Configured session Domain only when HTTP_HOST is that domain or a subdomain.
-     * Otherwise browsers reject Set-Cookie (e.g. balance-spa.ru + Domain=likespa.ru) —
+     * Otherwise browsers reject Set-Cookie (e.g. shop.example.net + Domain=example.com) —
      * cart/CSRF break because the session never sticks.
      */
     public static function effectiveSessionCookieDomain(): string
@@ -519,7 +519,7 @@ final class Auth
             $row = self::fetchGuardRow($uid);
         } catch (Throwable $e) {
             // DB blip: keep session, retry next interval.
-            error_log('[auth] session guard: ' . $e->getMessage());
+            AppLog::warn('auth', 'session guard: ' . $e->getMessage());
 
             return true;
         }
@@ -1068,7 +1068,7 @@ final class Auth
                 }
             } catch (Throwable $e) {
                 // Login still succeeds; rehash can retry next time.
-                error_log('[auth] rehash failed user=' . (int)$row['id'] . ' ' . $e->getMessage());
+                AppLog::warn('auth', 'rehash failed user=' . (int)$row['id'] . ' ' . $e->getMessage(), ['user_id' => (int)$row['id']]);
             }
         }
 

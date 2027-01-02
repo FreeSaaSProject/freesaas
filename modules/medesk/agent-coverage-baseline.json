@@ -1,0 +1,20 @@
+{
+    "ops": [
+        "medesk.import.longjob",
+        "medesk.import.run",
+        "medesk.import.status",
+        "medesk.jobs.import_clients",
+        "medesk.jobs.import_payments",
+        "medesk.jobs.import_refs",
+        "medesk.jobs.import_schedule",
+        "medesk.jobs.import_workweeks",
+        "medesk.jobs.outbox",
+        "medesk.jobs.ping",
+        "medesk.ping",
+        "medesk.settings.get",
+        "medesk.settings.save",
+        "medesk.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

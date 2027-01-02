@@ -1,0 +1,14 @@
+{
+    "ops": [
+        "audio_script_coach.day",
+        "audio_script_coach.list",
+        "audio_script_coach.proposal",
+        "audio_script_coach.run",
+        "audio_script_coach.work"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": [
+        "accept_all",
+        "advance"
+    ]
+}

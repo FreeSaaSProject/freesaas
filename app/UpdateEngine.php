@@ -81,7 +81,7 @@ final class UpdateEngine
     }
 
     /**
-     * Import a local zip (module / theme / appearance_pack). No GitHub channel.
+     * Import a local zip (module / theme, plus kinds claimed by modules). No GitHub channel.
      *
      * @param array{kinds?:list<string>} $opts
      * @return array{ok:bool,kind?:string,id?:string,version?:string,files_copied?:int,error?:string,http:int}

@@ -65,7 +65,7 @@
         "publish": []
     },
     "agent": {
-        "docs": "docs/agents/websearch.md",
+        "docs": "modules/websearch/docs/agent.md",
         "ops": [
             {
                 "id": "websearch.search",

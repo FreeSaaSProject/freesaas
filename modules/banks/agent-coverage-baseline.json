@@ -1,0 +1,44 @@
+{
+    "ops": [
+        "banks.agent.setup.action",
+        "banks.agent.setup.get",
+        "banks.certs.upload",
+        "banks.connections.get",
+        "banks.connections.list",
+        "banks.csr.generate",
+        "banks.file_link",
+        "banks.import.file",
+        "banks.jobs.sync",
+        "banks.link.save",
+        "banks.oauth.start",
+        "banks.probe",
+        "banks.relink.orphans",
+        "banks.settings.get",
+        "banks.settings.save",
+        "banks.setup.action",
+        "banks.setup.get",
+        "banks.sync",
+        "banks.sync.account",
+        "banks.tx_map.review"
+    ],
+    "uncovered_routes": [
+        "/agent/banks/certs",
+        "/agent/banks/csr",
+        "/agent/banks/integrations",
+        "/agent/banks/integrations/connect",
+        "/agent/banks/integrations/probe-scopes",
+        "/agent/banks/probe",
+        "/agent/banks/settings",
+        "/agent/banks/status",
+        "/banks/integrations/{id}",
+        "/banks/longjob",
+        "/banks/oauth/{provider}/callback"
+    ],
+    "uncovered_actions": [
+        "job_cancel",
+        "job_start",
+        "job_tick",
+        "probe_scopes",
+        "save_common"
+    ]
+}

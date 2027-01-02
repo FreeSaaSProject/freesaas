@@ -283,4 +283,5 @@ return [
   'payments.change.fot_links.benefit' => 'A payment is linked to its ledger move and payroll allocation is confirmed explicitly.',
     'payments.module.offer' => 'Staff settlements',
     'payments.module.pitch' => 'Payouts, advances and debts for every employee',
+    'payments.users.err.in_use' => 'Linked to payments ({n})',
 ];

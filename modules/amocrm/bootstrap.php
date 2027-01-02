@@ -36,10 +36,10 @@ $pages = [
     '/amocrm/import' => ['permission' => 'amocrm.import', 'methods' => ['GET', 'POST'], 'file' => 'import.php'],
     '/amocrm/import/longjob' => ['permission' => 'amocrm.import', 'methods' => ['POST'], 'file' => 'longjob.php'],
     '/amocrm/settings' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],
-    '/amocrm/webhook' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'webhook.php'],
-    '/amocrm/jobs/ping' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
-    '/amocrm/jobs/import' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import.php'],
-    '/amocrm/jobs/outbox' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_outbox.php'],
+    '/amocrm/webhook' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'webhook.php'],
+    '/amocrm/jobs/ping' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
+    '/amocrm/jobs/import' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import.php'],
+    '/amocrm/jobs/outbox' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_outbox.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -53,6 +53,9 @@ foreach ($pages as $path => $def) {
     ];
     if (!empty($def['public'])) {
         $route['public'] = true;
+    }
+    if (array_key_exists('csrf', $def)) {
+        $route['csrf'] = $def['csrf'];
     }
     if (!empty($def['capability'])) {
         $route['capability'] = $def['capability'];

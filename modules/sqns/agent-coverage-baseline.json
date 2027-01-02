@@ -1,0 +1,21 @@
+{
+    "ops": [
+        "sqns.import.longjob",
+        "sqns.import.run",
+        "sqns.import.status",
+        "sqns.jobs.import_clients",
+        "sqns.jobs.import_payments",
+        "sqns.jobs.import_refs",
+        "sqns.jobs.import_schedule",
+        "sqns.jobs.import_workweeks",
+        "sqns.jobs.outbox",
+        "sqns.jobs.ping",
+        "sqns.ping",
+        "sqns.settings.get",
+        "sqns.settings.save",
+        "sqns.status",
+        "sqns.webhook"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

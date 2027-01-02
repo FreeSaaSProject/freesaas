@@ -14,6 +14,22 @@ final class Cli
     /** @var bool */
     private static $json = false;
 
+    /**
+     * Commands owned by platform dispatch in bin/freesaas.php.
+     *
+     * @var list<string>
+     */
+    private const PLATFORM = [
+        'system', 'bootstrap', 'bootstrap-from-backup', 'setup-key', 'rescue',
+        'module', 'migrate', 'db', 'locale', 'health', 'doctor', 'disk', 'i18n',
+        'update', 'cron', 'user', 'package', 'secrets', 'agent', 'help',
+    ];
+
+    /**
+     * @var array<string, array{module:string,help:list<string>,handler:callable}>
+     */
+    private static array $commands = [];
+
     public static function setJson(bool $json): void
     {
         self::$json = $json;
@@ -94,6 +110,100 @@ final class Cli
     public static function usage(string $text): void
     {
         self::fail($text, self::EXIT_USAGE);
+    }
+
+    /**
+     * Register a module-owned CLI command. Call from the module bootstrap.
+     *
+     * @param array{module?:string,help?:list<string>|string,handler?:callable} $def
+     */
+    public static function register(string $name, array $def): void
+    {
+        $name = strtolower(trim($name));
+        if ($name === '' || !preg_match('/^[a-z][a-z0-9-]*$/', $name)) {
+            throw new RuntimeException('CLI command name must be a lowercase id');
+        }
+        if (in_array($name, self::PLATFORM, true)) {
+            throw new RuntimeException('CLI command reserved by platform: ' . $name);
+        }
+        $module = trim((string)($def['module'] ?? ''));
+        if ($module === '') {
+            throw new RuntimeException('CLI command ' . $name . ' needs module');
+        }
+        if (!isset($def['handler']) || !is_callable($def['handler'])) {
+            throw new RuntimeException('CLI command ' . $name . ' needs handler');
+        }
+        if (isset(self::$commands[$name])) {
+            throw new RuntimeException('CLI command already registered: ' . $name);
+        }
+        $help = [];
+        if (isset($def['help']) && is_string($def['help']) && $def['help'] !== '') {
+            $help[] = $def['help'];
+        } elseif (isset($def['help']) && is_array($def['help'])) {
+            foreach ($def['help'] as $line) {
+                $line = trim((string)$line);
+                if ($line !== '') {
+                    $help[] = $line;
+                }
+            }
+        }
+        self::$commands[$name] = [
+            'module' => $module,
+            'help' => $help,
+            'handler' => $def['handler'],
+        ];
+    }
+
+    public static function has(string $name): bool
+    {
+        return isset(self::$commands[strtolower(trim($name))]);
+    }
+
+    /**
+     * @param list<string> $args
+     * @param array<string, string|bool> $opts
+     */
+    public static function dispatch(string $name, array $args, array $opts): bool
+    {
+        $name = strtolower(trim($name));
+        if (!isset(self::$commands[$name])) {
+            return false;
+        }
+        $sub = (string)($args[1] ?? '');
+        (self::$commands[$name]['handler'])($sub, $args, $opts);
+
+        return true;
+    }
+
+    /** Help lines of commands registered by enabled modules in this process. */
+    public static function helpText(): string
+    {
+        if (self::$commands === []) {
+            return '';
+        }
+        $lines = [];
+        foreach (self::$commands as $row) {
+            foreach ($row['help'] as $line) {
+                $lines[] = '  ' . $line;
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Emit an AgentOps-style result and exit.
+     *
+     * @param array<string,mixed> $r
+     */
+    public static function emitOps(array $r): void
+    {
+        $ok = !empty($r['ok']);
+        if (isset($r['status']) && !isset($r['ok'])) {
+            $ok = ($r['status'] !== 'fail');
+        }
+        unset($r['http']);
+        self::emit($r, $ok ? self::EXIT_OK : self::EXIT_FAIL);
     }
 
     /**

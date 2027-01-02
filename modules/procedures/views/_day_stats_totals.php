@@ -21,9 +21,9 @@ $showSalary = !empty($showSalary);
   <?= e(number_format($revenue, 2, '.', '')) ?>
   (<?= (int)$procCount ?><?= te('procedures.stats.proc_short') ?>/<?= (int)$promoCount ?><?= te('procedures.stats.promo_short') ?>)
   <?php if ($restored > 0): ?>
-    <strong> <?= te('procedures.stats.restored') ?>:<?= e(number_format($restored, 0, '.', ' ')) ?></strong>
+    <strong> <?= te('procedures.stats.restored') ?>:<?= e(I18n::number($restored, 0)) ?></strong>
   <?php endif; ?>
   <?php if ($showSalary): ?>
-    <div><?= te('procedures.stats.salary') ?>:<?= e(number_format($salaryTotal, 0, '.', ' ')) ?></div>
+    <div><?= te('procedures.stats.salary') ?>:<?= e(I18n::number($salaryTotal, 0)) ?></div>
   <?php endif; ?>
 </div>

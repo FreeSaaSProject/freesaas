@@ -1,0 +1,12 @@
+{
+    "ops": [
+        "acquiring.checkout",
+        "acquiring.payments.list",
+        "acquiring.settings.get",
+        "acquiring.settings.save",
+        "acquiring.status",
+        "acquiring.webhook"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

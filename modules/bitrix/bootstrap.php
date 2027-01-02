@@ -38,10 +38,10 @@ $pages = [
     '/bitrix/import' => ['permission' => 'bitrix.import', 'methods' => ['GET', 'POST'], 'file' => 'import.php'],
     '/bitrix/import/longjob' => ['permission' => 'bitrix.import', 'methods' => ['POST'], 'file' => 'longjob.php'],
     '/bitrix/settings' => ['capability' => 'SUPERADMIN_ACCESS', 'methods' => ['GET', 'POST'], 'file' => 'settings.php'],
-    '/bitrix/webhook' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'webhook.php'],
-    '/bitrix/jobs/ping' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
-    '/bitrix/jobs/import' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import.php'],
-    '/bitrix/jobs/outbox' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_outbox.php'],
+    '/bitrix/webhook' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'webhook.php'],
+    '/bitrix/jobs/ping' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_ping.php'],
+    '/bitrix/jobs/import' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_import.php'],
+    '/bitrix/jobs/outbox' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_outbox.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -55,6 +55,9 @@ foreach ($pages as $path => $def) {
     ];
     if (!empty($def['public'])) {
         $route['public'] = true;
+    }
+    if (array_key_exists('csrf', $def)) {
+        $route['csrf'] = $def['csrf'];
     }
     if (!empty($def['capability'])) {
         $route['capability'] = $def['capability'];

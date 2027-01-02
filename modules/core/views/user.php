@@ -3,24 +3,23 @@ declare(strict_types=1);
 /** @var array $user */
 /** @var string $statusName */
 /** @var string $partnerStatusName */
-/** @var int $favoritesCount */
 /** @var string $profileChannelsHtml */
 /** @var string $profileFlagsHtml */
 /** @var string $profileSiteHtml */
+/** @var string $profilePageActionsHtml */
 /** @var bool $canManageAuth */
 /** @var bool $canEdit */
 /** @var bool $canSeeSensitive */
-/** @var bool $canBotLinkCode */
 /** @var array{type?:string,message?:string}|null $flash */
 /** @var array{available?:bool,groups?:array<string,list<array{title:string,path:string,permission:string,extras:list<array{id:string,label:string}>}>>}|null $menuPreview */
 $uid = (int)$user['id'];
 $profileChannelsHtml = (string)($profileChannelsHtml ?? '');
 $profileFlagsHtml = (string)($profileFlagsHtml ?? '');
 $profileSiteHtml = (string)($profileSiteHtml ?? '');
+$profilePageActionsHtml = (string)($profilePageActionsHtml ?? '');
 $canManageAuth = !empty($canManageAuth);
 $canEdit = !empty($canEdit);
 $canSeeSensitive = !empty($canSeeSensitive);
-$canBotLinkCode = !empty($canBotLinkCode);
 $flash = is_array($flash ?? null) ? $flash : null;
 $menuPreview = is_array($menuPreview ?? null) ? $menuPreview : null;
 ?>
@@ -49,12 +48,7 @@ $menuPreview = is_array($menuPreview ?? null) ? $menuPreview : null;
         <button type="submit" class="btn-secondary"><?= te('core.user.logout_all') ?></button>
       </form>
       <?php endif; ?>
-      <?php if ($canBotLinkCode): ?>
-      <form method="post" class="inline-form" action="/users/<?= $uid ?>">
-        <input type="hidden" name="action" value="bot_link_code">
-        <button type="submit" class="btn-secondary"><?= te('core.user.bot_link_code') ?></button>
-      </form>
-      <?php endif; ?>
+      <?= $profilePageActionsHtml ?>
       <?php
         $canClone = Auth::capability('SUPERADMIN_ACCESS')
           && !UsersRepository::statusIsSuperadmin((int)($user['ID_STATUS'] ?? 0))
@@ -131,11 +125,8 @@ $menuPreview = is_array($menuPreview ?? null) ? $menuPreview : null;
     <h2><?= te('core.user.flags') ?></h2>
     <dl class="kv">
       <dt><?= te('core.user.hidden') ?></dt><dd><?= !empty($user['IS_HIDDEN']) ? te('core.common.yes') : te('core.common.no') ?></dd>
-      <dt>Assist team</dt><dd><?= !empty($user['ASSIST_TEAM']) ? te('core.common.yes') : te('core.common.no') ?></dd>
       <dt><?= te('core.user.not_in_team') ?></dt><dd><?= !empty($user['NOT_IN_TEAM']) ? te('core.common.yes') : te('core.common.no') ?></dd>
       <?= $profileFlagsHtml ?>
-      <dt><?= te('core.user.favorites') ?></dt><dd><?= (int)$favoritesCount ?></dd>
-      <dt><?= te('core.user.news_after') ?></dt><dd><?= ((int)($user['showNewsAfter'] ?? 0) > 0) ? e(I18n::formatDate((int)$user['showNewsAfter'], 'datetime')) : '—' ?></dd>
     </dl>
   </div>
   <?php endif; ?>

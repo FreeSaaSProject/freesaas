@@ -7,8 +7,15 @@ declare(strict_types=1);
 /** @var bool $lanBlocked */
 /** @var list<array<string,mixed>> $state */
 /** @var string $dataMode */
+/** @var bool $writable */
+/** @var bool $httpApi */
+/** @var int $outboxPending */
 $id = (int)$conn['id'];
+$flash = flash_take();
 ?>
+<?php if ($flash): ?>
+  <div class="flash flash-<?= e(($flash['type'] ?? '') === 'ok' ? 'ok' : 'warn') ?>"><?= e_nl((string)$flash['message']) ?></div>
+<?php endif; ?>
 <p class="muted"><?= te('onec.connection.lede') ?></p>
 <?php if ($dataMode === 'pseudonymized'): ?>
   <div class="flash flash-warn"><?= te('onec.mode.pseudo') ?></div>
@@ -57,6 +64,31 @@ $id = (int)$conn['id'];
   <label><?= te('onec.f.password') ?>
     <input type="password" name="password" value="" autocomplete="new-password" placeholder="<?= !empty($conn['has_password']) ? e(t('onec.f.password_kept')) : '' ?>">
   </label>
+  <label class="check"><input type="checkbox" name="pull_enabled" value="1"<?= !empty($conn['pull_enabled']) ? ' checked' : '' ?>> <?= te('onec.f.pull_enabled') ?></label>
+  <?php if (!empty($writable) || (string)$conn['config_id'] === ''): ?>
+  <label class="check"><input type="checkbox" name="push_enabled" value="1"<?= !empty($conn['push_enabled']) ? ' checked' : '' ?>> <?= te('onec.f.push_enabled') ?></label>
+  <label><?= te('onec.f.appointment_sot') ?>
+    <select name="appointment_sot">
+      <option value="onec"<?= (string)($conn['appointment_sot'] ?? 'onec') !== 'freesaas' ? ' selected' : '' ?>><?= te('onec.f.sot_onec') ?></option>
+      <option value="freesaas"<?= (string)($conn['appointment_sot'] ?? '') === 'freesaas' ? ' selected' : '' ?>><?= te('onec.f.sot_freesaas') ?></option>
+    </select>
+    <span class="muted"><?= te('onec.f.appointment_sot_help') ?></span>
+  </label>
+  <?php endif; ?>
+  <?php if (!empty($httpApi) || (string)$conn['config_id'] === ''): ?>
+  <label><?= te('onec.f.clinic_id') ?>
+    <input type="text" name="clinic_id" value="<?= e((string)($conn['clinic_id'] ?? '')) ?>" maxlength="64">
+    <span class="muted"><?= te('onec.f.clinic_id_help') ?></span>
+  </label>
+  <label><?= te('onec.f.http_base') ?>
+    <input type="url" name="http_base" value="<?= e((string)($conn['http_base'] ?? '')) ?>" maxlength="500" placeholder="https://host/base">
+    <span class="muted"><?= te('onec.f.http_base_help') ?></span>
+  </label>
+  <label><?= te('onec.f.api_token') ?>
+    <input type="password" name="api_token" value="" autocomplete="new-password" placeholder="<?= !empty($conn['has_api_token']) ? e(t('onec.f.password_kept')) : '' ?>">
+    <span class="muted"><?= te('onec.f.api_token_help') ?></span>
+  </label>
+  <?php endif; ?>
   <label class="check"><input type="checkbox" name="allow_private" value="1"<?= !empty($conn['allow_private']) ? ' checked' : '' ?>> <?= te('onec.f.allow_private') ?></label>
   <label><?= te('onec.f.page_size') ?>
     <input type="number" name="page_size" value="<?= (int)$conn['page_size'] ?>" min="10" max="1000">
@@ -93,6 +125,9 @@ $id = (int)$conn['id'];
     <input type="hidden" name="id" value="<?= $id ?>">
     <button type="submit" name="action" value="test" class="btn-secondary"><?= te('onec.test') ?></button>
     <button type="submit" name="action" value="reset_state" class="btn-secondary" onclick="return confirm(<?= tj('onec.reset_confirm') ?>)"><?= te('onec.reset') ?></button>
+    <?php if (!empty($conn['push_enabled'])): ?>
+    <button type="submit" name="action" value="flush_outbox" class="btn-secondary"><?= te('onec.outbox.flush') ?><?= $outboxPending > 0 ? ' (' . (int)$outboxPending . ')' : '' ?></button>
+    <?php endif; ?>
   </form>
   <?= EntityDelete::form('onec_connections', $id) ?>
 

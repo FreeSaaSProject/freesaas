@@ -12,7 +12,7 @@ declare(strict_types=1);
 /** @var string $night profile of the night refresh, empty = off */
 /** @var array<string,mixed> $last */
 /** @var list<array<string,mixed>> $profiles */
-$num = static fn ($n): string => number_format((float)$n, 0, ',', "\u{00A0}");
+$num = static fn ($n): string => I18n::number((float)$n, 0);
 $when = static fn (int $dt): string => date('Y-m-d', $dt) === date('Y-m-d') ? date('H:i', $dt) : date('d.m.Y, H:i', $dt);
 $js = [
     'title' => t('assistant.memory.refreshing'), 'starting' => t('core.longjob.starting'), 'badJson' => t('core.longjob.bad_json'), 'doneTitle' => t('core.longjob.done_title'),
@@ -93,7 +93,7 @@ $model = static function (string $id, string $chosen = '') use ($profiles): void
   <h2><?= te('assistant.memory.settings') ?></h2>
   <label class="amem-switch"><input type="checkbox" id="amem-egress"<?= $egress ? ' checked' : '' ?>> <?= te('assistant.memory.egress') ?></label>
   <div class="amem-switch"><label><input type="checkbox" id="amem-night"<?= $night !== '' ? ' checked' : '' ?>> <?= te('assistant.memory.night') ?></label> <?php $model('amem-model', $night); ?></div>
-  <?php if ($last['dt'] > 0 && $last['error'] === ''): ?><p class="muted"><?= te('assistant.memory.last', ['when' => $when((int)$last['dt']), 'new' => $num($last['stats']['new']), 'merged' => $num($last['stats']['merged']), 'built' => $num($last['stats']['built']), 'cost' => '$' . number_format((float)$last['cost'], 3)]) ?></p><?php endif; ?>
+  <?php if ($last['dt'] > 0 && $last['error'] === ''): ?><p class="muted"><?= te('assistant.memory.last', ['when' => $when((int)$last['dt']), 'new' => $num($last['stats']['new']), 'merged' => $num($last['stats']['merged']), 'built' => $num($last['stats']['built']), 'cost' => '$' . I18n::number((float)$last['cost'], 3)]) ?></p><?php endif; ?>
 
   <details class="amem-src">
     <summary><?= te('assistant.memory.paste') ?></summary>

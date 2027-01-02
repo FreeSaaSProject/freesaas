@@ -14,6 +14,8 @@ Assets::register('catalog', [
     'js' => ['prices_print.js'],
 ]);
 
+ModuleManager::registerMenuGroupHome('core.menu.group.dictionaries', '/catalog');
+
 EventBus::on('bi.datasets', [CatalogBiContrib::class, 'onDatasets']);
 EventBus::on('ai_employees.knowledge.collect', [CatalogKnowledge::class, 'onCollect']);
 

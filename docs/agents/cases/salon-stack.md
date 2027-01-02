@@ -19,7 +19,7 @@ php bin/freesaas.php health --format=json
 php bin/freesaas.php doctor --format=json
 ```
 
-Optional storefront host: configure `base_site_hosts` via Sites UI or agent JSON — [sites.md](../sites.md), [booking.md](../booking.md).
+Optional storefront host: configure `base_site_hosts` via Sites UI or agent JSON — [sites.md](../../../modules/sites/docs/agent.md), [booking.md](../../../modules/booking/docs/agent.md).
 
 ## Expected
 
@@ -30,4 +30,4 @@ Optional storefront host: configure `base_site_hosts` via Sites UI or agent JSON
 
 ## Failure →
 
-[repair.md](../repair.md), [sites.md](../sites.md), [booking.md](../booking.md)
+[repair.md](../repair.md), [sites.md](../../../modules/sites/docs/agent.md), [booking.md](../../../modules/booking/docs/agent.md)

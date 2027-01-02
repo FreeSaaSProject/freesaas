@@ -124,6 +124,7 @@ foreach ($worker as $path => $def) {
         'module' => 'messages',
         'methods' => [$def[0]],
         'public' => true,
+        'csrf' => false,
         'handler' => static function () use ($op): void {
             $messagesWorkerOp = $op;
             require base_path('modules/messages/pages/worker.php');

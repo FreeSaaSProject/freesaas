@@ -330,4 +330,7 @@ return [
   'bots.change.send_card.benefit' => 'See who got what and when, and why a message was not delivered.',
     'bots.module.offer' => 'Messenger bots',
     'bots.module.pitch' => 'Notifications and chats with clients and staff in Telegram and Max',
+    'bots.user.link_code' => 'Bot link code',
+    'bots.user.link_code_flash' => 'One-time bot link code (valid {minutes} min): {code}',
+    'bots.user.link_code_error' => 'Could not create bot link code.',
 ];

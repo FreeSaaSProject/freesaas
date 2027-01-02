@@ -9,17 +9,38 @@ require_once __DIR__ . '/lib/OnecConfiguration.php';
 require_once __DIR__ . '/lib/OnecConfigurations.php';
 require_once __DIR__ . '/lib/OnecValue.php';
 require_once __DIR__ . '/lib/OnecTransport.php';
+require_once __DIR__ . '/lib/OnecWriteTransport.php';
+require_once __DIR__ . '/lib/OnecWritable.php';
 require_once __DIR__ . '/lib/OnecODataTransport.php';
 require_once __DIR__ . '/lib/OnecMockTransport.php';
 require_once __DIR__ . '/lib/OnecConnectionsRepository.php';
 require_once __DIR__ . '/lib/OnecStateRepository.php';
+require_once __DIR__ . '/lib/OnecOutboxRepository.php';
+require_once __DIR__ . '/lib/OnecSyncContext.php';
 require_once __DIR__ . '/lib/OnecProjector.php';
 require_once __DIR__ . '/lib/OnecSync.php';
+require_once __DIR__ . '/lib/OnecOutboxPusher.php';
+require_once __DIR__ . '/lib/OnecOutboxListener.php';
 require_once __DIR__ . '/lib/OnecLongJob.php';
 require_once __DIR__ . '/lib/OnecHooks.php';
 
 EventBus::on('security.access.collect', [OnecHooks::class, 'onAccessCollect']);
 EventBus::on('advisor.collect', [OnecHooks::class, 'onAdvisor']);
+
+foreach (['clients.created', 'clients.updated'] as $ev) {
+    EventBus::on($ev, static function ($payload) {
+        return OnecOutboxListener::onClientsChanged(is_array($payload) ? $payload : []);
+    });
+}
+EventBus::on('calendar.event.saved', static function ($payload) {
+    return OnecOutboxListener::onCalendarEventSaved(is_array($payload) ? $payload : []);
+});
+EventBus::on('calendar.event.deleted', static function ($payload) {
+    return OnecOutboxListener::onCalendarEventDeleted(is_array($payload) ? $payload : []);
+});
+EventBus::on('booking.book.after', static function ($payload) {
+    return OnecOutboxListener::onBookingAfter(is_array($payload) ? $payload : []);
+});
 
 LongJob::register(OnecLongJob::TYPE, [
     'module' => 'onec',
@@ -87,10 +108,17 @@ Cron::register('onec.sync', [
             if (empty($conn['enabled']) || (string)$conn['config_id'] === '') {
                 continue;
             }
-            $res = OnecSync::run((int)$conn['id'], ['max_pages' => 10, 'by' => 'cron']);
-            $ran++;
-            $created += $res['created'] + $res['updated'];
-            $errors += $res['errors'] + ($res['error'] !== '' ? 1 : 0);
+            if (!empty($conn['pull_enabled'])) {
+                $res = OnecSync::run((int)$conn['id'], ['max_pages' => 10, 'by' => 'cron']);
+                $ran++;
+                $created += $res['created'] + $res['updated'];
+                $errors += $res['errors'] + ($res['error'] !== '' && $res['error'] !== 'pull_disabled' ? 1 : 0);
+            }
+            if (!empty($conn['push_enabled'])) {
+                $flush = OnecOutboxPusher::flush((int)$conn['id'], 20);
+                $created += $flush['processed'];
+                $errors += $flush['errors'];
+            }
         }
 
         return [

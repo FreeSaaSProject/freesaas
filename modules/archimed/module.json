@@ -1,0 +1,346 @@
+{
+    "id": "archimed",
+    "name": "archimed.module.name",
+    "description": "archimed.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "archimed.module.offer",
+        "pitch": "archimed.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "branches": ">=0.1.0",
+        "booking": ">=0.1.0",
+        "docs": ">=0.2.0",
+        "egisz": ">=0.1.0"
+    },
+    "provides": [
+        "archimed.pull",
+        "archimed.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "archimed.view",
+            "label": "archimed.perm.view"
+        },
+        {
+            "id": "archimed.edit",
+            "label": "archimed.perm.edit"
+        },
+        {
+            "id": "archimed.import",
+            "label": "archimed.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/archimed",
+            "/archimed/import",
+            "/archimed/import/longjob",
+            "/archimed/settings",
+            "/archimed/jobs/ping",
+            "/archimed/jobs/import-refs",
+            "/archimed/jobs/import-clients",
+            "/archimed/jobs/import-schedule",
+            "/archimed/jobs/import-workweeks",
+            "/archimed/jobs/import-payments",
+            "/archimed/jobs/import-clinical",
+            "/archimed/jobs/outbox"
+        ]
+    },
+    "agent": {
+        "docs": "modules/archimed/docs/agent.md",
+        "ops": [
+            {
+                "id": "archimed.status",
+                "method": "GET",
+                "path": "/archimed",
+                "permission": "archimed.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "archimed.ping",
+                "method": "POST",
+                "path": "/archimed",
+                "permission": "archimed.view",
+                "side_effect": "write",
+                "description": "Session ping of ArchiMed+ REST (GET buildings). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "archimed.import.status",
+                "method": "GET",
+                "path": "/archimed/import",
+                "permission": "archimed.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "archimed.import.run",
+                "method": "POST",
+                "path": "/archimed/import",
+                "permission": "archimed.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|clinical|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "clinical", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "archimed.import.longjob",
+                "method": "POST",
+                "path": "/archimed/import/longjob",
+                "permission": "archimed.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|clinical|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "archimed.settings.get",
+                "method": "GET",
+                "path": "/archimed/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "archimed.settings.save",
+                "method": "POST",
+                "path": "/archimed/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/archimed.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "archimed.jobs.ping",
+                "method": "POST",
+                "path": "/archimed/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Archimed-Token"
+            },
+            {
+                "id": "archimed.jobs.import_refs",
+                "method": "POST",
+                "path": "/archimed/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Archimed-Token; dry_run"
+            },
+            {
+                "id": "archimed.jobs.import_clients",
+                "method": "POST",
+                "path": "/archimed/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Archimed-Token; dry_run"
+            },
+            {
+                "id": "archimed.jobs.import_schedule",
+                "method": "POST",
+                "path": "/archimed/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Archimed-Token; dry_run"
+            },
+            {
+                "id": "archimed.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/archimed/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Archimed-Token; dry_run"
+            },
+            {
+                "id": "archimed.jobs.import_payments",
+                "method": "POST",
+                "path": "/archimed/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Archimed-Token; dry_run"
+            },
+            {
+                "id": "archimed.jobs.import_clinical",
+                "method": "POST",
+                "path": "/archimed/jobs/import-clinical",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import EPMZ archive; X-Archimed-Token; dry_run; skipped unless data_scope=clinical"
+            },
+            {
+                "id": "archimed.jobs.outbox",
+                "method": "POST",
+                "path": "/archimed/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Archimed-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/archimed/jobs/ping",
+        "/archimed/jobs/import-refs",
+        "/archimed/jobs/import-clients",
+        "/archimed/jobs/import-schedule",
+        "/archimed/jobs/import-workweeks",
+        "/archimed/jobs/import-payments",
+        "/archimed/jobs/import-clinical",
+        "/archimed/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "archimed.menu.group",
+            "num": 10,
+            "path": "/archimed",
+            "icon": "📡",
+            "title": "archimed.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "archimed.menu.group",
+            "num": 20,
+            "path": "/archimed/import",
+            "icon": "⬇️",
+            "title": "archimed.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "archimed.menu.group",
+            "num": 90,
+            "path": "/archimed/settings",
+            "icon": "⚙️",
+            "title": "archimed.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_archimed_sync_state",
+        "base_archimed_outbox",
+        "base_archimed_epmz"
+    ],
+    "data": {
+        "classes": ["personal", "health", "secret"],
+        "tables": {
+            "base_archimed_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_archimed_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            },
+            "base_archimed_epmz": {
+                "html": "health",
+                "protocol_name": "health",
+                "protocol_at": "health",
+                "id_client": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "archimed.setup.step.config",
+                "description": "archimed.setup.step.config_help",
+                "href": "/archimed/settings",
+                "ask_user": "archimed.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "archimed.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

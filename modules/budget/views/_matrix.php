@@ -28,12 +28,12 @@ $totalFrom = (string)($matrix['total_from'] ?? '');
 $totalTo = (string)($matrix['total_to'] ?? '');
 
 $money = static function ($n): string {
-    return number_format((float)$n, 0, '.', ' ');
+    return I18n::number((float)$n, 0);
 };
 $signed = static function (float $n, int $dec = 0): string {
-    $s = number_format(abs($n), $dec, '.', ' ');
+    $s = I18n::number(abs($n), $dec);
     if ($dec > 0) {
-        $s = rtrim(rtrim($s, '0'), '.');
+        $s = rtrim(rtrim($s, '0'), '.,');
     }
     return ($n > 0.0001 ? '+' : ($n < -0.0001 ? '−' : '')) . $s;
 };

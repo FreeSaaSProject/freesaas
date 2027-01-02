@@ -1,0 +1,41 @@
+{
+    "ops": [
+        "backups.cancel",
+        "backups.cdc.status",
+        "backups.check",
+        "backups.incr.resume",
+        "backups.list",
+        "backups.notify.test",
+        "backups.remote",
+        "backups.replica.check",
+        "backups.replica.pull",
+        "backups.replica.status",
+        "backups.replica.tick",
+        "backups.restore",
+        "backups.run",
+        "backups.settings.get",
+        "backups.settings.save",
+        "backups.standby.status"
+    ],
+    "uncovered_routes": [
+        "/agent/backups/cdc/install",
+        "/agent/backups/cdc/uninstall",
+        "/agent/backups/check",
+        "/agent/backups/standby/sync",
+        "/backups/cdc/longjob"
+    ],
+    "uncovered_actions": [
+        "cdc_install",
+        "cdc_uninstall",
+        "copy_ftp_audio",
+        "copy_ftp_replica",
+        "job_cancel",
+        "job_tick",
+        "passphrase_generate",
+        "pull",
+        "pull_start",
+        "pull_tick",
+        "test_ftp",
+        "test_notify"
+    ]
+}

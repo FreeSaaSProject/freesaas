@@ -2,7 +2,7 @@
     "id": "workweeks",
     "name": "workweeks.module.name",
     "description": "workweeks.module.description",
-    "version": "1.0.20",
+    "version": "1.0.23",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -17,6 +17,7 @@
         "assistant": ">=1.0.0",
         "bi": ">=1.0.0",
         "notify": ">=1.0.0",
+        "news": ">=1.0.0",
         "gcal": ">=0.2.0"
     },
     "migrations": "migrations/",
@@ -46,7 +47,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/workweeks.md",
+        "docs": "modules/workweeks/docs/agent.md",
         "ops": [
             {
                 "id": "workweeks.nazcab",
@@ -336,19 +337,30 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_users.ASSIST_TEAM`",
+            "owner": "workweeks (UI)",
+            "note": "Support-team flag on the staff card; column owned by core"
+        }
+    ],
     "tables": [
         "base_workweeks"
     ],
     "migrators": [],
     "hooks": {
         "subscribe": [
+            "core.bulk.check_item",
             "bots.ready",
             "assistant.write.preview",
             "assistant.system.hints",
             "bi.datasets",
             "bi.derive_steps",
             "bi.recipes",
-            "bi.link_targets"
+            "bi.link_targets",
+            "core.user_edit.sections",
+            "core.user_edit.save",
+            "core.user_edit.profile"
         ],
         "publish": []
     },
@@ -403,6 +415,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "assist-team",
+            "version": "1.0.23",
+            "date": "2027-01-02",
+            "path": "/users",
+            "title": "workweeks.change.assist_team.title",
+            "benefit": "workweeks.change.assist_team.benefit"
+        },
         {
             "id": "shift-horizon",
             "version": "1.0.14",

@@ -1,0 +1,336 @@
+{
+    "id": "sqns",
+    "name": "sqns.module.name",
+    "description": "sqns.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "sqns.module.offer",
+        "pitch": "sqns.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0"
+    },
+    "provides": [
+        "sqns.pull",
+        "sqns.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "sqns.view",
+            "label": "sqns.perm.view"
+        },
+        {
+            "id": "sqns.edit",
+            "label": "sqns.perm.edit"
+        },
+        {
+            "id": "sqns.import",
+            "label": "sqns.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/sqns",
+            "/sqns/import",
+            "/sqns/import/longjob",
+            "/sqns/settings",
+            "/sqns/jobs/ping",
+            "/sqns/jobs/import-refs",
+            "/sqns/jobs/import-clients",
+            "/sqns/jobs/import-schedule",
+            "/sqns/jobs/import-workweeks",
+            "/sqns/jobs/import-payments",
+            "/sqns/jobs/outbox",
+            "/sqns/webhook"
+        ]
+    },
+    "agent": {
+        "docs": "modules/sqns/docs/agent.md",
+        "ops": [
+            {
+                "id": "sqns.status",
+                "method": "GET",
+                "path": "/sqns",
+                "permission": "sqns.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "sqns.ping",
+                "method": "POST",
+                "path": "/sqns",
+                "permission": "sqns.view",
+                "side_effect": "write",
+                "description": "Session ping of SQNS REST (auth + GET employee). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "sqns.import.status",
+                "method": "GET",
+                "path": "/sqns/import",
+                "permission": "sqns.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "sqns.import.run",
+                "method": "POST",
+                "path": "/sqns/import",
+                "permission": "sqns.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "sqns.import.longjob",
+                "method": "POST",
+                "path": "/sqns/import/longjob",
+                "permission": "sqns.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "sqns.settings.get",
+                "method": "GET",
+                "path": "/sqns/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "sqns.settings.save",
+                "method": "POST",
+                "path": "/sqns/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/sqns.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS. action=register_hooks registers the webhook URL on live only."
+            },
+            {
+                "id": "sqns.jobs.ping",
+                "method": "POST",
+                "path": "/sqns/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Sqns-Token"
+            },
+            {
+                "id": "sqns.jobs.import_refs",
+                "method": "POST",
+                "path": "/sqns/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Sqns-Token; dry_run"
+            },
+            {
+                "id": "sqns.jobs.import_clients",
+                "method": "POST",
+                "path": "/sqns/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Sqns-Token; dry_run"
+            },
+            {
+                "id": "sqns.jobs.import_schedule",
+                "method": "POST",
+                "path": "/sqns/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Sqns-Token; dry_run"
+            },
+            {
+                "id": "sqns.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/sqns/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Sqns-Token; dry_run"
+            },
+            {
+                "id": "sqns.jobs.import_payments",
+                "method": "POST",
+                "path": "/sqns/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Sqns-Token; dry_run"
+            },
+            {
+                "id": "sqns.jobs.outbox",
+                "method": "POST",
+                "path": "/sqns/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Sqns-Token"
+            },
+            {
+                "id": "sqns.webhook",
+                "method": "POST",
+                "path": "/sqns/webhook",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Inbound MIS webhook; token query or X-Sqns-Webhook-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/sqns/jobs/ping",
+        "/sqns/jobs/import-refs",
+        "/sqns/jobs/import-clients",
+        "/sqns/jobs/import-schedule",
+        "/sqns/jobs/import-workweeks",
+        "/sqns/jobs/import-payments",
+        "/sqns/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "sqns.menu.group",
+            "num": 10,
+            "path": "/sqns",
+            "icon": "📡",
+            "title": "sqns.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "sqns.menu.group",
+            "num": 20,
+            "path": "/sqns/import",
+            "icon": "⬇️",
+            "title": "sqns.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "sqns.menu.group",
+            "num": 90,
+            "path": "/sqns/settings",
+            "icon": "⚙️",
+            "title": "sqns.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_sqns_sync_state",
+        "base_sqns_outbox",
+        "base_sqns_webhook_events"
+    ],
+    "data": {
+        "classes": ["personal", "secret"],
+        "tables": {
+            "base_sqns_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_sqns_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "sqns.setup.step.config",
+                "description": "sqns.setup.step.config_help",
+                "href": "/sqns/settings",
+                "ask_user": "sqns.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "sqns.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

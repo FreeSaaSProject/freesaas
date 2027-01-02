@@ -358,7 +358,7 @@ final class RemittanceReconcile
 
     public static function fmtMoney(float $n): string
     {
-        return number_format($n, 2, '.', ' ');
+        return I18n::number($n, 2);
     }
 
     public static function fmtShortDate(string $ymd): string

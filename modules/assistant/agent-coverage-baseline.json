@@ -1,0 +1,31 @@
+{
+    "ops": [
+        "assistant.chat",
+        "assistant.chats.save",
+        "assistant.chats.search",
+        "assistant.clear",
+        "assistant.confirm",
+        "assistant.connections.get",
+        "assistant.connections.save",
+        "assistant.feedback",
+        "assistant.import.get",
+        "assistant.import.run",
+        "assistant.memory.get",
+        "assistant.memory.save",
+        "assistant.prefs.get",
+        "assistant.prefs.save",
+        "assistant.voice.send",
+        "assistant.voice.status"
+    ],
+    "uncovered_routes": [
+        "/assistant",
+        "/assistant/connections/callback",
+        "/assistant/eval",
+        "/assistant/fab/hide"
+    ],
+    "uncovered_actions": [
+        "catalog",
+        "run_all",
+        "run_one"
+    ]
+}

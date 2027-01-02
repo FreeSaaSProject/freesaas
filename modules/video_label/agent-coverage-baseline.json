@@ -1,0 +1,31 @@
+{
+    "ops": [
+        "video_label.agent.images.list",
+        "video_label.agent.ingest",
+        "video_label.agent.projects.create",
+        "video_label.agent.projects.get",
+        "video_label.agent.projects.list",
+        "video_label.agent.projects.update",
+        "video_label.projects.create",
+        "video_label.projects.delete",
+        "video_label.projects.get",
+        "video_label.projects.list",
+        "video_label.projects.update",
+        "video_label.workspace.export",
+        "video_label.workspace.get",
+        "video_label.workspace.infer",
+        "video_label.workspace.ingest_zip",
+        "video_label.workspace.save_labels"
+    ],
+    "uncovered_routes": [
+        "/video-label/media"
+    ],
+    "uncovered_actions": [
+        "bulk",
+        "clear_predictions",
+        "delete_image",
+        "promote_preds",
+        "set_split",
+        "upload"
+    ]
+}

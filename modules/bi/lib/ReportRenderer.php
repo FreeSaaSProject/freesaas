@@ -246,11 +246,11 @@ final class ReportRenderer
         $n = (float)$value;
         switch ($format) {
             case 'int':
-                return e(number_format((float)round($n), 0, '.', ' '));
+                return e(I18n::number((float)round($n), 0));
             case 'money':
-                return e(number_format($n, 2, '.', ' '));
+                return e(I18n::number($n, 2));
             case 'dec1':
-                return e(number_format($n, 1, '.', ' '));
+                return e(I18n::number($n, 1));
             case 'pct':
                 return e(class_exists('BiRecipeEngine', false) ? BiRecipeEngine::formatPct($n) : (string)$n . '%');
             default:

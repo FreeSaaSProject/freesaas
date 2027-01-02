@@ -1,0 +1,29 @@
+{
+    "ops": [
+        "bi.chart.build",
+        "bi.families.list",
+        "bi.family.delete",
+        "bi.family.delete_list",
+        "bi.family.get",
+        "bi.family.import",
+        "bi.family.save",
+        "bi.family.validate",
+        "bi.legend",
+        "bi.report.run",
+        "bi.share.create",
+        "bi.share.list",
+        "bi.share.revoke"
+    ],
+    "uncovered_routes": [
+        "/agent/bi/families",
+        "/agent/bi/family",
+        "/agent/bi/family/delete",
+        "/agent/bi/family/save",
+        "/agent/bi/family/validate",
+        "/agent/bi/legend",
+        "/agent/bi/run",
+        "/bi/run",
+        "/bi/s/{token}"
+    ],
+    "uncovered_actions": []
+}

@@ -2,7 +2,7 @@
     "id": "demo",
     "name": "demo.module.name",
     "description": "demo.module.description",
-    "version": "1.1.20",
+    "version": "1.1.23",
     "type": "product",
     "configurator": {
         "role": "hidden"
@@ -34,6 +34,7 @@
         "certificates": ">=1.0.0",
         "clients": ">=1.0.0",
         "comments": ">=1.0.0",
+        "news": ">=1.0.0",
         "docs": ">=0.1.0",
         "funds": ">=1.0.0",
         "ledger": ">=1.0.0",
@@ -66,7 +67,7 @@
         "pages": []
     },
     "agent": {
-        "docs": "docs/agents/demo.md",
+        "docs": "modules/demo/docs/agent.md",
         "ops": []
     },
     "jobs": [

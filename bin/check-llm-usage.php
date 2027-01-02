@@ -8,6 +8,10 @@ declare(strict_types=1);
  * written inside a transaction that is rolled back.
  */
 require_once dirname(__DIR__) . '/app/bootstrap.php';
+if (!is_dir(dirname(__DIR__) . '/modules/llm')) {
+    echo "SKIP modules/llm is not on disk\n";
+    exit(0);
+}
 foreach (['LlmConfig', 'LlmUsage', 'LlmClient'] as $lib) {
     require_once dirname(__DIR__) . '/modules/llm/lib/' . $lib . '.php';
 }

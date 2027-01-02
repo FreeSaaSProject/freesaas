@@ -1,0 +1,17 @@
+{
+    "ops": [
+        "workweeks.create",
+        "workweeks.day",
+        "workweeks.delete",
+        "workweeks.get",
+        "workweeks.list",
+        "workweeks.nazcab",
+        "workweeks.nazop.get",
+        "workweeks.nazop.save",
+        "workweeks.settings.get",
+        "workweeks.settings.update",
+        "workweeks.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

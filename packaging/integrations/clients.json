@@ -6,7 +6,7 @@
     "transport": "streamable-http",
     "auth": "oauth2.1-pkce",
     "modules": ["llm", "assistant"],
-    "docs": "https://github.com/FreeSaaSProject/freesaas/blob/main/docs/agents/connect-mcp.md"
+    "docs": "https://github.com/FreeSaaSProject/freesaas/blob/main/modules/llm/docs/connect-mcp.md"
   },
   "levels": {
     "live": "Real client completed staff authorization and an MCP tool call.",

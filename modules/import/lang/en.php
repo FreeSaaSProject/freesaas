@@ -132,6 +132,8 @@ return [
     'import.notice.short' => 'Analytics-only instance: clients are pseudonyms',
   'import.change.pseudonymized_mode.title' => 'Import: pseudonymized data mode',
   'import.change.pseudonymized_mode.benefit' => 'An analytics-only copy can be kept without direct personal data.',
+    'import.change.client_identity_fields.title' => 'Import: passport and addresses from other systems',
+    'import.change.client_identity_fields.benefit' => 'A bridge can fill passport and address fields without wiping values already stored.',
     'security.event.import.data_mode_changed' => 'Data mode changed',
     'security.event.import.pseudo_write_blocked' => 'Client write refused by the pseudonym mode',
     'security.event.import.pseudo_key_rotated' => 'Pseudonym key rotated',

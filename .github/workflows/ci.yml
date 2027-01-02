@@ -110,7 +110,7 @@ jobs:
       - name: PHP lint
         run: |
           set -euo pipefail
-          find app bin modules -name '*.php' -not -path '*/vendor/*' -print0 \
+          find app bin modules tests -name '*.php' -not -path '*/vendor/*' -print0 \
             | xargs -0 -n1 php -l >/tmp/php-l.txt
           if grep -E -i 'parse error|fatal error|errors parsing' /tmp/php-l.txt; then
             exit 1
@@ -138,6 +138,9 @@ jobs:
       - name: i18n check
         run: php bin/check-i18n.php --format=json
 
+      - name: Unit tests
+        run: php bin/unit.php
+
       - name: Security helper checks
         run: |
           php bin/check-safe-html.php
@@ -154,13 +157,16 @@ jobs:
       - name: Public route allow-list
         run: php bin/check-routes.php
 
+      - name: Platform CLI has no product commands
+        run: php bin/check-cli-platform.php
+
       - name: Agent coverage (routes/actions vs agent.ops baseline)
         run: php bin/check-agent-coverage.php --strict
 
       - name: Agent Skills (frontmatter + local refs)
         run: php bin/check-agent-skills.php
 
-      - name: Docs drift (AGENTS.md module table + TABLE_MAP.md)
+      - name: Docs drift (MODULES.md inventory)
         run: php bin/check-docs-modules.php --strict
 
       - name: Needs configurator (module.json blocks + engine rules)
@@ -332,6 +338,6 @@ jobs:
           set -euo pipefail
           php bin/freesaas.php user hash-audit --format=json
           php bin/freesaas.php user login-link ciadmin --ttl=15 --format=json
-          php bin/freesaas.php bot link-code ciadmin --ttl=600 --format=json
-          php bin/freesaas.php bot unlink ciadmin --format=json || true
+          php bin/freesaas.php bots link-code ciadmin --ttl=600 --format=json
+          php bin/freesaas.php bots unlink ciadmin --format=json || true
           php bin/freesaas.php user logout-all ciadmin --format=json

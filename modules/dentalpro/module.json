@@ -1,0 +1,325 @@
+{
+    "id": "dentalpro",
+    "name": "dentalpro.module.name",
+    "description": "dentalpro.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "dentalpro.module.offer",
+        "pitch": "dentalpro.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0"
+    },
+    "provides": [
+        "dentalpro.pull",
+        "dentalpro.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "dentalpro.view",
+            "label": "dentalpro.perm.view"
+        },
+        {
+            "id": "dentalpro.edit",
+            "label": "dentalpro.perm.edit"
+        },
+        {
+            "id": "dentalpro.import",
+            "label": "dentalpro.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/dentalpro",
+            "/dentalpro/import",
+            "/dentalpro/import/longjob",
+            "/dentalpro/settings",
+            "/dentalpro/jobs/ping",
+            "/dentalpro/jobs/import-refs",
+            "/dentalpro/jobs/import-clients",
+            "/dentalpro/jobs/import-schedule",
+            "/dentalpro/jobs/import-workweeks",
+            "/dentalpro/jobs/import-payments",
+            "/dentalpro/jobs/outbox"
+        ]
+    },
+    "agent": {
+        "docs": "modules/dentalpro/docs/agent.md",
+        "ops": [
+            {
+                "id": "dentalpro.status",
+                "method": "GET",
+                "path": "/dentalpro",
+                "permission": "dentalpro.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "dentalpro.ping",
+                "method": "POST",
+                "path": "/dentalpro",
+                "permission": "dentalpro.view",
+                "side_effect": "write",
+                "description": "Session ping of DentalPRO draft API (POST getDoctors). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "dentalpro.import.status",
+                "method": "GET",
+                "path": "/dentalpro/import",
+                "permission": "dentalpro.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "dentalpro.import.run",
+                "method": "POST",
+                "path": "/dentalpro/import",
+                "permission": "dentalpro.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "dentalpro.import.longjob",
+                "method": "POST",
+                "path": "/dentalpro/import/longjob",
+                "permission": "dentalpro.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "dentalpro.settings.get",
+                "method": "GET",
+                "path": "/dentalpro/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "dentalpro.settings.save",
+                "method": "POST",
+                "path": "/dentalpro/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/dentalpro.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "dentalpro.jobs.ping",
+                "method": "POST",
+                "path": "/dentalpro/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Dentalpro-Token"
+            },
+            {
+                "id": "dentalpro.jobs.import_refs",
+                "method": "POST",
+                "path": "/dentalpro/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Dentalpro-Token; dry_run"
+            },
+            {
+                "id": "dentalpro.jobs.import_clients",
+                "method": "POST",
+                "path": "/dentalpro/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Dentalpro-Token; dry_run"
+            },
+            {
+                "id": "dentalpro.jobs.import_schedule",
+                "method": "POST",
+                "path": "/dentalpro/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Dentalpro-Token; dry_run"
+            },
+            {
+                "id": "dentalpro.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/dentalpro/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Dentalpro-Token; dry_run"
+            },
+            {
+                "id": "dentalpro.jobs.import_payments",
+                "method": "POST",
+                "path": "/dentalpro/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Dentalpro-Token; dry_run"
+            },
+            {
+                "id": "dentalpro.jobs.outbox",
+                "method": "POST",
+                "path": "/dentalpro/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Dentalpro-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/dentalpro/jobs/ping",
+        "/dentalpro/jobs/import-refs",
+        "/dentalpro/jobs/import-clients",
+        "/dentalpro/jobs/import-schedule",
+        "/dentalpro/jobs/import-workweeks",
+        "/dentalpro/jobs/import-payments",
+        "/dentalpro/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "dentalpro.menu.group",
+            "num": 10,
+            "path": "/dentalpro",
+            "icon": "📡",
+            "title": "dentalpro.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "dentalpro.menu.group",
+            "num": 20,
+            "path": "/dentalpro/import",
+            "icon": "⬇️",
+            "title": "dentalpro.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "dentalpro.menu.group",
+            "num": 90,
+            "path": "/dentalpro/settings",
+            "icon": "⚙️",
+            "title": "dentalpro.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_dentalpro_sync_state",
+        "base_dentalpro_outbox"
+    ],
+    "data": {
+        "classes": ["personal", "secret"],
+        "tables": {
+            "base_dentalpro_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_dentalpro_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "dentalpro.setup.step.config",
+                "description": "dentalpro.setup.step.config_help",
+                "href": "/dentalpro/settings",
+                "ask_user": "dentalpro.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "dentalpro.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

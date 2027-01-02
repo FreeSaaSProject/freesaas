@@ -2,7 +2,7 @@
     "id": "video_label",
     "name": "video_label.module.name",
     "description": "video_label.module.description",
-    "version": "0.1.15",
+    "version": "0.1.16",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
@@ -41,7 +41,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/video-label.md",
+        "docs": "modules/video_label/docs/agent.md",
         "ops": [
             {
                 "id": "video_label.agent.projects.list",

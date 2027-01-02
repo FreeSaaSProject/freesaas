@@ -381,7 +381,7 @@ EventBus::on('client_portal.render', static function (array $payload): array {
         foreach ($items as $row) {
             $state = OrdersRepository::clientState($row);
             $when = (int)($row['dt_event'] ?? 0);
-            echo '<tr><td>' . (int)$row['id'] . '</td><td>' . ($when > 0 ? e(date('Y-m-d H:i', $when)) : '') . '</td><td>' . e((string)($state['state'] ?? $row['status'] ?? '')) . (!empty($state['paid']) ? ' · paid' : '') . '</td><td>' . e(number_format((float)($row['summ'] ?? 0), 2, '.', ' ')) . '</td></tr>';
+            echo '<tr><td>' . (int)$row['id'] . '</td><td>' . ($when > 0 ? e(date('Y-m-d H:i', $when)) : '') . '</td><td>' . e((string)($state['state'] ?? $row['status'] ?? '')) . (!empty($state['paid']) ? ' · paid' : '') . '</td><td>' . e(I18n::number((float)($row['summ'] ?? 0), 2)) . '</td></tr>';
         }
         echo '</tbody></table>';
     }

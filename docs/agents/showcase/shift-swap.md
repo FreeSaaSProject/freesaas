@@ -19,4 +19,4 @@ Locked in as live evals so regressions ("asked for surname without opening the d
 
 - Eval: `live.workweeks_resolve_names`, `live.workweeks_two_tanyas`  
 - Fixtures: `workweeks_resolve_names.json`, `workweeks_resolve_names_two_tanyas.json`  
-- Runbook: [assistant.md](../assistant.md)
+- Runbook: [assistant.md](../../../modules/assistant/docs/agent.md)

@@ -1,0 +1,325 @@
+{
+    "id": "medesk",
+    "name": "medesk.module.name",
+    "description": "medesk.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "medesk.module.offer",
+        "pitch": "medesk.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0"
+    },
+    "provides": [
+        "medesk.pull",
+        "medesk.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "medesk.view",
+            "label": "medesk.perm.view"
+        },
+        {
+            "id": "medesk.edit",
+            "label": "medesk.perm.edit"
+        },
+        {
+            "id": "medesk.import",
+            "label": "medesk.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/medesk",
+            "/medesk/import",
+            "/medesk/import/longjob",
+            "/medesk/settings",
+            "/medesk/jobs/ping",
+            "/medesk/jobs/import-refs",
+            "/medesk/jobs/import-clients",
+            "/medesk/jobs/import-schedule",
+            "/medesk/jobs/import-workweeks",
+            "/medesk/jobs/import-payments",
+            "/medesk/jobs/outbox"
+        ]
+    },
+    "agent": {
+        "docs": "modules/medesk/docs/agent.md",
+        "ops": [
+            {
+                "id": "medesk.status",
+                "method": "GET",
+                "path": "/medesk",
+                "permission": "medesk.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "medesk.ping",
+                "method": "POST",
+                "path": "/medesk",
+                "permission": "medesk.view",
+                "side_effect": "write",
+                "description": "Session ping of Medesk draft API (POST getDoctors / employees). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "medesk.import.status",
+                "method": "GET",
+                "path": "/medesk/import",
+                "permission": "medesk.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "medesk.import.run",
+                "method": "POST",
+                "path": "/medesk/import",
+                "permission": "medesk.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "medesk.import.longjob",
+                "method": "POST",
+                "path": "/medesk/import/longjob",
+                "permission": "medesk.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "medesk.settings.get",
+                "method": "GET",
+                "path": "/medesk/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "medesk.settings.save",
+                "method": "POST",
+                "path": "/medesk/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/medesk.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "medesk.jobs.ping",
+                "method": "POST",
+                "path": "/medesk/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Medesk-Token"
+            },
+            {
+                "id": "medesk.jobs.import_refs",
+                "method": "POST",
+                "path": "/medesk/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Medesk-Token; dry_run"
+            },
+            {
+                "id": "medesk.jobs.import_clients",
+                "method": "POST",
+                "path": "/medesk/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Medesk-Token; dry_run"
+            },
+            {
+                "id": "medesk.jobs.import_schedule",
+                "method": "POST",
+                "path": "/medesk/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Medesk-Token; dry_run"
+            },
+            {
+                "id": "medesk.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/medesk/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Medesk-Token; dry_run"
+            },
+            {
+                "id": "medesk.jobs.import_payments",
+                "method": "POST",
+                "path": "/medesk/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Medesk-Token; dry_run"
+            },
+            {
+                "id": "medesk.jobs.outbox",
+                "method": "POST",
+                "path": "/medesk/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Medesk-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/medesk/jobs/ping",
+        "/medesk/jobs/import-refs",
+        "/medesk/jobs/import-clients",
+        "/medesk/jobs/import-schedule",
+        "/medesk/jobs/import-workweeks",
+        "/medesk/jobs/import-payments",
+        "/medesk/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "medesk.menu.group",
+            "num": 10,
+            "path": "/medesk",
+            "icon": "📡",
+            "title": "medesk.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "medesk.menu.group",
+            "num": 20,
+            "path": "/medesk/import",
+            "icon": "⬇️",
+            "title": "medesk.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "medesk.menu.group",
+            "num": 90,
+            "path": "/medesk/settings",
+            "icon": "⚙️",
+            "title": "medesk.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_medesk_sync_state",
+        "base_medesk_outbox"
+    ],
+    "data": {
+        "classes": ["personal", "secret"],
+        "tables": {
+            "base_medesk_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_medesk_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "medesk.setup.step.config",
+                "description": "medesk.setup.step.config_help",
+                "href": "/medesk/settings",
+                "ask_user": "medesk.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "medesk.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

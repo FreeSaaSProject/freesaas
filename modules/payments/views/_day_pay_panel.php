@@ -8,7 +8,7 @@ if ($p === null) {
 }
 $actionUrl = (string)($actionUrl ?? '/payments');
 $fmt = static function ($v): string {
-    return number_format((float)$v, 2, '.', ' ');
+    return I18n::number((float)$v, 2);
 };
 ?>
 <?php if ((string)($p['message'] ?? '') !== ''): ?>

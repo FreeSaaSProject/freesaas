@@ -1,0 +1,38 @@
+{
+    "ops": [
+        "mail.accounts.delete",
+        "mail.accounts.save",
+        "mail.dialogs.get",
+        "mail.dialogs.list",
+        "mail.drafts.compose",
+        "mail.drafts.create",
+        "mail.drafts.discard",
+        "mail.drafts.get",
+        "mail.drafts.list",
+        "mail.drafts.submit",
+        "mail.drafts.update",
+        "mail.imap.poll",
+        "mail.imap.resync",
+        "mail.inbox.delete",
+        "mail.inbox.get",
+        "mail.inbox.list",
+        "mail.inbox.mark_seen",
+        "mail.queue.list",
+        "mail.send.test",
+        "mail.sends.delete",
+        "mail.sends.get",
+        "mail.sends.requeue",
+        "mail.settings.get",
+        "mail.settings.save",
+        "mail.token.mx",
+        "mail.token.pilot_repair",
+        "mail.token.sends",
+        "mail.token.settings.get",
+        "mail.token.settings.save",
+        "mail.token.test"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": [
+        "save"
+    ]
+}

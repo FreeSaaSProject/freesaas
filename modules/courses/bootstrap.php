@@ -55,6 +55,19 @@ ModuleManager::registerRoute('/courses/media/{assetId}', [
     },
 ]);
 
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    return DiskUsage::appendRoot($payload, [
+        'id' => 'var_course_media',
+        'path' => CoursesConfig::storageRoot(),
+        'label_key' => 'courses.disk.root',
+        'hint_key' => 'courses.disk.hint',
+        'hint_href' => '',
+    ]);
+});
+
 EventBus::on('acquiring.payment.succeeded', static function (array $payload): array {
     $orderId = (int)($payload['order_id'] ?? 0);
     $clientId = (int)($payload['client_id'] ?? 0);

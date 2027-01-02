@@ -1,0 +1,28 @@
+{
+    "ops": [
+        "audio_pipeline.asr.chunk_claim",
+        "audio_pipeline.asr.chunk_result",
+        "audio_pipeline.asr.claim",
+        "audio_pipeline.asr.result",
+        "audio_pipeline.asr_push_config",
+        "audio_pipeline.asr_push_status",
+        "audio_pipeline.asr_push_sync",
+        "audio_pipeline.asr_push_worker",
+        "audio_pipeline.backfill_playtime",
+        "audio_pipeline.collection_get",
+        "audio_pipeline.collections_list",
+        "audio_pipeline.day_diag",
+        "audio_pipeline.day_records",
+        "audio_pipeline.day_reparse",
+        "audio_pipeline.instances_list",
+        "audio_pipeline.jobs.collect",
+        "audio_pipeline.jobs.ingest",
+        "audio_pipeline.jobs.ingest_run",
+        "audio_pipeline.jobs.stem",
+        "audio_pipeline.jobs.stem_run",
+        "audio_pipeline.media_probe",
+        "audio_pipeline.record_get"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

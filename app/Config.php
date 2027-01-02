@@ -26,6 +26,7 @@ final class Config
         if (!is_file($iniPath)) {
             throw new RuntimeException('Missing config: ' . $iniPath . ' (copy cfg/config.example.ini)');
         }
+        require_once __DIR__ . '/AppLog.php';
         require_once __DIR__ . '/Secrets.php';
         Secrets::useDir(dirname($iniPath));
         self::$sealed = [];

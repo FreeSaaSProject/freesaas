@@ -20,5 +20,5 @@ Without event ids in the day payload, Max used to ask for a manual id — that p
 
 ## Proof
 
-- Runbooks: [calendar.md](../calendar.md), [assistant-groups.md](../assistant-groups.md)  
+- Runbooks: [calendar.md](../../../modules/calendar/docs/agent.md), [assistant-groups.md](../../../modules/assistant_groups/docs/agent.md)  
 - Maintainers: [Assistant groups — delete block](2f2bb67e-708e-4b9f-8931-21e1c97762a4)

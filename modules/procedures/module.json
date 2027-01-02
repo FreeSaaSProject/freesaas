@@ -2,7 +2,7 @@
     "id": "procedures",
     "name": "procedures.module.name",
     "description": "procedures.module.description",
-    "version": "1.0.55",
+    "version": "1.0.57",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -70,7 +70,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/procedures.md",
+        "docs": "modules/procedures/docs/agent.md",
         "ops": [
             {
                 "id": "procedures.list",
@@ -258,6 +258,23 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_users` procedure restricts (`RESTRICT_TYPES*`, `RESTRICT_PROCS`)",
+            "owner": "procedures (columns + UI)",
+            "note": "Added by procedures migration; only when procedures enabled"
+        },
+        {
+            "tables": "`base_admin_statuses.ASSIST_STA`, `base_admin_statuses.PARTNER_STA`",
+            "owner": "procedures (UI)",
+            "note": "Partner/support role flags; columns owned by core"
+        },
+        {
+            "tables": "`base_procedures*`",
+            "owner": "procedures",
+            "note": "Types + journal + `base_procedure_restores` schema; restore UI/settlement in likespa"
+        }
+    ],
     "tables": [
         "base_procedure_types",
         "base_procedures",
@@ -355,6 +372,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "partner-flags",
+            "version": "1.0.57",
+            "date": "2027-01-02",
+            "path": "/statuses",
+            "title": "procedures.change.partner_flags.title",
+            "benefit": "procedures.change.partner_flags.benefit"
+        },
         {
             "id": "admin-transfer",
             "version": "1.0.55",

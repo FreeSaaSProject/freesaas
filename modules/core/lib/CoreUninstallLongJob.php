@@ -18,11 +18,11 @@ final class CoreUninstallLongJob
     {
         unset($opts);
         $id = trim((string)($job['module_id'] ?? ''));
-        if ($id === '' || $id === 'core') {
+        if ($id === '' || $id === 'core' || ModuleManager::isDiskPinned($id)) {
             $job['status'] = LongJob::STATUS_ERROR;
             $job['error'] = $id === 'core'
                 ? t('app.module.err.core_locked')
-                : t('core.modules.err.no_module');
+                : ($id === '' ? t('core.modules.err.no_module') : t('app.module.err.disk_pinned', ['id' => $id]));
             $job['message'] = $job['error'];
             return $job;
         }
@@ -196,6 +196,7 @@ final class CoreUninstallLongJob
         if (is_file($iniPath)) {
             @unlink($iniPath);
         }
+        ModuleManager::removeModuleCode($id);
         $dump = is_array($job['dump_result'] ?? null) ? $job['dump_result'] : null;
         $dropped = is_array($job['dropped'] ?? null) ? $job['dropped'] : [];
         $job['status'] = LongJob::STATUS_DONE;

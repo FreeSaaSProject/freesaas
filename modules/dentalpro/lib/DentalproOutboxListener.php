@@ -1,0 +1,110 @@
+<?php
+declare(strict_types=1);
+
+/** Enqueue FreeSaaS changes for Dentalpro push; skip echo when sync_origin=dentalpro. */
+final class DentalproOutboxListener
+{
+    /** @param array<string,mixed> $payload */
+    public static function onClientsChanged(array $payload): array
+    {
+        if (!DentalproConfig::pushEnabled() || self::isEcho($payload)) {
+            return $payload;
+        }
+        $id = (int)($payload['id'] ?? 0);
+        if ($id < 1 || !class_exists('ClientsRepository', false)) {
+            return $payload;
+        }
+        $row = ClientsRepository::find($id);
+        if ($row === null) {
+            return $payload;
+        }
+        DentalproOutboxRepository::enqueue('client', $id, 'upsert', [
+            'fields' => [
+                'phone' => (string)($row['tel'] ?? ''),
+                'name' => (string)($row['name'] ?? ''),
+                'surname' => (string)($row['surname'] ?? ''),
+                'pname' => (string)($row['pname'] ?? ''),
+                'patronymic' => (string)($row['patronymic'] ?? ''),
+                'mail' => (string)($row['mail'] ?? ''),
+                'birthday' => (string)($row['birthday'] ?? ''),
+                'gender' => $row['gender'] ?? null,
+            ],
+        ]);
+        return $payload;
+    }
+
+    /** @param array<string,mixed> $payload */
+    public static function onCalendarEventSaved(array $payload): array
+    {
+        if (!DentalproConfig::pushEnabled() || !DentalproConfig::appointmentSotIsFreesaas() || self::isEcho($payload)) {
+            return $payload;
+        }
+        $id = (int)($payload['id'] ?? 0);
+        if ($id < 1 || !class_exists('EventsRepository', false)) {
+            return $payload;
+        }
+        $row = EventsRepository::find($id);
+        if ($row === null || !empty($row['is_block'])) {
+            return $payload;
+        }
+        DentalproOutboxRepository::enqueue('appointment', $id, !empty($payload['is_new']) ? 'create' : 'upsert', [
+            'dtstart' => (int)($row['dtstart'] ?? 0),
+            'dtend' => (int)($row['dtend'] ?? 0),
+            'id_operator' => (int)($row['id_operator'] ?? 0),
+            'id_user' => (int)($row['id_user'] ?? 0),
+            'name' => (string)($row['name'] ?? ''),
+            'phone' => (string)($row['phone'] ?? ''),
+            'descr' => (string)($row['descr'] ?? ''),
+        ]);
+        return $payload;
+    }
+
+    /** @param array<string,mixed> $payload */
+    public static function onCalendarEventDeleted(array $payload): array
+    {
+        if (!DentalproConfig::pushEnabled() || !DentalproConfig::appointmentSotIsFreesaas() || self::isEcho($payload)) {
+            return $payload;
+        }
+        $id = (int)($payload['id'] ?? 0);
+        if ($id < 1) {
+            return $payload;
+        }
+        DentalproOutboxRepository::enqueue('appointment', $id, 'delete', []);
+        return $payload;
+    }
+
+    /**
+     * Storefront / bot / staff booking writes into the MIS while Dentalpro is SoT.
+     *
+     * @param array<string,mixed> $payload
+     */
+    public static function onBookingAfter(array $payload): array
+    {
+        if (!DentalproConfig::pushEnabled() || DentalproConfig::appointmentSotIsFreesaas()) {
+            return $payload;
+        }
+        $orderId = (int)($payload['order_id'] ?? 0);
+        if ($orderId < 1) {
+            return $payload;
+        }
+        $p = is_array($payload['payload'] ?? null) ? $payload['payload'] : [];
+        $row = is_array($payload['row'] ?? null) ? $payload['row'] : [];
+        DentalproOutboxRepository::enqueue('booking', $orderId, 'create', [
+            'dtstart' => (int)($p['dt_event'] ?? $row['dt_event'] ?? 0),
+            'id_operator' => (int)($p['id_cosmetolog'] ?? $row['id_cosmetolog'] ?? 0),
+            'id_user' => (int)($p['id_user'] ?? $row['id_user'] ?? 0),
+            'name' => '',
+            'phone' => (string)($p['phone'] ?? $row['phone'] ?? ''),
+        ]);
+        return $payload;
+    }
+
+    /** @param array<string,mixed> $payload */
+    private static function isEcho(array $payload): bool
+    {
+        if (DentalproSyncContext::isExternal()) {
+            return true;
+        }
+        return (string)($payload['sync_origin'] ?? '') === 'dentalpro';
+    }
+}

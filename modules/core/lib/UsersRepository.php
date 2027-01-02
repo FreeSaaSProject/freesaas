@@ -781,52 +781,6 @@ final class UsersRepository
         return $parts[0] ?? '';
     }
 
-    /** @return list<int> */
-    public static function favoriteIds(int $userId): array
-    {
-        if ($userId < 1 || !Database::tableExists('base_users') || !Database::columnExists('base_users', 'favorites')) {
-            return [];
-        }
-        $st = Database::pdo()->prepare('SELECT favorites FROM base_users WHERE id = ? LIMIT 1');
-        $st->execute([$userId]);
-        $raw = (string)$st->fetchColumn();
-        if ($raw === '') {
-            return [];
-        }
-        $ids = [];
-        foreach (explode(',', $raw) as $p) {
-            $n = (int)trim($p);
-            if ($n > 0) {
-                $ids[] = $n;
-            }
-        }
-        return $ids;
-    }
-
-    public static function setFavorites(int $userId, array $ids): void
-    {
-        if ($userId < 1 || !Database::columnExists('base_users', 'favorites')) {
-            return;
-        }
-        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
-        $st = Database::pdo()->prepare('UPDATE base_users SET favorites = ? WHERE id = ?');
-        $st->execute([implode(',', $ids), $userId]);
-    }
-
-    public static function toggleFavorite(int $userId, int $newsId): bool
-    {
-        $fav = self::favoriteIds($userId);
-        $set = array_flip($fav);
-        if (isset($set[$newsId])) {
-            unset($set[$newsId]);
-            self::setFavorites($userId, array_keys($set));
-            return false;
-        }
-        $set[$newsId] = true;
-        self::setFavorites($userId, array_keys($set));
-        return true;
-    }
-
     /** Whether status ID has SUPERADMIN_ACCESS (oper-protected staff). */
     public static function statusIsSuperadmin(int $statusId): bool
     {
@@ -1410,27 +1364,6 @@ final class UsersRepository
         if (self::isLastSuperadmin($id)) {
             $reasons[] = t('core.users.err.delete_last_super');
         }
-        $probes = [
-            ['base_procedures', 'ID_ADMIN', 'core.users.err.in_use_procedures'],
-            ['base_procedures', 'ID_OPERATOR', 'core.users.err.in_use_procedures'],
-            ['base_events', 'ID_OPERATOR', 'core.users.err.in_use_events'],
-            ['base_workweeks', 'ID_USER', 'core.users.err.in_use_workweeks'],
-            ['base_payments', 'ID_USER', 'core.users.err.in_use_payments'],
-            ['base_news', 'ID_AUTHOR', 'core.users.err.in_use_news'],
-            ['base_records', 'ID_USER', 'core.users.err.in_use_audio'],
-        ];
-        $pdo = Database::pdo();
-        foreach ($probes as [$table, $col, $key]) {
-            if (!Database::tableExists($table) || !Database::columnExists($table, $col)) {
-                continue;
-            }
-            $st = $pdo->prepare('SELECT COUNT(*) FROM `' . $table . '` WHERE `' . $col . '` = ?');
-            $st->execute([$id]);
-            $n = (int)$st->fetchColumn();
-            if ($n > 0) {
-                $reasons[] = t($key, ['n' => $n]);
-            }
-        }
         return array_values(array_unique($reasons));
     }
 
@@ -1476,6 +1409,12 @@ final class UsersRepository
                 continue;
             }
             $reasons = self::deleteBlockReasons($id);
+            if ($reasons === []) {
+                $hookReason = BulkActions::checkItem('core_users', 'delete', $id);
+                if ($hookReason !== '') {
+                    $reasons[] = $hookReason;
+                }
+            }
             if ($reasons !== []) {
                 $skipped[] = ['id' => $id, 'reason' => implode('; ', $reasons)];
                 continue;

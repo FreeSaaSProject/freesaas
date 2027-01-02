@@ -20,5 +20,5 @@ Related: taking someone off a shift may also reassign open client bookings to an
 
 ## Proof
 
-- Runbooks: [assistant-groups.md](../assistant-groups.md), [assistant.md](../assistant.md)  
+- Runbooks: [assistant-groups.md](../../../modules/assistant_groups/docs/agent.md), [assistant.md](../../../modules/assistant/docs/agent.md)  
 - Maintainers: [Assistant groups — acronym swap](2f2bb67e-708e-4b9f-8931-21e1c97762a4)

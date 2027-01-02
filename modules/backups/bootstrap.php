@@ -24,6 +24,7 @@ require_once __DIR__ . '/lib/BackupReplicaLongJob.php';
 require_once __DIR__ . '/lib/BackupRunLongJob.php';
 require_once __DIR__ . '/lib/BackupCdcLongJob.php';
 require_once __DIR__ . '/lib/BackupAgentOps.php';
+require_once __DIR__ . '/lib/BackupsCli.php';
 
 Assets::register('backups', [
     'css' => ['backups.css'],
@@ -156,18 +157,21 @@ ModuleManager::registerRoute('/backups/replica/tick', [
     'module' => 'backups',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/backups/pages/replica_tick.php');
     },
 ]);
 
 BackupAgentOps::register();
+BackupsCli::register();
 
 Cron::register('backups.tick', [
     'module' => 'backups',
     'label' => 'backups.cron.tick',
     // 1 min while a run is in progress — shared hosting still advances via /cron/tick.
     'every' => 1,
+    'standby' => 'active',
     'handler' => static function (): array {
         $replica = BackupReplica::cronAdvance();
         if ((int)($replica['processed'] ?? 0) > 0) {
@@ -181,6 +185,7 @@ Cron::register('backups.cdc_refresh', [
     'module' => 'backups',
     'label' => 'backups.cron.cdc_refresh',
     'daily_at' => '04:15',
+    'standby' => 'active',
     'handler' => static function (): array {
         if (!BackupConfig::cdcEnabled()) {
             return ['ok' => true, 'processed' => 0, 'message' => 'cdc_off'];
@@ -199,6 +204,7 @@ Cron::register('backups.standby_health', [
     'module' => 'backups',
     'label' => 'backups.cron.standby_health',
     'every' => 5,
+    'standby' => 'always',
     'handler' => static function (): array {
         return BackupStandby::healthProbe();
     },
@@ -209,6 +215,7 @@ Cron::register('backups.standby_sync', [
     'module' => 'backups',
     'label' => 'backups.cron.standby_sync',
     'every' => 15,
+    'standby' => 'passive',
     'handler' => static function (): array {
         if (!StandbyMode::isPassive()) {
             return [
@@ -227,6 +234,19 @@ Cron::register('backups.standby_sync', [
         ];
     },
 ]);
+
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    return DiskUsage::appendRoot($payload, [
+        'id' => 'var_backups',
+        'rel' => 'var/backups',
+        'label_key' => 'backups.disk.root',
+        'hint_key' => 'backups.disk.hint',
+        'hint_href' => '/backups',
+    ]);
+});
 
 EventBus::on('core.notices.collect', static function ($notices) {
     return BackupNotify::collectNotices($notices);

@@ -59,8 +59,8 @@ declare(strict_types=1);
     <?php foreach ($storage as $st): ?>
       <tr>
         <td><code><?= e($st['table']) ?></code></td>
-        <td><?= number_format((int)$st['rows'], 0, '.', ' ') ?></td>
-        <td><?= e(number_format((float)$st['size_mb'], 2, '.', ' ')) ?> MB</td>
+        <td><?= I18n::number((int)$st['rows'], 0) ?></td>
+        <td><?= e(I18n::number((float)$st['size_mb'], 2)) ?> MB</td>
       </tr>
     <?php endforeach; ?>
     </tbody>

@@ -47,7 +47,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/assistant-groups.md",
+        "docs": "modules/assistant_groups/docs/agent.md",
         "ops": [
             {
                 "id": "assistant_groups.settings.get",

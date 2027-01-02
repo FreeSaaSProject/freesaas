@@ -270,7 +270,7 @@ $formAction = $isNew
           </div>
         <?php endforeach; ?>
       </div>
-      <p class="form-hint"><?= te('calendar.event.col_real_summ') ?>: <strong id="event-sum-display"><?= e(number_format($realSumm, 0, '.', ' ')) ?></strong></p>
+      <p class="form-hint"><?= te('calendar.event.col_real_summ') ?>: <strong id="event-sum-display"><?= e(I18n::number($realSumm, 0)) ?></strong></p>
     </fieldset>
     <?php else: ?>
     <fieldset>

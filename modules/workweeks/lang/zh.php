@@ -178,4 +178,8 @@ return [
   'workweeks.change.shift_horizon.benefit' => '可设置班次向前开放预约的天数。',
     'workweeks.module.offer' => '排班表',
     'workweeks.module.pitch' => '谁在何时上班：专家和前台的班次',
+    'workweeks.users.err.in_use' => '已关联工作周（{n}）',
+    'workweeks.user.assist_team' => '支持团队',
+    'workweeks.change.assist_team.title' => '排班：员工卡片上的支援团队标志',
+    'workweeks.change.assist_team.benefit' => '启用排班后，可在员工卡片上将员工标为支援团队。',
 ];

@@ -41,7 +41,7 @@ final class DemoSeed
     {
         if (!class_exists('DemoMode', false) || !DemoMode::readonly()) {
             throw new RuntimeException(
-                'demo seed refused: set app.demo_readonly=1 (see docs/agents/demo.md)'
+                'demo seed refused: set app.demo_readonly=1 (see modules/demo/docs/agent.md)'
             );
         }
         if (!ModuleManager::isEnabled('demo')) {

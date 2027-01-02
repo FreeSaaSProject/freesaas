@@ -51,7 +51,7 @@ $priceField = (string)($branch['price_field'] ?? 'price');
           <td class="muted"><a href="/products/<?= $pid ?>/edit"><?= $pid ?></a></td>
           <td><?= e((string)$r['name']) ?></td>
           <td class="muted"><?= e((string)$r['category_name']) ?></td>
-          <td><?= number_format((float)$r['base_price'], 2, '.', ' ') ?></td>
+          <td><?= I18n::number((float)$r['base_price'], 2) ?></td>
           <td>
             <select name="state[<?= $pid ?>]">
               <option value="-1"<?= $st === -1 ? ' selected' : '' ?>><?= te('branches.catalog.state.inherit') ?></option>
@@ -64,7 +64,7 @@ $priceField = (string)($branch['price_field'] ?? 'price');
           </td>
           <td>
             <?php if (!empty($r['effective_allowed'])): ?>
-              <strong><?= number_format((float)$r['effective_price'], 2, '.', ' ') ?></strong>
+              <strong><?= I18n::number((float)$r['effective_price'], 2) ?></strong>
               <span class="muted">(<?= te('branches.catalog.effective_on') ?>)</span>
             <?php else: ?>
               <span class="muted"><?= te('branches.catalog.effective_off') ?></span>

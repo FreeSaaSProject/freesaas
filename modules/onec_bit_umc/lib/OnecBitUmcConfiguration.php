@@ -13,7 +13,7 @@ declare(strict_types=1);
  * Privacy: identifying fields are `pseudo: drop|input`; `default:false` fields (address, passport, SNILS,
  * diagnosis) are listed only to document that they are deliberately never requested.
  */
-final class OnecBitUmcConfiguration implements OnecConfiguration
+final class OnecBitUmcConfiguration implements OnecConfiguration, OnecWritable
 {
     public function id(): string
     {
@@ -32,7 +32,7 @@ final class OnecBitUmcConfiguration implements OnecConfiguration
 
     public function sniff(array $entitySets): bool
     {
-        $need = ['Catalog_Пациенты', 'Document_Прием'];
+        $need = ['Catalog_Пациенты', 'Catalog_Врачи', 'Document_Прием'];
         foreach ($need as $set) {
             if (!in_array($set, $entitySets, true)) {
                 return false;
@@ -233,5 +233,79 @@ final class OnecBitUmcConfiguration implements OnecConfiguration
             'Catalog_Пациенты' => $patients, 'Catalog_Врачи' => $doctors, 'Catalog_Услуги' => $services,
             'Document_Прием' => $visits, 'Document_ОплатаПациента' => $payments, 'Document_ВозвратОплаты' => $refunds,
         ];
+    }
+
+    public function usesHttpApi(): bool
+    {
+        return false;
+    }
+
+    public function push(array $conn, OnecWriteTransport $io, string $entity, int $localId, string $op, array $payload): array
+    {
+        $fail = static fn (string $e): array => ['ok' => false, 'ext_id' => '', 'error' => $e];
+        $tenant = (string)($conn['code'] ?? '');
+        if ($entity === 'client') {
+            $fields = is_array($payload['fields'] ?? null) ? $payload['fields'] : [];
+            $name = trim(implode(' ', array_filter([
+                (string)($fields['surname'] ?? ''),
+                (string)($fields['pname'] ?? $fields['name'] ?? ''),
+                (string)($fields['patronymic'] ?? ''),
+            ])));
+            $body = [
+                'Description' => $name !== '' ? $name : (string)($fields['name'] ?? ''),
+                'Телефон' => (string)($fields['phone'] ?? ''),
+            ];
+            $bday = trim((string)($fields['birthday'] ?? ''));
+            if (preg_match('/^\d{4}-\d{2}-\d{2}/', $bday) === 1) {
+                $body['ДатаРождения'] = substr($bday, 0, 10) . 'T00:00:00';
+            }
+            $mapped = ImportIdMapRepository::findExtId('onec', $tenant, 'client', $localId) ?? '';
+            $r = $mapped !== '' ? $io->odataPatch('Catalog_Пациенты', $mapped, $body) : $io->odataCreate('Catalog_Пациенты', $body);
+
+            return !empty($r['ok']) ? ['ok' => true, 'ext_id' => (string)$r['id'], 'error' => ''] : $fail((string)$r['error']);
+        }
+        $mapEntity = 'procedure';
+        $mapped = ImportIdMapRepository::findExtId('onec', $tenant, $mapEntity, $localId) ?? '';
+        if ($op === 'delete') {
+            if ($mapped === '') {
+                return ['ok' => true, 'ext_id' => '', 'error' => ''];
+            }
+            $r = $io->odataDelete('Document_Прием', $mapped);
+
+            return !empty($r['ok']) ? ['ok' => true, 'ext_id' => $mapped, 'error' => ''] : $fail((string)$r['error']);
+        }
+        $dtStart = (int)($payload['dtstart'] ?? 0);
+        if ($dtStart < 1) {
+            return $fail('dtstart_required');
+        }
+        $clientLocal = (int)($payload['id_user'] ?? 0);
+        $staffLocal = (int)($payload['id_operator'] ?? 0);
+        $patient = $clientLocal > 0 ? (ImportIdMapRepository::findExtId('onec', $tenant, 'client', $clientLocal) ?? '') : '';
+        $doctor = $staffLocal > 0 ? (ImportIdMapRepository::findExtId('onec', $tenant, 'staff', $staffLocal) ?? '') : '';
+        if ($patient === '') {
+            return $fail('patient_not_mapped');
+        }
+        if ($doctor === '') {
+            return $fail('doctor_not_mapped');
+        }
+        $goodLocal = (int)($payload['id_good'] ?? 0);
+        $service = $goodLocal > 0 ? (ImportIdMapRepository::findExtId('onec', $tenant, 'service', $goodLocal) ?? '') : '';
+        $dtEnd = (int)($payload['dtend'] ?? 0);
+        $dur = $dtEnd > $dtStart ? $dtEnd - $dtStart : 1800;
+        $body = [
+            'Date' => date('Y-m-d\TH:i:s', $dtStart),
+            'ДлительностьСек' => $dur,
+            'Пациент_Key' => $patient,
+            'Врач_Key' => $doctor,
+            'Posted' => true,
+        ];
+        if ($service !== '') {
+            $body['Услуга_Key'] = $service;
+        }
+        $r = $mapped !== '' && $op !== 'create'
+            ? $io->odataPatch('Document_Прием', $mapped, $body)
+            : $io->odataCreate('Document_Прием', $body);
+
+        return !empty($r['ok']) ? ['ok' => true, 'ext_id' => (string)$r['id'], 'error' => ''] : $fail((string)$r['error']);
     }
 }

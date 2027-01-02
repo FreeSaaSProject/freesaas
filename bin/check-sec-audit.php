@@ -2,6 +2,15 @@
 <?php
 declare(strict_types=1);
 
+if (!is_dir(dirname(__DIR__) . "/modules/security")) {
+    echo "SKIP modules/security is not on disk\n";
+    exit(0);
+}
+if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
+    echo "SKIP modules/llm is not on disk\n";
+    exit(0);
+}
+
 /**
  * Deployment profiles, configuration audit and assessment report (module `security`).
  * - profiles load and inherit (healthcare ⊇ personal_data, isolated ⊇ healthcare, standard = no policy);
@@ -168,7 +177,8 @@ try {
     $assert(!in_array('/security/audit', $meta['routes']['pages'] ?? [], true) && !in_array('/security/access', $meta['routes']['pages'] ?? [], true) && in_array('/security/profile', $meta['routes']['pages'] ?? [], true), 'old audit and access pages are gone; profile apply stays');
     $assert(isset($ops['security.access']) && ($ops['security.access']['side_effect'] ?? '') === 'read' && ($ops['security.access']['path'] ?? '') === '/advisor', 'agent op security.access is declared (read) on /advisor');
     $assert(in_array('security.access.collect', $meta['hooks']['publish'] ?? [], true) && in_array('advisor.collect', $meta['hooks']['subscribe'] ?? [], true), 'hooks: access.collect published, advisor subscribed');
-    $assert(str_contains((string)file_get_contents($root . '/bin/freesaas.php'), "case 'security':"), 'the CLI knows `security`');
+    $assert(is_file($root . '/modules/security/lib/SecurityCli.php')
+        && str_contains((string)file_get_contents($root . '/modules/security/bootstrap.php'), 'SecurityCli::register()'), 'the security module registers the CLI command');
 } finally {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

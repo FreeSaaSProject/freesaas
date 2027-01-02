@@ -178,4 +178,8 @@ return [
   'workweeks.change.shift_horizon.benefit' => 'Set how many days ahead shifts are open for booking.',
     'workweeks.module.offer' => 'Shift schedules',
     'workweeks.module.pitch' => 'Who works when: shifts of specialists and front desk',
+    'workweeks.users.err.in_use' => 'Linked to workweeks ({n})',
+    'workweeks.user.assist_team' => 'Support team',
+    'workweeks.change.assist_team.title' => 'Shifts: support-team flag on the staff card',
+    'workweeks.change.assist_team.benefit' => 'Mark a staffer as support team from the staff card when Shifts is on.',
 ];

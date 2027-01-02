@@ -72,7 +72,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/docs.md",
+        "docs": "modules/docs/docs/agent.md",
         "ops": [
             {
                 "id": "docs.list",
@@ -239,7 +239,7 @@
                 "path": "/documents/defs/new",
                 "permission": "docs.manage",
                 "side_effect": "write",
-                "description": "Create a template; required code, name, kind. Placeholders: see docs.defs.get / docs/agents/docs.md",
+                "description": "Create a template; required code, name, kind. Placeholders: see docs.defs.get / modules/docs/docs/agent.md",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -626,6 +626,13 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_clients` / `base_procedures` / `base_events` / `base_records` (read)",
+            "owner": "docs",
+            "note": "Merge context + spawn triggers; no medical columns added to these tables"
+        }
+    ],
     "tables": [
         "base_doc_defs",
         "base_doc_def_versions",

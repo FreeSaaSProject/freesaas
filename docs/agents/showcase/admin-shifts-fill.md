@@ -17,5 +17,5 @@ This is the planning half of [vacation-move.md](vacation-move.md): move leave fi
 
 ## Proof
 
-- Runbooks: [assistant-groups.md](../assistant-groups.md), workweeks agent ops  
+- Runbooks: [assistant-groups.md](../../../modules/assistant_groups/docs/agent.md), workweeks agent ops  
 - Maintainers: [Assistant groups](2f2bb67e-708e-4b9f-8931-21e1c97762a4)

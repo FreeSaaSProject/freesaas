@@ -358,20 +358,46 @@ final class SafeHttp
      * POST with the same rules as get(): https, public address, pinned DNS, size cap; redirects are never followed.
      * The body comes back for any HTTP code, ok = 2xx.
      *
+     * Pass `$allowPrivate = true` only for operator-supplied on-premise targets (LAN 1C), same hatch as get().
+     *
      * @param list<string> $headers
      * @return array{ok:bool,body:string,http:int,error:string} http 0 = the answer did not arrive
      */
-    public static function post(string $url, string $body, array $headers = [], int $maxBytes = self::DEFAULT_MAX_BYTES, int $timeout = 30): array
+    public static function post(string $url, string $body, array $headers = [], int $maxBytes = self::DEFAULT_MAX_BYTES, int $timeout = 30, bool $allowPrivate = false): array
     {
-        $v = self::validateOutboundUrl($url);
+        return self::send('POST', $url, $body, $headers, $maxBytes, $timeout, $allowPrivate);
+    }
+
+    /**
+     * PUT / PATCH / DELETE / POST with the same SSRF rules as get(). Redirects are never followed.
+     *
+     * @param list<string> $headers
+     * @return array{ok:bool,body:string,http:int,error:string}
+     */
+    public static function send(
+        string $method,
+        string $url,
+        string $body = '',
+        array $headers = [],
+        int $maxBytes = self::DEFAULT_MAX_BYTES,
+        int $timeout = 30,
+        bool $allowPrivate = false
+    ): array {
+        $method = strtoupper(trim($method));
+        if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+            return ['ok' => false, 'body' => '', 'http' => 0, 'error' => 'bad method'];
+        }
+        $v = self::validateOutboundUrl($url, true, $allowPrivate);
         if (!$v['ok']) {
             return ['ok' => false, 'body' => '', 'http' => 0, 'error' => $v['error']];
         }
+        if (!function_exists('curl_init')) {
+            return ['ok' => false, 'body' => '', 'http' => 0, 'error' => 'curl required'];
+        }
         $out = '';
         $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $body,
+        $opts = [
+            CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_TIMEOUT => $timeout,
             CURLOPT_CONNECTTIMEOUT => min(8, $timeout),
@@ -386,7 +412,13 @@ final class SafeHttp
 
                 return strlen($out) > $maxBytes ? 0 : strlen($chunk);
             },
-        ]);
+        ];
+        if ($method !== 'GET' && $method !== 'DELETE') {
+            $opts[CURLOPT_POSTFIELDS] = $body;
+        } elseif ($method === 'DELETE' && $body !== '') {
+            $opts[CURLOPT_POSTFIELDS] = $body;
+        }
+        curl_setopt_array($ch, $opts);
         $ok = curl_exec($ch);
         $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         if ($ok === false) {

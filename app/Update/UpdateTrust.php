@@ -278,7 +278,7 @@ final class UpdateTrust
     /** @param array<string,mixed> $res */
     private static function journal(string $package, array $res, string $mode): void
     {
-        error_log('[updates] ' . $package . ': signature check ' . (string)$res['status'] . ' (' . $mode . '): ' . (string)$res['message']);
+        AppLog::warn('updates', $package . ': signature check ' . (string)$res['status'] . ' (' . $mode . '): ' . (string)$res['message'], ['package' => $package, 'status' => (string)$res['status']]);
         if (class_exists('EventBus', false)) {
             EventBus::emit('security.event', ['type' => 'update.unverified', 'severity' => $mode === 'enforce' ? 'alert' : 'warn', 'user_id' => 0, 'data' => [
                 'package' => $package, 'status' => (string)$res['status'], 'mode' => $mode, 'key_id' => (string)$res['key_id'],

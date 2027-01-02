@@ -100,6 +100,7 @@ foreach ($workerRoutes as $path => $file) {
         'module' => 'egisz',
         'methods' => ['GET', 'POST'],
         'public' => true,
+        'csrf' => false,
         'handler' => static function () use ($file): void {
             require base_path('modules/egisz/pages/' . $file);
         },

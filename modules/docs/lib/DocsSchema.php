@@ -377,7 +377,7 @@ final class DocsSchema
                     $u = (string)($item['unit'] ?? '');
                     $s = (float)($item['sum'] ?? 0);
                     if ($n !== '') {
-                        $bits[] = $n . ' (' . $q . ($u !== '' ? ' ' . $u : '') . ' — ' . number_format($s, 2, '.', ' ') . ')';
+                        $bits[] = $n . ' (' . $q . ($u !== '' ? ' ' . $u : '') . ' — ' . I18n::number($s, 2) . ')';
                     }
                 }
                 return implode('; ', $bits);

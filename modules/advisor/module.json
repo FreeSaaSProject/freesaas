@@ -2,7 +2,7 @@
     "id": "advisor",
     "name": "advisor.module.name",
     "description": "advisor.module.description",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "type": "product",
     "runtime": "admin",
     "configurator": {
@@ -51,7 +51,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/advisor.md",
+        "docs": "modules/advisor/docs/agent.md",
         "ops": [
             {
                 "id": "advisor.list",

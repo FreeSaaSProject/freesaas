@@ -69,7 +69,7 @@ final class Secrets
         try {
             return self::seal($plain, $context);
         } catch (Throwable $e) {
-            error_log('[secrets] ' . $context . ' not sealed: ' . $e->getMessage());
+            AppLog::warn('secrets', $context . ' not sealed: ' . $e->getMessage());
             return $plain;
         }
     }
@@ -159,7 +159,7 @@ final class Secrets
         $ctx = self::dbContext($table, $column);
         $sealed = self::protect($value, $ctx);
         if ($maxLen > 0 && strlen($sealed) > $maxLen) {
-            error_log('[secrets] ' . $ctx . ' not sealed: envelope longer than the column (' . $maxLen . ')');
+            AppLog::warn('secrets', $ctx . ' not sealed: envelope longer than the column (' . $maxLen . ')');
             return $value;
         }
         return $sealed;
@@ -277,7 +277,7 @@ final class Secrets
     {
         if (!isset(self::$failures[$context])) {
             self::$failures[$context] = $reason;
-            error_log('[secrets] cannot open ' . $context . ': ' . $reason);
+            AppLog::warn('secrets', 'cannot open ' . $context . ': ' . $reason);
         }
         return '';
     }

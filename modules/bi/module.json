@@ -2,7 +2,7 @@
     "id": "bi",
     "name": "bi.module.name",
     "description": "bi.module.description",
-    "version": "1.4.3",
+    "version": "1.4.4",
     "recommend_reason": "bi.module.recommend_reason",
     "recommend_when": [
         "ledger"
@@ -49,7 +49,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/bi.md",
+        "docs": "modules/bi/docs/agent.md",
         "ops": [
             {
                 "id": "bi.families.list",

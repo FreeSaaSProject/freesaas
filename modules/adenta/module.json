@@ -1,0 +1,376 @@
+{
+    "id": "adenta",
+    "name": "adenta.module.name",
+    "description": "adenta.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "adenta.module.offer",
+        "pitch": "adenta.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0"
+    },
+    "provides": [
+        "adenta.pull",
+        "adenta.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "adenta.view",
+            "label": "adenta.perm.view"
+        },
+        {
+            "id": "adenta.edit",
+            "label": "adenta.perm.edit"
+        },
+        {
+            "id": "adenta.import",
+            "label": "adenta.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/adenta",
+            "/adenta/import",
+            "/adenta/import/longjob",
+            "/adenta/settings",
+            "/adenta/jobs/ping",
+            "/adenta/jobs/import-refs",
+            "/adenta/jobs/import-clients",
+            "/adenta/jobs/import-schedule",
+            "/adenta/jobs/import-workweeks",
+            "/adenta/jobs/import-payments",
+            "/adenta/jobs/outbox",
+            "/adenta/hook"
+        ]
+    },
+    "agent": {
+        "docs": "modules/adenta/docs/agent.md",
+        "ops": [
+            {
+                "id": "adenta.status",
+                "method": "GET",
+                "path": "/adenta",
+                "permission": "adenta.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "adenta.ping",
+                "method": "POST",
+                "path": "/adenta",
+                "permission": "adenta.view",
+                "side_effect": "write",
+                "description": "Session ping: stub stores the journal fixture; live checks the hook token. Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "ping"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "adenta.import.status",
+                "method": "GET",
+                "path": "/adenta/import",
+                "permission": "adenta.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "adenta.import.run",
+                "method": "POST",
+                "path": "/adenta/import",
+                "permission": "adenta.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Reads the last web-script journal. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "refs",
+                                "clients",
+                                "schedule",
+                                "workweeks",
+                                "payments",
+                                "outbox"
+                            ]
+                        },
+                        "dry_run": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "adenta.import.longjob",
+                "method": "POST",
+                "path": "/adenta/import/longjob",
+                "permission": "adenta.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "job_start",
+                                "job_tick",
+                                "job_cancel"
+                            ]
+                        },
+                        "kind": {
+                            "type": "string"
+                        },
+                        "job_id": {
+                            "type": "string"
+                        },
+                        "dry_run": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "adenta.settings.get",
+                "method": "GET",
+                "path": "/adenta/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "adenta.settings.save",
+                "method": "POST",
+                "path": "/adenta/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/adenta.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "adenta.jobs.ping",
+                "method": "POST",
+                "path": "/adenta/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Adenta-Token"
+            },
+            {
+                "id": "adenta.jobs.import_refs",
+                "method": "POST",
+                "path": "/adenta/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Adenta-Token; dry_run"
+            },
+            {
+                "id": "adenta.jobs.import_clients",
+                "method": "POST",
+                "path": "/adenta/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Adenta-Token; dry_run"
+            },
+            {
+                "id": "adenta.jobs.import_schedule",
+                "method": "POST",
+                "path": "/adenta/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Adenta-Token; dry_run"
+            },
+            {
+                "id": "adenta.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/adenta/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Adenta-Token; dry_run"
+            },
+            {
+                "id": "adenta.jobs.import_payments",
+                "method": "POST",
+                "path": "/adenta/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Adenta-Token; dry_run"
+            },
+            {
+                "id": "adenta.jobs.outbox",
+                "method": "POST",
+                "path": "/adenta/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Adenta-Token"
+            },
+            {
+                "id": "adenta.inbound.hook",
+                "method": "POST",
+                "path": "/adenta/hook",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Adenta web-script hook; journal=patients|visits|payments, action=1|2|3. Auth ?token= or X-Adenta-Hook-Token. Body Success."
+            }
+        ]
+    },
+    "jobs": [
+        "/adenta/jobs/ping",
+        "/adenta/jobs/import-refs",
+        "/adenta/jobs/import-clients",
+        "/adenta/jobs/import-schedule",
+        "/adenta/jobs/import-workweeks",
+        "/adenta/jobs/import-payments",
+        "/adenta/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "adenta.menu.group",
+            "num": 10,
+            "path": "/adenta",
+            "icon": "📡",
+            "title": "adenta.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "adenta.menu.group",
+            "num": 20,
+            "path": "/adenta/import",
+            "icon": "⬇️",
+            "title": "adenta.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "adenta.menu.group",
+            "num": 90,
+            "path": "/adenta/settings",
+            "icon": "⚙️",
+            "title": "adenta.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_adenta_sync_state",
+        "base_adenta_outbox",
+        "base_adenta_journal"
+    ],
+    "data": {
+        "classes": [
+            "personal",
+            "secret"
+        ],
+        "tables": {
+            "base_adenta_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_adenta_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            },
+            "base_adenta_journal": {
+                "payload_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "adenta.setup.step.config",
+                "description": "adenta.setup.step.config_help",
+                "href": "/adenta/settings",
+                "ask_user": "adenta.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "adenta.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

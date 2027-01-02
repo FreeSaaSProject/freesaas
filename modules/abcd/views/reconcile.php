@@ -5,7 +5,7 @@ declare(strict_types=1);
 /** @var array<string,mixed> $meta */
 
 $fmt = static function ($v): string {
-    return number_format((float)$v, 2, '.', ' ');
+    return I18n::number((float)$v, 2);
 };
 $prev = $year - 1;
 $next = $year + 1;

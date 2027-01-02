@@ -69,7 +69,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/yandex-direct.md",
+        "docs": "modules/yandex_direct/docs/agent.md",
         "ops": [
             {
                 "id": "yandex_direct.list",

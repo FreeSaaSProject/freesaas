@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "suppliers.create",
+        "suppliers.get",
+        "suppliers.list",
+        "suppliers.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

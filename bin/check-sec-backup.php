@@ -12,10 +12,19 @@ declare(strict_types=1);
  *
  * Exit: 0 ok, 1 fail
  */
-require_once dirname(__DIR__) . '/app/bootstrap.php';
-foreach (['BackupConfig', 'BackupCrypto', 'BackupRestore', 'BackupTarWriter'] as $cls) {
-    require_once dirname(__DIR__) . '/modules/backups/lib/' . $cls . '.php';
+if (!is_dir(dirname(__DIR__) . '/modules/backups')) {
+    echo "SKIP modules/backups is not on disk\n";
+    exit(0);
 }
+
+require_once dirname(__DIR__) . '/app/bootstrap.php';
+$loader = dirname(__DIR__) . '/modules/backups/lib/BackupLibs.php';
+if (!is_file($loader)) {
+    echo "SKIP modules/backups libraries missing on disk\n";
+    exit(0);
+}
+require_once $loader;
+BackupLibs::boot();
 
 $failed = 0;
 $assert = static function (bool $ok, string $msg) use (&$failed): void {

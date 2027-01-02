@@ -93,9 +93,23 @@ final class OnecConnectionsRepository
         if ($password !== '') {
             $sealed = Secrets::protectDb($password, self::TABLE, 'PASSWORD');
         }
+        $apiToken = (string)($in['api_token'] ?? '');
+        $sealedToken = $old !== null ? self::rawToken($id) : null;
+        if ($apiToken !== '') {
+            $sealedToken = Secrets::protectDb($apiToken, self::TABLE, 'API_TOKEN');
+        }
+        $sot = strtolower(trim((string)($in['appointment_sot'] ?? ($old['appointment_sot'] ?? 'onec'))));
+        if (!in_array($sot, ['onec', 'freesaas'], true)) {
+            return $fail('bad_sot');
+        }
+        $httpBase = trim((string)($in['http_base'] ?? ($old['http_base'] ?? '')));
+        if ($httpBase !== '' && (strncasecmp($httpBase, 'https://', 8) !== 0 || strlen($httpBase) > 500 || preg_match('#\s#', $httpBase) === 1)) {
+            return $fail('bad_url');
+        }
         $entities = $in['entities'] ?? ($old['entities'] ?? null);
         $entitiesJson = is_array($entities) ? json_encode(array_values(array_unique(array_map('strval', $entities)))) : null;
         $now = time();
+        $dual = Database::columnExists(self::TABLE, 'PUSH_ENABLED');
         $vals = [
             trim((string)($in['name'] ?? ($old['name'] ?? ''))) !== '' ? mb_substr(trim((string)($in['name'] ?? $old['name'])), 0, 191) : $code,
             $configId,
@@ -112,19 +126,35 @@ final class OnecConnectionsRepository
             max(0, (int)($in['ledger_type_refund'] ?? ($old['ledger_type_refund'] ?? 0))),
             array_key_exists('enabled', $in) ? (!empty($in['enabled']) ? 1 : 0) : (int)($old['enabled'] ?? 1),
         ];
+        if ($dual) {
+            $vals[] = array_key_exists('pull_enabled', $in) ? (!empty($in['pull_enabled']) ? 1 : 0) : (int)($old['pull_enabled'] ?? 1);
+            $vals[] = array_key_exists('push_enabled', $in) ? (!empty($in['push_enabled']) ? 1 : 0) : (int)($old['push_enabled'] ?? 0);
+            $vals[] = $sot;
+            $vals[] = mb_substr(trim((string)($in['clinic_id'] ?? ($old['clinic_id'] ?? ''))), 0, 64);
+            $vals[] = $httpBase;
+            $vals[] = $sealedToken;
+        }
         $pdo = Database::pdo();
         if ($id > 0) {
-            $pdo->prepare(
-                'UPDATE base_onec_connections SET NAME=?, CONFIG_ID=?, TRANSPORT=?, BASE_URL=?, USERNAME=?, PASSWORD=?, ALLOW_PRIVATE=?,
-                 PAGE_SIZE=?, ENTITIES=?, LEDGER_ACCOUNT_ID=?, LEDGER_TYPE_IN=?, LEDGER_TYPE_OUT=?, LEDGER_TYPE_REFUND=?, ENABLED=?, DT_UPDATE=? WHERE ID=?'
-            )->execute(array_merge($vals, [$now, $id]));
+            $sql = 'UPDATE base_onec_connections SET NAME=?, CONFIG_ID=?, TRANSPORT=?, BASE_URL=?, USERNAME=?, PASSWORD=?, ALLOW_PRIVATE=?,
+                 PAGE_SIZE=?, ENTITIES=?, LEDGER_ACCOUNT_ID=?, LEDGER_TYPE_IN=?, LEDGER_TYPE_OUT=?, LEDGER_TYPE_REFUND=?, ENABLED=?';
+            if ($dual) {
+                $sql .= ', PULL_ENABLED=?, PUSH_ENABLED=?, APPOINTMENT_SOT=?, CLINIC_ID=?, HTTP_BASE=?, API_TOKEN=?';
+            }
+            $sql .= ', DT_UPDATE=? WHERE ID=?';
+            $pdo->prepare($sql)->execute(array_merge($vals, [$now, $id]));
 
             return ['ok' => true, 'id' => $id, 'error' => ''];
         }
+        $cols = 'CODE, NAME, CONFIG_ID, TRANSPORT, BASE_URL, USERNAME, PASSWORD, ALLOW_PRIVATE,
+             PAGE_SIZE, ENTITIES, LEDGER_ACCOUNT_ID, LEDGER_TYPE_IN, LEDGER_TYPE_OUT, LEDGER_TYPE_REFUND, ENABLED';
+        $qs = '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?';
+        if ($dual) {
+            $cols .= ', PULL_ENABLED, PUSH_ENABLED, APPOINTMENT_SOT, CLINIC_ID, HTTP_BASE, API_TOKEN';
+            $qs .= ',?,?,?,?,?,?';
+        }
         $pdo->prepare(
-            'INSERT INTO base_onec_connections (CODE, NAME, CONFIG_ID, TRANSPORT, BASE_URL, USERNAME, PASSWORD, ALLOW_PRIVATE,
-             PAGE_SIZE, ENTITIES, LEDGER_ACCOUNT_ID, LEDGER_TYPE_IN, LEDGER_TYPE_OUT, LEDGER_TYPE_REFUND, ENABLED, DT_CREATE, DT_UPDATE)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            "INSERT INTO base_onec_connections ({$cols}, DT_CREATE, DT_UPDATE) VALUES ({$qs},?,?)"
         )->execute(array_merge([$code], $vals, [$now, $now]));
 
         return ['ok' => true, 'id' => (int)$pdo->lastInsertId(), 'error' => ''];
@@ -138,6 +168,11 @@ final class OnecConnectionsRepository
         $pdo = Database::pdo();
         $pdo->prepare('DELETE FROM base_onec_sync_state WHERE ID_CONNECTION = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM base_onec_runs WHERE ID_CONNECTION = ?')->execute([$id]);
+        if (class_exists('OnecOutboxRepository', false)) {
+            OnecOutboxRepository::deleteForConnection($id);
+        } elseif (Database::tableExists('base_onec_outbox')) {
+            $pdo->prepare('DELETE FROM base_onec_outbox WHERE ID_CONNECTION = ?')->execute([$id]);
+        }
         $pdo->prepare('DELETE FROM base_onec_connections WHERE ID = ?')->execute([$id]);
     }
 
@@ -154,10 +189,16 @@ final class OnecConnectionsRepository
         return (string)Secrets::openDb(self::rawPassword($id), self::TABLE, 'PASSWORD');
     }
 
-    /** What the UI and the agent API may show: no password, only whether one is stored. */
+    /** Clear-text HTTP/API token for a writable plugin (never put it into a response, log or journal). */
+    public static function apiToken(int $id): string
+    {
+        return (string)Secrets::openDb(self::rawToken($id), self::TABLE, 'API_TOKEN');
+    }
+
+    /** What the UI and the agent API may show: no password or token, only whether one is stored. */
     public static function publicView(array $c): array
     {
-        unset($c['password']);
+        unset($c['password'], $c['api_token']);
 
         return $c;
     }
@@ -165,6 +206,18 @@ final class OnecConnectionsRepository
     private static function rawPassword(int $id): ?string
     {
         $st = Database::pdo()->prepare('SELECT PASSWORD FROM base_onec_connections WHERE ID = ? LIMIT 1');
+        $st->execute([$id]);
+        $v = $st->fetchColumn();
+
+        return $v === false || $v === null ? null : (string)$v;
+    }
+
+    private static function rawToken(int $id): ?string
+    {
+        if ($id < 1 || !Database::columnExists(self::TABLE, 'API_TOKEN')) {
+            return null;
+        }
+        $st = Database::pdo()->prepare('SELECT API_TOKEN FROM base_onec_connections WHERE ID = ? LIMIT 1');
         $st->execute([$id]);
         $v = $st->fetchColumn();
 
@@ -197,6 +250,12 @@ final class OnecConnectionsRepository
             'ledger_type_refund' => (int)$r['LEDGER_TYPE_REFUND'],
             'enabled' => (int)$r['ENABLED'],
             'last_run_at' => (int)$r['LAST_RUN_AT'],
+            'pull_enabled' => array_key_exists('PULL_ENABLED', $r) ? (int)$r['PULL_ENABLED'] : 1,
+            'push_enabled' => array_key_exists('PUSH_ENABLED', $r) ? (int)$r['PUSH_ENABLED'] : 0,
+            'appointment_sot' => (string)($r['APPOINTMENT_SOT'] ?? 'onec') !== '' ? (string)$r['APPOINTMENT_SOT'] : 'onec',
+            'clinic_id' => (string)($r['CLINIC_ID'] ?? ''),
+            'http_base' => (string)($r['HTTP_BASE'] ?? ''),
+            'has_api_token' => (string)($r['API_TOKEN'] ?? '') !== '',
         ];
     }
 }

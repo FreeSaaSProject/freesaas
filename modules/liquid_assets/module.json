@@ -55,7 +55,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/liquid_assets.md",
+        "docs": "modules/liquid_assets/docs/agent.md",
         "ops": [
             {
                 "id": "liquid_assets.report",

@@ -178,4 +178,8 @@ return [
   'workweeks.change.shift_horizon.benefit' => 'Задаётся, на сколько дней вперёд открыты смены для записи.',
     'workweeks.module.offer' => 'Графики смен',
     'workweeks.module.pitch' => 'Кто и когда работает: смены специалистов и администраторов',
+    'workweeks.users.err.in_use' => 'Есть смены ({n})',
+    'workweeks.user.assist_team' => 'Вспомогательная команда',
+    'workweeks.change.assist_team.title' => 'Смены: флаг вспомогательной команды на карточке',
+    'workweeks.change.assist_team.benefit' => 'Отметить сотрудника как вспомогательную команду можно на карточке, когда включены Смены.',
 ];

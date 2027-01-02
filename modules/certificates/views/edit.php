@@ -57,8 +57,8 @@ $productIds = is_array($row['product_ids'] ?? null) ? $row['product_ids'] : [];
       <input type="number" step="0.01" name="face_value" value="<?= e((string)($row['face_value'] ?? 0)) ?>">
     </label>
     <?php if (!$isNew): ?>
-      <p class="muted"><?= te('certificates.field.used_amount') ?>: <?= e(number_format((float)($row['used_amount'] ?? 0), 2, '.', ' ')) ?>
-        · <?= te('certificates.field.balance') ?>: <?= e(number_format((float)($row['balance'] ?? 0), 2, '.', ' ')) ?></p>
+      <p class="muted"><?= te('certificates.field.used_amount') ?>: <?= e(I18n::number((float)($row['used_amount'] ?? 0), 2)) ?>
+        · <?= te('certificates.field.balance') ?>: <?= e(I18n::number((float)($row['balance'] ?? 0), 2)) ?></p>
       <p><a href="/certificates/ledger?id_cert=<?= (int)$row['id'] ?>"><?= te('certificates.edit.ledger_link') ?></a></p>
     <?php endif; ?>
   </fieldset>

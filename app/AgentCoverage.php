@@ -106,15 +106,91 @@ final class AgentCoverage
         return $current;
     }
 
+    public static function baselineDir(string $root): string
+    {
+        return $root . '/modules';
+    }
+
+    public static function baselineFile(string $root, string $id): string
+    {
+        return $root . '/modules/' . $id . '/agent-coverage-baseline.json';
+    }
+
+    public static function legacyBaselinePath(string $root): string
+    {
+        return $root . '/docs/agents/agent-coverage-baseline.json';
+    }
+
     /**
-     * Frozen gaps from docs/agents/agent-coverage-baseline.json (empty when the file is absent).
+     * Frozen gaps from modules/<id>/agent-coverage-baseline.json.
      *
      * @return array<string, array{ops?:list<string>,uncovered_routes?:list<string>,uncovered_actions?:list<string>}>
      */
     public static function baseline(string $root): array
     {
-        $raw = json_decode((string)@file_get_contents($root . '/docs/agents/agent-coverage-baseline.json'), true);
+        $out = [];
+        foreach (glob($root . '/modules/*/agent-coverage-baseline.json') ?: [] as $file) {
+            $id = basename(dirname($file));
+            if (!preg_match('/^[a-z][a-z0-9_]*$/', $id)) {
+                continue;
+            }
+            $raw = json_decode((string)@file_get_contents($file), true);
+            if (!is_array($raw)) {
+                continue;
+            }
+            $out[$id] = [
+                'ops' => array_values(array_map('strval', is_array($raw['ops'] ?? null) ? $raw['ops'] : [])),
+                'uncovered_routes' => array_values(array_map('strval', is_array($raw['uncovered_routes'] ?? null) ? $raw['uncovered_routes'] : [])),
+                'uncovered_actions' => array_values(array_map('strval', is_array($raw['uncovered_actions'] ?? null) ? $raw['uncovered_actions'] : [])),
+            ];
+        }
+        if ($out !== []) {
+            ksort($out);
+            return $out;
+        }
+        $raw = json_decode((string)@file_get_contents(self::legacyBaselinePath($root)), true);
         return is_array($raw['modules'] ?? null) ? $raw['modules'] : [];
+    }
+
+    /**
+     * Write per-module baseline files. When $onlyId is set, rewrite that module only.
+     *
+     * @param array<string, array{ops:list<string>,uncovered_routes:list<string>,uncovered_actions:list<string>}> $modules
+     */
+    public static function writeBaseline(string $root, array $modules, ?string $onlyId = null): void
+    {
+        $legacy = self::legacyBaselinePath($root);
+        $encode = static function (array $row): string {
+            $payload = [
+                'ops' => array_values($row['ops'] ?? []),
+                'uncovered_routes' => array_values($row['uncovered_routes'] ?? []),
+                'uncovered_actions' => array_values($row['uncovered_actions'] ?? []),
+            ];
+            return json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+        };
+        $writeOne = static function (string $id, array $row) use ($root, $encode): void {
+            $dir = $root . '/modules/' . $id;
+            if (!is_dir($dir)) {
+                throw new RuntimeException('cannot write baseline, missing module folder: ' . $id);
+            }
+            file_put_contents(self::baselineFile($root, $id), $encode($row));
+        };
+        if ($onlyId !== null) {
+            if (!isset($modules[$onlyId])) {
+                throw new InvalidArgumentException('module not in scan: ' . $onlyId);
+            }
+            $writeOne($onlyId, $modules[$onlyId]);
+            if (is_file($legacy)) {
+                @unlink($legacy);
+            }
+            return;
+        }
+        foreach ($modules as $id => $row) {
+            $writeOne((string)$id, $row);
+        }
+        if (is_file($legacy)) {
+            @unlink($legacy);
+        }
     }
 
     /**

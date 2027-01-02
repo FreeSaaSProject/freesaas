@@ -2,7 +2,7 @@
     "id": "calendar",
     "name": "calendar.module.name",
     "description": "calendar.module.description",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -60,7 +60,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/calendar.md",
+        "docs": "modules/calendar/docs/agent.md",
         "ops": [
             {
                 "id": "calendar.week",
@@ -489,6 +489,7 @@
     "hooks": {
         "subscribe": [
             "import.pseudo.purge.targets",
+            "core.bulk.check_item",
             "core.dashboard.catalog",
             "core.dashboard.widgets",
             "assistant.write.preview",

@@ -17,7 +17,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/ai-employees-bot.md",
+        "docs": "modules/ai_employees_bot/docs/agent.md",
         "ops": [
             {
                 "id": "ai_employees_bot.status",

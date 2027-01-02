@@ -1,0 +1,26 @@
+{
+    "ops": [
+        "clientics.import.run",
+        "clientics.import.status",
+        "clientics.inventory",
+        "clientics.jobs.import_appointments",
+        "clientics.jobs.import_clients",
+        "clientics.jobs.import_refs",
+        "clientics.jobs.inventory",
+        "clientics.jobs.outbox",
+        "clientics.jobs.ping",
+        "clientics.ping",
+        "clientics.settings.get",
+        "clientics.settings.save",
+        "clientics.status"
+    ],
+    "uncovered_routes": [
+        "/clientics/import/longjob",
+        "/clientics/webhook"
+    ],
+    "uncovered_actions": [
+        "job_cancel",
+        "job_start",
+        "job_tick"
+    ]
+}

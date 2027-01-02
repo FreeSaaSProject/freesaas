@@ -44,6 +44,7 @@ $configs = $payload['configurations'];
           <br><code class="muted"><?= e((string)$c['code']) ?></code>
           <?php if (empty($c['enabled'])): ?><span class="muted">· <?= te('onec.off') ?></span><?php endif; ?>
           <?php if ((string)$c['transport'] === 'mock'): ?><span class="muted">· <?= te('onec.f.transport_mock') ?></span><?php endif; ?>
+          <?php if (!empty($c['push_enabled'])): ?><span class="muted">· <?= te('onec.f.push_on') ?></span><?php endif; ?>
         </td>
         <td><?= $c['config_label'] !== '' ? e((string)$c['config_label']) : '—' ?><?= $c['draft'] ? ' <span class="muted">· ' . te('onec.draft') . '</span>' : '' ?></td>
         <td><?= e(implode(', ', (array)$c['entities_enabled'])) ?: '—' ?></td>

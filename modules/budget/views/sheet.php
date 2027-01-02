@@ -19,7 +19,7 @@ $curYm = date('Y-m');
 $blockHtml = (array)($blocks['html'] ?? []);
 $blockTotals = (array)($blocks['totals'] ?? []);
 $money = static function ($n): string {
-    return number_format((float)$n, 0, '.', ' ');
+    return I18n::number((float)$n, 0);
 };
 /** Extension meta rows (budget.sheet.blocks) → matrix meta rows; a cell is keyed by column key or index. */
 $blockMeta = static function (array $columns) use ($blocks, $money): array {

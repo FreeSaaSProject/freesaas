@@ -3,7 +3,7 @@
 This directory is the source for a future FreeSaaS Integrations page. It is not published on the site yet.
 
 - [`clients.json`](clients.json) — machine-readable client list, support level, callbacks, and check date.
-- Human matrix: [`docs/agents/ai-clients.md`](../../docs/agents/ai-clients.md).
+- Human matrix: [`modules/llm/docs/ai-clients.md`](../../modules/llm/docs/ai-clients.md).
 
 ## Connect any listed client
 

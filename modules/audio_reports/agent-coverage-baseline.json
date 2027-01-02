@@ -1,0 +1,25 @@
+{
+    "ops": [
+        "audio_reports.agent.day_report",
+        "audio_reports.calendar.day",
+        "audio_reports.day.reparse",
+        "audio_reports.day.reparse_full",
+        "audio_reports.day_report",
+        "audio_reports.summaries.get",
+        "audio_reports.summaries.list",
+        "audio_reports.summaries.save",
+        "audio_reports.summaries.work"
+    ],
+    "uncovered_routes": [
+        "/audio/calendar/reparse",
+        "/audio/collections",
+        "/audio/collections/{id}"
+    ],
+    "uncovered_actions": [
+        "delete",
+        "month",
+        "preview",
+        "propose",
+        "save"
+    ]
+}

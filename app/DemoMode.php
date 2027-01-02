@@ -16,19 +16,18 @@ final class DemoMode
     public const LOCK_AUTH = 'auth';
     public const LOCK_OFF = 'off';
 
-    /** Paths allowed to POST/PUT/PATCH/DELETE while http_lock is full/auth. */
+    /** Platform paths allowed to POST/PUT/PATCH/DELETE while http_lock is full/auth. */
     private const MUTATION_ALLOW = [
         '/login',
         '/logout',
         '/locale',
-        // Personal chrome pack pick (UserPrefs only; same class as /locale).
-        '/appearance/preview',
         // Token-auth ops (agent_token / cron_token) — shared-hosting bootstrap + /cron/tick.
         '/cron/tick',
         '/cron/status',
-        // Cookieless storefront analytics collect (no staff session).
-        '/webanalytics/collect',
     ];
+
+    /** @var array<string, true> extra paths registered by product modules */
+    private static $moduleMutationAllow = [];
 
     public static function readonly(): bool
     {
@@ -82,17 +81,33 @@ final class DemoMode
         return true;
     }
 
+    /** Product modules register extra demo-safe mutation paths from bootstrap. */
+    public static function allowMutation(string $path): void
+    {
+        $path = self::normalizePath($path);
+        if ($path === '' || $path === '/') {
+            return;
+        }
+        self::$moduleMutationAllow[$path] = true;
+    }
+
     public static function mutationAllowed(string $path): bool
+    {
+        $path = self::normalizePath($path);
+        if (in_array($path, self::MUTATION_ALLOW, true) || isset(self::$moduleMutationAllow[$path])) {
+            return true;
+        }
+        // Entire Surface A (/agent, /agent/…) — token gate, not session CSRF.
+        return $path === '/agent' || strpos($path, '/agent/') === 0;
+    }
+
+    private static function normalizePath(string $path): string
     {
         $path = '/' . ltrim($path, '/');
         if ($path !== '/' && substr($path, -1) === '/') {
             $path = rtrim($path, '/');
         }
-        if (in_array($path, self::MUTATION_ALLOW, true)) {
-            return true;
-        }
-        // Entire Surface A (/agent, /agent/…) — token gate, not session CSRF.
-        return $path === '/agent' || strpos($path, '/agent/') === 0;
+        return $path;
     }
 
     /**

@@ -59,7 +59,7 @@ Live catalog with maturity and dependencies: [freesaas.ru/modules](https://frees
 | **Staff tools** — session JSON or MCP `/llm/mcp` | Agent acting as an employee | Session or OAuth 2.1 | CRM, calendar, finance, warehouse operations with that employee's permissions |
 | **Client tools** — MCP `/mcp` on each storefront domain | A customer's own AI agent | None (public, off by default) | Business info, free slots, booking, own bookings |
 
-Details: [docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](docs/agents/connect-mcp.md) · [client-mcp.md](docs/agents/client-mcp.md).
+Details: [docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](modules/llm/docs/connect-mcp.md) · [client-mcp](modules/client_mcp/docs/agent.md).
 
 Human architecture guide: [docs/GUIDE.md](docs/GUIDE.md) ([RU](docs/GUIDE.ru.md) · [ZH](docs/GUIDE.zh.md)).
 Agent rules: [AGENTS.md](AGENTS.md). Quick path: [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md).
@@ -103,6 +103,7 @@ Compatible with Cursor, Claude Code, Codex, OpenCode and other skills-aware clie
 |-----|----------|
 | [docs/GUIDE.md](docs/GUIDE.md) | Humans — architecture, modules ([RU](docs/GUIDE.ru.md) · [ZH](docs/GUIDE.zh.md)) |
 | [AGENTS.md](AGENTS.md) | Coding agents — hard rules |
+| [docs/MODULES.md](docs/MODULES.md) | Shipped module inventory |
 | [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md) | Fast install + verify |
 | [docs/agents/](docs/agents/) | Runbooks (install, MCP, create module, debug, cases) |
 | [docs/agents/showcase/](docs/agents/showcase/) | What staff already ask the built-in assistant in chat |

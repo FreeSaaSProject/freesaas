@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "recons.day",
+        "recons.day.write"
+    ],
+    "uncovered_routes": [
+        "/recons"
+    ],
+    "uncovered_actions": []
+}

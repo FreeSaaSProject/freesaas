@@ -1,0 +1,14 @@
+{
+    "ops": [
+        "google_ads.delete_account",
+        "google_ads.delete_month",
+        "google_ads.ingest",
+        "google_ads.list",
+        "google_ads.save_account",
+        "google_ads.save_month",
+        "google_ads.settings.get",
+        "google_ads.settings.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

@@ -2,7 +2,7 @@
     "id": "appearance",
     "name": "appearance.module.name",
     "description": "appearance.module.description",
-    "version": "0.2.3",
+    "version": "0.2.5",
     "type": "product",
     "runtime": "admin",
     "configurator": {
@@ -48,7 +48,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/appearance.md",
+        "docs": "modules/appearance/docs/agent.md",
         "ops": [
             {
                 "id": "appearance.get",
@@ -114,7 +114,10 @@
             "core.layout.gate",
             "core.dashboard.rail_options",
             "core.dashboard.rail_options_save",
-            "core.settings.sections"
+            "core.settings.sections",
+            "update.local.detect",
+            "update.local.import",
+            "update.local.export"
         ],
         "publish": [
             "core.layout.theme.resolve"
@@ -124,5 +127,15 @@
         "steps": []
     },
     "recommended": true,
-    "recommend_reason": "appearance.module.recommend"
+    "recommend_reason": "appearance.module.recommend",
+    "majorChanges": [
+        {
+            "id": "local-pack",
+            "version": "0.2.5",
+            "date": "2027-01-02",
+            "path": "/appearance",
+            "title": "appearance.change.local_pack.title",
+            "benefit": "appearance.change.local_pack.benefit"
+        }
+    ]
 }

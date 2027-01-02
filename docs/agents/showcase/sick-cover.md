@@ -19,6 +19,6 @@ Ambiguous first names (two "Katyas" on the day) → Max should list the day firs
 
 ## Proof
 
-- Runbooks: [assistant.md](../assistant.md), [assistant-groups.md](../assistant-groups.md), workweeks / calendar docs  
+- Runbooks: [assistant.md](../../../modules/assistant/docs/agent.md), [assistant-groups.md](../../../modules/assistant_groups/docs/agent.md), workweeks / calendar docs  
 - Related live evals: `live.workweeks_resolve_names`, `live.workweeks_two_tanyas` (name resolution on day roster)  
 - Maintainers: [Assistant groups](2f2bb67e-708e-4b9f-8931-21e1c97762a4)

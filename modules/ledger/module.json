@@ -1,7 +1,7 @@
 {
     "id": "ledger",
     "name": "ledger.module.name",
-    "version": "1.1.35",
+    "version": "1.1.36",
     "type": "product",
     "description": "ledger.module.description",
     "configurator": {
@@ -103,7 +103,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/ledger.md",
+        "docs": "modules/ledger/docs/agent.md",
         "ops": [
             {
                 "id": "ledger.accounts.list",
@@ -148,7 +148,7 @@
                 "method": "POST",
                 "path": "/account-move-types/new",
                 "permission": "ledger.types",
-                "description": "Create move type; update via POST /account-move-types/{id}/edit. JSON updates are partial: omitted fields keep current values, so send only what changes (e.g. fund_enabled=1). JSON create is not partial: omitted direction is stored as 0. A working article needs a parent and direction 1 or -1; direction 0 is only for a root folder or a transfer type. Chart skeleton: docs/agents/ledger-chart.md.",
+                "description": "Create move type; update via POST /account-move-types/{id}/edit. JSON updates are partial: omitted fields keep current values, so send only what changes (e.g. fund_enabled=1). JSON create is not partial: omitted direction is stored as 0. A working article needs a parent and direction 1 or -1; direction 0 is only for a root folder or a transfer type. Chart skeleton: modules/ledger/docs/ledger-chart.md.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -501,6 +501,13 @@
         }
     ],
     "configSchema": [],
+    "uses_tables": [
+        {
+            "tables": "`base_accounts*` / `base_account_*`",
+            "owner": "ledger",
+            "note": "Accounts, move types, moves, move splits (`base_account_move_splits`), reconciliations (day board UI: optional module `recons`, no own tables). RM-11: `PERIOD_LOCKED*` on `base_account_reconciliations`; staff ACL `base_account_user_acl`; narrow DPS revisions `base_ledger_move_revisions`. RM-01 flags on moves: `IS_SPLIT`, `IS_REFUND`, `REFUND_OF_MOVE_ID`, `ID_PROCEDURE_TYPE` (optional finance direction = `procedure_type` id), `DT_LINKED_RECEIVE`. RM-02 accrual on moves: `DT_ACCRUAL_START`, `DT_ACCRUAL_END`, `ACCRUAL_MONTHS` (1–24). Move-type payroll: `FOT_KIND` (1=bank / 2=cash payout family — not a second checkbox), `IS_PAYROLL_BURDEN` (employer PIT/NDFL & contributions for P&L-by-direction). Move-type default P&L direction: `base_account_move_types.ID_PROCEDURE_TYPE` (= `procedure_type` id; new moves inherit; type edit can push to all DPS of that type)."
+        }
+    ],
     "tables": [
         "base_accounts",
         "base_account_move_types",

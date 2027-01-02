@@ -1,0 +1,11 @@
+{
+    "ops": [
+        "appearance.export",
+        "appearance.get",
+        "appearance.pack_asset",
+        "appearance.preview",
+        "appearance.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

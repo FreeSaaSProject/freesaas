@@ -283,4 +283,5 @@ return [
   'payments.change.fot_links.benefit' => '付款与账务流水关联，工资分配需明确确认。',
     'payments.module.offer' => '员工结算',
     'payments.module.pitch' => '每位员工的发放、预支和欠款',
+    'payments.users.err.in_use' => '已关联付款（{n}）',
 ];

@@ -12,7 +12,7 @@ $byClass = is_array($matrix['by_class'] ?? null) ? $matrix['by_class'] : [];
 $serviceOptions = isset($serviceOptions) && is_array($serviceOptions) ? $serviceOptions : [];
 $sharedMat = (float)($matrix['shared_materials_monthly'] ?? 0);
 $fmt = static function ($n, int $dec = 0): string {
-    return number_format((float)$n, $dec, '.', ' ');
+    return I18n::number((float)$n, $dec);
 };
 $pct = static function (float $v): string {
     return rtrim(rtrim(number_format(100.0 * $v, 1, '.', ''), '0'), '.') . '%';

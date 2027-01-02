@@ -19,6 +19,9 @@ $installable = is_array($installable ?? null) ? $installable : [];
 $dismissedInstallable = is_array($dismissedInstallable ?? null) ? $dismissedInstallable : [];
 $updatesConfigured = !empty($updatesConfigured);
 $canInstall = !empty($canInstall);
+/** @var array{prune?:list<string>,kept?:array<string,string>} $prunePreview */
+$prunePreview = is_array($prunePreview ?? null) ? $prunePreview : ['prune' => [], 'kept' => []];
+$pruneIds = is_array($prunePreview['prune'] ?? null) ? $prunePreview['prune'] : [];
 
 $modLabel = static function (string $modId): string {
     $meta = ModuleManager::get($modId);
@@ -33,6 +36,10 @@ $showNav = count($sections) > 1 || $installable !== [];
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
+
+<?php if (!empty($catalogReaderStale)): ?>
+  <div class="flash flash-warn"><?= te('core.modules.catalog_reader_stale') ?></div>
+<?php endif; ?>
 
 <?php if ($canInstall): ?>
   <div class="modules-catalog-bar">
@@ -113,6 +120,19 @@ $showNav = count($sections) > 1 || $installable !== [];
     · <?= te('core.modules.count_available', ['n' => count($installable)]) ?>
   <?php endif; ?>
 </p>
+
+<?php if ($canInstall && $pruneIds !== [] && in_array(($filters['status'] ?? ''), ['disabled', 'all'], true)): ?>
+  <form method="post" action="/modules" class="inline-form"
+        onsubmit="return confirm(<?= tj('core.modules.confirm_prune_disabled', [
+            'n' => count($pruneIds),
+            'modules' => implode(', ', $pruneIds),
+        ]) ?>);">
+    <input type="hidden" name="action" value="prune_disabled">
+    <input type="hidden" name="confirm_prune" value="1">
+    <input type="hidden" name="ret" value="<?= e($listPath) ?>">
+    <button class="btn-danger btn-sm" type="submit"><?= te('core.modules.btn_prune_disabled') ?></button>
+  </form>
+<?php endif; ?>
 
 <?php if ($showNav): ?>
   <nav class="modules-sections-nav" aria-label="<?= te('core.modules.sections_nav') ?>">

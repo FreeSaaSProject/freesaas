@@ -1,0 +1,20 @@
+{
+    "ops": [
+        "infodent.import.longjob",
+        "infodent.import.run",
+        "infodent.import.status",
+        "infodent.jobs.import_clients",
+        "infodent.jobs.import_payments",
+        "infodent.jobs.import_refs",
+        "infodent.jobs.import_schedule",
+        "infodent.jobs.import_workweeks",
+        "infodent.jobs.outbox",
+        "infodent.jobs.ping",
+        "infodent.ping",
+        "infodent.settings.get",
+        "infodent.settings.save",
+        "infodent.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

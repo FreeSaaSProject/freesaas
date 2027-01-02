@@ -1,0 +1,20 @@
+{
+    "ops": [
+        "renovatio.import.longjob",
+        "renovatio.import.run",
+        "renovatio.import.status",
+        "renovatio.jobs.import_clients",
+        "renovatio.jobs.import_payments",
+        "renovatio.jobs.import_refs",
+        "renovatio.jobs.import_schedule",
+        "renovatio.jobs.import_workweeks",
+        "renovatio.jobs.outbox",
+        "renovatio.jobs.ping",
+        "renovatio.ping",
+        "renovatio.settings.get",
+        "renovatio.settings.save",
+        "renovatio.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

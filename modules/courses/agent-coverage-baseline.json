@@ -1,0 +1,21 @@
+{
+    "ops": [
+        "courses.create",
+        "courses.enrollments.grant",
+        "courses.enrollments.list",
+        "courses.get",
+        "courses.learn",
+        "courses.learn.lesson",
+        "courses.learn.program",
+        "courses.lessons",
+        "courses.lessons.save",
+        "courses.list",
+        "courses.media",
+        "courses.settings.get",
+        "courses.settings.save",
+        "courses.status",
+        "courses.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

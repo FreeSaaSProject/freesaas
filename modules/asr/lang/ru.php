@@ -23,4 +23,6 @@ return [
     'asr.setup.step.config_help' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'asr.setup.ask.config' => 'Откройте настройки и укажите нужные значения (токены, endpoints).',
     'asr.setup.choice.open' => 'Открыть настройки',
+    'asr.disk.root' => 'Временные ASR-файлы',
+    'asr.disk.hint' => 'Временные файлы ASR',
 ];

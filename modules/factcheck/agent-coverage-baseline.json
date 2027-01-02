@@ -1,0 +1,9 @@
+{
+    "ops": [
+        "factcheck.check",
+        "factcheck.list",
+        "factcheck.manage"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

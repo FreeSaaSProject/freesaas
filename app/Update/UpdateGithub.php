@@ -442,6 +442,32 @@ final class UpdateGithub
             ]);
         }
         $version = trim((string)($catalogRow['version'] ?? ''));
+        $id = trim((string)($catalogRow['id'] ?? ''));
+        $channel = strtolower(trim((string)($core['channel'] ?? 'main')));
+        $token = (string)($core['token'] ?? '');
+        if ($id !== '' && $version !== '' && ($channel === 'stable' || $channel === 'release')) {
+            try {
+                $release = UpdateGithub::githubRelease($repo, (string)($core['channel'] ?? 'stable'), $token);
+                $assets = isset($release['assets']) && is_array($release['assets']) ? $release['assets'] : [];
+                $want = 'freesaas-module-' . $id . '-' . $version . '.zip';
+                foreach ($assets as $a) {
+                    if (!is_array($a)) {
+                        continue;
+                    }
+                    if ((string)($a['name'] ?? '') === $want) {
+                        return [
+                            'version' => $version,
+                            'url' => UpdateGithub::githubAssetDownloadUrl($a),
+                            'sha256' => null,
+                            'artifact' => $want,
+                            'ref' => $ref,
+                        ];
+                    }
+                }
+            } catch (Throwable $e) {
+                // Fall through to the monorepo zipball; overlay still extracts one folder.
+            }
+        }
         return [
             'version' => $version,
             'url' => UpdateGithub::githubArchiveUrl($repo, $ref),

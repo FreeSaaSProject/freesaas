@@ -116,4 +116,6 @@ return [
     'media.err.gd_required' => 'PHP GD extension required',
     'media.module.offer' => 'Photos and files',
     'media.module.pitch' => 'Before/after photos, attachments for clients and treatments',
+    'media.disk.root' => 'Media attachments',
+    'media.disk.hint' => 'Media module attachments',
 ];

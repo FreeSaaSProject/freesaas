@@ -1,0 +1,17 @@
+{
+    "ops": [
+        "client_portal.cabinet.home",
+        "client_portal.cabinet.section",
+        "client_portal.diagnose",
+        "client_portal.forgot",
+        "client_portal.login",
+        "client_portal.logout",
+        "client_portal.password_reset",
+        "client_portal.reset",
+        "client_portal.settings.get",
+        "client_portal.settings.save",
+        "client_portal.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

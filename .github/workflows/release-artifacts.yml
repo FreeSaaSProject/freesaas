@@ -1,7 +1,7 @@
 name: Release artifacts
 
 # Builds one full FreeSaaS zip (+ freesaas-manifest.json) and attaches to the GitHub Release.
-# PRIVATE_MODULES — modules omitted from zip (empty = ship all, incl. likespa).
+# PRIVATE_MODULES — modules omitted from zip (default likespa).
 # PRIVATE_THEMES — storefront themes omitted (default likespa; never drop themes/default).
 # Requires CI (ci.yml) green on the released commit before upload.
 
@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       private_modules:
-        description: 'Comma-separated modules excluded from the full zip (empty = none)'
+        description: 'Comma-separated modules excluded from the full zip'
         required: false
-        default: ''
+        default: 'likespa'
       private_themes:
         description: 'Comma-separated themes excluded from the full zip'
         required: false
@@ -48,7 +48,7 @@ jobs:
 
       - name: Build full zip
         env:
-          PRIVATE_MODULES: ${{ github.event.inputs.private_modules }}
+          PRIVATE_MODULES: ${{ github.event.inputs.private_modules || 'likespa' }}
           PRIVATE_THEMES: ${{ github.event.inputs.private_themes || 'likespa' }}
           RELEASE_REF: ${{ github.sha }}
         run: |
@@ -61,6 +61,7 @@ jobs:
           test -f dist/freesaas-manifest.json
           # Instance theme must not ship in public artifacts
           ! unzip -l dist/freesaas-[0-9]*.zip | grep -q 'themes/likespa/'
+          ! unzip -l dist/freesaas-[0-9]*.zip | grep -q 'modules/likespa/'
           # Local secrets must not ship
           ! unzip -l dist/freesaas-[0-9]*.zip | grep -E -q '(^|/)\.env|/dumps/|\.sql$'
 
@@ -70,6 +71,8 @@ jobs:
         with:
           files: |
             dist/freesaas-[0-9]*.zip
+            dist/freesaas-platform-*.zip
+            dist/modules/freesaas-module-*.zip
             dist/freesaas-manifest.json
             dist/freesaas-catalog.json
         env:

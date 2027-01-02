@@ -4,7 +4,8 @@ declare(strict_types=1);
 /**
  * The 1C sync pipeline: Extract (transport) → Project (allowlist) → Map (plugin) → Sink (`ImportApply`).
  *
- * - Read only. Only fields the plugin lists (and the data mode allows) are requested and read.
+ * - Pull is read-only. Only fields the plugin lists (and the data mode allows) are requested and read.
+ * - Push is a separate outbox path and stays off until the connection enables it.
  * - The sink is the import hub, so the pseudonymized data mode, the id map (SOURCE=`onec`, TENANT=connection code),
  *   the batch journal and rollback behave exactly as for every other source.
  * - A run is a bounded step (`max_pages` pages across all entities). Cursors are saved after every page, so the
@@ -48,8 +49,20 @@ final class OnecSync
             (string)$conn['base_url'],
             (string)$conn['username'],
             OnecConnectionsRepository::password((int)$conn['id']),
-            self::lanAllowed($conn)
+            self::lanAllowed($conn),
+            30,
+            (string)($conn['http_base'] ?? '')
         );
+    }
+
+    public static function writeTransportFor(array $conn, OnecConfiguration $cfg): OnecWriteTransport
+    {
+        $t = self::transportFor($conn, $cfg);
+        if ($t instanceof OnecWriteTransport) {
+            return $t;
+        }
+
+        return new OnecMockTransport($cfg->fixtures());
     }
 
     /**
@@ -128,6 +141,13 @@ final class OnecSync
         }
         if (empty($conn['enabled'])) {
             $res['error'] = 'disabled';
+
+            return $res;
+        }
+        if (array_key_exists('pull_enabled', $conn) && empty($conn['pull_enabled'])) {
+            $res['ok'] = true;
+            $res['done'] = true;
+            $res['error'] = 'pull_disabled';
 
             return $res;
         }
@@ -313,14 +333,19 @@ final class OnecSync
                 $mapped[] = $row;
             }
             if ($mapped !== []) {
-                $apply = ImportApply::apply([
-                    'source' => 'onec',
-                    'tenant' => (string)$conn['code'],
-                    'external_batch_id' => 'onec-' . $conn['code'] . '-' . $entity . '-' . bin2hex(random_bytes(6)),
-                    'dry_run' => $dry,
-                    self::SECTION[$sink] => $mapped,
-                    'meta' => ['connection' => (string)$conn['code'], 'entity' => $entity],
-                ]);
+                OnecSyncContext::begin('onec');
+                try {
+                    $apply = ImportApply::apply([
+                        'source' => 'onec',
+                        'tenant' => (string)$conn['code'],
+                        'external_batch_id' => 'onec-' . $conn['code'] . '-' . $entity . '-' . bin2hex(random_bytes(6)),
+                        'dry_run' => $dry,
+                        self::SECTION[$sink] => $mapped,
+                        'meta' => ['connection' => (string)$conn['code'], 'entity' => $entity],
+                    ]);
+                } finally {
+                    OnecSyncContext::end();
+                }
                 $r['created'] += (int)($apply['created'] ?? 0);
                 $r['updated'] += (int)($apply['updated'] ?? 0);
                 $r['skipped'] += (int)($apply['skipped'] ?? 0);

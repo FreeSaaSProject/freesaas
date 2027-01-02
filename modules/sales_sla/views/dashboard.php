@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 $ft = $report['first_touch'];
 $cv = $report['conversion'];
-$fmtPct = static fn($v): string => $v === null ? '—' : number_format((float)$v, 1, '.', ' ') . '%';
-$fmtHours = static fn($v): string => $v === null ? '—' : number_format((float)$v, 1, '.', ' ') . ' ' . t('sales_sla.unit.hours');
+$fmtPct = static fn($v): string => $v === null ? '—' : I18n::number((float)$v, 1) . '%';
+$fmtHours = static fn($v): string => $v === null ? '—' : I18n::number((float)$v, 1) . ' ' . t('sales_sla.unit.hours');
 $userParam = $userId > 0 && $isTeam ? '&user_id=' . $userId : '';
 ?>
 <section class="page-head">

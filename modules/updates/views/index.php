@@ -14,6 +14,7 @@ declare(strict_types=1);
 $conflicts = is_array($conflicts ?? null) ? $conflicts : [];
 $message = (string)($message ?? '');
 $error = (string)($error ?? '');
+$catalogReaderStale = !empty($catalogReaderStale);
 $updateConfigured = !empty($updateConfigured);
 $updateSources = is_array($updateSources ?? null) ? $updateSources : [];
 $updateCanApply = !empty($updateCanApply);
@@ -127,6 +128,7 @@ $jobI18n = [
 
 <?php if ($message !== ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
+<?php if ($catalogReaderStale): ?><div class="flash flash-warn"><?= te('updates.catalog_reader_stale') ?></div><?php endif; ?>
 
 <?php if ($updateAvailableCount > 0): ?>
 <div class="flash flash-warn upd-banner" role="status">

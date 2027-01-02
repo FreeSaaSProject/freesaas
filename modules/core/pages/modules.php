@@ -57,9 +57,11 @@ $installable = ModuleCatalog::installableList($filters);
 $canInstall = Auth::capability('SUPERADMIN_ACCESS');
 $dismissedInstallable = $canInstall ? ModuleCatalog::dismissedInstallableList() : [];
 $updatesConfigured = UpdateEngine::coreSource() !== null;
+$catalogReaderStale = $updatesConfigured && class_exists('UpdateCatalog', false) && !UpdateCatalog::catalogReaderReady();
 $disabledByCategory = ($filters['status'] === 'enabled')
     ? ModuleCatalog::disabledCountsByPrimaryCategory()
     : [];
+$prunePreview = $canInstall ? ModuleManager::pruneDisabledPreview() : ['prune' => [], 'kept' => []];
 
 View::render('modules', [
     'title' => t('core.menu.modules'),
@@ -68,9 +70,11 @@ View::render('modules', [
     'installable' => $installable,
     'dismissedInstallable' => $dismissedInstallable,
     'updatesConfigured' => $updatesConfigured,
+    'catalogReaderStale' => $catalogReaderStale,
     'canInstall' => $canInstall,
     'filters' => $filters,
     'disabledByCategory' => $disabledByCategory,
+    'prunePreview' => $prunePreview,
     'categories' => ModuleCatalog::usedCategories(),
     'tags' => ModuleCatalog::usedTags(),
     'maturities' => ModuleCatalog::MATURITIES,

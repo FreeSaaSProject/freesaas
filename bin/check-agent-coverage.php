@@ -11,22 +11,31 @@ declare(strict_types=1);
  *   appears in an op of the same module (parameters.properties.action.enum or "action=x" in description);
  * - op retention: op ids listed in the baseline must still exist.
  *
- * Gaps already present are frozen in docs/agents/agent-coverage-baseline.json. A new gap or a removed op fails.
+ * Gaps already present are frozen in modules/<id>/agent-coverage-baseline.json. A new gap or a removed op fails.
  *
  * Instance packs — modules that are neither in the baseline nor in modules-catalog.json (own repo) —
  * are skipped, so `bin/smoke.php` stays green on an instance. `--strict` (CI) still checks unknown
- * on-disk modules, except the private denylist (default `fp_berd`, extra via PRIVATE_MODULES).
+ * on-disk modules, except the private denylist (default `fp_berd`, `likespa`, extra via PRIVATE_MODULES).
  *
- * Usage: php bin/check-agent-coverage.php [--update-baseline] [--strict] [--format=json]
+ * Usage: php bin/check-agent-coverage.php [--update-baseline] [--module=<id>] [--strict] [--format=json]
  * Exit: 0 ok, 1 fail
  */
 $root = dirname(__DIR__);
-$baselinePath = $root . '/docs/agents/agent-coverage-baseline.json';
 $update = in_array('--update-baseline', $argv, true);
 $json = in_array('--format=json', $argv, true);
 $strict = in_array('--strict', $argv, true);
+$onlyModule = null;
+foreach ($argv as $arg) {
+    if (strpos($arg, '--module=') === 0) {
+        $onlyModule = substr($arg, strlen('--module='));
+    }
+}
+if ($onlyModule !== null && !preg_match('/^[a-z][a-z0-9_]*$/', $onlyModule)) {
+    fwrite(STDERR, "invalid --module id\n");
+    exit(1);
+}
 
-$private = ['fp_berd' => true];
+$private = ['fp_berd' => true, 'likespa' => true];
 $privateEnv = getenv('PRIVATE_MODULES');
 if (is_string($privateEnv)) {
     foreach (explode(',', $privateEnv) as $p) {
@@ -39,7 +48,7 @@ if (is_string($privateEnv)) {
 
 require_once $root . '/app/AgentCoverage.php';
 
-$current = AgentCoverage::scanAll($root);
+$current = AgentCoverage::scanAll($root, $onlyModule !== null ? [$onlyModule] : null);
 
 if ($update) {
     // Private modules never enter the public baseline, even when present on disk.
@@ -48,35 +57,51 @@ if ($update) {
             unset($current[$id]);
         }
     }
-    file_put_contents(
-        $baselinePath,
-        json_encode(['modules' => $current], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n"
-    );
-    echo "baseline updated: " . $baselinePath . "\n";
+    if ($onlyModule !== null) {
+        if (!isset($current[$onlyModule])) {
+            fwrite(STDERR, "module not found or private: {$onlyModule}\n");
+            exit(1);
+        }
+        AgentCoverage::writeBaseline($root, $current, $onlyModule);
+        echo "baseline updated: " . AgentCoverage::baselineFile($root, $onlyModule) . "\n";
+        exit(0);
+    }
+    AgentCoverage::writeBaseline($root, $current);
+    echo "baseline updated: " . AgentCoverage::baselineDir($root) . " (" . count($current) . " modules)\n";
     exit(0);
 }
 
-$baseline = json_decode((string)@file_get_contents($baselinePath), true);
-$baseModules = is_array($baseline['modules'] ?? null) ? $baseline['modules'] : [];
+$baseModules = AgentCoverage::baseline($root);
+$baselineLabel = is_dir(AgentCoverage::baselineDir($root))
+    ? 'modules/<id>/agent-coverage-baseline.json'
+    : 'docs/agents/agent-coverage-baseline.json';
 
-// Modules shipped by the main repo: core + everything in modules-catalog.json.
-$shipped = null;
-$catalog = json_decode((string)@file_get_contents($root . '/modules-catalog.json'), true);
-if (is_array($catalog) && is_array($catalog['modules'] ?? null)) {
-    $shipped = ['core' => true];
-    foreach ($catalog['modules'] as $key => $row) {
-        $cid = is_array($row) && isset($row['id']) ? (string)$row['id'] : (string)$key;
-        if ($cid !== '') {
-            $shipped[$cid] = true;
-        }
+// Shipped = module folders on disk, minus the private denylist.
+$shipped = [];
+foreach (glob($root . '/modules/*/module.json') ?: [] as $mf) {
+    $sid = basename(dirname($mf));
+    if ($sid !== '' && !isset($private[$sid])) {
+        $shipped[$sid] = true;
     }
 }
 
 $errors = [];
 foreach (array_keys($baseModules) as $bid) {
-    if (isset($private[$bid])) {
-        $errors[] = "$bid: private module listed in the public baseline — strip it from docs/agents/agent-coverage-baseline.json";
+    if (!isset($private[$bid])) {
+        continue;
     }
+    // Gitignored instance packs may keep a local baseline; CI checkouts do not have the folder.
+    $tracked = false;
+    $baselinePath = AgentCoverage::baselineFile($root, $bid);
+    if (is_file($baselinePath)) {
+        $git = [];
+        exec('git -C ' . escapeshellarg($root) . ' ls-files --error-unmatch -- ' . escapeshellarg('modules/' . $bid . '/agent-coverage-baseline.json') . ' 2>/dev/null', $git, $code);
+        $tracked = $code === 0;
+    }
+    if ($tracked) {
+        $errors[] = "$bid: private module listed in the public baseline — strip it from {$baselineLabel}";
+    }
+    unset($baseModules[$bid]);
 }
 $improved = [];
 $skipped = [];

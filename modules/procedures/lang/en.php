@@ -205,4 +205,10 @@ return [
     'activity.entity.procedure' => 'Procedure',
     'procedures.change.admin_transfer.title' => 'Procedures: handing a visit to an admin changes the desk admin',
     'procedures.change.admin_transfer.benefit' => 'The bot no longer assigns an admin as the specialist or says they are off shift. The draft changes the procedure admin.',
+    'procedures.users.err.in_use' => 'Linked to procedures ({n})',
+    'procedures.statuses.group' => 'Partner roles',
+    'procedures.statuses.field.ASSIST_STA' => 'Support (partner list)',
+    'procedures.statuses.field.PARTNER_STA' => 'Partner (profit sharing)',
+    'procedures.change.partner_flags.title' => 'Procedures: partner role flags',
+    'procedures.change.partner_flags.benefit' => 'Partner and support flags on a position appear when Procedures is on.',
 ];

@@ -353,7 +353,7 @@ $revisions = is_array($revisions ?? null) ? $revisions : [];
           <button type="button" class="btn-secondary" data-ledger-refund-pick="<?= (int)$cand['id'] ?>">
             #<?= (int)$cand['id'] ?>
             · <?= e(date('d.m.Y', (int)$cand['dt'])) ?>
-            · <?= e(number_format((float)$cand['summ'], 2, '.', ' ')) ?>
+            · <?= e(I18n::number((float)$cand['summ'], 2)) ?>
             · <?= e((string)$cand['type_name']) ?>
             <?php if ((string)($cand['descr'] ?? '') !== ''): ?>
               · <?= e(mb_substr((string)$cand['descr'], 0, 40)) ?>

@@ -2,7 +2,7 @@
     "id": "asr",
     "name": "asr.module.name",
     "description": "asr.module.description",
-    "version": "1.0.10",
+    "version": "1.0.12",
     "type": "product",
     "requires": {
         "core": ">=1.0.0"
@@ -29,7 +29,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/asr.md",
+        "docs": "modules/asr/docs/agent.md",
         "ops": [
             {
                 "id": "asr.voice.worker",
@@ -74,7 +74,8 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
-            "bots.ready"
+            "bots.ready",
+            "disk.usage.roots"
         ],
         "publish": [
             "asr.voice.enqueued",

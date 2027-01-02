@@ -331,4 +331,7 @@ return [
   'bots.change.send_card.benefit' => '可查看发给谁、何时发出以及未送达的原因。',
     'bots.module.offer' => '即时通讯机器人',
     'bots.module.pitch' => '在 Telegram 和 Max 中向客户和员工发送通知并对话',
+    'bots.user.link_code' => '机器人绑定码',
+    'bots.user.link_code_flash' => '一次性机器人绑定码（{minutes} 分钟内有效）：{code}',
+    'bots.user.link_code_error' => '无法创建机器人绑定码。',
 ];

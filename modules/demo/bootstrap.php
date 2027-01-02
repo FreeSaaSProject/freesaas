@@ -6,12 +6,15 @@ require_once __DIR__ . '/lib/DemoSchedule.php';
 require_once __DIR__ . '/lib/DemoSeed.php';
 require_once __DIR__ . '/lib/DemoProvision.php';
 require_once __DIR__ . '/lib/DemoJobs.php';
+require_once __DIR__ . '/lib/DemoCli.php';
 require_once __DIR__ . '/lib/DemoChrome.php';
 require_once __DIR__ . '/lib/ClinicDemo/ClinicDemo.php';
 
 Assets::register('demo', [
     'css' => ['demo.css'],
 ]);
+
+DemoCli::register();
 
 EventBus::on('core.notices.collect', static function ($notices) {
     if (!is_array($notices)) {

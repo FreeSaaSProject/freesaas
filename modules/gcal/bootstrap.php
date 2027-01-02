@@ -14,6 +14,14 @@ GcalBotPlugin::register();
 GcalAgentOps::register();
 GcalDomainHooks::register();
 
+if (class_exists('StandbyMode', false)) {
+    StandbyMode::muteOutbound('gcal');
+}
+
+Assets::register('gcal', [
+    'css' => ['gcal.css'],
+]);
+
 ModuleManager::registerRoute('/gcal/settings', [
     'module' => 'gcal',
     'methods' => ['GET', 'POST'],
@@ -116,11 +124,14 @@ EventBus::on('core.news.feed_chips', static function ($payload) {
     }
     $chips = is_array($payload['chips'] ?? null) ? $payload['chips'] : [];
     $linked = GcalSyncRepository::linkedNewsIds($ids);
-    $chip = '<span class="chip chip-gcal" title="' . te('gcal.chip.linked') . '">'
-        . te('gcal.chip.linked') . '</span>';
-    foreach ($linked as $nid => $_) {
-        $prev = (string)($chips[$nid] ?? '');
-        $chips[$nid] = $prev . ($prev !== '' ? ' ' : '') . $chip;
+    if ($linked !== []) {
+        Assets::need('gcal');
+        $chip = '<span class="chip chip-gcal" title="' . te('gcal.chip.linked') . '">'
+            . te('gcal.chip.linked') . '</span>';
+        foreach ($linked as $nid => $_) {
+            $prev = (string)($chips[$nid] ?? '');
+            $chips[$nid] = $prev . ($prev !== '' ? ' ' : '') . $chip;
+        }
     }
     $payload['chips'] = $chips;
     return $payload;
@@ -138,6 +149,7 @@ EventBus::on('core.news_item.meta', static function (array $payload): array {
     $nid = (int)$row['ID'];
     $linked = GcalSyncRepository::linkedNewsIds([$nid]);
     if (isset($linked[$nid])) {
+        Assets::need('gcal');
         $html = (string)($payload['html'] ?? '');
         $html .= ' <span class="chip chip-gcal" title="' . te('gcal.chip.linked') . '">'
             . te('gcal.chip.linked') . '</span>';

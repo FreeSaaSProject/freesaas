@@ -1,0 +1,17 @@
+{
+    "ops": [
+        "rates.create",
+        "rates.get",
+        "rates.list",
+        "rates.plans.get",
+        "rates.plans.list",
+        "rates.plans.save",
+        "rates.skill.diagnose",
+        "rates.skill.grant",
+        "rates.skill.revoke",
+        "rates.skill.search",
+        "rates.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

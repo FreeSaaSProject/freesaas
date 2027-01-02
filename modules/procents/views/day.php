@@ -3,7 +3,7 @@ declare(strict_types=1);
 /** @var array{day:string,day_start:int,day_end:int,total:float,lines:list<array<string,mixed>>} $detail */
 
 $fmt = static function (float $n): string {
-    return number_format($n, 0, '.', ' ');
+    return I18n::number($n, 0);
 };
 $fmtRate = static function (float $n): string {
     return rtrim(rtrim(number_format($n * 100, 2, '.', ''), '0'), '.') . '%';
@@ -12,7 +12,7 @@ $fmtAbsRate = static function (float $n): string {
     return rtrim(rtrim(number_format($n, 4, '.', ''), '0'), '.');
 };
 $fmtQty = static function (float $n): string {
-    return rtrim(rtrim(number_format($n, 2, '.', ' '), '0'), '.');
+    return rtrim(rtrim(I18n::number($n, 2), '0'), '.,');
 };
 
 $roleLabels = [

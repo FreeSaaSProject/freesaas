@@ -277,7 +277,7 @@ try {
         $events = [];
         $pv = $preview(500.0);
         $assert(strpos($pv['html'], 'ledger-preview-line') !== false && strpos($pv['html'], 'zz ovd leaf') !== false
-            && strpos($pv['html'], '100.00') !== false, 'warn: preview shows the fund balance line');
+            && strpos($pv['html'], FundMovementsRepository::fmt(100.0)) !== false, 'warn: preview shows the fund balance line');
         $assert(count($pv['warnings']) === 1 && strpos($pv['html'], 'is-blocking') === false, 'warn: shortfall warning, not blocking');
         $pvOk = $preview(50.0);
         $assert(strpos($pvOk['html'], 'zz ovd leaf') !== false && $pvOk['warnings'] === [], 'warn: covered amount shows balance, no warning');

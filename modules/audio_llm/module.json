@@ -2,7 +2,7 @@
     "id": "audio_llm",
     "name": "audio_llm.module.name",
     "description": "audio_llm.module.description",
-    "version": "0.1.24",
+    "version": "0.1.25",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -15,7 +15,8 @@
         "comments": ">=1.0.0",
         "procedures": ">=1.0.0",
         "contracts": ">=1.0.0",
-        "payments": ">=1.0.0"
+        "payments": ">=1.0.0",
+        "news": ">=1.0.0"
     },
     "provides": [
         "audio_llm.studies"
@@ -46,7 +47,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/audio_llm.md",
+        "docs": "modules/audio_llm/docs/agent.md",
         "ops": [
             {
                 "id": "audio_llm.studies.list",

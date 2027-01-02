@@ -9,6 +9,11 @@ declare(strict_types=1);
  *
  * Exit: 0 ok, 1 fail
  */
+if (!is_dir(dirname(__DIR__) . '/modules/clients')) {
+    echo "SKIP modules/clients is not on disk\n";
+    exit(0);
+}
+
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 require_once dirname(__DIR__) . '/modules/clients/lib/ClientsRepository.php';
 

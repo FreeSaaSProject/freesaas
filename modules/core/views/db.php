@@ -577,7 +577,7 @@ require __DIR__ . '/db_nav.php';
         'tables' => (string)count($inventory),
         'owned' => (string)$invOwned,
         'foreign' => (string)(count($inventory) - $invOwned),
-        'rows' => number_format($invRows, 0, '.', ' '),
+        'rows' => I18n::number($invRows, 0),
         'size' => $formatBytes($invBytes),
     ]) ?></p>
     <div class="table-wrap">
@@ -596,7 +596,7 @@ require __DIR__ . '/db_nav.php';
           <tr>
             <td><code><?= e((string)$inv['table']) ?></code></td>
             <td class="muted"><?= !empty($inv['owned']) ? te('core.db.badge_owned') : te('core.db.badge_foreign') ?></td>
-            <td><?= e(number_format((int)$inv['rows'], 0, '.', ' ')) ?></td>
+            <td><?= e(I18n::number((int)$inv['rows'], 0)) ?></td>
             <td title="<?= e($formatBytes((int)$inv['data_bytes']) . ' + ' . $formatBytes((int)$inv['index_bytes'])) ?>">
               <?= e($formatBytes((int)$inv['total_bytes'])) ?>
             </td>

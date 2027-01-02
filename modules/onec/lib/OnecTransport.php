@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Read-only access to a 1C database. The hub never writes to 1C.
+ * Read access to a 1C database. Writes live on {@see OnecWriteTransport} and stay off until a connection
+ * turns push on.
  *
  * Errors are CODES (`http_401`, `blocked_target`, `bad_json`, …) — never a message that may quote a value.
  */

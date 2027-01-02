@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "vacations.book",
+        "vacations.create",
+        "vacations.get",
+        "vacations.list",
+        "vacations.settings.get",
+        "vacations.settings.save",
+        "vacations.sign",
+        "vacations.slots",
+        "vacations.update",
+        "vacations.withdraw"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

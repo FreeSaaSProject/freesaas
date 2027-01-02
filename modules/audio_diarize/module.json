@@ -2,7 +2,7 @@
     "id": "audio_diarize",
     "name": "audio_diarize.module.name",
     "description": "audio_diarize.module.description",
-    "version": "0.1.21",
+    "version": "0.1.22",
     "type": "product",
     "requires": {
         "core": ">=1.1.0",
@@ -44,7 +44,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/asr_dia.md",
+        "docs": "modules/audio_diarize/docs/agent.md",
         "ops": [
             {
                 "id": "audio_diarize.voice_profiles.list",

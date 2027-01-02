@@ -23,4 +23,6 @@ Worker: GET/POST /asr/voice-transcribe/worker (X-Audio-Token).',
     'asr.setup.step.config_help' => '打开设置并填写必需的值（令牌、端点）。',
     'asr.setup.ask.config' => '打开设置并填写必需的值（令牌、端点）。',
     'asr.setup.choice.open' => '打开设置',
+    'asr.disk.root' => '语音转写临时文件',
+    'asr.disk.hint' => 'ASR 临时文件',
 ];

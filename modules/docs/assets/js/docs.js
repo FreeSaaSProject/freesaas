@@ -279,7 +279,7 @@
       var add = box.querySelector('[data-docs-item-add]');
       var totalEl = box.querySelector('[data-docs-items-total]');
       function fmt(n) {
-        return (Math.round(n * 100) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        return (window.nfmt ? window.nfmt(Math.round(n * 100) / 100, 2) : (Math.round(n * 100) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
       }
       function recalc() {
         var total = 0;

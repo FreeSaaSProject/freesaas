@@ -2,7 +2,7 @@
     "id": "security",
     "name": "security.module.name",
     "description": "security.module.description",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "type": "product",
     "runtime": "admin",
     "configurator": {
@@ -54,7 +54,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/security.md",
+        "docs": "modules/security/docs/agent.md",
         "ops": [
             {
                 "id": "security.events",
@@ -417,6 +417,13 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_journal_activity`",
+            "owner": "security",
+            "note": "View of the activity stream with the legacy activity_log columns (`ID`, `TS`, `ID_USER`, `ID_TARGET`, `OP`, `ID_ENTITY`, `CNT`, `CHANNEL`)"
+        }
+    ],
     "tables": [
         "base_journal",
         "base_journal_detail",

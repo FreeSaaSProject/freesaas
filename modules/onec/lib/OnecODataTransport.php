@@ -2,13 +2,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/OnecTransport.php';
+require_once __DIR__ . '/OnecWriteTransport.php';
 
 /**
- * Standard OData interface of 1C:Enterprise (`.../odata/standard.odata`), GET only, HTTP Basic.
+ * Standard OData interface of 1C:Enterprise (`.../odata/standard.odata`), HTTP Basic.
+ * Pull is GET. Writes (POST/PATCH/DELETE) are used only when a connection enables push.
  * Every request goes through SafeHttp (https only, DNS pinned, size cap); LAN targets only when the connection
  * allows them. Error text from 1C is never kept: it can quote a record.
  */
-final class OnecODataTransport implements OnecTransport
+final class OnecODataTransport implements OnecTransport, OnecWriteTransport
 {
     private const MAX_PAGE_BYTES = 16 * 1024 * 1024;
     private const MAX_META_BYTES = 32 * 1024 * 1024;
@@ -23,14 +25,18 @@ final class OnecODataTransport implements OnecTransport
     private $allowPrivate;
     /** @var int */
     private $timeout;
+    /** @var string */
+    private $httpBase;
 
-    public function __construct(string $baseUrl, string $user, string $pass, bool $allowPrivate = false, int $timeout = 30)
+    public function __construct(string $baseUrl, string $user, string $pass, bool $allowPrivate = false, int $timeout = 30, string $httpBase = '')
     {
         $this->base = rtrim(trim($baseUrl), '/');
         $this->user = $user;
         $this->pass = $pass;
         $this->allowPrivate = $allowPrivate;
         $this->timeout = max(5, min(120, $timeout));
+        $derived = preg_replace('#/odata/standard\.odata$#i', '', $this->base) ?: $this->base;
+        $this->httpBase = rtrim(trim($httpBase) !== '' ? trim($httpBase) : (string)$derived, '/');
     }
 
     public function entitySets(): array
@@ -127,6 +133,116 @@ final class OnecODataTransport implements OnecTransport
             libxml_clear_errors();
             libxml_use_internal_errors($prev);
         }
+    }
+
+    public function odataCreate(string $set, array $fields): array
+    {
+        return $this->writeJson('POST', $this->entityUrl($set), $fields);
+    }
+
+    public function odataPatch(string $set, string $id, array $fields): array
+    {
+        $url = $this->entityUrl($set, $id);
+        if ($url === '') {
+            return ['ok' => false, 'id' => '', 'error' => 'bad_key'];
+        }
+
+        return $this->writeJson('PATCH', $url, $fields, $id);
+    }
+
+    public function odataDelete(string $set, string $id): array
+    {
+        $url = $this->entityUrl($set, $id);
+        if ($url === '') {
+            return ['ok' => false, 'id' => '', 'error' => 'bad_key'];
+        }
+        $r = $this->send('DELETE', $url, '', true);
+        if (!$r['ok']) {
+            return ['ok' => false, 'id' => '', 'error' => $r['error']];
+        }
+
+        return ['ok' => true, 'id' => $id, 'error' => ''];
+    }
+
+    public function http(string $method, string $path, array $headers, string $body): array
+    {
+        $path = '/' . ltrim($path, '/');
+        if ($this->httpBase === '' || preg_match('#\s#', $path) === 1) {
+            return ['ok' => false, 'http' => 0, 'body' => '', 'error' => 'bad_url'];
+        }
+        $headers = array_values($headers);
+        $headers[] = 'User-Agent: FreeSaaS-onec/1.0';
+        if ($this->user !== '' || $this->pass !== '') {
+            $headers[] = 'Authorization: Basic ' . base64_encode($this->user . ':' . $this->pass);
+        }
+        $res = SafeHttp::send($method, $this->httpBase . $path, $body, $headers, self::MAX_PAGE_BYTES, $this->timeout, $this->allowPrivate);
+        if (!$res['ok'] && (int)$res['http'] === 0) {
+            return ['ok' => false, 'http' => 0, 'body' => '', 'error' => self::errorCode((string)$res['error'], 0)];
+        }
+
+        return [
+            'ok' => !empty($res['ok']),
+            'http' => (int)$res['http'],
+            'body' => (string)$res['body'],
+            'error' => !empty($res['ok']) ? '' : self::errorCode((string)$res['error'], (int)$res['http']),
+        ];
+    }
+
+    private function entityUrl(string $set, string $id = ''): string
+    {
+        if ($set === '' || preg_match('/^[\p{L}\p{N}_]+$/u', $set) !== 1) {
+            return '';
+        }
+        $url = $this->base . '/' . rawurlencode($set);
+        if ($id !== '') {
+            if (preg_match('/^[A-Za-z0-9._-]{1,64}$/', $id) !== 1) {
+                return '';
+            }
+            $url .= "(guid'" . $id . "')";
+        }
+
+        return $url . '?$format=json';
+    }
+
+    /**
+     * @param array<string,mixed> $fields
+     * @return array{ok:bool,id:string,error:string}
+     */
+    private function writeJson(string $method, string $url, array $fields, string $fallbackId = ''): array
+    {
+        if ($url === '') {
+            return ['ok' => false, 'id' => '', 'error' => 'bad_set'];
+        }
+        $r = $this->send($method, $url, (string)json_encode($fields, JSON_UNESCAPED_UNICODE), true);
+        if (!$r['ok']) {
+            return ['ok' => false, 'id' => '', 'error' => $r['error']];
+        }
+        $j = json_decode($r['body'], true);
+        $id = is_array($j) ? trim((string)($j['Ref_Key'] ?? '')) : '';
+        if ($id === '') {
+            $id = $fallbackId;
+        }
+
+        return ['ok' => true, 'id' => $id, 'error' => ''];
+    }
+
+    /** @return array{ok:bool,body:string,error:string} */
+    private function send(string $method, string $url, string $body, bool $json): array
+    {
+        $headers = [
+            'Accept: ' . ($json ? 'application/json' : 'application/xml'),
+            'Content-Type: application/json',
+            'User-Agent: FreeSaaS-onec/1.0',
+        ];
+        if ($this->user !== '' || $this->pass !== '') {
+            $headers[] = 'Authorization: Basic ' . base64_encode($this->user . ':' . $this->pass);
+        }
+        $res = SafeHttp::send($method, $url, $body, $headers, self::MAX_PAGE_BYTES, $this->timeout, $this->allowPrivate);
+        if (!$res['ok']) {
+            return ['ok' => false, 'body' => '', 'error' => self::errorCode((string)$res['error'], (int)$res['http'])];
+        }
+
+        return ['ok' => true, 'body' => $res['body'], 'error' => ''];
     }
 
     /** @return array{ok:bool,body:string,error:string} */

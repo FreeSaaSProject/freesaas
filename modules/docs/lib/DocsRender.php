@@ -251,14 +251,14 @@ final class DocsRender
             $sum = $l['price'] * $l['qty'];
             $total += $sum;
             $rows .= '<tr><td>' . e($l['name']) . '</td><td style="text-align:right">' . (int)$l['qty']
-                . '</td><td style="text-align:right">' . e(number_format($l['price'], 0, '.', ' '))
-                . '</td><td style="text-align:right">' . e(number_format($sum, 0, '.', ' ')) . '</td></tr>';
+                . '</td><td style="text-align:right">' . e(I18n::number($l['price'], 0))
+                . '</td><td style="text-align:right">' . e(I18n::number($sum, 0)) . '</td></tr>';
         }
         return '<table class="docs-print-items"><thead><tr><th>' . e(t('docs.print.col_item')) . '</th><th>'
             . e(t('docs.print.col_qty')) . '</th><th>' . e(t('docs.print.col_price')) . '</th><th>'
             . e(t('docs.print.col_sum')) . '</th></tr></thead><tbody>' . $rows
             . '</tbody><tfoot><tr><th colspan="3" style="text-align:right">' . e(t('docs.print.total'))
-            . '</th><th style="text-align:right">' . e(number_format($total, 0, '.', ' ')) . '</th></tr></tfoot></table>';
+            . '</th><th style="text-align:right">' . e(I18n::number($total, 0)) . '</th></tr></tfoot></table>';
     }
 
     /** QR block for a hash (empty when the archive is off or the library is missing). */
@@ -320,7 +320,7 @@ final class DocsRender
                     }
                 }
                 $vars[$fid] = self::itemsTableHtml($itemRows);
-                $vars[$fid . '.total'] = number_format($total, 2, '.', ' ');
+                $vars[$fid . '.total'] = I18n::number($total, 2);
                 $vars[$fid . '.total_words'] = DocsMoney::words($total);
                 $vars[$fid . '.count'] = (string)count($itemRows);
             } else {
@@ -863,7 +863,7 @@ final class DocsRender
         foreach ($lines as $l) {
             $total += $l['price'] * $l['qty'];
         }
-        $text['total'] = number_format($total, 0, '.', ' ');
+        $text['total'] = I18n::number($total, 0);
         $text['total_text'] = DocsMoney::words($total);
         $text['service_types'] = implode(', ', array_keys($types));
         $proc = [];
@@ -951,14 +951,14 @@ final class DocsRender
                 . '<td style="text-align:center">' . $n . '</td>'
                 . '<td>' . e((string)($r['name'] ?? '')) . '</td>'
                 . '<td style="text-align:center">' . e((string)($r['unit'] ?? '')) . '</td>'
-                . '<td style="text-align:right">' . e(rtrim(rtrim(number_format($qty, 4, '.', ' '), '0'), '.')) . '</td>'
-                . '<td style="text-align:right">' . e(number_format($price, 2, '.', ' ')) . '</td>'
-                . '<td style="text-align:right">' . e(number_format($sum, 2, '.', ' ')) . '</td>'
+                . '<td style="text-align:right">' . e(rtrim(rtrim(I18n::number($qty, 4), '0'), '.,')) . '</td>'
+                . '<td style="text-align:right">' . e(I18n::number($price, 2)) . '</td>'
+                . '<td style="text-align:right">' . e(I18n::number($sum, 2)) . '</td>'
                 . '</tr>';
         }
         $html .= '</tbody><tfoot><tr>'
             . '<td colspan="5" style="text-align:right;font-weight:bold">' . e(t('docs.items.total')) . ':</td>'
-            . '<td style="text-align:right;font-weight:bold">' . e(number_format($total, 2, '.', ' ')) . '</td>'
+            . '<td style="text-align:right;font-weight:bold">' . e(I18n::number($total, 2)) . '</td>'
             . '</tr></tfoot></table>';
         return $html;
     }
@@ -979,7 +979,7 @@ final class DocsRender
             if (is_array($d)) {
                 $out['deal.id'] = (string)(int)$d['id'];
                 $out['deal.title'] = (string)($d['title'] ?? '');
-                $out['deal.amount'] = number_format((float)($d['amount'] ?? 0), 2, '.', ' ');
+                $out['deal.amount'] = I18n::number((float)($d['amount'] ?? 0), 2);
                 if ($companyId < 1 && (int)($d['company_id'] ?? 0) > 0) {
                     $companyId = (int)$d['company_id'];
                 }

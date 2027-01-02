@@ -18,7 +18,7 @@ $fmt = static function ($n): string {
         return '—';
     }
     $r = (int)round((float)$n);
-    return ($r < 0 ? '−' : '') . number_format(abs($r), 0, '.', ' ');
+    return ($r < 0 ? '−' : '') . I18n::number(abs($r), 0);
 };
 $delta = static function ($now, $origin, string $good): array {
     if ($now === null || $origin === null || abs((float)$origin) < 0.0000001) {

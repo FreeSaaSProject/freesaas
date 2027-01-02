@@ -389,13 +389,13 @@ final class ImportApply
             'surname' => self::nullableStr($row['surname'] ?? null),
             'pname' => self::nullableStr($row['pname'] ?? $row['firstname'] ?? null),
             'patronymic' => self::nullableStr($row['patronymic'] ?? null),
-            'passport_serie' => $existing['passport_serie'] ?? null,
-            'passport_number' => $existing['passport_number'] ?? null,
-            'passport_issued_by' => $existing['passport_issued_by'] ?? null,
-            'passport_issued_at' => $existing['passport_issued_at'] ?? null,
-            'passport_birthday' => $existing['passport_birthday'] ?? null,
-            'address_passport' => $existing['address_passport'] ?? null,
-            'address_fact' => $existing['address_fact'] ?? null,
+            'passport_serie' => self::incomingOrExisting($row, $existing, 'passport_serie'),
+            'passport_number' => self::incomingOrExisting($row, $existing, 'passport_number'),
+            'passport_issued_by' => self::incomingOrExisting($row, $existing, 'passport_issued_by'),
+            'passport_issued_at' => self::incomingOrExisting($row, $existing, 'passport_issued_at', true),
+            'passport_birthday' => self::incomingOrExisting($row, $existing, 'passport_birthday', true),
+            'address_passport' => self::incomingOrExisting($row, $existing, 'address_passport'),
+            'address_fact' => self::incomingOrExisting($row, $existing, 'address_fact'),
             'subscribe' => (int)($existing['subscribe'] ?? 1),
             'notes' => self::nullableStr($row['notes'] ?? $row['comment'] ?? null) ?? ($existing['notes'] ?? null),
         ];
@@ -933,6 +933,23 @@ final class ImportApply
         }
         $s = trim((string)$v);
         return $s === '' ? null : $s;
+    }
+
+    /**
+     * Incoming non-empty value wins; missing or empty key keeps the stored client field.
+     *
+     * @param array<string,mixed> $row
+     * @param array<string,mixed>|null $existing
+     */
+    private static function incomingOrExisting(array $row, ?array $existing, string $key, bool $asDate = false): mixed
+    {
+        if (array_key_exists($key, $row)) {
+            $incoming = $asDate ? self::nullableDate($row[$key]) : self::nullableStr($row[$key]);
+            if ($incoming !== null) {
+                return $incoming;
+            }
+        }
+        return $existing[$key] ?? null;
     }
 
     private static function nullableDate($raw): ?string

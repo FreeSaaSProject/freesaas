@@ -38,7 +38,7 @@ See [`CLA.md`](CLA.md) (“Maintainer-operated automation and AI”).
 
 ## Project conventions
 
-- Architecture and module rules: [`AGENTS.md`](AGENTS.md), [`docs/GUIDE.md`](docs/GUIDE.md).
+- Architecture and module rules: [`AGENTS.md`](AGENTS.md), [`docs/GUIDE.md`](docs/GUIDE.md), inventory [`docs/MODULES.md`](docs/MODULES.md).
 - Runtime SQL only against `base_*` tables; new schema via module migrations.
 - UI chrome via i18n (`t()` / `te()` / `tj()`); ship both `lang/ru.php` and `lang/en.php`.
 - Do not commit secrets (`cfg/config.ini`, `cfg/modules/*.ini` with real passwords).

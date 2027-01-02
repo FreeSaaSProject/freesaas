@@ -17,7 +17,7 @@ Hard rules:
 - Runtime talks to **`base_*`** tables only.
 - Features live in **modules** under `modules/<id>/` with a `module.json` manifest.
 
-Table ownership: [`TABLE_MAP.md`](TABLE_MAP.md).
+Module inventory: [`MODULES.md`](MODULES.md). Table ownership: [`TABLE_MAP.md`](TABLE_MAP.md).
 
 ---
 
@@ -59,12 +59,13 @@ freesaas/
 │   └── modules/           # Live module ini (*.ini gitignored); examples in modules/<id>/config.example.ini
 ├── app/                   # Platform core (not a module)
 │   ├── bootstrap.php      # Load services + ModuleManager
-│   ├── AppRuntime.php     # Runtime role: admin | storefront
+│   ├── AppRuntime.php     # Runtime role: admin | storefront; public/admin host via EventBus
 │   ├── Config.php         # INI config, enable/disable modules
 │   ├── Database.php       # PDO, tableExists / columnExists
 │   ├── Auth.php           # Session, permissions, status capabilities
 │   ├── Csrf.php           # Central CSRF enforcement in Router
-│   ├── I18n.php           # UI localization (t / catalogs / locale)
+│   ├── I18n.php           # UI localization (t / tn / number / catalogs / locale)
+│   ├── AppLog.php         # Structured JSON log (log/app.log)
 │   ├── Router.php         # Routes from ModuleManager
 │   ├── View.php           # Render views + layout
 │   ├── Assets.php         # Page-scoped module CSS/JS
@@ -86,14 +87,14 @@ freesaas/
 │   ├── helpers.php        # e(), t(), redirect(), safe_html(), …
 │   └── lang/              # Shared UI strings (ru/en/zh)
 ├── bin/
-│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health, cron, user)
+│   ├── freesaas.php       # Agent/ops CLI (platform verbs; module commands register from bootstrap)
 │   ├── smoke.php          # Fast CI smoke
 │   ├── build-modules-catalog.php    # Generate modules-catalog.json
 │   ├── build-release-artifacts.sh   # Release zips + manifest for UpdateEngine
 │   ├── check-*.php        # CI guards (i18n, routes, agent-coverage, docs-modules, csrf, safe-html, …)
 │   ├── schema-migrate.php # Compat: DDL migrations
 │   └── data-migrate.php   # Compat: data migrators
-├── modules/               # Platform & product modules (97 public, see AGENTS.md)
+├── modules/               # Platform & product modules (see docs/MODULES.md)
 │   ├── core/              # Platform: auth, users, news, settings, modules UI…
 │   ├── <id>/              # Product modules (crm, booking, ledger, sites, ai_employees, …)
 │   └── <id>/assets/       # Module CSS/JS (page-scoped via Assets)
@@ -116,7 +117,7 @@ Browser → .htaccess → index.php
        Auth::startSession
        I18n::bootFromRequest()
        ModuleManager::discover()      # reads modules/*/module.json
-       ModuleManager::bootEnabled()   # require bootstrap.php of enabled modules
+       ModuleManager::bootEnabled()   # require bootstrap.php of enabled modules (requires order)
        syncRegistry() into base_modules  # if table exists
   → Router::dispatch()
        path + method → route
@@ -126,7 +127,7 @@ Browser → .htaccess → index.php
 
 Important details:
 
-- Path `/modules` is forced into `index.php` (otherwise Apache serves the `modules/` directory and returns 403).
+- Path `/modules` is forced into `index.php` (otherwise Apache serves the `modules/` directory and returns 403). Path `/catalog` is forced the same way when `catalog/*.json` shards are on disk; those JSON files themselves stay static.
 - Direct access to `app/`, `cfg/`, `bin/`, `docs/` is forbidden.
 - Routes with `{id}` match via regex; when several match, the longer pattern wins.
 
@@ -144,12 +145,12 @@ Important details:
 | **View** | `modules/<module>/views/<name>.php` + layout from `modules/core/views/`. |
 | **ListQuery** | Shared pager (`page`) and column sort (`sort`/`dir`) for list/CRUD. SQL allow-list, HTML pager + `sortTh`. |
 | **BulkActions** | Row checkboxes and group ops. Register actions in module `bootstrap`; UI helpers; dependency checks via `core.bulk.check_item`. |
-| **I18n** | UI locales `ru`/`en`/`zh`: catalogs `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`, cookie/session/`base_users.locale`, switcher `/locale`. |
+| **I18n** | UI locales `ru`/`en`/`zh`: catalogs `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`/`tn()`, `I18n::number()` / `I18n::money()`, cookie/session/`base_users.locale`, switcher `/locale`. |
 | **EventBus** | `on` / `emit`: listener chain mutates payload and returns it. |
 | **SchemaMigrator** | Files `migrations/*.php` by name order; ledger `base_schema_migrations`. |
 | **DataMigrator** | Files `migrators/*.php` listed in `module.json` (one-shot replace/seed; not normal runtime). |
 | **Cron** / **LongJob** | Scheduled background job registry (`/cron/tick`, `Cron::register`) and heavy step-by-step operations (`LongJob::register`, start/tick/cancel). |
-| **NavContext** / **Assets** / **Csrf** | Automatic return-with-filters (`ret=`), page-scoped module CSS/JS, central CSRF enforcement in `Router`. |
+| **NavContext** / **Assets** / **Csrf** | Automatic return-with-filters (`ret=`), page-scoped module CSS/JS, central CSRF enforcement in `Router`. Platform CSRF exemptions are `/agent/*`, `/cron/tick|status`, `/.well-known/*`; product machine routes set `csrf => false`. Public allow-list: `bin/public-routes.php` plus `modules/<id>/public-routes.php`. |
 | **UpdateEngine** / **DbTools** | Core/module/theme self-update (`app/Update/*`) and DB dump/restore/maintenance hub (`app/Db/*`). |
 
 Helpers (`helpers.php`): escaping (`e`, `e_nl`, `safe_html`, `comment_html`), UI translation (`t`, `te`, `tj`), `redirect`, `request_path`, `base_path`, feed UI helpers (`deadline_chip`, `status_pill`, `status_comment_parts`).
@@ -215,7 +216,8 @@ Not every module has `pages/` (e.g. `comments` only extends other screens via ho
 
 | Module | Role |
 |--------|------|
-| **core** | Login, home, users, statuses, news/feed/tickets, settings, modules UI, migrate |
+| **core** | Login, home, users, statuses, settings, modules UI, migrate |
+| **news** | Staff feed, tickets, messages, statuses, likes; disableable |
 | **comments** | Comment tree on news cards; likes; prepare_add / form hooks |
 | **contracts** | Contract list, offers in comment form, comment actions, widgets/notices |
 | **clients** | Client base (`base_clients`) and client statuses (`base_client_statuses`) |
@@ -226,7 +228,7 @@ Not every module has `pages/` (e.g. `comments` only extends other screens via ho
 | **finance** | Financial reporting (cash-flow / P&L / balance without inflation or amortization) |
 | **liquid_assets** | Liquid assets + T-Invest (portfolio snapshots); requires ledger; soft funds; disableable |
 
-Full inventory: [`AGENTS.md`](../AGENTS.md) «Existing modules» and [`TABLE_MAP.md`](TABLE_MAP.md).
+Full inventory: [`MODULES.md`](MODULES.md) and [`TABLE_MAP.md`](TABLE_MAP.md).
 
 ---
 
@@ -290,7 +292,7 @@ Example events:
 | `audio.settings.sections` | audio settings | HTML blocks on `/audio/settings` (e.g. `audio_reports`) |
 | `audio.settings.save` | audio settings | Persist sections on `/audio/settings` |
 
-Listeners register in the module’s `bootstrap.php`. Order = module boot order (sorted by id).
+Listeners register in the module’s `bootstrap.php`. Order = module boot order (hard `requires` first, then module id).
 
 ---
 
@@ -410,8 +412,8 @@ Sessions: files under `var/sessions/<host>/` (not `/tmp`). `Auth::check()` reval
 - Layout: `modules/core/views/layout.php` (and `layout_auth.php` for login).
 - Core: `assets/css/core.css`, `assets/js/core.js` (always in layout).
 - Modules: `modules/<id>/assets/{css,js}/` — register in `bootstrap.php` via `Assets::register('myid', ['css' => ['x.css'], 'js' => ['y.js']])`. `View::render(..., 'myid')` queues the module; embeds of another UI — `Assets::need('other')`. Layout emits tags via `Assets::cssTags()` / `Assets::jsTags()`.
-- Module static files are served directly (`.htaccess` exception for `/modules/*/assets/*.{css,js,…}`); the rest of `/modules` goes to the front controller.
-- Menu: items from `module.json` → `ModuleManager::menuItems()` / `menuGrouped()`. Rail **group** order — `ModuleManager::registerMenuGroup('myid.menu.group', N)` in the owning module’s bootstrap (not in `app/ModuleManager.php`). Shared `core.menu.group.*` — only `modules/core/bootstrap.php`. Unknown key → weight `1000`. Shared group `core.menu.group.data_security` («Data & security», icon 🛡️, landing `/security`, weight 9800, just above System) collects everything about where data lives and who touched it: `security` (journal, workday, patterns), `backups`, `db`, `import` (hub and its settings) and `onec`; a module whose item belongs there sets `menu[].group` to that key and a `kind` (`work`, `crud`, `settings`) — it does not register the group itself. The rail shows one «Settings» link per section; every visible `kind=settings` screen of that section is a tab on those pages, so enabling a module adds its settings tab. The last rail group `core.menu.group.system` is labeled «System».
+- Module static files are served directly (`.htaccess` exception for `/modules/*/assets/*.{css,js,…}`); the rest of `/modules` goes to the front controller. Existing `catalog/*.json` shards are served directly; `/catalog` and `/catalog/{id}` go to the front controller.
+- Menu: items from `module.json` → `ModuleManager::menuItems()` / `menuGrouped()`. Rail **group** order — `ModuleManager::registerMenuGroup('myid.menu.group', N)` in the owning module’s bootstrap (not in `app/ModuleManager.php`). Shared `core.menu.group.*` — only `modules/core/bootstrap.php`. A product module may set the section landing with `ModuleManager::registerMenuGroupHome` without re-registering the group. Unknown key → weight `1000`. Shared group `core.menu.group.data_security` («Data & security», icon 🛡️, landing `/security`, weight 9800, just above System) collects everything about where data lives and who touched it: `security` (journal, workday, patterns), `backups`, `db`, `import` (hub and its settings) and `onec`; a module whose item belongs there sets `menu[].group` to that key and a `kind` (`work`, `crud`, `settings`) — it does not register the group itself. The rail shows one «Settings» link per section; every visible `kind=settings` screen of that section is a tab on those pages, so enabling a module adds its settings tab. The last rail group `core.menu.group.system` is labeled «System».
 - Staff edit: core emits `core.user_edit.sections` / `save` / `profile`; product fields only from module bootstraps.
 - Staff list: `core.users.list` — `items` + `extra_columns` (`[{key,label}]`); modules enrich rows (e.g. `bots` → chat ids from `base_bot_links`).
 - Clients: `clients.edit.sections` / `save` / `clients.view.profile` / `clients.list` — same pattern, no messenger columns in `base_clients`.
@@ -463,7 +465,7 @@ View::render('index', ['title' => 'My feature', /* ... */], 'layout', 'myfeature
 
 ## CLI
 
-Canonical protocol for agents and ops — [`bin/freesaas.php`](../bin/freesaas.php) (text or `--format=json`). Exit codes: `0` ok, `1` fail, `2` usage.
+Canonical protocol for agents and ops — [`bin/freesaas.php`](../bin/freesaas.php) (text or `--format=json`). Exit codes: `0` ok, `1` fail, `2` usage. Platform verbs stay in that file. Product commands (`bots`, `sites`, `backups`, `news habits-reminders`, …) register from the enabled module bootstrap and appear in `help` only while the module is on. `agent catalog` / `agent GET|POST /agent/…` call the same Surface A handlers as HTTP.
 
 | Command | Action |
 |---------|--------|
@@ -473,7 +475,7 @@ Canonical protocol for agents and ops — [`bin/freesaas.php`](../bin/freesaas.p
 | `php bin/freesaas.php module install <id>` | Download module from the update repo (not on disk); then `module activate` |
 | `php bin/freesaas.php module activate <id> …` | Snapshot / apply: enable, grant, setup.steps (UI twin `/modules/{id}/activate`) |
 | `php bin/freesaas.php module pin-effective` | Upgrade: absent → `=1`, then `app.modules_absent_off=1` (new absents stay off) |
-| `php bin/freesaas.php module recover-from-example` | Optionally enable ids with `=1` in `config.example.ini` if currently off |
+| `php bin/freesaas.php module recover-from-example` | Optionally enable ids with `=1` in `config.example.ini` if currently off (`core`, `updates`, `advisor` on a fresh example) |
 | `php bin/freesaas.php module uninstall <id> --confirm` | Backup owned tables → DROP → ledger clear → disable (`leave_tables` refused) |
 | `php bin/freesaas.php module enable <id> [--accept-risk]` | Enable; alpha/beta needs `--accept-risk` |
 | `php bin/freesaas.php module inspect <id>` | Manifest + routes + `agent_ops` / hooks / bulk / soft_deps / capabilities |
@@ -484,7 +486,10 @@ Canonical protocol for agents and ops — [`bin/freesaas.php`](../bin/freesaas.p
 | `php bin/freesaas.php health [--module=id]` | Liveness/readiness/health checks |
 | `php bin/freesaas.php i18n check` | Same as locale validate + used-key scan |
 | `php bin/freesaas.php update status\|check\|apply [--target=…]` | Core/module self-update ([`agents/update.md`](agents/update.md)) |
-| `php bin/smoke.php` | Fast CI: system + locale + validate + health |
+| `php bin/freesaas.php agent catalog` | Same runtime catalog as `GET /agent` |
+| `php bin/freesaas.php agent GET\|POST /agent/…` | Call a registered Surface A module op |
+| `php bin/smoke.php` | Fast CI: system + locale + unit + validate + health |
+| `php bin/unit.php` | First-party unit tests (`tests/*.php`) |
 | `php bin/schema-migrate.php` | Compat: DDL for all enabled |
 | `php bin/data-migrate.php` | Data migrators from manifests |
 
@@ -505,6 +510,6 @@ Locales: list from `app/lang/*.php`; optional `app.locales` in ini. Uninstall st
 ## Where to look next in the code
 
 - Core route registration: `modules/core/bootstrap.php`
-- News card extension: `modules/comments/bootstrap.php` + `modules/core/pages/news_item.php`
+- News card extension: `modules/comments/bootstrap.php` + `modules/news/pages/news_item.php`
 - Contracts as a product-module example: `modules/contracts/`
 - Module catalog: `modules/core/pages/modules.php` + detail `/modules/{id}`; DTO `app/ModuleCatalog.php`

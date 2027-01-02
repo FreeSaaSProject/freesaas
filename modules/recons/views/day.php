@@ -141,7 +141,7 @@ if ($urlNext !== '') {
       $canSetLock = $canToggleLock && ($periodLocked || $deltaOk);
       $staleTitle = $stale
           ? te('recons.day.stale_row_title', [
-              'live' => number_format((float)($row['live_today'] ?? 0), 2, '.', ' '),
+              'live' => I18n::number((float)($row['live_today'] ?? 0), 2),
           ])
           : '';
       if ($stale) {
@@ -183,14 +183,14 @@ if ($urlNext !== '') {
             </form>
           <?php endif; ?>
         <?php elseif ($row['bank_balance'] !== null): ?>
-          <?= e(number_format((float)$row['bank_balance'], 2, '.', ' ')) ?>
+          <?= e(I18n::number((float)$row['bank_balance'], 2)) ?>
         <?php else: ?>
           <span class="muted">—</span>
         <?php endif; ?>
       </td>
       <td class="recons-num">
         <?php if ($system !== null): ?>
-          <?= e(number_format((float)$system, 2, '.', ' ')) ?>
+          <?= e(I18n::number((float)$system, 2)) ?>
           <?php if ($stale): ?>
             <span class="recons-stale-mark" title="<?= e($staleTitle) ?>">*</span>
           <?php endif; ?>
@@ -200,7 +200,7 @@ if ($urlNext !== '') {
       </td>
       <td class="recons-num">
         <?php if ($delta !== null): ?>
-          <span class="<?= e($deltaClass) ?>"><?= e(number_format((float)$delta, 2, '.', ' ')) ?></span>
+          <span class="<?= e($deltaClass) ?>"><?= e(I18n::number((float)$delta, 2)) ?></span>
         <?php else: ?>
           <span class="muted">—</span>
         <?php endif; ?>
@@ -267,7 +267,7 @@ $cashDenoms = [5000, 2000, 1000, 500, 200, 100, 50, 10, 5, 2, 1, 0.5];
         <?php
           $denomLabel = $denom < 1
               ? number_format((float)$denom, 2, '.', '')
-              : number_format((float)$denom, $denom == (int)$denom ? 0 : 2, '.', ' ');
+              : I18n::number((float)$denom, $denom == (int)$denom ? 0 : 2);
         ?>
         <tr data-cash-row data-denom="<?= e((string)$denom) ?>">
           <td class="recons-num"><?= e($denomLabel) ?></td>

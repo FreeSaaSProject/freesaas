@@ -19,6 +19,15 @@ require_once __DIR__ . '/lib/ProcedureCreatedCollect.php';
 
 ProceduresNotifyProvider::register();
 
+StatusesRepository::registerFieldGroup([
+    'title' => 'procedures.statuses.group',
+    'when' => 'procedures',
+    'fields' => [
+        ['key' => 'ASSIST_STA', 'label' => 'procedures.statuses.field.ASSIST_STA', 'type' => 'checkbox'],
+        ['key' => 'PARTNER_STA', 'label' => 'procedures.statuses.field.PARTNER_STA', 'type' => 'checkbox'],
+    ],
+]);
+
 EventBus::on('bi.datasets', [ProceduresBiContrib::class, 'onDatasets']);
 EventBus::on('bi.recipes', [ProceduresBiContrib::class, 'onRecipes']);
 EventBus::on('bi.link_targets', static function ($payload) {
@@ -270,6 +279,26 @@ EventBus::on('core.bulk.check_item', static function (array $payload): array {
         if ($n > 0) {
             $payload['blocked'] = true;
             $payload['reason'] = t('procedures.bulk.client_in_use', ['n' => $n]);
+        }
+        return $payload;
+    }
+
+    if ($listId === 'core_users' && $action === 'delete') {
+        $n = 0;
+        if ($id > 0 && Database::tableExists('base_procedures')) {
+            $pdo = Database::pdo();
+            foreach (['ID_ADMIN', 'ID_OPERATOR'] as $col) {
+                if (!Database::columnExists('base_procedures', $col)) {
+                    continue;
+                }
+                $st = $pdo->prepare('SELECT COUNT(*) FROM base_procedures WHERE `' . $col . '` = ?');
+                $st->execute([$id]);
+                $n += (int)$st->fetchColumn();
+            }
+        }
+        if ($n > 0) {
+            $payload['blocked'] = true;
+            $payload['reason'] = t('procedures.users.err.in_use', ['n' => $n]);
         }
     }
     return $payload;
@@ -586,7 +615,7 @@ EventBus::on('client_portal.render', static function (array $payload): array {
         foreach ($items as $row) {
             $when = (int)($row['dtstart'] ?? $row['dt_start'] ?? $row['dt'] ?? 0);
             $staff = (string)($row['operator_name'] ?? $row['admin_name'] ?? ('#' . (int)($row['id_operator'] ?? 0)));
-            echo '<tr><td>' . (int)$row['id'] . '</td><td>' . ($when > 0 ? e(date('Y-m-d H:i', $when)) : '') . '</td><td>' . e($staff) . '</td><td>' . e(number_format((float)($row['summ'] ?? 0), 2, '.', ' ')) . '</td></tr>';
+            echo '<tr><td>' . (int)$row['id'] . '</td><td>' . ($when > 0 ? e(date('Y-m-d H:i', $when)) : '') . '</td><td>' . e($staff) . '</td><td>' . e(I18n::number((float)($row['summ'] ?? 0), 2)) . '</td></tr>';
         }
         echo '</tbody></table>';
     }

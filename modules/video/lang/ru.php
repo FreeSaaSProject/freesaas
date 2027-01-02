@@ -394,4 +394,6 @@ return [
   'video.change.zone_ack.benefit' => 'Зона закрывается подтверждением ответственного, а не молчаливо.',
     'video.module.offer' => 'Видеоконтроль постов',
     'video.module.pitch' => 'Камеры видят, есть ли сотрудник на рабочем месте',
+    'video.disk.root' => 'Кадры / модели video',
+    'video.disk.hint' => 'Хранилище video / purge на дашборде',
 ];

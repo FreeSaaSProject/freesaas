@@ -2,7 +2,7 @@
     "id": "messages",
     "name": "messages.module.name",
     "description": "messages.module.description",
-    "version": "0.23.0",
+    "version": "0.23.1",
     "type": "product",
     "runtime": "admin",
     "requires": {
@@ -41,7 +41,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/messages.md",
+        "docs": "modules/messages/docs/agent.md",
         "ops": [
             {"id": "messages.inbox", "method": "GET", "path": "/messages", "permission": "messages.view", "side_effect": "read", "description": "Owner inbox of personal dialogs. In connected mode this is only the chats already connected. JSON parameter q also searches the owner's existing chats on the worker and blocks until that search finishes. Optional queries and accounts keep the same scope as the page checkboxes. The inbox page shows those checkboxes first and starts a LongJob only after go=1."},
             {"id": "messages.chats.connected", "method": "GET", "path": "/messages", "permission": "messages.view", "side_effect": "read", "description": "Connected chats of the owner. Pass account_id to keep one account. In connected mode unconnected chats are absent."},

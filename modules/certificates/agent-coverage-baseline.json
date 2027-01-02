@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "certificates.apply",
+        "certificates.create",
+        "certificates.get",
+        "certificates.ledger",
+        "certificates.list",
+        "certificates.quote",
+        "certificates.update"
+    ],
+    "uncovered_routes": [
+        "/certificates/cart/apply",
+        "/certificates/cart/reset"
+    ],
+    "uncovered_actions": []
+}

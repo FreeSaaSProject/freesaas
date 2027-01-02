@@ -17,7 +17,7 @@
 - Runtime работает с таблицами **`base_*`**.
 - Функциональность делится на **модули** в `modules/<id>/` с манифестом `module.json`.
 
-Владение таблицами: [`TABLE_MAP.md`](TABLE_MAP.md).
+Список модулей: [`MODULES.md`](MODULES.md). Владение таблицами: [`TABLE_MAP.md`](TABLE_MAP.md).
 
 ---
 
@@ -59,12 +59,13 @@ freesaas/
 │   └── modules/           # Live ini модулей (*.ini gitignored); примеры в modules/<id>/config.example.ini
 ├── app/                   # Ядро платформы (не модуль)
 │   ├── bootstrap.php      # Загрузка сервисов + ModuleManager
-│   ├── AppRuntime.php     # Роль запуска: admin | storefront
+│   ├── AppRuntime.php     # Роль запуска: admin | storefront; публичный/админ-хост через EventBus
 │   ├── Config.php         # INI-конфиг, enable/disable модулей
 │   ├── Database.php       # PDO, tableExists / columnExists
 │   ├── Auth.php           # Сессия, права, capability по статусу
 │   ├── Csrf.php           # Централизованная CSRF-защита в Router
-│   ├── I18n.php           # Локализация UI (t / каталоги / locale)
+│   ├── I18n.php           # Локализация UI (t / tn / number / каталоги / locale)
+│   ├── AppLog.php         # Структурированный JSON-лог (log/app.log)
 │   ├── Router.php         # Маршруты из ModuleManager
 │   ├── View.php           # Рендер views + layout
 │   ├── Assets.php         # Page-scoped CSS/JS модулей
@@ -86,14 +87,14 @@ freesaas/
 │   ├── helpers.php        # e(), t(), redirect(), safe_html(), …
 │   └── lang/              # Общие строки UI (ru/en/zh)
 ├── bin/
-│   ├── freesaas.php       # Agent/ops CLI (system, module, migrate, update, locale, health, cron, user)
+│   ├── freesaas.php       # Agent/ops CLI (платформенные глаголы; команды модулей регистрирует bootstrap)
 │   ├── smoke.php          # Быстрый CI smoke
 │   ├── build-modules-catalog.php    # Генерация modules-catalog.json
 │   ├── build-release-artifacts.sh   # Release zips + manifest для UpdateEngine
 │   ├── check-*.php        # CI-проверки (i18n, routes, agent-coverage, docs-modules, csrf, safe-html, …)
 │   ├── schema-migrate.php # Совместимость: DDL-миграции
 │   └── data-migrate.php   # Совместимость: data-миграторы
-├── modules/               # Модули платформы и продукта (97 публичных, см. AGENTS.md)
+├── modules/               # Модули платформы и продукта (см. docs/MODULES.md)
 │   ├── core/              # Платформа: auth, users, news, settings, modules UI…
 │   ├── <id>/              # Product-модули (crm, booking, ledger, sites, ai_employees, …)
 │   └── <id>/assets/       # CSS/JS модуля (page-scoped via Assets)
@@ -116,7 +117,7 @@ freesaas/
        Auth::startSession
        I18n::bootFromRequest()
        ModuleManager::discover()      # читает modules/*/module.json
-       ModuleManager::bootEnabled()   # require bootstrap.php включённых
+       ModuleManager::bootEnabled()   # require bootstrap.php включённых (порядок requires)
        syncRegistry() в base_modules  # если таблица есть
   → Router::dispatch()
        path + method → маршрут
@@ -126,7 +127,7 @@ freesaas/
 
 Важные детали:
 
-- Путь `/modules` специально прокидывается в `index.php` (иначе Apache отдаёт каталог `modules/` и 403).
+- Путь `/modules` специально прокидывается в `index.php` (иначе Apache отдаёт каталог `modules/` и 403). Путь `/catalog` так же уходит в front controller, если на диске лежат шарды `catalog/*.json`; сами JSON-файлы остаются статикой.
 - Прямой доступ к `app/`, `cfg/`, `bin/`, `docs/` запрещён.
 - Маршруты с `{id}` матчятся regex; при нескольких совпадениях берётся более длинный паттерн.
 
@@ -144,12 +145,12 @@ freesaas/
 | **View** | `modules/<module>/views/<name>.php` + layout из `modules/core/views/`. |
 | **ListQuery** | Общий листатель (`page`) и сортировка колонок (`sort`/`dir`) для list/CRUD. Allow-list SQL, HTML pager + `sortTh`. |
 | **BulkActions** | Выделение строк в таблицах и групповые операции. Регистрация действий в `bootstrap` модуля; UI-хелперы; проверки зависимостей через `core.bulk.check_item`. |
-| **I18n** | UI-локали `ru`/`en`/`zh`: каталоги `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`, cookie/session/`base_users.locale`, переключатель `/locale`. |
+| **I18n** | UI-локали `ru`/`en`/`zh`: каталоги `app/lang/` + `modules/*/lang/`, `t()`/`te()`/`tj()`/`tn()`, `I18n::number()` / `I18n::money()`, cookie/session/`base_users.locale`, переключатель `/locale`. |
 | **EventBus** | `on` / `emit`: цепочка слушателей мутирует payload и возвращает его. |
 | **SchemaMigrator** | Файлы `migrations/*.php` по порядку имени; ledger `base_schema_migrations`. |
 | **DataMigrator** | Файлы `migrators/*.php` по списку в `module.json` (одноразовый replace/seed; не часть обычного runtime). |
 | **Cron** / **LongJob** | Реестр фоновых задач (`/cron/tick`, `Cron::register`) и тяжёлых пошаговых операций (`LongJob::register`, start/tick/cancel). |
-| **NavContext** / **Assets** / **Csrf** | Автовозврат с фильтрами (`ret=`), page-scoped CSS/JS модулей, централизованная CSRF-защита в `Router`. |
+| **NavContext** / **Assets** / **Csrf** | Автовозврат с фильтрами (`ret=`), page-scoped CSS/JS модулей, централизованная CSRF-защита в `Router`. Платформенные исключения CSRF: `/agent/*`, `/cron/tick|status`, `/.well-known/*`; продуктовые машинные маршруты ставят `csrf => false`. Публичный allow-list: `bin/public-routes.php` плюс `modules/<id>/public-routes.php`. |
 | **UpdateEngine** / **DbTools** | Самообновление ядра/модулей/тем (`app/Update/*`) и хаб обслуживания/бэкапов БД (`app/Db/*`). |
 
 Хелперы (`helpers.php`): экранирование (`e`, `e_nl`, `safe_html`, `comment_html`), перевод UI (`t`, `te`, `tj`), `redirect`, `request_path`, `base_path`, UI-фичи ленты (`deadline_chip`, `status_pill`, `status_comment_parts`).
@@ -215,7 +216,8 @@ modules/<id>/
 
 | Модуль | Роль |
 |--------|------|
-| **core** | Логин, home, users, statuses, news/лента/заявки, settings, modules UI, migrate |
+| **core** | Логин, home, users, statuses, settings, modules UI, migrate |
+| **news** | Лента, заявки, сообщения, статусы, лайки; можно выключить |
 | **comments** | Дерево комментариев на карточке новости; likes; prepare_add / form hooks |
 | **contracts** | Список контрактов, офферы в форме комментария, actions на комментариях, виджеты/нотисы |
 | **clients** | Клиентская база (`base_clients`) и статусы клиентов (`base_client_statuses`) |
@@ -226,7 +228,7 @@ modules/<id>/
 | **finance** | Финансовая отчётность (ОДДС/ОПиУ/баланс без инфляции и амортизации) |
 | **liquid_assets** | Ликвидные активы + T-Invest (снимки портфеля); требует ledger; soft funds; отключаемый |
 
-Полный список (97 публичных модулей): [`AGENTS.md`](../AGENTS.md) («Existing modules»), [`TABLE_MAP.md`](TABLE_MAP.md) и [`agents/README.md`](agents/README.md).
+Полный список: [`MODULES.md`](MODULES.md), [`TABLE_MAP.md`](TABLE_MAP.md) и [`agents/README.md`](agents/README.md).
 
 ---
 
@@ -290,7 +292,7 @@ modules/<id>/
 | `audio.settings.sections` | audio settings | HTML-блоки на `/audio/settings` (напр. `audio_reports`) |
 | `audio.settings.save` | audio settings | Сохранение секций на `/audio/settings` |
 
-Слушатели регистрируются в `bootstrap.php` модуля. Порядок = порядок boot модулей (сортировка по id).
+Слушатели регистрируются в `bootstrap.php` модуля. Порядок = порядок boot модулей (сначала жёсткие `requires`, затем id модуля).
 
 ---
 
@@ -410,8 +412,8 @@ return static function (PDO $pdo): void {
 - Layout: `modules/core/views/layout.php` (и `layout_auth.php` для логина).
 - Ядро: `assets/css/core.css`, `assets/js/core.js` (всегда в layout).
 - Модули: `modules/<id>/assets/{css,js}/` — регистрация в `bootstrap.php` через `Assets::register('myid', ['css' => ['x.css'], 'js' => ['y.js']])`. `View::render(..., 'myid')` сам ставит модуль в очередь; эмбеды чужого UI — `Assets::need('other')`. Layout выводит теги через `Assets::cssTags()` / `Assets::jsTags()`.
-- Статика модулей отдаётся напрямую (исключение в `.htaccess` для `/modules/*/assets/*.{css,js,…}`); остальной `/modules` идёт в front controller.
-- Меню: пункты из `module.json` → `ModuleManager::menuItems()` / `menuGrouped()`. Порядок **групп** rail — `ModuleManager::registerMenuGroup('myid.menu.group', N)` в bootstrap владельца группы (не в `app/ModuleManager.php`). Shared `core.menu.group.*` — только `modules/core/bootstrap.php`. Неизвестный ключ → вес `1000`.
+- Статика модулей отдаётся напрямую (исключение в `.htaccess` для `/modules/*/assets/*.{css,js,…}`); остальной `/modules` идёт в front controller. Существующие шарды `catalog/*.json` отдаются напрямую; `/catalog` и `/catalog/{id}` идут в front controller.
+- Меню: пункты из `module.json` → `ModuleManager::menuItems()` / `menuGrouped()`. Порядок **групп** rail — `ModuleManager::registerMenuGroup('myid.menu.group', N)` в bootstrap владельца группы (не в `app/ModuleManager.php`). Shared `core.menu.group.*` — только `modules/core/bootstrap.php`. Продуктовый модуль может задать посадочный путь секции через `ModuleManager::registerMenuGroupHome`, не регистрируя группу заново. Неизвестный ключ → вес `1000`.
 - Редактирование сотрудника: core emit `core.user_edit.sections` / `save` / `profile`; product-поля только из bootstrap модулей.
 - Список сотрудников: `core.users.list` — `items` + `extra_columns` (`[{key,label}]`); модули обогащают строки (напр. `bots` → chat ids из `base_bot_links`).
 - Клиенты: `clients.edit.sections` / `save` / `clients.view.profile` / `clients.list` — тот же паттерн, без колонок messenger в `base_clients`.
@@ -463,7 +465,7 @@ View::render('index', ['title' => 'My feature', /* ... */], 'layout', 'myfeature
 
 ## CLI
 
-Канонический протокол для агентов и ops — [`bin/freesaas.php`](../bin/freesaas.php) (текст или `--format=json`). Коды выхода: `0` ok, `1` fail, `2` usage.
+Канонический протокол для агентов и ops — [`bin/freesaas.php`](../bin/freesaas.php) (текст или `--format=json`). Коды выхода: `0` ok, `1` fail, `2` usage. Платформенные глаголы остаются в этом файле. Команды модулей (`bots`, `sites`, `backups`, `news habits-reminders`, …) регистрирует bootstrap включённого модуля и показывает `help` только пока модуль включён. `agent catalog` / `agent GET|POST /agent/…` вызывают те же обработчики Surface A, что и HTTP.
 
 | Команда | Действие |
 |---------|----------|
@@ -473,7 +475,7 @@ View::render('index', ['title' => 'My feature', /* ... */], 'layout', 'myfeature
 | `php bin/freesaas.php module install <id>` | Скачать модуль с репо обновлений (не на диске); дальше `module activate` |
 | `php bin/freesaas.php module activate <id> …` | Snapshot / apply: enable, grant, setup.steps (UI twin `/modules/{id}/activate`) |
 | `php bin/freesaas.php module pin-effective` | Апгрейд: absent → `=1`, затем `app.modules_absent_off=1` (новые absent остаются выкл.) |
-| `php bin/freesaas.php module recover-from-example` | Опционально: включить ids с `=1` из `config.example.ini`, если они сейчас выкл. |
+| `php bin/freesaas.php module recover-from-example` | Опционально: включить ids с `=1` из `config.example.ini`, если они сейчас выкл. (в свежем example — `core`, `updates`, `advisor`) |
 | `php bin/freesaas.php module uninstall <id> --confirm` | Бэкап owned-таблиц → DROP → ledger clear → disable (`leave_tables` отказ) |
 | `php bin/freesaas.php module enable <id> [--accept-risk]` | Включить; для alpha/beta нужен `--accept-risk` |
 | `php bin/freesaas.php module inspect <id>` | Манифест + routes + `agent_ops` / hooks / bulk / soft_deps / capabilities |
@@ -484,7 +486,10 @@ View::render('index', ['title' => 'My feature', /* ... */], 'layout', 'myfeature
 | `php bin/freesaas.php health [--module=id]` | Liveness/readiness/health checks |
 | `php bin/freesaas.php i18n check` | То же, что locale validate + used-key scan |
 | `php bin/freesaas.php update status\|check\|apply [--target=…]` | Самообновление ядра/модулей ([`agents/update.md`](agents/update.md)) |
-| `php bin/smoke.php` | Быстрый CI: system + locale + validate + health |
+| `php bin/freesaas.php agent catalog` | Тот же runtime-каталог, что `GET /agent` |
+| `php bin/freesaas.php agent GET\|POST /agent/…` | Вызов зарегистрированной операции Surface A модуля |
+| `php bin/smoke.php` | Быстрый CI: system + locale + unit + validate + health |
+| `php bin/unit.php` | Юнит-тесты платформы (`tests/*.php`) |
 | `php bin/schema-migrate.php` | Совместимость: DDL всех включённых |
 | `php bin/data-migrate.php` | Data-migrators из манифестов |
 
@@ -505,6 +510,6 @@ Health: платформенные checks (DB, ledger, config, blocked modules, 
 ## Что смотреть дальше по коду
 
 - Регистрация маршрутов core: `modules/core/bootstrap.php`
-- Расширение карточки новости: `modules/comments/bootstrap.php` + `modules/core/pages/news_item.php`
+- Расширение карточки новости: `modules/comments/bootstrap.php` + `modules/news/pages/news_item.php`
 - Контракты как пример product-модуля: `modules/contracts/`
 - Каталог модулей: `modules/core/pages/modules.php` + detail `/modules/{id}`; DTO `app/ModuleCatalog.php`

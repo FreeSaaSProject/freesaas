@@ -102,6 +102,7 @@ jobs:
           test ! -d themes/likespa
           test ! -d themes/balance
           test ! -d modules/fp_berd
+          test ! -d modules/likespa
           test ! -d var
 
       - name: Build and optionally push

@@ -1,0 +1,18 @@
+{
+    "ops": [
+        "assistant_groups.settings.get",
+        "assistant_groups.settings.update",
+        "assistant_groups.status"
+    ],
+    "uncovered_routes": [
+        "/assistant-groups/webhook/max"
+    ],
+    "uncovered_actions": [
+        "discover_add",
+        "discover_dismiss",
+        "fetch_titles",
+        "lookup_chat",
+        "subscribe",
+        "unsubscribe"
+    ]
+}

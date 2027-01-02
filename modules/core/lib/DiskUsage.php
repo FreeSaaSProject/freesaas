@@ -415,24 +415,31 @@ final class DiskUsage
     }
 
     /**
+     * Append one module-owned root to a `disk.usage.roots` payload.
+     *
+     * @param array<string,mixed> $payload
+     * @param array<string,mixed> $root
+     * @return array<string,mixed>
+     */
+    public static function appendRoot(array $payload, array $root): array
+    {
+        $roots = is_array($payload['roots'] ?? null) ? $payload['roots'] : [];
+        $roots[] = $root;
+        $payload['roots'] = $roots;
+        return $payload;
+    }
+
+    /**
      * @return list<array{id:string,path:string,label_key:string,hint_key:string,hint_href:string}>
      */
     public static function catalogRoots(): array
     {
         $base = self::base();
         $built = [
-            ['id' => 'var_backups', 'rel' => 'var/backups', 'label_key' => 'core.disk.root.var_backups', 'hint_key' => 'core.disk.hint.backups', 'hint_href' => '/backups'],
             ['id' => 'var_db_dumps', 'rel' => 'var/db_dumps', 'label_key' => 'core.disk.root.var_db_dumps', 'hint_key' => 'core.disk.hint.db_dumps', 'hint_href' => '/db'],
             ['id' => 'var_db_jobs', 'rel' => 'var/db_jobs', 'label_key' => 'core.disk.root.var_db_jobs', 'hint_key' => 'core.disk.hint.db_jobs', 'hint_href' => '/db'],
-            ['id' => 'var_media', 'rel' => 'var/media', 'label_key' => 'core.disk.root.var_media', 'hint_key' => 'core.disk.hint.media', 'hint_href' => ''],
-            ['id' => 'var_video', 'rel' => 'var/video', 'label_key' => 'core.disk.root.var_video', 'hint_key' => 'core.disk.hint.video', 'hint_href' => '/video'],
-            ['id' => 'var_updates', 'rel' => 'var/updates', 'label_key' => 'core.disk.root.var_updates', 'hint_key' => 'core.disk.hint.updates', 'hint_href' => '/updates'],
             ['id' => 'var_cache', 'rel' => 'var/cache', 'label_key' => 'core.disk.root.var_cache', 'hint_key' => 'core.disk.hint.cache', 'hint_href' => ''],
             ['id' => 'var_sessions', 'rel' => 'var/sessions', 'label_key' => 'core.disk.root.var_sessions', 'hint_key' => 'core.disk.hint.sessions', 'hint_href' => ''],
-            ['id' => 'var_audio_stem_cache', 'rel' => 'var/audio_stem_cache', 'label_key' => 'core.disk.root.var_audio_stem', 'hint_key' => 'core.disk.hint.audio_cache', 'hint_href' => ''],
-            ['id' => 'var_audio_jobs', 'rel' => 'var/audio_jobs', 'label_key' => 'core.disk.root.var_audio_jobs', 'hint_key' => 'core.disk.hint.audio_cache', 'hint_href' => ''],
-            ['id' => 'var_voice_transcribe', 'rel' => 'var/voice_transcribe', 'label_key' => 'core.disk.root.var_voice', 'hint_key' => 'core.disk.hint.asr', 'hint_href' => ''],
-            ['id' => 'var_course_media', 'rel' => 'var/course_media', 'label_key' => 'core.disk.root.var_course_media', 'hint_key' => 'core.disk.hint.courses', 'hint_href' => ''],
             ['id' => 'var_long_jobs', 'rel' => 'var/long_jobs', 'label_key' => 'core.disk.root.var_long_jobs', 'hint_key' => '', 'hint_href' => ''],
             ['id' => 'var_cron', 'rel' => 'var/cron', 'label_key' => 'core.disk.root.var_cron', 'hint_key' => '', 'hint_href' => '/cron'],
             ['id' => 'uploads', 'rel' => 'assets/uploads', 'label_key' => 'core.disk.root.uploads', 'hint_key' => 'core.disk.hint.uploads', 'hint_href' => ''],
@@ -440,39 +447,6 @@ final class DiskUsage
             ['id' => 'log', 'rel' => 'log', 'label_key' => 'core.disk.root.log', 'hint_key' => 'core.disk.hint.log', 'hint_href' => ''],
             ['id' => 'themes', 'rel' => 'themes', 'label_key' => 'core.disk.root.themes', 'hint_key' => '', 'hint_href' => ''],
         ];
-
-        // Soft audio local dirs when module class is present (local mode only).
-        if (class_exists('AudioSettingsRepository')) {
-            try {
-                /** @var array<string,mixed> $cfg */
-                $cfg = AudioSettingsRepository::storageConfig();
-                $mode = strtolower(trim((string)($cfg['mode'] ?? 'local')));
-                if ($mode === 'local' || $mode === '') {
-                    foreach (['audio_inbox' => 'audio', 'audio_parsed' => 'audioParsed', 'audio_chunks' => 'audiochunks'] as $key => $fallback) {
-                        $rel = trim(str_replace('\\', '/', (string)($cfg[$key] ?? $fallback)), '/');
-                        if ($rel === '' || strpos($rel, '://') !== false) {
-                            continue;
-                        }
-                        if (isset($rel[0]) && $rel[0] === '/') {
-                            if (strpos(self::normPath($rel), self::base() . '/') !== 0) {
-                                continue;
-                            }
-                            $rel = self::relPath(self::normPath($rel));
-                        }
-                        $id = 'audio_' . preg_replace('/[^a-z0-9_]/', '_', strtolower($key));
-                        $built[] = [
-                            'id' => $id,
-                            'rel' => $rel,
-                            'label_key' => 'core.disk.root.audio_local',
-                            'hint_key' => 'core.disk.hint.audio',
-                            'hint_href' => '/audio/settings',
-                        ];
-                    }
-                }
-            } catch (Throwable $e) {
-                // ignore
-            }
-        }
 
         $out = [];
         $seen = [];
@@ -550,19 +524,6 @@ final class DiskUsage
             $hintKey = (string)($h['hint_key'] ?? '');
             $hintHref = (string)($h['hint_href'] ?? '');
         }
-        // Soft-disable href when target module is off.
-        if ($hintHref === '/backups' && class_exists('Config', false) && !Config::moduleEnabled('backups')) {
-            $hintHref = '';
-        }
-        if ($hintHref === '/video' && class_exists('Config', false) && !Config::moduleEnabled('video')) {
-            $hintHref = '';
-        }
-        if ($hintHref === '/audio/settings' && class_exists('Config', false) && !Config::moduleEnabled('audio')) {
-            $hintHref = '';
-        }
-        if ($hintHref === '/updates' && class_exists('Config', false) && !Config::moduleEnabled('updates')) {
-            $hintHref = '';
-        }
 
         return [
             'id' => (string)($meta['id'] ?? $rel),
@@ -587,23 +548,11 @@ final class DiskUsage
     private static function hintForRel(string $rel): array
     {
         $rel = str_replace('\\', '/', $rel);
-        if ($rel === 'var/backups' || strpos($rel, 'var/backups/') === 0) {
-            return ['hint_key' => 'core.disk.hint.backups', 'hint_href' => '/backups', 'label_key' => 'core.disk.root.var_backups'];
-        }
         if ($rel === 'var/db_dumps' || strpos($rel, 'var/db_dumps/') === 0) {
             return ['hint_key' => 'core.disk.hint.db_dumps', 'hint_href' => '/db'];
         }
         if ($rel === 'var/db_jobs' || strpos($rel, 'var/db_jobs/') === 0) {
             return ['hint_key' => 'core.disk.hint.db_jobs', 'hint_href' => '/db'];
-        }
-        if ($rel === 'var/video' || strpos($rel, 'var/video/') === 0) {
-            return ['hint_key' => 'core.disk.hint.video', 'hint_href' => '/video'];
-        }
-        if ($rel === 'var/media' || strpos($rel, 'var/media/') === 0) {
-            return ['hint_key' => 'core.disk.hint.media', 'hint_href' => ''];
-        }
-        if ($rel === 'var/updates' || strpos($rel, 'var/updates/') === 0) {
-            return ['hint_key' => 'core.disk.hint.updates', 'hint_href' => '/updates'];
         }
         if ($rel === 'log' || strpos($rel, 'log/') === 0) {
             return ['hint_key' => 'core.disk.hint.log', 'hint_href' => ''];

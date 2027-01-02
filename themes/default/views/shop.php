@@ -29,7 +29,7 @@ $ret = $ret ?? '/shop';
       <?php foreach ($items as $p): ?>
         <article class="product-card">
           <h2><a href="/shop/<?= (int)$p['id'] ?>"><?= e((string)$p['name']) ?></a></h2>
-          <p class="product-price"><?= e(number_format((float)$p['price'], 0, '.', ' ')) ?></p>
+          <p class="product-price"><?= e(I18n::number((float)$p['price'], 0)) ?></p>
           <form method="post" action="/cart" class="js-cart-add">
             <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
             <input type="hidden" name="ret" value="<?= e($ret) ?>">

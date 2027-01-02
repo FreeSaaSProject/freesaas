@@ -1,0 +1,11 @@
+{
+    "ops": [
+        "stocks.create",
+        "stocks.get_edit",
+        "stocks.leftovers",
+        "stocks.list",
+        "stocks.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

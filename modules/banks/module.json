@@ -1,7 +1,7 @@
 {
     "id": "banks",
     "name": "banks.module.name",
-    "version": "0.1.50",
+    "version": "0.1.52",
     "type": "product",
     "description": "banks.module.description",
     "configurator": {
@@ -92,7 +92,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/banks.md",
+        "docs": "modules/banks/docs/agent.md",
         "ops": [
             {
                 "id": "banks.connections.list",

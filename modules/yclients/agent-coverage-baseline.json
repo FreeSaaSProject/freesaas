@@ -1,0 +1,23 @@
+{
+    "ops": [
+        "yclients.auth.login",
+        "yclients.import.clients",
+        "yclients.import.records",
+        "yclients.import.staff",
+        "yclients.import.status",
+        "yclients.jobs.import_clients",
+        "yclients.jobs.ping",
+        "yclients.ping",
+        "yclients.settings.get",
+        "yclients.settings.save",
+        "yclients.status"
+    ],
+    "uncovered_routes": [
+        "/yclients/import/longjob"
+    ],
+    "uncovered_actions": [
+        "job_cancel",
+        "job_start",
+        "job_tick"
+    ]
+}

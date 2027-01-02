@@ -2,7 +2,7 @@
     "id": "llm",
     "name": "llm.module.name",
     "description": "llm.module.description",
-    "version": "1.4.1",
+    "version": "1.4.3",
     "recommended": true,
     "recommend_reason": "llm.module.recommend_reason",
     "type": "product",
@@ -59,7 +59,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/llm.md",
+        "docs": "modules/llm/docs/agent.md",
         "ops": [
             {
                 "id": "llm.tokens.list",
@@ -185,6 +185,13 @@
             "base_llm_mcp_writes": {"ID_USER": "personal", "RESULT_JSON": "personal"}
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_llm_usage`",
+            "owner": "llm",
+            "note": "Tokens and cost of every LLM call by day, user, profile, model and module (`LlmUsage`, `/llm/usage`); no request texts"
+        }
+    ],
     "tables": [
         "base_oauth_clients",
         "base_oauth_codes",

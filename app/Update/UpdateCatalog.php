@@ -34,6 +34,7 @@ final class UpdateCatalog
                     'modules' => $cached['modules'],
                     'ref' => (string)($cached['ref'] ?? ''),
                     'fetched_at' => $fetchedAt,
+                    'schema' => (int)($cached['schema'] ?? 1),
                     'http' => 200,
                 ];
             }
@@ -44,11 +45,17 @@ final class UpdateCatalog
             $token = (string)($core['token'] ?? '');
             $repo = (string)$core['repo'];
             $modules = [];
+            $remoteSchema = 0;
             try {
                 $raw = UpdateGithub::githubFileContents($repo, 'modules-catalog.json', $ref, $token);
                 $data = json_decode($raw, true);
-                if (is_array($data) && isset($data['modules']) && is_array($data['modules'])) {
-                    foreach ($data['modules'] as $row) {
+                if (is_array($data)) {
+                    $remoteSchema = (int)($data['schema'] ?? 1);
+                    $rows = is_array($data['modules'] ?? null) ? $data['modules'] : [];
+                    if ($remoteSchema >= 2) {
+                        $rows = UpdateCatalog::mergeRemoteShards($repo, $ref, $token, $data, $rows);
+                    }
+                    foreach ($rows as $row) {
                         if (!is_array($row)) {
                             continue;
                         }
@@ -70,6 +77,7 @@ final class UpdateCatalog
             $state['remote_catalog'] = [
                 'fetched_at' => $now,
                 'ref' => $ref,
+                'schema' => $remoteSchema,
                 'modules' => $modules,
             ];
             UpdateFs::writeState($state);
@@ -78,6 +86,7 @@ final class UpdateCatalog
                 'modules' => $modules,
                 'ref' => $ref,
                 'fetched_at' => $now,
+                'schema' => $remoteSchema,
                 'http' => 200,
             ];
         } catch (Throwable $e) {
@@ -87,6 +96,7 @@ final class UpdateCatalog
                 'modules' => is_array($cached['modules'] ?? null) ? $cached['modules'] : [],
                 'ref' => (string)($cached['ref'] ?? ''),
                 'fetched_at' => (string)($cached['fetched_at'] ?? ''),
+                'schema' => (int)($cached['schema'] ?? 1),
                 'http' => 400,
             ];
         }
@@ -256,6 +266,14 @@ final class UpdateCatalog
         if ($id === 'core') {
             return ['ok' => false, 'id' => $id, 'error' => 'Cannot install core via module install', 'http' => 400];
         }
+        if (!UpdateCatalog::catalogReaderReady()) {
+            return [
+                'ok' => false,
+                'id' => $id,
+                'error' => 'Remote catalog is newer than this platform. Update core first.',
+                'http' => 409,
+            ];
+        }
         if (ModuleManager::get($id) !== null || is_dir(base_path('modules/' . $id))) {
             return ['ok' => false, 'id' => $id, 'error' => 'Module already on disk: ' . $id, 'http' => 409];
         }
@@ -369,22 +387,24 @@ final class UpdateCatalog
         }
         $cats = [];
         $catalog = is_array($row['catalog'] ?? null) ? $row['catalog'] : [];
-        if (isset($catalog['categories']) && is_array($catalog['categories'])) {
-            foreach ($catalog['categories'] as $c) {
+        $catSrc = is_array($row['categories'] ?? null) ? $row['categories'] : ($catalog['categories'] ?? []);
+        if (is_array($catSrc)) {
+            foreach ($catSrc as $c) {
                 if (is_string($c) && $c !== '') {
                     $cats[] = $c;
                 }
             }
         }
         $tags = [];
-        if (isset($catalog['tags']) && is_array($catalog['tags'])) {
-            foreach ($catalog['tags'] as $tg) {
+        $tagSrc = is_array($row['tags'] ?? null) ? $row['tags'] : ($catalog['tags'] ?? []);
+        if (is_array($tagSrc)) {
+            foreach ($tagSrc as $tg) {
                 if (is_string($tg) && $tg !== '') {
                     $tags[] = $tg;
                 }
             }
         }
-        $maturity = strtolower(trim((string)($catalog['maturity'] ?? $row['maturity'] ?? 'beta')));
+        $maturity = strtolower(trim((string)($row['maturity'] ?? $catalog['maturity'] ?? 'beta')));
         if (!in_array($maturity, ['alpha', 'beta', 'release'], true)) {
             $maturity = 'beta';
         }
@@ -522,6 +542,117 @@ final class UpdateCatalog
             return strcmp($a['id'], $b['id']);
         });
         return $hints;
+    }
+
+    public const READER_SCHEMA = 2;
+
+    public static function readerSupports(int $remoteSchema): bool
+    {
+        return $remoteSchema <= self::READER_SCHEMA;
+    }
+
+    public static function catalogReaderReady(): bool
+    {
+        $state = UpdateFs::readState();
+        $schema = (int)($state['remote_catalog']['schema'] ?? 1);
+        return UpdateCatalog::readerSupports($schema);
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     * @param list<mixed> $rows
+     * @return list<array<string,mixed>>
+     */
+    public static function mergeRemoteShards(string $repo, string $ref, string $token, array $data, array $rows): array
+    {
+        $byId = [];
+        foreach ($rows as $row) {
+            if (is_array($row) && isset($row['id'])) {
+                $byId[(string)$row['id']] = $row;
+            }
+        }
+        $shards = [];
+        if (is_array($data['shards'] ?? null)) {
+            foreach ($data['shards'] as $rel) {
+                if (is_string($rel) && $rel !== '') {
+                    $shards[] = $rel;
+                }
+            }
+        }
+        if ($shards === []) {
+            $seen = [];
+            foreach ($byId as $id => $_) {
+                $letter = strtolower(substr((string)$id, 0, 1));
+                if ($letter !== '' && !isset($seen[$letter])) {
+                    $seen[$letter] = true;
+                    $shards[] = 'catalog/' . $letter . '.json';
+                }
+            }
+        }
+        foreach ($shards as $rel) {
+            if (!preg_match('#^catalog/[a-z0-9]\.json$#', $rel)) {
+                continue;
+            }
+            try {
+                $raw = UpdateGithub::githubFileContents($repo, $rel, $ref, $token);
+            } catch (Throwable $e) {
+                continue;
+            }
+            $shard = json_decode($raw, true);
+            $detailRows = is_array($shard) && is_array($shard['modules'] ?? null) ? $shard['modules'] : [];
+            foreach ($detailRows as $detail) {
+                if (!is_array($detail)) {
+                    continue;
+                }
+                $id = (string)($detail['id'] ?? '');
+                if ($id !== '' && isset($byId[$id])) {
+                    $byId[$id] = array_merge($byId[$id], $detail);
+                }
+            }
+        }
+        return array_values($byId);
+    }
+
+    /**
+     * Local disk catalog (schema 2 index + shards, or schema 1).
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function localCatalogRows(): array
+    {
+        $path = base_path('modules-catalog.json');
+        if (!is_file($path)) {
+            return [];
+        }
+        $data = json_decode((string)file_get_contents($path), true);
+        if (!is_array($data)) {
+            return [];
+        }
+        $rows = is_array($data['modules'] ?? null) ? $data['modules'] : [];
+        $schema = (int)($data['schema'] ?? 1);
+        if ($schema >= 2) {
+            $byId = [];
+            foreach ($rows as $row) {
+                if (is_array($row) && isset($row['id'])) {
+                    $byId[(string)$row['id']] = $row;
+                }
+            }
+            foreach (glob(base_path('catalog') . '/*.json') ?: [] as $file) {
+                $shard = json_decode((string)file_get_contents($file), true);
+                $details = is_array($shard) && is_array($shard['modules'] ?? null) ? $shard['modules'] : [];
+                foreach ($details as $detail) {
+                    if (!is_array($detail)) {
+                        continue;
+                    }
+                    $id = (string)($detail['id'] ?? '');
+                    if ($id !== '' && isset($byId[$id])) {
+                        $byId[$id] = array_merge($byId[$id], $detail);
+                    }
+                }
+            }
+            $rows = array_values($byId);
+        }
+        return $rows;
     }
 
 }

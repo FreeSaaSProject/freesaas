@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Surface A (/agent/audio_pipeline/*) — day diagnose, transcripts, collections,
- * instances, reparse via agent_token. See docs/agents/audio-scripts-debug.md.
+ * instances, reparse via agent_token. See modules/audio_dicts/docs/audio-scripts-debug.md.
  */
 final class AudioPipelineAgentOps
 {

@@ -441,9 +441,6 @@ final class PromopagesRepository
         if ($host === '') {
             $host = trim((string)Config::get('app', 'public_host', ''));
         }
-        if ($host === '') {
-            $host = trim((string)Config::get('likespa', 'mothersite', ''));
-        }
         if ($host === '' || $code === '') {
             return '';
         }

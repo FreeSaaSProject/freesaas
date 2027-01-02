@@ -4,7 +4,7 @@ AGPL-3.0-or-later — same as FreeSaaS ([`LICENSE`](../../../LICENSE)).
 
 Windows-first USB badge loader: detect dictaphone volumes → encode MP3 → FTP inbox → `GET /audio/jobs/ingest?token=…`.
 
-Agent runbook: [`docs/agents/audioloader.md`](../../../docs/agents/audioloader.md) and [`docs/agents/workers.md`](../../../docs/agents/workers.md).
+Agent runbook: [`modules/audio/docs/audioloader.md`](../../../modules/audio/docs/audioloader.md) and [`docs/agents/workers.md`](../../../docs/agents/workers.md).
 
 ## Do not vendor
 

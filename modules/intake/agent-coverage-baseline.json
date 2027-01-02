@@ -1,0 +1,13 @@
+{
+    "ops": [
+        "intake.hook",
+        "intake.journal.list",
+        "intake.sources.create",
+        "intake.sources.delete",
+        "intake.sources.list",
+        "intake.sources.rotate_secret",
+        "intake.sources.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

@@ -1,0 +1,9 @@
+{
+    "ops": [
+        "poll_speech.fill_day",
+        "poll_speech.settings",
+        "poll_speech.settings.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

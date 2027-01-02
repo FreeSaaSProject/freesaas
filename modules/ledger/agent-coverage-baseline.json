@@ -1,0 +1,29 @@
+{
+    "ops": [
+        "ledger.accounts.get",
+        "ledger.accounts.list",
+        "ledger.accounts.save",
+        "ledger.moves.attach_act",
+        "ledger.moves.attach_act.options",
+        "ledger.moves.copy",
+        "ledger.moves.delete",
+        "ledger.moves.get",
+        "ledger.moves.list",
+        "ledger.moves.period_lock",
+        "ledger.moves.preview",
+        "ledger.moves.recon",
+        "ledger.moves.restore_revision",
+        "ledger.moves.save",
+        "ledger.moves.supplier.create",
+        "ledger.moves.transfer",
+        "ledger.moves.transfer.get",
+        "ledger.types.get",
+        "ledger.types.list",
+        "ledger.types.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": [
+        "convert_to_transfer",
+        "toggle_enabled"
+    ]
+}

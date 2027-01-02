@@ -1,0 +1,17 @@
+{
+    "ops": [
+        "asr.voice.worker",
+        "asr.voice_queue",
+        "asr.voice_queue_purge",
+        "asr.voice_queue_requeue"
+    ],
+    "uncovered_routes": [
+        "/asr/voice-transcribe/file",
+        "/audio/voice-transcribe/file",
+        "/audio/voice-transcribe/worker"
+    ],
+    "uncovered_actions": [
+        "next",
+        "submit"
+    ]
+}

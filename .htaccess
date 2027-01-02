@@ -9,11 +9,6 @@ LimitRequestBody 16777216
   RewriteCond %{HTTP:Authorization} .
   RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-  # Shared-tree storefront hosts (ISPmanager often has no vhost SetEnv).
-  # Admin: freesaas.likespa.ru (and www) stay unset → index.php.
-  RewriteCond %{HTTP_HOST} ^(?:www\.)?(?:likespa\.ru|balance-spa\.ru)\.?$ [NC]
-  RewriteRule ^ - [E=FREESAAS_FRONT:site]
-
   # `/` is a real directory — rewrite !-d does not run; DirectoryIndex may be wrong
   # (ISPmanager often puts site.php first on every WWW). Force front controller by role.
   RewriteCond %{ENV:FREESAAS_FRONT} ^site$ [NC]
@@ -40,10 +35,23 @@ LimitRequestBody 16777216
   RewriteCond %{ENV:FREESAAS_FRONT} !^site$ [NC]
   RewriteRule ^modules/ index.php [L,QSA]
 
+  # /catalog collides with on-disk catalog/*.json shards (remote install index).
+  # Serve existing JSON files; send the product UI (/catalog, /catalog/{id}) to the front controller.
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^catalog/.+\.json$ - [L]
+  RewriteCond %{ENV:FREESAAS_FRONT} ^site$ [NC]
+  RewriteRule ^catalog/?$ site.php [L,QSA]
+  RewriteCond %{ENV:FREESAAS_FRONT} ^site$ [NC]
+  RewriteRule ^catalog/ site.php [L,QSA]
+  RewriteCond %{ENV:FREESAAS_FRONT} !^site$ [NC]
+  RewriteRule ^catalog/?$ index.php [L,QSA]
+  RewriteCond %{ENV:FREESAAS_FRONT} !^site$ [NC]
+  RewriteRule ^catalog/ index.php [L,QSA]
+
   # Block direct web access to internals (themes PHP/layouts stay private).
   # var/ holds sessions, dumps, job locks — must not be HTTP-readable.
   # .git/ — clone deploys must not expose the repo over HTTP.
-  RewriteRule ^(app|cfg|bin|docs|var|log)/ - [F,L]
+  RewriteRule ^(app|cfg|bin|docs|var|log|tests)/ - [F,L]
   RewriteRule ^\.git(/|$) - [F,L]
   RewriteRule ^themes/[^/]+/(layouts|views|partials|promo_modules)/ - [F,L]
   # Edge workers (configs may hold device tokens), packaging and docker recipes are not web content.
@@ -58,7 +66,8 @@ LimitRequestBody 16777216
   RewriteRule ^api1c\.php(?:/.*)?$ index.php [L,QSA]
 
   # Front controller: default index.php (admin).
-  # Storefront: FREESAAS_FRONT=site from Host rule above, or vhost SetEnv / htaccess.storefront.
+  # Storefront: FREESAAS_FRONT=site from vhost SetEnv / htaccess.storefront,
+  # or [app] storefront_hosts so index.php switches role.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{ENV:FREESAAS_FRONT} ^site$ [NC]

@@ -32,64 +32,7 @@ final class SchemaMigrator
      */
     public static function enabledModuleOrder(): array
     {
-        $enabled = [];
-        foreach (ModuleManager::all() as $id => $meta) {
-            if (!empty($meta['_enabled'])) {
-                $enabled[(string)$id] = $meta;
-            }
-        }
-        if ($enabled === []) {
-            return [];
-        }
-
-        $depsOf = static function (string $id) use ($enabled): array {
-            $meta = $enabled[$id] ?? null;
-            if ($meta === null) {
-                return [];
-            }
-            $deps = [];
-            foreach ($meta['requires'] ?? [] as $depId => $_) {
-                $depId = (string)$depId;
-                if ($depId !== '' && $depId !== $id && isset($enabled[$depId])) {
-                    $deps[] = $depId;
-                }
-            }
-            return $deps;
-        };
-
-        $sorted = [];
-        $visiting = [];
-        $visit = static function (string $id) use (&$visit, &$sorted, &$visiting, $depsOf, $enabled): void {
-            if (isset($sorted[$id])) {
-                return;
-            }
-            if (isset($visiting[$id])) {
-                return; // cycle: skip edge
-            }
-            $visiting[$id] = true;
-            $deps = $depsOf($id);
-            usort($deps, 'strcmp');
-            foreach ($deps as $dep) {
-                $visit($dep);
-            }
-            unset($visiting[$id]);
-            $sorted[$id] = true;
-        };
-
-        $ids = array_keys($enabled);
-        usort($ids, static function (string $a, string $b): int {
-            if ($a === 'core') {
-                return -1;
-            }
-            if ($b === 'core') {
-                return 1;
-            }
-            return strcmp($a, $b);
-        });
-        foreach ($ids as $id) {
-            $visit($id);
-        }
-        return array_keys($sorted);
+        return ModuleManager::bootOrder();
     }
 
     /**
@@ -339,7 +282,7 @@ final class SchemaMigrator
                 && !Database::columnExists('base_users', 'ID_STATUS');
             $out['needed'] = $pending > 0 || $out['legacy_users'] || !$out['ledger'];
         } catch (Throwable $e) {
-            error_log('[SchemaMigrator::setupStatus] ' . $e->getMessage());
+            AppLog::warn('schema', 'setupStatus: ' . $e->getMessage());
             $out['needed'] = true;
         }
         return self::$setupStatusCache = $out;

@@ -52,4 +52,6 @@ return [
     'appearance.err.unknown_pack' => 'Unknown pack.',
     'appearance.settings_summary' => 'Appearance default pack={pack}.',
     'appearance.folder_aria' => 'Appearance',
+    'appearance.change.local_pack.title' => 'Appearance: packs install from a zip',
+    'appearance.change.local_pack.benefit' => 'Upload or download an appearance pack zip while Appearance is enabled.',
 ];

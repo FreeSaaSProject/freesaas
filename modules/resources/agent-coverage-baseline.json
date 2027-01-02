@@ -1,0 +1,11 @@
+{
+    "ops": [
+        "resources.create",
+        "resources.delete",
+        "resources.get",
+        "resources.list",
+        "resources.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

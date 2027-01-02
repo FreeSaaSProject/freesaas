@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "yandex_maps.export_csv",
+        "yandex_maps.feed",
+        "yandex_maps.ping",
+        "yandex_maps.push_schedule",
+        "yandex_maps.save_branch",
+        "yandex_maps.save_service",
+        "yandex_maps.settings.get",
+        "yandex_maps.settings.save",
+        "yandex_maps.status",
+        "yandex_maps.webhook"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

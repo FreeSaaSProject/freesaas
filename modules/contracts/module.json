@@ -2,11 +2,12 @@
     "id": "contracts",
     "name": "contracts.module.name",
     "description": "contracts.module.description",
-    "version": "1.0.11",
+    "version": "1.0.14",
     "type": "product",
     "requires": {
         "core": ">=1.0.0",
-        "comments": ">=1.0.0"
+        "comments": ">=1.0.0",
+        "news": ">=1.0.0"
     },
     "optionalRequires": {
         "payments": ">=1.0.0"
@@ -34,7 +35,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/contracts.md",
+        "docs": "modules/contracts/docs/agent.md",
         "ops": [
             {
                 "id": "contracts.list",
@@ -89,6 +90,13 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_comments` / `base_users` / `base_news` (usage)",
+            "owner": "contracts (indexes/columns + UI)",
+            "note": "No owned tables; offer workflow over comments/news; `IS_ACCEPTOR` on users; indexes on comments. Uninstall must not DROP news/comments"
+        }
+    ],
     "tables": [],
     "migrators": [],
     "hooks": {
@@ -144,5 +152,15 @@
                 "agent_can": []
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "days-plural",
+            "version": "1.0.14",
+            "date": "2027-01-02",
+            "path": "/contracts",
+            "title": "contracts.change.days_plural.title",
+            "benefit": "contracts.change.days_plural.benefit"
+        }
+    ]
 }

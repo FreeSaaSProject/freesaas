@@ -7,4 +7,4 @@
 
 Yandex Alice (form without DCR → pre-created client): section "Yandex Alice connector" in the doc / skill `freesaas-alisa-connect`.
 
-Doc: [`../agents/connect-mcp.md`](../agents/connect-mcp.md).
+Doc: [`../../modules/llm/docs/connect-mcp.md`](../../modules/llm/docs/connect-mcp.md).

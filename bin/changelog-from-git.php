@@ -13,7 +13,7 @@ declare(strict_types=1);
  *   php bin/changelog-from-git.php --since=2026-11-20 [--all|--patch] [--module=id] [--format=json|text] [--out=path]
  *
  * Default output: var/changelog/candidates.json (gitignored). Wording is written by a human or an agent;
- * see docs/agents/advisor.md («Improvements journal»).
+ * see modules/advisor/docs/agent.md («Improvements journal»).
  */
 
 $root = dirname(__DIR__);

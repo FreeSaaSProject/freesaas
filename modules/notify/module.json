@@ -2,7 +2,7 @@
     "id": "notify",
     "name": "notify.module.name",
     "description": "notify.module.description",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "recommend_reason": "notify.module.recommend_reason",
     "recommend_when": ["bots|mail"],
     "type": "product",
@@ -94,7 +94,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/notify.md",
+        "docs": "modules/notify/docs/agent.md",
         "ops": [
             {
                 "id": "notify.rules.list",

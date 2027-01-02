@@ -68,4 +68,6 @@ return [
     'courses.flash.deleted' => 'Deleted',
     'courses.module.offer' => 'Online courses',
     'courses.module.pitch' => 'Programs, lessons and student access to protected materials',
+    'courses.disk.root' => 'Course media',
+    'courses.disk.hint' => 'Course protected media',
 ];

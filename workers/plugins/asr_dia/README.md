@@ -20,4 +20,4 @@ cp workers/plugins/asr_dia/configs/example.json workers/plugins/asr_dia/configs/
 
 Local API: `127.0.0.1:18473` → gateway `/v1/asr_dia/*`.
 
-Keep `diarize` as **embed-only** vectorizer. Ops: `docs/agents/asr_dia.md`.
+Keep `diarize` as **embed-only** vectorizer. Ops: `modules/audio_diarize/docs/agent.md`.

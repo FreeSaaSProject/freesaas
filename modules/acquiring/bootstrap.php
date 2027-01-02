@@ -85,6 +85,7 @@ ModuleManager::registerRoute('/acquiring/webhook/{provider}', [
     'module' => 'acquiring',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/acquiring/pages/webhook.php');
     },

@@ -1,0 +1,16 @@
+{
+    "ops": [
+        "audio_llm.review_moderate",
+        "audio_llm.studies.create",
+        "audio_llm.studies.get",
+        "audio_llm.studies.list",
+        "audio_llm.studies.longjob",
+        "audio_llm.studies.work"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": [
+        "delete",
+        "process_all",
+        "save_cyclic"
+    ]
+}

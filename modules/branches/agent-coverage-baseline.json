@@ -1,0 +1,17 @@
+{
+    "ops": [
+        "branches.catalog.get",
+        "branches.catalog.save",
+        "branches.context.get",
+        "branches.context.switch",
+        "branches.create",
+        "branches.delete",
+        "branches.get",
+        "branches.list",
+        "branches.readiness",
+        "branches.readiness.assign",
+        "branches.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

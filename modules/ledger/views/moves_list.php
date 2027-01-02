@@ -275,7 +275,7 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
   <div class="ledger-account-balance">
     <p>
       <strong><?= e((string)($accounts[$accountId] ?? '')) ?></strong>:
-      <?= e(number_format($sysBalance, 2, '.', ' ')) ?>
+      <?= e(I18n::number($sysBalance, 2)) ?>
     </p>
   </div>
 <?php endif; ?>
@@ -471,7 +471,7 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
   <?php if ($showBalanceCol): ?>
   <td class="ledger-balance-cell">
     <?php if ($rowBalance !== null): ?>
-      <div class="ledger-balance-num"><?= e(number_format((float)$rowBalance, 2, '.', ' ')) ?></div>
+      <div class="ledger-balance-num"><?= e(I18n::number((float)$rowBalance, 2)) ?></div>
     <?php endif; ?>
     <?php foreach ($rowRecs as $rec): ?>
       <?php
@@ -575,7 +575,7 @@ $filtersActive = ($q !== '' || $accountId > 0 || $typeSel !== [] || $direction !
     <?php if ($showBalanceCol): ?>
     <td class="ledger-balance-cell">
       <?php if ($showRecon && $sysBalance !== null): ?>
-        <div class="ledger-balance-num"><?= e(number_format($sysBalance, 2, '.', ' ')) ?></div>
+        <div class="ledger-balance-num"><?= e(I18n::number($sysBalance, 2)) ?></div>
       <?php endif; ?>
       <?php if ($showRecon): foreach ($orphanRecs as $rec): ?>
         <?php

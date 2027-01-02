@@ -23,7 +23,7 @@ declare(strict_types=1);
       <td><?= (int)$row['id'] ?></td>
       <td><?= (int)$row['order_id'] ?></td>
       <td><?= e((string)$row['provider']) ?></td>
-      <td><?= e(number_format((float)$row['amount'], 2, '.', ' ')) ?> <?= e((string)$row['currency']) ?></td>
+      <td><?= e(I18n::number((float)$row['amount'], 2)) ?> <?= e((string)$row['currency']) ?></td>
       <td><?= e((string)$row['status']) ?></td>
       <td><?= e(date('Y-m-d H:i', (int)$row['dt_create'])) ?></td>
     </tr>

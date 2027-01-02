@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/UpdatesAdvisor.php';
 
+if (class_exists('StandbyMode', false)) {
+    StandbyMode::muteOutbound('update');
+}
+
 Assets::register('updates', [
     'css' => ['updates.css'],
     'js' => ['updates.js'],
@@ -48,6 +52,19 @@ foreach ($pages as $path => $def) {
         },
     ]);
 }
+
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    return DiskUsage::appendRoot($payload, [
+        'id' => 'var_updates',
+        'rel' => 'var/updates',
+        'label_key' => 'updates.disk.root',
+        'hint_key' => 'updates.disk.hint',
+        'hint_href' => '/updates',
+    ]);
+});
 
 EventBus::on('core.notices.collect', static function ($notices) {
     if (!is_array($notices)) {

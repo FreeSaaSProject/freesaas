@@ -416,6 +416,19 @@ EventBus::on('core.notices.collect', static function ($notices) {
     return $notices;
 });
 
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    return DiskUsage::appendRoot($payload, [
+        'id' => 'var_video',
+        'rel' => 'var/video',
+        'label_key' => 'video.disk.root',
+        'hint_key' => 'video.disk.hint',
+        'hint_href' => '/video',
+    ]);
+});
+
 EventBus::on('backups.sources', static function ($payload) {
     if (!is_array($payload)) {
         return $payload;

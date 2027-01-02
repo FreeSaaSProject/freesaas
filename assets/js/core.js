@@ -3,6 +3,18 @@
   var RAIL_KEY = 'freesaas.rail.collapsed';
   var mq = window.matchMedia('(prefers-color-scheme: dark)');
 
+  /** Locale-aware UI number (matches I18n::number). */
+  window.nfmt = function (n, decimals) {
+    var loc = String(document.documentElement.lang || 'ru').slice(0, 2);
+    var dec = decimals == null ? 0 : decimals;
+    var tag = loc === 'en' ? 'en-US' : (loc === 'zh' ? 'zh-CN' : 'ru-RU');
+    try {
+      return Number(n).toLocaleString(tag, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    } catch (e) {
+      return String(n);
+    }
+  };
+
   window.t = function (key, replace) {
     var dict = window.FREESAAS_I18N || {};
     var text = dict[key] || key;

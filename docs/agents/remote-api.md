@@ -1,6 +1,6 @@
 # Remote agent API (shared hosting)
 
-Same operations as `php bin/freesaas.php`, over HTTPS. Use when the agent **cannot SSH** into the host.
+Same operations as `php bin/freesaas.php`, over HTTPS. Use when the agent **cannot SSH** into the host. With SSH, `php bin/freesaas.php agent catalog` prints the same runtime catalog as `GET /agent`, and `agent GET|POST /agent/…` calls a registered module op.
 
 **First install:** see [install.md](install.md) (`POST /agent/bootstrap`).  
 **Auth vs product MCP:** [agent-surfaces.md](agent-surfaces.md). Diagnose: `GET /agent/doctor`.

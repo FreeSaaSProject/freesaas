@@ -1,0 +1,9 @@
+{
+    "ops": [
+        "procents.day_audit",
+        "procents.days_audit",
+        "procents.report"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

@@ -44,7 +44,7 @@ final class DocsSample
             'event.id' => '1024',
             'event.date' => I18n::formatDate($now, 'date'),
             'event.time' => date('H:i', $now) . '–' . date('H:i', $now + 3600),
-            'event.total' => number_format(5000, 0, '.', ' '),
+            'event.total' => I18n::number(5000, 0),
             'event.total_text' => DocsMoney::words(5000),
             'event.staff' => $staff,
             'event.procedures' => $lines[0]['name'] . '; ' . $lines[1]['name'],

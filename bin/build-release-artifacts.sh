@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Build FreeSaaS release artifacts (new UpdateEngine only):
-#   - freesaas-<ver>.zip          FULL tree (private modules excluded)
+#   - freesaas-<ver>.zip          FULL tree (private modules excluded; core apply + offline)
+#   - freesaas-platform-<ver>.zip platform only: app, bin, core, updates, catalog
+#   - freesaas-module-<id>-<ver>.zip  one zip per public module (stable install)
 #   - freesaas-manifest.json      {kind:"full", version, sha256, artifact}
 #   - freesaas-catalog.json       copy of modules-catalog.json (installable modules)
 #   - modules-catalog.json        regenerated at repo root (also inside the zip)
@@ -9,17 +11,17 @@
 #   bin/build-release-artifacts.sh --module=id
 #
 # Usage:
-#   PRIVATE_MODULES= bin/build-release-artifacts.sh
+#   PRIVATE_MODULES=likespa bin/build-release-artifacts.sh
 #   PRIVATE_THEMES=likespa,balance bin/build-release-artifacts.sh
-#   bin/build-release-artifacts.sh --module=likespa [--channel=stable]
+#   bin/build-release-artifacts.sh --module=id [--channel=stable]
 #
-# Defaults: ship product modules (incl. likespa); exclude instance storefront themes.
+# Defaults: omit private packs (likespa) and instance storefront themes.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="${DIST_DIR:-$ROOT/dist}"
-PRIVATE_MODULES="${PRIVATE_MODULES:-}"
+PRIVATE_MODULES="${PRIVATE_MODULES:-likespa}"
 PRIVATE_THEMES="${PRIVATE_THEMES:-likespa,balance}"
 ONLY_MODULE=""
 CHANNEL="${CHANNEL:-stable}"
@@ -183,6 +185,38 @@ else
   echo "Not signed (set FREESAAS_SIGN_KEY to sign the archive)"
 fi
 ( cd "$stage" && zip -qr "$zip" . )
+
+# Platform zip: core + updates only. New installs start here and add modules from the catalog.
+plat_name="freesaas-platform-${VERSION}.zip"
+plat_zip="$DIST/$plat_name"
+plat_stage="$(mktemp -d "${TMPDIR:-/tmp}/freesaas-plat.XXXXXX")"
+( cd "$stage" && tar -cf - . ) | ( cd "$plat_stage" && tar -xf - )
+if [[ -d "$plat_stage/modules" ]]; then
+  for dir in "$plat_stage/modules"/*; do
+    [[ -d "$dir" ]] || continue
+    mid="$(basename "$dir")"
+    if [[ "$mid" != "core" && "$mid" != "updates" ]]; then
+      rm -rf "$dir"
+    fi
+  done
+fi
+( cd "$plat_stage" && zip -qr "$plat_zip" . )
+rm -rf "$plat_stage"
+echo "Built $plat_zip"
+
+# Per-module zips for stable channel installs.
+mkdir -p "$DIST/modules"
+for mf in "$stage"/modules/*/module.json; do
+  [[ -f "$mf" ]] || continue
+  mid="$(basename "$(dirname "$mf")")"
+  [[ "$mid" == "core" ]] && continue
+  mver="$(php -r '$j=json_decode(file_get_contents($argv[1]),true); echo $j["version"]??"0.0.0";' "$mf")"
+  mzip="$DIST/modules/freesaas-module-${mid}-${mver}.zip"
+  rm -f "$mzip"
+  ( cd "$(dirname "$mf")" && zip -qr "$mzip" . )
+done
+echo "Built module zips in $DIST/modules"
+
 rm -rf "$stage"
 sha="$(sha256_file "$zip")"
 php -r '

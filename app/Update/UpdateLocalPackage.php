@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Local zip import/export for modules, storefront themes, and appearance packs.
+ * Local zip import/export for modules and storefront themes.
+ * Extra kinds (appearance packs, …) claim the archive via EventBus.
  * Does not use GitHub update channels — overlays from an uploaded/local archive.
  */
 final class UpdateLocalPackage
@@ -43,18 +44,9 @@ final class UpdateLocalPackage
                 'root' => $root,
             ];
         }
-        if (is_file($root . '/pack.json')) {
-            $meta = self::readJson($root . '/pack.json');
-            $id = self::safeId((string)($meta['id'] ?? ''));
-            if ($id === '') {
-                return null;
-            }
-            return [
-                'kind' => 'appearance_pack',
-                'id' => $id,
-                'version' => (string)($meta['version'] ?? '0.0.0'),
-                'root' => $root,
-            ];
+        $claimed = self::claimDetect($root, $stageDir);
+        if ($claimed !== null) {
+            return $claimed;
         }
         // Nested monorepo slice: modules/<id>/module.json
         if (is_dir($root . '/modules')) {
@@ -126,7 +118,7 @@ final class UpdateLocalPackage
             UpdateOverlay::extractZip($zipPath, $stage);
             $detected = self::detect($stage);
             if ($detected === null) {
-                return ['ok' => false, 'error' => 'Unrecognized package (need module.json, theme.json, or pack.json)', 'http' => 400];
+                return ['ok' => false, 'error' => 'Unrecognized package (need module.json or theme.json)', 'http' => 400];
             }
             $allowed = $opts['kinds'] ?? null;
             if (is_array($allowed) && $allowed !== [] && !in_array($detected['kind'], $allowed, true)) {
@@ -137,32 +129,8 @@ final class UpdateLocalPackage
                 ];
             }
 
-            if ($detected['kind'] === 'appearance_pack') {
-                if (!class_exists('AppearancePacks', false)) {
-                    $lib = base_path('modules/appearance/lib/AppearancePacks.php');
-                    $cfg = base_path('modules/appearance/lib/AppearanceConfig.php');
-                    if (is_file($cfg)) {
-                        require_once $cfg;
-                    }
-                    if (is_file($lib)) {
-                        require_once $lib;
-                    }
-                }
-                if (!class_exists('AppearancePacks', false)) {
-                    return ['ok' => false, 'error' => 'appearance module files missing', 'http' => 400];
-                }
-                $r = AppearancePacks::installFromDir($detected['root']);
-                if (empty($r['ok'])) {
-                    return ['ok' => false, 'error' => (string)($r['error'] ?? 'Pack install failed'), 'http' => 400];
-                }
-                return [
-                    'ok' => true,
-                    'kind' => 'appearance_pack',
-                    'id' => (string)$r['id'],
-                    'version' => (string)($r['version'] ?? $detected['version']),
-                    'files_copied' => 0,
-                    'http' => 200,
-                ];
+            if ($detected['kind'] !== 'module' && $detected['kind'] !== 'theme') {
+                return self::importClaimed($detected);
             }
 
             $kind = $detected['kind'];
@@ -240,18 +208,16 @@ final class UpdateLocalPackage
             }
             $ver = self::readJson($src . '/theme.json')['version'] ?? '0.0.0';
             $filename = 'freesaas-theme-' . $id . '-' . preg_replace('/[^A-Za-z0-9._-]+/', '_', (string)$ver) . '.zip';
-        } elseif ($kind === 'appearance_pack') {
-            $src = self::appearancePackDir($id);
-            if ($src === null) {
-                return ['ok' => false, 'error' => 'Pack not found', 'http' => 404];
-            }
-            $ver = '0.0.0';
-            if (is_file($src . '/pack.json')) {
-                $ver = (string)(self::readJson($src . '/pack.json')['version'] ?? '0.0.0');
-            }
-            $filename = 'freesaas-appearance-pack-' . $id . '-' . preg_replace('/[^A-Za-z0-9._-]+/', '_', $ver) . '.zip';
         } else {
-            return ['ok' => false, 'error' => 'Unknown kind (module|theme|appearance_pack)', 'http' => 400];
+            $claimed = self::claimExport($kind, $id);
+            if ($claimed === null) {
+                return ['ok' => false, 'error' => 'Unknown kind (module|theme)', 'http' => 400];
+            }
+            if (empty($claimed['ok'])) {
+                return $claimed;
+            }
+            $src = (string)$claimed['src'];
+            $filename = (string)$claimed['filename'];
         }
 
         if (!class_exists('ZipArchive')) {
@@ -299,6 +265,110 @@ final class UpdateLocalPackage
         ];
     }
 
+    /**
+     * @return array{kind:string,id:string,version:string,root:string}|null
+     */
+    private static function claimDetect(string $root, string $stageDir): ?array
+    {
+        if (!class_exists('EventBus', false)) {
+            return null;
+        }
+        $payload = EventBus::emit('update.local.detect', [
+            'root' => $root,
+            'stage' => $stageDir,
+            'detected' => null,
+        ]);
+        if (!is_array($payload) || !is_array($payload['detected'] ?? null)) {
+            return null;
+        }
+        $d = $payload['detected'];
+        $kind = strtolower(trim((string)($d['kind'] ?? '')));
+        $id = self::safeId((string)($d['id'] ?? ''));
+        $claimedRoot = (string)($d['root'] ?? $root);
+        if ($kind === '' || $kind === 'module' || $kind === 'theme' || $id === '' || !is_dir($claimedRoot)) {
+            return null;
+        }
+        return [
+            'kind' => $kind,
+            'id' => $id,
+            'version' => (string)($d['version'] ?? '0.0.0'),
+            'root' => $claimedRoot,
+        ];
+    }
+
+    /**
+     * @param array{kind:string,id:string,version:string,root:string} $detected
+     * @return array{ok:bool,kind?:string,id?:string,version?:string,files_copied?:int,error?:string,http:int}
+     */
+    private static function importClaimed(array $detected): array
+    {
+        if (!class_exists('EventBus', false)) {
+            return ['ok' => false, 'error' => 'Unrecognized package kind: ' . $detected['kind'], 'http' => 400];
+        }
+        $payload = EventBus::emit('update.local.import', [
+            'detected' => $detected,
+            'result' => null,
+        ]);
+        $result = is_array($payload) ? ($payload['result'] ?? null) : null;
+        if (!is_array($result) || empty($result['ok'])) {
+            return [
+                'ok' => false,
+                'error' => is_array($result)
+                    ? (string)($result['error'] ?? 'Package import failed')
+                    : ('Unrecognized package kind: ' . $detected['kind']),
+                'http' => is_array($result) ? (int)($result['http'] ?? 400) : 400,
+            ];
+        }
+        $result['ok'] = true;
+        $result['kind'] = $detected['kind'];
+        $result['id'] = (string)($result['id'] ?? $detected['id']);
+        $result['version'] = (string)($result['version'] ?? $detected['version']);
+        $result['http'] = (int)($result['http'] ?? 200);
+        return $result;
+    }
+
+    /**
+     * @return array{ok:bool,src?:string,filename?:string,error?:string,http:int}|null
+     */
+    private static function claimExport(string $kind, string $id): ?array
+    {
+        if (!class_exists('EventBus', false)) {
+            return null;
+        }
+        $payload = EventBus::emit('update.local.export', [
+            'kind' => $kind,
+            'id' => $id,
+            'src' => null,
+            'filename' => '',
+            'error' => '',
+        ]);
+        if (!is_array($payload)) {
+            return null;
+        }
+        $src = trim((string)($payload['src'] ?? ''));
+        if ($src === '' || !is_dir($src)) {
+            $err = trim((string)($payload['error'] ?? ''));
+            if ($err === '' && $src === '') {
+                return null;
+            }
+            return [
+                'ok' => false,
+                'error' => $err !== '' ? $err : 'Pack not found',
+                'http' => (int)($payload['http'] ?? 404),
+            ];
+        }
+        $filename = trim((string)($payload['filename'] ?? ''));
+        if ($filename === '') {
+            $filename = 'freesaas-' . $kind . '-' . $id . '.zip';
+        }
+        return [
+            'ok' => true,
+            'src' => $src,
+            'filename' => $filename,
+            'http' => 200,
+        ];
+    }
+
     /** @return array<string,mixed> */
     private static function readJson(string $path): array
     {
@@ -313,26 +383,6 @@ final class UpdateLocalPackage
             return '';
         }
         return $id;
-    }
-
-    /** Resolve pack dir without requiring the appearance module to be enabled. */
-    private static function appearancePackDir(string $id): ?string
-    {
-        if (class_exists('AppearancePacks', false)) {
-            $dir = AppearancePacks::packDirForExport($id);
-            if ($dir !== null && is_dir($dir)) {
-                return $dir;
-            }
-        }
-        $uploaded = base_path('var/appearance/packs/' . $id);
-        if (is_dir($uploaded) && is_file($uploaded . '/pack.json')) {
-            return $uploaded;
-        }
-        $builtin = base_path('modules/appearance/packs/' . $id);
-        if (is_dir($builtin) && is_file($builtin . '/pack.json')) {
-            return $builtin;
-        }
-        return null;
     }
 
     private static function rmTree(string $dir): void

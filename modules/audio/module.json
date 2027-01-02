@@ -2,7 +2,7 @@
     "id": "audio",
     "name": "audio.module.name",
     "description": "audio.module.description",
-    "version": "1.3.7",
+    "version": "1.3.9",
     "type": "product",
     "requires": {
         "core": ">=1.1.45"
@@ -59,7 +59,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/audio.md",
+        "docs": "modules/audio/docs/agent.md",
         "ops": [
             {
                 "id": "audio.list",
@@ -442,6 +442,13 @@
             }
         }
     },
+    "uses_tables": [
+        {
+            "tables": "`base_records*` (split by domain)",
+            "owner": "audio / audio_dicts / audio_pipeline / audio_reports / audio_llm",
+            "note": "Shared naming; ownership by domain"
+        }
+    ],
     "tables": [
         "base_records",
         "base_records_badges",
@@ -453,6 +460,7 @@
     "migrators": [],
     "hooks": {
         "subscribe": [
+            "core.bulk.check_item",
             "core.user_edit.sections",
             "core.user_edit.save",
             "core.user_edit.profile",
@@ -463,7 +471,8 @@
             "backups.sources",
             "video.alert.created",
             "video.appeal.decided",
-            "video.consequences.collect"
+            "video.consequences.collect",
+            "disk.usage.roots"
         ],
         "publish": [
             "audio.settings.sections",

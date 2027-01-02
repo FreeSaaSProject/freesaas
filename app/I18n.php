@@ -393,7 +393,7 @@ final class I18n
             return $used;
         }
         // Runtime data (update stages, backups, uploads) holds stale code copies — never scan it.
-        $skipTop = ['var', 'cfg'];
+        $skipTop = ['var', 'cfg', 'tests'];
         $dirs = new RecursiveCallbackFilterIterator(
             new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
             static function (SplFileInfo $f) use ($root, $skipTop): bool {
@@ -442,6 +442,16 @@ final class I18n
                         continue;
                     }
                     $used[$k] = $p;
+                }
+            }
+            if (preg_match_all("/\\b(?:tn|I18n::choice)\\(\\s*['\"]([^'\"]+)['\"]/", $c, $pm)) {
+                foreach ($pm[1] as $k) {
+                    if ($k === '' || substr($k, -1) === '.' || strpos($k, '.') === false) {
+                        continue;
+                    }
+                    foreach (['one', 'few', 'many', 'other'] as $cat) {
+                        $used[$k . '.' . $cat] = $p;
+                    }
                 }
             }
         }
@@ -717,5 +727,93 @@ final class I18n
     public static function currencyChoices(): array
     {
         return ['RUB', 'USD', 'EUR', 'GBP', 'KZT', 'BYN', 'UAH'];
+    }
+
+    /**
+     * CLDR plural category for the active (or given) locale: one|few|many|other.
+     * Unknown locales use English: one when the count is exactly 1, otherwise other.
+     */
+    public static function pluralCategory($count, ?string $locale = null): string
+    {
+        $loc = $locale !== null ? (self::normalize($locale) ?? $locale) : self::$locale;
+        $n = abs((float)$count);
+        $i = (int)$n;
+        $frac = abs($n - $i) > 0.0000001;
+        if ($loc === 'ru' || $loc === 'uk') {
+            if ($frac) {
+                return 'other';
+            }
+            $mod10 = $i % 10;
+            $mod100 = $i % 100;
+            if ($mod10 === 1 && $mod100 !== 11) {
+                return 'one';
+            }
+            if ($mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14)) {
+                return 'few';
+            }
+            return 'many';
+        }
+        if ($loc === 'zh' || $loc === 'ja' || $loc === 'ko') {
+            return 'other';
+        }
+        if (!$frac && $i === 1) {
+            return 'one';
+        }
+        return 'other';
+    }
+
+    /**
+     * Pick a plural catalog string. Looks up `{key}.{category}`, then `{key}.other`, then `{key}`.
+     * Always fills `{count}` unless the caller already passed it.
+     *
+     * @param array<string, scalar> $replace
+     */
+    public static function choice(string $key, $count, array $replace = []): string
+    {
+        self::ensureLoaded();
+        $cat = self::pluralCategory($count);
+        if (!array_key_exists('count', $replace)) {
+            $n = (float)$count;
+            $replace['count'] = abs($n - (int)$n) > 0.0000001
+                ? self::number($n, 1)
+                : (string)(int)$n;
+        }
+        foreach ([$key . '.' . $cat, $key . '.other', $key] as $candidate) {
+            if (isset(self::$catalog[$candidate])) {
+                return self::t($candidate, $replace);
+            }
+        }
+        return self::t($key, $replace);
+    }
+
+    /**
+     * Locale-aware number for UI. Russian: `1 234,5`. English/Chinese: `1,234.5`.
+     * Machine formats (CSV, XML, JSON, form values) keep `number_format(..., '.', '')`.
+     */
+    public static function number($value, int $decimals = 0): string
+    {
+        $n = (float)$value;
+        $neg = $n < 0;
+        $n = abs($n);
+        $loc = self::$locale;
+        if ($loc === 'ru' || $loc === 'uk') {
+            $dec = ',';
+            $thou = ' ';
+        } else {
+            $dec = '.';
+            $thou = ',';
+        }
+        $formatted = number_format($n, max(0, $decimals), $dec, $thou);
+        return $neg ? '-' . $formatted : $formatted;
+    }
+
+    /** Locale-aware money for UI. Display only — no FX. */
+    public static function money($amount, int $decimals = 2, bool $withSymbol = true): string
+    {
+        $formatted = self::number($amount, $decimals);
+        if (!$withSymbol) {
+            return $formatted;
+        }
+        return $formatted . ' ' . self::currencySymbol();
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** @var int $operatorId */
 
 $fmt = static function (float $n): string {
-    return number_format($n, 0, '.', ' ');
+    return I18n::number($n, 0);
 };
 $days = is_array($days ?? null) ? $days : [];
 ?>

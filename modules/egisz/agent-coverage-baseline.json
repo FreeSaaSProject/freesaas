@@ -1,0 +1,18 @@
+{
+    "ops": [
+        "egisz.case.preview",
+        "egisz.case.send",
+        "egisz.eventlog.poll",
+        "egisz.icd.search",
+        "egisz.journal",
+        "egisz.patient.sync",
+        "egisz.semd.preview",
+        "egisz.semd.preview.save",
+        "egisz.settings.get",
+        "egisz.settings.save",
+        "egisz.status",
+        "egisz.term.lookup"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

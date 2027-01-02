@@ -30,7 +30,7 @@ if ($clientId < 1) {
 } elseif ($alreadyApplied) {
     $summaryExtra = t('bonuses.event.applied');
 } elseif ($balance > 0) {
-    $summaryExtra = t('bonuses.event.balance', ['n' => number_format($balance, 0, '.', ' ')]);
+    $summaryExtra = t('bonuses.event.balance', ['n' => I18n::number($balance, 0)]);
 }
 ?>
 <details class="bonuses-event-block" id="event-bonus-sec"<?= $open ? ' open' : '' ?>>
@@ -52,7 +52,7 @@ if ($clientId < 1) {
     <p class="muted"><?= te('bonuses.event.need_client') ?></p>
   <?php else: ?>
     <div class="bonuses-event-meta">
-      <span><?= te('bonuses.event.balance', ['n' => number_format($balance, 0, '.', ' ')]) ?></span>
+      <span><?= te('bonuses.event.balance', ['n' => I18n::number($balance, 0)]) ?></span>
       <a href="/bonuses/clients/<?= (int)$clientId ?>"><?= te('bonuses.client.history') ?></a>
     </div>
 
@@ -80,9 +80,9 @@ if ($clientId < 1) {
 
     <?php if (is_array($quote) && !empty($quote['ok'])): ?>
       <div class="bonuses-event-meta">
-        <span><?= te('bonuses.event.quote_spend', ['n' => number_format((float)$quote['spend'], 0, '.', ' ')]) ?></span>
-        <span><?= te('bonuses.event.quote_accrue', ['n' => number_format((float)$quote['accrue'], 0, '.', ' ')]) ?></span>
-        <span><?= te('bonuses.event.quote_pay', ['n' => number_format((float)$quote['to_pay'], 0, '.', ' ')]) ?></span>
+        <span><?= te('bonuses.event.quote_spend', ['n' => I18n::number((float)$quote['spend'], 0)]) ?></span>
+        <span><?= te('bonuses.event.quote_accrue', ['n' => I18n::number((float)$quote['accrue'], 0)]) ?></span>
+        <span><?= te('bonuses.event.quote_pay', ['n' => I18n::number((float)$quote['to_pay'], 0)]) ?></span>
       </div>
     <?php endif; ?>
 

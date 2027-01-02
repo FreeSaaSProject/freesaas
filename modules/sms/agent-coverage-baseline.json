@@ -1,0 +1,14 @@
+{
+    "ops": [
+        "sms.home",
+        "sms.sends.list",
+        "sms.settings.get",
+        "sms.settings.save",
+        "sms.token.sends",
+        "sms.token.settings",
+        "sms.token.settings.save",
+        "sms.token.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

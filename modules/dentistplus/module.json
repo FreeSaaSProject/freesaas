@@ -1,0 +1,325 @@
+{
+    "id": "dentistplus",
+    "name": "dentistplus.module.name",
+    "description": "dentistplus.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "dentistplus.module.offer",
+        "pitch": "dentistplus.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0"
+    },
+    "provides": [
+        "dentistplus.pull",
+        "dentistplus.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "dentistplus.view",
+            "label": "dentistplus.perm.view"
+        },
+        {
+            "id": "dentistplus.edit",
+            "label": "dentistplus.perm.edit"
+        },
+        {
+            "id": "dentistplus.import",
+            "label": "dentistplus.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/dentistplus",
+            "/dentistplus/import",
+            "/dentistplus/import/longjob",
+            "/dentistplus/settings",
+            "/dentistplus/jobs/ping",
+            "/dentistplus/jobs/import-refs",
+            "/dentistplus/jobs/import-clients",
+            "/dentistplus/jobs/import-schedule",
+            "/dentistplus/jobs/import-workweeks",
+            "/dentistplus/jobs/import-payments",
+            "/dentistplus/jobs/outbox"
+        ]
+    },
+    "agent": {
+        "docs": "modules/dentistplus/docs/agent.md",
+        "ops": [
+            {
+                "id": "dentistplus.status",
+                "method": "GET",
+                "path": "/dentistplus",
+                "permission": "dentistplus.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "dentistplus.ping",
+                "method": "POST",
+                "path": "/dentistplus",
+                "permission": "dentistplus.view",
+                "side_effect": "write",
+                "description": "Session ping of Dentist Plus partner API (auth + GET doctors). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "dentistplus.import.status",
+                "method": "GET",
+                "path": "/dentistplus/import",
+                "permission": "dentistplus.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "dentistplus.import.run",
+                "method": "POST",
+                "path": "/dentistplus/import",
+                "permission": "dentistplus.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "dentistplus.import.longjob",
+                "method": "POST",
+                "path": "/dentistplus/import/longjob",
+                "permission": "dentistplus.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "dentistplus.settings.get",
+                "method": "GET",
+                "path": "/dentistplus/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "dentistplus.settings.save",
+                "method": "POST",
+                "path": "/dentistplus/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/dentistplus.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "dentistplus.jobs.ping",
+                "method": "POST",
+                "path": "/dentistplus/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Dentistplus-Token"
+            },
+            {
+                "id": "dentistplus.jobs.import_refs",
+                "method": "POST",
+                "path": "/dentistplus/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Dentistplus-Token; dry_run"
+            },
+            {
+                "id": "dentistplus.jobs.import_clients",
+                "method": "POST",
+                "path": "/dentistplus/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Dentistplus-Token; dry_run"
+            },
+            {
+                "id": "dentistplus.jobs.import_schedule",
+                "method": "POST",
+                "path": "/dentistplus/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Dentistplus-Token; dry_run"
+            },
+            {
+                "id": "dentistplus.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/dentistplus/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Dentistplus-Token; dry_run"
+            },
+            {
+                "id": "dentistplus.jobs.import_payments",
+                "method": "POST",
+                "path": "/dentistplus/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Dentistplus-Token; dry_run"
+            },
+            {
+                "id": "dentistplus.jobs.outbox",
+                "method": "POST",
+                "path": "/dentistplus/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Dentistplus-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/dentistplus/jobs/ping",
+        "/dentistplus/jobs/import-refs",
+        "/dentistplus/jobs/import-clients",
+        "/dentistplus/jobs/import-schedule",
+        "/dentistplus/jobs/import-workweeks",
+        "/dentistplus/jobs/import-payments",
+        "/dentistplus/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "dentistplus.menu.group",
+            "num": 10,
+            "path": "/dentistplus",
+            "icon": "📡",
+            "title": "dentistplus.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "dentistplus.menu.group",
+            "num": 20,
+            "path": "/dentistplus/import",
+            "icon": "⬇️",
+            "title": "dentistplus.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "dentistplus.menu.group",
+            "num": 90,
+            "path": "/dentistplus/settings",
+            "icon": "⚙️",
+            "title": "dentistplus.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_dentistplus_sync_state",
+        "base_dentistplus_outbox"
+    ],
+    "data": {
+        "classes": ["personal", "secret"],
+        "tables": {
+            "base_dentistplus_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_dentistplus_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "dentistplus.setup.step.config",
+                "description": "dentistplus.setup.step.config_help",
+                "href": "/dentistplus/settings",
+                "ask_user": "dentistplus.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "dentistplus.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

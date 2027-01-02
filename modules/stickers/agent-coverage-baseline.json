@@ -1,0 +1,30 @@
+{
+    "ops": [
+        "stickers.ins.create",
+        "stickers.ins.get_edit",
+        "stickers.ins.list",
+        "stickers.ins.update",
+        "stickers.outs.cancel",
+        "stickers.outs.list",
+        "stickers.print.preview",
+        "stickers.print.public",
+        "stickers.print.run",
+        "stickers.qr.act",
+        "stickers.qr.diagnose",
+        "stickers.qr.scan",
+        "stickers.receipts.create",
+        "stickers.receipts.get_edit",
+        "stickers.receipts.list",
+        "stickers.receipts.update",
+        "stickers.settings.get",
+        "stickers.settings.update",
+        "stickers.writeoff.execute",
+        "stickers.writeoff.form",
+        "stickers.writeoffs.create",
+        "stickers.writeoffs.get_edit",
+        "stickers.writeoffs.list",
+        "stickers.writeoffs.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

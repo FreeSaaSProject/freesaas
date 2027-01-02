@@ -49,7 +49,7 @@ $fmtN = static function ($n): string {
     if ($n === null) {
         return '—';
     }
-    return number_format((int)$n, 0, '.', ' ');
+    return I18n::number((int)$n, 0);
 };
 ?>
 <section class="page-head">

@@ -7,7 +7,7 @@ Official images are approved after a successful local build, clean install, upda
 - `Dockerfile` builds `php:8.2-apache-bookworm` with `pdo_mysql`, `curl`, `zip`, and `mbstring`.
 - `docker/entrypoint.sh` creates `cfg/config.ini` from the example when the file is absent, applies `FREESAAS_DB_*`, and generates unique salts only while the example placeholders remain.
 - Config, `var/`, and uploads live on volumes. Replacing the image does not wipe MySQL.
-- The public image excludes `cfg/config.ini`, `var/`, dumps, private themes, and `modules/fp_berd`.
+- The public image excludes `cfg/config.ini`, `var/`, dumps, private themes, `modules/fp_berd`, and `modules/likespa`.
 
 ## Local check
 

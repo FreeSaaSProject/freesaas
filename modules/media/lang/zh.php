@@ -116,4 +116,6 @@ return [
     'media.err.gd_required' => '需要 PHP GD 扩展',
     'media.module.offer' => '照片与文件',
     'media.module.pitch' => '前后对比照片，客户和项目的附件',
+    'media.disk.root' => '媒体附件',
+    'media.disk.hint' => 'media 模块附件',
 ];

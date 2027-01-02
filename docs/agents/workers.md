@@ -4,24 +4,24 @@ Canonical runbook for agents deploying edge plugins on **Mac or Windows**: cabin
 
 Most plugins dial **out** to FreeSaaS (no inbound ports to the edge host). Exceptions: `whisper` (and related ASR push) in optional **push mode** opens one inbound HTTPS port (§ 6.1); host **gateway** (§ 12) for FreeSaaS→edge push (`agent_host`, asr jobs, …). Plugin `freesaas` instead drives a **local** FreeSaaS tree via PHP CLI. Local UI/API is **localhost only**.
 
-Related product docs: [video.md](video.md), [video-label.md](video-label.md), [audio_pipeline.md](audio_pipeline.md), [asr.md](asr.md), [asr_dia.md](asr_dia.md), [audioloader.md](audioloader.md), [standby.md](standby.md), [backups.md](backups.md), [ai-employees.md](ai-employees.md), [timetrack.md](timetrack.md), [egisz.md](egisz.md).
+Related product docs: [video.md](../../modules/video/docs/agent.md), [video-label.md](../../modules/video_label/docs/agent.md), [audio_pipeline.md](../../modules/audio_pipeline/docs/agent.md), [asr.md](../../modules/asr/docs/agent.md), [asr_dia.md](../../modules/audio_diarize/docs/agent.md), [audioloader.md](../../modules/audio/docs/audioloader.md), [standby.md](../../modules/backups/docs/standby.md), [backups.md](../../modules/backups/docs/agent.md), [ai-employees.md](../../modules/ai_employees/docs/agent.md), [timetrack.md](../../modules/timetrack/docs/agent.md), [egisz.md](../../modules/egisz/docs/agent.md).
 
 | Plugin | Role | Typical OS (MVP) |
 |--------|------|------------------|
 | `video` | YOLO cameras | Mac |
 | `whisper` | Cabin ASR claim/result/stem (no post-ASR file diarize) | Mac |
 | `diarize` | WeSpeaker CAM++ **embed-only** vectorizer (voice samples → profiles) | Mac |
-| `asr_dia` | Dia-first ASR-DIA (speech-swift Nemotron3 → ASR → CAM++ ID) when shift profiles ready; enrollment via record UI — [asr_dia.md](asr_dia.md) | Mac |
+| `asr_dia` | Dia-first ASR-DIA (speech-swift Nemotron3 → ASR → CAM++ ID) when shift profiles ready; enrollment via record UI — [asr_dia.md](../../modules/audio_diarize/docs/agent.md) | Mac |
 | `audioloader` | Badge USB → MP3 → FTP inbox → ingest GET | Windows |
 | `web` | Internet search and page reading for `websearch` / `factcheck` (push only, answers in the same request) | Mac (window search needs a logged-in desktop) |
 | `freesaas` | Local FreeSaaS supervise + standby-sync + doctor/update (opt-in) | Mac / Windows PC |
-| `agent_host` | Hermes bridge: status probe + push tasks / employee provision via gateway (§ 12b, opt-in) — [ai-employees.md](ai-employees.md) | Mac |
-| `timetrack_cursor` | Cursor hooks + title poller → `POST /agent/timetrack/ingest` (opt-in) — [timetrack.md](timetrack.md) | Mac |
-| `messages_max` | MAX client for the messages hub; FreeSaaS pushes sends to `/v1/messages/jobs`; personal messages at once, groups in a two-minute batch — [messages.md](messages.md) | Mac |
-| `messages_telegram` | Personal Telegram Web, or TDLib when `transport=tdlib`; service `messages_telegram` on port 18485 — [messages.md](messages.md) | Mac |
-| `messages_whatsapp` | Personal WhatsApp Web; service `messages_whatsapp` on port 18486 — [messages.md](messages.md) | Mac |
-| `messages_instagram` | Personal Instagram Direct; service `messages_instagram` on port 18487 — [messages.md](messages.md) | Mac |
-| `egisz` | EGISZ / N3 IEMK SOAP via PHP after OpenVPN split-tunnel (opt-in; omit or `worker_enabled=0` to disable) — [egisz.md](egisz.md) | Mac / VPS |
+| `agent_host` | Hermes bridge: status probe + push tasks / employee provision via gateway (§ 12b, opt-in) — [ai-employees.md](../../modules/ai_employees/docs/agent.md) | Mac |
+| `timetrack_cursor` | Cursor hooks + title poller → `POST /agent/timetrack/ingest` (opt-in) — [timetrack.md](../../modules/timetrack/docs/agent.md) | Mac |
+| `messages_max` | MAX client for the messages hub; FreeSaaS pushes sends to `/v1/messages/jobs`; personal messages at once, groups in a two-minute batch — [messages.md](../../modules/messages/docs/agent.md) | Mac |
+| `messages_telegram` | Personal Telegram Web, or TDLib when `transport=tdlib`; service `messages_telegram` on port 18485 — [messages.md](../../modules/messages/docs/agent.md) | Mac |
+| `messages_whatsapp` | Personal WhatsApp Web; service `messages_whatsapp` on port 18486 — [messages.md](../../modules/messages/docs/agent.md) | Mac |
+| `messages_instagram` | Personal Instagram Direct; service `messages_instagram` on port 18487 — [messages.md](../../modules/messages/docs/agent.md) | Mac |
+| `egisz` | EGISZ / N3 IEMK SOAP via PHP after OpenVPN split-tunnel (opt-in; omit or `worker_enabled=0` to disable) — [egisz.md](../../modules/egisz/docs/agent.md) | Mac / VPS |
 | `llm` | Embeddings for `memory` (push only, answers in the same request; own `ollama serve` on 127.0.0.1:11435; key scope `llm.jobs`) — [README](../../workers/plugins/llm/README.md) | Mac |
 
 Enable only plugins the host needs (`host.local.json` → `enabled_plugins`); unused heavy ones still hold RAM.
@@ -251,7 +251,7 @@ Job types: `infer_image`, `infer_batch`, `monitor_tick`, `capture_frame`, `on_de
 
 **Push mode** (`modes.push`, host with a public IP — § 14): FreeSaaS sends jobs to `/v1/video/jobs` (Cron `video.push_dispatch`, plus right after an on-demand / labeling / train enqueue), pulls `/v1/video/results` and acks; trained weights are fetched separately (`/v1/video/results/file`) instead of base64 in JSON. `/v1/video/frame` returns a fresh annotated frame for `/video/cameras/{id}/live` (1 s cache). With `modes.pull=false` the plugin skips `hello`/`claim` entirely; presence comes from the push status. Server switches: `/video/settings` → Job delivery (`dispatch_pull_enabled` / `dispatch_push_enabled`). Store: `plugins/video/var/push/`.
 
-**Local webcam (Mac FaceTime / USB):** camera `rtsp_url` = `avfoundation:0` (or device name). Same worker path as RTSP. List: `ffmpeg -f avfoundation -list_devices true -i ""`. Windows: `dshow:Camera Name`. See [video.md](video.md) § Camera source.
+**Local webcam (Mac FaceTime / USB):** camera `rtsp_url` = `avfoundation:0` (or device name). Same worker path as RTSP. List: `ffmpeg -f avfoundation -list_devices true -i ""`. Windows: `dshow:Camera Name`. See [video.md](../../modules/video/docs/agent.md) § Camera source.
 
 **Camera VPN (optional):** `plugins/video/scripts/camera_vpn_*.sh` + `~/video-tunnel/vpn.env` (`VPN_NAME`, `CAMERA_HOST` — required, optional `VPN_PUBLIC_IP` = exit address of the VPN for the full-tunnel check, …). Prefer camera-only route — **not** full-tunnel. Dashboard shows **FULL TUNNEL** when default if is `ppp*`.
 
@@ -280,11 +280,11 @@ Not part of `/cron/tick`. In pull mode the messenger voice queue (`/asr/voice-tr
 
 ### 6.1 Push mode
 
-With `modes.push` the whisper plugin takes jobs from the host gateway (§ 14) on `/v1/asr/*` instead of polling. FreeSaaS Cron `audio_pipeline.asr_push` (every `asr_push_every_min`, default 2 min) sends jobs, collects results and acks them; results stay in `plugins/whisper/var/push/queue.db` until acked; audio is deleted right after recognition. Pull and push may run together — server-side leases prevent double dispatch ([audio_pipeline.md](audio_pipeline.md) § Dispatch channels).
+With `modes.push` the whisper plugin takes jobs from the host gateway (§ 14) on `/v1/asr/*` instead of polling. FreeSaaS Cron `audio_pipeline.asr_push` (every `asr_push_every_min`, default 2 min) sends jobs, collects results and acks them; results stay in `plugins/whisper/var/push/queue.db` until acked; audio is deleted right after recognition. Pull and push may run together — server-side leases prevent double dispatch ([audio_pipeline.md](../../modules/audio_pipeline/docs/agent.md) § Dispatch channels).
 
 Jobs carry `job_id` + `file_name` and optionally `source_url` (FreeSaaS `audio.asr_source_base_url`); without it the plugin downloads `{ftp_server}{file_name}` (`file_name` must start with `/`). If whisper-server dies the plugin stops accepting (`free_slots=0`), keeps serving results/acks and retries the server every 2 min.
 
-Messenger voice (bot → `asr` voice queue) uses the same push channel: FreeSaaS sends those jobs first, as `file_name = /voice/<job_id>.<ext>` with `source_url` pointing to `/asr/voice-transcribe/file?job_id&job_token`, and kicks a sync right after the bot enqueues (no cron wait). No plugin change or extra config — only `app.base_url` on FreeSaaS ([asr.md](asr.md)).
+Messenger voice (bot → `asr` voice queue) uses the same push channel: FreeSaaS sends those jobs first, as `file_name = /voice/<job_id>.<ext>` with `source_url` pointing to `/asr/voice-transcribe/file?job_id&job_token`, and kicks a sync right after the bot enqueues (no cron wait). No plugin change or extra config — only `app.base_url` on FreeSaaS ([asr.md](../../modules/asr/docs/agent.md)).
 
 | `push.*` key (plugin) | Default | Notes |
 |--------------|---------|-------|
@@ -363,7 +363,7 @@ Same toggle in the dashboard **Autostart** card. State also stored in `host.loca
 
 ## 11. Plugin `audioloader` (badge loader)
 
-Thin product pointer: [audioloader.md](audioloader.md). Contract: drop MP3 into FreeSaaS audio inbox (FTP/`audio_inbox`) → `GET /audio/jobs/ingest?token=…` (copy-paste on `/audio/settings`).
+Thin product pointer: [audioloader.md](../../modules/audio/docs/audioloader.md). Contract: drop MP3 into FreeSaaS audio inbox (FTP/`audio_inbox`) → `GET /audio/jobs/ingest?token=…` (copy-paste on `/audio/settings`).
 
 ```bash
 # host.local.json → enabled_plugins includes "audioloader"
@@ -383,7 +383,7 @@ LAME is an **external** dependency (subprocess); do not commit `lame.exe`. FFmpe
 
 **Opt-in.** Not in `host.example.json` `enabled_plugins` by default. Thin orchestrator for a FreeSaaS tree on the same machine: schedule `backups standby-sync`, `cron tick`, `doctor`, optional `update apply`, local `/health` probe, dashboard promote/demote (`app.standby`). Does **not** reimplement CDC/tar — calls `php bin/freesaas.php`.
 
-Bring-up: [standby.md](standby.md) (empty DB → `bootstrap-from-backup` → `app.standby=passive`), then:
+Bring-up: [standby.md](../../modules/backups/docs/standby.md) (empty DB → `bootstrap-from-backup` → `app.standby=passive`), then:
 
 ```bash
 # host.local.json → enabled_plugins includes "freesaas"
@@ -413,13 +413,13 @@ Do **not** rely on `dashboard` started over SSH/WinRM or from a visible `cmd` wi
 
 Dashboard actions: Sync now, Doctor, Cron tick, Update (confirm), Promote active / Demote passive (confirm → edits `cfg/config.ini`). Autostart checkbox copy is OS-specific (macOS LaunchAgent vs Windows Task Scheduler).
 
-Insurance without the plugin: PHP cron `backups.standby_sync` every 15 min on standby hosts (see [standby.md](standby.md)).
+Insurance without the plugin: PHP cron `backups.standby_sync` every 15 min on standby hosts (see [standby.md](../../modules/backups/docs/standby.md)).
 
 ---
 
 ## 12b. Plugin `agent_host` (Hermes status)
 
-**Opt-in.** Two jobs for an external [Hermes Agent](https://github.com/NousResearch/hermes-agent) install (for example a FreeSaaS digital employee, see [ai-employees.md](ai-employees.md)):
+**Opt-in.** Two jobs for an external [Hermes Agent](https://github.com/NousResearch/hermes-agent) install (for example a FreeSaaS digital employee, see [ai-employees.md](../../modules/ai_employees/docs/agent.md)):
 
 1. **Status.** On a timer it runs `hermes status` (and, unless push is enabled, `hermes mcp test <server>`, one MCP connect to FreeSaaS) with `HERMES_HOME` set and writes `logs/status.json`. With `push.enabled` the timer stays local; the MCP check runs only on the dashboard **Probe now** button.
 2. **Push receiver** (`push.enabled`, service `agent`, local API `127.0.0.1:18480` behind the gateway `/v1/agent/*`, § 14). FreeSaaS sends a task when something needs the employee (manager chat, event, manager answer); the plugin hands it to Hermes. **Passive: it never polls FreeSaaS**, holds no FreeSaaS token and makes no LLM calls. The employee reports back by itself with the MCP tool `ai_employees__tasks__complete` (lease id is in the prompt).
@@ -561,7 +561,7 @@ Tests: `python3 workers/plugins/messages_max/tests/test_filter.py`, `test_group_
 
 Telegram, WhatsApp, and Instagram use the same slot farm on ports 18485, 18486, and 18487. Each plugin has its own `configs/local.json`, device token, and profile. Tests: `python3 workers/plugins/messages_telegram/tests/test_farm.py`, `workers/plugins/messages_whatsapp/tests/test_farm.py`, and `workers/plugins/messages_instagram/tests/test_farm.py`.
 
-Telegram Web needs Playwright Chromium, like WhatsApp. The first sign-in is a QR code on the host screen. TDLib remains available with `"transport": "tdlib"`: on the Mac, `brew install tdlib`, then confirm `/opt/homebrew/lib/libtdjson.dylib`. Create the key at [https://my.telegram.org](https://my.telegram.org) → **API development tools** and copy `api_id` and `api_hash` into `workers/plugins/messages_telegram/configs/local.json` together with `libtdjson`. The device token comes from `/messages/settings`. After a TDLib restart, sign in there with the phone, the code from the Telegram app, and the cloud password. Full steps: [messages.md](messages.md).
+Telegram Web needs Playwright Chromium, like WhatsApp. The first sign-in is a QR code on the host screen. TDLib remains available with `"transport": "tdlib"`: on the Mac, `brew install tdlib`, then confirm `/opt/homebrew/lib/libtdjson.dylib`. Create the key at [https://my.telegram.org](https://my.telegram.org) → **API development tools** and copy `api_id` and `api_hash` into `workers/plugins/messages_telegram/configs/local.json` together with `libtdjson`. The device token comes from `/messages/settings`. After a TDLib restart, sign in there with the phone, the code from the Telegram app, and the cloud password. Full steps: [messages.md](../../modules/messages/docs/agent.md).
 
 ---
 

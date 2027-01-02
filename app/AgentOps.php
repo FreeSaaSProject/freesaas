@@ -14,6 +14,9 @@ final class AgentOps
     /** @var list<array{method:string,path:string,op:string,handler:callable,description?:string,body?:list<string>,query?:list<string>}> */
     private static array $moduleOps = [];
 
+    /** @var array<string,mixed>|null CLI overlay for requestInput(); null = HTTP request */
+    private static ?array $cliInput = null;
+
     /**
      * Register a Surface A op under /agent/* (module bootstrap; same agent_token).
      *
@@ -67,13 +70,58 @@ final class AgentOps
      */
     public static function dispatchModuleOp(string $path, string $method): ?array
     {
+        return self::dispatchModuleOpInternal($path, $method, false);
+    }
+
+    /**
+     * CLI twin of a registered Surface A module op. Operator path: no staff session.
+     *
+     * @param array<string,mixed> $input
+     * @return array<string,mixed>|null
+     */
+    public static function dispatchCliModuleOp(string $path, string $method, array $input): ?array
+    {
+        return self::runCliHandler(static function () use ($path, $method): array {
+            $out = self::dispatchModuleOpInternal($path, $method, true);
+            if ($out === null) {
+                return ['ok' => false, 'error' => 'unknown Surface A module op: ' . strtoupper($method) . ' ' . $path, 'http' => 404];
+            }
+
+            return $out;
+        }, $input);
+    }
+
+    /**
+     * Run a module handler with CLI flags as requestInput().
+     *
+     * @param array<string,mixed> $input
+     * @return array<string,mixed>
+     */
+    public static function runCliHandler(callable $handler, array $input): array
+    {
+        $prev = self::$cliInput;
+        self::$cliInput = $input;
+        try {
+            $out = $handler();
+
+            return is_array($out) ? $out : ['ok' => false, 'error' => 'invalid handler result', 'http' => 500];
+        } finally {
+            self::$cliInput = $prev;
+        }
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private static function dispatchModuleOpInternal(string $path, string $method, bool $cli): ?array
+    {
         $method = strtoupper(trim($method));
         $path = $path === '/' ? '/' : ('/' . trim($path, '/'));
         foreach (self::$moduleOps as $row) {
             if ($row['method'] === $method && $row['path'] === $path) {
-                // The agent token is instance-wide: module ops must still check the session role
-                // before mutating anything. Never dispatch a write outside a staff session.
-                if (class_exists('Auth', false) && !Auth::check() && strtoupper($method) !== 'GET') {
+                // HTTP: the agent token is instance-wide; writes still need a staff session.
+                // CLI is the instance operator path, same as named module commands.
+                if (!$cli && class_exists('Auth', false) && !Auth::check() && $method !== 'GET') {
                     return ['ok' => false, 'error' => 'staff session required', 'http' => 401];
                 }
                 $out = ($row['handler'])();
@@ -118,6 +166,9 @@ final class AgentOps
      */
     public static function requestInput(): array
     {
+        if (self::$cliInput !== null) {
+            return self::$cliInput;
+        }
         $out = [];
         if (function_exists('agent_api_json_body')) {
             $out = agent_api_json_body();
@@ -547,7 +598,7 @@ final class AgentOps
     }
 
     /**
-     * Import a local zip (module / theme / appearance_pack) without GitHub/FTP.
+     * Import a local zip (module / theme, plus kinds claimed by modules) without GitHub/FTP.
      *
      * @param array{kinds?:list<string>} $opts
      * @return array<string,mixed>
@@ -565,7 +616,7 @@ final class AgentOps
     }
 
     /**
-     * Build a zip of module|theme|appearance_pack. Caller streams or moves `path`.
+     * Build a zip of module|theme or a module-claimed kind. Caller streams or moves `path`.
      *
      * @return array<string,mixed>
      */
@@ -656,7 +707,7 @@ final class AgentOps
     }
 
     /**
-     * Dump owned tables then DROP them, clear ledger, disable. Code on disk remains.
+     * Dump owned tables then DROP them, clear ledger, disable, remove modules/<id>/.
      * Requires confirm_uninstall.
      *
      * @return array<string,mixed>
@@ -666,7 +717,7 @@ final class AgentOps
         try {
             $r = ModuleManager::uninstall($id, $confirm);
             $r['http'] = 200;
-            $r['hint'] = 'Tables dropped after dump in var/db_dumps/; module code remains on disk (disabled). Restore dump then module enable to recover.';
+            $r['hint'] = 'Tables dropped after dump in var/db_dumps/; module folder removed. Restore dump, install the module again, then enable.';
             return $r;
         } catch (Throwable $e) {
             $http = 400;
@@ -683,6 +734,37 @@ final class AgentOps
                     ? ModuleManager::uninstallStrategy($id)
                     : null,
                 'http' => $http,
+            ];
+        }
+    }
+
+    /**
+     * Remove folders of disabled modules. Tables stay. Without confirm, returns the preview.
+     *
+     * @return array<string,mixed>
+     */
+    public static function modulePruneDisabled(bool $confirm, ?string $onlyId = null): array
+    {
+        try {
+            $preview = ModuleManager::pruneDisabledPreview();
+            if (!$confirm) {
+                return [
+                    'ok' => true,
+                    'preview' => true,
+                    'prune' => $preview['prune'],
+                    'kept' => $preview['kept'],
+                    'confirm_required' => true,
+                    'http' => 200,
+                ];
+            }
+            $r = ModuleManager::pruneDisabled(true, $onlyId);
+            $r['http'] = 200;
+            return $r;
+        } catch (Throwable $e) {
+            return [
+                'ok' => false,
+                'error' => $e->getMessage(),
+                'http' => 400,
             ];
         }
     }
@@ -1325,9 +1407,17 @@ final class AgentOps
                     'op' => 'module.uninstall',
                     'query' => ['confirm_uninstall'],
                     'body' => ['confirm_uninstall'],
-                    'description' => 'Mandatory dump of exclusively owned module.json tables → DROP those → clear migrations ledger → disable. Tables also claimed by another module are never dropped. leave_tables strategy refused. Code stays on disk. Requires confirm_uninstall=1.',
+                    'description' => 'Mandatory dump of exclusively owned module.json tables → DROP those → clear migrations ledger → disable → remove modules/<id>/. Tables also claimed by another module are never dropped. leave_tables strategy refused. core and updates stay on disk. Requires confirm_uninstall=1.',
                 ],
                 ['method' => 'POST', 'path' => '/agent/modules/{id}/disable', 'op' => 'module.disable'],
+                [
+                    'method' => 'POST',
+                    'path' => '/agent/modules/prune-disabled',
+                    'op' => 'module.prune_disabled',
+                    'query' => ['confirm'],
+                    'body' => ['confirm', 'module'],
+                    'description' => 'Remove folders of disabled modules. Tables stay. Skips core, updates, frozen, and modules required by an enabled module. Optional module=id for one folder. Requires confirm=1. Dry preview when confirm is absent.',
+                ],
                 ['method' => 'GET', 'path' => '/agent/modules/{id}/validate', 'op' => 'module.validate'],
                 ['method' => 'GET', 'path' => '/agent/validate', 'op' => 'module.validate_all'],
                 ['method' => 'GET', 'path' => '/agent/db', 'op' => 'db.status'],
@@ -1801,31 +1891,12 @@ final class AgentOps
     /** Load backups module libs without requiring the module to be enabled. */
     public static function requireBackupLibs(): void
     {
-        $base = base_path('modules/backups/lib');
-        foreach ([
-            'BackupConfig.php',
-            'BackupRepository.php',
-            'BackupTarget.php',
-            'BackupFtpTarget.php',
-            'BackupTarWriter.php',
-            'BackupCrypto.php',
-            'BackupSources.php',
-            'BackupNotify.php',
-            'BackupRunner.php',
-            'BackupRestore.php',
-            'BackupDoctor.php',
-            'BackupCdc.php',
-            'BackupStandby.php',
-            'BackupReplica.php',
-        ] as $f) {
-            $path = $base . '/' . $f;
-            if (is_file($path)) {
-                require_once $path;
-            }
-        }
-        if (!class_exists('BackupRestore', false)) {
+        $loader = base_path('modules/backups/lib/BackupLibs.php');
+        if (!is_file($loader)) {
             throw new RuntimeException('backups module libraries missing on disk');
         }
+        require_once $loader;
+        BackupLibs::boot();
     }
 
     public static function bootstrap(array $opts): array
@@ -2180,17 +2251,6 @@ final class AgentOps
             );
             $id = (int)$st->fetchColumn();
             if ($id > 0) {
-                // Greenfield Superadmin needs shift-assign flags once columns exist (core/013).
-                $patch = [];
-                if (Database::columnExists('base_admin_statuses', 'EVT_ASSIGN')) {
-                    $patch['EVT_ASSIGN'] = 1;
-                }
-                if (Database::columnExists('base_admin_statuses', 'CAN_BE_ASSIGNED')) {
-                    $patch['CAN_BE_ASSIGNED'] = 1;
-                }
-                if ($patch !== []) {
-                    StatusesRepository::update($id, $patch);
-                }
                 return $id;
             }
         }
@@ -2200,10 +2260,7 @@ final class AgentOps
             'SUPERADMIN_ACCESS' => 1,
             'CONTROL_ACCESS' => 1,
             'SHOW_ADMINISTRATOR_DATA' => 1,
-            'SHOW_NEWS' => 1,
             'CAN_SEE_SUM_OTHERS' => 1,
-            'EVT_ASSIGN' => 1,
-            'CAN_BE_ASSIGNED' => 1,
         ];
         return StatusesRepository::create($data);
     }

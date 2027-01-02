@@ -300,7 +300,7 @@ return [
     'audio.settings.ingest_url.help' => 'GET после выгрузки в inbox (ставит в очередь, HTTP 202). Вставьте в плагин workers audioloader (post_upload_webhook_url) как есть. Cron разбирает ~каждые 5 мин; форс в 02:00. Синхронно: /audio/jobs/ingest/run.',
     'audio.settings.ingest_url.btn_copy' => 'Копировать ссылку',
     'audio.settings.audioloader.title' => 'Загрузчик бейджей (workers)',
-    'audio.settings.audioloader.help' => 'Плагин audioloader: USB-бейджи → FTP inbox → эта ссылка ingest. Runbook для агентов: docs/agents/audioloader.md (workers.md §11). LAME/FFmpeg снаружи — в git не кладём.',
+    'audio.settings.audioloader.help' => 'Плагин audioloader: USB-бейджи → FTP inbox → эта ссылка ingest. Runbook для агентов: modules/audio/docs/audioloader.md (workers.md §11). LAME/FFmpeg снаружи — в git не кладём.',
     'audio.user_edit.analytics' => 'Аудиоаналитика',
     'audio.badge.gate.title_forced' => 'Выберите ваш бейдж для аудиоаналитики',
     'audio.badge.gate.title_pick' => 'Назначить бейдж',
@@ -382,4 +382,7 @@ return [
     'security.event.export.audio' => 'Скачивание записи',
     'audio.module.offer' => 'Контроль разговоров',
     'audio.module.pitch' => 'Запись общения с клиентами и проверка по скриптам',
+    'audio.users.err.in_use' => 'Есть записи кабин ({n})',
+    'audio.disk.root.local' => 'Audio (локально)',
+    'audio.disk.hint' => 'Настройки audio / пути хранения',
 ];

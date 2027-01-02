@@ -55,7 +55,7 @@ final class VisitsClientBotPlugin
                         $lines[] = '•'
                             . ($when > 0 ? ' ' . date('d.m.Y H:i', $when) : '')
                             . ($staff !== '' ? ' — ' . $staff : '')
-                            . ($sum > 0 ? ' · ' . number_format($sum, 0, '.', ' ') : '');
+                            . ($sum > 0 ? ' · ' . I18n::number($sum, 0) : '');
                     }
                     $text = implode("\n", $lines);
                 }

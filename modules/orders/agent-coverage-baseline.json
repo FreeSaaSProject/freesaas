@@ -1,0 +1,17 @@
+{
+    "ops": [
+        "orders.delete",
+        "orders.get",
+        "orders.get_edit",
+        "orders.list",
+        "orders.update"
+    ],
+    "uncovered_routes": [
+        "/orders/settings"
+    ],
+    "uncovered_actions": [
+        "block_online",
+        "save",
+        "set_client_status"
+    ]
+}

@@ -17,5 +17,5 @@ Local harness checks used the same shape ("Move Panina's vacation…"): vacation
 
 ## Proof
 
-- Runbooks: [assistant-groups.md](../assistant-groups.md), [vacations.md](../vacations.md), [assistant.md](../assistant.md) (plans / pending batch)  
+- Runbooks: [assistant-groups.md](../../../modules/assistant_groups/docs/agent.md), [vacations.md](../../../modules/vacations/docs/agent.md), [assistant.md](../../../modules/assistant/docs/agent.md) (plans / pending batch)  
 - Maintainers: [Assistant groups — vacation move](2f2bb67e-708e-4b9f-8931-21e1c97762a4)

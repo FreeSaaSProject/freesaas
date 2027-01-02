@@ -1,0 +1,406 @@
+{
+    "id": "ident",
+    "name": "ident.module.name",
+    "description": "ident.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "ident.module.offer",
+        "pitch": "ident.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0"
+    },
+    "provides": [
+        "ident.pull",
+        "ident.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "ident.view",
+            "label": "ident.perm.view"
+        },
+        {
+            "id": "ident.edit",
+            "label": "ident.perm.edit"
+        },
+        {
+            "id": "ident.import",
+            "label": "ident.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/ident",
+            "/ident/import",
+            "/ident/import/longjob",
+            "/ident/settings",
+            "/ident/jobs/ping",
+            "/ident/jobs/import-refs",
+            "/ident/jobs/import-clients",
+            "/ident/jobs/import-schedule",
+            "/ident/jobs/import-workweeks",
+            "/ident/jobs/import-payments",
+            "/ident/jobs/outbox",
+            "/ident/GetTickets",
+            "/ident/GetFinishedCalls",
+            "/ident/GetOngoingCalls",
+            "/ident/PostTimeTable"
+        ]
+    },
+    "agent": {
+        "docs": "modules/ident/docs/agent.md",
+        "ops": [
+            {
+                "id": "ident.status",
+                "method": "GET",
+                "path": "/ident",
+                "permission": "ident.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "ident.ping",
+                "method": "POST",
+                "path": "/ident",
+                "permission": "ident.view",
+                "side_effect": "write",
+                "description": "Session ping: stub stores the timetable fixture; live checks the integration key. Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "ping"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "ident.import.status",
+                "method": "GET",
+                "path": "/ident/import",
+                "permission": "ident.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "ident.import.run",
+                "method": "POST",
+                "path": "/ident/import",
+                "permission": "ident.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|outbox. Clients and payments are documented no-ops on official HTTP. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "refs",
+                                "clients",
+                                "schedule",
+                                "workweeks",
+                                "payments",
+                                "outbox"
+                            ]
+                        },
+                        "dry_run": {
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "ident.import.longjob",
+                "method": "POST",
+                "path": "/ident/import/longjob",
+                "permission": "ident.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "action"
+                    ],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "job_start",
+                                "job_tick",
+                                "job_cancel"
+                            ]
+                        },
+                        "kind": {
+                            "type": "string"
+                        },
+                        "job_id": {
+                            "type": "string"
+                        },
+                        "dry_run": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "ident.settings.get",
+                "method": "GET",
+                "path": "/ident/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "ident.settings.save",
+                "method": "POST",
+                "path": "/ident/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/ident.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "ident.jobs.ping",
+                "method": "POST",
+                "path": "/ident/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Ident-Token"
+            },
+            {
+                "id": "ident.jobs.import_refs",
+                "method": "POST",
+                "path": "/ident/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Ident-Token; dry_run"
+            },
+            {
+                "id": "ident.jobs.import_clients",
+                "method": "POST",
+                "path": "/ident/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Ident-Token; dry_run"
+            },
+            {
+                "id": "ident.jobs.import_schedule",
+                "method": "POST",
+                "path": "/ident/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Ident-Token; dry_run"
+            },
+            {
+                "id": "ident.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/ident/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Ident-Token; dry_run"
+            },
+            {
+                "id": "ident.jobs.import_payments",
+                "method": "POST",
+                "path": "/ident/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Ident-Token; dry_run"
+            },
+            {
+                "id": "ident.jobs.outbox",
+                "method": "POST",
+                "path": "/ident/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Ident-Token"
+            },
+            {
+                "id": "ident.inbound.tickets",
+                "method": "GET",
+                "path": "/ident/GetTickets",
+                "permission": "public",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "IDENT GetTickets; auth IDENT-Integration-Key. JSON array."
+            },
+            {
+                "id": "ident.inbound.finished_calls",
+                "method": "GET",
+                "path": "/ident/GetFinishedCalls",
+                "permission": "public",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "IDENT GetFinishedCalls; returns []. Auth IDENT-Integration-Key."
+            },
+            {
+                "id": "ident.inbound.ongoing_calls",
+                "method": "GET",
+                "path": "/ident/GetOngoingCalls",
+                "permission": "public",
+                "side_effect": "read",
+                "assistant": false,
+                "description": "IDENT GetOngoingCalls; returns []. Auth IDENT-Integration-Key."
+            },
+            {
+                "id": "ident.inbound.timetable",
+                "method": "POST",
+                "path": "/ident/PostTimeTable",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "IDENT PostTimeTable; stores Doctors/Branches/Intervals. Auth IDENT-Integration-Key."
+            }
+        ]
+    },
+    "jobs": [
+        "/ident/jobs/ping",
+        "/ident/jobs/import-refs",
+        "/ident/jobs/import-clients",
+        "/ident/jobs/import-schedule",
+        "/ident/jobs/import-workweeks",
+        "/ident/jobs/import-payments",
+        "/ident/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "ident.menu.group",
+            "num": 10,
+            "path": "/ident",
+            "icon": "📡",
+            "title": "ident.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "ident.menu.group",
+            "num": 20,
+            "path": "/ident/import",
+            "icon": "⬇️",
+            "title": "ident.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "ident.menu.group",
+            "num": 90,
+            "path": "/ident/settings",
+            "icon": "⚙️",
+            "title": "ident.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_ident_sync_state",
+        "base_ident_outbox",
+        "base_ident_timetable"
+    ],
+    "data": {
+        "classes": [
+            "personal",
+            "secret"
+        ],
+        "tables": {
+            "base_ident_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_ident_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            },
+            "base_ident_timetable": {
+                "payload_json": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "ident.setup.step.config",
+                "description": "ident.setup.step.config_help",
+                "href": "/ident/settings",
+                "ask_user": "ident.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "ident.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

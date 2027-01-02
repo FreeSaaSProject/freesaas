@@ -283,4 +283,5 @@ return [
   'payments.change.fot_links.benefit' => 'Выплата связана с движением по кассе, распределение ФОТ подтверждается явно.',
     'payments.module.offer' => 'Расчёты с сотрудниками',
     'payments.module.pitch' => 'Выплаты, авансы и долги по каждому сотруднику',
+    'payments.users.err.in_use' => 'Есть выплаты ({n})',
 ];

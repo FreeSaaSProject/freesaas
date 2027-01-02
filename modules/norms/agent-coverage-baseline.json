@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "norms.create",
+        "norms.get",
+        "norms.list",
+        "norms.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

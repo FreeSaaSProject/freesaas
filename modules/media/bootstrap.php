@@ -200,6 +200,10 @@ EventBus::on('media.owner.acl', static function (array $payload): array {
         return $payload;
     }
     if ($table === 'base_news' && $id > 0) {
+        if (!class_exists('NewsRepository', false)) {
+            $payload['allowed'] = false;
+            return $payload;
+        }
         $row = NewsRepository::find($id);
         $payload['allowed'] = $row !== null
             && NewsRepository::canView($row, Auth::userId())
@@ -313,4 +317,17 @@ EventBus::on('catalog.product_edit.sections', static function (array $payload): 
     $html = (string)ob_get_clean();
     $payload['html'] = (string)($payload['html'] ?? '') . $html;
     return $payload;
+});
+
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    return DiskUsage::appendRoot($payload, [
+        'id' => 'var_media',
+        'path' => MediaConfig::storageRoot(),
+        'label_key' => 'media.disk.root',
+        'hint_key' => 'media.disk.hint',
+        'hint_href' => '',
+    ]);
 });

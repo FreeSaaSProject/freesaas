@@ -30,6 +30,10 @@ Assets::register('banks', [
 
 BanksAgentOps::register();
 
+if (class_exists('StandbyMode', false)) {
+    StandbyMode::muteOutbound('banks');
+}
+
 ModuleManager::registerRoute('/banks/tx-review', [
     'module' => 'banks',
     'methods' => ['GET'],
@@ -70,7 +74,7 @@ $pages = [
     '/banks/import-file' => ['permission' => 'banks.sync', 'methods' => ['POST'], 'file' => 'import_file.php'],
     '/banks/file-link' => ['permission' => 'banks.connect', 'methods' => ['POST'], 'file' => 'file_link.php'],
     '/banks/relink-orphans' => ['permission' => 'banks.sync', 'methods' => ['POST'], 'file' => 'relink_orphans.php'],
-    '/banks/jobs/sync' => ['public' => true, 'methods' => ['POST', 'GET'], 'file' => 'jobs_sync.php'],
+    '/banks/jobs/sync' => ['public' => true, 'csrf' => false, 'methods' => ['POST', 'GET'], 'file' => 'jobs_sync.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -84,6 +88,9 @@ foreach ($pages as $path => $def) {
     ];
     if (!empty($def['public'])) {
         $route['public'] = true;
+    }
+    if (array_key_exists('csrf', $def)) {
+        $route['csrf'] = $def['csrf'];
     }
     if (!empty($def['capability'])) {
         $route['capability'] = $def['capability'];

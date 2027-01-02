@@ -364,13 +364,13 @@ final class ClinicDemoFeed
      */
     private function favorites(array $staff, array $newsIds): void
     {
-        if ($newsIds === []) {
+        if ($newsIds === [] || !class_exists('NewsFavoritesRepository', false)) {
             return;
         }
         foreach (['director', 'manager', 'admin', 'demo'] as $key) {
             $uid = (int)($staff[$key] ?? 0);
             if ($uid > 0) {
-                UsersRepository::setFavorites($uid, array_merge(UsersRepository::favoriteIds($uid), $newsIds));
+                NewsFavoritesRepository::setFavorites($uid, array_merge(NewsFavoritesRepository::favoriteIds($uid), $newsIds));
             }
         }
     }
@@ -378,17 +378,17 @@ final class ClinicDemoFeed
     /** @param list<int> $newsIds */
     private function dropFavorites(array $newsIds): void
     {
-        if (!Database::columnExists('base_users', 'favorites')) {
+        if (!class_exists('NewsFavoritesRepository', false) || !Database::columnExists('base_users', 'favorites')) {
             return;
         }
         $drop = array_flip($newsIds);
         $rows = Database::pdo()->query("SELECT id FROM base_users WHERE favorites <> ''")->fetchAll(PDO::FETCH_COLUMN) ?: [];
         foreach ($rows as $uid) {
             $uid = (int)$uid;
-            $keep = array_values(array_filter(UsersRepository::favoriteIds($uid), static function (int $id) use ($drop): bool {
+            $keep = array_values(array_filter(NewsFavoritesRepository::favoriteIds($uid), static function (int $id) use ($drop): bool {
                 return !isset($drop[$id]);
             }));
-            UsersRepository::setFavorites($uid, $keep);
+            NewsFavoritesRepository::setFavorites($uid, $keep);
         }
     }
 

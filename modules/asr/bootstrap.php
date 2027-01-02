@@ -26,6 +26,7 @@ foreach ($voiceRoutes as $path => $file) {
         'module' => 'asr',
         'methods' => ['GET', 'POST'],
         'public' => true,
+        'csrf' => false,
         'handler' => static function () use ($file): void {
             require base_path('modules/asr/pages/' . $file);
         },
@@ -86,4 +87,17 @@ if (ModuleManager::isEnabled('bots')) {
 EventBus::on('bots.ready', static function ($payload) use ($registerVoiceBot) {
     $registerVoiceBot();
     return is_array($payload) ? $payload : [];
+});
+
+EventBus::on('disk.usage.roots', static function (array $payload): array {
+    if (!class_exists('DiskUsage', false)) {
+        return $payload;
+    }
+    return DiskUsage::appendRoot($payload, [
+        'id' => 'var_voice_transcribe',
+        'rel' => 'var/voice_transcribe',
+        'label_key' => 'asr.disk.root',
+        'hint_key' => 'asr.disk.hint',
+        'hint_href' => '',
+    ]);
 });

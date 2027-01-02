@@ -196,7 +196,7 @@ final class Acts2InRepository
         if ($descr !== '') {
             $label .= ' — ' . mb_strimwidth($descr, 0, 48, '…');
         }
-        $label .= ' (' . number_format($summ, 2, '.', ' ') . ')';
+        $label .= ' (' . I18n::number($summ, 2) . ')';
         return $label;
     }
 

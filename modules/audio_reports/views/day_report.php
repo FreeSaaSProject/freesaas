@@ -289,7 +289,7 @@ $statHint = static function (string $hintKey): void {
                   <?= e(date('H:i', (int)$proc['dt_start'])) ?>–<?= e(date('H:i', (int)$proc['dt_end'])) ?>
                 </span>
                 <span class="ar-day-session-proc-summ">
-                  <?= e(number_format((float)$proc['summ'], 0, '.', ' ')) ?>
+                  <?= e(I18n::number((float)$proc['summ'], 0)) ?>
                 </span>
                 <?php if (isset($proc['overlap_sec'])): ?>
                   <span class="ar-day-session-proc-ov muted" title="<?= e(t('audio_reports.day_report.overlap_hint')) ?>">
@@ -487,7 +487,7 @@ $statHint = static function (string $hintKey): void {
             <td class="ar-day-proc-time">
               <?= e(date('H:i', (int)$slot['dt_start'])) ?>–<?= e(date('H:i', (int)$slot['dt_end'])) ?>
             </td>
-            <td class="ar-day-proc-summ"><?= e(number_format((float)$slot['summ'], 0, '.', ' ')) ?></td>
+            <td class="ar-day-proc-summ"><?= e(I18n::number((float)$slot['summ'], 0)) ?></td>
             <td class="ar-day-proc-match">
               <?php if (empty($slot['orphan'])): ?>
                 <?php

@@ -330,4 +330,7 @@ return [
   'bots.change.send_card.benefit' => 'Видно кому, что и когда ушло, и почему сообщение не доставлено.',
     'bots.module.offer' => 'Боты в мессенджерах',
     'bots.module.pitch' => 'Уведомления и диалоги с клиентами и сотрудниками в Telegram и Max',
+    'bots.user.link_code' => 'Код привязки бота',
+    'bots.user.link_code_flash' => 'Одноразовый код привязки бота (действует {minutes} мин): {code}',
+    'bots.user.link_code_error' => 'Не удалось создать код привязки бота.',
 ];

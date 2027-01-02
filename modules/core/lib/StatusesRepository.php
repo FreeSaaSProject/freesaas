@@ -65,8 +65,6 @@ final class StatusesRepository
                 'fields' => [
                     ['key' => 'NAME', 'label' => 'core.statuses.field.NAME', 'type' => 'text'],
                     ['key' => 'ENABLED', 'label' => 'core.statuses.field.ENABLED', 'type' => 'checkbox'],
-                    ['key' => 'ASSIST_STA', 'label' => 'core.statuses.field.ASSIST_STA', 'type' => 'checkbox'],
-                    ['key' => 'PARTNER_STA', 'label' => 'core.statuses.field.PARTNER_STA', 'type' => 'checkbox'],
                 ],
             ],
             [
@@ -86,13 +84,6 @@ final class StatusesRepository
                 ],
             ],
             [
-                'title' => 'core.statuses.group.news',
-                'when' => 'always',
-                'fields' => [
-                    ['key' => 'SHOW_NEWS', 'label' => 'core.statuses.field.SHOW_NEWS', 'type' => 'checkbox'],
-                ],
-            ],
-            [
                 'title' => 'core.statuses.group.security',
                 'when' => 'always',
                 'fields' => [
@@ -107,9 +98,6 @@ final class StatusesRepository
     {
         if ($when === 'always') {
             return true;
-        }
-        if ($when === 'stocks') {
-            return ModuleManager::isEnabled('stocks') || ModuleManager::isEnabled('likespa-stocks');
         }
         return ModuleManager::isEnabled($when);
     }
@@ -189,9 +177,25 @@ final class StatusesRepository
         if ($order === '') {
             $order = 'ASSIST_STA ASC, ID ASC';
         }
+        $cols = ['ID', 'NAME', 'ENABLED', 'ASSIST_STA', 'PARTNER_STA', 'SUPERADMIN_ACCESS', 'CONTROL_ACCESS'];
+        foreach (self::$registeredGroups as $group) {
+            foreach ($group['fields'] as $field) {
+                $key = (string)($field['key'] ?? '');
+                if ($key === '' || preg_match('/^[A-Z][A-Z0-9_]*$/', $key) !== 1) {
+                    continue;
+                }
+                if (in_array($key, $cols, true) || !Database::columnExists('base_admin_statuses', $key)) {
+                    continue;
+                }
+                $cols[] = $key;
+            }
+        }
+        $quoted = [];
+        foreach ($cols as $col) {
+            $quoted[] = '`' . $col . '`';
+        }
         return Database::pdo()->query(
-            'SELECT ID, NAME, ENABLED, ASSIST_STA, PARTNER_STA, SUPERADMIN_ACCESS, CONTROL_ACCESS, SHOW_NEWS
-             FROM base_admin_statuses ORDER BY ' . $order
+            'SELECT ' . implode(', ', $quoted) . ' FROM base_admin_statuses ORDER BY ' . $order
         )->fetchAll() ?: [];
     }
 

@@ -38,6 +38,7 @@ workers/host.local.json
 
 # Private instance packs and storefront skins stay out of the public image.
 modules/fp_berd
+modules/likespa
 themes/likespa
 themes/balance
 

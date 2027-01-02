@@ -132,6 +132,8 @@ return [
     'import.notice.short' => 'Инстанс только для аналитики: клиенты — псевдонимы',
   'import.change.pseudonymized_mode.title' => 'Импорт: режим псевдонимизированных данных',
   'import.change.pseudonymized_mode.benefit' => 'Можно вести аналитическую копию без прямых персональных данных.',
+    'import.change.client_identity_fields.title' => 'Импорт: паспорт и адреса из внешних систем',
+    'import.change.client_identity_fields.benefit' => 'Мост может дописать паспорт и адреса в карточку, не затирая уже заполненное пустым.',
     'security.event.import.data_mode_changed' => 'Изменён режим данных',
     'security.event.import.pseudo_write_blocked' => 'Запись клиента отклонена режимом псевдонимов',
     'security.event.import.pseudo_key_rotated' => 'Сменён ключ псевдонимов',

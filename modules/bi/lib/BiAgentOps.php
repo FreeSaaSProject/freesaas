@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Surface A (/agent/bi/*) — legend / family CRUD / run via agent_token.
- * See docs/agents/bi.md.
+ * See modules/bi/docs/agent.md.
  */
 final class BiAgentOps
 {
@@ -72,7 +72,7 @@ final class BiAgentOps
                 'validate' => 'POST /agent/bi/family/validate',
                 'save' => 'POST /agent/bi/family/save',
                 'run' => 'POST /agent/bi/run',
-                'docs' => 'docs/agents/bi.md',
+                'docs' => 'modules/bi/docs/agent.md',
             ],
         ];
     }

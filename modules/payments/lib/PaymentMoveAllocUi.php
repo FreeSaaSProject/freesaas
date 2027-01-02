@@ -71,12 +71,12 @@ final class PaymentMoveAllocUi
   <p class="muted"><?= te('payments.alloc.hint') ?></p>
   <p class="payments-alloc-totals">
     <?= te('payments.alloc.move_sum') ?>:
-    <strong><?= e(number_format($moveSum, 2, '.', ' ')) ?></strong>
+    <strong><?= e(I18n::number($moveSum, 2)) ?></strong>
     · <?= te('payments.alloc.linked_sum') ?>:
-    <strong><?= e(number_format($linkedSum, 2, '.', ' ')) ?></strong>
+    <strong><?= e(I18n::number($linkedSum, 2)) ?></strong>
     · <?= te('payments.alloc.delta') ?>:
     <strong class="<?= (!$mismatch || $acked) ? 'payments-alloc-ok' : 'payments-alloc-warn' ?>">
-      <?= e(number_format($delta, 2, '.', ' ')) ?>
+      <?= e(I18n::number($delta, 2)) ?>
     </strong>
     <?php if ($acked): ?>
       <span class="payments-alloc-chip payments-alloc-chip-ok"><?= te('payments.badge.alloc_acked') ?></span>
@@ -110,7 +110,7 @@ final class PaymentMoveAllocUi
         <td><a href="/payments/<?= (int)$lr['payment_id'] ?>/edit">#<?= (int)$lr['payment_id'] ?></a></td>
         <td><?= UsersRepository::badgeHtml((int)$lr['user_id'], true, true) ?></td>
         <td class="muted"><?= (int)$lr['dt'] > 0 ? e(date('d.m.Y', (int)$lr['dt'])) : '—' ?></td>
-        <td><?= e(number_format((float)$lr['summ'], 2, '.', ' ')) ?></td>
+        <td><?= e(I18n::number((float)$lr['summ'], 2)) ?></td>
         <td class="muted"><?= e(PaymentsRepository::accountLabel((int)$lr['account'])) ?></td>
         <td>
           <?php if ($canEdit): ?>
@@ -161,7 +161,7 @@ final class PaymentMoveAllocUi
           <td><a href="/payments/<?= (int)$h['id'] ?>/edit">#<?= (int)$h['id'] ?></a></td>
           <td><?= UsersRepository::badgeHtml((int)$h['user_id'], true, true) ?></td>
           <td class="muted"><?= (int)$h['dt'] > 0 ? e(date('d.m.Y', (int)$h['dt'])) : '—' ?></td>
-          <td class="payments-alloc-sum"><?= e(number_format(abs((float)$h['sum']), 2, '.', ' ')) ?></td>
+          <td class="payments-alloc-sum"><?= e(I18n::number(abs((float)$h['sum']), 2)) ?></td>
           <td class="muted"><?= e(PaymentsRepository::accountLabel((int)$h['account'])) ?></td>
           <td class="muted"><?= e(mb_strimwidth(trim((string)$h['descr']), 0, 80, '…')) ?></td>
         </tr>
@@ -170,7 +170,7 @@ final class PaymentMoveAllocUi
       <tfoot>
         <tr>
           <td colspan="4"><?= te('payments.alloc.hanging_total') ?></td>
-          <td class="payments-alloc-sum"><strong><?= e(number_format($hangingTotal, 2, '.', ' ')) ?></strong></td>
+          <td class="payments-alloc-sum"><strong><?= e(I18n::number($hangingTotal, 2)) ?></strong></td>
           <td colspan="2"></td>
         </tr>
         <tr>

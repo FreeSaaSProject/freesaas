@@ -1,0 +1,10 @@
+{
+    "ops": [
+        "websearch.open",
+        "websearch.search",
+        "websearch.settings.get",
+        "websearch.settings.save"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

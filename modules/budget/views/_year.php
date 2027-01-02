@@ -11,7 +11,7 @@ $year = (int)$history['year'];
 $months = (array)$history['months'];
 $totals = (array)$history['totals'];
 $money = static function ($n): string {
-    return number_format((float)$n, 0, '.', ' ');
+    return I18n::number((float)$n, 0);
 };
 $pct = static function ($n): string {
     return rtrim(rtrim(number_format((float)$n, 1, '.', ''), '0'), '.') . '%';

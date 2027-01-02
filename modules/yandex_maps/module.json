@@ -2,7 +2,7 @@
     "id": "yandex_maps",
     "name": "yandex_maps.module.name",
     "description": "yandex_maps.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "runtime": "both",
     "configurator": {
@@ -99,7 +99,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/yandex-maps.md",
+        "docs": "modules/yandex_maps/docs/agent.md",
         "ops": [
             {
                 "id": "yandex_maps.status",

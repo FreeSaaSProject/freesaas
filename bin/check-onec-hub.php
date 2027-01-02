@@ -45,16 +45,24 @@ foreach ([
     require_once $root . '/modules/import/lib/' . $lib . '.php';
 }
 foreach ([
-    'OnecConfigurations', 'OnecValue', 'OnecTransport', 'OnecODataTransport', 'OnecMockTransport', 'OnecConnectionsRepository',
-    'OnecStateRepository', 'OnecProjector', 'OnecSync',
+    'OnecConfigurations', 'OnecValue', 'OnecTransport', 'OnecWriteTransport', 'OnecWritable', 'OnecODataTransport', 'OnecMockTransport',
+    'OnecConnectionsRepository', 'OnecStateRepository', 'OnecOutboxRepository', 'OnecSyncContext', 'OnecProjector', 'OnecSync',
+    'OnecOutboxPusher',
 ] as $lib) {
     require_once $root . '/modules/onec/lib/' . $lib . '.php';
 }
 require_once $root . '/modules/onec_bit_umc/lib/OnecBitUmcConfiguration.php';
 require_once $root . '/modules/onec_buh/lib/OnecBuhConfiguration.php';
+if (is_file($root . '/modules/onec_stoma/lib/OnecStomaConfiguration.php')) {
+    require_once $root . '/modules/onec_stoma/lib/OnecStomaConfiguration.php';
+}
 if (!OnecConnectionsRepository::tableReady() || !Database::tableExists('base_onec_runs') || !Database::tableExists('base_onec_sync_state')
     || !ImportBatchesRepository::tableReady() || !ImportIdMapRepository::tableReady() || !Database::columnExists('base_import_id_map', 'PSEUDO')) {
     echo "SKIP onec / import tables are not migrated\n";
+    exit(0);
+}
+if (!Database::columnExists('base_onec_connections', 'PUSH_ENABLED') || !Database::tableExists('base_onec_outbox')) {
+    echo "SKIP onec dual-run migration is not applied\n";
     exit(0);
 }
 if (!ModuleManager::isEnabled('import')) {
@@ -272,6 +280,16 @@ try {
     $c = OnecConnectionsRepository::find($idA) ?? [];
     $assert((int)$c['allow_private'] === 1 && $c['has_password'] === true && OnecConnectionsRepository::password($idA) === $secret, 'connection: a partial update keeps allow_private and the stored password');
     $assert(!str_contains((string)json_encode(OnecConnectionsRepository::publicView($c)), $secret) && !array_key_exists('password', OnecConnectionsRepository::publicView($c)), 'connection: the public view never carries the password');
+    $assert((int)$c['pull_enabled'] === 1 && (int)$c['push_enabled'] === 0 && (string)$c['appointment_sot'] === 'onec', 'connection: pull is on and push is off by default');
+    $assert($bit instanceof OnecWritable && $bit->usesHttpApi() === false && !($buh instanceof OnecWritable), 'BIT.UMC can push over OData; accounting stays pull-only');
+    if (class_exists('OnecStomaConfiguration', false)) {
+        $stoma = new OnecStomaConfiguration();
+        $assert($stoma instanceof OnecWritable && $stoma->usesHttpApi() === true, 'dentistry can push over the HTTP booking API');
+    }
+    OnecConnectionsRepository::save($idA, ['push_enabled' => 1]);
+    $flush = OnecOutboxPusher::flush($idA);
+    $assert(!empty($flush['ok']) && (int)$flush['processed'] === 0, 'outbox: an empty flush succeeds when push is on');
+    OnecConnectionsRepository::save($idA, ['push_enabled' => 0]);
 
     // --- pseudonymized run -----------------------------------------------------------------------------
     Config::set('import', 'data_mode', 'pseudonymized');

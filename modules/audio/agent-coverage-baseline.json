@@ -1,0 +1,33 @@
+{
+    "ops": [
+        "audio.activity.summary",
+        "audio.api.badge",
+        "audio.api.blocks",
+        "audio.api.dict",
+        "audio.assignments.create",
+        "audio.assignments.get",
+        "audio.assignments.get_new",
+        "audio.assignments.list",
+        "audio.assignments.update",
+        "audio.badges.list",
+        "audio.badges.write",
+        "audio.get",
+        "audio.list",
+        "audio.reviews.mark",
+        "audio.settings.get",
+        "audio.settings.save",
+        "audio.transcripts.batch"
+    ],
+    "uncovered_routes": [
+        "/agent/audio/video-effects",
+        "/audio/ingest",
+        "/audio/play"
+    ],
+    "uncovered_actions": [
+        "claim_badge_orphans",
+        "job_cancel",
+        "job_start",
+        "job_tick",
+        "worker_token_generate"
+    ]
+}

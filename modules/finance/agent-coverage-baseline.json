@@ -1,0 +1,12 @@
+{
+    "ops": [
+        "finance.balance",
+        "finance.directions",
+        "finance.opiu.drill",
+        "finance.opiu.get"
+    ],
+    "uncovered_routes": [
+        "/finance"
+    ],
+    "uncovered_actions": []
+}

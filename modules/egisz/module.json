@@ -2,7 +2,7 @@
     "id": "egisz",
     "name": "egisz.module.name",
     "description": "egisz.module.description",
-    "version": "0.3.4",
+    "version": "0.3.5",
     "type": "product",
     "runtime": "admin",
     "configurator": {
@@ -72,7 +72,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/egisz.md",
+        "docs": "modules/egisz/docs/agent.md",
         "ops": [
             {
                 "id": "egisz.status",

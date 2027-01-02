@@ -126,8 +126,8 @@ $pages = [
     '/terminals/floor' => ['permission' => 'terminals.edit', 'methods' => ['GET', 'POST'], 'file' => 'floor_book.php'],
     // CSRF in pages/t.php via TerminalFormGuard (WebView may drop the session cookie).
     '/t' => ['public' => true, 'csrf' => false, 'methods' => ['GET', 'POST'], 'file' => 't.php'],
-    '/terminals/jobs/load' => ['public' => true, 'methods' => ['POST'], 'file' => 'jobs_load.php'],
-    '/terminals/jobs/tickets' => ['public' => true, 'methods' => ['POST'], 'file' => 'jobs_tickets.php'],
+    '/terminals/jobs/load' => ['public' => true, 'csrf' => false, 'methods' => ['POST'], 'file' => 'jobs_load.php'],
+    '/terminals/jobs/tickets' => ['public' => true, 'csrf' => false, 'methods' => ['POST'], 'file' => 'jobs_tickets.php'],
 ];
 
 foreach ($pages as $path => $def) {
@@ -186,6 +186,7 @@ Cron::register('terminals.load', [
     'module' => 'terminals',
     'label' => 'terminals.cron.load',
     'every' => 5,
+    'standby' => 'active',
     'handler' => static function (): array {
         if (!TerminalsConfig::syncEnabled()) {
             return ['ok' => true, 'skipped' => 1, 'message' => 'sync disabled'];
@@ -221,6 +222,7 @@ Cron::register('terminals.tickets', [
     'module' => 'terminals',
     'label' => 'terminals.cron.tickets',
     'every' => 15,
+    'standby' => 'active',
     'handler' => static function (): array {
         $res = TicketsImporter::importDay(date('Y-m-d'));
         return [

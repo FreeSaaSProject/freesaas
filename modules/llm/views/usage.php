@@ -7,8 +7,8 @@ declare(strict_types=1);
 /** @var list<array<string,mixed>> $rows */
 /** @var array<string,mixed> $limits */
 /** @var array<string,float> $spent */
-$int = static fn ($n): string => number_format((float)$n, 0, ',', ' ');
-$usd = static fn ($n): string => (float)$n > 0 && (float)$n < 0.0001 ? '<$0,0001' : '$' . number_format((float)$n, (float)$n > 0 && (float)$n < 1 ? 4 : 2, ',', ' ');
+$int = static fn ($n): string => I18n::number((float)$n, 0);
+$usd = static fn ($n): string => (float)$n > 0 && (float)$n < 0.0001 ? '<$0.0001' : '$' . I18n::number((float)$n, (float)$n > 0 && (float)$n < 1 ? 4 : 2);
 $num = static fn ($n): string => (float)str_replace(',', '.', (string)$n) == 0.0 ? '' : str_replace('.', ',', (string)$n);
 ?>
 <section class="page-head">

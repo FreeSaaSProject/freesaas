@@ -67,10 +67,10 @@ $fmtDt = static function (int $ts): string {
                 <?php foreach ($a['months'] as $m): ?>
                     <tr>
                         <td><code><?= e($m['year_month']) ?></code></td>
-                        <td><?= e(number_format((float)$m['spend'], 2, '.', ' ')) ?></td>
+                        <td><?= e(I18n::number((float)$m['spend'], 2)) ?></td>
                         <td><?= (int)$m['clicks'] ?></td>
                         <td><?= (int)$m['impressions'] ?></td>
-                        <td><?= $m['clicks'] > 0 ? e(number_format($m['spend'] / $m['clicks'], 2, '.', ' ')) : '—' ?></td>
+                        <td><?= $m['clicks'] > 0 ? e(I18n::number($m['spend'] / $m['clicks'], 2)) : '—' ?></td>
                         <td><?= e($m['source']) ?></td>
                         <td><?= e($fmtDt((int)$m['synced_at'])) ?></td>
                         <?php if ($canAdmin): ?>

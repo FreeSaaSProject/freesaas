@@ -323,7 +323,7 @@ final class CalendarTimeline
                 $info .= '<div class="muted">' . (string)$pr['operator_name'] . '</div>';
             }
             if (isset($pr['summ'])) {
-                $info .= '<div><b>' . number_format((float)$pr['summ'], 0, '.', ' ') . '</b></div>';
+                $info .= '<div><b>' . I18n::number((float)$pr['summ'], 0) . '</b></div>';
             }
             $summ = (float)($pr['summ'] ?? 0);
             $summDefault = (float)($pr['summ_default'] ?? 0);
@@ -443,7 +443,7 @@ final class CalendarTimeline
             }
             if (!$isBlock && isset($ev['real_summ']) && (float)$ev['real_summ'] > 0) {
                 $sym = class_exists('I18n', false) ? I18n::currencySymbol() : '₽';
-                $info .= '<div><b>' . number_format((float)$ev['real_summ'], 0, '.', ' ')
+                $info .= '<div><b>' . I18n::number((float)$ev['real_summ'], 0)
                     . ' ' . htmlspecialchars($sym, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</b></div>';
             }
             if (!empty($ev['descr'])) {
@@ -538,7 +538,7 @@ final class CalendarTimeline
                 $info .= '<div class="muted">' . $status . '</div>';
             }
             if (isset($ord['summ_real'])) {
-                $info .= '<div><b>' . number_format((float)$ord['summ_real'], 0, '.', ' ') . '</b></div>';
+                $info .= '<div><b>' . I18n::number((float)$ord['summ_real'], 0) . '</b></div>';
             }
             $chips[] = [
                 'kind' => 'order',
@@ -701,7 +701,7 @@ final class CalendarTimeline
             }
             if ($price > 0) {
                 $sym = class_exists('I18n', false) ? I18n::currencySymbol() : '₽';
-                $line .= ' · ' . number_format($price * $qty, 0, '.', ' ')
+                $line .= ' · ' . I18n::number($price * $qty, 0)
                     . ' ' . htmlspecialchars($sym, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             }
             $html .= '<li>' . $line . '</li>';

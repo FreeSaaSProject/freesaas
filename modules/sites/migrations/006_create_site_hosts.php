@@ -47,7 +47,6 @@ return static function (PDO $pdo): void {
         [
             (string)Config::get('app', 'public_host', ''),
             (string)Config::get('sites', 'public_host', ''),
-            (string)Config::get('likespa', 'mothersite', ''),
         ] as $cand
     ) {
         $host = $normalizeHost($cand);

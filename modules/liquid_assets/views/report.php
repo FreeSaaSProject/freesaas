@@ -16,9 +16,9 @@ $fmtPl = static function (float $v) use ($fmt): string {
 $fmtSigned = static function (float $v, int $decimals = 0): string {
     $abs = abs($v);
     if ($decimals > 0 && abs($abs - round($abs)) > 0.0000001) {
-        $s = rtrim(rtrim(number_format($abs, $decimals, '.', ' '), '0'), '.');
+        $s = rtrim(rtrim(I18n::number($abs, $decimals), '0'), '.,');
     } else {
-        $s = number_format(round($abs), 0, '.', ' ');
+        $s = I18n::number(round($abs), 0);
     }
     if ($v > 0) {
         return '+' . $s;

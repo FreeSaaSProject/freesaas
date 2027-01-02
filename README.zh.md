@@ -59,7 +59,7 @@
 | **员工工具** — 会话 JSON 或 MCP `/llm/mcp` | 以员工身份工作的智能体 | 会话或 OAuth 2.1 | 以该员工的权限执行 CRM、日历、财务、仓库操作 |
 | **客户工具** — 每个店面域名上的 MCP `/mcp` | 客户自己的 AI 智能体 | 无（公开，默认关闭） | 商家信息、空闲时段、预约、自己的预约 |
 
-详情：[docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](docs/agents/connect-mcp.md) · [client-mcp.md](docs/agents/client-mcp.md)。
+详情：[docs/agents/agent-surfaces.md](docs/agents/agent-surfaces.md) · [connect-mcp.md](modules/llm/docs/connect-mcp.md) · [client-mcp](modules/client_mcp/docs/agent.md)。
 
 面向人类的架构指南：[docs/GUIDE.zh.md](docs/GUIDE.zh.md)（[EN](docs/GUIDE.md) · [RU](docs/GUIDE.ru.md)）。
 智能体规则：[AGENTS.md](AGENTS.md)。快速路径：[docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md)。
@@ -103,6 +103,7 @@ npx skills add FreeSaaSProject/freesaas --skill freesaas-discovery
 |-----|----------|
 | [docs/GUIDE.zh.md](docs/GUIDE.zh.md) | 人类读者 — 架构、模块（[EN](docs/GUIDE.md) · [RU](docs/GUIDE.ru.md)） |
 | [AGENTS.md](AGENTS.md) | 编码智能体 — 硬性规则 |
+| [docs/MODULES.md](docs/MODULES.md) | 已交付模块清单 |
 | [docs/agents/QUICKSTART.md](docs/agents/QUICKSTART.md) | 快速安装与验证 |
 | [docs/agents/](docs/agents/) | 运维手册（安装、MCP、创建模块、调试、案例） |
 | [docs/agents/showcase/](docs/agents/showcase/) | 员工目前已在聊天中向内置助手提出的问题 |

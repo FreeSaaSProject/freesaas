@@ -2,7 +2,7 @@
     "id": "prodoctorov",
     "name": "prodoctorov.module.name",
     "description": "prodoctorov.module.description",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "type": "product",
     "configurator": {
         "role": "integration",
@@ -101,7 +101,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/prodoctorov.md",
+        "docs": "modules/prodoctorov/docs/agent.md",
         "ops": [
             {
                 "id": "prodoctorov.status",

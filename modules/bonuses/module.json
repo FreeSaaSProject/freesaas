@@ -50,7 +50,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/bonuses.md",
+        "docs": "modules/bonuses/docs/agent.md",
         "ops": [
             {
                 "id": "bonuses.list",

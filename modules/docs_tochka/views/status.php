@@ -197,7 +197,7 @@ $setupForm = static function (string $action, string $label, string $class = 'bt
               <?= e(DocsTochkaInvoicesRepository::statusLabel((string)$row['status'])) ?>
               <?php if (trim((string)$row['last_error']) !== ''): ?><div class="muted"><?= e((string)$row['last_error']) ?></div><?php endif; ?>
             </td>
-            <td><?= e(number_format((float)$row['total_amount'], 2, '.', ' ')) ?></td>
+            <td><?= e(I18n::number((float)$row['total_amount'], 2)) ?></td>
             <td><?= e(I18n::formatDate((int)$row['dt_update'], 'datetime')) ?></td>
           </tr>
         <?php endforeach; ?>

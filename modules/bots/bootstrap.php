@@ -24,10 +24,16 @@ require_once __DIR__ . '/lib/BotInboundRepository.php';
 require_once __DIR__ . '/lib/ClientMessengerLead.php';
 require_once __DIR__ . '/lib/ClientMessengerHandoff.php';
 require_once __DIR__ . '/lib/BotsAgentOps.php';
+require_once __DIR__ . '/lib/BotsCli.php';
 require_once __DIR__ . '/lib/BotsAdvisor.php';
 
 BotsAgentOps::register();
+BotsCli::register();
 ClientMessengerHandoff::register();
+
+if (class_exists('StandbyMode', false)) {
+    StandbyMode::muteOutbound('bots');
+}
 
 // Delivery chat ids live in base_bot_links — contribute candidates without hardcoding in clients.
 EventBus::on('clients.identity.candidates', static function (array $payload): array {
@@ -124,6 +130,12 @@ $pages = [
         'methods' => ['POST'],
         'file' => 'message.php',
     ],
+    '/bots/users/{id}/link-code' => [
+        'permission' => 'bots.manage',
+        'capability' => 'SUPERADMIN_ACCESS',
+        'methods' => ['POST'],
+        'file' => 'user_link_code.php',
+    ],
 ];
 
 foreach ($pages as $path => $def) {
@@ -193,6 +205,7 @@ ModuleManager::registerRoute('/bots/webhook/telegram/{channel}', [
     'module' => 'bots',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         BotWebhook::handle('telegram', (string)(Router::param('channel') ?? ''));
     },
@@ -202,6 +215,7 @@ ModuleManager::registerRoute('/bots/webhook/max/{channel}', [
     'module' => 'bots',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         BotWebhook::handle('max', (string)(Router::param('channel') ?? ''));
     },
@@ -336,6 +350,13 @@ EventBus::on('core.user_edit.profile', static function ($payload) {
     ob_start();
     require __DIR__ . '/views/_entity_profile_bot.php';
     $payload['html_channels'] = ($payload['html_channels'] ?? '') . (string)ob_get_clean();
+    $uid = (int)($user['id'] ?? $payload['id'] ?? 0);
+    if ($uid > 0) {
+        $payload['html_page_actions'] = (string)($payload['html_page_actions'] ?? '')
+            . '<form method="post" class="inline-form" action="/bots/users/' . $uid . '/link-code">'
+            . '<button type="submit" class="btn-secondary">' . e(t('bots.user.link_code')) . '</button>'
+            . '</form>';
+    }
     return $payload;
 });
 

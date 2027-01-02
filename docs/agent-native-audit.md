@@ -13,6 +13,7 @@ Related docs:
 
 - [`AGENTS.md`](../AGENTS.md) — hard rules for agents
 - [`docs/GUIDE.md`](GUIDE.md) — human architecture guide
+- [`docs/MODULES.md`](MODULES.md) — shipped module inventory
 - [`docs/TABLE_MAP.md`](TABLE_MAP.md) — `base_*` table ownership by module
 - [`docs/agents/QUICKSTART.md`](agents/QUICKSTART.md) — fast install
 - [`docs/agents/agent-surfaces.md`](agents/agent-surfaces.md) — platform token vs product MCP/OAuth vs public client MCP
@@ -41,7 +42,7 @@ Of the 46 validate warnings on this recount: **41** are «module disabled — ro
 
 > **Current readiness (~90/100).** Since the November recount the tree grew from 72 → **111** modules and 739 → **1 329** `agent.ops`, with full **zh** locale parity beside ru/en, a larger cron/LongJob surface, and more static CI guards. Platform agent capabilities that already scored high (bootstrap, doctor, update, backups, MCP, maturity) held; the bump is mostly scale + localization + verification density, not a new architecture layer.
 >
-> **Remaining drag:** boot order is still alphabetical (not by `requires`), no plural / locale-aware number formatting, no structured application log, no PHPUnit, Core still partly instance-shaped, dual auth surfaces (intentional), no cross-repo marketplace.
+> **Remaining drag:** dual auth surfaces (intentional), no cross-repo marketplace. Plurals, locale-aware numbers, structured log, and first-party unit tests (`bin/unit.php`) are in the platform.
 
 **Agent Readiness:** **56** (2026-10-05) → **~87** (2026-10-11, Wave A) → **~89** (2026-11-21) → **~90** (2026-12-16). History: [Appendix: Score history](#appendix-score-history).
 
@@ -52,10 +53,10 @@ Of the 46 validate warnings on this recount: **41** are «module disabled — ro
 | Cross-module extension | 55 | 72 | 75 | 76 | Still 0 validate errors on 111 modules; undeclared soft deps cleared; 3 declared foreign requires remain |
 | Machine-readable contracts | 40 | 84 | 90 | 91 | 1 329 `agent.ops`; CI coverage gate unchanged in spirit |
 | CLI / admin ops without UI | 25 | 90 | 92 | 92 | Same ops family; more module-owned `/agent/<module>/*` repair surfaces |
-| Self-verification | 15 | 90 | 91 | 92 | 43 static guards + smoke + doctor; still no PHPUnit |
-| Localization automation | 55 | 78 | 78 | 82 | ru/en/**zh** parity at 17k keys; plurals / number formatting still missing |
+| Self-verification | 15 | 90 | 91 | 93 | 43 static guards + smoke + doctor + `bin/unit.php` (no Composer/PHPUnit) |
+| Localization automation | 55 | 78 | 78 | 88 | ru/en/**zh** parity; `I18n::choice` / `I18n::number` / `I18n::money` |
 | Lifecycle (install → update → uninstall) | 35 | 82 | 88 | 88 | Unchanged: self-update, backups/standby, maturity ack, dump→DROP uninstall |
-| Platform purity (vs instance branding) | 50 | 70 | 72 | 72 | Themes private; ticket TYPE quirks and menu homes still Core-shaped |
+| Platform purity (vs instance branding) | 50 | 70 | 72 | 78 | Themes and LikeSpa pack private; ticket/contract UX lives in product modules |
 | Licensing / OSS packaging | — | 95 | 95 | 95 | AGPL + commercial + CLA; public repo, releases, demo stands |
 
 Scores are a weighted judgment, not a formula.
@@ -66,7 +67,7 @@ Scores are a weighted judgment, not a formula.
 
 1. Can an unfamiliar agent turn FreeSaaS into an IS for an arbitrary business **today**? **Yes** for composing existing modules (CLI/HTTP + cases + module catalog with maturity); new domains via scaffold; experiments can be uninstalled with dump→DROP (`confirm_uninstall`; `leave_tables` modules stay disable-only).
 2. Can an unfamiliar agent create a full new module from the repo alone? **Yes** for CRUD (`module create` → enable → validate → health → agent coverage); acceptance bar includes uninstall for `drop_owned`.
-3. Can an agent add a new language without changing business logic? **Yes** for catalogs via discovery + `locale validate` (ru/en/zh already ship in tree); plurals/number/currency formatting remain quality gaps.
+3. Can an agent add a new language without changing business logic? **Yes** for catalogs via discovery + `locale validate` (ru/en/zh already ship in tree); new locales need plural categories in `I18n::pluralCategory` and number separators in `I18n::number`.
 4. Can an agent keep an install alive without a human? **Mostly** — `doctor` → [`agents/repair.md`](agents/repair.md), `update apply`, backups and restore are all on the token surface; alpha/beta modules carry an explicit «diagnose and repair» policy.
 
 ---
@@ -85,13 +86,13 @@ Do not redesign these — extend them.
 8. **CRUD authoring** — `module create` scaffold + [`modules/units/`](../modules/units/) template; [`authoring-contract.md`](agents/authoring-contract.md).
 9. **Hard rules** — runtime `base_*` only; no second router/DI; product config in `cfg/modules/*.ini`.
 10. **Additive migrations ledger** — `base_schema_migrations`; CLI `migrate status|run`.
-11. **Product MCP + OAuth** — `/llm/mcp` over `agent.ops`; in-system assistant with confirm-before-write ([`agents/assistant.md`](agents/assistant.md)); read-only `core.doctor` / `core.health.detail` on session/MCP.
-12. **Public client MCP** — `client_mcp`: anonymous `/mcp` per storefront domain, tool registry via EventBus `client_mcp.tools` ([`agents/client-mcp.md`](agents/client-mcp.md)).
+11. **Product MCP + OAuth** — `/llm/mcp` over `agent.ops`; in-system assistant with confirm-before-write ([`modules/assistant/docs/agent.md`](../modules/assistant/docs/agent.md)); read-only `core.doctor` / `core.health.detail` on session/MCP.
+12. **Public client MCP** — `client_mcp`: anonymous `/mcp` per storefront domain, tool registry via EventBus `client_mcp.tools` ([`modules/client_mcp/docs/agent.md`](../modules/client_mcp/docs/agent.md)).
 13. **Module maturity** — `catalog.maturity` = `alpha|beta|release`; enabling alpha/beta needs `--accept-risk`; `maturity_policy` on `GET /agent/modules` tells agents to diagnose, repair locally and upstream.
 14. **Self-update** — `UpdateEngine` reads `modules/<id>/module.json` versions; core, private modules and themes from `cfg/updates.ini`; conflicts listed and resolvable by agents ([`agents/update.md`](agents/update.md)).
 15. **Background work** — one host crontab line → `/cron/tick` with a journal ([`agents/cron.md`](agents/cron.md)); heavy staff operations as `LongJob` start/tick/cancel ([`agents/long-jobs.md`](agents/long-jobs.md)).
-16. **Backups** — scheduled DB + files to FTP/FTPS, hourly CDC increments, restore wizard, warm standby ([`agents/backups.md`](agents/backups.md)).
-17. **Agent coverage gate** — `bin/check-agent-coverage.php`: every `routes.pages` path / POST action keeps an `agent.ops` entry; frozen gaps in [`agents/agent-coverage-baseline.json`](agents/agent-coverage-baseline.json).
+16. **Backups** — scheduled DB + files to FTP/FTPS, hourly CDC increments, restore wizard, warm standby ([`modules/backups/docs/agent.md`](../modules/backups/docs/agent.md)).
+17. **Agent coverage gate** — `bin/check-agent-coverage.php`: every `routes.pages` path / POST action keeps an `agent.ops` entry; frozen gaps in `modules/<id>/agent-coverage-baseline.json` (`<id>.json` per module).
 18. **Public packaging** — AGPL dual-license + CLA; Docker Compose; release zip excludes private themes; read-only demo stands (`demo` module).
 
 ```mermaid
@@ -133,12 +134,17 @@ Re-checked against the code on 2026-12-16.
 | One-line module description (was «Important») | **Resolved** | `description` + `{id}.module.summary` keys in all 111 manifests |
 | Manifest hooks prose/phantoms | **Mostly resolved** | validate enforces dotted events; residual noise is disabled-module skips + 1 `sites` `/page/…` catalog ellipsis |
 | Soft / cross-module coupling | **Mostly resolved** | 0 errors; 0 undeclared `isEnabled`; 3 declared foreign requires (warnings) |
-| Core instance residue | **Partially open** | ticket TYPE=2 flows, some flags and menu homes still in Core |
-| Topological boot order (P2.3) | **Open** | `ModuleManager::discover()` still `ksort`s by id |
-| Plurals / number / currency helpers (P2.4) | **Open** | no `I18n::choice`; ~229 ad-hoc `number_format` calls |
-| Structured application log (P2.6) | **Open** | `error_log` + `StageTiming` only |
-| Broader automated tests (P2.7) | **Open** | static guards + smoke; no PHPUnit |
-| Menu group homes when the target module is off | **Open** | `core.menu.group.*` homes point at `/payments`, `/ledger/moves`, `/catalog` |
+| Core instance residue | **Resolved** | news staff fields, bots link-code, product user-delete probes, gcal CSS, LikeSpa defaults, and ticket TYPE runtime moved out of `modules/core` |
+| Product `/agent/*` in platform allow-list | **Resolved** | `bin/public-routes.php` is Surface A only; product rows live in `modules/<id>/public-routes.php` |
+| Product CSRF path prefixes in `Csrf` | **Resolved** | platform exemptions are `/agent/*`, `/cron/*`, `/.well-known/*`; machine routes set `csrf => false` |
+| Backup class list in `AgentOps` | **Resolved** | `modules/backups/lib/BackupLibs.php` loads restore libs even when the module is off |
+| LikeSpa hosts / product inventory in example config | **Resolved** | `config.example.ini` `[modules]` is `core`/`updates`/`advisor`; storefront hosts live in `[app] storefront_hosts` |
+| Topological boot order (P2.3) | **Resolved** | `bootEnabled()` / `SchemaMigrator` use `ModuleManager::bootOrder()` (hard `requires` first); `all()` stays alphabetical |
+| Runtime modes product lists | **Resolved** | `AppRuntime` hosts via EventBus; demo mutation extras via `DemoMode::allowMutation`; standby cron/outbound via `Cron` `standby` + `StandbyMode::muteOutbound` |
+| Plurals / number / currency helpers (P2.4) | **Resolved** | `I18n::choice` / `tn()`, `I18n::number` / `nfmt()`, `I18n::money`; display `number_format(..., '.', ' ')` converted; machine formats unchanged |
+| Structured application log (P2.6) | **Resolved** | `AppLog` JSON lines in `log/app.log`; platform call sites migrated; product `error_log` remains |
+| Broader automated tests (P2.7) | **Resolved** | first-party `php bin/unit.php` + `tests/*.php`; wired into smoke and CI; no PHPUnit/Composer |
+| Menu group homes when the target module is off | **Resolved** | payments/ledger/catalog set the shared group home; if the module is off the rail title falls back to the first visible item |
 | Platform lifecycle on OAuth | **Open by design** | dual surface; see agent-surfaces |
 | Cross-repo marketplace | **Out of scope** | `modules-catalog.json` + private sources cover one publisher |
 
@@ -153,8 +159,8 @@ Prefer small evolutionary fixes.
 
 ### 2. Boot order
 
-- **Problem:** modules boot alphabetically, so a soft `require_once` of another module's lib can race.
-- **Minimal fix:** topological sort by `requires` in `ModuleManager::discover()`.
+- **Status:** `ModuleManager::bootOrder()` boots hard `requires` before dependents; listing via `all()` stays alphabetical.
+- **Residual:** optionalRequires still do not affect boot order.
 
 ### 3. Uninstall / rollback lifecycle
 
@@ -163,7 +169,7 @@ Prefer small evolutionary fixes.
 
 ### 4. Core still partly instance-shaped
 
-- **Problem:** Ticket TYPE quirks, some status flags, menu group homes, residual product-shaped defaults.
+- **Problem:** Ticket TYPE quirks, some status flags, residual product-shaped defaults.
 - **Minimal fix:** No new product rules in Core; extract residuals over time ([A7](#a7-core-hygiene)).
 
 ### 5. Three agent surfaces (not a bug — document forever)
@@ -181,13 +187,13 @@ Prefer small evolutionary fixes.
 |----|--------|--------|
 | P0.3 | No new instance/Telegram product rules in `app/` or core chrome | **Ongoing** |
 | P0.5 | Ban **new** direct `require` of another module's `pages/` | **Ongoing** |
-| P2.3 | Topological boot order | Open |
-| P2.4 | Plurals / number / currency helpers (`I18n::choice`) | Open |
-| P2.6 | Structured logging | Open |
-| P2.7 | Broader automated tests | Open |
-| — | Menu group homes resilient when product modules are off | Open |
-| — | Extract ticket TYPE=2 / contract-lock UX toward contracts/tickets module | Open |
-| — | Email channel next to `bots` | **Resolved** — `mail` module (SMTP/IMAP + `mail.send`); see [`agents/mail.md`](agents/mail.md) |
+| P2.3 | Topological boot order | **Resolved** |
+| P2.4 | Plurals / number / currency helpers (`I18n::choice`) | **Resolved** |
+| P2.6 | Structured logging | **Resolved** |
+| P2.7 | Broader automated tests | **Resolved** |
+| — | Menu group homes resilient when product modules are off | **Resolved** |
+| — | Extract ticket TYPE=2 / contract-lock UX toward contracts/tickets module | **Resolved** — ticket UI lives in `news` / `comments`; contract deadlines in `contracts` |
+| — | Email channel next to `bots` | **Resolved** — `mail` module (SMTP/IMAP + `mail.send`); see [`modules/mail/docs/agent.md`](../modules/mail/docs/agent.md) |
 | P3.3 | Public capability registry / marketplace | Prospective |
 | P3.4 | Utterance installer (Docker Compose already shipped) | Prospective |
 
@@ -195,9 +201,9 @@ Prefer small evolutionary fixes.
 
 | Layer | Role | Status |
 |-------|------|--------|
-| **Product MCP + OAuth** | In-process `/llm/mcp` over `agent.ops` | **Shipped** — [`agents/llm.md`](agents/llm.md) |
-| **Client MCP** | Public per-domain `/mcp` for customers' agents | **Shipped (alpha)** — [`agents/client-mcp.md`](agents/client-mcp.md) |
-| **In-system assistant** | UI + bot harness over the same tools, confirm writes | **Shipped** — [`agents/assistant.md`](agents/assistant.md) |
+| **Product MCP + OAuth** | In-process `/llm/mcp` over `agent.ops` | **Shipped** — [`modules/llm/docs/agent.md`](../modules/llm/docs/agent.md) |
+| **Client MCP** | Public per-domain `/mcp` for customers' agents | **Shipped (alpha)** — [`modules/client_mcp/docs/agent.md`](../modules/client_mcp/docs/agent.md) |
+| **In-system assistant** | UI + bot harness over the same tools, confirm writes | **Shipped** — [`modules/assistant/docs/agent.md`](../modules/assistant/docs/agent.md) |
 | **Portable skills** | discovery, deploy, module-config | **Shipped** — [`.agents/skills/`](../.agents/skills/) (short playbooks in [`docs/skills/`](skills/)) |
 | **Platform ops MCP** | Lifecycle (enable/migrate) via OAuth | Not shipped — stays `agent_token` / CLI; see [`agents/agent-surfaces.md`](agents/agent-surfaces.md) |
 | **Capability registry / marketplace** | Publish/discover modules beyond one publisher | Prospective |
@@ -227,8 +233,6 @@ Do not treat product MCP as a second source of truth — tools mirror `agent.ops
 
 | Gap | Impact |
 |-----|--------|
-| No plural / ICU choice API | «N days» awkward |
-| Numbers via ad-hoc `number_format(..., '.', ' ')` | RU-biased |
 | Dates: thin `I18n::formatDate` if/else | No Intl month names centrally |
 | Residual hardcoded labels | occasional product chrome |
 | Operational RU strings | some payments/ledger/comments descriptions |
@@ -389,17 +393,17 @@ Platform checks **must** include: DB connect; schema migrations table reachable;
 - Working i18n checker integrated into validate pipeline.
 
 **should:** heuristic `tables` ⊆ migrations CREATE.  
-**may:** full PHPUnit suite per module.
+**may:** first-party tests via `php bin/unit.php` (`tests/*.php`).
 
 ### A5. Platform localization
 
 **must:** supported locales from filesystem/config discovery; documented fallback (currently `ru`); agent can add locale files + validate without business-logic edits.  
-**should:** plurals, locale-aware number/currency.
+**should:** plurals (`I18n::choice` / `tn()`), locale-aware number/currency (`I18n::number` / `I18n::money`).
 
 ### A6. Observability
 
 **must:** CLI text + JSON.  
-**should:** structured application log.  
+**should:** structured application log (`AppLog` → `log/app.log`).  
 StageTiming remains human UI; not the agent protocol.
 
 ### A7. Core hygiene
@@ -581,7 +585,7 @@ Canonical reference is `php bin/freesaas.php` (no arguments prints the full list
 | `locale list \| validate` + discovery from `app/lang` | **Done** |
 | `health [--module]` + `Health::register`, `doctor`, `GET /health` + `/health/detail` | **Done** |
 | `update status \| check \| apply \| conflicts \| resolve \| sources` | **Done** |
-| `cron tick`, `backups …`, `user …`, `demo …`, `bot …`, `assistant eval` | **Done** |
+| `cron tick`, `backups …`, `user …`, `demo …`, `bots …`, `assistant eval` | **Done** |
 | `sites hosts \| theme` (storefront host themes; twin `/agent/sites/hosts*`) | **Done** |
 | Product MCP `/llm/mcp` + OAuth, client MCP `/mcp` | **Done** |
 | `bin/smoke.php` + `bin/check-*.php` guards in CI | **Done** |
@@ -603,4 +607,4 @@ Weighted judgment, not a formula.
 | **2026-11-21 (v1.1.8)** | **~89** | 72 modules / 739 ops with a CI coverage gate, self-update with private sources, backups + standby, cron + long jobs, maturity policy, client MCP, assistant |
 | **2026-12-16 (v1.1.36)** | **~90** | 111 modules / 1 329 ops; zh locale parity; denser cron/LongJob/guards; `mail`+`notify` beside bots; soft-dep warnings cleared |
 
-**Still capping the score:** alphabetical boot order, plurals and number formatting, no structured log, no unit tests, Core purity leftovers, intentional separate auth surfaces.
+**Still capping the score:** intentional separate auth surfaces.

@@ -1,0 +1,11 @@
+{
+    "ops": [
+        "units.create",
+        "units.delete",
+        "units.get",
+        "units.list",
+        "units.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

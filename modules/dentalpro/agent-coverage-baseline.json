@@ -1,0 +1,20 @@
+{
+    "ops": [
+        "dentalpro.import.longjob",
+        "dentalpro.import.run",
+        "dentalpro.import.status",
+        "dentalpro.jobs.import_clients",
+        "dentalpro.jobs.import_payments",
+        "dentalpro.jobs.import_refs",
+        "dentalpro.jobs.import_schedule",
+        "dentalpro.jobs.import_workweeks",
+        "dentalpro.jobs.outbox",
+        "dentalpro.jobs.ping",
+        "dentalpro.ping",
+        "dentalpro.settings.get",
+        "dentalpro.settings.save",
+        "dentalpro.status"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

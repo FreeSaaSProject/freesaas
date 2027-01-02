@@ -69,31 +69,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && Auth::capability('SUPERA
         flash_set('ok', t('core.user.logout_all_ok'));
         redirect('/users/' . $id);
     }
-    if ($action === 'bot_link_code' && ModuleManager::isEnabled('bots')) {
-        require_once base_path('modules/bots/lib/BotLinksRepository.php');
-        require_once base_path('modules/bots/lib/BotLinkCodesRepository.php');
-        try {
-            $code = BotLinkCodesRepository::create(BotLinksRepository::SOURCE_STAFF, $id);
-            if ($wantsJson) {
-                AgentHttp::emit([
-                    'ok' => true,
-                    'code' => $code['code'],
-                    'expires_at' => $code['expires_at'],
-                    'ttl_seconds' => $code['ttl_seconds'],
-                ]);
-            }
-            flash_set('ok', t('core.user.bot_link_code_flash', [
-                'code' => $code['code'],
-                'minutes' => (string)max(1, (int)ceil($code['ttl_seconds'] / 60)),
-            ]));
-        } catch (Throwable $e) {
-            if ($wantsJson) {
-                AgentHttp::error(t('core.user.bot_link_code_error'), 400);
-            }
-            flash_set('error', t('core.user.bot_link_code_error'));
-        }
-        redirect('/users/' . $id);
-    }
 }
 
 $statuses = UsersRepository::statusNames();
@@ -112,7 +87,6 @@ if ($wantsJson) {
         'item' => UsersRepository::forAgent($user, true),
         'status_name' => $statusName,
         'partner_status_name' => $partnerStatusName,
-        'favorites_count' => count(UsersRepository::favoriteIds($id)),
     ]);
 }
 
@@ -121,6 +95,7 @@ $profile = EventBus::emit('core.user_edit.profile', [
     'html_channels' => '',
     'html_flags' => '',
     'html_site' => '',
+    'html_page_actions' => '',
     'user' => $user,
     'id' => $id,
     'can_see_sensitive' => $canSeeSensitive,
@@ -198,15 +173,14 @@ View::render('user', [
     'user' => $user,
     'statusName' => $statusName,
     'partnerStatusName' => $partnerStatusName,
-    'favoritesCount' => count(UsersRepository::favoriteIds($id)),
     'canManageAuth' => $canSeeSensitive,
     'canEdit' => $canSeeSensitive,
     'canSeeSensitive' => $canSeeSensitive,
-    'canBotLinkCode' => $canSeeSensitive && ModuleManager::isEnabled('bots'),
     'flash' => flash_take(),
     'profileChannelsHtml' => is_array($profile) ? (string)($profile['html_channels'] ?? '') : '',
     'profileFlagsHtml' => is_array($profile) ? (string)($profile['html_flags'] ?? '') : '',
     'profileSiteHtml' => is_array($profile) ? (string)($profile['html_site'] ?? '') : '',
+    'profilePageActionsHtml' => is_array($profile) ? (string)($profile['html_page_actions'] ?? '') : '',
     'menuPreview' => $menuPreview,
     'breadcrumbs' => Breadcrumbs::withHome([
         Auth::can('core.users')

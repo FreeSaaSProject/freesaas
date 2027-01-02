@@ -21,6 +21,10 @@ Assets::register('llm', ['css' => ['llm.css']]);
 
 LlmAgentOps::register();
 
+if (class_exists('StandbyMode', false)) {
+    StandbyMode::muteOutbound('llm');
+}
+
 $llmHome = ModuleManager::isEnabled('assistant') ? '/assistant' : '/llm/tokens';
 // First rail section — the assistant is a base staff surface (ahead of Desktop).
 ModuleManager::registerMenuGroup('llm.menu.group', 50, $llmHome, '✨');
@@ -80,6 +84,7 @@ $pages = [
     ],
     '/llm/mcp' => [
         'public' => true,
+        'csrf' => false,
         'methods' => ['GET', 'POST', 'DELETE', 'OPTIONS'],
         'file' => 'mcp.php',
     ],
@@ -90,6 +95,7 @@ $pages = [
     ],
     '/llm/api/tools/call' => [
         'public' => true,
+        'csrf' => false,
         'methods' => ['POST', 'OPTIONS'],
         'file' => 'api_tools.php',
     ],
@@ -106,6 +112,9 @@ foreach ($pages as $path => $def) {
     ];
     if (!empty($def['public'])) {
         $route['public'] = true;
+    }
+    if (array_key_exists('csrf', $def)) {
+        $route['csrf'] = $def['csrf'];
     }
     if (!empty($def['permission'])) {
         $route['permission'] = $def['permission'];
@@ -129,6 +138,7 @@ ModuleManager::registerRoute('/oauth/token', [
     'module' => 'llm',
     'methods' => ['POST', 'OPTIONS'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/llm/pages/oauth_token.php');
     },
@@ -138,6 +148,7 @@ ModuleManager::registerRoute('/oauth/revoke', [
     'module' => 'llm',
     'methods' => ['POST', 'OPTIONS'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/llm/pages/oauth_revoke.php');
     },
@@ -147,6 +158,7 @@ ModuleManager::registerRoute('/oauth/register', [
     'module' => 'llm',
     'methods' => ['POST', 'OPTIONS'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/llm/pages/oauth_register.php');
     },

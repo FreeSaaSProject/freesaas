@@ -280,7 +280,7 @@ final class BudgetPlan
             $hadFlows = !empty($g['flows']['has']);
             if ($g['needs_confirm'] && empty($opts['confirm'])) {
                 $n = (int)($g['flows']['dps_n'] ?? 0);
-                $sum = number_format((float)($g['flows']['dps_sum'] ?? 0), 0, '.', ' ');
+                $sum = I18n::number((float)($g['flows']['dps_sum'] ?? 0), 0);
                 throw new InvalidArgumentException(t('budget.plan.err.confirm', [
                     'n' => (string)$n,
                     'sum' => $sum,

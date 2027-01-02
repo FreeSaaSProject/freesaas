@@ -15,8 +15,10 @@ require_once __DIR__ . '/lib/ImportApply.php';
 require_once __DIR__ . '/lib/ImportTabular.php';
 require_once __DIR__ . '/lib/ImportLongJob.php';
 require_once __DIR__ . '/lib/ImportAgentOps.php';
+require_once __DIR__ . '/lib/ImportCli.php';
 
 ImportAgentOps::register();
+ImportCli::register();
 
 // Pseudonymized data mode: refuse client writes that are not pseudonyms; surface the state everywhere.
 EventBus::on('clients.write.guard', [ImportDataMode::class, 'onClientWriteGuard']);

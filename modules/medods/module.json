@@ -1,0 +1,344 @@
+{
+    "id": "medods",
+    "name": "medods.module.name",
+    "description": "medods.module.description",
+    "version": "0.1.1",
+    "type": "product",
+    "configurator": {
+        "role": "integration",
+        "group": "booking_systems",
+        "title": "medods.module.offer",
+        "pitch": "medods.module.pitch",
+        "only": [
+            "clinic"
+        ]
+    },
+    "catalog": {
+        "categories": [
+            "integrations",
+            "crm",
+            "booking"
+        ],
+        "maturity": "alpha",
+        "tags": [
+            "integration",
+            "crm",
+            "sync",
+            "jobs"
+        ],
+        "screenshots": []
+    },
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "import": ">=0.1.0",
+        "calendar": ">=1.0.0",
+        "catalog": ">=1.0.0",
+        "procedures": ">=1.0.0",
+        "ledger": ">=1.0.0",
+        "workweeks": ">=1.0.0",
+        "booking": ">=0.1.0",
+        "docs": ">=0.2.0"
+    },
+    "provides": [
+        "medods.pull",
+        "medods.push"
+    ],
+    "migrations": "migrations/",
+    "uninstall": {
+        "strategy": "leave_tables"
+    },
+    "permissions": [
+        {
+            "id": "medods.view",
+            "label": "medods.perm.view"
+        },
+        {
+            "id": "medods.edit",
+            "label": "medods.perm.edit"
+        },
+        {
+            "id": "medods.import",
+            "label": "medods.perm.import"
+        }
+    ],
+    "routes": {
+        "pages": [
+            "/medods",
+            "/medods/import",
+            "/medods/import/longjob",
+            "/medods/settings",
+            "/medods/jobs/ping",
+            "/medods/jobs/import-refs",
+            "/medods/jobs/import-clients",
+            "/medods/jobs/import-schedule",
+            "/medods/jobs/import-workweeks",
+            "/medods/jobs/import-payments",
+            "/medods/jobs/import-clinical",
+            "/medods/jobs/outbox"
+        ]
+    },
+    "agent": {
+        "docs": "modules/medods/docs/agent.md",
+        "ops": [
+            {
+                "id": "medods.status",
+                "method": "GET",
+                "path": "/medods",
+                "permission": "medods.view",
+                "side_effect": "read",
+                "description": "Status + setup + outbox pending. Secrets never returned."
+            },
+            {
+                "id": "medods.ping",
+                "method": "POST",
+                "path": "/medods",
+                "permission": "medods.view",
+                "side_effect": "write",
+                "description": "Session ping of MEDODS REST (GET users). Body: action=ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": { "type": "string", "enum": ["ping"] }
+                    }
+                }
+            },
+            {
+                "id": "medods.import.status",
+                "method": "GET",
+                "path": "/medods/import",
+                "permission": "medods.import",
+                "side_effect": "read",
+                "description": "Last import reports + SoT/push/data_scope flags"
+            },
+            {
+                "id": "medods.import.run",
+                "method": "POST",
+                "path": "/medods/import",
+                "permission": "medods.import",
+                "side_effect": "write",
+                "description": "Pull/sync action: refs|clients|schedule|workweeks|payments|clinical|outbox. Prefer dry_run=1 for pulls.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["refs", "clients", "schedule", "workweeks", "payments", "clinical", "outbox"]
+                        },
+                        "dry_run": { "type": "string", "enum": ["0", "1"] }
+                    }
+                }
+            },
+            {
+                "id": "medods.import.longjob",
+                "method": "POST",
+                "path": "/medods/import/longjob",
+                "permission": "medods.import",
+                "side_effect": "write",
+                "description": "LongJob start/tick/cancel. action=job_start|job_tick|job_cancel; kind=refs|clients|schedule|workweeks|payments|clinical|outbox|ping.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["job_start", "job_tick", "job_cancel"]
+                        },
+                        "kind": { "type": "string" },
+                        "job_id": { "type": "string" },
+                        "dry_run": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "id": "medods.settings.get",
+                "method": "GET",
+                "path": "/medods/settings",
+                "permission": "",
+                "side_effect": "read",
+                "description": "Read settings (secrets masked) + setup. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "medods.settings.save",
+                "method": "POST",
+                "path": "/medods/settings",
+                "permission": "",
+                "side_effect": "write",
+                "description": "Save cfg/modules/medods.ini. Empty secrets keep previous. Raising data_scope needs confirm_scope=1. SUPERADMIN_ACCESS."
+            },
+            {
+                "id": "medods.jobs.ping",
+                "method": "POST",
+                "path": "/medods/jobs/ping",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron ping; auth X-Medods-Token"
+            },
+            {
+                "id": "medods.jobs.import_refs",
+                "method": "POST",
+                "path": "/medods/jobs/import-refs",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import refs; X-Medods-Token; dry_run"
+            },
+            {
+                "id": "medods.jobs.import_clients",
+                "method": "POST",
+                "path": "/medods/jobs/import-clients",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import clients; X-Medods-Token; dry_run"
+            },
+            {
+                "id": "medods.jobs.import_schedule",
+                "method": "POST",
+                "path": "/medods/jobs/import-schedule",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import schedule; X-Medods-Token; dry_run"
+            },
+            {
+                "id": "medods.jobs.import_workweeks",
+                "method": "POST",
+                "path": "/medods/jobs/import-workweeks",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import workweeks; X-Medods-Token; dry_run"
+            },
+            {
+                "id": "medods.jobs.import_payments",
+                "method": "POST",
+                "path": "/medods/jobs/import-payments",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import payments; X-Medods-Token; dry_run"
+            },
+            {
+                "id": "medods.jobs.import_clinical",
+                "method": "POST",
+                "path": "/medods/jobs/import-clinical",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron import protocol archive; X-Medods-Token; dry_run; skipped unless data_scope=clinical"
+            },
+            {
+                "id": "medods.jobs.outbox",
+                "method": "POST",
+                "path": "/medods/jobs/outbox",
+                "permission": "public",
+                "side_effect": "write",
+                "assistant": false,
+                "description": "Cron flush outbox; X-Medods-Token"
+            }
+        ]
+    },
+    "jobs": [
+        "/medods/jobs/ping",
+        "/medods/jobs/import-refs",
+        "/medods/jobs/import-clients",
+        "/medods/jobs/import-schedule",
+        "/medods/jobs/import-workweeks",
+        "/medods/jobs/import-payments",
+        "/medods/jobs/import-clinical",
+        "/medods/jobs/outbox"
+    ],
+    "menu": [
+        {
+            "group": "medods.menu.group",
+            "num": 10,
+            "path": "/medods",
+            "icon": "📡",
+            "title": "medods.menu.status",
+            "kind": "work"
+        },
+        {
+            "group": "medods.menu.group",
+            "num": 20,
+            "path": "/medods/import",
+            "icon": "⬇️",
+            "title": "medods.menu.import",
+            "kind": "work"
+        },
+        {
+            "group": "medods.menu.group",
+            "num": 90,
+            "path": "/medods/settings",
+            "icon": "⚙️",
+            "title": "medods.menu.settings",
+            "kind": "settings"
+        }
+    ],
+    "configSchema": [],
+    "tables": [
+        "base_medods_sync_state",
+        "base_medods_outbox",
+        "base_medods_protocol"
+    ],
+    "data": {
+        "classes": ["personal", "health", "secret"],
+        "tables": {
+            "base_medods_outbox": {
+                "payload_json": "personal",
+                "last_error": "personal"
+            },
+            "base_medods_sync_state": {
+                "last_error": "personal",
+                "meta_json": "personal"
+            },
+            "base_medods_protocol": {
+                "html": "health",
+                "protocol_name": "health",
+                "protocol_at": "health",
+                "id_client": "personal"
+            }
+        }
+    },
+    "migrators": [],
+    "hooks": {
+        "subscribe": [
+            "clients.created",
+            "clients.updated",
+            "calendar.event.saved",
+            "calendar.event.deleted",
+            "booking.book.after"
+        ],
+        "publish": []
+    },
+    "bulkActions": [],
+    "setup": {
+        "steps": [
+            {
+                "id": "config",
+                "title": "medods.setup.step.config",
+                "description": "medods.setup.step.config_help",
+                "href": "/medods/settings",
+                "ask_user": "medods.setup.ask.config",
+                "choices": [
+                    {
+                        "id": "open",
+                        "label": "medods.setup.choice.open",
+                        "recommended": true
+                    },
+                    {
+                        "id": "defer",
+                        "label": "core.modules.setup.choice.defer",
+                        "recommended": false
+                    }
+                ],
+                "agent_can": []
+            }
+        ]
+    }
+}

@@ -1,0 +1,40 @@
+{
+    "ops": [
+        "sites.cart.availability",
+        "sites.hosts.create",
+        "sites.hosts.get",
+        "sites.hosts.list",
+        "sites.hosts.update",
+        "sites.pages.create",
+        "sites.pages.get",
+        "sites.pages.list",
+        "sites.pages.update",
+        "sites.promopages.list",
+        "sites.redirects.list",
+        "sites.seo.get",
+        "sites.seo.save",
+        "sites.settings.get",
+        "sites.settings.save",
+        "sites.status"
+    ],
+    "uncovered_routes": [
+        "/.well-known/ai-catalog.json",
+        "/agent/sites/hosts",
+        "/agent/sites/hosts/theme",
+        "/cart",
+        "/cart/checkout",
+        "/llms.txt",
+        "/page/…",
+        "/promo/{code}",
+        "/robots.txt",
+        "/shop",
+        "/shop/c/{id}",
+        "/shop/{id}",
+        "/sitemap.xml",
+        "/sites/promopages/new",
+        "/sites/promopages/{id}/edit",
+        "/sites/redirects/new",
+        "/sites/redirects/{id}/edit"
+    ],
+    "uncovered_actions": []
+}

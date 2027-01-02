@@ -1,0 +1,20 @@
+{
+    "ops": [
+        "payments.create",
+        "payments.get_edit",
+        "payments.list",
+        "payments.move_links",
+        "payments.settings.get",
+        "payments.settings.update",
+        "payments.transfer",
+        "payments.update"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": [
+        "ack_fot",
+        "cancel",
+        "request",
+        "unack_fot",
+        "verify_pin"
+    ]
+}

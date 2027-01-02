@@ -100,9 +100,9 @@ $actionUrl = ListQuery::url($path, $filters, []);
         </td>
         <td><code><?= e((string)$row['code']) ?></code></td>
         <td><?= e(CertificatesRepository::kindLabel((int)$row['kind'])) ?></td>
-        <td><?= e(number_format((float)$row['face_value'], 0, '.', ' ')) ?></td>
-        <td><?= e(number_format((float)$row['used_amount'], 0, '.', ' ')) ?></td>
-        <td><?= e(number_format((float)$row['balance'], 0, '.', ' ')) ?></td>
+        <td><?= e(I18n::number((float)$row['face_value'], 0)) ?></td>
+        <td><?= e(I18n::number((float)$row['used_amount'], 0)) ?></td>
+        <td><?= e(I18n::number((float)$row['balance'], 0)) ?></td>
         <td>
           <?php if ((int)$row['id_holder'] > 0): ?>
             <a href="/clients/<?= (int)$row['id_holder'] ?>"><?= (int)$row['id_holder'] ?></a>

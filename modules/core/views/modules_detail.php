@@ -154,6 +154,21 @@ $modLabel = static function (string $modId): string {
     <?php elseif (($card['uninstall_strategy'] ?? '') === 'leave_tables' && $id !== 'core'): ?>
       <span class="muted" title="<?= te('core.modules.uninstall_leave_hint') ?>"><?= te('core.modules.uninstall_leave_badge') ?></span>
     <?php endif; ?>
+    <?php
+      $prunePreview = ModuleManager::pruneDisabledPreview();
+      $canPruneOne = Auth::capability('SUPERADMIN_ACCESS')
+          && in_array($id, $prunePreview['prune'], true);
+    ?>
+    <?php if ($canPruneOne): ?>
+      <form method="post" class="inline-form"
+            onsubmit="return confirm(<?= tj('core.modules.confirm_prune_one', ['module' => $name !== '' ? $name : $id]) ?>);">
+        <input type="hidden" name="module" value="<?= e($id) ?>">
+        <input type="hidden" name="action" value="prune_one">
+        <input type="hidden" name="confirm_prune" value="1">
+        <input type="hidden" name="ret" value="/modules?status=disabled">
+        <button class="btn-secondary btn-sm" type="submit"><?= te('core.modules.btn_prune_one') ?></button>
+      </form>
+    <?php endif; ?>
   </div>
   <div class="modules-hint bad-text" data-modules-hint hidden></div>
 

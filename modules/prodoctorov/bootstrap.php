@@ -33,6 +33,7 @@ ModuleManager::registerRoute('/prodoctorov/webhook', [
     'module' => 'prodoctorov',
     'methods' => ['POST'],
     'public' => true,
+    'csrf' => false,
     'handler' => static function (): void {
         require base_path('modules/prodoctorov/pages/webhook.php');
     },

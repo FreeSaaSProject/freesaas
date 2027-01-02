@@ -2,7 +2,7 @@
     "id": "yclients",
     "name": "yclients.module.name",
     "description": "yclients.module.description",
-    "version": "0.1.12",
+    "version": "0.1.13",
     "type": "product",
     "configurator": {
         "role": "integration",
@@ -66,7 +66,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/yclients.md",
+        "docs": "modules/yclients/docs/agent.md",
         "ops": [
             {
                 "id": "yclients.status",

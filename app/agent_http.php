@@ -163,6 +163,12 @@ function agent_api_dispatch(string $path, string $method, string $id): array
     if ($path === '/agent/system/status' && $method === 'GET') {
         return AgentOps::systemStatus();
     }
+    if ($path === '/agent/modules/prune-disabled' && $method === 'POST') {
+        $body = agent_api_json_body();
+        $confirm = !empty($_GET['confirm']) || !empty($_POST['confirm']) || !empty($body['confirm']);
+        $only = trim((string)($_GET['module'] ?? $_POST['module'] ?? $body['module'] ?? ''));
+        return AgentOps::modulePruneDisabled((bool)$confirm, $only !== '' ? $only : null);
+    }
     if ($path === '/agent/modules' && $method === 'GET') {
         return AgentOps::moduleList([
             'q' => (string)($_GET['q'] ?? ''),

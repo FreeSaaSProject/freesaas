@@ -1,0 +1,19 @@
+{
+    "ops": [
+        "procedures.create",
+        "procedures.day_stats",
+        "procedures.delete",
+        "procedures.get_edit",
+        "procedures.list",
+        "procedures.set_admin",
+        "procedures.types.create",
+        "procedures.types.get_edit",
+        "procedures.types.list",
+        "procedures.types.update",
+        "procedures.update"
+    ],
+    "uncovered_routes": [
+        "/procedures/{id}"
+    ],
+    "uncovered_actions": []
+}

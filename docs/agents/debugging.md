@@ -52,13 +52,15 @@ php bin/freesaas.php module enable <id>
 php bin/freesaas.php module validate [id] --format=json
 php bin/freesaas.php locale validate --format=json
 php bin/smoke.php --format=json
+php bin/unit.php --format=json
 ```
 
 Common: prose in `hooks`, missing `lang/*.php`, route drift `routes.pages` vs bootstrap.
 
 ## Logs
 
-- PHP/`error_log` for boot blocks (`[ModuleManager] Module 'x' blocked`)
+- Structured JSON lines: `log/app.log` (`AppLog::info|warn|error`). warn/error also go to PHP `error_log`.
+- Boot blocks still show as `[module] Module 'x' blocked`.
 - Migrate CLI stdout
 - Layout StageTiming is human-only; prefer health/CLI for agents
 
@@ -82,4 +84,4 @@ curl -sS -b jar.txt 'https://admin.example.com/sites/status?format=json'
 curl -sS 'https://www.example.com/cart/availability?mode=dates&product_ids=<id>'
 ```
 
-Read `issues[]` from `sites.status` first (`booking_not_active`, `theme_missing`, `soft_dep_off`, …). Full runbook: [sites.md](sites.md). Slot engine: [booking.md](booking.md).
+Read `issues[]` from `sites.status` first (`booking_not_active`, `theme_missing`, `soft_dep_off`, …). Full runbook: [sites.md](../../modules/sites/docs/agent.md). Slot engine: [booking.md](../../modules/booking/docs/agent.md).

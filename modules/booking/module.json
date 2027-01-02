@@ -47,7 +47,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/booking.md",
+        "docs": "modules/booking/docs/agent.md",
         "ops": [
             {
                 "id": "booking.new",

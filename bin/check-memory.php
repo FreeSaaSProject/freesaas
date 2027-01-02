@@ -274,11 +274,12 @@ $stats = [];
 $steps = 0;
 // Every call gets no time at all beyond one unit of work: stopping is possible anywhere.
 while ($steps++ < 200 && !(new MemImporter($sa))->step($path, $run['id'], $state, $stats, microtime(true) + 0.004)) {
-    if (($state['stage'] ?? '') === 'vectors') {
-        break; // no network in checks
+    if (in_array((string)($state['stage'] ?? ''), ['vectors', 'done'], true)) {
+        break; // no network in checks; a fast slice may finish vectors in the same step
     }
 }
-$ok($state['stage'] === 'vectors' && $stats['conversations'] === 3 && $stats['created'] === 4 && $stats['empty'] === 1 && $stats['errors'] === 0, 'import in tiny steps is complete (' . $steps . ' steps)');
+$stage = (string)($state['stage'] ?? '');
+$ok(in_array($stage, ['vectors', 'done'], true) && $stats['conversations'] === 3 && $stats['created'] === 4 && $stats['empty'] === 1 && $stats['errors'] === 0, 'import in tiny steps is complete (' . $steps . ' steps, ' . $stage . ')');
 $all = array_column(array_merge($stA->chats(), $stA->chats(['archived' => true])), null, 'title');
 $pf = array_column($stA->projects(), null, 'name')['Отпуск'] ?? null;
 $ok($pf !== null && (int)($all['Поездка']['project_id'] ?? 0) === (int)$pf['id'], 'the project got the name typed on the screen');

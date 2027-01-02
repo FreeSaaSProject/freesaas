@@ -2,7 +2,7 @@
     "id": "assistant",
     "name": "assistant.module.name",
     "description": "assistant.module.description",
-    "version": "1.12.3",
+    "version": "1.12.4",
     "recommended": true,
     "recommend_reason": "assistant.module.recommend_reason",
     "type": "product",
@@ -44,7 +44,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/assistant.md",
+        "docs": "modules/assistant/docs/agent.md",
         "ops": [
             {
                 "id": "assistant.chat",

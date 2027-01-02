@@ -35,7 +35,7 @@
         ]
     },
     "agent": {
-        "docs": "docs/agents/procents.md",
+        "docs": "modules/procents/docs/agent.md",
         "ops": [
             {
                 "id": "procents.report",
