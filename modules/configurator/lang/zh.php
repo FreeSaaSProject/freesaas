@@ -187,6 +187,8 @@ return [
 
     'configurator.change.form_consents.title' => '表单可使用自己的同意条款',
     'configurator.change.form_consents.benefit' => '网站可设置完整的同意文本、单独的营销订阅选项，以及提交申请后显示的链接。',
+    'configurator.change.tile_icons.title' => '配置器卡片显示模块图标',
+    'configurator.change.tile_icons.benefit' => '配置器上的每个选项都带有模块标识，集成更容易辨认。',
     'configurator.change.deal_link.title' => '从商机发送配置器链接',
     'configurator.change.deal_link.benefit' => '在线索或商机卡片上可复制个人链接，打开联系人的 WhatsApp 或邮件，并直接看到实施计划。',
 ];

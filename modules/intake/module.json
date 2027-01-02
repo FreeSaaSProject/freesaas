@@ -1,5 +1,11 @@
 {
     "id": "intake",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "intake.module.name",
     "description": "intake.module.description",
     "version": "0.1.2",
@@ -33,6 +39,7 @@
             "group": "crm.menu.group",
             "num": 30,
             "path": "/intake",
+            "glyph": "webhooks-logo",
             "icon": "📥",
             "title": "intake.menu.journal",
             "permission": "intake.view",

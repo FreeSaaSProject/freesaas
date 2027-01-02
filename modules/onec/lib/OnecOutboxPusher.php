@@ -77,7 +77,7 @@ final class OnecOutboxPusher
             return 'client';
         }
         if ($entity === 'appointment' || $entity === 'booking') {
-            return 'procedure';
+            return 'appointment';
         }
 
         return '';

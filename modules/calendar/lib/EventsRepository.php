@@ -1300,6 +1300,20 @@ final class EventsRepository
             }
         }
 
+        $payload = EventBus::emit('core.staff.labels', ['labels' => $out]);
+        if (is_array($payload) && isset($payload['labels']) && is_array($payload['labels'])) {
+            $decorated = [];
+            foreach ($payload['labels'] as $oid => $label) {
+                $oid = (int)$oid;
+                if ($oid > 0) {
+                    $decorated[$oid] = (string)$label;
+                }
+            }
+            if ($decorated !== []) {
+                $out = $decorated;
+            }
+        }
+
         return $out;
     }
 

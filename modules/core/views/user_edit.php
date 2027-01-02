@@ -247,7 +247,7 @@ $hasShowBdayCol = Database::columnExists('base_users', 'show_bday_in_cal');
     <select data-edit-base="<?= e($editBase) ?>" id="copy-perms-select">
       <option value="">—</option>
       <?php foreach ($copyUsers as $cu): if ((int)$cu['id'] === $uid) continue; ?>
-        <option value="<?= (int)$cu['id'] ?>"><?= e(($cu['name'] ?: $cu['login']) . ' (#' . $cu['id'] . ')') ?></option>
+        <option value="<?= (int)$cu['id'] ?>"><?= e(UsersRepository::staffOptionLabel($cu) . ' (#' . $cu['id'] . ')') ?></option>
       <?php endforeach; ?>
     </select>
   </label>

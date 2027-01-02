@@ -32,7 +32,7 @@ if ($wantsJson) {
 
 $staffNames = [];
 foreach (UsersRepository::listEnabledStaff() as $u) {
-    $staffNames[(int)$u['id']] = $u['name'] !== '' ? $u['name'] : $u['login'];
+    $staffNames[(int)$u['id']] = UsersRepository::staffOptionLabel($u);
 }
 
 View::render('alerts', [

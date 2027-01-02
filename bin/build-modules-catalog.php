@@ -73,6 +73,55 @@ $bilocale = static function (string $modId, string $key) use ($loadLang): array 
     ];
 };
 
+$catalogIcon = static function (string $id, array $meta, string $root, callable $loadLang): ?array {
+    $raw = $meta['icon'] ?? null;
+    if (!is_array($raw)) {
+        return null;
+    }
+    $kind = strtolower(trim((string)($raw['kind'] ?? '')));
+    $file = str_replace('\\', '/', trim((string)($raw['file'] ?? '')));
+    if (!in_array($kind, ['brand', 'glyph'], true) || $file === '' || strpos($file, 'assets/catalog/') !== 0) {
+        return null;
+    }
+    $mark = str_replace('\\', '/', trim((string)($raw['mark'] ?? '')));
+    $brands = [];
+    foreach (is_array($raw['brands'] ?? null) ? $raw['brands'] : [] as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $bid = strtolower(trim((string)($row['id'] ?? '')));
+        $bfile = str_replace('\\', '/', trim((string)($row['file'] ?? '')));
+        if ($bid === '' || $bfile === '') {
+            continue;
+        }
+        $nameKey = trim((string)($row['name'] ?? ''));
+        $name = ['en' => '', 'ru' => '', 'zh' => ''];
+        if ($nameKey !== '') {
+            foreach (['en', 'ru', 'zh'] as $loc) {
+                $name[$loc] = (string)($loadLang($id, $loc)[$nameKey] ?? '');
+            }
+        }
+        $brands[] = [
+            'id' => $bid,
+            'file' => $bfile,
+            'mark' => str_replace('\\', '/', trim((string)($row['mark'] ?? ''))),
+            'wordmark' => !empty($row['wordmark']),
+            'name' => $name,
+            'source' => trim((string)($row['source'] ?? '')),
+        ];
+    }
+    unset($root);
+
+    return [
+        'kind' => $kind,
+        'wordmark' => !empty($raw['wordmark']),
+        'file' => $file,
+        'mark' => $mark,
+        'source' => trim((string)($raw['source'] ?? '')),
+        'brands' => $brands,
+    ];
+};
+
 $modules = [];
 $shards = [];
 foreach (glob($root . '/modules/*/module.json') ?: [] as $manifestPath) {
@@ -133,6 +182,7 @@ foreach (glob($root . '/modules/*/module.json') ?: [] as $manifestPath) {
         'maturity' => $maturity,
         'categories' => array_values(array_unique($categories)),
         'tags' => array_values(array_unique($tags)),
+        'icon' => $catalogIcon($id, $meta, $root, $loadLang),
     ];
     $detail = [
         'id' => $id,

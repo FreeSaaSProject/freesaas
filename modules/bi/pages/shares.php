@@ -123,7 +123,7 @@ if ($wantsJson && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         'staff_picker' => array_map(static function (array $u): array {
             return [
                 'id' => (int)$u['id'],
-                'name' => (string)($u['name'] !== '' ? $u['name'] : $u['login']),
+                'name' => UsersRepository::staffOptionLabel($u),
             ];
         }, $staff),
         'status_picker' => $statuses,

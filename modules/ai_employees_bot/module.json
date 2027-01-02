@@ -1,5 +1,11 @@
 {
     "id": "ai_employees_bot",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "ai_employees_bot.module.name",
     "description": "ai_employees_bot.module.description",
     "version": "0.3.4",

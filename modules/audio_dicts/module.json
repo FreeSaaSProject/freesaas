@@ -1,5 +1,11 @@
 {
     "id": "audio_dicts",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "audio_dicts.module.name",
     "description": "audio_dicts.module.description",
     "version": "1.0.41",
@@ -700,6 +706,7 @@
             "kind": "crud",
             "num": 10,
             "path": "/audio/dicts",
+            "glyph": "books",
             "icon": "📖",
             "title": "audio_dicts.menu.dicts"
         },
@@ -708,6 +715,7 @@
             "kind": "crud",
             "num": 11,
             "path": "/audio/keys",
+            "glyph": "key",
             "icon": "🔑",
             "title": "audio_dicts.menu.keys"
         },
@@ -716,6 +724,7 @@
             "kind": "crud",
             "num": 12,
             "path": "/audio/scripts",
+            "glyph": "scroll",
             "icon": "📜",
             "title": "audio_dicts.menu.scripts"
         },
@@ -724,6 +733,7 @@
             "kind": "crud",
             "num": 14,
             "path": "/audio/trashes",
+            "glyph": "trash",
             "icon": "🗑️",
             "title": "audio_dicts.menu.trashes"
         },
@@ -732,6 +742,7 @@
             "kind": "crud",
             "num": 15,
             "path": "/audio/tags",
+            "glyph": "tag",
             "icon": "🏷️",
             "title": "audio_dicts.menu.tags"
         }

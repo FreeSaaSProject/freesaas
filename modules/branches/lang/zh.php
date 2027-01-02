@@ -93,6 +93,11 @@ return [
     'branches.user_edit.default' => '默认',
     'branches.user_edit.all_by_role' => '全网分店权限（由岗位授予）',
     'branches.user_edit.none' => '未分配',
+    'branches.users.col' => '分店',
+    'branches.users.filter_all' => '全部分店',
+    'branches.users.suffix_all' => '全部分店',
+    'branches.change.staff_list.title' => '员工：列表和选择器显示分店',
+    'branches.change.staff_list.benefit' => '员工列表显示所属分店，并可按分店筛选。选择员工时也会显示分店。',
 
     'branches.host_edit.sec' => '分店绑定',
     'branches.host_edit.field' => '站点所属分店',

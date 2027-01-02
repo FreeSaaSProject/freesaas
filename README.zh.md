@@ -19,8 +19,8 @@
 ## 与众不同之处
 
 - **智能体是一等运维者。** 通过 JSON CLI 或 HTTPS 完成安装、启用模块、迁移、诊断、修复和更新 — 无需浏览器自动化，在没有 SSH 的共享主机上也能运行。
-- **一个核心加 100 多个模块。** 先从一两个开始，业务需要时再启用其余模块。依赖关系在 `module.json` 中声明，并会自动解析。
-- **1,300 多个产品操作**以 JSON 和 MCP 工具的形式向智能体开放 — 与员工在界面中使用的路由相同，权限也相同。
+- **一个核心加 138 个模块。** 先从一两个开始，业务需要时再启用其余模块。依赖关系在 `module.json` 中声明，并会自动解析。
+- **1662 个产品操作**以 JSON 和 MCP 工具的形式向智能体开放 — 与员工在界面中使用的路由相同，权限也相同。
 - **界面支持俄文、英文和中文**（`ru` / `en` / `zh`）— 每个产品模块都自带三份语言目录。
 - **开放且可自行修复。** 纯 PHP + MySQL，没有框架，没有构建步骤。出现问题时，智能体可以阅读代码、在本地修复，并把补丁提交到上游。
 
@@ -30,24 +30,26 @@
 
 | 领域 | 模块 |
 |------|---------|
-| 客户 / CRM | `clients`, `crm` α, `intake` α, `sales_sla` α, `bonuses`, `certificates`, `contracts` |
-| 预约 | `booking`, `orders`, `resources` α, `client_mcp` α |
+| 客户 | `clients`, `crm` α, `insurance` β, `bonuses`, `certificates`, `contracts`, `acquisition` β, `intake` α, `sales_sla` α, `configurator` α |
+| 预约 | `booking`, `orders`, `client_mcp` α |
 | 排班 | `calendar`, `workweeks`, `branches` β |
-| 团队与薪酬 | `vacations`, `rates`, `procents`, `staff_reports`, `projects` α, `timetrack` α, `activity` β |
-| 财务 | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `yandex_direct` α, `google_ads` α |
-| 银行 | `banks` β + 提供商插件（Tochka、Alfa、T-Bank、Sber、1C / CSV 文件） |
-| 仓库 | `stocks`, `stickers`, `catalog`, `norms`, `units`, `suppliers` |
-| 服务流程 | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `likespa` |
-| 文档 | `docs` β, `docs_tochka` α, `medcard_audio` α, `egisz` α, `saby` α |
-| 音频分析 | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_diarize` β, `audio_script_coach` α, `audio_phrases` α |
-| 视频分析 | `video` α, `video_label` α |
+| 员工 | `vacations`, `rates`, `procents`, `staff_reports`, `ai_employees` α, `projects` α, `timetrack` α |
+| 财务 | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `planner` α |
+| 银行 | `banks` β, `banks_tochka` β, `banks_alfa_ul` β, `banks_alfa_fl` α, `banks_tbank_ul` α, `banks_tbank_fl` α, `banks_sber_ul` α, `banks_sber_fl` α, `banks_1c_file` β, `banks_card_csv` β, `banks_csv` β |
+| 仓库 | `stocks`, `stickers`, `catalog`, `norms`, `units` |
+| 采购 | `suppliers` |
+| 服务流程 | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `resources` α |
+| 文档 | `docs` β, `medcard_audio` α, `egisz` α, `media` α, `docs_tochka` α |
+| 音频分析 | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_script_coach` α, `audio_phrases` α, `audio_diarize` β |
 | 问卷与反馈 | `polls` β, `poll_invites` β, `poll_speech` α |
-| 报表 | `bi`（JSON 配方报表构造器，分享链接） |
-| 站点 / 内容 | `sites`（店面 + CMS，多域名，主题），`social` α, `client_portal` α, `courses` α |
-| 机器人与 AI | `bots`（Telegram、Max），`assistant`, `assistant_groups`, `llm`, `ai_employees` α, `ai_employees_bot` α, `agentlog` α, `mail` α, `notify` α, `media` α |
-| 集成 | `import` α, `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `yandex_maps` α, `twogis` α |
-| 个人 | `wellness`, `liquid_assets` |
-| 平台 | `core`, `updates`, `backups` α, `appearance` β, `advisor` β, `comments`, `demo` |
+| 报表 | `bi` |
+| 站点 | `sites`, `client_portal` α, `courses` α, `social` α, `webanalytics` α |
+| 机器人与 AI | `bots`, `assistant`, `assistant_groups`, `llm`, `ai_employees_bot` α, `memory` α, `websearch` α, `factcheck` α |
+| 沟通 | `mail` α, `notify` α, `sms` α, `sms_prostor` α, `sms_alfasms` α, `messages` α, `messages_max` α, `messages_telegram` α, `messages_whatsapp` α, `messages_instagram` α, `messages_sim` α, `news`, `comments` |
+| 集成 | `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `import` α, `yandex_maps` α, `twogis` α, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `saby` α, `yandex_direct` α, `google_ads` α, `onec` α, `onec_bit_umc` α, `onec_buh` α, `onec_stoma` α, `archimed` α, `infodent` α, `sqns` α, `medods` α, `dentistplus` α, `renovatio` α, `dentalpro` α, `ident` α, `medesk` α, `adenta` α |
+| 视频分析 | `video` α, `video_label` α |
+| 个人效率 | `wellness`, `liquid_assets` |
+| 平台 | `core`, `backups` α, `updates`, `demo`, `advisor` β, `appearance` β, `security` α |
 
 含成熟度与依赖关系的在线目录：[freesaas.ru/modules](https://freesaas.ru/modules/) · 机器可读版本：[`modules-catalog.json`](modules-catalog.json)。
 

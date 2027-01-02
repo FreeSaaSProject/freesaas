@@ -1,5 +1,15 @@
 {
     "id": "twogis",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:2GIS_logo_(Russian).svg",
+        "menu_groups": {
+            "twogis.menu.group": "assets/catalog/group.svg"
+        }
+    },
     "name": "twogis.module.name",
     "description": "twogis.module.description",
     "version": "0.1.2",
@@ -61,6 +71,7 @@
         {
             "title": "twogis.menu.status",
             "path": "/twogis",
+            "glyph": "map-pin",
             "group": "twogis.menu.group",
             "permission": "twogis.view",
             "kind": "work",

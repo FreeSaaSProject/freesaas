@@ -192,6 +192,8 @@ modules/<id>/
 | `type` | `platform` (core) или `product` |
 | `description` | i18n-ключ `{id}.module.description` (короткий blurb ru+en+zh); не English prose в JSON |
 | `catalog` | Каталог UI/агентов: `{ categories[], maturity, tags[], screenshots[] }` — many-to-many categories (allowlist `ModuleCatalog`); `maturity`: `alpha`\|`beta`\|`release` (сейчас чаще `beta`); скрины под `assets/catalog/` |
+| `icon` | Знак каталога: `{ kind: brand\|glyph, wordmark, file, mark?, source?, brands[]? }` — файлы под `assets/catalog/` (`svg`\|`png`\|`webp`); `mark` — квадратная плитка (карточки, меню, хабы), `file` при `wordmark: true` — широкий логотип для витрины; брендовые файлы — официальная графика, глифы у модулей не повторяются |
+| `menu[].glyph` | Одноцветная иконка пункта меню: имя Phosphor из `modules/core/assets/vendor/phosphor/icons.svg` (один смысл — одно имя; внутри раздела без повторов). Эмодзи `menu[].icon` — запасной вариант. Раздел меню показывает знак модуля-владельца `<id>.menu.group`; общие разделы задают `icon.menu_groups` = `{ "<ключ раздела>": "assets/catalog/group.svg" }`. Логотип бренда заменяет глиф, если это единственный пункт модуля в разделе с другим значком |
 | `requires` / `optionalRequires` | Зависимости от других модулей |
 | `provides` | Декларация возможностей (каталог / агенты; runtime пока не потребляет) |
 | `permissions` | `{ id, label }` — `label` = i18n-ключ (`myid.perm.view`), не готовый текст |

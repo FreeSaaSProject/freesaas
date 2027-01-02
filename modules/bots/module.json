@@ -1,5 +1,11 @@
 {
     "id": "bots",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "bots.module.name",
     "description": "bots.module.description",
     "version": "1.1.33",
@@ -244,6 +250,7 @@
             "kind": "work",
             "num": 10,
             "path": "/bots/types/staff",
+            "glyph": "users-three",
             "icon": "🤖",
             "title": "bots.menu.type.staff",
             "permission": "bots.view",
@@ -254,6 +261,7 @@
             "kind": "crud",
             "num": 30,
             "path": "/bots/sends",
+            "glyph": "paper-plane-tilt",
             "icon": "📤",
             "title": "bots.menu.sends",
             "permission": "bots.view",
@@ -264,6 +272,7 @@
             "kind": "crud",
             "num": 35,
             "path": "/bots/chats",
+            "glyph": "chats-circle",
             "icon": "💬",
             "title": "bots.menu.chats",
             "permission": "bots.manage",

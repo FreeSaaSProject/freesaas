@@ -1,5 +1,12 @@
 {
     "id": "banks_tochka",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://tochka.com/"
+    },
     "name": "banks_tochka.module.name",
     "version": "0.1.5",
     "type": "bank",

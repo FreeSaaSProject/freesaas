@@ -93,6 +93,11 @@ return [
     'branches.user_edit.default' => 'По умолчанию',
     'branches.user_edit.all_by_role' => 'Полный доступ ко всем филиалам (по должности)',
     'branches.user_edit.none' => 'Не назначено',
+    'branches.users.col' => 'Филиалы',
+    'branches.users.filter_all' => 'Все филиалы',
+    'branches.users.suffix_all' => 'все филиалы',
+    'branches.change.staff_list.title' => 'Сотрудники: филиалы в списке и селекторах',
+    'branches.change.staff_list.benefit' => 'В списке сотрудников видно, к каким филиалам они привязаны, и можно отфильтровать список. В выборе сотрудника тоже указан филиал.',
 
     'branches.host_edit.sec' => 'Привязка к филиалу',
     'branches.host_edit.field' => 'Филиал витрины',

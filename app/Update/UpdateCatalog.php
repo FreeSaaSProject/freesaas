@@ -430,6 +430,9 @@ final class UpdateCatalog
             'tags' => array_values(array_unique($tags)),
             'maturity' => $maturity,
         ];
+        if (is_array($row['icon'] ?? null)) {
+            $out['icon'] = $row['icon'];
+        }
         // Customer-facing offer of the module (read by the `configurator` module, if enabled).
         if (is_array($row['configurator'] ?? null)) {
             $out['configurator'] = $row['configurator'];

@@ -307,6 +307,10 @@ $canEdit = NewsRepository::canEdit($row, $uid);
 $staff = ['items' => []];
 if ($canManageTicket && (int)$row['TYPE'] === 2) {
     $staff = UsersRepository::list(['enabled' => '1', 'limit' => 200]);
+    $staffRows = EventBus::emit('core.staff.rows', ['items' => $staff['items']]);
+    if (is_array($staffRows) && isset($staffRows['items']) && is_array($staffRows['items'])) {
+        $staff['items'] = $staffRows['items'];
+    }
 }
 $crumbsRaw = NewsRepository::breadcrumbs((int)$row['PID']);
 $typeLabel = NewsRepository::typeLabel((int)$row['TYPE']);

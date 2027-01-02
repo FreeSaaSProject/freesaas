@@ -1,5 +1,11 @@
 {
     "id": "poll_speech",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "poll_speech.module.name",
     "description": "poll_speech.module.description",
     "version": "0.1.27",

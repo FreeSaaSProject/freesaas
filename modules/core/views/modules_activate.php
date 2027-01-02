@@ -79,7 +79,7 @@ $targets = is_array($snap['grant_targets'] ?? null) ? $snap['grant_targets'] : [
         <input type="text" name="user_ids" class="input" placeholder="1, 2, 3" list="activate-staff">
         <datalist id="activate-staff">
           <?php foreach ($staff as $u): ?>
-            <option value="<?= (int)$u['id'] ?>"><?= e((string)$u['name'] . ' (' . (string)$u['login'] . ')') ?></option>
+            <option value="<?= (int)$u['id'] ?>"><?= e(UsersRepository::staffOptionLabel($u) . ' (' . (string)$u['login'] . ')') ?></option>
           <?php endforeach; ?>
         </datalist>
       </fieldset>

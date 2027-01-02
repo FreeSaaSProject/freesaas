@@ -1,5 +1,11 @@
 {
     "id": "websearch",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "websearch.module.name",
     "description": "websearch.module.description",
     "version": "0.1.1",

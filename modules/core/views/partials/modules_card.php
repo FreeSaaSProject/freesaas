@@ -25,6 +25,7 @@ $recommendOff = $isRecommended && $st !== 'enabled';
 ?>
 <article class="modules-card<?= $isInstallable ? ' modules-card--installable' : '' ?><?= $recommendOff ? ' modules-card--recommended' : '' ?>" data-module="<?= e($id) ?>">
   <header class="modules-card-head">
+    <?= ModuleIcons::html(is_array($card['icon'] ?? null) ? $card['icon'] : [], $name, 'md') ?>
     <div>
       <h3 class="modules-card-title">
         <?php if ($isInstallable): ?>

@@ -1,5 +1,11 @@
 {
     "id": "memory",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "memory.module.name",
     "description": "memory.module.description",
     "version": "0.7.3",

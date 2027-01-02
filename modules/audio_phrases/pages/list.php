@@ -78,10 +78,7 @@ $dictOptions = class_exists('RecordsDictsRepository', false)
 $staffOptions = [];
 foreach (UsersRepository::listEnabledStaff() as $u) {
     $uid = (int)$u['id'];
-    $label = trim((string)$u['name']);
-    if ($label === '') {
-        $label = (string)$u['login'];
-    }
+    $label = UsersRepository::staffOptionLabel($u);
     $staffOptions[$uid] = $label;
 }
 

@@ -1,5 +1,11 @@
 {
     "id": "ledger",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "ledger.module.name",
     "version": "1.1.36",
     "type": "product",
@@ -471,6 +477,7 @@
             "group": "core.menu.group.finance",
             "num": 10,
             "path": "/accounts",
+            "glyph": "wallet",
             "icon": "🏦",
             "title": "ledger.menu.accounts",
             "capability": "SUPERADMIN_ACCESS"
@@ -479,6 +486,7 @@
             "group": "core.menu.group.finance",
             "num": 20,
             "path": "/account-move-types",
+            "glyph": "tree-structure",
             "icon": "📐",
             "title": "ledger.menu.move_types"
         },
@@ -486,6 +494,7 @@
             "group": "core.menu.group.finance",
             "num": 30,
             "path": "/ledger/moves",
+            "glyph": "arrows-left-right",
             "icon": "↔️",
             "title": "ledger.menu.moves"
         },

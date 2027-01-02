@@ -11,6 +11,7 @@ require_once __DIR__ . '/lib/ImportMinimizer.php';
 require_once __DIR__ . '/lib/ImportPseudoExit.php';
 require_once __DIR__ . '/lib/ImportModeOps.php';
 require_once __DIR__ . '/lib/ImportAdvisor.php';
+require_once __DIR__ . '/lib/ImportExtensions.php';
 require_once __DIR__ . '/lib/ImportApply.php';
 require_once __DIR__ . '/lib/ImportTabular.php';
 require_once __DIR__ . '/lib/ImportLongJob.php';

@@ -1,5 +1,12 @@
 {
     "id": "dentalpro",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.png",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://dental-pro.online/local/templates/new_dental/images/mobile-logo-full.png"
+    },
     "name": "dentalpro.module.name",
     "description": "dentalpro.module.description",
     "version": "0.1.0",
@@ -247,6 +254,7 @@
             "group": "dentalpro.menu.group",
             "num": 10,
             "path": "/dentalpro",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "dentalpro.menu.status",
             "kind": "work"
@@ -255,6 +263,7 @@
             "group": "dentalpro.menu.group",
             "num": 20,
             "path": "/dentalpro/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "dentalpro.menu.import",
             "kind": "work"

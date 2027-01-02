@@ -1,5 +1,12 @@
 {
     "id": "egisz",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://egisz.rosminzdrav.ru/img/logo.svg"
+    },
     "name": "egisz.module.name",
     "description": "egisz.module.description",
     "version": "0.3.5",
@@ -179,6 +186,7 @@
             "group": "egisz.menu.group",
             "num": 1,
             "path": "/egisz/journal",
+            "glyph": "notebook",
             "icon": "📓",
             "title": "egisz.menu.journal",
             "kind": "crud"
@@ -187,6 +195,7 @@
             "group": "egisz.menu.group",
             "num": 10,
             "path": "/egisz/status",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "egisz.menu.status",
             "kind": "work"

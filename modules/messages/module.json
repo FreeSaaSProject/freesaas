@@ -1,5 +1,11 @@
 {
     "id": "messages",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "messages.module.name",
     "description": "messages.module.description",
     "version": "0.23.1",
@@ -137,8 +143,8 @@
         ]
     },
     "menu": [
-        {"group": "messages.menu.group", "kind": "work", "num": 10, "path": "/messages", "icon": "💬", "title": "messages.menu.inbox", "permission": "messages.view"},
-        {"group": "messages.menu.group", "kind": "crud", "num": 20, "path": "/messages/contacts", "icon": "👤", "title": "messages.menu.contacts", "permission": "messages.view"},
+        {"group": "messages.menu.group", "kind": "work", "num": 10, "path": "/messages", "glyph": "chats-circle", "icon": "💬", "title": "messages.menu.inbox", "permission": "messages.view"},
+        {"group": "messages.menu.group", "kind": "crud", "num": 20, "path": "/messages/contacts", "glyph": "address-book", "icon": "👤", "title": "messages.menu.contacts", "permission": "messages.view"},
         {"group": "messages.menu.group", "kind": "settings", "num": 30, "path": "/messages/settings", "icon": "⚙️", "title": "messages.menu.settings", "permission": "messages.manage"}
     ],
     "data": {

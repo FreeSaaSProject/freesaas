@@ -254,6 +254,10 @@
         .filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 3).join(', ');
       note = h('div', { class: 'cfgr-note', text: this.t('included_by', { names: names }) });
     }
+    var icon = it.icon || {};
+    var mark = icon.url
+      ? h('img', { class: 'cfgr-card-icon', src: icon.url, alt: '', width: '32', height: '32' })
+      : h('span', { class: 'cfgr-card-icon cfgr-card-icon-fallback', text: icon.fallback || (it.title || '?').slice(0, 1) });
     return h('div', {
       class: cls,
       onclick: function () {
@@ -262,6 +266,7 @@
         self.setQueue(it.id, own && own !== 'no' ? own : start);
       }
     }, [
+      mark,
       h('div', { class: 'cfgr-card-title', text: it.title }),
       it.pitch ? h('div', { class: 'cfgr-card-pitch', text: it.pitch }) : null,
       it.maturity !== 'release' && this.cfg.mode === 'manager' ? h('span', { class: 'cfgr-maturity', text: it.maturity }) : null,

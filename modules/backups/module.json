@@ -1,5 +1,11 @@
 {
     "id": "backups",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "backups.module.name",
     "description": "backups.module.description",
     "version": "0.4.29",
@@ -209,6 +215,7 @@
             "group": "core.menu.group.data_security",
             "num": 30,
             "path": "/backups",
+            "glyph": "cloud-arrow-up",
             "icon": "💾",
             "title": "backups.menu.list"
         },

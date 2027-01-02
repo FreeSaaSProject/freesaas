@@ -84,7 +84,7 @@ $statuses = $statuses ?? [];
         <?php foreach ($staff as $u): ?>
           <?php
             $uid = (int)($u['id'] ?? $u['ID'] ?? 0);
-            $uname = (string)($u['name'] ?? $u['NAME'] ?? '');
+            $uname = class_exists('UsersRepository', false) ? UsersRepository::staffOptionLabel($u) : (string)($u['name'] ?? $u['NAME'] ?? '');
             if ($uid < 1) {
                 continue;
             }

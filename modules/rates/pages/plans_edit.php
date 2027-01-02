@@ -76,7 +76,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 $staff = [];
 if (class_exists('UsersRepository', false)) {
     foreach (UsersRepository::listEnabledStaff() as $u) {
-        $staff[(int)$u['id']] = (string)$u['name'];
+        $staff[(int)$u['id']] = UsersRepository::staffOptionLabel($u);
     }
 }
 

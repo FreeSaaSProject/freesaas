@@ -1,5 +1,11 @@
 {
     "id": "wellness",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "wellness.module.name",
     "description": "wellness.module.description",
     "version": "1.3.1",
@@ -1010,6 +1016,7 @@
             "num": 10,
             "kind": "work",
             "path": "/wellness",
+            "glyph": "bowl-food",
             "icon": "🥗",
             "title": "wellness.menu.food_diary"
         },
@@ -1018,6 +1025,7 @@
             "num": 15,
             "kind": "work",
             "path": "/wellness/calendar",
+            "glyph": "calendar-dots",
             "icon": "📅",
             "title": "wellness.menu.calendar"
         },
@@ -1026,6 +1034,7 @@
             "num": 30,
             "kind": "work",
             "path": "/wellness/workouts",
+            "glyph": "barbell",
             "icon": "🏃",
             "title": "wellness.menu.workouts"
         },
@@ -1034,6 +1043,7 @@
             "num": 40,
             "kind": "work",
             "path": "/wellness/weight",
+            "glyph": "scales",
             "icon": "⚖️",
             "title": "wellness.menu.weight"
         },
@@ -1042,6 +1052,7 @@
             "num": 50,
             "kind": "work",
             "path": "/wellness/health-diary",
+            "glyph": "notebook",
             "icon": "📓",
             "title": "wellness.menu.health_diary"
         },
@@ -1050,6 +1061,7 @@
             "num": 60,
             "kind": "work",
             "path": "/wellness/doctor-rx",
+            "glyph": "prescription",
             "icon": "💊",
             "title": "wellness.menu.doctor_rx"
         },
@@ -1058,6 +1070,7 @@
             "num": 70,
             "kind": "crud",
             "path": "/wellness/foods",
+            "glyph": "orange-slice",
             "icon": "🍎",
             "title": "wellness.menu.foods"
         },
@@ -1066,6 +1079,7 @@
             "num": 80,
             "kind": "crud",
             "path": "/wellness/targets",
+            "glyph": "target",
             "icon": "🎯",
             "title": "wellness.menu.targets"
         },
@@ -1074,6 +1088,7 @@
             "num": 90,
             "kind": "crud",
             "path": "/wellness/medicines",
+            "glyph": "pill",
             "icon": "💉",
             "title": "wellness.menu.medicines"
         },
@@ -1082,6 +1097,7 @@
             "num": 100,
             "kind": "crud",
             "path": "/wellness/symptoms",
+            "glyph": "thermometer",
             "icon": "🤒",
             "title": "wellness.menu.symptoms"
         }

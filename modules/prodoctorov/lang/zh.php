@@ -98,4 +98,5 @@ return [
     'prodoctorov.err.sync' => '同步错误：{msg}',
     'prodoctorov.module.offer' => 'ProDoctorov',
     'prodoctorov.module.pitch' => '医生排班和来自平台的患者预约',
+    'prodoctorov.brand.medflex' => 'MedFlex',
 ];

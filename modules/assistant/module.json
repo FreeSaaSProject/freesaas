@@ -1,5 +1,14 @@
 {
     "id": "assistant",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg",
+        "menu_groups": {
+            "llm.menu.group": "assets/catalog/icon.svg"
+        }
+    },
     "name": "assistant.module.name",
     "description": "assistant.module.description",
     "version": "1.12.4",
@@ -182,6 +191,7 @@
             "group": "llm.menu.group",
             "num": 10,
             "path": "/assistant",
+            "glyph": "sparkle",
             "icon": "💬",
             "title": "assistant.menu.chat"
         },

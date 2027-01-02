@@ -1,5 +1,11 @@
 {
     "id": "video_label",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "video_label.module.name",
     "description": "video_label.module.description",
     "version": "0.1.16",
@@ -220,6 +226,7 @@
             "group": "video.menu.group",
             "num": 10,
             "path": "/video-label",
+            "glyph": "bounding-box",
             "icon": "🏷️",
             "title": "video_label.menu.projects",
             "kind": "work"

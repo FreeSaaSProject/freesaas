@@ -266,6 +266,8 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
                 'title' => (string)$item['title'],
                 'kind' => (string)($item['kind'] ?? 'work'),
                 'icon' => (string)($item['icon'] ?? ''),
+                'glyph' => (string)($item['glyph'] ?? ''),
+                'module' => (string)($item['module'] ?? ''),
                 'matches' => $matches,
                 'active' => false,
             ];
@@ -372,13 +374,14 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
         <div class="rail-group<?= $isOpen ? ' is-open' : '' ?>" data-group-key="<?= e($g['key']) ?>">
           <div class="rail-group-bar">
             <?php
-              $groupIcon = $railIcons ? (string)($g['icon'] ?? '') : '';
+              $groupMark = $railIcons ? ModuleIcons::railMarkForGroup((string)$g['key'], $g['items']) : '';
+              $groupIconHtml = $railIcons ? ModuleIcons::railGroupHtml($groupMark, (string)($g['icon'] ?? '')) : '';
             ?>
             <?php if ($homeHref !== null): ?>
               <a class="rail-group-home<?= $homeActive ? ' is-active' : '' ?>"
                  href="<?= e($homeHref) ?>"
                  title="<?= e($g['label']) ?>">
-                <span class="rail-group-title"><?php if ($groupIcon !== ''): ?><span class="rail-icon" aria-hidden="true"><?= e($groupIcon) ?></span><?php endif; ?><?= e((string)$g['label']) ?></span>
+                <span class="rail-group-title"><?= $groupIconHtml ?><?= e((string)$g['label']) ?></span>
               </a>
               <button type="button"
                       class="rail-group-toggle"
@@ -391,17 +394,17 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
                       class="rail-group-toggle rail-group-toggle-full"
                       aria-expanded="<?= $isOpen ? 'true' : 'false' ?>"
                       aria-label="<?= te('core.layout.menu_group_toggle', ['group' => $g['label']]) ?>">
-                <span class="rail-group-title"><?php if ($groupIcon !== ''): ?><span class="rail-icon" aria-hidden="true"><?= e($groupIcon) ?></span><?php endif; ?><?= e((string)$g['label']) ?></span>
+                <span class="rail-group-title"><?= $groupIconHtml ?><?= e((string)$g['label']) ?></span>
                 <span class="rail-group-chevron" aria-hidden="true"></span>
               </button>
             <?php endif; ?>
           </div>
           <div class="rail-group-body">
             <?php foreach ($g['items'] as $link):
-                $linkIcon = $railIcons ? (string)($link['icon'] ?? '') : '';
+                $linkIconHtml = $railIcons ? ModuleIcons::railItemHtml($link, $g['items'], $groupMark) : '';
                 ?>
               <a href="<?= e($link['path']) ?>"<?= $link['active'] ? ' class="is-active"' : '' ?> title="<?= e($link['title']) ?>">
-                <span class="rail-link-text"><?php if ($linkIcon !== ''): ?><span class="rail-icon" aria-hidden="true"><?= e($linkIcon) ?></span><?php endif; ?><?= e((string)$link['title']) ?></span>
+                <span class="rail-link-text"><?= $linkIconHtml ?><?= e((string)$link['title']) ?></span>
               </a>
             <?php endforeach; ?>
           </div>

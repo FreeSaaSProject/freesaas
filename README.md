@@ -19,8 +19,8 @@ Clients, booking, finance, warehouse, documents, audio and video analytics in on
 ## Why it is different
 
 - **Agents are first-class operators.** Install, enable modules, migrate, diagnose, repair and update through a JSON CLI or HTTPS — no browser automation, works on shared hosting without SSH.
-- **A core plus 100+ modules.** Start with one or two, enable the rest when the business needs them. Dependencies are declared in `module.json` and resolved for you.
-- **1,300+ product operations** are exposed to agents as JSON and MCP tools — the same routes staff use in the UI, with the same permissions.
+- **A core plus 138 modules.** Start with one or two, enable the rest when the business needs them. Dependencies are declared in `module.json` and resolved for you.
+- **1,662 product operations** are exposed to agents as JSON and MCP tools — the same routes staff use in the UI, with the same permissions.
 - **UI in Russian, English and Chinese** (`ru` / `en` / `zh`) — every product module ships all three catalogs.
 - **Open and repairable.** Plain PHP + MySQL, no framework, no build step. When something breaks, an agent can read the code, fix it locally and send the patch upstream.
 
@@ -30,24 +30,26 @@ Unmarked modules are `release`; **β** = beta, **α** = alpha (enabling needs an
 
 | Area | Modules |
 |------|---------|
-| Clients / CRM | `clients`, `crm` α, `intake` α, `sales_sla` α, `bonuses`, `certificates`, `contracts` |
-| Booking | `booking`, `orders`, `resources` α, `client_mcp` α |
+| Clients | `clients`, `crm` α, `insurance` β, `bonuses`, `certificates`, `contracts`, `acquisition` β, `intake` α, `sales_sla` α, `configurator` α |
+| Booking | `booking`, `orders`, `client_mcp` α |
 | Schedule | `calendar`, `workweeks`, `branches` β |
-| Team and payroll | `vacations`, `rates`, `procents`, `staff_reports`, `projects` α, `timetrack` α, `activity` β |
-| Finance | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `yandex_direct` α, `google_ads` α |
-| Banks | `banks` β + provider plugins (Tochka, Alfa, T-Bank, Sber, 1C / CSV file) |
-| Warehouse | `stocks`, `stickers`, `catalog`, `norms`, `units`, `suppliers` |
-| Procedures | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `likespa` |
-| Documents | `docs` β, `docs_tochka` α, `medcard_audio` α, `egisz` α, `saby` α |
-| Audio analytics | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_diarize` β, `audio_script_coach` α, `audio_phrases` α |
-| Video analytics | `video` α, `video_label` α |
+| Team | `vacations`, `rates`, `procents`, `staff_reports`, `ai_employees` α, `projects` α, `timetrack` α |
+| Finance | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `planner` α |
+| Banks | `banks` β, `banks_tochka` β, `banks_alfa_ul` β, `banks_alfa_fl` α, `banks_tbank_ul` α, `banks_tbank_fl` α, `banks_sber_ul` α, `banks_sber_fl` α, `banks_1c_file` β, `banks_card_csv` β, `banks_csv` β |
+| Warehouse | `stocks`, `stickers`, `catalog`, `norms`, `units` |
+| Procurement | `suppliers` |
+| Procedures | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `resources` α |
+| Documents | `docs` β, `medcard_audio` α, `egisz` α, `media` α, `docs_tochka` α |
+| Audio analytics | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_script_coach` α, `audio_phrases` α, `audio_diarize` β |
 | Polls and feedback | `polls` β, `poll_invites` β, `poll_speech` α |
-| Reports | `bi` (JSON-recipe report constructor, share links) |
-| Sites / content | `sites` (storefront + CMS, multi-domain, themes), `social` α, `client_portal` α, `courses` α |
-| Bots and AI | `bots` (Telegram, Max), `assistant`, `assistant_groups`, `llm`, `ai_employees` α, `ai_employees_bot` α, `agentlog` α, `mail` α, `notify` α, `media` α |
-| Integrations | `import` α, `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `yandex_maps` α, `twogis` α |
-| Personal | `wellness`, `liquid_assets` |
-| Platform | `core`, `updates`, `backups` α, `appearance` β, `advisor` β, `comments`, `demo` |
+| Reports | `bi` |
+| Sites | `sites`, `client_portal` α, `courses` α, `social` α, `webanalytics` α |
+| Bots & AI | `bots`, `assistant`, `assistant_groups`, `llm`, `ai_employees_bot` α, `memory` α, `websearch` α, `factcheck` α |
+| Communications | `mail` α, `notify` α, `sms` α, `sms_prostor` α, `sms_alfasms` α, `messages` α, `messages_max` α, `messages_telegram` α, `messages_whatsapp` α, `messages_instagram` α, `messages_sim` α, `news`, `comments` |
+| Integrations | `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `import` α, `yandex_maps` α, `twogis` α, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `saby` α, `yandex_direct` α, `google_ads` α, `onec` α, `onec_bit_umc` α, `onec_buh` α, `onec_stoma` α, `archimed` α, `infodent` α, `sqns` α, `medods` α, `dentistplus` α, `renovatio` α, `dentalpro` α, `ident` α, `medesk` α, `adenta` α |
+| Video analytics | `video` α, `video_label` α |
+| Personal effectiveness | `wellness`, `liquid_assets` |
+| Platform | `core`, `backups` α, `updates`, `demo`, `advisor` β, `appearance` β, `security` α |
 
 Live catalog with maturity and dependencies: [freesaas.ru/modules](https://freesaas.ru/modules/) · machine-readable: [`modules-catalog.json`](modules-catalog.json).
 

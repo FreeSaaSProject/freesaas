@@ -1,5 +1,11 @@
 {
     "id": "client_portal",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "client_portal.module.name",
     "description": "client_portal.module.description",
     "version": "0.1.12",
@@ -161,6 +167,7 @@
             "group": "clients.menu.group",
             "num": 88,
             "path": "/client-portal/status",
+            "glyph": "identification-card",
             "icon": "📡",
             "title": "client_portal.menu.status",
             "kind": "work"

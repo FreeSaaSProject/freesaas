@@ -1,5 +1,11 @@
 {
     "id": "audio_reports",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "audio_reports.module.name",
     "description": "audio_reports.module.description",
     "version": "1.1.8",
@@ -224,6 +230,7 @@
             "group": "audio.menu.group",
             "num": 2,
             "path": "/audio/calendar",
+            "glyph": "calendar-dots",
             "icon": "📅",
             "title": "audio_reports.menu.calendar"
         },
@@ -232,6 +239,7 @@
             "kind": "crud",
             "num": 3,
             "path": "/audio/collections",
+            "glyph": "stack",
             "icon": "📚",
             "title": "audio_reports.menu.collections"
         },
@@ -239,6 +247,7 @@
             "group": "audio.menu.group",
             "num": 4,
             "path": "/audio/summaries",
+            "glyph": "presentation-chart",
             "icon": "📝",
             "title": "audio_reports.menu.summaries"
         }

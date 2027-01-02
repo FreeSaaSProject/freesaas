@@ -1,9 +1,10 @@
 name: Release artifacts
 
 # Builds one full FreeSaaS zip (+ freesaas-manifest.json) and attaches to the GitHub Release.
-# PRIVATE_MODULES — modules omitted from zip (default likespa).
+# PRIVATE_MODULES — modules omitted from zip (default likespa,fp_berd).
 # PRIVATE_THEMES — storefront themes omitted (default likespa; never drop themes/default).
 # Requires CI (ci.yml) green on the released commit before upload.
+# Signs full, platform and per-module zips when FREESAAS_SIGN_KEY / FREESAAS_SIGN_PASSPHRASE are set.
 
 on:
   release:
@@ -13,7 +14,7 @@ on:
       private_modules:
         description: 'Comma-separated modules excluded from the full zip'
         required: false
-        default: 'likespa'
+        default: 'likespa,fp_berd'
       private_themes:
         description: 'Comma-separated themes excluded from the full zip'
         required: false
@@ -29,6 +30,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.sha }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          coverage: none
+          extensions: sodium, zip
 
       - name: Require CI green on release commit
         if: github.event_name == 'release'
@@ -46,11 +54,26 @@ jobs:
           fi
           echo "CI green for $sha"
 
+      - name: Load signing key
+        env:
+          SIGN_KEY_SECRET: ${{ secrets.FREESAAS_SIGN_KEY }}
+          FREESAAS_SIGN_PASSPHRASE: ${{ secrets.FREESAAS_SIGN_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SIGN_KEY_SECRET}" || -z "${FREESAAS_SIGN_PASSPHRASE}" ]]; then
+            echo "::error::FREESAAS_SIGN_KEY and FREESAAS_SIGN_PASSPHRASE must be set."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$SIGN_KEY_SECRET" > "$RUNNER_TEMP/primary.key"
+          echo "FREESAAS_SIGN_KEY=$RUNNER_TEMP/primary.key" >> "$GITHUB_ENV"
+
       - name: Build full zip
         env:
-          PRIVATE_MODULES: ${{ github.event.inputs.private_modules || 'likespa' }}
+          PRIVATE_MODULES: ${{ github.event.inputs.private_modules || 'likespa,fp_berd' }}
           PRIVATE_THEMES: ${{ github.event.inputs.private_themes || 'likespa' }}
           RELEASE_REF: ${{ github.sha }}
+          FREESAAS_SIGN_PASSPHRASE: ${{ secrets.FREESAAS_SIGN_PASSPHRASE }}
         run: |
           chmod +x bin/build-release-artifacts.sh
           # Pin archive to the checked-out commit (matches tag for release events).
@@ -62,8 +85,30 @@ jobs:
           # Instance theme must not ship in public artifacts
           ! unzip -l dist/freesaas-[0-9]*.zip | grep -q 'themes/likespa/'
           ! unzip -l dist/freesaas-[0-9]*.zip | grep -q 'modules/likespa/'
+          ! unzip -l dist/freesaas-[0-9]*.zip | grep -q 'modules/fp_berd/'
           # Local secrets must not ship
           ! unzip -l dist/freesaas-[0-9]*.zip | grep -E -q '(^|/)\.env|/dumps/|\.sql$'
+
+      - name: Verify signatures
+        run: |
+          set -euo pipefail
+          pub="$(grep -v '^#' app/Update/trust/primary.pub | head -n 1 | tr -d '[:space:]')"
+          test -n "$pub"
+          VERSION="$(php -r '$j=json_decode(file_get_contents("modules/core/module.json"),true); echo trim((string)($j["version"]??""));')"
+          verify_zip() {
+            local zip="$1"
+            local dir
+            dir="$(mktemp -d)"
+            unzip -q "$zip" -d "$dir"
+            php bin/sign-release.php verify --dir="$dir" --pub="$pub"
+            rm -rf "$dir"
+          }
+          verify_zip "dist/freesaas-${VERSION}.zip"
+          verify_zip "dist/freesaas-platform-${VERSION}.zip"
+          # Spot-check a product module zip; every module zip is signed by the builder.
+          sample="$(ls dist/modules/freesaas-module-clients-*.zip | head -n 1)"
+          verify_zip "$sample"
+          echo "signatures ok"
 
       - name: Upload to GitHub Release
         if: github.event_name == 'release'

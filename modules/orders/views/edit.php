@@ -82,7 +82,7 @@ $canDeleteLine = $cartCount > 1;
       <option value="0">—</option>
       <?php foreach ($staffOptions as $u): ?>
         <option value="<?= (int)$u['id'] ?>"<?= (int)($order['id_cosmetolog'] ?? 0) === (int)$u['id'] ? ' selected' : '' ?>>
-          <?= e($u['name'] . ' (#' . $u['id'] . ')') ?>
+          <?= e((UsersRepository::staffOptionLabel($u) ?: (string)$u['name']) . ' (#' . $u['id'] . ')') ?>
         </option>
       <?php endforeach; ?>
     </select>

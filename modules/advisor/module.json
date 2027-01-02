@@ -1,5 +1,11 @@
 {
     "id": "advisor",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "advisor.module.name",
     "description": "advisor.module.description",
     "version": "0.3.4",
@@ -229,6 +235,7 @@
             "group": "core.menu.group.system",
             "num": 1,
             "path": "/advisor",
+            "glyph": "lightbulb",
             "icon": "🩺",
             "title": "advisor.menu.list",
             "permission": "advisor.view",

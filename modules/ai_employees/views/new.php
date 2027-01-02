@@ -21,7 +21,7 @@ declare(strict_types=1);
       <option value=""><?= te('ai_employees.new.user_pick') ?></option>
       <?php foreach ($eligible as $u): ?>
         <option value="<?= (int)$u['id'] ?>"<?= (string)($form['user_id'] ?? '') === (string)$u['id'] ? ' selected' : '' ?>>
-          <?= e($u['name']) ?> (<?= e($u['login']) ?>)
+          <?= e(UsersRepository::staffOptionLabel($u)) ?> (<?= e($u['login']) ?>)
         </option>
       <?php endforeach; ?>
     </select>

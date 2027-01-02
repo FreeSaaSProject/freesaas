@@ -187,6 +187,8 @@ return [
 
     'configurator.change.form_consents.title' => 'Своё согласие на форме',
     'configurator.change.form_consents.benefit' => 'Сайт задаёт полный текст согласия, отдельную галочку рассылки и ссылку после отправки заявки.',
+    'configurator.change.tile_icons.title' => 'На плитках конфигуратора появились иконки',
+    'configurator.change.tile_icons.benefit' => 'У каждого выбора на карточке конфигуратора есть знак модуля, интеграции проще узнать.',
     'configurator.change.deal_link.title' => 'Ссылка на конфигуратор из сделки',
     'configurator.change.deal_link.benefit' => 'В карточке лида и сделки можно скопировать личную ссылку, открыть WhatsApp или почту контакта и сразу увидеть план внедрения.',
 ];

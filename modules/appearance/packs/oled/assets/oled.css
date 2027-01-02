@@ -66,7 +66,7 @@ html[data-theme-pack="oled"][data-theme="dark"] img.brand-logo { filter: brightn
 html[data-theme-pack="oled"][data-theme="dark"] :is(#assistant-fab, .agents-hub-fab) { filter: brightness(0.62); box-shadow: none; }
 
 /* Цветные плитки меню — приглушить, чтобы не «светили» в темноте */
-html[data-theme-pack="oled"][data-theme="dark"] .rail-icon:is([data-lg-icon], .lg-logo) { filter: brightness(0.72) saturate(0.8); box-shadow: none; }
+html[data-theme-pack="oled"][data-theme="dark"] .rail-icon:is([data-lg-icon], .lg-logo, .rail-icon--tile) { filter: brightness(0.72) saturate(0.8); box-shadow: none; }
 
 /* Чат: свои сообщения — тёмно-синие, чужие — почти чёрные, текст серый */
 html[data-theme-pack="oled"][data-theme="dark"] .chat-app {

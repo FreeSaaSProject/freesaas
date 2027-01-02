@@ -1,5 +1,11 @@
 {
     "id": "terminals",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "terminals.module.name",
     "description": "terminals.module.description",
     "version": "1.0.41",
@@ -406,6 +412,7 @@
             "group": "terminals.menu.group",
             "num": 10,
             "path": "/terminals",
+            "glyph": "device-mobile",
             "icon": "📟",
             "title": "terminals.menu.list",
             "kind": "crud"
@@ -414,6 +421,7 @@
             "group": "terminals.menu.group",
             "num": 20,
             "path": "/terminals/bracelets",
+            "glyph": "watch",
             "icon": "⌚",
             "title": "terminals.menu.bracelets",
             "kind": "crud"
@@ -422,6 +430,7 @@
             "group": "terminals.menu.group",
             "num": 30,
             "path": "/terminals/termloads",
+            "glyph": "gauge",
             "icon": "📶",
             "title": "terminals.menu.termloads",
             "kind": "work"
@@ -430,6 +439,7 @@
             "group": "terminals.menu.group",
             "num": 40,
             "path": "/terminals/fullstats",
+            "glyph": "ticket",
             "icon": "📉",
             "title": "terminals.menu.fullstats",
             "kind": "work"
@@ -438,6 +448,7 @@
             "group": "terminals.menu.group",
             "num": 45,
             "path": "/terminals/onec-map",
+            "glyph": "link",
             "icon": "🔗",
             "title": "terminals.menu.onec_map",
             "kind": "crud"
@@ -446,6 +457,7 @@
             "group": "terminals.menu.group",
             "num": 50,
             "path": "/terminals/1c",
+            "glyph": "stethoscope",
             "icon": "1️⃣",
             "title": "terminals.menu.onec",
             "kind": "work"

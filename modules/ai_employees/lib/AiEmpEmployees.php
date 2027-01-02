@@ -126,7 +126,18 @@ final class AiEmpEmployees
             if (self::hasSuperadminStatus($r)) {
                 continue;
             }
-            $out[] = ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'login' => (string)$r['login']];
+            $out[] = [
+                'id' => (int)$r['id'],
+                'name' => (string)$r['name'],
+                'login' => (string)$r['login'],
+                'status_id' => (int)($r['ID_STATUS'] ?? 0),
+            ];
+        }
+        if (class_exists('EventBus', false)) {
+            $payload = EventBus::emit('core.staff.rows', ['items' => $out]);
+            if (is_array($payload) && isset($payload['items']) && is_array($payload['items'])) {
+                $out = $payload['items'];
+            }
         }
         return $out;
     }

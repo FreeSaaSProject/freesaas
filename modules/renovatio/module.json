@@ -1,5 +1,12 @@
 {
     "id": "renovatio",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://rnova.ru/design/img/logo.svg"
+    },
     "name": "renovatio.module.name",
     "description": "renovatio.module.description",
     "version": "0.1.1",
@@ -247,6 +254,7 @@
             "group": "renovatio.menu.group",
             "num": 10,
             "path": "/renovatio",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "renovatio.menu.status",
             "kind": "work"
@@ -255,6 +263,7 @@
             "group": "renovatio.menu.group",
             "num": 20,
             "path": "/renovatio/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "renovatio.menu.import",
             "kind": "work"

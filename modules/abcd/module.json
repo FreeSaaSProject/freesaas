@@ -1,5 +1,11 @@
 {
     "id": "abcd",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "abcd.module.name",
     "description": "abcd.module.description",
     "version": "0.1.11",
@@ -123,6 +129,7 @@
             "group": "core.menu.group.finance",
             "num": 37,
             "path": "/abcd",
+            "glyph": "ranking",
             "icon": "▦",
             "title": "abcd.menu.matrix",
             "kind": "work"

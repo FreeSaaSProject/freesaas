@@ -380,10 +380,7 @@ require __DIR__ . '/_nav.php';
             if ($uid < 1) {
                 continue;
             }
-            $label = trim((string)($u['name'] ?? ''));
-            if ($label === '') {
-                $label = (string)($u['login'] ?? '');
-            }
+            $label = UsersRepository::staffOptionLabel($u);
         ?>
           <option value="<?= $uid ?>"<?= isset($selStaff[$uid]) ? ' selected' : '' ?>><?= e($label) ?> (#<?= $uid ?>)</option>
         <?php endforeach; ?>

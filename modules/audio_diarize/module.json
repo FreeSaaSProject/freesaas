@@ -1,5 +1,11 @@
 {
     "id": "audio_diarize",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "audio_diarize.module.name",
     "description": "audio_diarize.module.description",
     "version": "0.1.22",
@@ -168,6 +174,7 @@
     "menu": [
         {
             "path": "/audio/voice-profiles",
+            "glyph": "user-sound",
             "icon": "🗣️",
             "title": "audio_diarize.menu.voice_profiles",
             "group": "audio.menu.group",

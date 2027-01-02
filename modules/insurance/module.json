@@ -1,0 +1,118 @@
+{
+    "id": "insurance",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
+    "name": "insurance.module.name",
+    "description": "insurance.module.description",
+    "version": "0.1.0",
+    "type": "product",
+    "runtime": "admin",
+    "requires": {
+        "core": ">=1.0.0",
+        "clients": ">=1.0.0"
+    },
+    "optionalRequires": {
+        "onec": ">=0.3.0",
+        "branches": ">=1.0.0"
+    },
+    "migrations": "migrations/",
+    "permissions": [
+        {"id": "insurance.view", "label": "insurance.perm.view"},
+        {"id": "insurance.edit", "label": "insurance.perm.edit"}
+    ],
+    "routes": {
+        "pages": [
+            "/insurance",
+            "/insurance/new",
+            "/insurance/{id}/edit",
+            "/insurance/kinds",
+            "/insurance/kinds/new",
+            "/insurance/kinds/{id}/edit",
+            "/insurance/agreements",
+            "/insurance/agreements/new",
+            "/insurance/agreements/{id}/edit",
+            "/insurance/visits"
+        ]
+    },
+    "agent": {
+        "docs": "modules/insurance/docs/agent.md",
+        "ops": [
+            {"id": "insurance.list", "method": "GET", "path": "/insurance", "permission": "insurance.view", "description": "List insurance policies; filters: q, kind_id, invalid"},
+            {"id": "insurance.get", "method": "GET", "path": "/insurance/{id}/edit", "permission": "insurance.edit", "description": "One policy edit payload"},
+            {"id": "insurance.create", "method": "POST", "path": "/insurance/new", "permission": "insurance.edit", "description": "Create policy"},
+            {"id": "insurance.update", "method": "POST", "path": "/insurance/{id}/edit", "permission": "insurance.edit", "description": "Update policy"},
+            {"id": "insurance.delete", "method": "POST", "path": "/insurance/{id}/edit", "permission": "insurance.edit", "side_effect": "write", "description": "Delete policy; POST action=delete"},
+            {"id": "insurance.kinds.list", "method": "GET", "path": "/insurance/kinds", "permission": "insurance.view", "description": "List policy kinds; filters: q, enabled"},
+            {"id": "insurance.kinds.get", "method": "GET", "path": "/insurance/kinds/{id}/edit", "permission": "insurance.edit", "description": "One policy kind"},
+            {"id": "insurance.kinds.create", "method": "POST", "path": "/insurance/kinds/new", "permission": "insurance.edit", "description": "Create policy kind"},
+            {"id": "insurance.kinds.update", "method": "POST", "path": "/insurance/kinds/{id}/edit", "permission": "insurance.edit", "description": "Update policy kind"},
+            {"id": "insurance.kinds.delete", "method": "POST", "path": "/insurance/kinds/{id}/edit", "permission": "insurance.edit", "side_effect": "write", "description": "Delete policy kind; POST action=delete"},
+            {"id": "insurance.agreements.list", "method": "GET", "path": "/insurance/agreements", "permission": "insurance.view", "description": "List insurance agreements; filters: q, enabled"},
+            {"id": "insurance.agreements.get", "method": "GET", "path": "/insurance/agreements/{id}/edit", "permission": "insurance.edit", "description": "One insurance agreement"},
+            {"id": "insurance.agreements.create", "method": "POST", "path": "/insurance/agreements/new", "permission": "insurance.edit", "description": "Create insurance agreement"},
+            {"id": "insurance.agreements.update", "method": "POST", "path": "/insurance/agreements/{id}/edit", "permission": "insurance.edit", "description": "Update insurance agreement"},
+            {"id": "insurance.agreements.delete", "method": "POST", "path": "/insurance/agreements/{id}/edit", "permission": "insurance.edit", "side_effect": "write", "description": "Delete agreement; POST action=delete"},
+            {"id": "insurance.visits.list", "method": "GET", "path": "/insurance/visits", "permission": "insurance.view", "description": "List insurance-related visits; filters: q, not_by_policy"}
+        ]
+    },
+    "jobs": [],
+    "menu": [
+        {"group": "insurance.menu.group", "num": 1, "path": "/insurance", "glyph": "identification-card", "icon": "🪪", "title": "insurance.menu.policies", "kind": "work"},
+        {"group": "insurance.menu.group", "num": 2, "path": "/insurance/visits", "glyph": "clipboard-text", "icon": "📋", "title": "insurance.menu.visits", "kind": "work"},
+        {"group": "insurance.menu.group", "num": 3, "path": "/insurance/kinds", "glyph": "list-bullets", "icon": "📑", "title": "insurance.menu.kinds", "kind": "crud"},
+        {"group": "insurance.menu.group", "num": 4, "path": "/insurance/agreements", "glyph": "file-text", "icon": "📄", "title": "insurance.menu.agreements", "kind": "crud"}
+    ],
+    "configSchema": [],
+    "data": {
+        "tables": {
+            "base_insurance_policies": {
+                "SERIES": "personal",
+                "NUMBER": "personal",
+                "ID_CLIENT": "personal"
+            },
+            "base_insurance_visits": {
+                "ID_CLIENT": "personal",
+                "SUMM": "financial",
+                "PAY_COMPANY": "financial",
+                "NOT_BY_POLICY_SUM": "financial",
+                "COUNTERPARTY_KEY": "internal"
+            }
+        }
+    },
+    "tables": [
+        "base_insurance_kinds",
+        "base_insurance_agreements",
+        "base_insurance_policies",
+        "base_insurance_visits"
+    ],
+    "uses_tables": [
+        {"tables": "base_clients (read)", "owner": "clients", "note": "Policy holder and visit patient"},
+        {"tables": "base_branches (read)", "owner": "branches", "note": "Visit branch when branches is on"}
+    ],
+    "migrators": [],
+    "hooks": {"subscribe": [], "publish": []},
+    "bulkActions": [
+        {"list_id": "insurance", "action": "delete"},
+        {"list_id": "insurance_kinds", "action": "delete"},
+        {"list_id": "insurance_agreements", "action": "delete"}
+    ],
+    "configurator": {
+        "role": "feature",
+        "area": "clients",
+        "num": 40,
+        "title": "insurance.module.offer",
+        "pitch": "insurance.module.pitch",
+        "industries": {"clinic": 1}
+    },
+    "catalog": {
+        "categories": ["crm"],
+        "maturity": "beta",
+        "tags": ["journal"],
+        "screenshots": []
+    },
+    "setup": {"steps": []}
+}

@@ -1,5 +1,11 @@
 {
     "id": "catalog",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "catalog.module.name",
     "description": "catalog.module.description",
     "version": "1.0.18",
@@ -144,6 +150,7 @@
             "group": "core.menu.group.dictionaries",
             "num": 1,
             "path": "/catalog",
+            "glyph": "squares-four",
             "icon": "📦",
             "title": "catalog.menu.browse"
         },

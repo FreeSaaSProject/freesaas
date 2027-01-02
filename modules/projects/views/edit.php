@@ -51,7 +51,7 @@ $aliasesStr = implode(', ', is_array($p['aliases'] ?? null) ? $p['aliases'] : []
             <option value="0"><?= te('projects.none') ?></option>
             <?php $curMgr = (int)($p['MANAGER_USER_ID'] ?? 0); ?>
             <?php foreach ($staff as $u): ?>
-                <?php $sid = (int)($u['id'] ?? 0); $sname = (string)($u['name'] ?? $u['login'] ?? ('#' . $sid)); ?>
+                <?php $sid = (int)($u['id'] ?? 0); $sname = UsersRepository::staffOptionLabel($u); ?>
                 <option value="<?= $sid ?>" <?= $curMgr === $sid ? 'selected' : '' ?>><?= e($sname) ?></option>
             <?php endforeach; ?>
         </select>

@@ -1,5 +1,11 @@
 {
     "id": "remittances",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "remittances.module.name",
     "description": "remittances.module.description",
     "version": "0.1.12",

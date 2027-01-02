@@ -1,5 +1,11 @@
 {
     "id": "norms",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "norms.module.name",
     "description": "norms.module.description",
     "version": "1.0.4",
@@ -73,6 +79,7 @@
             "group": "core.menu.group.warehouse",
             "num": 6,
             "path": "/norms",
+            "glyph": "test-tube",
             "icon": "🧪",
             "title": "norms.menu.list"
         }

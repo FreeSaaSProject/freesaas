@@ -19,6 +19,10 @@ final class OnecValue
     /** 1C date → `YYYY-MM-DD` or null. */
     public static function date($v): ?string
     {
+        $s = trim((string)$v);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $s, $m) === 1) {
+            return (int)$m[1] >= 1900 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]) ? $m[0] : null;
+        }
         $t = self::ts($v);
 
         return $t > 0 ? date('Y-m-d', $t) : null;

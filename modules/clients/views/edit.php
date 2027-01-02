@@ -57,7 +57,7 @@ $extraHtml = (string)($extraHtml ?? '');
       <option value="">—</option>
       <?php foreach ($staffOptions as $u): ?>
         <option value="<?= (int)$u['id'] ?>"<?= (int)($client['staff_user_id'] ?? 0) === (int)$u['id'] ? ' selected' : '' ?>>
-          <?= e(($u['name'] ?: $u['login']) . ' (#' . $u['id'] . ')') ?>
+          <?= e(UsersRepository::staffOptionLabel($u) . ' (#' . $u['id'] . ')') ?>
         </option>
       <?php endforeach; ?>
     </select>

@@ -1,8 +1,14 @@
 {
     "id": "import",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "import.module.name",
     "description": "import.module.description",
-    "version": "0.1.8",
+    "version": "0.2.5",
     "recommend_reason": "import.module.recommend_reason",
     "recommend_when": ["clients"],
     "type": "product",
@@ -55,6 +61,7 @@
         {
             "title": "import.menu.list",
             "path": "/import",
+            "glyph": "tray-arrow-down",
             "permission": "import.view",
             "icon": "📥",
             "group": "core.menu.group.data_security",
@@ -283,6 +290,54 @@
             "path": "/import",
             "title": "import.change.client_identity_fields.title",
             "benefit": "import.change.client_identity_fields.benefit"
+        },
+        {
+            "id": "extensions",
+            "version": "0.2.0",
+            "date": "2027-01-02",
+            "path": "/import",
+            "title": "import.change.extensions.title",
+            "benefit": "import.change.extensions.benefit"
+        },
+        {
+            "id": "sales_refresh",
+            "version": "0.2.1",
+            "date": "2027-01-02",
+            "path": "/import",
+            "title": "import.change.sales_refresh.title",
+            "benefit": "import.change.sales_refresh.benefit"
+        },
+        {
+            "id": "bank_account",
+            "version": "0.2.2",
+            "date": "2027-01-02",
+            "path": "/import",
+            "title": "import.change.bank_account.title",
+            "benefit": "import.change.bank_account.benefit"
+        },
+        {
+            "id": "warehouses",
+            "version": "0.2.3",
+            "date": "2027-01-02",
+            "path": "/stocks",
+            "title": "import.change.warehouses.title",
+            "benefit": "import.change.warehouses.benefit"
+        },
+        {
+            "id": "insurance",
+            "version": "0.2.4",
+            "date": "2027-01-02",
+            "path": "/insurance",
+            "title": "import.change.insurance.title",
+            "benefit": "import.change.insurance.benefit"
+        },
+        {
+            "id": "staff_colors",
+            "version": "0.2.5",
+            "date": "2027-01-02",
+            "path": "/users",
+            "title": "import.change.staff_colors.title",
+            "benefit": "import.change.staff_colors.benefit"
         }
     ]
 }

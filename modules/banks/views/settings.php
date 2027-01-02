@@ -52,7 +52,14 @@ $canSettings = true;
     <a class="banks-settings-tab<?= $isActive ? ' is-active' : '' ?>"
        role="tab"
        aria-selected="<?= $isActive ? 'true' : 'false' ?>"
-       href="<?= e($href) ?>"><?= e((string)($tab['title'] ?? $id)) ?><?= e($mark) ?></a>
+       href="<?= e($href) ?>"><?php
+         $tabTitle = (string)($tab['title'] ?? $id);
+         $mod = ($id !== 'common' && class_exists('BankProviders', false)) ? BankProviders::moduleId($id) : '';
+         if ($mod !== '') {
+             echo '<span class="hub-brand">' . ModuleIcons::pluginHtml($mod, $tabTitle, 'sm') . '</span> ';
+         }
+         echo e($tabTitle);
+       ?><?= e($mark) ?></a>
   <?php endforeach; ?>
 </nav>
 
@@ -78,6 +85,12 @@ $canSettings = true;
         }
         ?>
         <a class="bank-chip<?= $warn ? ' bank-chip-warn' : '' ?>" href="/banks/settings?tab=<?= e(urlencode((string)$p['id'])) ?>">
+          <?php
+            $mod = class_exists('BankProviders', false) ? BankProviders::moduleId((string)$p['id']) : '';
+            if ($mod !== '') {
+                echo '<span class="hub-brand">' . ModuleIcons::pluginHtml($mod, (string)$p['label'], 'sm') . '</span> ';
+            }
+          ?>
           <?= e((string)$p['label']) ?>: <?= e($status) ?>
         </a>
       <?php endforeach; ?>

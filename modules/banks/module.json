@@ -1,5 +1,11 @@
 {
     "id": "banks",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "banks.module.name",
     "version": "0.1.52",
     "type": "product",
@@ -502,6 +508,7 @@
             "num": 25,
             "title": "banks.menu.list",
             "path": "/banks",
+            "glyph": "bank",
             "icon": "🏛️",
             "permission": "banks.view",
             "kind": "work"

@@ -1,5 +1,11 @@
 {
     "id": "comments",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "comments.module.name",
     "description": "comments.module.description",
     "version": "1.0.17",

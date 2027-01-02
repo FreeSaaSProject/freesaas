@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/BranchesSchema.php';
 require_once __DIR__ . '/lib/BranchesRepository.php';
 require_once __DIR__ . '/lib/StaffBranchesRepository.php';
+require_once __DIR__ . '/lib/StaffBranchesUi.php';
 require_once __DIR__ . '/lib/BranchProductsRepository.php';
 require_once __DIR__ . '/lib/BranchContext.php';
 require_once __DIR__ . '/lib/BranchCatalog.php';
@@ -125,6 +126,11 @@ EventBus::on('core.layout.rail', static function ($payload) {
     }
     return $payload;
 });
+
+EventBus::on('core.users.list.query', [StaffBranchesUi::class, 'onUsersQuery']);
+EventBus::on('core.users.list', [StaffBranchesUi::class, 'onUsersList']);
+EventBus::on('core.staff.rows', [StaffBranchesUi::class, 'onStaffRows']);
+EventBus::on('core.staff.labels', [StaffBranchesUi::class, 'onStaffLabels']);
 
 EventBus::on('core.user_edit.sections', static function ($payload) {
     if (!is_array($payload) || !BranchesRepository::tableReady()) {

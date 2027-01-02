@@ -1,5 +1,12 @@
 {
     "id": "messages_max",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_MAX.svg"
+    },
     "name": "messages_max.module.name",
     "description": "messages_max.module.description",
     "version": "0.4.8",

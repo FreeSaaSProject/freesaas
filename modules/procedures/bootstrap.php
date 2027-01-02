@@ -197,11 +197,7 @@ BulkActions::register('procedures', 'set_admin', [
             'options' => static function (): array {
                 $out = [];
                 foreach (UsersRepository::listEnabledStaff() as $u) {
-                    $label = trim((string)$u['name']);
-                    if ($label === '') {
-                        $label = (string)$u['login'];
-                    }
-                    $out[(int)$u['id']] = $label;
+                    $out[(int)$u['id']] = UsersRepository::staffOptionLabel($u);
                 }
                 return $out;
             },

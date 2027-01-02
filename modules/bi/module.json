@@ -1,5 +1,11 @@
 {
     "id": "bi",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "bi.module.name",
     "description": "bi.module.description",
     "version": "1.4.4",
@@ -594,6 +600,7 @@
             "group": "bi.menu.group",
             "num": 1,
             "path": "/bi",
+            "glyph": "chart-bar",
             "icon": "📊",
             "title": "bi.menu.list"
         },

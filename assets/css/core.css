@@ -587,6 +587,39 @@ body.nav-open .nav-backdrop {
   letter-spacing: 0;
   font-weight: 400;
 }
+/* Scoped selectors keep size and color under theme packs that restyle .rail-icon. */
+.rail-nav .rail-icon--tile,
+.rail-nav .rail-icon--glyph {
+  width: 18px;
+  height: 18px;
+}
+.rail-nav .rail-icon--group {
+  width: 22px;
+  height: 22px;
+}
+.rail-group-title:has(> .rail-icon--tile) {
+  gap: 0.55rem;
+}
+.rail-icon--tile img,
+.rail-icon--glyph svg {
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.rail-icon--group img {
+  width: 22px;
+  height: 22px;
+}
+.rail-nav .rail-link-text > .rail-icon--glyph {
+  color: inherit;
+  opacity: 0.8;
+}
+.rail-nav a:is(:hover, .is-active) .rail-icon--glyph {
+  opacity: 1;
+  color: var(--accent, currentColor);
+}
 body[data-rail-icons="0"] .rail-icon {
   display: none;
 }
@@ -1426,6 +1459,55 @@ a.pager-chip:hover {
   gap: 0.75rem;
   align-items: flex-start;
 }
+.modules-card-head .mod-icon,
+.modules-detail-head .mod-icon {
+  flex-shrink: 0;
+}
+.modules-card-head .mod-icon + div,
+.modules-detail-head .mod-icon + div {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modules-card-head {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+.modules-card-head .modules-card-status {
+  flex: 1 0 100%;
+  justify-content: flex-start;
+}
+.mod-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.mod-icon__img {
+  display: block;
+  object-fit: contain;
+}
+.mod-icon--sm .mod-icon__img,
+.mod-icon--sm .mod-icon__letter { width: 22px; height: 22px; }
+.mod-icon--md .mod-icon__img,
+.mod-icon--md .mod-icon__letter { width: 40px; height: 40px; }
+.mod-icon--lg .mod-icon__img,
+.mod-icon--lg .mod-icon__letter { width: 56px; height: 56px; }
+.mod-icon__letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 25%;
+  background: color-mix(in srgb, var(--accent, #0a7) 18%, transparent);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.hub-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  vertical-align: middle;
+}
+.messages-provider-marks { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .modules-card-status {
   display: flex;
   flex-wrap: wrap;
@@ -1771,6 +1853,11 @@ a.pager-chip:hover {
   grid-template-columns: 8rem minmax(0, 1fr);
   gap: 0.35rem 0.75rem;
   margin: 0;
+}
+/* Appended profile blocks span both columns of the key-value grid. */
+.kv > :not(dt):not(dd) {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 .kv dt { color: var(--muted); }
 .kv dd {

@@ -1,5 +1,11 @@
 {
     "id": "liquid_assets",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "liquid_assets.module.name",
     "description": "liquid_assets.module.description",
     "version": "1.0.13",
@@ -177,6 +183,7 @@
             "group": "core.menu.group.finance",
             "num": 55,
             "path": "/liquid-assets",
+            "glyph": "treasure-chest",
             "icon": "💎",
             "title": "liquid_assets.menu.report"
         },

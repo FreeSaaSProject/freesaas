@@ -1,5 +1,11 @@
 {
     "id": "resources",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "resources.module.name",
     "description": "resources.module.description",
     "version": "0.1.4",
@@ -90,6 +96,7 @@
             "num": 7,
             "kind": "crud",
             "path": "/resources",
+            "glyph": "toolbox",
             "icon": "🧰",
             "title": "resources.menu.list"
         }

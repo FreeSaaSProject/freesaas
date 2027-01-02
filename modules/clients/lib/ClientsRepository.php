@@ -760,7 +760,7 @@ final class ClientsRepository
             return [];
         }
         $st = Database::pdo()->query(
-            "SELECT id, name, login FROM base_users WHERE enabled='1' ORDER BY name ASC LIMIT 500"
+            "SELECT id, name, login, ID_STATUS FROM base_users WHERE enabled='1' ORDER BY name ASC LIMIT 500"
         );
         $out = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
@@ -768,7 +768,12 @@ final class ClientsRepository
                 'id' => (int)$r['id'],
                 'name' => (string)$r['name'],
                 'login' => (string)$r['login'],
+                'status_id' => (int)($r['ID_STATUS'] ?? 0),
             ];
+        }
+        $payload = EventBus::emit('core.staff.rows', ['items' => $out]);
+        if (is_array($payload) && isset($payload['items']) && is_array($payload['items'])) {
+            $out = $payload['items'];
         }
         return $out;
     }

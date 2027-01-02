@@ -71,6 +71,13 @@ final class OnecStateRepository
         ]);
     }
 
+    /** @param array<string,mixed> $stats */
+    public static function saveStats(int $connectionId, string $entity, array $stats): void
+    {
+        Database::pdo()->prepare('UPDATE base_onec_sync_state SET STATS_JSON = ? WHERE ID_CONNECTION = ? AND ENTITY = ?')
+            ->execute([json_encode($stats), $connectionId, $entity]);
+    }
+
     public static function reset(int $connectionId, ?string $entity = null): void
     {
         if (!Database::tableExists('base_onec_sync_state')) {

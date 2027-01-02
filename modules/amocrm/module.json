@@ -1,5 +1,12 @@
 {
     "id": "amocrm",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.png",
+        "mark": "assets/catalog/mark.png",
+        "source": "https://apps.apple.com/ru/app/amocrm-2-0/id1128315486"
+    },
     "name": "amocrm.module.name",
     "description": "amocrm.module.description",
     "version": "0.1.10",
@@ -183,6 +190,7 @@
             "group": "amocrm.menu.group",
             "num": 10,
             "path": "/amocrm",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "amocrm.menu.status",
             "kind": "work"
@@ -191,6 +199,7 @@
             "group": "amocrm.menu.group",
             "num": 20,
             "path": "/amocrm/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "amocrm.menu.import",
             "kind": "work"

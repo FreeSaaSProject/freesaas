@@ -1,5 +1,11 @@
 {
     "id": "media",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "media.module.name",
     "description": "media.module.description",
     "version": "0.2.5",

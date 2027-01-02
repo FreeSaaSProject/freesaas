@@ -69,7 +69,7 @@ $sortLabels = [
       <option value="0"><?= te('contracts.filter.executor_all') ?></option>
       <?php foreach ($staff as $u): ?>
         <option value="<?= (int)$u['id'] ?>"<?= $executor === (int)$u['id'] ? ' selected' : '' ?>>
-          <?= te('contracts.filter.executor_prefix') ?> <?= e($u['name'] ?: $u['login']) ?>
+          <?= te('contracts.filter.executor_prefix') ?> <?= e(UsersRepository::staffOptionLabel($u)) ?>
         </option>
       <?php endforeach; ?>
     </select>
@@ -77,7 +77,7 @@ $sortLabels = [
       <option value="0"><?= te('contracts.filter.acceptor_all') ?></option>
       <?php foreach ($staff as $u): ?>
         <option value="<?= (int)$u['id'] ?>"<?= $acceptor === (int)$u['id'] ? ' selected' : '' ?>>
-          <?= te('contracts.filter.acceptor_prefix') ?> <?= e($u['name'] ?: $u['login']) ?>
+          <?= te('contracts.filter.acceptor_prefix') ?> <?= e(UsersRepository::staffOptionLabel($u)) ?>
         </option>
       <?php endforeach; ?>
     </select>

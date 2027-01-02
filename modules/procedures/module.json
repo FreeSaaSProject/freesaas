@@ -1,5 +1,11 @@
 {
     "id": "procedures",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "procedures.module.name",
     "description": "procedures.module.description",
     "version": "1.0.57",
@@ -238,6 +244,7 @@
             "group": "procedures.menu.group",
             "num": 1,
             "path": "/procedures",
+            "glyph": "flower-lotus",
             "icon": "💆",
             "title": "procedures.menu.list"
         },
@@ -246,6 +253,7 @@
             "kind": "crud",
             "num": 1,
             "path": "/procedure-types",
+            "glyph": "tree-structure",
             "icon": "📋",
             "title": "procedures.menu.types"
         }

@@ -34,8 +34,7 @@ if (AgentHttp::wantsJson()) {
 $staffOptions = [];
 foreach (UsersRepository::listEnabledStaff() as $u) {
     $uid = (int)$u['id'];
-    $nm = trim((string)($u['name'] ?? ''));
-    $staffOptions[$uid] = $nm !== '' ? $nm : (string)($u['login'] ?? ('#' . $uid));
+    $staffOptions[$uid] = UsersRepository::staffOptionLabel($u);
 }
 if ($userId > 0 && !isset($staffOptions[$userId])) {
     $extra = UsersRepository::staffNamesIncluding([$userId]);

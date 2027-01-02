@@ -81,7 +81,7 @@ final class OnecConnectionsRepository
             return $fail('bad_transport');
         }
         $url = trim((string)($in['base_url'] ?? ($old['base_url'] ?? '')));
-        if ($transport === 'odata' && (strncasecmp($url, 'https://', 8) !== 0 || strlen($url) > 500 || preg_match('#\s#', $url) === 1)) {
+        if ($transport === 'odata' && ((strncasecmp($url, 'https://', 8) !== 0 && !self::plainHttpAllowed($url)) || strlen($url) > 500 || preg_match('#\s#', $url) === 1)) {
             return $fail('bad_url');
         }
         $configId = strtolower(trim((string)($in['config_id'] ?? ($old['config_id'] ?? ''))));
@@ -103,7 +103,7 @@ final class OnecConnectionsRepository
             return $fail('bad_sot');
         }
         $httpBase = trim((string)($in['http_base'] ?? ($old['http_base'] ?? '')));
-        if ($httpBase !== '' && (strncasecmp($httpBase, 'https://', 8) !== 0 || strlen($httpBase) > 500 || preg_match('#\s#', $httpBase) === 1)) {
+        if ($httpBase !== '' && ((strncasecmp($httpBase, 'https://', 8) !== 0 && !self::plainHttpAllowed($httpBase)) || strlen($httpBase) > 500 || preg_match('#\s#', $httpBase) === 1)) {
             return $fail('bad_url');
         }
         $entities = $in['entities'] ?? ($old['entities'] ?? null);
@@ -126,6 +126,7 @@ final class OnecConnectionsRepository
             max(0, (int)($in['ledger_type_refund'] ?? ($old['ledger_type_refund'] ?? 0))),
             array_key_exists('enabled', $in) ? (!empty($in['enabled']) ? 1 : 0) : (int)($old['enabled'] ?? 1),
         ];
+        $bankOut = Database::columnExists(self::TABLE, 'LEDGER_ACCOUNT_OUT_ID');
         if ($dual) {
             $vals[] = array_key_exists('pull_enabled', $in) ? (!empty($in['pull_enabled']) ? 1 : 0) : (int)($old['pull_enabled'] ?? 1);
             $vals[] = array_key_exists('push_enabled', $in) ? (!empty($in['push_enabled']) ? 1 : 0) : (int)($old['push_enabled'] ?? 0);
@@ -134,12 +135,18 @@ final class OnecConnectionsRepository
             $vals[] = $httpBase;
             $vals[] = $sealedToken;
         }
+        if ($bankOut) {
+            $vals[] = max(0, (int)($in['ledger_account_out_id'] ?? ($old['ledger_account_out_id'] ?? 0)));
+        }
         $pdo = Database::pdo();
         if ($id > 0) {
             $sql = 'UPDATE base_onec_connections SET NAME=?, CONFIG_ID=?, TRANSPORT=?, BASE_URL=?, USERNAME=?, PASSWORD=?, ALLOW_PRIVATE=?,
                  PAGE_SIZE=?, ENTITIES=?, LEDGER_ACCOUNT_ID=?, LEDGER_TYPE_IN=?, LEDGER_TYPE_OUT=?, LEDGER_TYPE_REFUND=?, ENABLED=?';
             if ($dual) {
                 $sql .= ', PULL_ENABLED=?, PUSH_ENABLED=?, APPOINTMENT_SOT=?, CLINIC_ID=?, HTTP_BASE=?, API_TOKEN=?';
+            }
+            if ($bankOut) {
+                $sql .= ', LEDGER_ACCOUNT_OUT_ID=?';
             }
             $sql .= ', DT_UPDATE=? WHERE ID=?';
             $pdo->prepare($sql)->execute(array_merge($vals, [$now, $id]));
@@ -153,11 +160,30 @@ final class OnecConnectionsRepository
             $cols .= ', PULL_ENABLED, PUSH_ENABLED, APPOINTMENT_SOT, CLINIC_ID, HTTP_BASE, API_TOKEN';
             $qs .= ',?,?,?,?,?,?';
         }
+        if ($bankOut) {
+            $cols .= ', LEDGER_ACCOUNT_OUT_ID';
+            $qs .= ',?';
+        }
         $pdo->prepare(
             "INSERT INTO base_onec_connections ({$cols}, DT_CREATE, DT_UPDATE) VALUES ({$qs},?,?)"
         )->execute(array_merge([$code], $vals, [$now, $now]));
 
         return ['ok' => true, 'id' => (int)$pdo->lastInsertId(), 'error' => ''];
+    }
+
+    /**
+     * Plain http is off unless the operator lists the host in `[onec] allow_http_hosts` (comma-separated).
+     * Config only: neither the form nor an agent can lift it.
+     */
+    public static function plainHttpAllowed(string $url): bool
+    {
+        if (strncasecmp($url, 'http://', 7) !== 0) {
+            return false;
+        }
+        $host = strtolower((string)parse_url($url, PHP_URL_HOST));
+        $allowed = array_filter(array_map('trim', explode(',', strtolower((string)Config::get('onec', 'allow_http_hosts', '')))));
+
+        return $host !== '' && in_array($host, $allowed, true);
     }
 
     public static function delete(int $id): void
@@ -248,6 +274,7 @@ final class OnecConnectionsRepository
             'ledger_type_in' => (int)$r['LEDGER_TYPE_IN'],
             'ledger_type_out' => (int)$r['LEDGER_TYPE_OUT'],
             'ledger_type_refund' => (int)$r['LEDGER_TYPE_REFUND'],
+            'ledger_account_out_id' => (int)($r['LEDGER_ACCOUNT_OUT_ID'] ?? 0),
             'enabled' => (int)$r['ENABLED'],
             'last_run_at' => (int)$r['LAST_RUN_AT'],
             'pull_enabled' => array_key_exists('PULL_ENABLED', $r) ? (int)$r['PULL_ENABLED'] : 1,

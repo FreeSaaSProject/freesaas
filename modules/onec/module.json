@@ -1,7 +1,14 @@
 {
     "id": "onec",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:1C_Company_logo.svg"
+    },
     "name": "onec.module.name",
-    "version": "0.2.0",
+    "version": "0.3.4",
     "type": "product",
     "description": "onec.module.description",
     "configurator": {
@@ -117,7 +124,7 @@
                 "capability": "SUPERADMIN_ACCESS",
                 "side_effect": "write",
                 "assistant": false,
-                "description": "Create (id omitted) or update a connection (action=save). code, name, config_id, transport odata|mock, base_url (https), username, password (empty keeps the stored one), allow_private, page_size, entities[], ledger_account_id, ledger_type_in|out|refund, enabled, pull_enabled (default 1), push_enabled (default 0), appointment_sot onec|freesaas, clinic_id, http_base, api_token (empty keeps the stored one). Send only the fields you change. The code cannot be changed later (it is the tenant of the id map).",
+                "description": "Create (id omitted) or update a connection (action=save). code, name, config_id, transport odata|mock, base_url (https), username, password (empty keeps the stored one), allow_private, page_size, entities[], ledger_account_id, ledger_account_out_id, ledger_type_in|out|refund, enabled, pull_enabled (default 1), push_enabled (default 0), appointment_sot onec|freesaas, clinic_id, http_base, api_token (empty keeps the stored one). Send only the fields you change. The code cannot be changed later (it is the tenant of the id map).",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -173,6 +180,9 @@
                             "items": {
                                 "type": "string"
                             }
+                        },
+                        "ledger_account_out_id": {
+                            "type": "integer"
                         },
                         "ledger_account_id": {
                             "type": "integer"
@@ -398,6 +408,7 @@
             "group": "core.menu.group.data_security",
             "num": 45,
             "path": "/onec",
+            "glyph": "plugs-connected",
             "icon": "🔌",
             "title": "onec.menu.list",
             "permission": "onec.view"
@@ -435,6 +446,46 @@
             "path": "/onec",
             "title": "onec.change.dual.title",
             "benefit": "onec.change.dual.benefit"
+        },
+        {
+            "id": "bit_map",
+            "version": "0.3.0",
+            "date": "2027-01-02",
+            "path": "/onec",
+            "title": "onec.change.bit_map.title",
+            "benefit": "onec.change.bit_map.benefit"
+        },
+        {
+            "id": "sales_refresh",
+            "version": "0.3.1",
+            "date": "2027-01-02",
+            "path": "/onec",
+            "title": "onec.change.sales_refresh.title",
+            "benefit": "onec.change.sales_refresh.benefit"
+        },
+        {
+            "id": "bank_out",
+            "version": "0.3.2",
+            "date": "2027-01-02",
+            "path": "/onec",
+            "title": "onec.change.bank_out.title",
+            "benefit": "onec.change.bank_out.benefit"
+        },
+        {
+            "id": "warehouses",
+            "version": "0.3.3",
+            "date": "2027-01-02",
+            "path": "/stocks",
+            "title": "onec.change.warehouses.title",
+            "benefit": "onec.change.warehouses.benefit"
+        },
+        {
+            "id": "insurance",
+            "version": "0.3.4",
+            "date": "2027-01-02",
+            "path": "/insurance",
+            "title": "onec.change.insurance.title",
+            "benefit": "onec.change.insurance.benefit"
         }
     ],
     "setup": {

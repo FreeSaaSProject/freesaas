@@ -1,5 +1,12 @@
 {
     "id": "onec_stoma",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://solutions.1c.ru/upload/iblock/763/msk.svg"
+    },
     "name": "onec_stoma.module.name",
     "version": "0.1.0",
     "type": "onec",

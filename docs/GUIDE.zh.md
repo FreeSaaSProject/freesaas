@@ -192,6 +192,8 @@ modules/<id>/
 | `type` | `platform`（core）或 `product` |
 | `description` | i18n 键 `{id}.module.description`（ru+en+zh 简短介绍）；JSON 中不写英文正文 |
 | `catalog` | 目录界面/智能体：`{ categories[], maturity, tags[], screenshots[] }` — 多对多分类（白名单 `ModuleCatalog`）；`maturity`：`alpha`\|`beta`\|`release`（目前多为 `beta`）；截图位于 `assets/catalog/` 下 |
+| `icon` | 目录图标：`{ kind: brand\|glyph, wordmark, file, mark?, source?, brands[]? }` — 文件位于 `assets/catalog/`（`svg`\|`png`\|`webp`）；`mark` 为方形图标（卡片、菜单、中心页），`wordmark: true` 时 `file` 为展示用的横向标志；品牌文件保持官方图形，各模块的图标不得重复 |
+| `menu[].glyph` | 菜单项的单色图标：`modules/core/assets/vendor/phosphor/icons.svg` 中的 Phosphor 名称（含义相同则名称相同；同一分组内不重复）。`menu[].icon` 的 emoji 作为后备。菜单分组显示拥有 `<id>.menu.group` 的模块图标；共享分组设置 `icon.menu_groups` = `{ "<分组键>": "assets/catalog/group.svg" }`。若某品牌模块在使用其他图标的分组中只有一个菜单项，则用品牌标志代替该图标 |
 | `requires` / `optionalRequires` | 对其他模块的依赖 |
 | `provides` | 能力声明（用于目录/智能体；运行时暂不使用） |
 | `permissions` | `{ id, label }` — `label` = i18n 键（`myid.perm.view`），而不是现成文本 |

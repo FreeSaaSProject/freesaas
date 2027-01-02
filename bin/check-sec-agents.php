@@ -6,6 +6,11 @@ if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
     echo "SKIP modules/llm is not on disk\n";
     exit(0);
 }
+require_once dirname(__DIR__) . '/app/bootstrap.php';
+if (!ModuleManager::isEnabled('llm')) {
+    echo "SKIP llm disabled\n";
+    exit(0);
+}
 
 /**
  * Which AI agents may connect over OAuth/MCP (`OAuthAgentPolicy`, [llm] oauth_agents_allowed).

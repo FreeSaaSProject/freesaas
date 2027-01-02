@@ -192,6 +192,8 @@ Not every module has `pages/` (e.g. `comments` only extends other screens via ho
 | `type` | `platform` (core) or `product` |
 | `description` | i18n key `{id}.module.description` (short blurb ru+en+zh); not English prose in JSON |
 | `catalog` | Catalog UI/agents: `{ categories[], maturity, tags[], screenshots[] }` — many-to-many categories (allowlist `ModuleCatalog`); `maturity`: `alpha`\|`beta`\|`release` (often `beta` today); screenshots under `assets/catalog/` |
+| `icon` | Catalog mark: `{ kind: brand\|glyph, wordmark, file, mark?, source?, brands[]? }` — files under `assets/catalog/` (`svg`\|`png`\|`webp`); `mark` is a square tile (cards, rail, hubs), `file` with `wordmark: true` is the wide lockup for showcases; brand files keep official artwork, glyphs are unique per module |
+| `menu[].glyph` | Monochrome rail icon of an item: a Phosphor name from `modules/core/assets/vendor/phosphor/icons.svg` (same meaning → same name; no repeats inside one group). `menu[].icon` emoji is the fallback. Rail groups show the mark of the module owning `<id>.menu.group`; shared groups set `icon.menu_groups` = `{ "<group key>": "assets/catalog/group.svg" }`. A brand mark replaces the glyph when it is the module's only item in a group with another tile |
 | `requires` / `optionalRequires` | Dependencies on other modules |
 | `provides` | Capability declaration (catalog / agents; runtime does not consume yet) |
 | `permissions` | `{ id, label }` — `label` = i18n key (`myid.perm.view`), not ready-made text |

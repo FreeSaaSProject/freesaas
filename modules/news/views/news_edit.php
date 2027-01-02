@@ -108,7 +108,7 @@ $newTitleKeys = [
         <option value="0">—</option>
         <?php foreach ($users as $u): ?>
           <option value="<?= (int)$u['id'] ?>"<?= (int)$row['ID_CURATOR'] === (int)$u['id'] ? ' selected' : '' ?>>
-            <?= e($u['name'] ?: $u['login']) ?>
+            <?= e(UsersRepository::staffOptionLabel($u)) ?>
           </option>
         <?php endforeach; ?>
       </select>
@@ -125,7 +125,7 @@ $newTitleKeys = [
             <input type="checkbox" name="users_resp[]" value="<?= (int)$u['id'] ?>"
               <?= in_array((int)$u['id'], $respSel, true) ? ' checked' : '' ?>>
             <?= UsersRepository::badgeHtml((int)$u['id'], false) ?>
-            <span><?= e($u['name'] ?: $u['login']) ?></span>
+            <span><?= e(UsersRepository::staffOptionLabel($u)) ?></span>
           </label>
         <?php endforeach; ?>
       </div>
@@ -196,7 +196,7 @@ $newTitleKeys = [
           <input type="checkbox" name="ACCESS_USER[]" value="<?= (int)$u['id'] ?>"
             <?= in_array((int)$u['id'], $accessUserSel, true) ? ' checked' : '' ?>>
           <?= UsersRepository::badgeHtml((int)$u['id'], false) ?>
-          <span><?= e($u['name'] ?: $u['login']) ?></span>
+          <span><?= e(UsersRepository::staffOptionLabel($u)) ?></span>
         </label>
       <?php endforeach; ?>
     </div>

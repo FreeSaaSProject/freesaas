@@ -55,7 +55,9 @@ try {
     $ok(strpos($shown(['doc_no' => '', 'id_supplier' => 999999] + $args), '#' . $id) === false, 'another supplier with that total is not');
     $partial = Acts2InRepository::dataFromPost(['id_supplier' => 15], Acts2InRepository::find($id) ?: []);
     $ok((int)$partial['id_supplier'] === 15 && (string)$partial['descr'] === 'Soap № ' . $no && (int)$partial['id_stock'] === 1, 'a partial header update keeps descr and warehouse');
-    $supplierId = (int)$pdo->query('SELECT ID FROM base_suppliers ORDER BY ID LIMIT 1')->fetchColumn();
+    $supplierId = Database::tableExists('base_suppliers')
+        ? (int)$pdo->query('SELECT ID FROM base_suppliers ORDER BY ID LIMIT 1')->fetchColumn()
+        : 0;
     if ($supplierId > 0) {
         $partial['id_supplier'] = $supplierId;
         Acts2InRepository::update($id, $partial, 1);

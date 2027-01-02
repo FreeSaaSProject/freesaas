@@ -1,5 +1,11 @@
 {
   "id": "projects",
+  "icon": {
+      "kind": "glyph",
+      "wordmark": false,
+      "file": "assets/catalog/icon.svg",
+      "mark": "assets/catalog/icon.svg"
+  },
   "name": "projects.module.name",
   "description": "projects.module.description",
   "version": "0.2.2",
@@ -46,6 +52,7 @@
     {
       "title": "projects.menu.list",
       "path": "/projects",
+      "glyph": "kanban",
       "permission": "projects.view",
       "group": "projects.menu.group",
       "kind": "work",

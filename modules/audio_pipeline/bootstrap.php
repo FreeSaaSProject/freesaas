@@ -273,6 +273,8 @@ EventBus::on('audio.settings.sections', static function ($payload) {
             $staff[] = [
                 'id' => (int)($u['id'] ?? 0),
                 'name' => trim((string)($u['name'] ?? $u['login'] ?? '')),
+                'login' => (string)($u['login'] ?? ''),
+                'label' => UsersRepository::staffOptionLabel($u),
             ];
         }
     }

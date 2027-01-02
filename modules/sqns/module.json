@@ -1,5 +1,12 @@
 {
     "id": "sqns",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.png",
+        "source": "https://static.tildacdn.com/tild6437-6539-4031-b431-616230373138/___1.svg"
+    },
     "name": "sqns.module.name",
     "description": "sqns.module.description",
     "version": "0.1.1",
@@ -257,6 +264,7 @@
             "group": "sqns.menu.group",
             "num": 10,
             "path": "/sqns",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "sqns.menu.status",
             "kind": "work"
@@ -265,6 +273,7 @@
             "group": "sqns.menu.group",
             "num": 20,
             "path": "/sqns/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "sqns.menu.import",
             "kind": "work"

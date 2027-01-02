@@ -22,6 +22,7 @@ $mustMention = [
     'phpqrcode' => 'modules/stickers/lib/phpqrcode',
     'Chart.js' => 'assets/vendor/chartjs',
     'ECharts' => 'modules/bi/assets/vendor/echarts',
+    'Phosphor Icons' => 'modules/core/assets/vendor/phosphor',
 ];
 foreach ($mustMention as $name => $path) {
     if (stripos($md, $name) === false) {

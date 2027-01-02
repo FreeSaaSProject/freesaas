@@ -1,5 +1,11 @@
 {
     "id": "video",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "video.module.name",
     "description": "video.module.description",
     "version": "0.6.7",
@@ -536,6 +542,7 @@
             "group": "video.menu.group",
             "num": 1,
             "path": "/video",
+            "glyph": "gauge",
             "icon": "📹",
             "title": "video.menu.dashboard",
             "kind": "work"
@@ -544,6 +551,7 @@
             "group": "video.menu.group",
             "num": 2,
             "path": "/video/posts",
+            "glyph": "monitor",
             "icon": "🎬",
             "title": "video.menu.posts",
             "kind": "work"
@@ -552,6 +560,7 @@
             "group": "video.menu.group",
             "num": 3,
             "path": "/video/cameras",
+            "glyph": "security-camera",
             "icon": "📷",
             "title": "video.menu.cameras",
             "kind": "crud"
@@ -560,6 +569,7 @@
             "group": "video.menu.group",
             "num": 4,
             "path": "/video/alerts",
+            "glyph": "siren",
             "icon": "🚨",
             "title": "video.menu.alerts",
             "kind": "work"
@@ -568,6 +578,7 @@
             "group": "video.menu.group",
             "num": 7,
             "path": "/video/analytics",
+            "glyph": "chart-bar",
             "icon": "📊",
             "title": "video.menu.analytics",
             "kind": "work"
@@ -576,6 +587,7 @@
             "group": "video.menu.group",
             "num": 8,
             "path": "/video/presence",
+            "glyph": "person-simple-walk",
             "icon": "📈",
             "title": "video.menu.presence",
             "kind": "work"
@@ -584,6 +596,7 @@
             "group": "video.menu.group",
             "num": 9,
             "path": "/video/appeals",
+            "glyph": "gavel",
             "icon": "⚖️",
             "title": "video.menu.appeals",
             "kind": "work"
@@ -592,6 +605,7 @@
             "group": "video.menu.group",
             "num": 5,
             "path": "/video/models",
+            "glyph": "brain",
             "icon": "🧬",
             "title": "video.menu.models",
             "kind": "crud"
@@ -600,6 +614,7 @@
             "group": "video.menu.group",
             "num": 6,
             "path": "/video/train",
+            "glyph": "graduation-cap",
             "icon": "🏋️",
             "title": "video.menu.train",
             "kind": "work"

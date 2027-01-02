@@ -1,5 +1,11 @@
 {
   "id": "timetrack",
+  "icon": {
+      "kind": "glyph",
+      "wordmark": false,
+      "file": "assets/catalog/icon.svg",
+      "mark": "assets/catalog/icon.svg"
+  },
   "name": "timetrack.module.name",
   "description": "timetrack.module.description",
   "version": "0.1.5",
@@ -50,6 +56,7 @@
     {
       "title": "timetrack.menu.summary",
       "path": "/timetrack",
+      "glyph": "hourglass-high",
       "permission": "timetrack.view_own",
       "group": "projects.menu.group",
       "kind": "work",
@@ -58,6 +65,7 @@
     {
       "title": "timetrack.menu.entries",
       "path": "/timetrack/entries",
+      "glyph": "clock",
       "permission": "timetrack.view_own",
       "group": "projects.menu.group",
       "kind": "work",
@@ -66,6 +74,7 @@
     {
       "title": "timetrack.menu.chats",
       "path": "/timetrack/chats",
+      "glyph": "chats-circle",
       "permission": "timetrack.view_own",
       "group": "projects.menu.group",
       "kind": "work",
@@ -74,6 +83,7 @@
     {
       "title": "timetrack.menu.inbox",
       "path": "/timetrack/inbox",
+      "glyph": "tray",
       "permission": "timetrack.view_own",
       "group": "projects.menu.group",
       "kind": "work",

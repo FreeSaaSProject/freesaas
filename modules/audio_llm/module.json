@@ -1,5 +1,11 @@
 {
     "id": "audio_llm",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "audio_llm.module.name",
     "description": "audio_llm.module.description",
     "version": "0.1.25",
@@ -102,6 +108,7 @@
             "group": "audio.menu.group",
             "num": 15,
             "path": "/audio/llm-studies",
+            "glyph": "microscope",
             "icon": "🧠",
             "title": "audio_llm.menu.studies"
         }

@@ -12,6 +12,7 @@ require_once __DIR__ . '/OnecWriteTransport.php';
  * recorded so a test can prove which fields were asked for. With `$ignoreSelect` it behaves like a careless
  * server that returns whole records — the hub must still drop everything outside the allowlist.
  */
+
 final class OnecMockTransport implements OnecTransport, OnecWriteTransport
 {
     /** @var array<string,list<array<string,mixed>>> */
@@ -24,7 +25,7 @@ final class OnecMockTransport implements OnecTransport, OnecWriteTransport
     /** @var list<array<string,mixed>> */
     public array $requests = [];
 
-    /** @var list<array<string,mixed>> recorded writes (OData and HTTP) */
+    /** @var list<array<string,mixed>> */
     public array $writes = [];
 
     /** @var int */
@@ -68,23 +69,79 @@ final class OnecMockTransport implements OnecTransport, OnecWriteTransport
         if ($field !== '' && $after !== '') {
             $rows = array_values(array_filter($rows, static fn (array $r): bool => (string)($r[$field] ?? '') >= $after));
         }
-        usort($rows, static function (array $a, array $b) use ($field, $key): int {
-            if ($field !== '') {
-                $c = strcmp((string)($a[$field] ?? ''), (string)($b[$field] ?? ''));
+        foreach ((array)($q['filter'] ?? []) as $f) {
+            $rows = array_values(array_filter($rows, static fn (array $r): bool => self::matches($r, (array)$f)));
+        }
+        $order = array_merge([$field, $key], array_map('strval', (array)($q['order'] ?? [])));
+        usort($rows, static function (array $a, array $b) use ($order): int {
+            foreach ($order as $o) {
+                if ($o === '') {
+                    continue;
+                }
+                $c = strcmp((string)($a[$o] ?? ''), (string)($b[$o] ?? ''));
                 if ($c !== 0) {
                     return $c;
                 }
             }
 
-            return strcmp((string)($a[$key] ?? ''), (string)($b[$key] ?? ''));
+            return 0;
         });
         $rows = array_slice($rows, max(0, (int)($q['skip'] ?? 0)), max(1, (int)($q['top'] ?? 200)));
         $select = array_map('strval', (array)($q['select'] ?? []));
         if (!$this->ignoreSelect && $select !== []) {
-            $rows = array_map(static fn (array $r): array => array_intersect_key($r, array_flip($select)), $rows);
+            $parts = [];
+            foreach ($select as $f) {
+                if (str_contains($f, '/')) {
+                    [$part, $field] = explode('/', $f, 2);
+                    $parts[$part][$field] = true;
+                }
+            }
+            $rows = array_map(static function (array $r) use ($select, $parts): array {
+                $out = array_intersect_key($r, array_flip($select));
+                foreach ($parts as $part => $fields) {
+                    if (is_array($r[$part] ?? null)) {
+                        $out[$part] = array_map(static fn ($line): array => is_array($line) ? array_intersect_key($line, $fields) : [], $r[$part]);
+                    }
+                }
+
+                return $out;
+            }, $rows);
         }
 
         return ['ok' => true, 'rows' => $rows, 'error' => ''];
+    }
+
+    /**
+     * @param array<string,mixed> $r
+     * @param array<string,mixed> $f
+     */
+    private static function matches(array $r, array $f): bool
+    {
+        $type = (string)($f['type'] ?? 'string');
+        $v = $r[(string)($f['field'] ?? '')] ?? null;
+        if ($v === null && in_array($type, ['guid', 'cast'], true)) {
+            $v = '00000000-0000-0000-0000-000000000000';
+        }
+        $want = $f['value'] ?? '';
+        $op = (string)($f['op'] ?? 'eq');
+        if ($op === 'in') {
+            return in_array((string)$v, array_map('strval', (array)$want), true);
+        }
+        if ($op === 'startswith') {
+            return str_starts_with((string)$v, (string)$want);
+        }
+        if ($type === 'bool') {
+            $eq = (bool)$v === (bool)$want;
+        } elseif ($type === 'number') {
+            if ($op === 'gt') {
+                return (float)$v > (float)$want;
+            }
+            $eq = (float)$v === (float)$want;
+        } else {
+            $eq = (string)$v === (string)$want;
+        }
+
+        return $op === 'ne' ? !$eq : $eq;
     }
 
     public function odataCreate(string $set, array $fields): array

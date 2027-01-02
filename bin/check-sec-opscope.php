@@ -6,6 +6,11 @@ if (!is_dir(dirname(__DIR__) . "/modules/llm")) {
     echo "SKIP modules/llm is not on disk\n";
     exit(0);
 }
+require_once dirname(__DIR__) . '/app/bootstrap.php';
+if (!ModuleManager::isEnabled('llm') || !ModuleManager::isEnabled('assistant')) {
+    echo "SKIP llm or assistant disabled\n";
+    exit(0);
+}
 
 /**
  * What OAuth/MCP bearers may do with product tools (`OAuthOpScope`, [llm] oauth_superadmin_ops,

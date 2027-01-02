@@ -11,10 +11,12 @@ declare(strict_types=1);
 /** @var int $perPage */
 /** @var bool $showAll */
 /** @var array $filters */
-/** @var list<array{key:string,label:string}> $extraColumns */
+/** @var list<array{key:string,label:string,format?:string}> $extraColumns */
+/** @var string $filtersHtml */
 $path = '/users';
 $showAll = !empty($showAll);
 $extraColumns = is_array($extraColumns ?? null) ? $extraColumns : [];
+$filtersHtml = (string)($filtersHtml ?? '');
 $hasNum = Database::columnExists('base_users', 'num');
 $canClone = Auth::capability('SUPERADMIN_ACCESS');
 $pager = ListQuery::pager((int)$total, (int)$page, (int)$perPage, $path, $filters, $showAll);
@@ -35,6 +37,7 @@ $colSpan = 5 + ($hasNum ? 1 : 0) + count($extraColumns) + ($canClone ? 1 : 0);
     <option value="0"<?= $enabled === '0' ? ' selected' : '' ?>><?= te('core.users.filter_disabled') ?></option>
     <option value=""<?= $enabled === '' ? ' selected' : '' ?>><?= te('core.common.all') ?></option>
   </select>
+  <?= $filtersHtml ?>
 </form>
 
 <?= $pager ?>
@@ -114,8 +117,17 @@ $colSpan = 5 + ($hasNum ? 1 : 0) + count($extraColumns) + ($canClone ? 1 : 0);
           <?php
             $key = (string)($col['key'] ?? '');
             $val = $key !== '' ? trim((string)($u[$key] ?? '')) : '';
+            $plain = (($col['format'] ?? '') === 'text');
           ?>
-          <td class="muted"><?= $val !== '' ? '<code>' . e($val) . '</code>' : '—' ?></td>
+          <td class="muted"><?php
+            if ($val === '') {
+                echo '—';
+            } elseif ($plain) {
+                echo e($val);
+            } else {
+                echo '<code>' . e($val) . '</code>';
+            }
+          ?></td>
         <?php endforeach; ?>
         <?php if ($canClone): ?>
           <td>

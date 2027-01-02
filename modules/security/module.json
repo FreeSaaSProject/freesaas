@@ -1,5 +1,11 @@
 {
     "id": "security",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "security.module.name",
     "description": "security.module.description",
     "version": "0.1.4",
@@ -357,6 +363,7 @@
             "group": "core.menu.group.data_security",
             "num": 10,
             "path": "/security",
+            "glyph": "notebook",
             "icon": "🛡️",
             "title": "security.menu.events",
             "permission": "security.view"
@@ -365,6 +372,7 @@
             "group": "core.menu.group.data_security",
             "num": 11,
             "path": "/security/workday",
+            "glyph": "timer",
             "icon": "⏱️",
             "title": "security.menu.workday",
             "permission": "security.view"
@@ -373,6 +381,7 @@
             "group": "core.menu.group.data_security",
             "num": 13,
             "path": "/security/data",
+            "glyph": "map-trifold",
             "icon": "🗂️",
             "title": "security.menu.data",
             "permission": "security.view"

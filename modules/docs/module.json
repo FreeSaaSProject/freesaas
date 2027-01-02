@@ -1,5 +1,11 @@
 {
     "id": "docs",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "docs.module.name",
     "description": "docs.module.description",
     "version": "0.2.21",
@@ -572,6 +578,7 @@
             "group": "docs.menu.group",
             "num": 1,
             "path": "/documents",
+            "glyph": "files",
             "icon": "📄",
             "title": "docs.menu.list",
             "permission": "docs.view"
@@ -580,6 +587,7 @@
             "group": "docs.menu.group",
             "num": 20,
             "path": "/documents/defs",
+            "glyph": "layout",
             "icon": "📑",
             "title": "docs.menu.defs",
             "permission": "docs.manage",
@@ -589,6 +597,7 @@
             "group": "docs.menu.group",
             "num": 25,
             "path": "/documents/fill-templates",
+            "glyph": "pencil-line",
             "icon": "✍️",
             "title": "docs.menu.fill_templates",
             "permission": "docs.medical",

@@ -1,5 +1,12 @@
 {
     "id": "sberzdorovye",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://sberhealth.ru/_next/static/media/logo.8ad97082.svg"
+    },
     "name": "sberzdorovye.module.name",
     "description": "sberzdorovye.module.description",
     "version": "0.1.2",
@@ -61,6 +68,7 @@
         {
             "title": "sberzdorovye.menu.status",
             "path": "/sberzdorovye",
+            "glyph": "pulse",
             "group": "sberzdorovye.menu.group",
             "permission": "sberzdorovye.view",
             "kind": "work",

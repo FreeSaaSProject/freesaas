@@ -251,7 +251,51 @@ final class UsersRepository
                 'status_name' => $names[$statusId] ?? '',
             ];
         }
+        if (!$excludeSuperadmin) {
+            $payload = EventBus::emit('core.staff.rows', ['items' => $out]);
+            if (is_array($payload) && isset($payload['items']) && is_array($payload['items'])) {
+                $out = $payload['items'];
+            }
+        }
         return $out;
+    }
+
+    /**
+     * Display label for a staff picker row. Modules may set `label` (e.g. branch names).
+     *
+     * @param array<string,mixed> $u
+     */
+    public static function staffOptionLabel(array $u): string
+    {
+        $label = trim((string)($u['label'] ?? ''));
+        if ($label !== '') {
+            return $label;
+        }
+        $name = trim((string)($u['name'] ?? ''));
+        return $name !== '' ? $name : (string)($u['login'] ?? '');
+    }
+
+    /**
+     * @param array<int,string> $labels
+     * @return array<int,string>
+     */
+    public static function decorateStaffLabels(array $labels): array
+    {
+        if ($labels === []) {
+            return $labels;
+        }
+        $payload = EventBus::emit('core.staff.labels', ['labels' => $labels]);
+        if (is_array($payload) && isset($payload['labels']) && is_array($payload['labels'])) {
+            $out = [];
+            foreach ($payload['labels'] as $id => $label) {
+                $id = (int)$id;
+                if ($id > 0) {
+                    $out[$id] = (string)$label;
+                }
+            }
+            return $out !== [] ? $out : $labels;
+        }
+        return $labels;
     }
 
     /**
@@ -283,7 +327,7 @@ final class UsersRepository
             $enabled = !empty($u['enabled']);
             $out[$id] = $label . ($enabled ? '' : ' (' . t('core.users.filter_disabled') . ')');
         }
-        return $out;
+        return self::decorateStaffLabels($out);
     }
 
     /**
@@ -321,7 +365,7 @@ final class UsersRepository
             $out[$id] = $label;
         }
         asort($out, SORT_STRING | SORT_FLAG_CASE);
-        return $out;
+        return self::decorateStaffLabels($out);
     }
 
     /**
@@ -348,7 +392,7 @@ final class UsersRepository
             }
             $out[$id] = $label;
         }
-        return $out;
+        return self::decorateStaffLabels($out);
     }
 
     /**
@@ -438,7 +482,7 @@ final class UsersRepository
     }
 
     /**
-     * @param array{q?:string,enabled?:string|null,limit?:int,offset?:int,order?:string} $opts
+     * @param array{q?:string,enabled?:string|null,limit?:int,offset?:int,order?:string,ids?:list<int>} $opts
      * @return array{items:list<array>, total:int}
      */
     public static function list(array $opts = []): array
@@ -467,6 +511,19 @@ final class UsersRepository
 
         $where = ['1=1'];
         $params = [];
+        if (array_key_exists('ids', $opts) && is_array($opts['ids'])) {
+            $ids = [];
+            foreach ($opts['ids'] as $rawId) {
+                $id = (int)$rawId;
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+            if ($ids === []) {
+                return ['items' => [], 'total' => 0];
+            }
+            $where[] = 'id IN (' . implode(',', $ids) . ')';
+        }
         if ($enabled === '1' || $enabled === '0') {
             $where[] = 'enabled = ?';
             $params[] = $enabled;

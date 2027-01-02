@@ -1,5 +1,12 @@
 {
     "id": "infodent",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.png",
+        "mark": "assets/catalog/mark.png",
+        "source": "https://demo.infoclinica.ru/customer-assets/images/pwa-logo192.png"
+    },
     "name": "infodent.module.name",
     "description": "infodent.module.description",
     "version": "0.2.1",
@@ -250,6 +257,7 @@
             "group": "infodent.menu.group",
             "num": 10,
             "path": "/infodent",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "infodent.menu.status",
             "kind": "work"
@@ -258,6 +266,7 @@
             "group": "infodent.menu.group",
             "num": 20,
             "path": "/infodent/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "infodent.menu.import",
             "kind": "work"

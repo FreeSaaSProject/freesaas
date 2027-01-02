@@ -1,5 +1,11 @@
 {
     "id": "social",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "social.module.name",
     "description": "social.module.description",
     "version": "0.1.28",
@@ -1313,6 +1319,7 @@
             "group": "social.menu.group",
             "num": 10,
             "path": "/social/calendar",
+            "glyph": "calendar-dots",
             "title": "social.menu.calendar",
             "kind": "work"
         },
@@ -1320,6 +1327,7 @@
             "group": "social.menu.group",
             "num": 20,
             "path": "/social/backlog",
+            "glyph": "lightbulb",
             "title": "social.menu.backlog",
             "kind": "work"
         },
@@ -1327,6 +1335,7 @@
             "group": "social.menu.group",
             "num": 25,
             "path": "/social/series",
+            "glyph": "stack",
             "title": "social.menu.series",
             "kind": "work"
         },
@@ -1334,6 +1343,7 @@
             "group": "social.menu.group",
             "num": 30,
             "path": "/social/board",
+            "glyph": "kanban",
             "title": "social.menu.board",
             "kind": "work"
         },
@@ -1341,6 +1351,7 @@
             "group": "social.menu.group",
             "num": 40,
             "path": "/social/assets",
+            "glyph": "film-strip",
             "title": "social.menu.assets",
             "kind": "crud"
         },
@@ -1348,6 +1359,7 @@
             "group": "social.menu.group",
             "num": 50,
             "path": "/social/hashtags",
+            "glyph": "hash",
             "title": "social.menu.hashtags",
             "kind": "crud"
         },
@@ -1355,6 +1367,7 @@
             "group": "social.menu.group",
             "num": 55,
             "path": "/social/material-tags",
+            "glyph": "tag",
             "title": "social.menu.material_tags",
             "kind": "crud"
         },
@@ -1362,6 +1375,7 @@
             "group": "social.menu.group",
             "num": 60,
             "path": "/social/outbox",
+            "glyph": "queue",
             "title": "social.menu.outbox",
             "kind": "work"
         },

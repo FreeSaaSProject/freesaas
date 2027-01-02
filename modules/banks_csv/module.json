@@ -1,5 +1,11 @@
 {
     "id": "banks_csv",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "banks_csv.module.name",
     "version": "0.1.2",
     "type": "bank",

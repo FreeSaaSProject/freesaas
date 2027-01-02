@@ -7,8 +7,8 @@ require_once __DIR__ . '/OnecWriteTransport.php';
 /**
  * Standard OData interface of 1C:Enterprise (`.../odata/standard.odata`), HTTP Basic.
  * Pull is GET. Writes (POST/PATCH/DELETE) are used only when a connection enables push.
- * Every request goes through SafeHttp (https only, DNS pinned, size cap); LAN targets only when the connection
- * allows them. Error text from 1C is never kept: it can quote a record.
+ * Every request goes through SafeHttp (https, DNS pinned, size cap); LAN targets only when the connection
+ * allows them, plain http only for hosts listed in `[onec] allow_http_hosts`. Error text from 1C is never kept: it can quote a record.
  */
 final class OnecODataTransport implements OnecTransport, OnecWriteTransport
 {
@@ -27,14 +27,17 @@ final class OnecODataTransport implements OnecTransport, OnecWriteTransport
     private $timeout;
     /** @var string */
     private $httpBase;
+    /** @var bool */
+    private $allowHttp;
 
-    public function __construct(string $baseUrl, string $user, string $pass, bool $allowPrivate = false, int $timeout = 30, string $httpBase = '')
+    public function __construct(string $baseUrl, string $user, string $pass, bool $allowPrivate = false, int $timeout = 30, string $httpBase = '', bool $allowHttp = false)
     {
         $this->base = rtrim(trim($baseUrl), '/');
         $this->user = $user;
         $this->pass = $pass;
         $this->allowPrivate = $allowPrivate;
         $this->timeout = max(5, min(120, $timeout));
+        $this->allowHttp = $allowHttp;
         $derived = preg_replace('#/odata/standard\.odata$#i', '', $this->base) ?: $this->base;
         $this->httpBase = rtrim(trim($httpBase) !== '' ? trim($httpBase) : (string)$derived, '/');
     }
@@ -55,7 +58,11 @@ final class OnecODataTransport implements OnecTransport, OnecWriteTransport
         if ($set === '' || preg_match('/^[\p{L}\p{N}_]+$/u', $set) !== 1) {
             return ['ok' => false, 'rows' => [], 'error' => 'bad_set'];
         }
-        $r = $this->get($this->base . '/' . rawurlencode($set) . '?' . self::query($q), self::MAX_PAGE_BYTES, true);
+        $query = self::query($q);
+        if ($query === 'invalid') {
+            return ['ok' => false, 'rows' => [], 'error' => 'bad_filter'];
+        }
+        $r = $this->get($this->base . '/' . rawurlencode($set) . '?' . $query, self::MAX_PAGE_BYTES, true);
         if (!$r['ok']) {
             return ['ok' => false, 'rows' => [], 'error' => $r['error']];
         }
@@ -85,27 +92,101 @@ final class OnecODataTransport implements OnecTransport, OnecWriteTransport
      */
     public static function query(array $q): string
     {
-        $parts = ['$format=json', '$top=' . max(1, min(1000, (int)($q['top'] ?? 200)))];
+        $parts = ['$format=json', '$top=' . max(1, min(5000, (int)($q['top'] ?? 200)))];
         $skip = max(0, (int)($q['skip'] ?? 0));
         if ($skip > 0) {
             $parts[] = '$skip=' . $skip;
         }
-        $select = array_values(array_unique(array_filter(array_map('strval', (array)($q['select'] ?? [])), static fn (string $f): bool => preg_match('/^[\p{L}\p{N}_.]+$/u', $f) === 1)));
+        $select = array_values(array_unique(array_filter(array_map('strval', (array)($q['select'] ?? [])), static fn (string $f): bool => preg_match('#^[\p{L}\p{N}_.]+(/[\p{L}\p{N}_]+)?$#u', $f) === 1)));
         if ($select !== []) {
-            $parts[] = '$select=' . implode(',', array_map('rawurlencode', $select));
+            $parts[] = '$select=' . implode(',', array_map(static fn (string $f): string => str_replace('%2F', '/', rawurlencode($f)), $select));
         }
         $field = (string)($q['cursor_field'] ?? '');
         $after = (string)($q['after'] ?? '');
+        $filters = [];
         if ($field !== '' && preg_match('/^[\p{L}\p{N}_.]+$/u', $field) === 1 && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/', $after) === 1) {
-            $parts[] = '$filter=' . rawurlencode($field . " ge datetime'" . $after . "'");
+            $filters[] = $field . " ge datetime'" . $after . "'";
+        }
+        foreach ((array)($q['filter'] ?? []) as $f) {
+            $expr = is_array($f) ? self::filterExpr($f) : '';
+            if ($expr === '') {
+                return 'invalid';
+            }
+            $filters[] = $expr;
+        }
+        if ($filters !== []) {
+            $parts[] = '$filter=' . rawurlencode(implode(' and ', $filters));
         }
         $key = (string)($q['key'] ?? '');
-        $order = array_values(array_filter([$field, $key], static fn (string $f): bool => $f !== '' && preg_match('/^[\p{L}\p{N}_.]+$/u', $f) === 1));
+        $extra = array_map('strval', (array)($q['order'] ?? []));
+        $order = array_values(array_unique(array_filter(array_merge([$field, $key], $extra), static fn (string $f): bool => $f !== '' && preg_match('/^[\p{L}\p{N}_.]+$/u', $f) === 1)));
         if ($order !== []) {
             $parts[] = '$orderby=' . implode(',', array_map('rawurlencode', $order));
         }
+        if (!empty($q['allowed_only'])) {
+            $parts[] = 'allowedOnly=true';
+        }
 
         return implode('&', $parts);
+    }
+
+    /**
+     * @param array<string,mixed> $f
+     */
+    public static function filterExpr(array $f): string
+    {
+        $field = (string)($f['field'] ?? '');
+        $op = (string)($f['op'] ?? 'eq');
+        $type = (string)($f['type'] ?? 'string');
+        if (preg_match('/^[\p{L}\p{N}_]{1,100}$/u', $field) !== 1) {
+            return '';
+        }
+        $lit = static function ($v) use ($type, $f): string {
+            $v = is_scalar($v) ? (string)$v : '';
+            switch ($type) {
+                case 'guid':
+                    return self::isGuid($v) ? "guid'" . $v . "'" : '';
+                case 'cast':
+                    $cast = (string)($f['cast'] ?? '');
+                    return self::isGuid($v) && preg_match('/^[\p{L}\p{N}_]{1,100}$/u', $cast) === 1 ? "cast(guid'" . $v . "','" . $cast . "')" : '';
+                case 'bool':
+                    return in_array($v, ['1', 'true'], true) ? 'true' : 'false';
+                case 'number':
+                    return is_numeric($v) ? (string)(0 + $v) : '';
+                case 'string':
+                    return preg_match('/^[\p{L}\p{N}_ .-]{0,100}$/u', $v) === 1 ? "'" . $v . "'" : '';
+            }
+
+            return '';
+        };
+        if ($op === 'in') {
+            $ors = [];
+            foreach ((array)($f['value'] ?? []) as $v) {
+                $l = $lit($v);
+                if ($l === '') {
+                    return '';
+                }
+                $ors[] = $field . ' eq ' . $l;
+            }
+
+            return $ors === [] ? '' : '(' . implode(' or ', $ors) . ')';
+        }
+        if ($op === 'startswith') {
+            $l = $type === 'string' ? $lit($f['value'] ?? '') : '';
+
+            return $l === '' || $l === "''" ? '' : 'startswith(' . $field . ',' . $l . ')';
+        }
+        if (!in_array($op, ['eq', 'ne', 'gt'], true)) {
+            return '';
+        }
+        $l = $lit($f['value'] ?? '');
+
+        return $l === '' ? '' : $field . ' ' . $op . ' ' . $l;
+    }
+
+    public static function isGuid(string $v): bool
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $v) === 1;
     }
 
     /** @return list<string> */
@@ -175,7 +256,7 @@ final class OnecODataTransport implements OnecTransport, OnecWriteTransport
         if ($this->user !== '' || $this->pass !== '') {
             $headers[] = 'Authorization: Basic ' . base64_encode($this->user . ':' . $this->pass);
         }
-        $res = SafeHttp::send($method, $this->httpBase . $path, $body, $headers, self::MAX_PAGE_BYTES, $this->timeout, $this->allowPrivate);
+        $res = SafeHttp::send($method, $this->httpBase . $path, $body, $headers, self::MAX_PAGE_BYTES, $this->timeout, $this->allowPrivate, !$this->allowHttp);
         if (!$res['ok'] && (int)$res['http'] === 0) {
             return ['ok' => false, 'http' => 0, 'body' => '', 'error' => self::errorCode((string)$res['error'], 0)];
         }
@@ -237,7 +318,7 @@ final class OnecODataTransport implements OnecTransport, OnecWriteTransport
         if ($this->user !== '' || $this->pass !== '') {
             $headers[] = 'Authorization: Basic ' . base64_encode($this->user . ':' . $this->pass);
         }
-        $res = SafeHttp::send($method, $url, $body, $headers, self::MAX_PAGE_BYTES, $this->timeout, $this->allowPrivate);
+        $res = SafeHttp::send($method, $url, $body, $headers, self::MAX_PAGE_BYTES, $this->timeout, $this->allowPrivate, !$this->allowHttp);
         if (!$res['ok']) {
             return ['ok' => false, 'body' => '', 'error' => self::errorCode((string)$res['error'], (int)$res['http'])];
         }
@@ -255,7 +336,7 @@ final class OnecODataTransport implements OnecTransport, OnecWriteTransport
         if ($this->user !== '' || $this->pass !== '') {
             $headers[] = 'Authorization: Basic ' . base64_encode($this->user . ':' . $this->pass);
         }
-        $res = SafeHttp::get($url, $maxBytes, $this->timeout, 0, $headers, $this->allowPrivate);
+        $res = SafeHttp::get($url, $maxBytes, $this->timeout, 0, $headers, $this->allowPrivate, !$this->allowHttp);
         if (!$res['ok']) {
             return ['ok' => false, 'body' => '', 'error' => self::errorCode((string)$res['error'], (int)$res['http'])];
         }

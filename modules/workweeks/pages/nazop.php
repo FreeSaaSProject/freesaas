@@ -138,6 +138,14 @@ $opsFilter = array_values(array_unique(array_filter($opsFilter)));
 
 $matrix = WorkweeksRepository::nazopMatrix((int)$startTs, $dayCount, $opsFilter);
 $availableOps = WorkweeksRepository::listAssignableStaff();
+$opLabels = [];
+foreach ($availableOps as $oid => $info) {
+    $opLabels[(int)$oid] = (string)($info['label'] ?? '');
+}
+$opLabels = UsersRepository::decorateStaffLabels($opLabels);
+foreach ($availableOps as $oid => $info) {
+    $availableOps[$oid]['label'] = $opLabels[(int)$oid] ?? (string)($info['label'] ?? '');
+}
 $canManageOps = !$myOnly && $availableOps !== [];
 
 if ($wantsJson) {

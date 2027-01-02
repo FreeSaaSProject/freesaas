@@ -2,9 +2,10 @@
 declare(strict_types=1);
 
 // The hub sinks into the import hub (id map, batches, pseudonymized data mode): load its libs first.
-foreach (['ImportIdMapRepository', 'ImportBatchesRepository', 'ImportPhone', 'ImportDataMode', 'Pseudonymizer', 'ImportMinimizer', 'ImportApply'] as $importLib) {
+foreach (['ImportIdMapRepository', 'ImportBatchesRepository', 'ImportPhone', 'ImportDataMode', 'Pseudonymizer', 'ImportMinimizer', 'ImportApply', 'ImportExtensions'] as $importLib) {
     require_once base_path('modules/import/lib/' . $importLib . '.php');
 }
+require_once __DIR__ . '/lib/OnecLookups.php';
 require_once __DIR__ . '/lib/OnecConfiguration.php';
 require_once __DIR__ . '/lib/OnecConfigurations.php';
 require_once __DIR__ . '/lib/OnecValue.php';

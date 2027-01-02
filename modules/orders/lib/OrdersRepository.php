@@ -9,6 +9,9 @@ final class OrdersRepository
     /** Statuses counted as “new / placed” for notices and status=new filters. */
     public const NEW_STATUSES = ['cashComplete'];
 
+    /** SOURCE of appointments mirrored from an external system by the import hub. */
+    public const SOURCE_IMPORT = 'import';
+
     /**
      * UI status filter keys → i18n label keys (DB STATUS values stay raw).
      *
@@ -668,6 +671,20 @@ final class OrdersRepository
                 'name' => $name . ' (' . t('orders.edit.staff_not_on_shift') . ')',
             ];
         }
+        $labels = [];
+        foreach ($byId as $oid => $row) {
+            $labels[(int)$oid] = (string)($row['name'] ?? '');
+        }
+        $payload = EventBus::emit('core.staff.labels', ['labels' => $labels]);
+        if (is_array($payload) && isset($payload['labels']) && is_array($payload['labels'])) {
+            foreach ($payload['labels'] as $oid => $label) {
+                $oid = (int)$oid;
+                if (isset($byId[$oid])) {
+                    $byId[$oid]['name'] = (string)$label;
+                    $byId[$oid]['label'] = (string)$label;
+                }
+            }
+        }
         $out = array_values($byId);
         usort($out, static function (array $a, array $b): int {
             return strcasecmp($a['name'], $b['name']);
@@ -823,6 +840,50 @@ final class OrdersRepository
         }
 
         return $orderId;
+    }
+
+    /**
+     * Write an appointment mirrored from an external system (import hub). The external system owns it: no phone is
+     * required, the original creation time is kept, and neither `orders.created` nor notifications are fired.
+     *
+     * @param array<string,mixed> $data
+     */
+    public static function saveMirror(int $id, array $data): int
+    {
+        $now = time();
+        $summ = max(0.0, round((float)($data['summ'] ?? 0), 2));
+        $cols = [
+            'DT_CREATE' => (int)($data['dt_create'] ?? $now),
+            'DT_UPDATE_BY_USER' => $now,
+            'DT_SAVE' => $now,
+            'DT_EVENT_NEW' => (int)($data['dt_event'] ?? 0),
+            'ID_USER' => max(0, (int)($data['id_user'] ?? 0)),
+            'ID_COSMETOLOG' => max(0, (int)($data['id_cosmetolog'] ?? 0)),
+            'CART' => self::encodeCart((array)($data['cart_lines'] ?? [])),
+            'PHONE' => mb_substr((string)(preg_replace('/\D+/', '', (string)($data['phone'] ?? '')) ?? ''), 0, 11),
+            'STATUS' => mb_substr((string)($data['status'] ?? 'cashComplete'), 0, 255),
+            'COMMENT' => (string)($data['comment'] ?? ''),
+            'SUMM' => $summ,
+            'SUMM_REAL' => $summ,
+        ];
+        if (self::hasBranchCol()) {
+            $cols['ID_BRANCH'] = max(0, (int)($data['id_branch'] ?? 0));
+        }
+        $pdo = Database::pdo();
+        if ($id > 0) {
+            $set = implode(', ', array_map(static fn (string $c): string => '`' . $c . '` = ?', array_keys($cols)));
+            $pdo->prepare("UPDATE base_orders SET {$set} WHERE ID = ?")->execute([...array_values($cols), $id]);
+            return $id;
+        }
+        $cols['UID'] = substr(bin2hex(random_bytes(8)), 0, 15);
+        if (Database::columnExists('base_orders', 'SOURCE')) {
+            $cols['SOURCE'] = self::SOURCE_IMPORT;
+        }
+        $cols += Database::requiredColumnDefaults('base_orders', array_keys($cols));
+        $names = implode(', ', array_map(static fn (string $c): string => '`' . $c . '`', array_keys($cols)));
+        $ph = implode(', ', array_fill(0, count($cols), '?'));
+        $pdo->prepare("INSERT INTO base_orders ({$names}) VALUES ({$ph})")->execute(array_values($cols));
+        return (int)$pdo->lastInsertId();
     }
 
     /**
@@ -1064,6 +1125,10 @@ final class OrdersRepository
                 $branchWhere = ' AND ' . $bf['sql'];
                 $branchParams = $bf['params'];
             }
+        }
+        if (Database::columnExists('base_orders', 'SOURCE')) {
+            // Mirrored appointments are handled in the external system and need no action here.
+            $branchWhere .= " AND (SOURCE IS NULL OR SOURCE <> '" . self::SOURCE_IMPORT . "')";
         }
 
         $today = self::countRaw(

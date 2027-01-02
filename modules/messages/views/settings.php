@@ -42,6 +42,11 @@ $agentSend = !empty($agentSend);
       <h2><?= te('messages.settings.add_account') ?></h2>
       <form method="post" class="messages-filters">
         <input type="hidden" name="action" value="account_create">
+        <div class="messages-provider-marks">
+          <?php foreach ($providers as $provider): ?>
+            <span class="hub-brand"><?= ModuleIcons::pluginHtml((string)($provider['module'] ?? ''), t((string)$provider['label_key']), 'sm') ?><?= te((string)$provider['label_key']) ?></span>
+          <?php endforeach; ?>
+        </div>
         <select name="provider">
           <?php foreach ($providers as $provider): ?>
             <option value="<?= e((string)$provider['id']) ?>"><?= te((string)$provider['label_key']) ?></option>

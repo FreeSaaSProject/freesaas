@@ -1,5 +1,12 @@
 {
     "id": "bitrix",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:Bitrix24-logo-ru.svg"
+    },
     "name": "bitrix.module.name",
     "description": "bitrix.module.description",
     "version": "0.1.9",
@@ -183,6 +190,7 @@
             "group": "bitrix.menu.group",
             "num": 10,
             "path": "/bitrix",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "bitrix.menu.status",
             "kind": "work"
@@ -191,6 +199,7 @@
             "group": "bitrix.menu.group",
             "num": 20,
             "path": "/bitrix/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "bitrix.menu.import",
             "kind": "work"

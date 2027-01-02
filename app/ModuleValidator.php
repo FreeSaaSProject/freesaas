@@ -92,6 +92,10 @@ final class ModuleValidator
                     $errors[] = "menu.{$fk} missing in catalogs: {$v}";
                 }
             }
+            $glyph = $m['glyph'] ?? '';
+            if ($glyph !== '' && class_exists('ModuleIcons', false) && (!is_string($glyph) || !ModuleIcons::hasRailGlyph($glyph))) {
+                $warnings[] = 'menu.glyph not in ' . ModuleIcons::RAIL_SPRITE . ': ' . (is_string($glyph) ? $glyph : '?');
+            }
         }
         if ($name !== '' && strpos($name, '.') !== false && !self::catalogHasKey($name)) {
             $errors[] = 'module name key missing in catalogs: ' . $name;
@@ -192,6 +196,14 @@ final class ModuleValidator
                     }
                 }
             }
+        }
+
+        if (array_key_exists('icon', $meta)) {
+            foreach (ModuleIcons::validate($moduleId, $meta, $dir) as $iconErr) {
+                $errors[] = $iconErr;
+            }
+        } else {
+            $warnings[] = 'manifest missing icon (brand lockup or glyph under assets/catalog/)';
         }
 
         // catalog block: categories[] / tags / screenshots

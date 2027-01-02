@@ -1,5 +1,11 @@
 {
     "id": "payments",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "payments.module.name",
     "description": "payments.module.description",
     "version": "1.0.29",
@@ -119,6 +125,7 @@
             "num": 20,
             "kind": "work",
             "path": "/payments",
+            "glyph": "hand-coins",
             "icon": "💵",
             "title": "payments.menu.list"
         },

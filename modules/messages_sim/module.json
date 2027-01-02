@@ -1,5 +1,11 @@
 {
     "id": "messages_sim",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "messages_sim.module.name",
     "description": "messages_sim.module.description",
     "version": "0.1.1",

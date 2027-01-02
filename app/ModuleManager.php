@@ -1169,6 +1169,7 @@ final class ModuleManager
                     'num' => $num,
                     'module' => $id,
                     'icon' => $icon,
+                    'glyph' => is_string($row['glyph'] ?? null) ? trim($row['glyph']) : '',
                 ];
                 if ($permission !== null) {
                     $item['permission'] = $permission;
@@ -1340,6 +1341,7 @@ final class ModuleManager
                 'num' => (int)$first['num'],
                 'module' => (string)$landing['module'],
                 'icon' => '⚙️',
+                'glyph' => class_exists('ModuleIcons', false) ? ModuleIcons::RAIL_SETTINGS_GLYPH : '',
                 'settings_paths' => $paths,
             ];
             foreach ($indexes as $n => $i) {

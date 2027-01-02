@@ -1,5 +1,12 @@
 {
     "id": "gcal",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:Google_Calendar_icon_(2020).svg"
+    },
     "name": "gcal.module.name",
     "description": "gcal.module.description",
     "summary": "gcal.module.summary",

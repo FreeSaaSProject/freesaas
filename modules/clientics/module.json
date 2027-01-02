@@ -1,5 +1,12 @@
 {
     "id": "clientics",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://klientiks.ru/"
+    },
     "name": "clientics.module.name",
     "description": "clientics.module.description",
     "version": "0.2.8",
@@ -322,6 +329,7 @@
             "group": "clientics.menu.group",
             "num": 10,
             "path": "/clientics",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "clientics.menu.status",
             "kind": "work"
@@ -330,6 +338,7 @@
             "group": "clientics.menu.group",
             "num": 20,
             "path": "/clientics/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "clientics.menu.import",
             "kind": "work"

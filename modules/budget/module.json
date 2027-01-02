@@ -1,5 +1,11 @@
 {
     "id": "budget",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "budget.module.name",
     "description": "budget.module.description",
     "version": "0.2.9",
@@ -319,6 +325,7 @@
             "group": "core.menu.group.finance",
             "num": 34,
             "path": "/budget",
+            "glyph": "chart-pie-slice",
             "icon": "📒",
             "title": "budget.menu.sheet",
             "kind": "work"
@@ -327,6 +334,7 @@
             "group": "core.menu.group.finance",
             "num": 35,
             "path": "/budget/income",
+            "glyph": "trend-up",
             "icon": "📈",
             "title": "budget.menu.income",
             "kind": "work"

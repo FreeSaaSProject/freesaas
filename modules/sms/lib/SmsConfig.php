@@ -63,6 +63,7 @@ final class SmsConfig
             }
             $out[] = [
                 'id' => (string)$id,
+                'module' => (string)($meta['module'] ?? ''),
                 'label_key' => (string)($meta['label_key'] ?? $id),
                 'hint_key' => (string)($meta['hint_key'] ?? ''),
                 'fields' => $fields,

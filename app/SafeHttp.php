@@ -242,12 +242,13 @@ final class SafeHttp
         int $timeout = 10,
         int $maxRedirects = 3,
         array $headers = [],
-        bool $allowPrivate = false
+        bool $allowPrivate = false,
+        bool $httpsOnly = true
     ): array {
         $empty = ['ok' => false, 'body' => '', 'http' => 0, 'error' => '', 'final_url' => $url];
         $current = $url;
         for ($hop = 0; $hop <= $maxRedirects; $hop++) {
-            $v = self::validateOutboundUrl($current, true, $allowPrivate);
+            $v = self::validateOutboundUrl($current, $httpsOnly, $allowPrivate);
             if (!$v['ok']) {
                 $empty['error'] = $v['error'];
                 $empty['final_url'] = $current;
@@ -275,7 +276,7 @@ final class SafeHttp
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_TIMEOUT => $timeout,
                 CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
-                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_PROTOCOLS => $httpsOnly ? CURLPROTO_HTTPS : (CURLPROTO_HTTPS | CURLPROTO_HTTP),
                 CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
@@ -381,13 +382,14 @@ final class SafeHttp
         array $headers = [],
         int $maxBytes = self::DEFAULT_MAX_BYTES,
         int $timeout = 30,
-        bool $allowPrivate = false
+        bool $allowPrivate = false,
+        bool $httpsOnly = true
     ): array {
         $method = strtoupper(trim($method));
         if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             return ['ok' => false, 'body' => '', 'http' => 0, 'error' => 'bad method'];
         }
-        $v = self::validateOutboundUrl($url, true, $allowPrivate);
+        $v = self::validateOutboundUrl($url, $httpsOnly, $allowPrivate);
         if (!$v['ok']) {
             return ['ok' => false, 'body' => '', 'http' => 0, 'error' => $v['error']];
         }
@@ -401,7 +403,7 @@ final class SafeHttp
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_TIMEOUT => $timeout,
             CURLOPT_CONNECTTIMEOUT => min(8, $timeout),
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_PROTOCOLS => $httpsOnly ? CURLPROTO_HTTPS : (CURLPROTO_HTTPS | CURLPROTO_HTTP),
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_ENCODING => '',

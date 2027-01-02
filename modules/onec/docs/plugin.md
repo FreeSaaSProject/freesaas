@@ -11,7 +11,7 @@ Shipped (**draft**: names are plausible 1C naming, not yet checked against a rea
 
 | module | covers | notes |
 |--------|--------|-------|
-| `onec_bit_umc` | BIT.UMC medical information system: patients → clients, doctors → staff, services, visits → procedures, payments, refunds | address, passport, SNILS, diagnosis, complaints are listed with `default:false` (documented, never requested); push writes patients and visits over OData when the connection enables it |
+| `onec_bit_umc` | BIT.UMC: patients from sales and the Clients catalog, staff from `Catalog_Сотрудники`, services from `Catalog_Номенклатура`, visits/payments/refunds from `Document_ОказаниеУслуг`, appointments from `Document_Заявка` | names checked against BIT.UMC KORP 2.1.25 `$metadata`; push writes the Clients catalog and appointments over OData when the connection enables it |
 | `onec_buh` | 1C:Accounting: cash and bank documents → ledger | expense cash orders on by default; bank documents and income **off** (double counting with the medical system / the `banks` module); payment purposes (free text) never requested; pull only |
 | `onec_stoma` | 1C:Medicine. Dentistry: patients, staff, services, visits | OData pull (draft names); push uses the official HTTP booking API `/hs/api/v1/` |
 

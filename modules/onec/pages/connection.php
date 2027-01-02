@@ -97,7 +97,7 @@ if ($id > 0 && $conn === null) {
 $conn = $conn ?? [
     'id' => 0, 'code' => '', 'name' => '', 'config_id' => '', 'transport' => 'odata', 'base_url' => '', 'username' => '',
     'has_password' => false, 'allow_private' => 0, 'page_size' => 200, 'entities' => null,
-    'ledger_account_id' => 0, 'ledger_type_in' => 0, 'ledger_type_out' => 0, 'ledger_type_refund' => 0, 'enabled' => 1,
+    'ledger_account_id' => 0, 'ledger_account_out_id' => 0, 'ledger_type_in' => 0, 'ledger_type_out' => 0, 'ledger_type_refund' => 0, 'enabled' => 1,
     'pull_enabled' => 1, 'push_enabled' => 0, 'appointment_sot' => 'onec', 'clinic_id' => '', 'http_base' => '', 'has_api_token' => false,
 ];
 

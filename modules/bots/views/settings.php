@@ -341,7 +341,7 @@ $tabItems = [
         <select name="messenger_manager_user_id">
           <option value="0"><?= te('bots.settings.messenger_manager_none') ?></option>
           <?php foreach (($staffOptions ?? []) as $u): ?>
-            <option value="<?= (int)$u['id'] ?>"<?= (int)($messengerManagerId ?? 0) === (int)$u['id'] ? ' selected' : '' ?>><?= e((string)$u['name']) ?> (#<?= (int)$u['id'] ?>)</option>
+            <option value="<?= (int)$u['id'] ?>"<?= (int)($messengerManagerId ?? 0) === (int)$u['id'] ? ' selected' : '' ?>><?= e(UsersRepository::staffOptionLabel($u)) ?> (#<?= (int)$u['id'] ?>)</option>
           <?php endforeach; ?>
         </select>
       </label>

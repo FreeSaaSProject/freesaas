@@ -52,7 +52,7 @@ $result = ContractsRepository::listForUser($uid, [
 
 $staff = [];
 if ($super) {
-    $staff = UsersRepository::list(['enabled' => '1', 'limit' => 200])['items'];
+    $staff = UsersRepository::listEnabledStaff();
 }
 
 $filters = array_merge([

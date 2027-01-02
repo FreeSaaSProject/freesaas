@@ -149,10 +149,7 @@ final class BiFilterOptions
         }
         $out = [];
         foreach (UsersRepository::listEnabledStaff() as $u) {
-            $name = trim((string)($u['name'] ?? ''));
-            if ($name === '') {
-                $name = (string)($u['login'] ?? '');
-            }
+            $name = UsersRepository::staffOptionLabel($u);
             $status = trim((string)($u['status_name'] ?? ''));
             $label = $name;
             if ($status !== '') {
@@ -176,10 +173,7 @@ final class BiFilterOptions
         $admins = [];
         $all = [];
         foreach (UsersRepository::listEnabledStaff() as $u) {
-            $name = trim((string)($u['name'] ?? ''));
-            if ($name === '') {
-                $name = (string)($u['login'] ?? '');
-            }
+            $name = UsersRepository::staffOptionLabel($u);
             $row = ['id' => (int)$u['id'], 'label' => $name];
             $all[] = $row;
             if ((int)($u['status_id'] ?? 0) === 2) {
@@ -202,10 +196,7 @@ final class BiFilterOptions
         $ops = [];
         $all = [];
         foreach (UsersRepository::listEnabledStaff() as $u) {
-            $name = trim((string)($u['name'] ?? ''));
-            if ($name === '') {
-                $name = (string)($u['login'] ?? '');
-            }
+            $name = UsersRepository::staffOptionLabel($u);
             $row = ['id' => (int)$u['id'], 'label' => $name];
             $all[] = $row;
             if ((int)($u['status_id'] ?? 0) !== 2) {

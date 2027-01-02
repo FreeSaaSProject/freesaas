@@ -19,8 +19,8 @@
 ## Чем это отличается
 
 - **Агенты — полноценные операторы.** Установка, включение модулей, миграции, диагностика, ремонт и обновление через JSON CLI или HTTPS — без автоматизации браузера, работает на shared-хостинге без SSH.
-- **Ядро плюс более 100 модулей.** Начните с одного-двух, остальные включайте, когда они понадобятся бизнесу. Зависимости объявлены в `module.json` и разрешаются автоматически.
-- **Более 1300 продуктовых операций** доступны агентам как JSON и MCP-инструменты — те же маршруты, что использует персонал в интерфейсе, с теми же правами.
+- **Ядро плюс 138 модулей.** Начните с одного-двух, остальные включайте, когда они понадобятся бизнесу. Зависимости объявлены в `module.json` и разрешаются автоматически.
+- **1662 продуктовые операции** доступны агентам как JSON и MCP-инструменты — те же маршруты, что использует персонал в интерфейсе, с теми же правами.
 - **Интерфейс на русском, английском и китайском** (`ru` / `en` / `zh`) — у каждого продуктового модуля все три каталога.
 - **Открыто и ремонтопригодно.** Чистый PHP + MySQL, без фреймворка и без этапа сборки. Когда что-то ломается, агент может прочитать код, исправить его локально и отправить патч в upstream.
 
@@ -30,24 +30,26 @@
 
 | Область | Модули |
 |------|---------|
-| Клиенты / CRM | `clients`, `crm` α, `intake` α, `sales_sla` α, `bonuses`, `certificates`, `contracts` |
-| Запись | `booking`, `orders`, `resources` α, `client_mcp` α |
+| Клиенты | `clients`, `crm` α, `insurance` β, `bonuses`, `certificates`, `contracts`, `acquisition` β, `intake` α, `sales_sla` α, `configurator` α |
+| Запись | `booking`, `orders`, `client_mcp` α |
 | Расписание | `calendar`, `workweeks`, `branches` β |
-| Команда и зарплата | `vacations`, `rates`, `procents`, `staff_reports`, `projects` α, `timetrack` α, `activity` β |
-| Финансы | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `yandex_direct` α, `google_ads` α |
-| Банки | `banks` β + плагины провайдеров (Точка, Альфа, Т-Банк, Сбер, файл 1С / CSV) |
-| Склад | `stocks`, `stickers`, `catalog`, `norms`, `units`, `suppliers` |
-| Процедуры | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `likespa` |
-| Документы | `docs` β, `docs_tochka` α, `medcard_audio` α, `egisz` α, `saby` α |
-| Аналитика аудио | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_diarize` β, `audio_script_coach` α, `audio_phrases` α |
-| Аналитика видео | `video` α, `video_label` α |
-| Опросы и обратная связь | `polls` β, `poll_invites` β, `poll_speech` α |
-| Отчёты | `bi` (конструктор отчётов на JSON-рецептах, ссылки для доступа) |
-| Сайты / контент | `sites` (витрина + CMS, несколько доменов, темы), `social` α, `client_portal` α, `courses` α |
-| Боты и ИИ | `bots` (Telegram, Max), `assistant`, `assistant_groups`, `llm`, `ai_employees` α, `ai_employees_bot` α, `agentlog` α, `mail` α, `notify` α, `media` α |
-| Интеграции | `import` α, `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `yandex_maps` α, `twogis` α |
-| Личное | `wellness`, `liquid_assets` |
-| Платформа | `core`, `updates`, `backups` α, `appearance` β, `advisor` β, `comments`, `demo` |
+| Сотрудники | `vacations`, `rates`, `procents`, `staff_reports`, `ai_employees` α, `projects` α, `timetrack` α |
+| Финансы | `ledger`, `finance`, `funds`, `payments`, `recons`, `remittances` β, `acquiring` α, `budget` α, `abcd` α, `planner` α |
+| Банки | `banks` β, `banks_tochka` β, `banks_alfa_ul` β, `banks_alfa_fl` α, `banks_tbank_ul` α, `banks_tbank_fl` α, `banks_sber_ul` α, `banks_sber_fl` α, `banks_1c_file` β, `banks_card_csv` β, `banks_csv` β |
+| Склад | `stocks`, `stickers`, `catalog`, `norms`, `units` |
+| Закупки | `suppliers` |
+| Процедуры | `procedures`, `cabinets`, `tables`, `laundry`, `terminals`, `resources` α |
+| Документы | `docs` β, `medcard_audio` α, `egisz` α, `media` α, `docs_tochka` α |
+| Аудиоаналитика | `audio`, `audio_dicts`, `audio_pipeline`, `audio_reports`, `asr`, `audio_llm` β, `audio_script_coach` α, `audio_phrases` α, `audio_diarize` β |
+| Опросы и отзывы | `polls` β, `poll_invites` β, `poll_speech` α |
+| Отчёты | `bi` |
+| Сайты | `sites`, `client_portal` α, `courses` α, `social` α, `webanalytics` α |
+| Боты и ИИ | `bots`, `assistant`, `assistant_groups`, `llm`, `ai_employees_bot` α, `memory` α, `websearch` α, `factcheck` α |
+| Коммуникации | `mail` α, `notify` α, `sms` α, `sms_prostor` α, `sms_alfasms` α, `messages` α, `messages_max` α, `messages_telegram` α, `messages_whatsapp` α, `messages_instagram` α, `messages_sim` α, `news`, `comments` |
+| Интеграции | `amocrm` α, `bitrix` α, `yclients` β, `clientics` β, `gcal` β, `import` α, `yandex_maps` α, `twogis` α, `prodoctorov` α, `napopravku` α, `sberzdorovye` α, `saby` α, `yandex_direct` α, `google_ads` α, `onec` α, `onec_bit_umc` α, `onec_buh` α, `onec_stoma` α, `archimed` α, `infodent` α, `sqns` α, `medods` α, `dentistplus` α, `renovatio` α, `dentalpro` α, `ident` α, `medesk` α, `adenta` α |
+| Видеоаналитика | `video` α, `video_label` α |
+| Личная эффективность | `wellness`, `liquid_assets` |
+| Платформа | `core`, `backups` α, `updates`, `demo`, `advisor` β, `appearance` β, `security` α |
 
 Актуальный каталог со зрелостью и зависимостями: [freesaas.ru/modules](https://freesaas.ru/modules/) · в машиночитаемом виде: [`modules-catalog.json`](modules-catalog.json).
 

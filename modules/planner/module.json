@@ -1,5 +1,11 @@
 {
     "id": "planner",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "planner.module.name",
     "description": "planner.module.description",
     "version": "0.3.3",
@@ -43,6 +49,7 @@
         {
             "title": "planner.menu.index",
             "path": "/planner",
+            "glyph": "faders-horizontal",
             "group": "core.menu.group.finance",
             "permission": "planner.view",
             "kind": "work",

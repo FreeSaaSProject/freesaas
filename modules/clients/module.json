@@ -1,5 +1,11 @@
 {
     "id": "clients",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "clients.module.name",
     "description": "clients.module.description",
     "version": "1.1.15",
@@ -282,6 +288,7 @@
             "group": "clients.menu.group",
             "num": 1,
             "path": "/clients",
+            "glyph": "users",
             "icon": "👤",
             "title": "clients.menu.base"
         },
@@ -290,6 +297,7 @@
             "kind": "crud",
             "num": 1,
             "path": "/client-statuses",
+            "glyph": "flag",
             "icon": "🏷️",
             "title": "clients.menu.statuses"
         },
@@ -298,6 +306,7 @@
             "kind": "crud",
             "num": 2,
             "path": "/client-tags",
+            "glyph": "tag",
             "icon": "🏷️",
             "title": "clients.menu.tags"
         },
@@ -306,6 +315,7 @@
             "kind": "work",
             "num": 20,
             "path": "/bots/types/client",
+            "glyph": "users",
             "icon": "🤖",
             "title": "bots.menu.type.client",
             "permission": "bots.view",

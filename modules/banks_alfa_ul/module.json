@@ -1,5 +1,12 @@
 {
     "id": "banks_alfa_ul",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:Alfa_Bank_RU_logo.svg"
+    },
     "name": "banks_alfa_ul.module.name",
     "version": "0.1.4",
     "type": "bank",

@@ -1,5 +1,12 @@
 {
     "id": "sms_prostor",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://prostor-sms.ru/"
+    },
     "name": "sms_prostor.module.name",
     "description": "sms_prostor.module.description",
     "version": "0.1.1",
@@ -11,7 +18,17 @@
     "hooks": {"subscribe": ["sms.providers"], "publish": []},
     "routes": {"pages": []},
     "optionalRequires": {},
-    "catalog": {"categories": ["communications", "integrations"], "maturity": "alpha", "tags": ["integration", "transport"], "screenshots": []},
-    "configurator": {"role": "option", "of": "sms", "num": 10, "title": "sms_prostor.module.offer"},
+    "catalog": {
+        "categories": ["communications", "integrations"],
+        "maturity": "alpha",
+        "tags": ["integration", "transport"],
+        "screenshots": []
+    },
+    "configurator": {
+        "role": "option",
+        "of": "sms",
+        "num": 10,
+        "title": "sms_prostor.module.offer"
+    },
     "setup": {"steps": []}
 }

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Local module catalog DTOs: bilocale blurbs, category/tags filters, screenshots.
+ * Local module catalog DTOs: bilocale blurbs, category/tags filters, screenshots, icons.
  * Shared by /modules UI and AgentOps module list/inspect.
  */
 final class ModuleCatalog
@@ -175,6 +175,7 @@ final class ModuleCatalog
                 'tags' => $tags,
                 'maturity' => $maturity,
             ],
+            'icon' => is_array($row['icon'] ?? null) ? $row['icon'] : ModuleIcons::resolve($id, ['id' => $id, 'name' => $id]),
             'maturity' => $maturity,
             'requires_risk_ack' => self::requiresRiskAck($maturity),
             'agent_note' => self::agentNote($maturity),
@@ -299,6 +300,7 @@ final class ModuleCatalog
                 'tags' => $catalog['tags'],
                 'maturity' => $maturity,
             ],
+            'icon' => ModuleIcons::resolve($id, $meta, (string)($meta['_dir'] ?? '')),
             'maturity' => $maturity,
             'requires_risk_ack' => self::requiresRiskAck($maturity),
             'agent_note' => self::agentNote($maturity),

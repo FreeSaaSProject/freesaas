@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/ImportExtensions.php';
+
 /**
  * Data minimisation for the `pseudonymized` data mode (ImportDataMode): every row that enters through
  * `ImportApply::apply` is rebuilt from an ALLOWLIST before any repository or journal sees it.
@@ -26,19 +28,21 @@ final class ImportMinimizer
         'notice', 'descr', 'description_text', 'login', 'password', 'token', 'bracelet', 'onec_bracelet',
     ];
 
-    private const CLIENT_ALLOW = ['external_id', 'gender', 'enabled', 'birthday'];
-    private const STAFF_ALLOW = ['external_id', 'enabled'];
+    private const CLIENT_ALLOW = ['external_id', 'gender', 'enabled', 'birthday', 'promo_source_external_id'];
+    private const STAFF_ALLOW = ['external_id', 'enabled', 'branch_external_id', 'position'];
     private const SERVICE_ALLOW = [
         'external_id', 'name', 'name_price', 'description', 'price', 'category', 'category_id', 'time_sec',
-        'duration', 'type', 'type_id', 'enabled', 'descr_proc',
+        'duration', 'type', 'type_id', 'enabled', 'descr_proc', 'is_material', 'unit_external_id',
+        'type_external_id', 'category_external_id',
     ];
     private const PROCEDURE_ALLOW = [
         'external_id', 'dtstart', 'start', 'dtend', 'end', 'duration', 'time_sec', 'summ', 'amount', 'price',
         'summ_default', 'type', 'type_id', 'enabled', 'restored', 'id_branch', 'id_table', 'id_event_parent',
-        'service_id', 'service_external_id', 'good_id', 'id_good',
+        'service_id', 'service_external_id', 'good_id', 'id_good', 'branch_external_id', 'cancelled',
     ];
     private const CASH_ALLOW = [
         'external_id', 'account_id', 'type_id', 'summ', 'amount', 'direction', 'dt', 'date', 'unconfirmed', '_refund',
+        'branch_external_id', 'cancelled', 'pay_cash', 'pay_card', 'pay_certificate', 'pay_company', 'pay_other',
     ];
     private const SPLIT_ALLOW = [
         'type_id', 'procedure_type_id', 'supplier_id', 'summ', 'is_refund', 'dt_accrual_from', 'dt_accrual_to',
@@ -109,6 +113,9 @@ final class ImportMinimizer
                 if ($ext !== '') {
                     $out['external_id'] = self::extToken('cash_ext', $source, $tenant, $ext);
                 }
+                if (trim((string)($row['branch_external_id'] ?? '')) !== '') {
+                    $out['branch_external_id'] = trim((string)$row['branch_external_id']);
+                }
                 if (is_array($row['splits'] ?? null)) {
                     $splits = [];
                     foreach ($row['splits'] as $s) {
@@ -121,6 +128,22 @@ final class ImportMinimizer
                 break;
 
             default:
+                if (ImportExtensions::has($entity)) {
+                    $out = self::copy($out, $row, ImportExtensions::allowlist($entity));
+                    if ($ext !== '') {
+                        $out['external_id'] = ImportExtensions::isCatalogue($entity) ? $ext : self::extToken($entity . '_ext', $source, $tenant, $ext);
+                    }
+                    if (!ImportExtensions::isCatalogue($entity)) {
+                        $client = self::firstRef($row, ['client_external_id']);
+                        if ($client !== '') {
+                            $out['client_external_id'] = self::extToken('patient_ext', $source, $tenant, $client);
+                        }
+                        $staff = self::firstRef($row, ['staff_external_id']);
+                        if ($staff !== '') {
+                            $out['staff_external_id'] = self::extToken('staff_ext', $source, $tenant, $staff);
+                        }
+                    }
+                }
                 break;
         }
 

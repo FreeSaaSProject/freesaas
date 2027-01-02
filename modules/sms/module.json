@@ -1,5 +1,11 @@
 {
     "id": "sms",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "sms.module.name",
     "description": "sms.module.description",
     "version": "0.1.2",
@@ -44,7 +50,7 @@
         ]
     },
     "menu": [
-        {"group": "sms.menu.group", "kind": "work", "num": 10, "path": "/sms/sends", "icon": "📱", "title": "sms.menu.sends", "permission": "sms.journal"},
+        {"group": "sms.menu.group", "kind": "work", "num": 10, "path": "/sms/sends", "glyph": "chat-centered-text", "icon": "📱", "title": "sms.menu.sends", "permission": "sms.journal"},
         {"group": "sms.menu.group", "kind": "settings", "num": 20, "path": "/sms/settings", "icon": "⚙️", "title": "sms.menu.settings", "permission": "sms.manage", "capability": "SUPERADMIN_ACCESS"}
     ],
     "data": {

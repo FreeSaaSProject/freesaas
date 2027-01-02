@@ -1,5 +1,11 @@
 {
     "id": "tables",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "tables.module.name",
     "description": "tables.module.description",
     "version": "1.0.4",
@@ -74,6 +80,7 @@
             "group": "core.menu.group.dictionaries",
             "num": 6,
             "path": "/tables",
+            "glyph": "bed",
             "icon": "🪑",
             "title": "tables.menu.list"
         }

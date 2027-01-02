@@ -281,7 +281,7 @@ EventBus::on('comments.form.ticket_controls', static function ($payload) {
     foreach ($staff as $u) {
         $sel = $curatorSelected === (int)$u['id'] ? ' selected' : '';
         $curatorOpts .= '<option value="' . (int)$u['id'] . '"' . $sel . '>'
-            . e(($u['name'] ?: $u['login'])) . '</option>';
+            . e(UsersRepository::staffOptionLabel($u)) . '</option>';
     }
 
     $respChecks = '';
@@ -292,7 +292,7 @@ EventBus::on('comments.form.ticket_controls', static function ($payload) {
         $checked = $isOn ? ' checked' : '';
         $disabled = $contractLocked ? ' disabled' : '';
         $badge = UsersRepository::badgeHtml($uidStaff, false);
-        $label = e(($u['name'] ?: $u['login']));
+        $label = e(UsersRepository::staffOptionLabel($u));
         $badgeAttr = htmlspecialchars($badge, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $respChecks .= '<label class="check ticket-resp-option">'
             . '<input type="checkbox" name="users_resp[]" value="' . $uidStaff . '"'

@@ -1,5 +1,11 @@
 {
     "id": "laundry",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "laundry.module.name",
     "description": "laundry.module.description",
     "version": "1.0.10",
@@ -102,6 +108,7 @@
             "group": "core.menu.group.warehouse",
             "num": 8,
             "path": "/laundry",
+            "glyph": "washing-machine",
             "icon": "🧺",
             "title": "laundry.menu.home"
         },

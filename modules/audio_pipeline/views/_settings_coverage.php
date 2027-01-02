@@ -261,7 +261,7 @@ $mark = static function (bool $on): string {
         <option value="0"><?= te('audio_pipeline.settings.coverage_pick_staff') ?></option>
         <?php foreach ($staff as $u): ?>
           <option value="<?= (int)$u['id'] ?>"<?= $editAdminId === (int)$u['id'] ? ' selected' : '' ?>>
-            <?= e((string)$u['name']) ?> (#<?= (int)$u['id'] ?>)
+            <?= e(UsersRepository::staffOptionLabel($u)) ?> (#<?= (int)$u['id'] ?>)
           </option>
         <?php endforeach; ?>
       </select>

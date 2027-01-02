@@ -56,4 +56,6 @@ return [
     'acquiring.module.recommend_reason' => 'Есть витрина: принимайте онлайн-оплату заказов и записей.',
     'acquiring.module.offer' => 'Онлайн-оплата',
     'acquiring.module.pitch' => 'Приём оплаты картой прямо на сайте',
+    'acquiring.brand.yookassa' => 'ЮKassa',
+    'acquiring.brand.tbank' => 'Т-Банк',
 ];

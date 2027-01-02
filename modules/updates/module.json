@@ -1,5 +1,11 @@
 {
     "id": "updates",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "updates.module.name",
     "description": "updates.module.description",
     "version": "1.0.15",
@@ -315,6 +321,7 @@
             "kind": "work",
             "num": 0,
             "path": "/updates",
+            "glyph": "arrows-clockwise",
             "icon": "⬆️",
             "title": "updates.menu.list"
         },

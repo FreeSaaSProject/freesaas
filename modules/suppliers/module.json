@@ -1,5 +1,11 @@
 {
     "id": "suppliers",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "suppliers.module.name",
     "description": "suppliers.module.description",
     "version": "1.0.6",
@@ -72,6 +78,7 @@
             "group": "core.menu.group.dictionaries",
             "num": 3,
             "path": "/suppliers",
+            "glyph": "truck",
             "icon": "🚚",
             "title": "suppliers.menu.list"
         }

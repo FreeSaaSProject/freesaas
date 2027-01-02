@@ -1,5 +1,11 @@
 {
     "id": "webanalytics",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "webanalytics.module.name",
     "description": "webanalytics.module.description",
     "version": "0.1.3",
@@ -34,6 +40,7 @@
         {
             "title": "webanalytics.menu.dashboard",
             "path": "/webanalytics",
+            "glyph": "cursor-click",
             "group": "sites.menu.group",
             "permission": "webanalytics.view",
             "kind": "work",
@@ -43,6 +50,7 @@
         {
             "title": "webanalytics.menu.goals",
             "path": "/webanalytics/goals",
+            "glyph": "target",
             "group": "sites.menu.group",
             "permission": "webanalytics.view",
             "kind": "crud",

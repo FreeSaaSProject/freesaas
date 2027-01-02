@@ -83,7 +83,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $employees = [];
-if (Database::tableExists('base_users')) {
+if (class_exists('UsersRepository', false)) {
+    foreach (UsersRepository::listEnabledStaff() as $u) {
+        $employees[] = [
+            'id' => (int)$u['id'],
+            'name' => UsersRepository::staffOptionLabel($u),
+        ];
+    }
+} elseif (Database::tableExists('base_users')) {
     $st = Database::pdo()->query(
         'SELECT id, name FROM base_users WHERE enabled = 1 ORDER BY name ASC LIMIT 2000'
     );

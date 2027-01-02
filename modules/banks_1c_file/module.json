@@ -1,5 +1,12 @@
 {
     "id": "banks_1c_file",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:1C_Company_logo.svg"
+    },
     "name": "banks_1c_file.module.name",
     "version": "0.1.2",
     "type": "bank",

@@ -305,6 +305,7 @@ final class AgentOps
                 'description' => $card['description'],
                 'summary' => $card['summary'],
                 'catalog' => $card['catalog'],
+                'icon' => $card['icon'] ?? null,
                 'maturity' => $card['maturity'],
                 'requires_risk_ack' => $card['requires_risk_ack'],
                 'agent_note' => $card['agent_note'],
@@ -337,6 +338,7 @@ final class AgentOps
                 'description' => $card['description'],
                 'summary' => $card['summary'],
                 'catalog' => $card['catalog'],
+                'icon' => $card['icon'] ?? null,
                 'maturity' => $card['maturity'],
                 'requires_risk_ack' => $card['requires_risk_ack'],
                 'agent_note' => $card['agent_note'],
@@ -498,6 +500,7 @@ final class AgentOps
                 'catalog' => array_merge($detail['catalog'], [
                     'screenshots' => $detail['screenshots'] ?? [],
                 ]),
+                'icon' => $detail['icon'] ?? null,
                 'maturity' => $detail['maturity'],
                 'requires_risk_ack' => $detail['requires_risk_ack'],
                 'agent_note' => $detail['agent_note'],

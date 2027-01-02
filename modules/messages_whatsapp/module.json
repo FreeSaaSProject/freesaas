@@ -1,5 +1,12 @@
 {
     "id": "messages_whatsapp",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://www.whatsapp.com/brand"
+    },
     "name": "messages_whatsapp.module.name",
     "description": "messages_whatsapp.module.description",
     "version": "0.1.8",

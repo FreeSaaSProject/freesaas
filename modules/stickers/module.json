@@ -1,5 +1,11 @@
 {
     "id": "stickers",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "stickers.module.name",
     "description": "stickers.module.description",
     "version": "1.1.2",
@@ -399,6 +405,7 @@
             "group": "core.menu.group.warehouse",
             "num": 2,
             "path": "/stickers/receipts",
+            "glyph": "arrow-square-in",
             "icon": "📥",
             "title": "stickers.menu.receipts"
         },
@@ -406,6 +413,7 @@
             "group": "core.menu.group.warehouse",
             "num": 3,
             "path": "/stickers/ins",
+            "glyph": "barcode",
             "icon": "➕",
             "title": "stickers.menu.ins"
         },
@@ -413,6 +421,7 @@
             "group": "core.menu.group.warehouse",
             "num": 6,
             "path": "/stickers/ins/print",
+            "glyph": "printer",
             "icon": "🖨️",
             "title": "stickers.menu.print",
             "kind": "work"
@@ -421,6 +430,7 @@
             "group": "core.menu.group.warehouse",
             "num": 4,
             "path": "/stickers/writeoffs",
+            "glyph": "arrow-square-out",
             "icon": "🗑️",
             "title": "stickers.menu.writeoffs"
         },
@@ -428,6 +438,7 @@
             "group": "core.menu.group.warehouse",
             "num": 5,
             "path": "/stickers/outs",
+            "glyph": "sticker",
             "icon": "📤",
             "title": "stickers.menu.outs"
         },

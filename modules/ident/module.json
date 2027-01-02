@@ -1,5 +1,12 @@
 {
     "id": "ident",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://dent-it.ru/themes/ident-theme/assets/images/icons/logo-white-black.svg"
+    },
     "name": "ident.module.name",
     "description": "ident.module.description",
     "version": "0.1.0",
@@ -321,6 +328,7 @@
             "group": "ident.menu.group",
             "num": 10,
             "path": "/ident",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "ident.menu.status",
             "kind": "work"
@@ -329,6 +337,7 @@
             "group": "ident.menu.group",
             "num": 20,
             "path": "/ident/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "ident.menu.import",
             "kind": "work"

@@ -1,5 +1,25 @@
 {
     "id": "prodoctorov",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.png",
+        "source": "https://prodoctorov.ru/static/pd-nuxt/logos/ui-kit/prodoctorov-logo.svg",
+        "brands": [
+            {
+                "id": "medflex",
+                "file": "assets/catalog/medflex.svg",
+                "mark": "assets/catalog/medflex-mark.svg",
+                "wordmark": true,
+                "name": "prodoctorov.brand.medflex",
+                "source": "https://medflex.ru/images/logo/medflex.svg"
+            }
+        ],
+        "menu_groups": {
+            "prodoctorov.menu.group": "assets/catalog/group.svg"
+        }
+    },
     "name": "prodoctorov.module.name",
     "description": "prodoctorov.module.description",
     "version": "0.1.2",
@@ -62,6 +82,7 @@
         {
             "title": "prodoctorov.menu.status",
             "path": "/prodoctorov",
+            "glyph": "plugs-connected",
             "group": "prodoctorov.menu.group",
             "permission": "prodoctorov.view",
             "kind": "work",

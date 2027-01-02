@@ -129,9 +129,14 @@ $gridHeight = CalendarTimeline::gridHeight();
 $hours = CalendarTimeline::hours();
 
 $assignableFull = $canAssign ? WorkweeksRepository::listAssignableStaff() : [];
+$assignLabels = [];
+foreach ($assignableFull as $sid => $info) {
+    $assignLabels[(int)$sid] = (string)($info['label'] ?? '');
+}
+$assignLabels = UsersRepository::decorateStaffLabels($assignLabels);
 $assignableStaff = [];
 foreach ($assignableFull as $sid => $info) {
-    $assignableStaff[$sid] = $info['label'];
+    $assignableStaff[$sid] = $assignLabels[(int)$sid] ?? (string)($info['label'] ?? '');
 }
 
 $tableMaps = (class_exists('TablesRepository', false) && TablesRepository::isActive())
@@ -269,10 +274,7 @@ foreach ($dayColumns as $i => $col) {
 $staffOptions = [];
 if (!$myOnly) {
     foreach (UsersRepository::listEnabledStaff() as $u) {
-        $label = trim((string)$u['name']);
-        if ($label === '') {
-            $label = (string)$u['login'];
-        }
+        $label = UsersRepository::staffOptionLabel($u);
         $staffOptions[(int)$u['id']] = $label;
     }
     $staffOptions = CalendarViewScope::filterStaffChoices($staffOptions, $monday, $staffId);

@@ -1,5 +1,15 @@
 {
     "id": "yandex_direct",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:Yandex_Direct_icon.svg",
+        "menu_groups": {
+            "ads.menu.group": "assets/catalog/group.svg"
+        }
+    },
     "name": "yandex_direct.module.name",
     "description": "yandex_direct.module.description",
     "version": "0.1.2",
@@ -48,6 +58,7 @@
         {
             "title": "yandex_direct.menu.index",
             "path": "/yandex-direct",
+            "glyph": "megaphone",
             "group": "ads.menu.group",
             "permission": "yandex_direct.view",
             "kind": "work",

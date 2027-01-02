@@ -1,5 +1,11 @@
 {
     "id": "ai_employees",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
     "version": "0.4.40",
@@ -1579,6 +1585,7 @@
             "group": "core.menu.group.team",
             "num": 30,
             "path": "/ai-employees",
+            "glyph": "head-circuit",
             "icon": "🤖",
             "title": "ai_employees.menu.list"
         }

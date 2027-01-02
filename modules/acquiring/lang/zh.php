@@ -55,4 +55,6 @@ return [
     'acquiring.module.recommend_reason' => '已启用店面：可接收订单和预约的在线支付。',
     'acquiring.module.offer' => '在线支付',
     'acquiring.module.pitch' => '直接在网站上刷卡支付',
+    'acquiring.brand.yookassa' => 'YooKassa',
+    'acquiring.brand.tbank' => 'T-Bank',
 ];

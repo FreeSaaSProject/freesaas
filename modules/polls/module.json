@@ -1,5 +1,11 @@
 {
     "id": "polls",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "polls.module.name",
     "description": "polls.module.description",
     "version": "0.1.14",
@@ -379,6 +385,7 @@
             "group": "polls.menu.group",
             "num": 10,
             "path": "/polls",
+            "glyph": "clipboard-text",
             "icon": "🗳️",
             "title": "polls.menu.list",
             "kind": "crud"

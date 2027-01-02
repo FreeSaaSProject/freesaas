@@ -15,13 +15,13 @@
 #   PRIVATE_THEMES=likespa,balance bin/build-release-artifacts.sh
 #   bin/build-release-artifacts.sh --module=id [--channel=stable]
 #
-# Defaults: omit private packs (likespa) and instance storefront themes.
+# Defaults: omit private packs (likespa, fp_berd) and instance storefront themes.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="${DIST_DIR:-$ROOT/dist}"
-PRIVATE_MODULES="${PRIVATE_MODULES:-likespa}"
+PRIVATE_MODULES="${PRIVATE_MODULES:-likespa,fp_berd}"
 PRIVATE_THEMES="${PRIVATE_THEMES:-likespa,balance}"
 ONLY_MODULE=""
 CHANNEL="${CHANNEL:-stable}"
@@ -54,6 +54,14 @@ sha256_file() {
   fi
 }
 
+# Sign a staged folder in place. No-op when FREESAAS_SIGN_KEY is unset.
+sign_stage() {
+  local dir="$1"
+  if [[ -n "${FREESAAS_SIGN_KEY:-}" ]]; then
+    php "$ROOT/bin/sign-release.php" sign --key="$FREESAAS_SIGN_KEY" --dir="$dir"
+  fi
+}
+
 if [[ -n "$ONLY_MODULE" ]]; then
   mid="$ONLY_MODULE"
   mod_dir="$ROOT/modules/$mid"
@@ -67,9 +75,7 @@ if [[ -n "$ONLY_MODULE" ]]; then
   rm -f "$zip"
   mstage="$(mktemp -d "${TMPDIR:-/tmp}/freesaas-mod.XXXXXX")"
   ( cd "$mod_dir" && tar -cf - --exclude='.DS_Store' . ) | ( cd "$mstage" && tar -xf - )
-  if [[ -n "${FREESAAS_SIGN_KEY:-}" ]]; then
-    php "$ROOT/bin/sign-release.php" sign --key="$FREESAAS_SIGN_KEY" --dir="$mstage"
-  fi
+  sign_stage "$mstage"
   ( cd "$mstage" && zip -qr "$zip" . )
   rm -rf "$mstage"
   sha="$(sha256_file "$zip")"
@@ -179,14 +185,14 @@ fi
 find "$stage" -name '.DS_Store' -delete 2>/dev/null || true
 # Optional authenticity: FREESAAS_SIGN_KEY=<encrypted key file> (passphrase: prompt or FREESAAS_SIGN_PASSPHRASE).
 # Writes release-manifest.json + .sig into the archive root; instances verify them (docs/agents/update.md).
-if [[ -n "${FREESAAS_SIGN_KEY:-}" ]]; then
-  php "$ROOT/bin/sign-release.php" sign --key="$FREESAAS_SIGN_KEY" --dir="$stage"
-else
+if [[ -z "${FREESAAS_SIGN_KEY:-}" ]]; then
   echo "Not signed (set FREESAAS_SIGN_KEY to sign the archive)"
 fi
+sign_stage "$stage"
 ( cd "$stage" && zip -qr "$zip" . )
 
 # Platform zip: core + updates only. New installs start here and add modules from the catalog.
+# Re-sign after stripping product modules so the platform manifest matches the zip.
 plat_name="freesaas-platform-${VERSION}.zip"
 plat_zip="$DIST/$plat_name"
 plat_stage="$(mktemp -d "${TMPDIR:-/tmp}/freesaas-plat.XXXXXX")"
@@ -200,11 +206,13 @@ if [[ -d "$plat_stage/modules" ]]; then
     fi
   done
 fi
+rm -f "$plat_stage/release-manifest.json" "$plat_stage/release-manifest.sig"
+sign_stage "$plat_stage"
 ( cd "$plat_stage" && zip -qr "$plat_zip" . )
 rm -rf "$plat_stage"
 echo "Built $plat_zip"
 
-# Per-module zips for stable channel installs.
+# Per-module zips for stable channel installs. Each zip is signed on its own.
 mkdir -p "$DIST/modules"
 for mf in "$stage"/modules/*/module.json; do
   [[ -f "$mf" ]] || continue
@@ -213,7 +221,11 @@ for mf in "$stage"/modules/*/module.json; do
   mver="$(php -r '$j=json_decode(file_get_contents($argv[1]),true); echo $j["version"]??"0.0.0";' "$mf")"
   mzip="$DIST/modules/freesaas-module-${mid}-${mver}.zip"
   rm -f "$mzip"
-  ( cd "$(dirname "$mf")" && zip -qr "$mzip" . )
+  mstage="$(mktemp -d "${TMPDIR:-/tmp}/freesaas-mod.XXXXXX")"
+  ( cd "$(dirname "$mf")" && tar -cf - --exclude='.DS_Store' --exclude='release-manifest.json' --exclude='release-manifest.sig' . ) | ( cd "$mstage" && tar -xf - )
+  sign_stage "$mstage"
+  ( cd "$mstage" && zip -qr "$mzip" . )
+  rm -rf "$mstage"
 done
 echo "Built module zips in $DIST/modules"
 

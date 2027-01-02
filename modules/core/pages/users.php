@@ -50,20 +50,35 @@ $lq = ListQuery::resolve([
     'per_page' => 50,
 ]);
 
-$result = UsersRepository::list([
+$listOpts = [
     'q' => $q,
     'enabled' => $enabled === '' ? null : $enabled,
     'status_id' => $statusId > 0 ? $statusId : null,
     'limit' => ListQuery::sqlLimit($lq),
     'offset' => $lq['offset'],
     'order' => $lq['order_sql'],
+];
+$query = EventBus::emit('core.users.list.query', [
+    'opts' => $listOpts,
+    'get' => $_GET,
+    'filters' => [],
+    'filters_html' => '',
 ]);
+if (is_array($query)) {
+    if (isset($query['opts']) && is_array($query['opts'])) {
+        $listOpts = $query['opts'];
+    }
+}
+$extraFilters = is_array($query) ? (array)($query['filters'] ?? []) : [];
+$filtersHtml = is_array($query) ? (string)($query['filters_html'] ?? '') : '';
+
+$result = UsersRepository::list($listOpts);
 
 $filters = array_merge([
     'q' => $q,
     'enabled' => $enabled,
     'status_id' => $statusId > 0 ? $statusId : '',
-], $lq['query']);
+], $extraFilters, $lq['query']);
 if (!empty($lq['show_all'])) {
     $filters['page'] = 'all';
 }
@@ -84,11 +99,11 @@ if ($wantsJson) {
         'ok' => true,
         'total' => $result['total'],
         'items' => UsersRepository::listForAgent($items),
-        'filters' => [
+        'filters' => array_merge([
             'q' => $q,
             'enabled' => $enabled,
             'status_id' => $statusId > 0 ? $statusId : null,
-        ],
+        ], $extraFilters),
         'statuses' => UsersRepository::statusNames(),
         'page' => $lq['page'],
         'per_page' => $lq['per_page'],
@@ -105,6 +120,7 @@ View::render('users', [
     'statusId' => $statusId,
     'statuses' => UsersRepository::statusNames(),
     'extraColumns' => $extraColumns,
+    'filtersHtml' => $filtersHtml,
     'sort' => $lq['sort'],
     'dir' => $lq['dir'],
     'page' => $lq['page'],

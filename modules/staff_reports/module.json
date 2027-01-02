@@ -1,5 +1,11 @@
 {
     "id": "staff_reports",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "staff_reports.module.name",
     "description": "staff_reports.module.description",
     "version": "1.0.17",

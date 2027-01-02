@@ -1,5 +1,11 @@
 {
     "id": "sites",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "sites.module.name",
     "description": "sites.module.description",
     "version": "1.1.6",
@@ -234,6 +240,7 @@
             "group": "sites.menu.group",
             "num": 10,
             "path": "/sites/promopages",
+            "glyph": "megaphone",
             "icon": "📣",
             "title": "sites.menu.promopages",
             "kind": "crud"
@@ -242,6 +249,7 @@
             "group": "sites.menu.group",
             "num": 11,
             "path": "/sites/pages",
+            "glyph": "article",
             "icon": "📝",
             "title": "sites.menu.pages",
             "kind": "crud"
@@ -250,6 +258,7 @@
             "group": "sites.menu.group",
             "num": 12,
             "path": "/sites/redirects",
+            "glyph": "arrow-bend-down-right",
             "icon": "↪️",
             "title": "sites.menu.redirects",
             "kind": "crud"

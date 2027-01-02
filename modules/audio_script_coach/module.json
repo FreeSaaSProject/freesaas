@@ -1,5 +1,11 @@
 {
     "id": "audio_script_coach",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "audio_script_coach.module.name",
     "description": "audio_script_coach.module.description",
     "version": "0.2.7",
@@ -85,6 +91,7 @@
             "kind": "crud",
             "num": 17,
             "path": "/audio/script-coach",
+            "glyph": "chalkboard-teacher",
             "icon": "🎓",
             "title": "audio_script_coach.menu.list"
         }

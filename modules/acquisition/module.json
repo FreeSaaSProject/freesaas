@@ -1,5 +1,11 @@
 {
     "id": "acquisition",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "acquisition.module.name",
     "description": "acquisition.module.description",
     "version": "0.1.8",
@@ -127,6 +133,7 @@
             "group": "acquisition.menu.group",
             "num": 10,
             "path": "/acquisition/calls",
+            "glyph": "phone-call",
             "icon": "📞",
             "title": "acquisition.menu.calls",
             "kind": "work"
@@ -135,6 +142,7 @@
             "group": "acquisition.menu.group",
             "num": 20,
             "path": "/acquisition/calls/new",
+            "glyph": "plus-circle",
             "icon": "➕",
             "title": "acquisition.menu.new_call",
             "kind": "work"

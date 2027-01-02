@@ -133,6 +133,14 @@ if (isset($_GET['saved']) && $message === '') {
 }
 
 $assignable = WorkweeksRepository::listAssignableStaff();
+$assignLabels = [];
+foreach ($assignable as $sid => $card) {
+    $assignLabels[(int)$sid] = (string)($card['label'] ?? '');
+}
+$assignLabels = UsersRepository::decorateStaffLabels($assignLabels);
+foreach ($assignable as $sid => $card) {
+    $assignable[$sid]['label'] = $assignLabels[(int)$sid] ?? (string)($card['label'] ?? '');
+}
 $tableOptions = WorkweeksRepository::tablesActive()
     ? TablesRepository::names(true)
     : [];

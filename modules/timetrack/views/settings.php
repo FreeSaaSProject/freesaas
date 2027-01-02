@@ -54,7 +54,7 @@ declare(strict_types=1);
         <input type="hidden" name="action" value="create_device">
         <select name="user_id">
             <?php foreach ($staff as $u): ?>
-                <?php $sid = (int)($u['id'] ?? 0); $sname = (string)($u['name'] ?? $u['login'] ?? ('#' . $sid)); ?>
+                <?php $sid = (int)($u['id'] ?? 0); $sname = UsersRepository::staffOptionLabel($u); ?>
                 <option value="<?= $sid ?>"><?= e($sname) ?></option>
             <?php endforeach; ?>
         </select>

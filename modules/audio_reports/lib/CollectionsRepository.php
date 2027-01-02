@@ -464,7 +464,9 @@ final class CollectionsRepository
             }
             $out[(int)$u['id']] = $label;
         }
-        return $out;
+        return class_exists('UsersRepository', false)
+            ? UsersRepository::decorateStaffLabels($out)
+            : $out;
     }
 
     /**

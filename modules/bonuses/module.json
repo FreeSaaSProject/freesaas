@@ -1,5 +1,11 @@
 {
     "id": "bonuses",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "bonuses.module.name",
     "description": "bonuses.module.description",
     "version": "1.0.9",
@@ -95,6 +101,7 @@
             "group": "clients.menu.group",
             "num": 40,
             "path": "/bonuses",
+            "glyph": "coins",
             "icon": "🎁",
             "title": "bonuses.menu.list",
             "kind": "crud"

@@ -212,6 +212,10 @@ $showTaskTimeFields = class_exists('GcalConfig', false)
     );
 
 $users = UsersRepository::list(['enabled' => '1', 'limit' => 200]);
+$staffRows = EventBus::emit('core.staff.rows', ['items' => $users['items']]);
+if (is_array($staffRows) && isset($staffRows['items']) && is_array($staffRows['items'])) {
+    $users['items'] = $staffRows['items'];
+}
 $folders = NewsRepository::folderOptions((int)$row['TYPE'], $id);
 $staffGroups = UsersRepository::statusNamesFiltered(false);
 $partnerGroups = UsersRepository::statusNamesFiltered(true);

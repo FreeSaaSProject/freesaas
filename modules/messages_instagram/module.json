@@ -1,5 +1,12 @@
 {
     "id": "messages_instagram",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:Instagram_logo_2022.svg"
+    },
     "name": "messages_instagram.module.name",
     "description": "messages_instagram.module.description",
     "version": "0.1.7",

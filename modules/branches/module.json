@@ -1,8 +1,14 @@
 {
     "id": "branches",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "branches.module.name",
     "description": "branches.module.description",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -150,6 +156,7 @@
             "num": 3,
             "kind": "crud",
             "path": "/branches",
+            "glyph": "map-pin-area",
             "icon": "🏢",
             "title": "branches.menu.list",
             "permission": "branches.view"
@@ -177,6 +184,10 @@
             "core.user_edit.sections",
             "core.user_edit.save",
             "core.user_edit.profile",
+            "core.users.list.query",
+            "core.users.list",
+            "core.staff.rows",
+            "core.staff.labels",
             "catalog.product_edit.sections",
             "catalog.product_edit.save",
             "sites.host_edit.sections",
@@ -246,5 +257,15 @@
                 ]
             }
         ]
-    }
+    },
+    "majorChanges": [
+        {
+            "id": "staff-list",
+            "version": "0.1.4",
+            "date": "2027-01-02",
+            "path": "/users",
+            "title": "branches.change.staff_list.title",
+            "benefit": "branches.change.staff_list.benefit"
+        }
+    ]
 }

@@ -159,7 +159,7 @@ minus `[updates] revoked_keys = <id>,…` and keys revoked by a verified manifes
 ```bash
 php bin/sign-release.php keygen --install        # primary + backup, each encrypted with its own passphrase; copies the .pub files into app/Update/trust/
 php bin/sign-release.php sign --key=~/.freesaas-signing/primary.key        # repo root, files = git ls-files; commit the two files it writes
-FREESAAS_SIGN_KEY=~/.freesaas-signing/primary.key bin/build-release-artifacts.sh   # signs the zip contents
+FREESAAS_SIGN_KEY=~/.freesaas-signing/primary.key bin/build-release-artifacts.sh   # signs full, platform and module zips
 php bin/sign-release.php verify --dir=<folder> --pub=<base64>
 ```
 

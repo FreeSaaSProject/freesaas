@@ -69,6 +69,9 @@ Module inventory: [`MODULES.md`](MODULES.md).
 | `base_ident_sync_state`, `base_ident_outbox`, `base_ident_timetable` | ident | Owned tables (`tables[]`) |
 | `base_import_id_map`, `base_import_batches`, `base_import_batch_items`, `base_import_mapping_cache` | import | Owned tables (`tables[]`) |
 | `base_infodent_sync_state`, `base_infodent_outbox` | infodent | Owned tables (`tables[]`) |
+| `base_insurance_kinds`, `base_insurance_agreements`, `base_insurance_policies`, `base_insurance_visits` | insurance | Owned tables (`tables[]`) |
+| base_clients (read) | clients | Policy holder and visit patient |
+| base_branches (read) | branches | Visit branch when branches is on |
 | `base_intake_sources`, `base_intake_requests` | intake | Owned tables (`tables[]`) |
 | `base_laundry_accounts`, `base_laundry_item_types`, `base_laundry_moves`, `base_laundry_shipments`, `base_laundry_shipment_lines`, `base_laundry_returns`, `base_laundry_return_lines` | laundry | Owned tables (`tables[]`) |
 | `base_laundry_accounts` / `base_laundry_item_types` / `base_laundry_moves` / `base_laundry_shipments*` / `base_laundry_returns*` | laundry | Wash-cycle linen SoT (ship/accept by type) |

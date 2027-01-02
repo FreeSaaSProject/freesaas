@@ -224,10 +224,7 @@ if (isset($_GET['saved']) && $message === '') {
 
 $staffNames = [];
 foreach (UsersRepository::listEnabledStaff() as $u) {
-    $label = trim((string)$u['name']);
-    if ($label === '') {
-        $label = (string)$u['login'];
-    }
+    $label = UsersRepository::staffOptionLabel($u);
     $staffNames[(int)$u['id']] = $label;
 }
 

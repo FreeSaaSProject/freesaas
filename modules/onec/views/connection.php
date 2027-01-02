@@ -55,7 +55,7 @@ $flash = flash_take();
   </label>
   <label><?= te('onec.f.url') ?>
     <input type="url" name="base_url" value="<?= e((string)$conn['base_url']) ?>" maxlength="500" placeholder="https://host/base/odata/standard.odata">
-    <span class="muted"><?= te('onec.f.url_help') ?></span>
+    <span class="muted"><?= te(trim((string)Config::get('onec', 'allow_http_hosts', '')) !== '' ? 'onec.f.url_help_http' : 'onec.f.url_help') ?></span>
   </label>
   <label><?= te('onec.f.username') ?>
     <input type="text" name="username" value="<?= e((string)$conn['username']) ?>" maxlength="191" autocomplete="off">
@@ -110,6 +110,7 @@ $flash = flash_take();
     <legend><?= te('onec.f.ledger') ?></legend>
     <p class="muted"><?= te('onec.f.ledger_help') ?></p>
     <label><?= te('onec.f.ledger_account') ?> <input type="number" name="ledger_account_id" value="<?= (int)$conn['ledger_account_id'] ?>" min="0"></label>
+    <label><?= te('onec.f.ledger_account_out') ?> <input type="number" name="ledger_account_out_id" value="<?= (int)($conn['ledger_account_out_id'] ?? 0) ?>" min="0"></label>
     <label><?= te('onec.f.ledger_type_in') ?> <input type="number" name="ledger_type_in" value="<?= (int)$conn['ledger_type_in'] ?>" min="0"></label>
     <label><?= te('onec.f.ledger_type_out') ?> <input type="number" name="ledger_type_out" value="<?= (int)$conn['ledger_type_out'] ?>" min="0"></label>
     <label><?= te('onec.f.ledger_type_refund') ?> <input type="number" name="ledger_type_refund" value="<?= (int)$conn['ledger_type_refund'] ?>" min="0"></label>
@@ -142,7 +143,16 @@ $flash = flash_take();
           <td><code><?= e((string)$s['entity']) ?></code></td>
           <td class="muted"><?= e((string)($s['cursor']['after'] ?? '')) ?><?= (int)($s['cursor']['skip'] ?? 0) > 0 ? ' +' . (int)$s['cursor']['skip'] : '' ?></td>
           <td><?= (int)$s['last_ok_at'] > 0 ? e(date('Y-m-d H:i', (int)$s['last_ok_at'])) : '—' ?></td>
-          <td class="muted"><?= e((string)$s['last_error']) ?></td>
+          <td class="muted"><?= e((string)$s['last_error']) ?><?php
+            $pay = (array)(($s['stats']['last'] ?? []));
+            $bits = [];
+            foreach (['pay_cash' => 'onec.pay.cash', 'pay_card' => 'onec.pay.card', 'pay_certificate' => 'onec.pay.certificate', 'pay_company' => 'onec.pay.company', 'pay_other' => 'onec.pay.other'] as $key => $label) {
+                if (isset($pay[$key]) && (float)$pay[$key] != 0.0) {
+                    $bits[] = t($label) . ' ' . (string)$pay[$key];
+                }
+            }
+            echo $bits !== [] ? '<br>' . e(implode(' · ', $bits)) : '';
+          ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

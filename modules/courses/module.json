@@ -1,5 +1,11 @@
 {
     "id": "courses",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "courses.module.name",
     "description": "courses.module.description",
     "version": "0.1.3",
@@ -202,6 +208,7 @@
             "group": "courses.menu.group",
             "num": 10,
             "path": "/courses",
+            "glyph": "graduation-cap",
             "icon": "📚",
             "title": "courses.menu.list",
             "kind": "crud"
@@ -210,6 +217,7 @@
             "group": "courses.menu.group",
             "num": 20,
             "path": "/courses/enrollments",
+            "glyph": "student",
             "icon": "🧑‍🎓",
             "title": "courses.menu.enrollments",
             "kind": "crud"
@@ -218,6 +226,7 @@
             "group": "courses.menu.group",
             "num": 30,
             "path": "/courses/learn",
+            "glyph": "book-open-text",
             "icon": "📖",
             "title": "courses.menu.learn",
             "kind": "work"

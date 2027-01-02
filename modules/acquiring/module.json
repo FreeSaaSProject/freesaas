@@ -1,5 +1,29 @@
 {
     "id": "acquiring",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg",
+        "brands": [
+            {
+                "id": "yookassa",
+                "file": "assets/catalog/yookassa.svg",
+                "mark": "assets/catalog/yookassa-mark.svg",
+                "wordmark": true,
+                "name": "acquiring.brand.yookassa",
+                "source": "https://commons.wikimedia.org/wiki/File:%D0%AEKassa_logo.svg"
+            },
+            {
+                "id": "tbank",
+                "file": "assets/catalog/tbank.svg",
+                "mark": "assets/catalog/tbank-mark.svg",
+                "wordmark": true,
+                "name": "acquiring.brand.tbank",
+                "source": "https://commons.wikimedia.org/wiki/File:T-Bank_RU_logo.svg"
+            }
+        ]
+    },
     "name": "acquiring.module.name",
     "description": "acquiring.module.description",
     "version": "0.1.6",
@@ -123,6 +147,7 @@
             "group": "core.menu.group.finance",
             "num": 48,
             "path": "/acquiring/payments",
+            "glyph": "credit-card",
             "icon": "💳",
             "title": "acquiring.menu.payments",
             "kind": "crud"

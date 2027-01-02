@@ -1,5 +1,12 @@
 {
     "id": "saby",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://saby.ru/cdn/SbisRuCDN/1.0.7/favicons/icon.svg"
+    },
     "name": "saby.module.name",
     "description": "saby.module.description",
     "version": "0.1.4",

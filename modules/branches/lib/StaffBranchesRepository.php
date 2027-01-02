@@ -62,6 +62,109 @@ final class StaffBranchesRepository
     }
 
     /**
+     * @param list<int> $userIds
+     * @return array<int,list<int>> user id => branch ids
+     */
+    public static function mapForUsers(array $userIds): array
+    {
+        $want = [];
+        foreach ($userIds as $raw) {
+            $id = (int)$raw;
+            if ($id > 0) {
+                $want[$id] = $id;
+            }
+        }
+        if ($want === [] || !self::tableReady()) {
+            return [];
+        }
+        $missing = [];
+        $out = [];
+        foreach ($want as $id) {
+            if (isset(self::$userBranchesCache[$id])) {
+                $out[$id] = self::$userBranchesCache[$id];
+            } else {
+                $missing[] = $id;
+                $out[$id] = [];
+            }
+        }
+        if ($missing === []) {
+            return $out;
+        }
+        $in = implode(',', $missing);
+        $rows = Database::pdo()->query(
+            "SELECT USER_ID, BRANCH_ID, IS_DEFAULT FROM base_staff_branches
+             WHERE USER_ID IN ({$in})
+             ORDER BY IS_DEFAULT DESC, BRANCH_ID ASC"
+        )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $defs = [];
+        foreach ($rows as $r) {
+            $uid = (int)($r['USER_ID'] ?? 0);
+            $bid = (int)($r['BRANCH_ID'] ?? 0);
+            if ($uid < 1 || $bid < 1) {
+                continue;
+            }
+            $out[$uid][] = $bid;
+            if (!isset($defs[$uid]) && !empty($r['IS_DEFAULT'])) {
+                $defs[$uid] = $bid;
+            }
+        }
+        foreach ($missing as $uid) {
+            $ids = array_values(array_unique($out[$uid] ?? []));
+            $out[$uid] = $ids;
+            self::$userBranchesCache[$uid] = $ids;
+            self::$userDefaultCache[$uid] = $defs[$uid] ?? ($ids[0] ?? 0);
+        }
+        return $out;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public static function userIdsForBranch(int $branchId): array
+    {
+        if ($branchId < 1 || !self::tableReady()) {
+            return [];
+        }
+        $st = Database::pdo()->prepare(
+            'SELECT DISTINCT USER_ID FROM base_staff_branches WHERE BRANCH_ID = ? AND USER_ID > 0'
+        );
+        $st->execute([$branchId]);
+        $ids = [];
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $raw) {
+            $id = (int)$raw;
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        return $ids;
+    }
+
+    /**
+     * Staff with no explicit branch assignment.
+     *
+     * @return list<int>
+     */
+    public static function unassignedUserIds(): array
+    {
+        if (!self::tableReady() || !Database::tableExists('base_users')) {
+            return [];
+        }
+        $rows = Database::pdo()->query(
+            'SELECT u.id FROM base_users u
+             LEFT JOIN base_staff_branches sb ON sb.USER_ID = u.id
+             WHERE sb.USER_ID IS NULL'
+        )->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        $ids = [];
+        foreach ($rows as $raw) {
+            $id = (int)$raw;
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        return $ids;
+    }
+
+    /**
      * Replace user's branch assignments.
      *
      * @param list<int> $branchIds

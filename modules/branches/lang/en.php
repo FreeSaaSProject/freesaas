@@ -93,6 +93,11 @@ return [
     'branches.user_edit.default' => 'Default',
     'branches.user_edit.all_by_role' => 'Full network access (granted by position)',
     'branches.user_edit.none' => 'None assigned',
+    'branches.users.col' => 'Branches',
+    'branches.users.filter_all' => 'All branches',
+    'branches.users.suffix_all' => 'all branches',
+    'branches.change.staff_list.title' => 'Staff: branches in the list and pickers',
+    'branches.change.staff_list.benefit' => 'The staff list shows each person’s branches and can filter by branch. Staff pickers show the branch too.',
 
     'branches.host_edit.sec' => 'Branch binding',
     'branches.host_edit.field' => 'Storefront branch',

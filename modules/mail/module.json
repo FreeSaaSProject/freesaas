@@ -1,5 +1,11 @@
 {
     "id": "mail",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "mail.module.name",
     "description": "mail.module.description",
     "version": "0.2.23",
@@ -770,6 +776,7 @@
             "kind": "work",
             "num": 3,
             "path": "/mail/dialogs",
+            "glyph": "chats-circle",
             "icon": "💬",
             "title": "mail.menu.dialogs"
         },
@@ -778,6 +785,7 @@
             "kind": "work",
             "num": 5,
             "path": "/mail/inbox",
+            "glyph": "tray",
             "icon": "📥",
             "title": "mail.menu.inbox",
             "permission": "mail.inbox"
@@ -787,6 +795,7 @@
             "kind": "work",
             "num": 8,
             "path": "/mail/drafts",
+            "glyph": "pencil-line",
             "icon": "📝",
             "title": "mail.menu.drafts",
             "permission": "mail.draft"
@@ -796,6 +805,7 @@
             "kind": "work",
             "num": 10,
             "path": "/mail/sends",
+            "glyph": "paper-plane-tilt",
             "icon": "✉️",
             "title": "mail.menu.sends",
             "permission": "mail.view"

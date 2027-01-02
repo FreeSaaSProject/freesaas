@@ -341,6 +341,7 @@ $extraChecks = [
     'bi_chart' => 'check-bi-chart.php',
     'factcheck' => 'check-factcheck.php',
     'configurator' => 'check-configurator.php',
+    'module_icons' => 'check-module-icons.php',
     'cli_platform' => 'check-cli-platform.php',
 ];
 foreach ($extraChecks as $sec => $script) {

@@ -1,0 +1,22 @@
+{
+    "ops": [
+        "insurance.agreements.create",
+        "insurance.agreements.delete",
+        "insurance.agreements.get",
+        "insurance.agreements.list",
+        "insurance.agreements.update",
+        "insurance.create",
+        "insurance.delete",
+        "insurance.get",
+        "insurance.kinds.create",
+        "insurance.kinds.delete",
+        "insurance.kinds.get",
+        "insurance.kinds.list",
+        "insurance.kinds.update",
+        "insurance.list",
+        "insurance.update",
+        "insurance.visits.list"
+    ],
+    "uncovered_routes": [],
+    "uncovered_actions": []
+}

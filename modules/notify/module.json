@@ -1,5 +1,11 @@
 {
     "id": "notify",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "notify.module.name",
     "description": "notify.module.description",
     "version": "0.3.1",
@@ -479,6 +485,7 @@
             "kind": "work",
             "num": 10,
             "path": "/notify/tasks",
+            "glyph": "check-circle",
             "icon": "✅",
             "title": "notify.menu.tasks",
             "permission": "notify.tasks.view"
@@ -488,6 +495,7 @@
             "kind": "work",
             "num": 20,
             "path": "/notify/journal",
+            "glyph": "notebook",
             "icon": "📒",
             "title": "notify.menu.journal",
             "permission": "notify.journal"
@@ -497,6 +505,7 @@
             "kind": "crud",
             "num": 30,
             "path": "/notify/rules",
+            "glyph": "flow-arrow",
             "icon": "📋",
             "title": "notify.menu.rules",
             "permission": "notify.manage",
@@ -507,6 +516,7 @@
             "kind": "crud",
             "num": 35,
             "path": "/notify/templates",
+            "glyph": "layout",
             "icon": "📝",
             "title": "notify.menu.templates",
             "permission": "notify.manage",

@@ -98,4 +98,5 @@ return [
     'prodoctorov.err.sync' => 'Sync error: {msg}',
     'prodoctorov.module.offer' => 'ProDoctorov',
     'prodoctorov.module.pitch' => 'Doctor schedules and patient bookings from the platform',
+    'prodoctorov.brand.medflex' => 'MedFlex',
 ];

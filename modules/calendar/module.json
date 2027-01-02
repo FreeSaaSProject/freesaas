@@ -1,5 +1,11 @@
 {
     "id": "calendar",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "calendar.module.name",
     "description": "calendar.module.description",
     "version": "1.2.3",
@@ -430,6 +436,7 @@
             "group": "calendar.menu.group",
             "num": 1,
             "path": "/calendar",
+            "glyph": "calendar-dots",
             "icon": "📅",
             "title": "calendar.menu.week"
         },
@@ -437,6 +444,7 @@
             "group": "calendar.menu.group",
             "num": 5,
             "path": "/calendar/meetings",
+            "glyph": "users-three",
             "icon": "👥",
             "title": "calendar.menu.meetings",
             "permission": "calendar.view",

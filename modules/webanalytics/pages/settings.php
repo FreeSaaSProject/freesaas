@@ -81,7 +81,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 $staff = [];
 if (class_exists('UsersRepository', false)) {
     foreach (UsersRepository::listEnabledStaff() as $u) {
-        $staff[(int)$u['id']] = (string)($u['name'] !== '' ? $u['name'] : $u['login']);
+        $staff[(int)$u['id']] = UsersRepository::staffOptionLabel($u);
     }
 }
 

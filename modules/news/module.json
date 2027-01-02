@@ -1,5 +1,11 @@
 {
     "id": "news",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "news.module.name",
     "description": "news.module.description",
     "version": "1.0.2",
@@ -440,6 +446,7 @@
             "group": "core.menu.group.desktop",
             "num": 2,
             "path": "/news?type=2",
+            "glyph": "newspaper",
             "icon": "📰",
             "title": "core.menu.news"
         },
@@ -448,6 +455,7 @@
             "kind": "crud",
             "num": 3,
             "path": "/news-statuses",
+            "glyph": "flag",
             "icon": "🏷️",
             "title": "core.menu.news_statuses"
         },

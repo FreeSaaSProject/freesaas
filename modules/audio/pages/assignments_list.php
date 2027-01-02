@@ -38,7 +38,7 @@ $result = BadgeAssignmentsRepository::list([
 
 $staff = [];
 foreach (UsersRepository::listEnabledStaff() as $u) {
-    $staff[(int)$u['id']] = trim((string)$u['name']) !== '' ? (string)$u['name'] : (string)$u['login'];
+    $staff[(int)$u['id']] = UsersRepository::staffOptionLabel($u);
 }
 
 $badgeOptions = [];

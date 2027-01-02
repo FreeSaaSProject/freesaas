@@ -1,5 +1,15 @@
 {
     "id": "google_ads",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://www.gstatic.com/images/branding/productlogos/ads/v5/192px.svg",
+        "menu_groups": {
+            "ads.menu.group": "assets/catalog/group.svg"
+        }
+    },
     "name": "google_ads.module.name",
     "description": "google_ads.module.description",
     "version": "0.1.2",
@@ -49,6 +59,7 @@
         {
             "title": "google_ads.menu.index",
             "path": "/google-ads",
+            "glyph": "megaphone",
             "group": "ads.menu.group",
             "permission": "google_ads.view",
             "kind": "work",

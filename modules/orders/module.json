@@ -1,5 +1,11 @@
 {
     "id": "orders",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "orders.module.name",
     "description": "orders.module.description",
     "version": "1.0.14",
@@ -237,6 +243,7 @@
             "num": 25,
             "kind": "work",
             "path": "/orders",
+            "glyph": "shopping-bag",
             "icon": "🛒",
             "title": "orders.menu.list",
             "permission": "orders.view"

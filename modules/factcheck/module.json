@@ -1,5 +1,11 @@
 {
     "id": "factcheck",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "factcheck.module.name",
     "description": "factcheck.module.description",
     "version": "0.1.1",
@@ -28,6 +34,7 @@
         {
             "title": "factcheck.menu.list",
             "path": "/factcheck",
+            "glyph": "seal-check",
             "group": "llm.menu.group",
             "permission": "factcheck.use",
             "num": 30,

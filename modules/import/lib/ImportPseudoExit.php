@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/ImportExtensions.php';
+
 /**
  * Leaving the `pseudonymized` data mode: purge the analytics-only rows, verify a clean state, then flip the mode.
  *
@@ -52,12 +54,26 @@ final class ImportPseudoExit
             $t('base_import_id_map', 'PSEUDO = 1', 99),
         ];
 
+        $ext = [];
+        foreach (ImportExtensions::purgeTargets($map) as [$table, $where, $order]) {
+            $ext[$table] = count($list);
+            $list[] = $t($table, $where, $order);
+        }
+
         $payload = EventBus::emit('import.pseudo.purge.targets', ['clients_sql' => self::clientsSql(), 'targets' => []]);
         foreach (is_array($payload['targets'] ?? null) ? $payload['targets'] : [] as $x) {
             if (!is_array($x) || !preg_match('/^base_[a-z0-9_]+$/', (string)($x['table'] ?? '')) || trim((string)($x['where'] ?? '')) === '') {
                 continue;
             }
-            $list[] = $t((string)$x['table'], (string)$x['where'], (int)($x['order'] ?? 60), ($x['truncate'] ?? true) !== false);
+            $table = (string)$x['table'];
+            if (isset($ext[$table])) {
+                $i = $ext[$table];
+                $list[$i]['where'] = '(' . $list[$i]['where'] . ') OR (' . (string)$x['where'] . ')';
+                $list[$i]['order'] = min($list[$i]['order'], (int)($x['order'] ?? 60));
+                $list[$i]['truncate'] = $list[$i]['truncate'] && ($x['truncate'] ?? true) !== false;
+                continue;
+            }
+            $list[] = $t($table, (string)$x['where'], (int)($x['order'] ?? 60), ($x['truncate'] ?? true) !== false);
         }
         foreach (self::extraTables() as [$table, $col]) {
             $list[] = $t($table, '`' . $col . '` IN (' . self::clientsSql() . ')', 60);

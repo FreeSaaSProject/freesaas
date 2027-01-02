@@ -1,5 +1,11 @@
 {
     "id": "crm",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "crm.module.name",
     "description": "crm.module.description",
     "version": "0.10.2",
@@ -1955,6 +1961,7 @@
             "group": "crm.menu.group",
             "num": 5,
             "path": "/crm/contact-center",
+            "glyph": "headset",
             "icon": "☎️",
             "title": "crm.menu.contact_center",
             "kind": "work",
@@ -1964,6 +1971,7 @@
             "group": "crm.menu.group",
             "num": 10,
             "path": "/crm/deals",
+            "glyph": "handshake",
             "icon": "🤝",
             "title": "crm.menu.deals",
             "kind": "work"
@@ -1972,6 +1980,7 @@
             "group": "crm.menu.group",
             "num": 12,
             "path": "/crm/activities",
+            "glyph": "list-checks",
             "icon": "✅",
             "title": "crm.menu.activities",
             "kind": "work",
@@ -1981,6 +1990,7 @@
             "group": "crm.menu.group",
             "num": 20,
             "path": "/crm/companies",
+            "glyph": "buildings",
             "icon": "🏢",
             "title": "crm.menu.companies",
             "kind": "work"

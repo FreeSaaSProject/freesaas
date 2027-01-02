@@ -1,5 +1,11 @@
 {
     "id": "booking",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "booking.module.name",
     "description": "booking.module.description",
     "version": "1.0.15",
@@ -155,6 +161,7 @@
             "num": 15,
             "kind": "work",
             "path": "/booking/new",
+            "glyph": "calendar-plus",
             "icon": "🗓️",
             "title": "booking.menu.new",
             "permission": "booking.edit"

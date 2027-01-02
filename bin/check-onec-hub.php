@@ -51,6 +51,9 @@ foreach ([
 ] as $lib) {
     require_once $root . '/modules/onec/lib/' . $lib . '.php';
 }
+require_once $root . '/modules/import/lib/ImportExtensions.php';
+require_once $root . '/modules/onec/lib/OnecLookups.php';
+require_once $root . '/modules/onec_bit_umc/lib/OnecBitUmcExtensions.php';
 require_once $root . '/modules/onec_bit_umc/lib/OnecBitUmcConfiguration.php';
 require_once $root . '/modules/onec_buh/lib/OnecBuhConfiguration.php';
 if (is_file($root . '/modules/onec_stoma/lib/OnecStomaConfiguration.php')) {
@@ -117,6 +120,10 @@ $cleanup = static function () use ($pdo, $tenants, $mapIds, $inList, &$connIds):
     $del('base_ledger_move_revisions', 'ID_MOVE IN (' . $inList($moves) . ')');
     $del('base_account_moves', 'ID IN (' . $inList($moves) . ')');
     $del('base_users', 'id IN (' . $inList($m['staff'] ?? []) . ')');
+    $statusMax = (int)($GLOBALS['onec_hub_status_max'] ?? 0);
+    if ($statusMax > 0) {
+        $del('base_admin_statuses', 'ID > ' . $statusMax . ' AND ID NOT IN (SELECT ID_STATUS FROM base_users WHERE ID_STATUS IS NOT NULL)');
+    }
     $del('base_clients', 'id IN (' . $inList($m['client'] ?? []) . ')');
     $del('base_products', 'id IN (' . $inList($m['service'] ?? []) . ')');
     $quoted = "'" . implode("','", $tenants) . "'";
@@ -131,6 +138,9 @@ $cleanup = static function () use ($pdo, $tenants, $mapIds, $inList, &$connIds):
     $connIds = [];
 };
 
+$GLOBALS['onec_hub_status_max'] = Database::tableExists('base_admin_statuses')
+    ? (int)$pdo->query('SELECT COALESCE(MAX(ID),0) FROM base_admin_statuses')->fetchColumn()
+    : 0;
 $baseline = [];
 $watched = ['base_clients', 'base_procedures', 'base_account_moves', 'base_users', 'base_products', 'base_import_id_map', 'base_import_batches', 'base_onec_connections', 'base_onec_sync_state', 'base_onec_runs'];
 foreach ($watched as $t) {
@@ -225,13 +235,13 @@ try {
     if (!is_file($overrideFile)) {
         @mkdir(dirname($overrideFile), 0775, true);
         file_put_contents($overrideFile, json_encode(['entities' => ['patient' => [
-            'set' => 'Catalog_Patients', 'fields' => ['phone' => 'Phone', 'zz_new_field' => 'Secret', 'name' => 'a;b'],
+            'set' => 'Catalog_Patients', 'fields' => ['patient_ref' => 'Patient_Key', 'zz_new_field' => 'Secret', 'phone' => 'a;b'],
         ]]]));
         $overrideWritten = true;
         $defs = OnecConfigurations::entityDefs($bit);
-        $assert($defs['patient']['set'] === 'Catalog_Patients' && $defs['patient']['fields']['phone']['src'] === 'Phone', 'overrides rename the entity set and a listed field');
-        $assert(!isset($defs['patient']['fields']['zz_new_field']) && $defs['patient']['fields']['name']['src'] === 'Description', 'overrides can neither add a field nor use an invalid name');
-        $assert($defs['patient']['fields']['phone']['class'] === 'personal' && $defs['patient']['fields']['phone']['pseudo'] === 'input', 'overrides cannot change the class or the pseudonymization rule');
+        $assert($defs['patient']['set'] === 'Catalog_Patients' && $defs['patient']['fields']['patient_ref']['src'] === 'Patient_Key', 'overrides rename the entity set and a listed field');
+        $assert(!isset($defs['patient']['fields']['zz_new_field']) && $defs['patient']['fields']['phone']['src'] === 'ТелефонЧек', 'overrides can neither add a field nor use an invalid name');
+        $assert($defs['patient']['fields']['patient_ref']['class'] === 'internal' && $defs['patient']['fields']['patient_ref']['pseudo'] === 'keep', 'overrides cannot change the class or the pseudonymization rule');
         @unlink($overrideFile);
         $overrideWritten = false;
     } else {
@@ -255,11 +265,11 @@ try {
     }
     $idPatient = OnecProjector::plan($defs['patient'], false, false)['select'];
     $psPatient = OnecProjector::plan($defs['patient'], true, false)['select'];
-    $assert(in_array('Description', $idPatient, true) && !in_array('Description', $psPatient, true) && in_array('Телефон', $psPatient, true), 'patients: the name is requested only in the identified mode; the phone (input) in both');
+    $assert(!in_array('ТелефонЧек', $idPatient, true) && !in_array('ТелефонЧек', $psPatient, true) && in_array('Клиент_Key', $psPatient, true), 'patients: the receipt phone is never requested; the client reference is');
     $assert(!in_array('Description', OnecProjector::plan($defs['doctor'], true, false)['select'], true) && in_array('Description', OnecProjector::plan($defs['doctor'], true, true)['select'], true), 'doctors: the name is requested in the pseudonymized mode only with keep_staff_names');
-    $rec = ['Ref_Key' => '00000000-0000-0000-0000-000000000000', 'Description' => 'Zz', 'Extra' => 'leak', 'Телефон' => ['nested']];
+    $rec = ['Ref_Key' => '00000000-0000-0000-0000-000000000000', 'Description' => 'Zz', 'Extra' => 'leak', 'Клиент_Key' => ['nested']];
     $proj = OnecProjector::project(OnecProjector::plan($defs['patient'], true, false), $rec, $defs['patient']);
-    $assert($proj['external_id'] === '' && !isset($proj['name']) && !in_array('leak', $proj, true) && $proj['phone'] === '', 'projection: unlisted fields, dropped fields and nested values are discarded; the empty GUID is an empty id');
+    $assert($proj['external_id'] === '' && !isset($proj['name']) && !in_array('leak', $proj, true) && ($proj['patient_ref'] ?? '') === '', 'projection: unlisted fields, dropped fields and nested values are discarded; the empty GUID is an empty id');
 
     // --- connections -----------------------------------------------------------------------------------
     $r = OnecConnectionsRepository::save(0, ['code' => 'ZZ bad', 'transport' => 'mock']);
@@ -268,7 +278,7 @@ try {
     $assert(!$r['ok'] && $r['error'] === 'bad_url', 'connection: plain http is refused');
     $r = OnecConnectionsRepository::save(0, ['code' => 'zzonec', 'transport' => 'mock', 'config_id' => 'no_such_plugin']);
     $assert(!$r['ok'] && $r['error'] === 'unknown_config', 'connection: an unknown configuration is refused');
-    $r = OnecConnectionsRepository::save(0, ['code' => 'zzonec', 'name' => 'ZZ clinic', 'transport' => 'mock', 'config_id' => 'onec_bit_umc', 'allow_private' => 1]);
+    $r = OnecConnectionsRepository::save(0, ['code' => 'zzonec', 'name' => 'ZZ clinic', 'transport' => 'mock', 'config_id' => 'onec_bit_umc', 'allow_private' => 1, 'entities' => ['doctor', 'service', 'patient', 'visit', 'payment', 'refund']]);
     $assert($r['ok'] && $r['id'] > 0, 'connection: saved');
     $connIds['a'] = $r['id'];
     $idA = $r['id'];
@@ -305,9 +315,9 @@ try {
     $e = $res['entities'];
     $assert($res['ok'] && $res['done'] && $res['errors'] === 0, 'run 1 (no ledger configured) succeeds and is complete (' . json_encode(array_map(static fn (array $x): string => $x['error'], $e)) . ')');
     $assert(($e['doctor']['created'] ?? 0) === 2 && ($e['service']['created'] ?? 0) === 3 && ($e['patient']['created'] ?? 0) === 3, 'doctors, services and patients are created (2 / 3 / 3)');
-    $assert(($e['visit']['created'] ?? 0) === 5 && ($e['visit']['skipped'] ?? 0) === 1, 'visits: 5 posted are created, the unposted one is skipped');
+    $assert(($e['visit']['created'] ?? 0) === 5 && ($e['visit']['skipped'] ?? 0) === 3, 'visits: 5 posted sales are created, the unposted sale and both refunds are skipped');
     $assert(($e['payment']['note'] ?? '') === 'ledger_not_configured' && ($e['refund']['note'] ?? '') === 'ledger_not_configured' && ($e['payment']['created'] ?? 1) === 0, 'cash entities wait for the ledger account/type instead of failing');
-    $assert($mock->requests !== [] && count(array_filter($mock->requests, static fn (array $q): bool => in_array($q['set'], ['Document_ОплатаПациента', 'Document_ВозвратОплаты'], true))) === 0, 'a skipped entity makes no request');
+    $assert(($e['payment']['note'] ?? '') === 'ledger_not_configured' && ($e['refund']['fetched'] ?? 1) === 0, 'cash entities wait for the ledger account/type and make no extra request');
 
     $leaked = [];
     $forbidden = array_merge($never, ['НазначениеПлатежа']);
@@ -317,10 +327,10 @@ try {
                 $leaked[] = $q['set'] . ':' . $f;
             }
         }
-        if ($q['set'] === 'Catalog_Пациенты' && (in_array('Description', (array)$q['select'], true) || !in_array('Телефон', (array)$q['select'], true))) {
-            $leaked[] = 'patient select shape';
+        if ($q['set'] === 'Catalog_Клиенты' && in_array('Description', (array)$q['select'], true)) {
+            $leaked[] = 'patient name requested';
         }
-        if ($q['set'] === 'Catalog_Врачи' && in_array('Description', (array)$q['select'], true)) {
+        if ($q['set'] === 'Catalog_Сотрудники' && in_array('Description', (array)$q['select'], true)) {
             $leaked[] = 'doctor name requested';
         }
     }
@@ -350,7 +360,7 @@ try {
     $needles = [
         'Тестов', 'Образцова', 'Пробный', 'Врачёв', 'Лечебная', '9990000001', '9990000002', '9990000003', '999) 000', 'Вымышленск',
         'вымышленный диагноз', 'вымышленные жалобы', 'вымышленное назначение', '000-000-000',
-        '8000-000000000001', '8000-000000000002', '8000-000000000003', '8000-000000000101', '8000-000000000102', '8000-00000000030', '8000-00000000040', '8000-000000000501',
+        '8000-000000000001', '8000-000000000002', '8000-000000000003', '8000-000000000101', '8000-000000000102', '8000-00000000030', '8000-00000000040', '8000-000000000501', '8000-000000000502',
     ];
     $all = $scan() . (string)json_encode($res, JSON_UNESCAPED_UNICODE);
     $hits = array_values(array_filter($needles, static fn (string $n): bool => stripos($all, $n) !== false));
@@ -358,7 +368,7 @@ try {
     $assert(stripos($all, 'Консультация') !== false || (int)$pdo->query("SELECT COUNT(*) FROM base_products WHERE id IN (" . $inList($m['service'] ?? []) . ") AND name = 'Консультация'")->fetchColumn() === 1, 'services keep their catalogue names (not personal data)');
     $cl = $pdo->query('SELECT * FROM base_clients WHERE id IN (' . $inList($m['client'] ?? []) . ')')->fetchAll(PDO::FETCH_ASSOC);
     $assert(count($cl) === 3 && count(array_filter($cl, static fn (array $r): bool => Pseudonymizer::isToken((string)$r['tel']) && str_starts_with((string)$r['name'], 'ps_'))) === 3, 'clients are pseudonyms (ps: token, ps_<hex> name)');
-    $assert(count(array_filter($cl, static fn (array $r): bool => (string)$r['birthday'] !== '' && substr((string)$r['birthday'], 5) === '01-01')) === 3, 'birth dates are generalised to the year');
+    $assert(count(array_filter($cl, static fn (array $r): bool => (string)$r['birthday'] === '' || substr((string)$r['birthday'], 5) === '01-01')) === 3, 'birth dates are absent or generalised to the year');
 
     // --- cursors, idempotency, idle runs ----------------------------------------------------------------
     $runsBefore = count(OnecStateRepository::runs($idA));
@@ -367,7 +377,7 @@ try {
     $assert($res2['ok'] && $res2['created'] === 0 && $res2['updated'] === 0, 're-run: nothing created or updated');
     $assert($rowsBefore === [$count('base_clients'), $count('base_procedures'), $count('base_users'), $count('base_products')], 're-run: no new clients / visits / staff / services');
     $assert(count(OnecStateRepository::runs($idA)) === $runsBefore, 're-run: an idle run leaves no journal row');
-    $assert(($res2['entities']['patient']['note'] ?? '') === 'not_due', 're-run: a full-list entity waits for its refresh window');
+    $assert(($res2['entities']['doctor']['note'] ?? '') === 'not_due', 're-run: a full-list entity waits for its refresh window');
     $cur = OnecStateRepository::get($idA, 'visit');
     $assert(($cur['cursor']['after'] ?? '') === '2026-05-06T10:30:00' && ($cur['data_mode'] ?? '') === 'pseudonymized', 'the visit cursor points at the newest record seen (posted or not) and remembers the data mode (' . json_encode($cur['cursor'] ?? null) . ')');
 
@@ -380,12 +390,14 @@ try {
         OnecConnectionsRepository::save($idA, ['ledger_account_id' => $acct, 'ledger_type_in' => $mtype, 'ledger_type_out' => $mtype, 'ledger_type_refund' => $mtype]);
         $res3 = OnecSync::run($idA, ['max_pages' => 50, 'by' => 'test']);
         $e3 = $res3['entities'];
-        $assert(($e3['payment']['created'] ?? 0) === 4 && ($e3['refund']['created'] ?? 0) === 1 && $res3['errors'] === 0, 'with the ledger configured: 4 payments and 1 refund are created');
+        $assert(($e3['payment']['created'] ?? 0) === 5 && ($e3['refund']['created'] ?? 0) === 2 && $res3['errors'] === 0, 'with the ledger configured: 5 payments and 2 refunds are created');
         $m = $mapIds();
         $moves = $pdo->query('SELECT direction, summ FROM base_account_moves WHERE ID IN (' . $inList($m['cash_move'] ?? []) . ')')->fetchAll(PDO::FETCH_ASSOC);
-        $ref = $pdo->query('SELECT direction, summ FROM base_account_moves WHERE ID IN (' . $inList($m['refund'] ?? []) . ')')->fetchAll(PDO::FETCH_ASSOC);
-        $assert(count($moves) === 4 && count(array_filter($moves, static fn (array $r): bool => (int)$r['direction'] === 1)) === 4, 'payments are ledger moves with direction +1');
-        $assert(count($ref) === 1 && (int)$ref[0]['direction'] === -1 && (float)$ref[0]['summ'] === 1000.0, 'the refund is a ledger move with direction -1 and a positive amount');
+        $ref = $pdo->query('SELECT direction, summ FROM base_account_moves WHERE ID IN (' . $inList($m['refund'] ?? []) . ') ORDER BY summ')->fetchAll(PDO::FETCH_ASSOC);
+        $assert(count($moves) === 5 && count(array_filter($moves, static fn (array $r): bool => (int)$r['direction'] === 1)) === 5, 'payments are ledger moves with direction +1');
+        $assert(count($ref) === 2 && (int)$ref[0]['direction'] === -1 && (float)$ref[0]['summ'] === 1000.0 && (float)$ref[1]['summ'] === 2580.0, 'refunds are ledger moves with direction -1, including a refund that has no cash line');
+        $visitSum = (float)$pdo->query('SELECT SUMM FROM base_procedures WHERE ID IN (' . $inList($m['procedure'] ?? []) . ') ORDER BY ID LIMIT 1')->fetchColumn();
+        $assert($visitSum === 4000.0, 'a visit stores the document header sum, not the higher line sum');
         $all = $scan();
         $assert(stripos($all, '8000-00000000040') === false && stripos($all, 'вымышленное') === false, 'scanner: the payments leave no raw 1C id in the ledger or the journal');
     } else {
@@ -393,7 +405,7 @@ try {
     }
 
     // --- dry run, errors, password ----------------------------------------------------------------------
-    $r = OnecConnectionsRepository::save(0, ['code' => 'zzonec2', 'name' => 'ZZ two', 'transport' => 'mock', 'config_id' => 'onec_bit_umc', 'password' => $secret, 'username' => 'zzuser']);
+    $r = OnecConnectionsRepository::save(0, ['code' => 'zzonec2', 'name' => 'ZZ two', 'transport' => 'mock', 'config_id' => 'onec_bit_umc', 'password' => $secret, 'username' => 'zzuser', 'entities' => ['doctor', 'service', 'patient', 'visit', 'payment', 'refund']]);
     $idB = $r['id'];
     $connIds['b'] = $idB;
     $rowsBefore = [$count('base_clients'), $count('base_procedures'), $count('base_users'), $count('base_products'), $count('base_account_moves')];
@@ -427,14 +439,15 @@ try {
     for ($i = 1; $i <= 25; $i++) {
         $visits[] = [
             'Ref_Key' => sprintf('00000000-0000-4000-8000-%012d', 700 + $i), 'DeletionMark' => false, 'Posted' => true,
-            'Date' => sprintf('2026-06-%02dT09:00:00', $i), 'ДлительностьСек' => 1800, 'СуммаДокумента' => 100,
-            'Пациент_Key' => '', 'Врач_Key' => '', 'Услуга_Key' => '',
+            'Date' => sprintf('2026-06-%02dT09:00:00', $i), 'ДатаНачала' => sprintf('2026-06-%02dT09:00:00', $i),
+            'ДатаОкончания' => sprintf('2026-06-%02dT09:30:00', $i), 'ВидОперации' => 'ПродажаКлиенту', 'СуммаДокумента' => 100,
+            'Клиент_Key' => '', 'Сотрудник_Key' => '', 'Работы' => [],
         ];
     }
     $r = OnecConnectionsRepository::save(0, ['code' => 'zzonec3', 'transport' => 'mock', 'config_id' => 'onec_bit_umc', 'page_size' => 10, 'entities' => ['visit']]);
     $idC = $r['id'];
     $connIds['c'] = $idC;
-    $mockC = new OnecMockTransport(['Document_Прием' => $visits], true);
+    $mockC = new OnecMockTransport(['Document_ОказаниеУслуг' => $visits], true);
     OnecSync::useTransport($mockC);
     $steps = [];
     $created = 0;
@@ -461,8 +474,21 @@ try {
     OnecSync::useTransport($mockD);
     $resD = OnecSync::run($idD, ['by' => 'test']);
     $assert($resD['ok'] && ($resD['entities']['patient']['created'] ?? 0) === 3 && ($resD['entities']['doctor']['created'] ?? 0) === 2, 'identified mode: patients and doctors are created');
-    $named = (int)$pdo->query("SELECT COUNT(*) FROM base_clients WHERE name = 'Тестов Тест Тестович' AND tel = '79990000001'")->fetchColumn();
+    $staffD = $pdo->query("SELECT u.color, s.NAME FROM base_users u JOIN base_import_id_map m ON m.LOCAL_ID = u.id AND m.ENTITY = 'staff' AND m.SOURCE = 'onec' AND m.TENANT = 'zzonec4' JOIN base_admin_statuses s ON s.ID = u.ID_STATUS")->fetchAll(PDO::FETCH_ASSOC);
+    $posD = array_values(array_unique(array_map(static fn (array $r): string => (string)$r['NAME'], $staffD)));
+    sort($posD);
+    $colD = array_values(array_unique(array_map(static fn (array $r): string => (string)$r['color'], $staffD)));
+    $assert(count($staffD) === 2 && $posD === ['Врач-терапевт', 'Медицинская сестра'] && count($colD) === 2 && !in_array('', $colD, true), 'identified mode: doctors keep the 1C position and get distinct colours');
+    $named = (int)$pdo->query("SELECT COUNT(*) FROM base_clients WHERE name = 'Тестов Тест Тестович' AND tel = '79991110001'")->fetchColumn();
     $assert($named === 1, 'identified mode: the real name and the normalised phone are stored');
+    $beforeClients = (int)$pdo->query('SELECT COUNT(*) FROM base_clients')->fetchColumn();
+    $linkedPhone = ImportApply::apply([
+        'source' => 'onec', 'tenant' => 'zzonec4', 'external_batch_id' => 'zz-phone-' . bin2hex(random_bytes(3)),
+        'clients' => [['external_id' => 'zz-second-ref', 'name' => 'Другой Пациент', 'phone' => '79991110001', 'keep_existing' => 1]],
+    ]);
+    $sameCard = (int)ImportIdMapRepository::findLocalId('onec', 'zzonec4', 'client', 'zz-second-ref');
+    $firstCard = (int)$pdo->query("SELECT id FROM base_clients WHERE tel = '79991110001' LIMIT 1")->fetchColumn();
+    $assert(!empty($linkedPhone['ok']) && $sameCard > 0 && $sameCard === $firstCard && (int)$pdo->query('SELECT COUNT(*) FROM base_clients')->fetchColumn() === $beforeClients, 'a second client reference with the same phone links to the existing card');
     $selD = array_merge(...array_map(static fn (array $q): array => (array)$q['select'], $mockD->requests));
     $assert(in_array('Description', $selD, true) && !array_intersect($never, $selD), 'identified mode: names are requested, the never-list still is not');
     OnecSync::useTransport($mockC);

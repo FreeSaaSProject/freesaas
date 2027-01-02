@@ -48,12 +48,23 @@ final class OnecProjector
      * @param array{map:array<string,string>,select:list<string>} $plan
      * @param array<string,mixed> $record one record of the response
      * @param array<string,mixed> $def
-     * @return array<string,mixed> `external_id` + planned canonical keys (scalars only)
+     * @return array<string,mixed> `external_id` + planned canonical keys (scalars; a `Part/Field` source gives a
+     *   list of scalars, one per line of that tabular section)
      */
     public static function project(array $plan, array $record, array $def): array
     {
         $out = ['external_id' => self::scalar($record[(string)$def['key']] ?? '')];
         foreach ($plan['map'] as $canonical => $src) {
+            if (str_contains($src, '/')) {
+                [$part, $field] = explode('/', $src, 2);
+                if (is_array($record[$part] ?? null)) {
+                    $out[$canonical] = array_map(
+                        static fn ($line) => is_array($line) ? self::scalar($line[$field] ?? '') : '',
+                        array_values($record[$part])
+                    );
+                }
+                continue;
+            }
             if (array_key_exists($src, $record)) {
                 $out[$canonical] = self::scalar($record[$src]);
             }

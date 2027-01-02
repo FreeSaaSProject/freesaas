@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+return static function (PDO $pdo): void {
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS base_insurance_kinds (
+            ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            TITLE VARCHAR(255) NOT NULL DEFAULT '',
+            KIND_TYPE VARCHAR(64) NOT NULL DEFAULT '',
+            ID_AGREEMENT INT UNSIGNED NOT NULL DEFAULT 0,
+            HAS_LIMITS TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+            HAS_LETTERS TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+            ENABLED TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+            DT INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (ID),
+            KEY ID_AGREEMENT (ID_AGREEMENT)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS base_insurance_agreements (
+            ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            TITLE VARCHAR(255) NOT NULL DEFAULT '',
+            NUMBER VARCHAR(64) NOT NULL DEFAULT '',
+            DATE_FROM DATE NULL,
+            DATE_TO DATE NULL,
+            ENABLED TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+            DT INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (ID)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS base_insurance_policies (
+            ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            ID_KIND INT UNSIGNED NOT NULL DEFAULT 0,
+            ID_CLIENT INT UNSIGNED NOT NULL DEFAULT 0,
+            SERIES VARCHAR(32) NOT NULL DEFAULT '',
+            NUMBER VARCHAR(64) NOT NULL DEFAULT '',
+            DATE_FROM DATE NULL,
+            DATE_TO DATE NULL,
+            INVALID TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+            ENABLED TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+            DT INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (ID),
+            KEY ID_KIND (ID_KIND),
+            KEY ID_CLIENT (ID_CLIENT)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS base_insurance_visits (
+            ID INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            DT INT NOT NULL DEFAULT 0,
+            ID_CLIENT INT UNSIGNED NOT NULL DEFAULT 0,
+            ID_BRANCH INT UNSIGNED NOT NULL DEFAULT 0,
+            SUMM DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            PAY_COMPANY DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            COUNTERPARTY_KEY VARCHAR(36) NOT NULL DEFAULT '',
+            NOT_BY_POLICY TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+            NOT_BY_POLICY_SUM DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            CANCELLED TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (ID),
+            KEY DT (DT),
+            KEY ID_CLIENT (ID_CLIENT)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+};

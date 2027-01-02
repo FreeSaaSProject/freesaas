@@ -1,5 +1,11 @@
 {
     "id": "funds",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "funds.module.name",
     "description": "funds.module.description",
     "version": "1.4.10",
@@ -538,6 +544,7 @@
             "group": "core.menu.group.finance",
             "num": 40,
             "path": "/funds",
+            "glyph": "piggy-bank",
             "icon": "💼",
             "title": "funds.menu.list"
         },
@@ -545,6 +552,7 @@
             "group": "core.menu.group.finance",
             "num": 50,
             "path": "/fund-movements",
+            "glyph": "swap",
             "icon": "🔁",
             "title": "funds.menu.movements"
         },
@@ -552,6 +560,7 @@
             "group": "core.menu.group.finance",
             "num": 41,
             "path": "/funds/statement",
+            "glyph": "table",
             "icon": "📊",
             "title": "funds.menu.statement"
         },
@@ -559,6 +568,7 @@
             "group": "core.menu.group.finance",
             "num": 45,
             "path": "/funds/rules",
+            "glyph": "flow-arrow",
             "icon": "⚙️",
             "title": "funds.menu.rules",
             "kind": "crud"

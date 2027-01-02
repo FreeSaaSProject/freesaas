@@ -1,5 +1,12 @@
 {
     "id": "archimed",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://archimed.pro/local/templates/archimed/images/logo-bottom.svg"
+    },
     "name": "archimed.module.name",
     "description": "archimed.module.description",
     "version": "0.1.1",
@@ -261,6 +268,7 @@
             "group": "archimed.menu.group",
             "num": 10,
             "path": "/archimed",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "archimed.menu.status",
             "kind": "work"
@@ -269,6 +277,7 @@
             "group": "archimed.menu.group",
             "num": 20,
             "path": "/archimed/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "archimed.menu.import",
             "kind": "work"

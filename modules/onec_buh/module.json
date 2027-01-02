@@ -1,5 +1,12 @@
 {
     "id": "onec_buh",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.png",
+        "mark": "assets/catalog/mark.png",
+        "source": "https://static.1c.ru/files/guideline/task_emblem_11.zip"
+    },
     "name": "onec_buh.module.name",
     "version": "0.1.1",
     "type": "onec",

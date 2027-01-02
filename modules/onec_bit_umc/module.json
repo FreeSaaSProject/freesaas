@@ -1,7 +1,14 @@
 {
     "id": "onec_bit_umc",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://lk.1cbit.ru/_next/static/media/logo.dfb255fc.svg"
+    },
     "name": "onec_bit_umc.module.name",
-    "version": "0.1.2",
+    "version": "0.2.5",
     "type": "onec",
     "description": "onec_bit_umc.module.description",
     "configurator": {
@@ -26,7 +33,7 @@
     },
     "requires": {
         "core": ">=1.0.0",
-        "onec": ">=0.2.0"
+        "onec": ">=0.3.0"
     },
     "tables": [],
     "setup": {
@@ -43,5 +50,55 @@
     "uninstall": {
         "strategy": "leave_tables"
     },
-    "optionalRequires": []
+    "optionalRequires": [],
+    "majorChanges": [
+        {
+            "id": "real-map",
+            "version": "0.2.0",
+            "date": "2027-01-02",
+            "path": "/onec",
+            "title": "onec_bit_umc.change.real_map.title",
+            "benefit": "onec_bit_umc.change.real_map.benefit"
+        },
+        {
+            "id": "header_sum",
+            "version": "0.2.1",
+            "date": "2027-01-02",
+            "path": "/onec",
+            "title": "onec_bit_umc.change.header_sum.title",
+            "benefit": "onec_bit_umc.change.header_sum.benefit"
+        },
+        {
+            "id": "pay_kinds",
+            "version": "0.2.2",
+            "date": "2027-01-02",
+            "path": "/onec",
+            "title": "onec_bit_umc.change.pay_kinds.title",
+            "benefit": "onec_bit_umc.change.pay_kinds.benefit"
+        },
+        {
+            "id": "warehouses",
+            "version": "0.2.3",
+            "date": "2027-01-02",
+            "path": "/stocks",
+            "title": "onec_bit_umc.change.warehouses.title",
+            "benefit": "onec_bit_umc.change.warehouses.benefit"
+        },
+        {
+            "id": "insurance",
+            "version": "0.2.4",
+            "date": "2027-01-02",
+            "path": "/insurance",
+            "title": "onec_bit_umc.change.insurance.title",
+            "benefit": "onec_bit_umc.change.insurance.benefit"
+        },
+        {
+            "id": "staff_positions",
+            "version": "0.2.5",
+            "date": "2027-01-02",
+            "path": "/users",
+            "title": "onec_bit_umc.change.staff_positions.title",
+            "benefit": "onec_bit_umc.change.staff_positions.benefit"
+        }
+    ]
 }

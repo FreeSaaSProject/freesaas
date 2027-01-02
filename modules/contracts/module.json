@@ -1,5 +1,11 @@
 {
     "id": "contracts",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "contracts.module.name",
     "description": "contracts.module.description",
     "version": "1.0.14",
@@ -78,6 +84,7 @@
             "group": "core.menu.group.accounting",
             "num": 10,
             "path": "/contracts",
+            "glyph": "signature",
             "icon": "📝",
             "title": "contracts.menu.list"
         }

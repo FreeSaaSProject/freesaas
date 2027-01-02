@@ -1,5 +1,12 @@
 {
     "id": "yclients",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://promo-site.cdn.yclients.com/images/tild3366-3266-4631-b730-383964383265__logo.svg"
+    },
     "name": "yclients.module.name",
     "description": "yclients.module.description",
     "version": "0.1.13",
@@ -327,6 +334,7 @@
             "group": "yclients.menu.group",
             "num": 10,
             "path": "/yclients",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "yclients.menu.status",
             "kind": "work"
@@ -335,6 +343,7 @@
             "group": "yclients.menu.group",
             "num": 20,
             "path": "/yclients/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "yclients.menu.import",
             "kind": "work"

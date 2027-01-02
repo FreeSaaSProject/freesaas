@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/OnecConfiguration.php';
+require_once dirname(__DIR__, 2) . '/import/lib/ImportExtensions.php';
 
 /**
  * Registry of 1C configuration plugins (type=onec modules), the contract validator and the optional
@@ -13,7 +14,12 @@ require_once __DIR__ . '/OnecConfiguration.php';
  */
 final class OnecConfigurations
 {
-    public const SINKS = ['client', 'staff', 'service', 'procedure', 'cash_move', 'refund'];
+    public const SINKS = [
+        'client', 'staff', 'service', 'procedure', 'cash_move', 'refund',
+        'branch', 'unit', 'procedure_type', 'category', 'cabinet', 'stock', 'promo_source', 'price', 'norm',
+        'shift', 'appointment', 'certificate', 'accrual', 'call',
+        'ins_agree', 'ins_kind', 'ins_policy', 'ins_visit',
+    ];
     public const CLASSES = ['public', 'internal', 'personal', 'health', 'financial'];
     public const PSEUDO = ['keep', 'input', 'drop'];
 
@@ -126,8 +132,21 @@ final class OnecConfigurations
             }
             if (is_array($o['fields'] ?? null)) {
                 foreach ($o['fields'] as $canonical => $src) {
-                    if (isset($defs[$entity]['fields'][$canonical]) && self::validName($src)) {
+                    if (isset($defs[$entity]['fields'][$canonical]) && self::validSrc($src)) {
                         $defs[$entity]['fields'][$canonical]['src'] = (string)$src;
+                    }
+                }
+            }
+            foreach (is_array($o['lookups'] ?? null) ? $o['lookups'] : [] as $name => $lo) {
+                if (!isset($defs[$entity]['lookups'][$name]) || !is_array($lo)) {
+                    continue;
+                }
+                if (isset($lo['set']) && self::validName($lo['set'])) {
+                    $defs[$entity]['lookups'][$name]['set'] = (string)$lo['set'];
+                }
+                foreach (is_array($lo['fields'] ?? null) ? $lo['fields'] : [] as $canonical => $src) {
+                    if (isset($defs[$entity]['lookups'][$name]['fields'][$canonical]) && self::validSrc($src)) {
+                        $defs[$entity]['lookups'][$name]['fields'][$canonical]['src'] = (string)$src;
                     }
                 }
             }
@@ -155,6 +174,16 @@ final class OnecConfigurations
     private static function validName($v): bool
     {
         return is_string($v) && preg_match('/^[\p{L}\p{N}_.]{1,100}$/u', $v) === 1;
+    }
+
+    /**
+     * A field source: a property, or `TabularPart/Property` for one column of a tabular section.
+     *
+     * @param mixed $v
+     */
+    private static function validSrc($v): bool
+    {
+        return self::validName($v) || (is_string($v) && preg_match('#^[\p{L}\p{N}_]{1,60}/[\p{L}\p{N}_]{1,60}$#u', $v) === 1);
     }
 
     /**
@@ -203,46 +232,103 @@ final class OnecConfigurations
             if (!in_array($sink, ['cash_move', 'refund'], true) && $ledger !== null) {
                 $err[] = $p . ': ledger on a non-cash sink';
             }
+            $err = array_merge($err, self::validateQuery($p, $def));
+            foreach ((array)($def['lookups'] ?? []) as $lname => $l) {
+                $lp = $p . '.lookups.' . $lname;
+                if (preg_match('/^[a-z_]{2,24}$/', (string)$lname) !== 1 || !is_array($l) || !self::validName($l['set'] ?? null)
+                    || !self::validName($l['key'] ?? null) || !is_array($l['fields'] ?? null) || $l['fields'] === []) {
+                    $err[] = $lp . ': lookup';
+                    continue;
+                }
+                if (isset($l['match']) && !isset($def['fields'][$l['match']])) {
+                    $err[] = $lp . ': match';
+                }
+                $err = array_merge($err, self::validateQuery($lp, $l), self::validateFields($lp, $l['fields'], $sink, $deny));
+            }
             if (!is_array($def['fields'] ?? null) || $def['fields'] === []) {
                 $err[] = $p . ': fields';
                 continue;
             }
-            foreach ($def['fields'] as $canonical => $f) {
-                $fp = $p . '.' . $canonical;
-                if (preg_match('/^[a-z_]{2,40}$/', (string)$canonical) !== 1) {
-                    $err[] = $fp . ': canonical key';
-                }
-                if (!is_array($f) || !self::validName($f['src'] ?? null)) {
-                    $err[] = $fp . ': src';
-                    continue;
-                }
-                $class = (string)($f['class'] ?? '');
-                $pseudo = (string)($f['pseudo'] ?? '');
-                if (!in_array($class, self::CLASSES, true)) {
-                    $err[] = $fp . ': class';
-                }
-                if (!in_array($pseudo, self::PSEUDO, true)) {
-                    $err[] = $fp . ': pseudo';
-                }
-                if (in_array($class, ['personal', 'health'], true) && $pseudo === 'keep') {
-                    $err[] = $fp . ': a personal/health field cannot be kept as is';
-                }
-                if ($class === 'health' && $pseudo !== 'drop') {
-                    $err[] = $fp . ': a health field is always dropped in the pseudonymized mode';
-                }
-                if (in_array(strtolower((string)$canonical), $deny, true) && $pseudo === 'keep'
-                    && !($sink === 'service' && $canonical === 'name' && $class === 'public')) {
-                    $err[] = $fp . ': an identifying canonical key cannot be kept';
-                }
-                if (isset($f['optin']) && $f['optin'] !== 'keep_staff_names') {
-                    $err[] = $fp . ': optin';
-                }
+            $err = array_merge($err, self::validateFields($p, $def['fields'], $sink, $deny));
+        }
+        $known = [];
+        foreach ($config->entities() as $def) {
+            $known[] = $def['set'] ?? '';
+            foreach ((array)($def['lookups'] ?? []) as $l) {
+                $known[] = $l['set'] ?? '';
             }
         }
         foreach (array_keys($config->fixtures()) as $set) {
-            $known = array_column($config->entities(), 'set');
             if (!in_array($set, $known, true)) {
                 $err[] = 'fixture for an unknown set ' . $set;
+            }
+        }
+
+        return $err;
+    }
+
+    /**
+     * @param array<string,mixed> $def
+     * @return list<string>
+     */
+    private static function validateQuery(string $p, array $def): array
+    {
+        $err = [];
+        foreach ((array)($def['order'] ?? []) as $o) {
+            if (!self::validName($o)) {
+                $err[] = $p . ': order';
+            }
+        }
+        foreach ((array)($def['filter'] ?? []) as $f) {
+            if (!is_array($f) || !self::validName($f['field'] ?? null) || !in_array($f['op'] ?? 'eq', ['eq', 'ne', 'gt', 'startswith'], true)
+                || !in_array($f['type'] ?? 'string', ['string', 'guid', 'cast', 'bool', 'number'], true)) {
+                $err[] = $p . ': filter';
+                continue;
+            }
+            if (isset($f['from_lookup']) && !isset($def['lookups'][$f['from_lookup'][0] ?? '']['fields'][$f['from_lookup'][1] ?? ''])) {
+                $err[] = $p . ': filter lookup';
+            }
+        }
+        return $err;
+    }
+
+    /**
+     * @param array<string,mixed> $fields
+     * @param list<string> $deny
+     * @return list<string>
+     */
+    private static function validateFields(string $p, array $fields, string $sink, array $deny): array
+    {
+        $err = [];
+        foreach ($fields as $canonical => $f) {
+            $fp = $p . '.' . $canonical;
+            if (preg_match('/^[a-z_]{2,40}$/', (string)$canonical) !== 1) {
+                $err[] = $fp . ': canonical key';
+            }
+            if (!is_array($f) || !self::validSrc($f['src'] ?? null)) {
+                $err[] = $fp . ': src';
+                continue;
+            }
+            $class = (string)($f['class'] ?? '');
+            $pseudo = (string)($f['pseudo'] ?? '');
+            if (!in_array($class, self::CLASSES, true)) {
+                $err[] = $fp . ': class';
+            }
+            if (!in_array($pseudo, self::PSEUDO, true)) {
+                $err[] = $fp . ': pseudo';
+            }
+            if (in_array($class, ['personal', 'health'], true) && $pseudo === 'keep') {
+                $err[] = $fp . ': a personal/health field cannot be kept as is';
+            }
+            if ($class === 'health' && $pseudo !== 'drop') {
+                $err[] = $fp . ': a health field is always dropped in the pseudonymized mode';
+            }
+            if (in_array(strtolower((string)$canonical), $deny, true) && $pseudo === 'keep'
+                && !($sink === 'service' && $canonical === 'name' && $class === 'public')) {
+                $err[] = $fp . ': an identifying canonical key cannot be kept';
+            }
+            if (isset($f['optin']) && $f['optin'] !== 'keep_staff_names') {
+                $err[] = $fp . ': optin';
             }
         }
 

@@ -26,7 +26,7 @@ $data = StaffPlansRepository::list([
 $staff = [];
 if (class_exists('UsersRepository', false)) {
     foreach (UsersRepository::listEnabledStaff() as $u) {
-        $staff[(int)$u['id']] = (string)$u['name'];
+        $staff[(int)$u['id']] = UsersRepository::staffOptionLabel($u);
     }
 }
 

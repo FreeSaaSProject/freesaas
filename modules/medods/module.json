@@ -1,5 +1,12 @@
 {
     "id": "medods",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.png",
+        "mark": "assets/catalog/mark.png",
+        "source": "https://medods.ru/assets/favicon-7325dc725d4053b76f70bdfc56bf657964fa62a1542d0714c6013893707dc30c.png"
+    },
     "name": "medods.module.name",
     "description": "medods.module.description",
     "version": "0.1.1",
@@ -259,6 +266,7 @@
             "group": "medods.menu.group",
             "num": 10,
             "path": "/medods",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "medods.menu.status",
             "kind": "work"
@@ -267,6 +275,7 @@
             "group": "medods.menu.group",
             "num": 20,
             "path": "/medods/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "medods.menu.import",
             "kind": "work"

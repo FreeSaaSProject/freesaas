@@ -31,6 +31,7 @@ $modLabel = static function (string $modId): string {
 
 <section class="modules-detail">
   <header class="modules-detail-head">
+    <?= ModuleIcons::html(is_array($card['icon'] ?? null) ? $card['icon'] : [], $name, 'lg') ?>
     <div>
       <h1><?= e($name) ?></h1>
       <div class="muted"><code><?= e($id) ?></code> · v<?= e((string)$card['version']) ?> · <?= e((string)$card['type']) ?></div>

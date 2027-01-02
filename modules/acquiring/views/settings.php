@@ -27,7 +27,15 @@ declare(strict_types=1);
   </label>
 
   <fieldset>
-    <legend><?= te('acquiring.settings.yookassa') ?></legend>
+    <legend><span class="hub-brand"><?php
+      $ykIcon = ModuleIcons::forModule('acquiring');
+      foreach ($ykIcon['brands'] ?? [] as $brand) {
+          if (($brand['id'] ?? '') === 'yookassa') {
+              echo ModuleIcons::html($brand, t('acquiring.brand.yookassa'), 'sm');
+              break;
+          }
+      }
+    ?></span> <?= te('acquiring.settings.yookassa') ?></legend>
     <label class="check">
       <input type="checkbox" name="yookassa_enabled" value="1"<?= !empty($yk['enabled']) ? ' checked' : '' ?>>
       <?= te('acquiring.settings.enabled') ?>
@@ -41,7 +49,15 @@ declare(strict_types=1);
   </fieldset>
 
   <fieldset>
-    <legend><?= te('acquiring.settings.tbank') ?></legend>
+    <legend><span class="hub-brand"><?php
+      $tbIcon = ModuleIcons::forModule('acquiring');
+      foreach ($tbIcon['brands'] ?? [] as $brand) {
+          if (($brand['id'] ?? '') === 'tbank') {
+              echo ModuleIcons::html($brand, t('acquiring.brand.tbank'), 'sm');
+              break;
+          }
+      }
+    ?></span> <?= te('acquiring.settings.tbank') ?></legend>
     <label class="check">
       <input type="checkbox" name="tbank_enabled" value="1"<?= !empty($tb['enabled']) ? ' checked' : '' ?>>
       <?= te('acquiring.settings.enabled') ?>

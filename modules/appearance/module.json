@@ -1,5 +1,11 @@
 {
     "id": "appearance",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "appearance.module.name",
     "description": "appearance.module.description",
     "version": "0.2.5",

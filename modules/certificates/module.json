@@ -1,5 +1,11 @@
 {
     "id": "certificates",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "certificates.module.name",
     "description": "certificates.module.description",
     "version": "1.0.11",
@@ -121,6 +127,7 @@
             "group": "clients.menu.group",
             "num": 45,
             "path": "/certificates",
+            "glyph": "gift",
             "icon": "🎫",
             "title": "certificates.menu.list",
             "kind": "crud"
@@ -129,6 +136,7 @@
             "group": "clients.menu.group",
             "num": 46,
             "path": "/certificates/ledger",
+            "glyph": "arrows-left-right",
             "icon": "📒",
             "title": "certificates.menu.ledger",
             "kind": "crud"

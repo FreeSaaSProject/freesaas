@@ -1,5 +1,12 @@
 {
     "id": "dentistplus",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://dentist-plus.com/images/logo.svg"
+    },
     "name": "dentistplus.module.name",
     "description": "dentistplus.module.description",
     "version": "0.1.1",
@@ -247,6 +254,7 @@
             "group": "dentistplus.menu.group",
             "num": 10,
             "path": "/dentistplus",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "dentistplus.menu.status",
             "kind": "work"
@@ -255,6 +263,7 @@
             "group": "dentistplus.menu.group",
             "num": 20,
             "path": "/dentistplus/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "dentistplus.menu.import",
             "kind": "work"

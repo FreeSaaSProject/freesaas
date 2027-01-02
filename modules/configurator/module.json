@@ -1,8 +1,14 @@
 {
     "id": "configurator",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "configurator.module.name",
     "description": "configurator.module.description",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -112,6 +118,14 @@
         "screenshots": []
     },
     "majorChanges": [
+        {
+            "id": "tile-icons",
+            "version": "0.4.0",
+            "date": "2027-01-02",
+            "path": "/configurator",
+            "title": "configurator.change.tile_icons.title",
+            "benefit": "configurator.change.tile_icons.benefit"
+        },
         {
             "id": "form-consents",
             "version": "0.2.0",

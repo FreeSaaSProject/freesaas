@@ -46,10 +46,7 @@ $result = WorkweeksRepository::list([
 
 $staffOptions = [];
 foreach (UsersRepository::listEnabledStaff() as $u) {
-    $label = trim((string)$u['name']);
-    if ($label === '') {
-        $label = (string)$u['login'];
-    }
+    $label = UsersRepository::staffOptionLabel($u);
     $staffOptions[(int)$u['id']] = $label;
 }
 

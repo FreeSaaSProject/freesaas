@@ -23,7 +23,7 @@ if ($canSeeOthers && (int)($src['user_id'] ?? 0) > 0) {
 
 $staff = [];
 foreach (UsersRepository::listEnabledStaff() as $u) {
-    $staff[(int)$u['id']] = trim((string)$u['name']) !== '' ? (string)$u['name'] : (string)$u['login'];
+    $staff[(int)$u['id']] = UsersRepository::staffOptionLabel($u);
 }
 if (!isset($staff[$userId])) {
     if ($wantsJson) {

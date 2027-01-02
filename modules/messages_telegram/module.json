@@ -1,5 +1,12 @@
 {
     "id": "messages_telegram",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:Telegram_logo.svg"
+    },
     "name": "messages_telegram.module.name",
     "description": "messages_telegram.module.description",
     "version": "0.2.10",

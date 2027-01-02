@@ -26,7 +26,13 @@ $aggregators = is_array($cfg['aggregators'] ?? null) ? $cfg['aggregators'] : [];
   <?php endif; ?>
   <?php foreach ($aggregators as $agg): ?>
     <fieldset>
-      <legend><?= e(t((string)$agg['label_key'])) ?></legend>
+      <legend><?php
+        $smsMod = (string)($agg['module'] ?? '');
+        if ($smsMod !== '') {
+            echo '<span class="hub-brand">' . ModuleIcons::pluginHtml($smsMod, t((string)$agg['label_key']), 'sm') . '</span> ';
+        }
+        echo e(t((string)$agg['label_key']));
+      ?></legend>
       <?php if ((string)($agg['hint_key'] ?? '') !== ''): ?>
         <p class="muted"><?= te((string)$agg['hint_key']) ?></p>
       <?php endif; ?>

@@ -1,5 +1,12 @@
 {
     "id": "banks_sber_ul",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://commons.wikimedia.org/wiki/File:Sberbank_Logo_2020.svg"
+    },
     "name": "banks_sber_ul.module.name",
     "version": "0.1.4",
     "type": "bank",

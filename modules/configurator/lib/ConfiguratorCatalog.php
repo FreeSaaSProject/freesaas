@@ -86,8 +86,28 @@ final class ConfiguratorCatalog
             'only' => $block['only'],
             'maturity' => in_array($maturity, ['alpha', 'beta', 'release'], true) ? $maturity : 'beta',
             'requires' => $requires,
+            'icon' => self::iconPayload($id, $meta),
             'installed' => true,
             'enabled' => false,
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $meta
+     * @return array<string,mixed>
+     */
+    private static function iconPayload(string $id, array $meta): array
+    {
+        if (!class_exists('ModuleIcons', false)) {
+            return [];
+        }
+        $icon = ModuleIcons::resolve($id, $meta, (string)($meta['_dir'] ?? ''));
+
+        return [
+            'kind' => $icon['kind'],
+            'wordmark' => $icon['wordmark'],
+            'url' => $icon['mark_url'] !== '' ? $icon['mark_url'] : $icon['url'],
+            'fallback' => $icon['fallback'],
         ];
     }
 
@@ -196,6 +216,7 @@ final class ConfiguratorCatalog
                 'preset' => (object)$m['industries'],
                 'needs' => $needs,
                 'maturity' => $m['maturity'],
+                'icon' => is_array($m['icon'] ?? null) ? $m['icon'] : [],
             ];
         }
 
@@ -278,6 +299,12 @@ final class ConfiguratorCatalog
                 'only' => $parsed['only'],
                 'maturity' => (string)($row['maturity'] ?? 'beta'),
                 'requires' => array_map('strval', array_keys(is_array($row['requires'] ?? null) ? $row['requires'] : [])),
+                'icon' => is_array($row['icon'] ?? null) ? [
+                    'kind' => (string)($row['icon']['kind'] ?? 'glyph'),
+                    'wordmark' => !empty($row['icon']['wordmark']),
+                    'url' => '',
+                    'fallback' => strtoupper(substr($id, 0, 1)),
+                ] : [],
                 'installed' => false,
                 'enabled' => false,
             ];

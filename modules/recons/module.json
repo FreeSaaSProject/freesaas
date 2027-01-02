@@ -1,5 +1,11 @@
 {
     "id": "recons",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "recons.module.name",
     "description": "recons.module.description",
     "version": "1.0.10",
@@ -121,6 +127,7 @@
             "group": "core.menu.group.finance",
             "num": 32,
             "path": "/recons/day",
+            "glyph": "checks",
             "icon": "✅",
             "title": "recons.menu.day"
         }

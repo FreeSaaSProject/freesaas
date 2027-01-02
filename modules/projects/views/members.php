@@ -26,7 +26,7 @@ $pid = (int)$project['ID'];
         <select name="user_id">
             <option value="0"><?= te('projects.field.user') ?>: <?= te('projects.none') ?></option>
             <?php foreach ($staff as $u): ?>
-                <?php $sid = (int)($u['id'] ?? 0); $sname = (string)($u['name'] ?? $u['login'] ?? ('#' . $sid)); ?>
+                <?php $sid = (int)($u['id'] ?? 0); $sname = UsersRepository::staffOptionLabel($u); ?>
                 <option value="<?= $sid ?>"><?= e($sname) ?></option>
             <?php endforeach; ?>
         </select>

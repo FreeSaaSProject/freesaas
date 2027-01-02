@@ -73,7 +73,7 @@ php bin/freesaas.php migrate run --module=onec --format=json
 5. After the pull is accepted, turn push on if the clinic wants FreeSaaS changes written back. Leave appointment SoT
    on 1C until soak; then switch to FreeSaaS so calendar edits go out.
 
-Plain-http and LAN: only `https://`. A base inside the clinic's network needs the connection flag **and**
+Plain-http and LAN: `https://` by default. A host listed in `[onec] allow_http_hosts` may use `http://`. A base inside the clinic's network needs the connection flag **and**
 `[app] outbound_allow_private` not set to `0`. The target is DNS-pinned by `SafeHttp`. Writes use the same hatch.
 
 No real base yet? Choose the **simulator** transport: it serves the plugin's synthetic fixtures through the same code

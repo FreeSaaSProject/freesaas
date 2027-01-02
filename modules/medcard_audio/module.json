@@ -1,5 +1,11 @@
 {
     "id": "medcard_audio",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "medcard_audio.module.name",
     "description": "medcard_audio.module.description",
     "version": "0.1.3",

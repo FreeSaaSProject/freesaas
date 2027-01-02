@@ -1,5 +1,12 @@
 {
     "id": "napopravku",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://static.tildacdn.com/tild3961-3066-4933-b265-643433386436/logo_1.svg"
+    },
     "name": "napopravku.module.name",
     "description": "napopravku.module.description",
     "version": "0.1.1",
@@ -61,6 +68,7 @@
         {
             "title": "napopravku.menu.status",
             "path": "/napopravku",
+            "glyph": "pulse",
             "group": "napopravku.menu.group",
             "permission": "napopravku.view",
             "kind": "work",

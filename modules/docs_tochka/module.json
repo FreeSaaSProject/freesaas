@@ -1,5 +1,12 @@
 {
     "id": "docs_tochka",
+    "icon": {
+        "kind": "brand",
+        "wordmark": true,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/mark.svg",
+        "source": "https://tochka.com/"
+    },
     "name": "docs_tochka.module.name",
     "description": "docs_tochka.module.description",
     "version": "0.3.0",
@@ -211,6 +218,7 @@
             "group": "docs.menu.group",
             "num": 30,
             "path": "/docs-tochka/status",
+            "glyph": "bank",
             "icon": "🏦",
             "title": "docs_tochka.menu.status",
             "permission": "docs_tochka.view",

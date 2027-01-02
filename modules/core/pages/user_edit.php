@@ -53,6 +53,10 @@ if ($isSuper && $curRole > 0 && !isset($adminStatuses[$curRole]) && isset($allSt
     $adminStatuses[$curRole] = $allStatuses[$curRole];
 }
 $copyUsers = UsersRepository::listForCopy();
+$copyRows = EventBus::emit('core.staff.rows', ['items' => $copyUsers]);
+if (is_array($copyRows) && isset($copyRows['items']) && is_array($copyRows['items'])) {
+    $copyUsers = $copyRows['items'];
+}
 
 $copyFrom = (int)($_GET['copyFrom'] ?? $_POST['copyFrom'] ?? 0);
 $userPerms = UsersRepository::decodePermissions($user['status'] ?? null);

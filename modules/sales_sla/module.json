@@ -1,5 +1,11 @@
 {
     "id": "sales_sla",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "sales_sla.module.name",
     "description": "sales_sla.module.description",
     "version": "0.1.2",
@@ -84,6 +90,7 @@
             "group": "sales_sla.menu.group",
             "num": 6,
             "path": "/sales-sla",
+            "glyph": "speedometer",
             "icon": "⏱️",
             "title": "sales_sla.menu.dashboard",
             "kind": "work"

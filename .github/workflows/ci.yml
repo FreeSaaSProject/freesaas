@@ -172,6 +172,9 @@ jobs:
       - name: Needs configurator (module.json blocks + engine rules)
         run: php bin/check-configurator.php
 
+      - name: Module icons (files, brand source, extra-brand i18n)
+        run: php bin/check-module-icons.php
+
       # ubuntu-latest now ships Python 3.14; semgrep 1.110 wheels are
       # cp39–cp311 only, and 3.14 also crashes protobuf. Pin 3.11 for this step.
       - name: Setup Python for Semgrep

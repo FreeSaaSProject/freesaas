@@ -1,5 +1,11 @@
 {
     "id": "stocks",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "stocks.module.name",
     "description": "stocks.module.description",
     "version": "1.0.7",
@@ -87,6 +93,7 @@
             "group": "core.menu.group.warehouse",
             "num": 1,
             "path": "/stocks/leftovers",
+            "glyph": "package",
             "icon": "📊",
             "title": "stocks.menu.leftovers"
         },
@@ -95,6 +102,7 @@
             "kind": "crud",
             "num": 2,
             "path": "/stocks",
+            "glyph": "warehouse",
             "icon": "🏬",
             "title": "stocks.menu.list"
         }

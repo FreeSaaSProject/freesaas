@@ -160,11 +160,13 @@ final class BookingAvailability
             $slots = array_values($check['timeSlots']);
             sort($slots);
             $decorated = self::decorateSlots($slots);
+            $opName = trim((string)($shift['operator_name'] ?? ''));
+            if ($opName === '') {
+                $opName = '#' . $opId;
+            }
             $operatorsOut[] = [
                 'id' => $opId,
-                'name' => trim((string)($shift['operator_name'] ?? '')) !== ''
-                    ? (string)$shift['operator_name']
-                    : ('#' . $opId),
+                'name' => $opName,
                 'slots' => $decorated['slots'],
                 'slots_hhmm' => $decorated['slots_hhmm'],
                 'slots_detail' => $decorated['slots_detail'],
@@ -174,6 +176,20 @@ final class BookingAvailability
                 'time_text' => $check['timeText'],
                 'time_chill_text' => $check['timeChillText'],
             ];
+        }
+
+        if ($operatorsOut !== [] && class_exists('UsersRepository', false)) {
+            $labels = [];
+            foreach ($operatorsOut as $op) {
+                $labels[(int)$op['id']] = (string)$op['name'];
+            }
+            $labels = UsersRepository::decorateStaffLabels($labels);
+            foreach ($operatorsOut as $i => $op) {
+                $oid = (int)$op['id'];
+                if (isset($labels[$oid]) && $labels[$oid] !== '') {
+                    $operatorsOut[$i]['name'] = $labels[$oid];
+                }
+            }
         }
 
         $totalTime = 0;

@@ -187,6 +187,8 @@ return [
 
     'configurator.change.form_consents.title' => 'Your own consent on the form',
     'configurator.change.form_consents.benefit' => 'A site sets the full consent wording, a separate mailing checkbox and a link shown after the request is sent.',
+    'configurator.change.tile_icons.title' => 'Configurator tiles show module icons',
+    'configurator.change.tile_icons.benefit' => 'Each pick on the configurator card carries the module mark, so integrations are easier to recognise.',
     'configurator.change.deal_link.title' => 'Configurator link from the deal',
     'configurator.change.deal_link.benefit' => 'On a lead or deal you can copy the personal link, open the contact in WhatsApp or email, and see the rollout plan at once.',
 ];

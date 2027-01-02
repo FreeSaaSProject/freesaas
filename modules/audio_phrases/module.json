@@ -1,5 +1,11 @@
 {
     "id": "audio_phrases",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "audio_phrases.module.name",
     "description": "audio_phrases.module.description",
     "version": "0.1.23",
@@ -68,6 +74,7 @@
             "kind": "crud",
             "num": 16,
             "path": "/audio/phrases",
+            "glyph": "quotes",
             "icon": "💬",
             "title": "audio_phrases.menu.list"
         }

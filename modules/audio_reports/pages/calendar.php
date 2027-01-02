@@ -250,10 +250,7 @@ foreach (UsersRepository::listEnabledStaff() as $u) {
     if ($scopePositions !== null && !in_array($stId, $scopePositions, true)) {
         continue;
     }
-    $label = trim((string)$u['name']);
-    if ($label === '') {
-        $label = (string)$u['login'];
-    }
+    $label = UsersRepository::staffOptionLabel($u);
     $staffOptions[$uid] = $label;
     if ($allowedStaffIds !== null) {
         $allowedStaffIds[$uid] = true;

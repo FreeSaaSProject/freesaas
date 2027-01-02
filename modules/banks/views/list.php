@@ -103,7 +103,14 @@ $showSetupNeeded = !$anyConfigured && !$hasConnections && $hubActive === 'connec
   <?php foreach ($items as $r): ?>
   <tr>
     <td class="muted"><?= (int)$r['id'] ?></td>
-    <td><?= e(BanksConfig::providerLabel((string)$r['provider'])) ?></td>
+    <td><?php
+      $prov = (string)$r['provider'];
+      $mod = class_exists('BankProviders', false) ? BankProviders::moduleId($prov) : '';
+      if ($mod !== '') {
+          echo '<span class="hub-brand">' . ModuleIcons::pluginHtml($mod, BanksConfig::providerLabel($prov), 'sm') . '</span> ';
+      }
+      echo e(BanksConfig::providerLabel($prov));
+    ?></td>
     <td><?= e(t('banks.status.' . (string)$r['status'])) ?></td>
     <td><?= e((string)(($r['label'] ?? '') !== '' ? $r['label'] : ($r['external_party'] ?? ''))) ?></td>
     <td>
@@ -137,7 +144,13 @@ $showSetupNeeded = !$anyConfigured && !$hasConnections && $hubActive === 'connec
       $nConn = (int)($p['connections_count'] ?? 0);
       ?>
       <div class="banks-connect-card<?= $connId > 0 ? ' is-connected' : '' ?>">
-        <div class="banks-connect-card-title"><?= e((string)$p['label']) ?></div>
+        <div class="banks-connect-card-title"><?php
+          $mod = class_exists('BankProviders', false) ? BankProviders::moduleId((string)$p['id']) : '';
+          if ($mod !== '') {
+              echo '<span class="hub-brand">' . ModuleIcons::pluginHtml($mod, (string)$p['label'], 'sm') . '</span> ';
+          }
+          echo e((string)$p['label']);
+        ?></div>
         <?php if (empty($p['verified'])): ?>
           <p class="banks-unverified-chip" title="<?= te('banks.list.unverified_hint') ?>"><?= te('banks.list.unverified') ?></p>
         <?php endif; ?>

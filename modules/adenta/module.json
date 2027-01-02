@@ -1,5 +1,12 @@
 {
     "id": "adenta",
+    "icon": {
+        "kind": "brand",
+        "wordmark": false,
+        "file": "assets/catalog/mark.png",
+        "mark": "assets/catalog/mark.png",
+        "source": "https://adenta.pro/img/_img_adenta.png"
+    },
     "name": "adenta.module.name",
     "description": "adenta.module.description",
     "version": "0.1.0",
@@ -291,6 +298,7 @@
             "group": "adenta.menu.group",
             "num": 10,
             "path": "/adenta",
+            "glyph": "pulse",
             "icon": "📡",
             "title": "adenta.menu.status",
             "kind": "work"
@@ -299,6 +307,7 @@
             "group": "adenta.menu.group",
             "num": 20,
             "path": "/adenta/import",
+            "glyph": "tray-arrow-down",
             "icon": "⬇️",
             "title": "adenta.menu.import",
             "kind": "work"

@@ -81,7 +81,7 @@ if ($latClass === '' && (int)$reaction['latency_seconds'] > 0) {
             <?php foreach ($staffPicker as $u): ?>
               <?php $uid = (int)($u['id'] ?? $u['ID'] ?? 0); ?>
               <option value="<?= $uid ?>"<?= in_array($uid, $selected, true) ? ' selected' : '' ?>>
-                <?= e((string)($u['name'] ?? $u['NAME'] ?? $u['login'] ?? ('#' . $uid))) ?>
+                <?= e(UsersRepository::staffOptionLabel($u)) ?>
               </option>
             <?php endforeach; ?>
           </select>

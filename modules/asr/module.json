@@ -1,5 +1,11 @@
 {
     "id": "asr",
+    "icon": {
+        "kind": "glyph",
+        "wordmark": false,
+        "file": "assets/catalog/icon.svg",
+        "mark": "assets/catalog/icon.svg"
+    },
     "name": "asr.module.name",
     "description": "asr.module.description",
     "version": "1.0.12",
