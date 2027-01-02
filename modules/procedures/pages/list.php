@@ -9,9 +9,14 @@ if (!in_array($enabled, ['', '0', '1'], true)) {
     $enabled = '';
 }
 $typeId = (int)($_GET['type'] ?? 0);
-$today = date('Y-m-d');
+$today = DemoMode::today();
 $dateFrom = (string)($_GET['date_from'] ?? '');
 $dateTo = (string)($_GET['date_to'] ?? '');
+// Frozen demo: opening the journal lands on the snapshot day.
+if ($dateFrom === '' && $dateTo === '' && DemoMode::isFrozen()) {
+    $dateFrom = $today;
+    $dateTo = $today;
+}
 
 $dayFocus = $today;
 if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {

@@ -184,6 +184,7 @@ final class MessagesSearch
     public static function onStart(array $job, array $opts): array
     {
         $userId = MessagesOwner::userId();
+        $job = MessagesOwner::stampJob($job);
         $query = trim((string)($job['query'] ?? ''));
         $contactId = (int)($job['contact_id'] ?? 0);
         $queries = self::stringList($job['queries'] ?? []);
@@ -264,7 +265,7 @@ final class MessagesSearch
      */
     public static function tick(array $job): array
     {
-        $userId = MessagesOwner::userId();
+        $userId = MessagesOwner::jobUserId($job);
         $query = trim((string)($job['query'] ?? ''));
         $steps = is_array($job['steps'] ?? null) ? $job['steps'] : [];
         $step = (int)($job['step'] ?? 0);
@@ -321,7 +322,7 @@ final class MessagesSearch
             $accountIds[] = (int)$job['account_id'];
         }
         $people = MessagesFind::present(
-            MessagesOwner::userId(),
+            MessagesOwner::jobUserId($job),
             MessagesFind::filterAccounts($people, $accountIds),
             (int)($job['contact_id'] ?? 0)
         );

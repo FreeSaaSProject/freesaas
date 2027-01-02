@@ -211,4 +211,6 @@ return [
     'procedures.statuses.field.PARTNER_STA' => '合作伙伴（利润分成）',
     'procedures.change.partner_flags.title' => '项目：合作伙伴岗位标志',
     'procedures.change.partner_flags.benefit' => '启用项目模块后，岗位上会出现合作伙伴和支持标志。',
+    'procedures.change.demo_frozen_day.title' => '项目：演示打开冻结日期',
+    'procedures.change.demo_frozen_day.benefit' => '演示站的到访日志打开快照当天，而不是墙上时钟的今天。',
 ];

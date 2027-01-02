@@ -211,4 +211,6 @@ return [
     'procedures.statuses.field.PARTNER_STA' => 'Партнёр (деление прибыли)',
     'procedures.change.partner_flags.title' => 'Процедуры: флаги партнёрских должностей',
     'procedures.change.partner_flags.benefit' => 'Флаги партнёра и вспомогательной должности появляются, когда включены Процедуры.',
+    'procedures.change.demo_frozen_day.title' => 'Процедуры: демо открывается на зафиксированной дате',
+    'procedures.change.demo_frozen_day.benefit' => 'На демо журнал записей открывается на дне снимка, а не на календарном сегодня.',
 ];

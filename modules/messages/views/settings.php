@@ -10,6 +10,13 @@ declare(strict_types=1);
 /** @var list<array{host_id:int,host_name:string,slot:string,label:string}> $windowChoices */
 /** @var string $issued */
 /** @var bool $agentSend */
+/** @var bool $shared */
+/** @var bool $employeesOn */
+/** @var bool $triggers */
+/** @var int $triggerEmployee */
+/** @var list<array{id:int,label:string,user_id:int}> $employeeOptions */
+/** @var bool $clientsOn */
+/** @var string $clientsFlash */
 /** @var string $error */
 /** @var bool $hasSim */
 /** @var array<string,mixed> $live */
@@ -18,10 +25,28 @@ $showAdd = !empty($showAdd);
 $live = is_array($live ?? null) ? $live : [];
 $windowChoices = is_array($windowChoices ?? null) ? $windowChoices : [];
 $connected = is_array($connected ?? null) ? $connected : [];
+$employeesOn = !empty($employeesOn);
+$triggers = !empty($triggers);
+$triggerEmployee = (int)($triggerEmployee ?? 0);
+$employeeOptions = is_array($employeeOptions ?? null) ? $employeeOptions : [];
+$triggerLabel = '';
+foreach ($employeeOptions as $opt) {
+    if ((int)$opt['id'] === $triggerEmployee) {
+        $triggerLabel = (string)$opt['label'];
+        break;
+    }
+}
 $agentSend = !empty($agentSend);
+$shared = !empty($shared);
+$clientsOn = !empty($clientsOn);
+$clientsFlash = (string)($clientsFlash ?? '');
 ?>
 <section class="page-head"><p class="lede"><?= te('messages.settings.lede') ?></p></section>
+<?php if ($shared): ?>
+<p class="messages-share-banner" role="status"><?= te('messages.share.banner') ?></p>
+<?php endif; ?>
 <?php if ($error !== ''): ?><p class="flash-error"><?= e($error) ?></p><?php endif; ?>
+<?php if ($clientsFlash !== ''): ?><p class="flash-ok"><?= e($clientsFlash) ?></p><?php endif; ?>
 <?php if ($issued !== ''): ?>
   <p class="flash-ok"><?= te('messages.settings.token_once') ?></p>
   <p><code><?= e($issued) ?></code></p>
@@ -227,6 +252,67 @@ $agentSend = !empty($agentSend);
 <?php endif; ?>
 
 <section class="card messages-settings-card">
+  <h2><?= te('messages.settings.share') ?></h2>
+  <p><?= te($shared ? 'messages.settings.share_now_on' : 'messages.settings.share_now_off') ?></p>
+  <p class="muted"><?= te('messages.settings.share_warn') ?></p>
+  <?php if ($shared): ?>
+    <form method="post" class="messages-inline">
+      <input type="hidden" name="action" value="share">
+      <?php if (is_array($active)): ?><input type="hidden" name="account_id" value="<?= (int)$active['ID'] ?>"><?php endif; ?>
+      <input type="hidden" name="on" value="0">
+      <button type="submit"><?= te('messages.settings.share_disable') ?></button>
+    </form>
+  <?php else: ?>
+    <form method="post" class="messages-inline" onsubmit="return confirm(<?= tj('messages.settings.share_confirm') ?>);">
+      <input type="hidden" name="action" value="share">
+      <?php if (is_array($active)): ?><input type="hidden" name="account_id" value="<?= (int)$active['ID'] ?>"><?php endif; ?>
+      <input type="hidden" name="on" value="1">
+      <button type="submit"><?= te('messages.settings.share_enable') ?></button>
+    </form>
+  <?php endif; ?>
+</section>
+
+<?php if ($employeesOn): ?>
+<section class="card messages-settings-card">
+  <h2><?= te('messages.settings.triggers') ?></h2>
+  <?php if (!$shared): ?>
+    <p><?= te('messages.settings.triggers_need_share') ?></p>
+  <?php else: ?>
+    <p><?= te($triggers ? 'messages.settings.triggers_now_on' : 'messages.settings.triggers_now_off') ?></p>
+    <p class="muted"><?= te('messages.settings.triggers_hint') ?></p>
+    <?php if ($triggers): ?>
+      <?php if ($triggerLabel !== ''): ?>
+        <p><?= e(t('messages.settings.triggers_employee', ['name' => $triggerLabel])) ?></p>
+      <?php endif; ?>
+      <form method="post" class="messages-inline">
+        <input type="hidden" name="action" value="triggers">
+        <?php if (is_array($active)): ?><input type="hidden" name="account_id" value="<?= (int)$active['ID'] ?>"><?php endif; ?>
+        <input type="hidden" name="on" value="0">
+        <button type="submit"><?= te('messages.settings.triggers_disable') ?></button>
+      </form>
+    <?php elseif ($employeeOptions === []): ?>
+      <p class="muted"><?= te('messages.settings.triggers_none') ?></p>
+    <?php else: ?>
+      <form method="post" class="messages-inline" onsubmit="return confirm(<?= tj('messages.settings.triggers_confirm') ?>);">
+        <input type="hidden" name="action" value="triggers">
+        <?php if (is_array($active)): ?><input type="hidden" name="account_id" value="<?= (int)$active['ID'] ?>"><?php endif; ?>
+        <input type="hidden" name="on" value="1">
+        <label><?= te('messages.settings.triggers_pick') ?>
+          <select name="employee_id" required>
+            <option value=""><?= te('messages.settings.triggers_pick') ?></option>
+            <?php foreach ($employeeOptions as $opt): ?>
+              <option value="<?= (int)$opt['id'] ?>"<?= (int)$opt['id'] === $triggerEmployee ? ' selected' : '' ?>><?= e((string)$opt['label']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <button type="submit"><?= te('messages.settings.triggers_enable') ?></button>
+      </form>
+    <?php endif; ?>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
+
+<section class="card messages-settings-card">
   <h2><?= te('messages.settings.agent_send') ?></h2>
   <p><?= te($agentSend ? 'messages.settings.agent_send_now_on' : 'messages.settings.agent_send_now_off') ?></p>
   <p class="muted"><?= te('messages.settings.agent_send_hint') ?></p>
@@ -246,6 +332,18 @@ $agentSend = !empty($agentSend);
     </form>
   <?php endif; ?>
 </section>
+
+<?php if ($clientsOn): ?>
+<section class="card messages-settings-card">
+  <h2><?= te('messages.settings.clients') ?></h2>
+  <p class="muted"><?= te('messages.settings.clients_lede') ?></p>
+  <form method="post" class="messages-inline" onsubmit="return confirm(<?= tj('messages.settings.clients_auto_confirm') ?>);">
+    <input type="hidden" name="action" value="clients_auto">
+    <?php if (is_array($active)): ?><input type="hidden" name="account_id" value="<?= (int)$active['ID'] ?>"><?php endif; ?>
+    <button type="submit"><?= te('messages.settings.clients_auto') ?></button>
+  </form>
+</section>
+<?php endif; ?>
 
 <section class="card messages-settings-card">
   <h2><?= te('messages.settings.reset') ?></h2>

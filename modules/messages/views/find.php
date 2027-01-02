@@ -21,16 +21,18 @@ $searchAccountId = count($searchAccountIds) === 1 ? (int)$searchAccountIds[0] : 
     <h1><?= te('messages.find.title') ?></h1>
     <p class="muted"><?= te('messages.find.lede') ?></p>
   </header>
+  <?php require __DIR__ . '/_chrome.php'; ?>
   <?php if ($error !== ''): ?><p class="flash-error"><?= e($error) ?></p><?php endif; ?>
   <?php if ($q === ''): ?>
     <form class="messages-filters" method="get" action="/messages/find">
+      <?php if (MessagesOwner::viewingOther()): ?><input type="hidden" name="owner_id" value="<?= (int)MessagesOwner::userId() ?>"><?php endif; ?>
       <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= te('messages.find.placeholder') ?>">
       <button type="submit"><?= te('messages.find.title') ?></button>
     </form>
   <?php else: ?>
     <?php
       $searchAction = '/messages/find';
-      $searchHidden = [];
+      $searchHidden = MessagesOwner::viewingOther() ? ['owner_id' => (string)MessagesOwner::userId()] : [];
       require __DIR__ . '/_search_plan.php';
     ?>
   <?php endif; ?>

@@ -14,6 +14,7 @@ final class MessagesConnect
     public static function onStart(array $job, array $opts): array
     {
         MessagesOwner::userId();
+        $job = MessagesOwner::stampJob($job);
         $items = self::items($job['items'] ?? null);
         if ($items === []) {
             throw new InvalidArgumentException(t('messages.err.peer'));
@@ -35,7 +36,7 @@ final class MessagesConnect
      */
     public static function tick(array $job): array
     {
-        $userId = MessagesOwner::userId();
+        $userId = MessagesOwner::jobUserId($job);
         $items = self::items($job['items'] ?? null);
         $step = (int)($job['step'] ?? 0);
         $opened = is_array($job['opened'] ?? null) ? $job['opened'] : [];

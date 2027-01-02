@@ -85,7 +85,7 @@ Module inventory: [`MODULES.md`](MODULES.md).
 | `base_media_attachments`, `base_media_requirements` | media | Owned tables (`tables[]`) |
 | `base_medods_sync_state`, `base_medods_outbox`, `base_medods_protocol` | medods | Owned tables (`tables[]`) |
 | `base_mem_chats`, `base_mem_messages`, `base_mem_chunks`, `base_mem_terms`, `base_mem_vectors`, `base_mem_claims`, `base_mem_evidence`, `base_mem_overviews`, `base_mem_files`, `base_mem_context_log`, `base_mem_imports` | memory | Owned tables (`tables[]`) |
-| `base_messages_accounts`, `base_messages_chats`, `base_messages_participants`, `base_messages_items`, `base_messages_reactions`, `base_messages_attachments`, `base_messages_contacts`, `base_messages_contact_links`, `base_messages_groups`, `base_messages_group_members`, `base_messages_devices`, `base_messages_outbox`, `base_messages_sync`, `base_messages_drafts` | messages | Owned tables (`tables[]`) |
+| `base_messages_accounts`, `base_messages_chats`, `base_messages_participants`, `base_messages_items`, `base_messages_reactions`, `base_messages_attachments`, `base_messages_contacts`, `base_messages_contact_links`, `base_messages_groups`, `base_messages_group_members`, `base_messages_devices`, `base_messages_outbox`, `base_messages_sync`, `base_messages_drafts`, `base_messages_wakes` | messages | Owned tables (`tables[]`) |
 | `base_napopravku_doctors`, `base_napopravku_services`, `base_napopravku_appointments`, `base_napopravku_sync_log` | napopravku | Owned tables (`tables[]`) |
 | `base_news`, `base_news_statuses`, `base_news_logs`, `base_news_checklist`, `base_views`, `base_likes` | news | Owned tables (`tables[]`) |
 | `base_good_defaults` | norms | Owned tables (`tables[]`) |

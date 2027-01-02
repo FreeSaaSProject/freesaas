@@ -311,6 +311,8 @@ return [
     'calendar.notify.tpl.aftercare' => '{client_name}，感谢到访。{poll_url}',
     'calendar.change.visit_notify.title' => '日历：到访提醒与确认',
     'calendar.change.visit_notify.benefit' => '预约会提醒客户，接受“来/不来”，未到时给员工建任务。',
+    'calendar.change.demo_frozen_day.title' => '日历：演示打开冻结日期',
+    'calendar.change.demo_frozen_day.benefit' => '演示站进入日历会打开快照当天，迷你日历放在菜单底部。',
     'calendar.notify.recipe.remind.name' => '提醒客户到访',
     'calendar.notify.recipe.remind.text' => '到访前一天。',
     'calendar.notify.recipe.confirm.name' => '询问客户是否会来',

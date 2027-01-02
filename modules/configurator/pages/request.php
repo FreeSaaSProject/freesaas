@@ -11,6 +11,11 @@ if (!ConfiguratorHosts::currentEnabled()) {
 
     return;
 }
+if (ConfiguratorHosts::handoffUrl() !== '') {
+    AgentHttp::error(t('configurator.err.handoff'), 409);
+
+    return;
+}
 if (!ConfiguratorApi::canRequest()) {
     AgentHttp::error(t('configurator.widget.no_request'), 503);
 
@@ -72,6 +77,7 @@ $res = IntakeProcessor::accept($source, [
         'industry' => $industry,
         'items' => $items,
         'other' => (string)($in['other'] ?? ''),
+        'from' => ConfiguratorScope::normalize(['from' => (string)($in['from'] ?? '')])['from'],
     ],
 ]);
 

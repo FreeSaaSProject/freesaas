@@ -274,7 +274,7 @@ final class CalendarTimeline
         $opsWithItems = [];
         $canContact = Auth::capability('SUPERADMIN_ACCESS')
             || Auth::capability('EVT_CONTACT_DATA');
-        $isToday = date('Y-m-d', $dayStart) === date('Y-m-d');
+        $isToday = date('Y-m-d', $dayStart) === DemoMode::today();
         $showEventPhone = $canContact && $isToday;
         $showOrderPhone = $canContact;
 

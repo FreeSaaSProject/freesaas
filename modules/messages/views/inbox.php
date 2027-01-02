@@ -22,7 +22,9 @@ $searchError = (string)($searchError ?? '');
     <h1><?= te('messages.inbox.heading') ?></h1>
     <p class="muted"><?= te('messages.inbox.lede') ?></p>
   </header>
+  <?php require __DIR__ . '/_chrome.php'; ?>
   <form class="messages-filters" method="get" action="/messages">
+    <?php if (MessagesOwner::viewingOther()): ?><input type="hidden" name="owner_id" value="<?= (int)MessagesOwner::userId() ?>"><?php endif; ?>
     <input type="search" name="q" value="<?= e((string)$filter['q']) ?>" placeholder="<?= te('messages.inbox.search') ?>">
     <label class="messages-check"><input type="checkbox" name="unread" value="1"<?= !empty($filter['unread']) ? ' checked' : '' ?>> <?= te('messages.inbox.unread') ?></label>
     <select name="kind">
@@ -43,7 +45,7 @@ $searchError = (string)($searchError ?? '');
     <?php
       $searchQ = (string)$filter['q'];
       $searchAction = '/messages';
-      $searchHidden = [];
+      $searchHidden = MessagesOwner::viewingOther() ? ['owner_id' => (string)MessagesOwner::userId()] : [];
       if (!empty($filter['unread'])) {
           $searchHidden['unread'] = '1';
       }

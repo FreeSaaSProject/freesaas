@@ -4,10 +4,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/ConfiguratorManifest.php';
 require_once __DIR__ . '/lib/ConfiguratorSchema.php';
 require_once __DIR__ . '/lib/ConfiguratorIndustries.php';
+require_once __DIR__ . '/lib/ConfiguratorIcons.php';
 require_once __DIR__ . '/lib/ConfiguratorCatalog.php';
 require_once __DIR__ . '/lib/ConfiguratorEngine.php';
 require_once __DIR__ . '/lib/ConfiguratorPlan.php';
 require_once __DIR__ . '/lib/ConfiguratorStore.php';
+require_once __DIR__ . '/lib/ConfiguratorScope.php';
 require_once __DIR__ . '/lib/ConfiguratorHosts.php';
 require_once __DIR__ . '/lib/ConfiguratorLink.php';
 require_once __DIR__ . '/lib/ConfiguratorShare.php';
@@ -44,6 +46,24 @@ ModuleManager::registerRoute('/configurator/catalog.json', [
     'public' => true,
     'handler' => static function (): void {
         require base_path('modules/configurator/pages/catalog.php');
+    },
+]);
+
+ModuleManager::registerRoute('/configurator/icon/{id}/{file}', [
+    'module' => 'configurator',
+    'methods' => ['GET'],
+    'public' => true,
+    'handler' => static function (): void {
+        require base_path('modules/configurator/pages/icon.php');
+    },
+]);
+
+Cron::register('configurator.icons', [
+    'module' => 'configurator',
+    'label' => 'configurator.cron.icons',
+    'every' => 30,
+    'handler' => static function (): array {
+        return ConfiguratorIcons::warm(30);
     },
 ]);
 

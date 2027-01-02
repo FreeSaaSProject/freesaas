@@ -203,7 +203,7 @@ final class EventsRepository
 
     public static function dayUrl(int $ts, int $staffId = 0): string
     {
-        $date = $ts > 0 ? date('Y-m-d', $ts) : date('Y-m-d');
+        $date = $ts > 0 ? date('Y-m-d', $ts) : DemoMode::today();
         $url = '/calendar/day/' . $date;
         if ($staffId > 0) {
             $url .= '?staff=' . $staffId;
@@ -213,7 +213,7 @@ final class EventsRepository
 
     public static function weekUrl(int $ts, int $staffId = 0): string
     {
-        $date = $ts > 0 ? date('Y-m-d', $ts) : date('Y-m-d');
+        $date = $ts > 0 ? date('Y-m-d', $ts) : DemoMode::today();
         $url = '/calendar/week/' . $date;
         if ($staffId > 0) {
             $url .= '?staff=' . $staffId;

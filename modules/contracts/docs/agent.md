@@ -1,6 +1,6 @@
 # Contracts
 
-Product module `contracts`: Enable for offer/contract workflow on top of comments. Hard-requires comments. Soft-used by payments (pay CTA) and staff_reports/audio_llm. Use when HR/ops track signed offers in the cabin. Catalog maturity: `beta`.
+Product module `contracts`: internal team settlements — assign tasks with a price and deadline, accept the work, and pay the executor. Hard-requires comments and news. Soft-used by payments (pay CTA) and staff_reports/audio_llm. Catalog maturity: `release`.
 
 ## Enable
 

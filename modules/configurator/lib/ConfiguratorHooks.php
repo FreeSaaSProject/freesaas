@@ -43,7 +43,9 @@ final class ConfiguratorHooks
         }
         try {
             $res = ConfiguratorStore::save($dealId, $cfg, ConfiguratorStore::ORIGIN_SITE);
-            self::note($dealId, t('configurator.note.site'), $res['changes'], 0);
+            $from = ConfiguratorScope::normalize(['from' => (string)($cfg['from'] ?? '')])['from'];
+            $head = $from !== '' ? t('configurator.note.site_from', ['host' => $from]) : t('configurator.note.site');
+            self::note($dealId, $head, $res['changes'], 0);
         } catch (Throwable $e) {
             error_log('configurator: lead configuration not saved: ' . $e->getMessage());
         }

@@ -14,7 +14,7 @@ if (!empty(Auth::statusFlags()['EVT_MY_ONLY']) && !AgentHttp::readScopeUnrestric
 
 $dateFrom = trim((string)($_GET['date_from'] ?? ''));
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
-    $dateFrom = date('Y-m-d');
+    $dateFrom = DemoMode::today();
 }
 $fromTs = (int)strtotime($dateFrom . ' 00:00:00');
 $maxToTs = $fromTs + ($maxDays - 1) * 86400;

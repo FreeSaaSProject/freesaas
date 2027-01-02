@@ -1016,6 +1016,8 @@ return [
   'core.change.friendly_403.benefit' => 'A denied page says which permission is missing and staff edit their own profile.',
   'core.change.settings_tabs.title' => 'Menu: section settings behind one link',
   'core.change.settings_tabs.benefit' => 'A section’s settings screens open as tabs, and the side menu keeps a single Settings link.',
+  'core.change.demo_desk_reset.title' => 'Demo: desk and menu can be reset',
+  'core.change.demo_desk_reset.benefit' => 'On a demo stand you can save desk widgets and menu order again, including Reset to defaults.',
     'security.event.export.db_dump' => 'Database dump download',
     'security.event.export.module_package' => 'Module package export',
     'security.event.db.dump_link' => 'Dump download link issued',

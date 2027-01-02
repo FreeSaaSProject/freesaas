@@ -1013,6 +1013,8 @@ return [
   'core.change.friendly_403.benefit' => '无权限时会说明缺少什么权限，员工可自行编辑个人资料。',
   'core.change.settings_tabs.title' => '菜单：分区设置合并为一个链接',
   'core.change.settings_tabs.benefit' => '分区的设置页面以标签页打开，侧栏只保留一个「设置」链接。',
+  'core.change.demo_desk_reset.title' => '演示：可重置工作台和菜单',
+  'core.change.demo_desk_reset.benefit' => '演示站可再次保存工作台小组件和菜单顺序，包括恢复默认。',
     'security.event.export.db_dump' => '下载数据库转储',
     'security.event.export.module_package' => '导出模块包',
     'security.event.db.dump_link' => '已签发转储下载链接',

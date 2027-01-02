@@ -37,7 +37,7 @@ Every public module says how it is offered to a customer. A module **without** t
 
 - `title` / `pitch` are i18n **keys of the same module** (`<id>.module.offer`, `<id>.module.pitch`) with texts in `lang/{ru,en,zh}.php`. Limits: title ≤ 30 characters, pitch ≤ 70. Write what the customer gets, not the module name.
 - `area`: `sales | clients | finance | team | analytics | platform`. `group`: `booking_systems | crm_systems | aggregators | maps | accounting | medical | ads | calendars` (`ConfiguratorManifest`).
-- `industries`: preset for the first step, `1` = first queue, `2` = second (features only). `only`: show the item only for these industries (everything is shown in free mode).
+- `industries`: preset for the first step, `1` = first queue, `2` = second (features only). Other visible features of that industry start as `no` (gray tiles); a feature pulled in as a dependency stays on. `only`: show the item only for these industries (everything is shown in free mode). Free choice («I will choose myself») leaves every tile unanswered.
 - Built-in industries: `beauty, clinic, fitness, services, retail, education`. A pack adds its own through EventBus `configurator.industries` (`items[] = {id, label}`).
 - `of` points to a `feature` or an `integration`. Dependencies are **not** repeated in the block: they come from `requires`.
 
@@ -60,9 +60,13 @@ Checks: `php bin/check-configurator.php` (in `bin/smoke.php` and CI) — every p
 1. Enable the switch in the host card (`/sites/hosts/{id}/edit`, event `sites.host_edit.sections|save`). Only an enabled host of kind `storefront` serves the widget.
 2. The ready page is `/configurator` on that host. On any CMS page put the marker `{{configurator}}` on its own line; in a theme view call `<?= ConfiguratorWidget::html() ?>`.
 
+Tile icons are same-origin. A module on disk uses its own SVG; otherwise `ConfiguratorIcons` serves `var/cache/configurator-icons/{id}/`. Cron `configurator.icons` fills missing files from the update source. The catalog JSON never points the browser at GitHub.
+
 A page body is sanitized, so the marker becomes a plain link `#configurator`; styles and the script arrive through `sites.page.inject` and the script mounts the widget there. The draft lives in the visitor's `localStorage` — nothing is stored on the server until the form is sent.
 
 Steps of the widget: industry → features → details (options) → integrations → summary with the request form. A link `/configurator?industry=clinic` opens the preset of that industry; a visitor who already has picks keeps them.
+
+**Hand the request to an integrator.** `handoff_url` empty: this site shows the contact form. Set to the absolute configurator address of the integrator (`https://integrator.example/configurator/`): the summary step has no name, phone, email or consent. The button «Pass to the integrator» opens that address with the scope in the fragment `#scope=` (deflate + base64url: industry, items, other, and the sending host). The fragment is not sent to the server. The receiving configurator applies the scope, opens the summary and shows its own contact form. Items the receiver does not know are dropped and counted on the summary. `POST /configurator/request` on a site with `handoff_url` answers 409, so contacts cannot be posted there anyway. The lead note names the sending host.
 
 **Form texts of a site.** Without listeners the form shows one short consent checkbox with the link from `consent_url`. A site pack changes that through EventBus `configurator.form.options` (`ConfiguratorHosts::formOptions()`):
 
@@ -80,10 +84,10 @@ The answers reach `intake.request.accepted` as `payload.consent` and `payload.co
 |-------|--------|---------|
 | `GET /configurator` | public on a host with the switch; staff preview on the admin host (no requests are taken there) | ready page |
 | `GET /configurator/catalog.json` | same | items, industries, areas, groups, queues, widget texts, `csrf` |
-| `POST /configurator/request` | public on a host with the switch | JSON `{name, phone, email, comment, industry, items, other, consent, consent_marketing?, csrf}` → intake request |
+| `POST /configurator/request` | public on a host with the switch | JSON `{name, phone, email, comment, industry, items, other, from?, consent, consent_marketing?, csrf}` → intake request |
 | `GET\|POST /configurator/d/{token}` | signed token | personal link of a deal: the client reads and corrects the picks |
 | `GET\|POST /configurator/deals/{id}` | `configurator.view` / `configurator.edit` (+ `crm.view`) | scope page: widget, plan, not-asked list, client link; `action=save\|rotate_link` |
-| `GET\|POST /configurator/settings` | director | `consent_url`, `rate_per_minute`; rail section «Site» (one more tab of the site settings) |
+| `GET\|POST /configurator/settings` | director | `consent_url`, `rate_per_minute`, `handoff_url`; rail section «Site» (one more tab of the site settings) |
 
 Public POSTs go through the session CSRF check (the token comes with `catalog.json`), a per-IP minute limit (`rate_per_minute`, files under `var/configurator/throttle`), a honeypot field and a mandatory consent flag. The anonymous answer is only `{"ok":true}`.
 
@@ -108,4 +112,4 @@ A dialog (bot or agent) needs nothing else: read the catalog, propose the indust
 
 ## Config
 
-`cfg/modules/configurator.ini` (`modules/configurator/config.example.ini`): `consent_url`, `rate_per_minute`.
+`cfg/modules/configurator.ini` (`modules/configurator/config.example.ini`): `consent_url`, `rate_per_minute`, `handoff_url`.

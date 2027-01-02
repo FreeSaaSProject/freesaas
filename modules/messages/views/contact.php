@@ -19,6 +19,8 @@ declare(strict_types=1);
 /** @var list<int> $searchAccountIds */
 /** @var string $searchError */
 /** @var bool $catchUp */
+/** @var bool $clientsOn */
+/** @var bool $clientsCanCreate */
 $searchOpen = !empty($searchOpen);
 $catchUp = !empty($catchUp);
 $searchJob = !empty($searchJob);
@@ -35,6 +37,7 @@ $replyTo = (string)($replyTo ?? '');
 ?>
 <section class="page-head">
   <p class="lede"><?= te($selectedChat > 0 ? 'messages.contact.channel_lede' : 'messages.contact.lede') ?></p>
+  <?php require __DIR__ . '/_chrome.php'; ?>
 </section>
 <?php if ($error !== ''): ?><p class="flash-error"><?= e($error) ?></p><?php endif; ?>
 <p class="messages-channels">
@@ -48,6 +51,12 @@ $replyTo = (string)($replyTo ?? '');
   <a class="messages-channel" href="/messages/contact/<?= (int)$contact['ID'] ?>?find=1"><?= te('messages.contact.find') ?></a>
   <a class="messages-channel" href="/messages/contacts?tab=manage&amp;id=<?= (int)$contact['ID'] ?>"><?= te('messages.contacts.tab.manage') ?></a>
 </p>
+<?php if (!empty($clientsOn) && (int)($contact['CLIENT_ID'] ?? 0) < 1 && !empty($clientsCanCreate)): ?>
+  <form method="post" class="messages-inline">
+    <input type="hidden" name="action" value="contact_create_client">
+    <button type="submit"><?= te('messages.contact.client_create') ?></button>
+  </form>
+<?php endif; ?>
 <?php if ($searchOpen): ?>
   <p class="muted"><?= te('messages.find.lede') ?></p>
   <?php

@@ -5,7 +5,7 @@ $wantsJson = AgentHttp::wantsJson();
 
 $date = trim((string)($_GET['date'] ?? ''));
 if ($date === '') {
-    $date = date('Y-m-d');
+    $date = DemoMode::today();
 }
 $rawProducts = $_GET['product_ids'] ?? $_GET['products'] ?? '';
 $productIds = [];

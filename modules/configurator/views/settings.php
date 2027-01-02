@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * @var string $consent_url @var int $rate_per_minute
+ * @var string $consent_url @var string $handoff_url @var int $rate_per_minute
  * @var list<array{id:int,host:string,name:string,enabled:bool,configurator:bool}> $hosts
  * @var bool $sites_enabled @var bool $intake_enabled @var bool $link_available
  * @var array<string,int> $roles
@@ -11,7 +11,7 @@ declare(strict_types=1);
 <section class="page-head"><p class="lede"><?= te('configurator.settings.lede') ?></p></section>
 <?php if ($message !== '' && $error === ''): ?><div class="flash flash-ok"><?= e($message) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="flash flash-warn"><?= e($error) ?></div><?php endif; ?>
-<?php if (!$intake_enabled): ?><div class="flash flash-warn"><?= te('configurator.settings.no_intake') ?></div><?php endif; ?>
+<?php if (!$intake_enabled && $handoff_url === ''): ?><div class="flash flash-warn"><?= te('configurator.settings.no_intake') ?></div><?php endif; ?>
 <?php if (!$link_available): ?><div class="flash flash-warn"><?= te('configurator.deal.link_unavailable') ?></div><?php endif; ?>
 
 <div class="page-actions">
@@ -53,6 +53,10 @@ declare(strict_types=1);
     <input type="text" name="consent_url" value="<?= e($consent_url) ?>" placeholder="/privacy">
   </label>
   <p class="muted"><?= te('configurator.settings.consent_hint') ?></p>
+  <label><?= te('configurator.settings.handoff_url') ?>
+    <input type="text" name="handoff_url" value="<?= e($handoff_url) ?>" placeholder="https://integrator.example/configurator/">
+  </label>
+  <p class="muted"><?= te('configurator.settings.handoff_hint') ?></p>
   <label><?= te('configurator.settings.rate') ?>
     <input type="number" name="rate_per_minute" min="1" max="120" value="<?= (int)$rate_per_minute ?>">
   </label>

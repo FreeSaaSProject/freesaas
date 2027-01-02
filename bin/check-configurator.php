@@ -21,7 +21,7 @@ if (!is_dir($root . '/modules/configurator')) {
     echo "SKIP modules/configurator is not on disk\n";
     exit(0);
 }
-foreach (['Manifest', 'Catalog', 'Engine', 'Plan'] as $cls) {
+foreach (['Manifest', 'Catalog', 'Engine', 'Plan', 'Scope'] as $cls) {
     require_once $root . '/modules/configurator/lib/Configurator' . $cls . '.php';
 }
 
@@ -168,7 +168,13 @@ $check(!isset($r['modules']['secret']) && !isset($r['modules']['ghost']), 'hidde
 $r = ConfiguratorEngine::resolve($toy, ['booking' => 'now', 'ads' => 'no'], 'beauty');
 $check($r['open']['integrations'] === ['maps'], 'an answered or industry-bound integration is not asked again');
 $check($r['queues']['no'] === ['ads'], 'a declined item is kept in the matrix');
-$check(ConfiguratorEngine::preset($toy, 'beauty') == ['ledger' => 'now', 'banks' => 'next'], 'industry preset');
+$check(ConfiguratorEngine::preset($toy, 'beauty') == ['ledger' => 'now', 'banks' => 'next', 'stocks' => 'no', 'booking' => 'no'], 'industry preset marks the rest as no');
+$check(ConfiguratorEngine::preset($toy, '') === [], 'free choice has no preset');
+$packed = ConfiguratorScope::pack(['industry' => 'beauty', 'items' => ['ledger' => 'now', 'banks' => 'no'], 'other' => 'excel', 'from' => 'freesaas.ru']);
+$back = ConfiguratorScope::unpack($packed);
+$check(is_array($back) && $back['industry'] === 'beauty' && ($back['items']['ledger'] ?? '') === 'now' && ($back['items']['banks'] ?? '') === 'no' && $back['other'] === 'excel' && $back['from'] === 'freesaas.ru', 'scope token round-trip');
+$check(ConfiguratorScope::unpack('nope') === null, 'a broken scope token is ignored');
+$check(ConfiguratorScope::handoffUrl('https://freesaas63.ru/configurator/') !== '' && ConfiguratorScope::handoffUrl('/configurator') === '', 'handoff address is absolute');
 
 $plan = ConfiguratorPlan::build($toy, ConfiguratorEngine::resolve($toy, ['banks_x' => 'next', 'banks' => 'next', 'stocks' => 'now']));
 $check(array_column($plan['now'], 'id') === ['units', 'stocks'], 'rollout: what is needed comes first');

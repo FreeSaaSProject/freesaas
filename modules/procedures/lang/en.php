@@ -211,4 +211,6 @@ return [
     'procedures.statuses.field.PARTNER_STA' => 'Partner (profit sharing)',
     'procedures.change.partner_flags.title' => 'Procedures: partner role flags',
     'procedures.change.partner_flags.benefit' => 'Partner and support flags on a position appear when Procedures is on.',
+    'procedures.change.demo_frozen_day.title' => 'Procedures: demo opens on the frozen date',
+    'procedures.change.demo_frozen_day.benefit' => 'On a demo the visit journal opens on the snapshot day, not the wall-clock today.',
 ];

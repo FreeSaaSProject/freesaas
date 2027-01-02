@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/MessagesProviders.php';
 require_once __DIR__ . '/lib/MessagesDeviceAuth.php';
 require_once __DIR__ . '/lib/MessagesRepository.php';
 require_once __DIR__ . '/lib/MessagesContacts.php';
+require_once __DIR__ . '/lib/MessagesClients.php';
 require_once __DIR__ . '/lib/MessagesIngest.php';
 require_once __DIR__ . '/lib/MessagesOutbox.php';
 require_once __DIR__ . '/lib/MessagesAssistantPreview.php';
@@ -19,6 +20,7 @@ MessagesPhotos::register();
 require_once __DIR__ . '/lib/MessagesSearch.php';
 require_once __DIR__ . '/lib/MessagesConnect.php';
 require_once __DIR__ . '/lib/MessagesPolicy.php';
+require_once __DIR__ . '/lib/MessagesTriggers.php';
 
 Assets::register('messages', [
     'css' => ['messages.css'],
@@ -133,6 +135,46 @@ foreach ($worker as $path => $def) {
 }
 
 EventBus::on('assistant.write.preview', [MessagesAssistantPreview::class, 'onWritePreview']);
+
+EventBus::on('core.user_edit.sections', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $user = is_array($payload['user'] ?? null) ? $payload['user'] : [];
+    $id = (int)($payload['id'] ?? $user['id'] ?? 0);
+    $mailboxes = MessagesOwner::sharedMailboxes();
+    if ($mailboxes === []) {
+        return $payload;
+    }
+    $bound = $id > 0 ? MessagesOwner::workMailbox($id) : 0;
+    $html = '<section class="card"><h2>' . e(t('messages.user_edit.sec')) . '</h2>'
+        . '<p class="muted">' . e(t('messages.user_edit.hint')) . '</p>'
+        . '<label>' . e(t('messages.user_edit.mailbox'))
+        . '<select name="messages_work_mailbox">'
+        . '<option value="0">' . e(t('messages.user_edit.mailbox_own')) . '</option>';
+    foreach ($mailboxes as $mailbox) {
+        if ($id > 0 && (int)$mailbox['id'] === $id) {
+            continue;
+        }
+        $sel = (int)$mailbox['id'] === $bound ? ' selected' : '';
+        $html .= '<option value="' . (int)$mailbox['id'] . '"' . $sel . '>' . e((string)$mailbox['name']) . '</option>';
+    }
+    $html .= '</select></label></section>';
+    $payload['html'] = (string)($payload['html'] ?? '') . $html;
+    return $payload;
+});
+
+EventBus::on('core.user_edit.save', static function ($payload) {
+    if (!is_array($payload)) {
+        return $payload;
+    }
+    $post = is_array($payload['post'] ?? null) ? $payload['post'] : [];
+    $id = (int)($payload['id'] ?? 0);
+    if ($id > 0 && array_key_exists('messages_work_mailbox', $post)) {
+        MessagesOwner::setWorkMailbox($id, (int)$post['messages_work_mailbox']);
+    }
+    return $payload;
+});
 
 EventBus::on('crm.deal.channel_actions', static function ($payload) {
     if (!is_array($payload) || !MessagesOwner::canUse() || !MessagesRepository::ready()) {

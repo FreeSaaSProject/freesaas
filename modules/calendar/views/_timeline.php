@@ -44,7 +44,7 @@ $canTables = !empty($canTables)
 $canTablesPeriod = $canTables
     && class_exists('WorkweeksRepository', false)
     && WorkweeksRepository::canNazcabPeriod();
-$tablesToday = date('Y-m-d');
+$tablesToday = DemoMode::today();
 // Per-day «С» only on today. Axis «all» only for EVT_ASSIGN (multi-day badges).
 $renderShiftChip = static function (array $sh): string {
     $g = (int)($sh['group'] ?? 0);

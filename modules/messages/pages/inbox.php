@@ -48,6 +48,8 @@ if (AgentHttp::wantsJson()) {
         'accounts' => $accounts,
         'hits' => $hits,
         'found' => $found,
+        'owner_id' => $uid,
+        'shared' => MessagesOwner::isShared($uid),
     ]);
 }
 View::render('inbox', [

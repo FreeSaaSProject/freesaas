@@ -55,6 +55,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } elseif ($action === 'contact_link_client') {
             MessagesContacts::linkClient($uid, $manageId, (int)($_POST['client_id'] ?? 0));
             redirect('/messages/contacts?tab=manage&id=' . $manageId);
+        } elseif ($action === 'contact_create_client') {
+            $clientId = MessagesClients::createAndLink($uid, $manageId);
+            if (AgentHttp::wantsJson()) {
+                AgentHttp::emit(['ok' => true, 'client_id' => $clientId, 'contact_id' => $manageId]);
+            }
+            redirect('/messages/contacts?tab=manage&id=' . $manageId);
         } elseif ($action === 'contact_import') {
             $file = $_FILES['book'] ?? null;
             if (!is_array($file) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)($file['tmp_name'] ?? ''))) {
@@ -157,7 +163,8 @@ View::render('contacts', [
     'clientQuery' => $clientQuery,
     'clientChoices' => $clientChoices,
     'linkedClient' => $linkedClient,
-    'clientsOn' => ModuleManager::isEnabled('clients'),
+    'clientsOn' => MessagesClients::ready(),
+    'clientsCanCreate' => MessagesClients::canCreate(),
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('messages.menu.contacts'), 'current' => true],
     ]),

@@ -56,7 +56,7 @@ try {
         $result = is_array($job['result'] ?? null) ? $job['result'] : [];
         $people = is_array($result['people'] ?? null) ? $result['people'] : [];
         $q = (string)($result['query'] ?? $job['query'] ?? '');
-        $userId = MessagesOwner::userId();
+        $userId = MessagesOwner::jobUserId($job);
         $people = MessagesFind::refreshFound($userId, $people, (int)($result['contact_id'] ?? $job['contact_id'] ?? 0));
         $html = View::capture('_found', [
             'found' => $people,
@@ -82,7 +82,7 @@ try {
  */
 function messagesLongJobOwned(array $job): array
 {
-    if ((int)($job['user_id'] ?? 0) !== MessagesOwner::userId()) {
+    if ((int)($job['user_id'] ?? 0) !== MessagesOwner::actorId()) {
         throw new RuntimeException(t('messages.err.forbidden'));
     }
     return $job;

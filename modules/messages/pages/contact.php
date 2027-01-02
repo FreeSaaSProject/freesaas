@@ -52,6 +52,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 AgentHttp::emit($result);
             }
             redirect('/messages/contact/' . $id . '?chat_id=' . $chatId);
+        } elseif ($action === 'contact_create_client') {
+            $clientId = MessagesClients::createAndLink($uid, $id);
+            $contact = MessagesContacts::find($uid, $id) ?? $contact;
+            if (AgentHttp::wantsJson()) {
+                AgentHttp::emit(['ok' => true, 'client_id' => $clientId, 'contact_id' => $id]);
+            }
+            redirect('/messages/contact/' . $id);
         } elseif ($action === 'unlink') {
             $chatId = (int)($_POST['chat_id'] ?? 0);
             $owned = false;
@@ -171,6 +178,8 @@ View::render('contact', [
     'searchQueries' => $searchQueries,
     'searchAccountIds' => $searchAccountIds,
     'searchError' => $searchError,
+    'clientsOn' => MessagesClients::ready(),
+    'clientsCanCreate' => MessagesClients::canCreate(),
     'catchUp' => $catchUp,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('messages.menu.contacts'), 'href' => '/messages/contacts'],

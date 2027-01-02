@@ -165,17 +165,31 @@ final class ConfiguratorEngine
 
     /**
      * Industry preset: the starting picks for a chosen industry.
+     * Features the industry does not start with, and that nothing chosen pulls in, are `no`.
+     * Options and integrations stay unanswered: they are asked only after the parent is in.
      *
-     * @param array{modules:array<string,array<string,mixed>>} $catalog
+     * @param array{modules:array<string,array<string,mixed>>,closure?:array<string,list<string>>,options?:array<string,list<string>>} $catalog
      * @return array<string,string>
      */
     public static function preset(array $catalog, string $industry): array
     {
         $out = [];
+        if ($industry === '') {
+            return $out;
+        }
         foreach ($catalog['modules'] as $id => $m) {
             $q = (int)($m['industries'][$industry] ?? 0);
             if ($m['role'] === ConfiguratorManifest::ROLE_FEATURE && ($q === 1 || $q === 2)) {
                 $out[$id] = $q === 1 ? self::QUEUE_NOW : self::QUEUE_NEXT;
+            }
+        }
+        $resolved = self::resolve($catalog, $out, $industry);
+        foreach ($catalog['modules'] as $id => $m) {
+            if ($m['role'] !== ConfiguratorManifest::ROLE_FEATURE || isset($out[$id]) || isset($resolved['modules'][$id])) {
+                continue;
+            }
+            if (self::shownFor($m, $industry)) {
+                $out[$id] = self::QUEUE_NO;
             }
         }
 

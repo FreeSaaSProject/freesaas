@@ -21,6 +21,8 @@ final class DemoMode
         '/login',
         '/logout',
         '/locale',
+        // Personal desk/menu prefs: reset and reorder stay available on a read-only stand.
+        '/dashboard',
         // Token-auth ops (agent_token / cron_token) — shared-hosting bootstrap + /cron/tick.
         '/cron/tick',
         '/cron/status',
@@ -146,6 +148,12 @@ final class DemoMode
     public static function isFrozen(): bool
     {
         return self::frozenAtTs() !== null;
+    }
+
+    /** Business calendar day (Y-m-d) for DemoMode::now(). */
+    public static function today(): string
+    {
+        return date('Y-m-d', self::now());
     }
 
     /** Start of the business day (00:00:00) for DemoMode::now(). */

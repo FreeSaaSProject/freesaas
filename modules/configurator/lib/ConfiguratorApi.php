@@ -12,7 +12,7 @@ final class ConfiguratorApi
         'back', 'next', 'included_by', 'auto', 'count', 'reset', 'reset_confirm', 'for_parent',
         'other_label', 'other_hint', 'name', 'phone', 'email', 'comment', 'optional',
         'send', 'save', 'sent_title', 'sent_text', 'saved', 'err_contact', 'err_consent', 'err_send',
-        'no_request',
+        'no_request', 'handoff', 'handoff_lede', 'handoff_dropped',
     ];
 
     /**
@@ -57,8 +57,10 @@ final class ConfiguratorApi
             'queues' => $queues,
             'i18n' => $i18n,
             'form' => $form,
+            // A site that hands the scope to an integrator shows the button and takes no contacts.
+            'handoff' => $mode === 'site' ? ConfiguratorHosts::handoffUrl() : '',
             // The staff preview on the admin host shows the steps but takes no requests.
-            'can_request' => self::canRequest() && ConfiguratorHosts::currentEnabled(),
+            'can_request' => self::canRequest() && ConfiguratorHosts::currentEnabled() && ConfiguratorHosts::handoffUrl() === '',
             'csrf' => Csrf::token(),
             'state' => $state === null ? null : [
                 'industry' => (string)$state['industry'],

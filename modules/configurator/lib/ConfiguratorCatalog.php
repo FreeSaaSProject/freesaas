@@ -285,6 +285,19 @@ final class ConfiguratorCatalog
             }
             $name = $pick($row['name'] ?? null);
             $title = $pick($block['title'] ?? null);
+            $pitch = $pick($block['pitch'] ?? null);
+            $shard = self::shardRow($id);
+            if (is_array($shard)) {
+                $shardBlock = is_array($shard['configurator'] ?? null) ? $shard['configurator'] : [];
+                $shardTitle = $pick($shardBlock['title'] ?? null);
+                $shardPitch = $pick($shardBlock['pitch'] ?? null);
+                if ($shardTitle !== '') {
+                    $title = $shardTitle;
+                }
+                if ($shardPitch !== '') {
+                    $pitch = $shardPitch;
+                }
+            }
             $out[] = [
                 'id' => $id,
                 'role' => $parsed['role'],
@@ -293,23 +306,80 @@ final class ConfiguratorCatalog
                 'area' => $parsed['area'],
                 'num' => (int)($block['num'] ?? 100),
                 'title' => $title !== '' ? $title : ($name !== '' ? $name : $id),
-                'pitch' => $pick($block['pitch'] ?? null),
+                'pitch' => $pitch,
                 'name' => $name !== '' ? $name : $id,
                 'industries' => $parsed['industries'],
                 'only' => $parsed['only'],
                 'maturity' => (string)($row['maturity'] ?? 'beta'),
                 'requires' => array_map('strval', array_keys(is_array($row['requires'] ?? null) ? $row['requires'] : [])),
-                'icon' => is_array($row['icon'] ?? null) ? [
-                    'kind' => (string)($row['icon']['kind'] ?? 'glyph'),
-                    'wordmark' => !empty($row['icon']['wordmark']),
-                    'url' => '',
-                    'fallback' => strtoupper(substr($id, 0, 1)),
-                ] : [],
+                'icon' => self::installableIcon($id, is_array($row['icon'] ?? null) ? $row['icon'] : []),
                 'installed' => false,
                 'enabled' => false,
             ];
         }
 
         return $out;
+    }
+
+    /**
+     * Uninstalled modules have no files under modules/<id>/. The widget gets a
+     * same-origin URL; ConfiguratorIcons serves a local copy or a cached download.
+     *
+     * @param array<string,mixed> $icon
+     * @return array<string,mixed>
+     */
+    private static function installableIcon(string $id, array $icon): array
+    {
+        if ($icon === []) {
+            return [];
+        }
+        $kind = (string)($icon['kind'] ?? 'glyph');
+        $wordmark = !empty($icon['wordmark']);
+        $rel = trim((string)($wordmark ? ($icon['mark'] ?? '') : ($icon['file'] ?? '')));
+        if ($rel === '') {
+            $rel = trim((string)($icon['file'] ?? $icon['mark'] ?? ''));
+        }
+        $file = basename(str_replace('\\', '/', $rel));
+        if ($file === '' || $file === '.' || $file === '..') {
+            $file = $wordmark ? 'mark.svg' : 'icon.svg';
+        }
+        $url = class_exists('ConfiguratorIcons', false)
+            ? ConfiguratorIcons::widgetUrl($id, $file)
+            : '';
+
+        return [
+            'kind' => $kind !== '' ? $kind : 'glyph',
+            'wordmark' => $wordmark,
+            'url' => $url,
+            'fallback' => strtoupper(substr($id, 0, 1)),
+        ];
+    }
+
+    /**
+     * On-disk catalog shard for a module. Overlay ships these texts with the code,
+     * so customer wording can refresh before the cached update catalog does.
+     *
+     * @return array<string,mixed>|null
+     */
+    private static function shardRow(string $id): ?array
+    {
+        static $rows = null;
+        if ($rows === null) {
+            $rows = [];
+            foreach (glob(base_path('catalog/*.json')) ?: [] as $path) {
+                $data = json_decode((string)file_get_contents($path), true);
+                if (!is_array($data) || !is_array($data['modules'] ?? null)) {
+                    continue;
+                }
+                foreach ($data['modules'] as $row) {
+                    $sid = is_array($row) ? (string)($row['id'] ?? '') : '';
+                    if ($sid !== '') {
+                        $rows[$sid] = $row;
+                    }
+                }
+            }
+        }
+
+        return $rows[$id] ?? null;
     }
 }

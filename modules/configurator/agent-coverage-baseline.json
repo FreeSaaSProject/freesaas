@@ -4,6 +4,7 @@
         "configurator.deals.get",
         "configurator.deals.rotate_link",
         "configurator.deals.save",
+        "configurator.icon",
         "configurator.link.get",
         "configurator.link.save",
         "configurator.page",

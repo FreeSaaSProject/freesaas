@@ -60,6 +60,12 @@ final class CalendarRail
         if ($html === '') {
             return $payload;
         }
+        // On a demo stand the rail is long: keep the month grid at the bottom so
+        // it does not sit in the middle of the menu. Personal prefs still apply.
+        if (class_exists('DemoMode', false) && DemoMode::readonly()) {
+            $payload['after'] = (string)($payload['after'] ?? '') . $html;
+            return $payload;
+        }
         $before = is_array($payload['before'] ?? null) ? $payload['before'] : [];
         $before['llm.menu.group'] = (string)($before['llm.menu.group'] ?? '') . $html;
         $payload['before'] = $before;

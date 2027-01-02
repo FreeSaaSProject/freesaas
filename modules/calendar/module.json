@@ -8,7 +8,7 @@
     },
     "name": "calendar.module.name",
     "description": "calendar.module.description",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -593,6 +593,14 @@
             "path": "/calendar",
             "title": "calendar.change.visit_notify.title",
             "benefit": "calendar.change.visit_notify.benefit"
+        },
+        {
+            "id": "demo-frozen-day",
+            "version": "1.2.4",
+            "date": "2027-01-02",
+            "path": "/calendar",
+            "title": "calendar.change.demo_frozen_day.title",
+            "benefit": "calendar.change.demo_frozen_day.benefit"
         }
     ]
 }

@@ -316,13 +316,19 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
             }
         }
         $railBefore = [];
+        $railAfter = '';
         try {
             $railInject = EventBus::emit('core.layout.rail', [
                 'path' => $path,
                 'before' => [],
+                'after' => '',
             ]);
             if (is_array($railInject) && is_array($railInject['before'] ?? null)) {
                 $railBefore = $railInject['before'];
+            }
+            $railAfter = '';
+            if (is_array($railInject) && is_string($railInject['after'] ?? null)) {
+                $railAfter = (string)$railInject['after'];
             }
         } catch (Throwable $e) {
             error_log('[layout rail] ' . $e->getMessage());
@@ -410,6 +416,9 @@ if (Auth::check() && class_exists('SchemaMigrator', false)) {
           </div>
         </div>
       <?php endforeach; ?>
+      <?php if ($railAfter !== ''): ?>
+        <?= $railAfter ?>
+      <?php endif; ?>
     </nav>
     <button type="button" class="rail-expand-all" id="rail-expand-all">
       <?= te('core.layout.menu_expand_all') ?>

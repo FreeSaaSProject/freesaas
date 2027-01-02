@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$uid = MessagesOwner::userId();
+MessagesOwner::useOwnMailbox();
+$uid = MessagesOwner::actorId();
 $error = '';
 $issued = '';
 $accountId = (int)($_GET['account'] ?? $_POST['account_id'] ?? 0);
@@ -82,6 +83,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 MessagesPolicy::push($bound);
             }
             redirect($settingsUrl((int)($_POST['account_id'] ?? 0)));
+        } elseif ($action === 'clients_auto') {
+            $result = MessagesClients::auto($uid);
+            if (AgentHttp::wantsJson()) {
+                AgentHttp::emit(['ok' => true] + $result);
+            }
+            $back = $settingsUrl($accountId);
+            redirect($back . (str_contains($back, '?') ? '&' : '?')
+                . 'clients_linked=' . (int)$result['linked']
+                . '&clients_created=' . (int)$result['created']
+                . '&clients_skipped=' . (int)$result['skipped']);
+        } elseif ($action === 'share') {
+            if (MessagesOwner::externalBearer() || AgentHttp::wantsJson()) {
+                throw new RuntimeException(t('messages.err.share_ui'));
+            }
+            MessagesOwner::setShared($uid, (string)($_POST['on'] ?? '') === '1');
+            redirect($settingsUrl($accountId));
+        } elseif ($action === 'triggers') {
+            if (MessagesOwner::externalBearer() || AgentHttp::wantsJson()) {
+                throw new RuntimeException(t('messages.err.triggers_ui'));
+            }
+            MessagesTriggers::save($uid, (string)($_POST['on'] ?? '') === '1', (int)($_POST['employee_id'] ?? 0));
+            redirect($settingsUrl($accountId));
         } elseif ($action === 'agent_send') {
             if (MessagesOwner::externalBearer() || AgentHttp::wantsJson()) {
                 throw new RuntimeException(t('messages.err.agent_send_ui'));
@@ -227,13 +250,25 @@ foreach ($accounts as $account) {
 }
 $providers = MessagesProviders::all();
 $showAdd = !is_array($active) || (string)($_GET['tab'] ?? '') === 'add';
+$clientsFlash = '';
+if (isset($_GET['clients_linked']) || isset($_GET['clients_created']) || isset($_GET['clients_skipped'])) {
+    $clientsFlash = t('messages.settings.clients_auto_done', [
+        'linked' => (string)(int)($_GET['clients_linked'] ?? 0),
+        'created' => (string)(int)($_GET['clients_created'] ?? 0),
+        'skipped' => (string)(int)($_GET['clients_skipped'] ?? 0),
+    ]);
+}
 if (AgentHttp::wantsJson()) {
     if ($error !== '') {
         AgentHttp::error($error, 400);
     }
     AgentHttp::emit([
         'ok' => true,
-        'agent_send' => MessagesOwner::agentSendAllowed(),
+        'agent_send' => MessagesOwner::actorAgentSendAllowed(),
+        'shared' => MessagesOwner::isShared($uid),
+        'triggers' => MessagesTriggers::on($uid),
+        'employee_id' => MessagesTriggers::employeeId($uid),
+        'clients_on' => MessagesClients::ready(),
         'accounts' => $accounts,
         'devices' => $devices,
         'connected' => is_array($active) ? [(int)$active['ID'] => $connected] : [],
@@ -255,7 +290,14 @@ View::render('settings', [
     'slotChoices' => $slotChoices,
     'windowChoices' => $windowChoices,
     'issued' => $issued,
-    'agentSend' => MessagesOwner::agentSendAllowed(),
+    'agentSend' => MessagesOwner::actorAgentSendAllowed(),
+    'shared' => MessagesOwner::isShared($uid),
+    'employeesOn' => MessagesTriggers::employeesReady(),
+    'triggers' => MessagesTriggers::on($uid),
+    'triggerEmployee' => MessagesTriggers::employeeId($uid),
+    'employeeOptions' => MessagesTriggers::employeeOptions(),
+    'clientsOn' => MessagesClients::ready(),
+    'clientsFlash' => $clientsFlash,
     'error' => $error,
     'breadcrumbs' => Breadcrumbs::withHome([
         ['label' => t('messages.menu.settings'), 'current' => true],

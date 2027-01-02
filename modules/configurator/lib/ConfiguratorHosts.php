@@ -131,4 +131,10 @@ final class ConfiguratorHosts
     {
         return max(1, min(120, (int)Config::get('configurator', 'rate_per_minute', 6)));
     }
+
+    /** Integrator configurator that takes the request. Empty = this site takes it. */
+    public static function handoffUrl(): string
+    {
+        return ConfiguratorScope::handoffUrl((string)Config::get('configurator', 'handoff_url', ''));
+    }
 }

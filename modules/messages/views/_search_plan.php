@@ -10,6 +10,9 @@ $searchAction = (string)($searchAction ?? '/messages/find');
 $searchQ = (string)($searchQ ?? '');
 $searchPlan = is_array($searchPlan ?? null) ? $searchPlan : ['queries' => [], 'accounts' => []];
 $searchHidden = is_array($searchHidden ?? null) ? $searchHidden : [];
+if (MessagesOwner::viewingOther() && !isset($searchHidden['owner_id'])) {
+    $searchHidden['owner_id'] = (string)MessagesOwner::userId();
+}
 $searchError = (string)($searchError ?? '');
 $searchCustom = !empty($searchCustom);
 $queries = is_array($searchPlan['queries'] ?? null) ? $searchPlan['queries'] : [];

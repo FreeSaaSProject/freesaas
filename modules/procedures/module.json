@@ -8,7 +8,7 @@
     },
     "name": "procedures.module.name",
     "description": "procedures.module.description",
-    "version": "1.0.57",
+    "version": "1.0.58",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -380,6 +380,14 @@
         ]
     },
     "majorChanges": [
+        {
+            "id": "demo-frozen-day",
+            "version": "1.0.58",
+            "date": "2027-01-02",
+            "path": "/procedures",
+            "title": "procedures.change.demo_frozen_day.title",
+            "benefit": "procedures.change.demo_frozen_day.benefit"
+        },
         {
             "id": "partner-flags",
             "version": "1.0.57",

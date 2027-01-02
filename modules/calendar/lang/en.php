@@ -311,6 +311,8 @@ return [
     'calendar.notify.tpl.aftercare' => '{client_name}, thank you for the visit. {poll_url}',
     'calendar.change.visit_notify.title' => 'Calendar: visit reminders and confirmation',
     'calendar.change.visit_notify.benefit' => 'A booking reminds the client, accepts coming / not coming, and opens a task on no-show.',
+    'calendar.change.demo_frozen_day.title' => 'Calendar: demo opens on the frozen date',
+    'calendar.change.demo_frozen_day.benefit' => 'On a demo, Calendar opens on the snapshot day, and the mini calendar sits at the bottom of the menu.',
     'calendar.notify.recipe.remind.name' => 'Remind the client of the visit',
     'calendar.notify.recipe.remind.text' => 'A day before the visit.',
     'calendar.notify.recipe.confirm.name' => 'Ask the client whether they are coming',

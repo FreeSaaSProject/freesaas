@@ -10,7 +10,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($url !== '' && !preg_match('#^(https?://|/)[^\s"<>]*$#i', $url)) {
             throw new InvalidArgumentException(t('configurator.settings.err_url'));
         }
+        $handoff = trim((string)($_POST['handoff_url'] ?? ''));
+        if ($handoff !== '' && ConfiguratorScope::handoffUrl($handoff) === '') {
+            throw new InvalidArgumentException(t('configurator.settings.err_handoff'));
+        }
         Config::set('configurator', 'consent_url', $url);
+        Config::set('configurator', 'handoff_url', $handoff);
         Config::set('configurator', 'rate_per_minute', (string)max(1, min(120, (int)($_POST['rate_per_minute'] ?? 6))));
         $message = t('core.common.saved');
     } catch (Throwable $e) {
@@ -39,6 +44,7 @@ foreach ($catalog['modules'] as $m) {
 
 $state = [
     'consent_url' => (string)Config::get('configurator', 'consent_url', ''),
+    'handoff_url' => ConfiguratorHosts::handoffUrl(),
     'rate_per_minute' => ConfiguratorHosts::ratePerMinute(),
     'hosts' => $hosts,
     'sites_enabled' => ModuleManager::isEnabled('sites'),

@@ -185,6 +185,9 @@ Presets live in `modules/ai_employees/presets/*.json`. Their content is product 
 When `mail` is enabled, employees with `mail.draft` / `mail.inbox` can create many outbound drafts
 (without sending), submit one for outreach approval, and read IMAP inbox messages. Approve enqueues
 SMTP; new IMAP mail emits `mail.message.received` and wakes the linked employee (untrusted EVENT body).
+When `messages` is enabled and the mailbox owner has published the mailbox and turned triggers on,
+a live inbound line emits `messages.message.received` and wakes the bound employee the same way.
+The employee opens the chat with `owner_id`, reads the history, and drafts a reply. Send stays behind the owner's agent-sending switch.
 Read ops and bot pushes expose absolute `open_url` / Max URL buttons via `EntityLinks`. See
 [`modules/mail/docs/agent.md`](mail.md). Attachment binary store and per-employee SMTP are still out of scope.
 

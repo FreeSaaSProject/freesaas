@@ -8,6 +8,27 @@
   overflow: hidden;
 }
 .messages-app-head { padding: 1rem 1rem 0.35rem; }
+.messages-share-banner {
+  margin: 0.55rem 1rem 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  background: #b42318;
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.page-head .messages-share-banner,
+.messages-settings-card .messages-share-banner { margin-left: 0; margin-right: 0; }
+.messages-mailbox { padding: 0.35rem 1rem 0.55rem; }
+.messages-mailbox label { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; color: var(--muted); font-size: 0.92rem; }
+.messages-mailbox select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+}
 .messages-app-head h1 { margin: 0 0 0.2rem; font-size: 1.45rem; }
 .messages-app-head .muted { margin: 0; }
 .messages-filters {

@@ -147,6 +147,7 @@ final class MessagesHistory
         $userId = MessagesOwner::userId();
         $chatId = (int)($job['chat_id'] ?? 0);
         MessagesOwner::requireOwned(MessagesRepository::chat($userId, $chatId));
+        $job = MessagesOwner::stampJob($job);
         $job['chat_id'] = $chatId;
         $job['progress'] = 0;
         $job['progress_overall'] = 0;
@@ -161,7 +162,7 @@ final class MessagesHistory
      */
     public static function tick(array $job): array
     {
-        $userId = MessagesOwner::userId();
+        $userId = MessagesOwner::jobUserId($job);
         $chatId = (int)($job['chat_id'] ?? 0);
         $result = self::load($userId, $chatId);
         if (!$result['ok']) {
@@ -190,6 +191,7 @@ final class MessagesHistory
         $userId = MessagesOwner::userId();
         $chatId = (int)($job['chat_id'] ?? 0);
         MessagesOwner::requireOwned(MessagesRepository::chat($userId, $chatId));
+        $job = MessagesOwner::stampJob($job);
         $job['chat_id'] = $chatId;
         $job['phase'] = 'labels';
         $job['photo_offset'] = 0;
@@ -206,7 +208,7 @@ final class MessagesHistory
      */
     public static function photosTick(array $job): array
     {
-        $userId = MessagesOwner::userId();
+        $userId = MessagesOwner::jobUserId($job);
         $chatId = (int)($job['chat_id'] ?? 0);
         MessagesOwner::requireOwned(MessagesRepository::chat($userId, $chatId));
         $phase = (string)($job['phase'] ?? 'labels');

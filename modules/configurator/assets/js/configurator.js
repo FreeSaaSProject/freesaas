@@ -59,6 +59,8 @@
     this.busy = false;
     this.error = '';
     this.done = '';
+    this.from = '';
+    this.dropped = 0;
   }
 
   Widget.prototype.t = function (key, vars) {
@@ -77,6 +79,7 @@
         if (!data || !data.ok || !data.items) { throw new Error('bad'); }
         self.data = data;
         data.items.forEach(function (it) { self.byId[it.id] = it; });
+        var ready = Promise.resolve(false);
         if (data.state) {
           self.state.industry = data.state.industry || '';
           self.state.items = self.clean(data.state.items || {});
@@ -84,15 +87,35 @@
           self.state.touched = true;
           if (Object.keys(self.state.items).length) { self.state.step = 'features'; }
         } else if (self.cfg.mode === 'site') {
-          self.restoreDraft();
-          self.industryFromUrl();
+          ready = self.scopeFromHash().then(function (applied) {
+            if (!applied) {
+              self.restoreDraft();
+              self.industryFromUrl();
+            }
+            return applied;
+          });
         }
-        self.render();
+        return ready.then(function () {
+          self.render();
+          self.watchHash();
+        });
       })
       .catch(function () {
         self.mount.textContent = '';
         self.mount.appendChild(h('p', { class: 'cfgr-error', text: self.cfg.err }));
       });
+  };
+
+  /* Same page already open: a handoff link that only changes the fragment still applies. */
+  Widget.prototype.watchHash = function () {
+    var self = this;
+    if (this.cfg.mode !== 'site' || this.hashWatched) { return; }
+    this.hashWatched = true;
+    window.addEventListener('hashchange', function () {
+      self.scopeFromHash().then(function (applied) {
+        if (applied) { self.render(); }
+      });
+    });
   };
 
   Widget.prototype.clean = function (items) {
@@ -114,6 +137,80 @@
       this.state.touched = !!d.touched;
       if (STEPS.indexOf(d.step) >= 0) { this.state.step = d.step; }
     } catch (e) { /* private mode: no draft */ }
+  };
+
+  function b64url(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) { s += String.fromCharCode(bytes[i]); }
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function unb64url(text) {
+    var s = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) { s += '='; }
+    var bin = atob(s);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) { out[i] = bin.charCodeAt(i); }
+    return out;
+  }
+
+  function packScope(scope) {
+    var json = JSON.stringify(scope);
+    var bytes = new TextEncoder().encode(json);
+    if (typeof CompressionStream !== 'function') {
+      return Promise.resolve('j' + b64url(bytes));
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Response(stream).arrayBuffer().then(function (buf) {
+      var packed = new Uint8Array(buf);
+      return packed.length < bytes.length ? 'z' + b64url(packed) : 'j' + b64url(bytes);
+    });
+  }
+
+  function unpackScope(token) {
+    token = String(token || '');
+    if (!token || token.length > 16000) { return Promise.resolve(null); }
+    var kind = token.charAt(0);
+    var bytes;
+    try { bytes = unb64url(token.slice(1)); } catch (e) { return Promise.resolve(null); }
+    var jsonBytes;
+    if (kind === 'j') {
+      jsonBytes = Promise.resolve(bytes);
+    } else if (kind === 'z' && typeof DecompressionStream === 'function') {
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      jsonBytes = new Response(stream).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+    } else {
+      return Promise.resolve(null);
+    }
+    return jsonBytes.then(function (raw) {
+      try { return JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return null; }
+    }).catch(function () { return null; });
+  }
+
+  /* A handoff link carries the scope in the fragment. It wins over a local draft. */
+  Widget.prototype.scopeFromHash = function () {
+    var self = this;
+    var hash = window.location.hash || '';
+    if (hash.indexOf('#scope=') !== 0) { return Promise.resolve(false); }
+    return unpackScope(hash.slice(7)).then(function (data) {
+      if (!data || typeof data !== 'object') { return false; }
+      var incoming = data.items && typeof data.items === 'object' ? data.items : {};
+      var dropped = 0;
+      Object.keys(incoming).forEach(function (id) { if (!self.byId[id]) { dropped++; } });
+      var industry = typeof data.industry === 'string' ? data.industry : '';
+      self.state.industry = self.data.industries.some(function (i) { return i.id === industry; }) ? industry : '';
+      self.state.items = self.clean(incoming);
+      self.state.other = typeof data.other === 'string' ? data.other.slice(0, 2000) : '';
+      self.state.touched = true;
+      self.state.step = 'result';
+      self.from = typeof data.from === 'string' ? data.from : '';
+      self.dropped = dropped;
+      self.saveDraft();
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      return true;
+    });
   };
 
   /* ?industry=clinic opens the preset of that industry; a draft with picks is kept as it is. */
@@ -198,18 +295,27 @@
 
   Widget.prototype.pickIndustry = function (id) {
     var self = this, preset = {};
-    if (id) {
-      this.data.items.forEach(function (it) {
-        var q = it.preset && it.preset[id];
-        if (it.role === 'feature' && (q === 1 || q === 2)) { preset[it.id] = QUEUE_OF[q]; }
-      });
-    }
     var hasPicks = Object.keys(this.state.items).length > 0;
-    if (!hasPicks || !this.state.touched || window.confirm(this.t('reset_confirm'))) {
+    var replace = !hasPicks || !this.state.touched || window.confirm(this.t('reset_confirm'));
+    if (replace) {
+      this.state.industry = id;
+      if (id) {
+        this.data.items.forEach(function (it) {
+          var q = it.preset && it.preset[id];
+          if (it.role === 'feature' && (q === 1 || q === 2)) { preset[it.id] = QUEUE_OF[q]; }
+        });
+        this.state.items = preset;
+        var res = this.resolve();
+        this.data.items.forEach(function (it) {
+          if (it.role !== 'feature' || preset[it.id] || res.rank[it.id] || !self.shown(it)) { return; }
+          preset[it.id] = 'no';
+        });
+      }
       this.state.items = preset;
       this.state.touched = false;
+    } else {
+      this.state.industry = id;
     }
-    this.state.industry = id;
     this.state.step = 'features';
     this.changed();
   };
@@ -328,6 +434,8 @@
   Widget.prototype.matrix = function (res) {
     var self = this, rows = [];
     this.data.queues.forEach(function (q) {
+      // The customer summary shows what will be built. Declined tiles stay gray on the earlier steps.
+      if (q.id === 'no' && self.cfg.mode !== 'manager') { return; }
       var list = self.data.items.filter(function (it) {
         return q.id === 'no' ? (self.state.items[it.id] === 'no' && !res.rank[it.id]) : QUEUE_OF[res.rank[it.id]] === q.id;
       });
@@ -377,12 +485,21 @@
       this.matrix(res),
       h('label', { class: 'cfgr-field' }, [h('span', { text: this.t('other_label') }), other])
     ];
+    if (this.dropped > 0) { out.push(h('p', { class: 'cfgr-muted', text: this.t('handoff_dropped', { n: this.dropped }) })); }
     if (this.done) { out.push(h('div', { class: 'cfgr-ok', text: this.done })); }
     if (this.error) { out.push(h('div', { class: 'cfgr-error', text: this.error })); }
     if (mode !== 'site') {
       out.push(h('div', { class: 'cfgr-actions' }, [h('button', {
         type: 'button', class: 'cfgr-btn cfgr-btn-primary btn-primary', disabled: this.busy || null,
         onclick: function () { self.submit(); }, text: this.t('save')
+      })]));
+      return out;
+    }
+    if (this.data.handoff) {
+      out.push(h('p', { class: 'cfgr-lede', text: this.t('handoff_lede') }));
+      out.push(h('div', { class: 'cfgr-actions' }, [h('button', {
+        type: 'button', class: 'cfgr-btn cfgr-btn-primary btn-primary', disabled: this.busy || null,
+        onclick: function () { self.handOff(); }, text: this.t('handoff')
       })]));
       return out;
     }
@@ -423,6 +540,7 @@
       if (this.form.marketing) { body.consent_marketing = '1'; }
       body.website = this.form.website;
       body.utm = this.utm();
+      if (this.from) { body.from = this.from; }
     } else if (mode === 'manager') {
       body.action = 'save';
     }
@@ -449,6 +567,28 @@
         self.done = self.t('saved');
       }
       self.render();
+    }).catch(function () {
+      self.busy = false;
+      self.error = self.t('err_send');
+      self.render();
+    });
+  };
+
+  Widget.prototype.handOff = function () {
+    var self = this;
+    var base = String(this.data.handoff || '').split('#')[0];
+    if (!base || this.busy) { return; }
+    this.busy = true;
+    this.error = '';
+    this.render();
+    packScope({
+      v: 1,
+      industry: this.state.industry,
+      items: this.state.items,
+      other: this.state.other,
+      from: window.location.host
+    }).then(function (token) {
+      window.location.href = base + '#scope=' + token;
     }).catch(function () {
       self.busy = false;
       self.error = self.t('err_send');

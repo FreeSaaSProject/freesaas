@@ -22,6 +22,7 @@ $title = (string)$chat['TITLE'];
 $contactId = (int)$chat['CONTACT_ID'];
 ?>
 <div class="messages-app messages-thread-app">
+  <?php require __DIR__ . '/_chrome.php'; ?>
   <header class="messages-thread-head">
     <a class="messages-back" href="/messages"><?= te('messages.chat.back') ?></a>
     <?= MessagesUi::channelMark(is_array($account) ? (string)$account['PROVIDER'] : '') ?>

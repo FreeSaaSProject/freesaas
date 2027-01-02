@@ -61,8 +61,14 @@ final class CalendarViewPref
     public static function homeUrl(): string
     {
         $pref = self::get();
+        $today = DemoMode::today();
+        // Frozen demo: menu entry always opens the snapshot day, not a cookie date.
+        if (DemoMode::isFrozen()) {
+            $mode = ($pref !== null && $pref['mode'] === 'day') ? 'day' : 'week';
+            return '/calendar/' . $mode . '/' . rawurlencode($today);
+        }
         if ($pref === null || $pref['mode'] === 'week') {
-            $date = $pref['date'] ?? date('Y-m-d', DemoMode::now());
+            $date = $pref['date'] ?? $today;
             return '/calendar/week/' . rawurlencode($date);
         }
         return '/calendar/day/' . rawurlencode($pref['date']);

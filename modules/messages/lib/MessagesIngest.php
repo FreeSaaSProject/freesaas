@@ -23,6 +23,7 @@ final class MessagesIngest
         $chatN = 0;
         $msgN = 0;
         $dup = 0;
+        $pendingWakes = [];
         foreach ($chats as $chat) {
             if (!is_array($chat)) {
                 continue;
@@ -50,6 +51,9 @@ final class MessagesIngest
                 $res = self::upsertMessage($account, $saved, $message, $historical);
                 if ($res === 'inserted') {
                     $msgN++;
+                    if (!$historical) {
+                        MessagesTriggers::noteLive($pendingWakes, $account, $saved, $message);
+                    }
                 } elseif ($res === 'duplicate') {
                     $dup++;
                 }
@@ -61,6 +65,9 @@ final class MessagesIngest
                 self::saveCursor($userId, $accountId, (string)$saved['EXT_ID'], (string)$chat['cursor'], (string)($chat['phase'] ?? 'recent'));
             }
             self::refreshBounds($userId, (int)$saved['ID']);
+        }
+        if (!$historical) {
+            MessagesTriggers::flush($userId, $pendingWakes);
         }
         return ['chats' => $chatN, 'messages' => $msgN, 'duplicates' => $dup];
     }

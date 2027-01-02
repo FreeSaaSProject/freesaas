@@ -18,6 +18,7 @@ $scope = (string)($scope ?? 'chats');
 /** @var array<string,mixed>|null $linkedClient */
 /** @var string $clientQuery */
 /** @var bool $clientsOn */
+/** @var bool $clientsCanCreate */
 $importFlash = (string)($importFlash ?? '');
 $listId = 'messages_contacts';
 $actionUrl = '/messages/contacts?tab=list&scope=' . rawurlencode($scope) . ($q !== '' ? '&q=' . rawurlencode($q) : '');
@@ -29,7 +30,10 @@ $tabs = [
     'import' => 'messages.contacts.tab.import',
 ];
 ?>
-<section class="page-head"><p class="lede"><?= te('messages.contacts.lede') ?></p></section>
+<section class="page-head">
+  <p class="lede"><?= te('messages.contacts.lede') ?></p>
+  <?php require __DIR__ . '/_chrome.php'; ?>
+</section>
 <?php if ($error !== ''): ?><p class="flash-error"><?= e($error) ?></p><?php endif; ?>
 <?php if ($importFlash !== ''): ?><p class="flash-ok"><?= e($importFlash) ?></p><?php endif; ?>
 <?php if (is_array($bulkFlash ?? null)): ?><?= BulkActions::flashHtml($bulkFlash) ?><?php endif; ?>
@@ -185,12 +189,23 @@ $tabs = [
     </form>
   <?php endif; ?>
   <?php if ($clientsOn): ?>
+    <p><?= te('messages.contact.client') ?></p>
+    <?php if ((int)$manage['CLIENT_ID'] < 1 && !empty($clientsCanCreate)): ?>
+      <form method="post" class="messages-inline">
+        <input type="hidden" name="action" value="contact_create_client">
+        <input type="hidden" name="id" value="<?= (int)$manage['ID'] ?>">
+        <button type="submit"><?= te('messages.contact.client_create') ?></button>
+      </form>
+    <?php endif; ?>
     <form method="get" class="messages-filters">
       <input type="hidden" name="tab" value="manage">
       <input type="hidden" name="id" value="<?= (int)$manage['ID'] ?>">
       <input type="search" name="client_q" value="<?= e($clientQuery) ?>" placeholder="<?= te('messages.contact.client_search') ?>">
       <button type="submit"><?= te('messages.inbox.apply') ?></button>
     </form>
+    <?php if ($clientQuery !== '' && $clientChoices === []): ?>
+      <p class="muted"><?= te('messages.contact.client_empty') ?></p>
+    <?php endif; ?>
     <?php if (is_array($linkedClient)): ?>
       <p><?= te('messages.contact.client') ?>: <?= e((string)($linkedClient['name'] ?? $linkedClient['NAME'] ?? '')) ?></p>
     <?php endif; ?>

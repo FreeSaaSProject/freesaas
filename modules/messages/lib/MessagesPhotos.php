@@ -34,9 +34,13 @@ final class MessagesPhotos
         }
         $uid = Auth::userId();
         $id = (int)($payload['owner_id'] ?? 0);
-        $st = Database::pdo()->prepare('SELECT 1 FROM base_messages_items WHERE ID = ? AND USER_ID = ? LIMIT 1');
-        $st->execute([$id, $uid]);
-        $payload['allowed'] = $uid > 0 && Auth::can('messages.view') && $st->fetchColumn() !== false;
+        $st = Database::pdo()->prepare('SELECT USER_ID FROM base_messages_items WHERE ID = ? LIMIT 1');
+        $st->execute([$id]);
+        $owner = (int)$st->fetchColumn();
+        $payload['allowed'] = $uid > 0
+            && Auth::can('messages.view')
+            && $owner > 0
+            && MessagesOwner::canOpenMailbox($uid, $owner);
         return $payload;
     }
 

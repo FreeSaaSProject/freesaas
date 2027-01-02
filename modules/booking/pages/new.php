@@ -15,7 +15,7 @@ if ($ret !== '' && ($ret[0] !== '/' || substr($ret, 0, 2) === '//')) {
 
 $date = trim((string)($_POST['date'] ?? $_GET['date'] ?? ''));
 if ($date === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-    $date = date('Y-m-d');
+    $date = DemoMode::today();
 }
 $hourHint = (int)($_GET['hour'] ?? $_POST['hour'] ?? -1);
 $operatorId = (int)($_POST['operator_id'] ?? $_GET['operator_id'] ?? $_GET['staff'] ?? 0);

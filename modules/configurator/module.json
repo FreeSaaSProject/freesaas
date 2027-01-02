@@ -8,7 +8,7 @@
     },
     "name": "configurator.module.name",
     "description": "configurator.module.description",
-    "version": "0.4.0",
+    "version": "0.6.1",
     "type": "product",
     "runtime": "both",
     "requires": {
@@ -97,6 +97,7 @@
         "pages": [
             "/configurator",
             "/configurator/catalog.json",
+            "/configurator/icon/{id}/{file}",
             "/configurator/request",
             "/configurator/d/{token}",
             "/configurator/deals/{id}",
@@ -118,6 +119,30 @@
         "screenshots": []
     },
     "majorChanges": [
+        {
+            "id": "icon-cache",
+            "version": "0.6.1",
+            "date": "2027-01-02",
+            "path": "/configurator",
+            "title": "configurator.change.icon_cache.title",
+            "benefit": "configurator.change.icon_cache.benefit"
+        },
+        {
+            "id": "handoff",
+            "version": "0.6.0",
+            "date": "2027-01-02",
+            "path": "/configurator/settings",
+            "title": "configurator.change.handoff.title",
+            "benefit": "configurator.change.handoff.benefit"
+        },
+        {
+            "id": "industry-no",
+            "version": "0.5.0",
+            "date": "2027-01-02",
+            "path": "/configurator",
+            "title": "configurator.change.industry_no.title",
+            "benefit": "configurator.change.industry_no.benefit"
+        },
         {
             "id": "tile-icons",
             "version": "0.4.0",
@@ -161,6 +186,14 @@
                 "public": true,
                 "side_effect": "read",
                 "description": "Customer catalog built from the `configurator` block of every module: items (id, role feature|option|integration, of, group, area, title, pitch, only, preset by industry, needs = what joins automatically), industries, areas, integration groups, queues (now|next|later|no). Public on a storefront host with the switch on; staff need configurator.view."
+            },
+            {
+                "id": "configurator.icon",
+                "method": "GET",
+                "path": "/configurator/icon/{id}/{file}",
+                "public": true,
+                "side_effect": "read",
+                "description": "Same-origin icon for a configurator tile. Serves a local module file or a cached download. file is icon.svg, mark.svg, icon.png or mark.png."
             },
             {
                 "id": "configurator.request",
@@ -318,7 +351,7 @@
                 "path": "/configurator/settings",
                 "permission": "configurator.view",
                 "side_effect": "read",
-                "description": "Settings of the public form (consent_url, rate_per_minute), storefront hosts with the widget switch, whether requests can be accepted (intake) and how many modules carry each configurator role."
+                "description": "Settings of the public form (consent_url, rate_per_minute, handoff_url), storefront hosts with the widget switch, whether requests can be accepted (intake) and how many modules carry each configurator role. A non-empty handoff_url means this site shows no contact form: the summary step sends the scope to that integrator configurator."
             },
             {
                 "id": "configurator.settings.save",
@@ -326,7 +359,7 @@
                 "path": "/configurator/settings",
                 "permission": "configurator.view",
                 "side_effect": "write",
-                "description": "Save consent_url (absolute or site-relative link to the personal data policy) and rate_per_minute (requests per IP, 1–120). Director only.",
+                "description": "Save consent_url (absolute or site-relative link to the personal data policy), rate_per_minute (requests per IP, 1–120) and handoff_url (empty, or the absolute configurator address of the site that takes the request). Director only.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -335,6 +368,9 @@
                         },
                         "rate_per_minute": {
                             "type": "integer"
+                        },
+                        "handoff_url": {
+                            "type": "string"
                         }
                     }
                 }

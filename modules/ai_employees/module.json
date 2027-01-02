@@ -8,7 +8,7 @@
     },
     "name": "ai_employees.module.name",
     "description": "ai_employees.module.description",
-    "version": "0.4.40",
+    "version": "0.4.41",
     "type": "product",
     "requires": {
         "core": ">=1.1.45",
@@ -1659,6 +1659,8 @@
             "mail.bounce",
             "mail.owner.for_user",
             "mail.account.owner_options",
+            "messages.employee_options",
+            "messages.message.received",
             "clients.context.collect"
         ],
         "publish": [

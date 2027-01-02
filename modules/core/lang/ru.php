@@ -1016,6 +1016,8 @@ return [
   'core.change.friendly_403.benefit' => 'При нехватке прав видно, чего именно не хватает, а профиль редактируется самим сотрудником.',
   'core.change.settings_tabs.title' => 'Меню: настройки раздела одной ссылкой',
   'core.change.settings_tabs.benefit' => 'Экраны настроек раздела собраны во вкладки, а в боковом меню остаётся одна ссылка «Настройки».',
+  'core.change.demo_desk_reset.title' => 'Демо: стол и меню можно сбросить',
+  'core.change.demo_desk_reset.benefit' => 'На демо-стенде снова сохраняются личные настройки рабочего стола и порядок меню.',
     'security.event.export.db_dump' => 'Скачивание дампа базы',
     'security.event.export.module_package' => 'Выгрузка пакета модуля',
     'security.event.db.dump_link' => 'Выдана ссылка на дамп',

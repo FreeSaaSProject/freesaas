@@ -311,6 +311,8 @@ return [
     'calendar.notify.tpl.aftercare' => '{client_name}, спасибо за визит. {poll_url}',
     'calendar.change.visit_notify.title' => 'Календарь: напоминания и подтверждение визита',
     'calendar.change.visit_notify.benefit' => 'Запись напоминает клиенту, принимает «приду / не приду» и ставит задачу при неявке.',
+    'calendar.change.demo_frozen_day.title' => 'Календарь: демо открывается на зафиксированной дате',
+    'calendar.change.demo_frozen_day.benefit' => 'На демо вход в календарь показывает день снимка, а мини-календарь стоит внизу меню.',
     'calendar.notify.recipe.remind.name' => 'Напомнить клиенту о визите',
     'calendar.notify.recipe.remind.text' => 'За сутки до визита.',
     'calendar.notify.recipe.confirm.name' => 'Спросить клиента, придёт ли он',
